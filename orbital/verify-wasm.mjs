@@ -710,7 +710,7 @@ until(()=>state[10]===1,260);
 step(64);until(()=>state[9]===2,64);
 assert.equal(handLoads,uploadsForExternal,'a loaded arm omits Wosy fallback tessellation and uploads');
 for (let next=1;next<3;next++) {
- step();step(64);until(()=>state[9]===0,0);
+ step();step(64|1024);until(()=>state[9]===0,0);
  underRail(next-1,next);
  step(64);until(()=>state[9]===2,64);
  assert.equal(state[16],next);
@@ -1243,6 +1243,7 @@ for(const deck of [0,1]){
  engine.input_action(3);engine.input_advance(17,1);
  assert.equal(state[9],0,'an unavailable Push off must not capture a reachable rail');
  step(64);until(()=>state[9]===2,64);step(0);
+ engine.input_clear();engine.input_advance(0,0);
  const held=[...state.slice(0,8)];
  engine.equipment_activate(deck===0?1:2);engine.input_advance(17,1);
  if(deck===0){
@@ -1257,9 +1258,9 @@ for(const deck of [0,1]){
   const contact=[...state.slice(12,15)];
   const heldGoal=Math.hypot(state[1]+.57,state[2]+3.43);
   assert.equal(hint().objective,'Vaulting over the rail','an immediate second selection advertises the preparation');
-  let onset,approach=heldGoal,waiting=0,preparing=false;
-  for(let i=0;i<150;i++){
-   const from=[...state.slice(0,3)];step();
+  let onset,scaffoldReady=false,approach=heldGoal,waiting=0,preparing=false;
+  for(let i=0;i<195;i++){
+   const from=[...state.slice(0,3)];engine.input_advance(1000/60,1);
    if(state[9]===2){
     const shift=Math.hypot(...state.slice(0,3).map((v,j)=>v-held[j]));
     if(!preparing&&shift<2e-6)waiting++;else preparing=true;
@@ -1268,15 +1269,25 @@ for(const deck of [0,1]){
    }else if(!onset)onset=[...state.slice(0,8)];
    approach=Math.min(approach,Math.hypot(state[1]+.57,state[2]+3.43));
    assert.equal(state[26],0,'ordinary vault requires no penetration or rebound');
+   if(onset){
+    assert.ok(state[2]<=from[2]+2e-6,'the post-launch path must not rebound from the old shaft');
+    engine.hud_view();
+    if(state[16]===1&&hudView[8]===3){scaffoldReady=true;break;}
+   }
   }
   assert.ok(waiting>0&&waiting<27&&preparing,'early intent waits briefly on the fixed grip then really preloads');
-  assert.ok(onset&&onset[6]>.79&&onset[7]<-.84);
+  assert.ok(onset&&Math.abs(onset[6])<.003&&onset[7]<-1.11,'launch is level and aimed toward the scaffold');
   assert.equal(state[16],1,'the next real target is the scaffold rail');
+  assert.ok(scaffoldReady,'unassisted collision-checked drift reaches the actual scaffold grasp corridor');
   assert.ok(approach<heldGoal-.25,'launch moves toward the next actual equipment');
   assert.notEqual(hint().objective,'Descend below the rail','top route never inherits the underpass cue');
+  engine.equipment_activate(3);engine.input_advance(17,1);
+  assert.equal(state[9],1,'the scaffold can actually be selected at the end of the drift');
+  until(()=>state[9]===2,0);
+  assert.equal(state[16],1,'the second grasp settles on the scaffold');
  }
 }
-console.log('Orbital WASM: actual second rail selection preloads continuously and advances the first exterior vault; training passive and explicit push eligibility unchanged.');
+console.log('Orbital WASM: forward vault clears the first shaft and reaches a selectable scaffold grasp; training release and explicit push stay distinct.');
 
 function firstRailHeld(){
  engine.input_clear();engine.input_advance(0,0);engine.select_deck(1);step(0);

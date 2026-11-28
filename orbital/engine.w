@@ -2016,10 +2016,11 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
     if(vault_active&&d>0.0){
         f32 phase=limit(vault_progress+d/0.75,0.0,1.0);
         f32 eased=phase*phase*(3.0-2.0*phase);
-        f32 next_y=vault_y0+(0.13-vault_y0)*eased;
+        f32 vault_clearance_y=0.28;f32 vault_tuck_pitch=-1.38;
+        f32 next_y=vault_y0+(vault_clearance_y-vault_y0)*eased;
         f32 next_z=vault_z0+(rail_depth(0)+0.53-vault_z0)*eased;
         f32 take_yaw=vault_body_yaw0+(-0.105-vault_body_yaw0)*eased;
-        f32 next_pitch=vault_body_pitch0+(-0.64-vault_body_pitch0)*eased;
+        f32 next_pitch=vault_body_pitch0+(vault_tuck_pitch-vault_body_pitch0)*eased;
         if(vault_step_clear(next_y,next_z,take_yaw,next_pitch,d)){
             pilot_y=next_y;pilot_z=next_z;body_yaw=take_yaw;body_pitch=next_pitch;
             if(vault_was_active){
@@ -2031,7 +2032,7 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
             anchored_head_pitch=pitch;anchored_head_offset=0.0;vault_pose=true;vault_progress=phase;
             if(phase==1.0){
                 vault_active=false;vault_route=true;vault_coast=2.20;mode=3;mark=2;hold_yaw=body_yaw;hold_pitch=body_pitch;
-                vx=0.0;vy=0.80;vz=if(rail_depth(1)<rail_depth(0)){-0.85}else{0.85};
+                vx=0.0;vy=0.0;vz=if(rail_depth(1)<rail_depth(0)){-1.12}else{1.12};
             };
         }else{bail_vault();};
     };
