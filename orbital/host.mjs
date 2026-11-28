@@ -388,19 +388,27 @@ out vec4 pix;
 ${view}
 ${exteriorMaterial(sun,material)}
 ${targetSurface}
-vec3 equipmentLight(vec3 lit,vec3 n){
+vec3 equipmentLight(vec3 lit,vec3 n,vec3 worldDx,vec3 worldDy){
  if(!equipmentSurface())return lit;
  float rim=1.-abs(dot(n,normalize(eye-world)));
  vec3 highlighted=mix(lit,vec3(.17,.93,.86),.30+.60*rim*rim);
  if(equipmentId!=2&&equipmentId!=3)return highlighted;
- // Put the action cue on the same fragments the picker accepts, left of the route plaque.
- float across=abs(world.x-mix(equipmentLow.x,equipmentHigh.x,.52));
- float tip=equipmentHigh.y-.042-.46*across;
- float aaX=max(fwidth(world.x),.002);
- float aaY=max(fwidth(world.y)+.46*aaX,.002);
- float ends=1.-smoothstep(.10,.10+aaX,across);
- float stroke=1.-smoothstep(.008,.008+aaY,abs(world.y-tip));
- return mix(highlighted,vec3(.85,1.,.94),.94*ends*stroke);
+ // Keep the cue between the glove and plaque, on the camera-facing tube's upper projection.
+ float across=abs(world.x-mix(equipmentLow.x,equipmentHigh.x,.582));
+ vec3 p=toEye(world);
+ vec3 axis=toEye(vec3(world.x,mix(equipmentLow.yz,equipmentHigh.yz,.5)));
+ if(axis.z>=-.05||p.z>=-.05)return highlighted;
+ // Compare to the projected axis at the same depth, rather than painting around the cylinder by world height.
+ float lift=p.y-axis.y*(p.z/axis.z);
+ float radius=.5*min(equipmentHigh.y-equipmentLow.y,equipmentHigh.z-equipmentLow.z);
+ float tip=.70*radius-.36*across;
+ float aaX=clamp(abs(worldDx.x)+abs(worldDy.x),.002,.012);
+ float aaY=clamp(length(worldDx.yz)+length(worldDy.yz)+.36*aaX,.002,.012);
+ float ends=1.-smoothstep(.068,.068+aaX,across);
+ float stroke=1.-smoothstep(.007,.007+aaY,abs(lift-tip));
+ // Leave the keyboard strip clear; the visible metal is still selectable when the cue is cropped.
+ float aboveControls=smoothstep(-.86,-.83,p.y*optics.y/-p.z);
+ return mix(highlighted,vec3(.85,1.,.94),.94*ends*stroke*aboveControls);
 }
 void main(){
  vec3 worldDx=dFdx(world),worldDy=dFdy(world);
@@ -416,7 +424,7 @@ void main(){
    }
    if(dot(fittedNormal,fittedNormal)>.2)normal=normalize(fittedNormal);
    if(dot(normal,eye-world)<0.)normal=-normal;
-   pix=vec4(equipmentLight(sunColor(normal,worldDx,worldDy),normal),1.);return;
+   pix=vec4(equipmentLight(sunColor(normal,worldDx,worldDy),normal,worldDx,worldDy),1.);return;
  }
  float overhead=smoothstep(-1.2,1.52,world.y);
  float local=smoothstep(.0,1.,.65+.35*cos((world.z+9.4)*3.53));
