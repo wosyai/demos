@@ -1,5 +1,5 @@
 import {targetSurface,pickFragment,bindEquipment,equipmentPicker} from "./equipment-pick.mjs";
-import {hudText,flightStatusText,equipmentInstruction} from "./hud-text.mjs?v=9";
+import {hudText,flightStatusText,equipmentInstruction} from "./hud-text.mjs?v=10";
 import {reentryGlow} from "./reentry-glow.mjs?v=2";
 import {earthDetail} from "./earth-detail.mjs?v=3";
 import {exteriorSky} from "./exterior-sky.mjs?v=9";
