@@ -1,5 +1,5 @@
 import {targetSurface,pickFragment,bindEquipment,equipmentPicker} from "./equipment-pick.mjs";
-import {hudText,flightStatusText,equipmentInstruction} from "./hud-text.mjs?v=8";
+import {hudText,flightStatusText,equipmentInstruction} from "./hud-text.mjs?v=9";
 import {reentryGlow} from "./reentry-glow.mjs?v=2";
 import {earthDetail} from "./earth-detail.mjs?v=3";
 import {exteriorSky} from "./exterior-sky.mjs?v=9";
@@ -391,7 +391,16 @@ ${targetSurface}
 vec3 equipmentLight(vec3 lit,vec3 n){
  if(!equipmentSurface())return lit;
  float rim=1.-abs(dot(n,normalize(eye-world)));
- return mix(lit,vec3(.17,.93,.86),.30+.60*rim*rim);
+ vec3 highlighted=mix(lit,vec3(.17,.93,.86),.30+.60*rim*rim);
+ if(equipmentId!=2&&equipmentId!=3)return highlighted;
+ // Put the action cue on the same fragments the picker accepts, left of the route plaque.
+ float across=abs(world.x-mix(equipmentLow.x,equipmentHigh.x,.52));
+ float tip=equipmentHigh.y-.042-.46*across;
+ float aaX=max(fwidth(world.x),.002);
+ float aaY=max(fwidth(world.y)+.46*aaX,.002);
+ float ends=1.-smoothstep(.10,.10+aaX,across);
+ float stroke=1.-smoothstep(.008,.008+aaY,abs(world.y-tip));
+ return mix(highlighted,vec3(.85,1.,.94),.94*ends*stroke);
 }
 void main(){
  vec3 worldDx=dFdx(world),worldDy=dFdy(world);
@@ -401,7 +410,9 @@ void main(){
      int address=int(round((material.y-1.10)*100.))+1;
      vec3 idle=vec3(.15,.23,.24);
      vec3 litLens=address<=2?vec3(1.,.57,.14):address==5?vec3(1.0,.63,.28):address==4?vec3(.40,.81,1.):vec3(.43,.89,.90);
-     pix=vec4(address==routeLens?mix(litLens,vec3(.84,1.,.90),routeReach?.48:.0):idle,1.);return;
+     // The plate is a navigation waypoint, not a competing button when its rail is selectable.
+     bool railActionCue=address>=1&&address<=2&&equipmentId==address+1;
+     pix=vec4(address==routeLens&&!railActionCue?mix(litLens,vec3(.84,1.,.90),routeReach?.48:.0):idle,1.);return;
    }
    if(dot(fittedNormal,fittedNormal)>.2)normal=normalize(fittedNormal);
    if(dot(normal,eye-world)<0.)normal=-normal;

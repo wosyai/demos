@@ -103,5 +103,6 @@ const equipmentActions={
 };
 export function equipmentInstruction(action,id,touch){
  const name=equipmentNames[id],verb=equipmentActions[action];
- return name&&verb?(touch?"Tap":"Click")+" the highlighted "+name+" to "+verb+".":"";
+ const surface=id===2||id===3?"highlighted metal of the rail":"highlighted "+name;
+ return name&&verb?(touch?"Tap":"Click")+" the "+surface+" to "+verb+".":"";
 }
