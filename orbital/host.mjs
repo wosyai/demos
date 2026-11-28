@@ -435,7 +435,7 @@ void main(){
  float haze=smoothstep(4.,14.,distance(world,eye));
  vec3 col=surface*(light+.18*angle)*material.x+surface*material.y*.64;
  col=mix(col,vec3(.056,.115,.137),haze*.37);
- pix=vec4(equipmentLight(pow(clamp(col,0.,1.),vec3(.79)),normal),1.);
+ pix=vec4(equipmentLight(pow(clamp(col,0.,1.),vec3(.79)),normal,worldDx,worldDy),1.);
 }`;
 const svs=`#version 300 es
 out vec2 screen;
