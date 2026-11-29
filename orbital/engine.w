@@ -1842,9 +1842,9 @@ i32(i32,i32,f32) rail_in_reach=fn(leg,best,best_distance){
 bool() vault_registered_start=fn{
     f32 start_pitch=vault_grasp_pitch();
     abs_cell(pilot_x-0.05)<0.003&&abs_cell(pilot_y+0.025)<0.003&&abs_cell(pilot_z-(rail_depth(station_leg)+0.71))<0.003
-        &&abs_cell(wrap_yaw(body_yaw-vault_heading()))<(if(station_leg==0){0.036}else{0.12})
-        &&body_pitch>start_pitch-(if(station_leg==0){0.019}else{0.10})
-        &&body_pitch<start_pitch+(if(station_leg==0){0.034}else{0.09})
+        &&abs_cell(wrap_yaw(body_yaw-vault_heading()))<(if(station_leg==0){0.036}else{0.032})
+        &&body_pitch>start_pitch-(if(station_leg==0){0.019}else{0.036})
+        &&body_pitch<start_pitch+(if(station_leg==0){0.034}else{0.050})
 };
 f32(f32) held_visor_drop=fn(neck_yaw){
     f32 aperture_t=limit((abs_cell(neck_yaw)-0.22)/0.15,0.0,1.0);

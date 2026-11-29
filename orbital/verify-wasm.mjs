@@ -1350,30 +1350,36 @@ for(const cancellation of ['extra rail press','pause','thrust','clear']){
 console.log('EVA early press: normal settling executes once; real pause, thrust or clear cancel pending intent without a later impulse.');
 
 function shownEquipment(){engine.hud_view();return hudView[8];}
-function scaffoldHeld(){
+function scaffoldHeld(settledTicks=24){
  firstRailHeld();engine.equipment_activate(2);engine.input_advance(17,1);
- for(let i=0;i<640&&shownEquipment()!==3;i++)engine.input_advance(1000/60,1);
- assert.equal(shownEquipment(),3);
+ let window=0;
+ for(let i=0;i<640&&window<42;i++){
+  engine.input_advance(1000/60,1);
+  window=shownEquipment()===3?window+1:0;
+ }
+ assert.equal(window,42);
  engine.equipment_activate(3);engine.input_advance(34,1);
  for(let i=0;i<90&&state[9]!==2;i++)engine.input_advance(1000/60,1);
  assert.equal(state[9],2);
- for(let i=0;i<24;i++)engine.input_advance(1000/60,1);
+ for(let i=0;i<settledTicks;i++)engine.input_advance(1000/60,1);
 }
-scaffoldHeld();
-const scaffoldDepth=state[2];
-engine.equipment_activate(3);engine.input_advance(17,1);
-assert.equal(hint().objective,'Vaulting over the rail');
-let secondLaunched=false, cargoInReach=false;
-for(let i=0;i<640;i++){
- engine.input_advance(1000/60,1);
- if(state[9]===3){
-  secondLaunched=true;
-  assert.ok(state[7]<-.29&&Math.abs(state[5])<.01,'second rail sends the suit forward, not sideways');
+for(const settledTicks of [0,1,24]){
+ scaffoldHeld(settledTicks);
+ const scaffoldDepth=state[2];
+ engine.equipment_activate(3);engine.input_advance(17,1);
+ assert.equal(hint().objective,'Vaulting over the rail');
+ let secondLaunched=false, cargoInReach=false;
+ for(let i=0;i<640;i++){
+  engine.input_advance(1000/60,1);
+  if(state[9]===3){
+   secondLaunched=true;
+   assert.ok(state[7]<-.29&&Math.abs(state[5])<.01,'second rail sends the suit forward, not sideways');
+  }
+  assert.equal(state[26],0,'authored scaffold vault and departure do not hit the station');
+  if(shownEquipment()===4){cargoInReach=true;break;}
  }
- assert.equal(state[26],0,'authored scaffold vault and departure do not hit the station');
- if(shownEquipment()===4){cargoInReach=true;break;}
+ assert.ok(secondLaunched&&cargoInReach&&state[2]<scaffoldDepth-.9,'scaffold vault advances into actual cargo reach');
 }
-assert.ok(secondLaunched&&cargoInReach&&state[2]<scaffoldDepth-.9,'scaffold vault advances into actual cargo reach');
 
 scaffoldHeld();
 engine.equipment_activate(3);engine.input_advance(17,1);
