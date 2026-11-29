@@ -307,8 +307,11 @@ step();
 step(1088);assert.equal(state[11],2);assert.ok(state[6]<0&&state[7]>0,"release follows the outward and downward rail face");
 until(()=>state[9]===0,0);
 assert.equal(state[16],1);assert.equal(state[17],0);assert.equal(state[20],2);
-step(64);assert.equal(state[9],0,'cannot trigger the next rail as soon as released');step();
-hudIs("Descend below the rail",false);
+step();engine.hud_view();
+assert.equal(hudView[8],2,'the released rail stays selectable while physically in reach');
+engine.equipment_activate(3);engine.input_advance(17,1);
+assert.equal(state[9],0,'the distant scaffold is not granted by the release sequence');
+
 underRail(0,1);
 step(64);until(()=>state[9]===2,64);
 assert.equal(state[16],1);assert.equal(state[17],0);assert.equal(state[20],0);
@@ -1258,8 +1261,8 @@ for(const deck of [0,1]){
   const contact=[...state.slice(12,15)];
   const heldGoal=Math.hypot(state[1]+.57,state[2]+3.43);
   assert.equal(hint().objective,'Vaulting over the rail','an immediate second selection advertises the preparation');
-  let onset,scaffoldReady=false,approach=heldGoal,waiting=0,preparing=false;
-  for(let i=0;i<195;i++){
+  let onset,scaffoldReady=false,scaffoldWindow=0,driftGuide=false,approach=heldGoal,waiting=0,preparing=false;
+  for(let i=0;i<640;i++){
    const from=[...state.slice(0,3)];engine.input_advance(1000/60,1);
    if(state[9]===2){
     const shift=Math.hypot(...state.slice(0,3).map((v,j)=>v-held[j]));
@@ -1270,15 +1273,20 @@ for(const deck of [0,1]){
    approach=Math.min(approach,Math.hypot(state[1]+.57,state[2]+3.43));
    assert.equal(state[26],0,'ordinary vault requires no penetration or rebound');
    if(onset){
+    driftGuide||=state[9]===0&&hint().objective==='Over the rail';
     assert.ok(state[2]<=from[2]+2e-6,'the post-launch path must not rebound from the old shaft');
     engine.hud_view();
-    if(state[16]===1&&hudView[8]===3){scaffoldReady=true;break;}
+    if(state[16]===1&&hudView[8]===3){
+     scaffoldWindow++;
+     if(scaffoldWindow===42){scaffoldReady=true;break;}
+    }else{scaffoldWindow=0;}
    }
   }
   assert.ok(waiting>0&&waiting<27&&preparing,'early intent waits briefly on the fixed grip then really preloads');
-  assert.ok(onset&&Math.abs(onset[6])<.003&&onset[7]<-1.11,'launch is level and aimed toward the scaffold');
+  assert.ok(onset&&Math.abs(onset[6])<.003&&Math.abs(onset[7]+.30)<.002,'launch is level and aimed toward the scaffold');
   assert.equal(state[16],1,'the next real target is the scaffold rail');
-  assert.ok(scaffoldReady,'unassisted collision-checked drift reaches the actual scaffold grasp corridor');
+  assert.ok(driftGuide,'the HUD says to drift, not thrust again, during the unassisted vault approach');
+  assert.ok(scaffoldReady,'actual scaffold grasp stays offered for 700 ms of unassisted collision-checked drift');
   assert.ok(approach<heldGoal-.25,'launch moves toward the next actual equipment');
   assert.notEqual(hint().objective,'Descend below the rail','top route never inherits the underpass cue');
   engine.equipment_activate(3);engine.input_advance(17,1);
@@ -1340,6 +1348,68 @@ for(const cancellation of ['extra rail press','pause','thrust','clear']){
  assert.notEqual(hint().objective,'Vaulting over the rail');
 }
 console.log('EVA early press: normal settling executes once; real pause, thrust or clear cancel pending intent without a later impulse.');
+
+function shownEquipment(){engine.hud_view();return hudView[8];}
+function scaffoldHeld(){
+ firstRailHeld();engine.equipment_activate(2);engine.input_advance(17,1);
+ for(let i=0;i<640&&shownEquipment()!==3;i++)engine.input_advance(1000/60,1);
+ assert.equal(shownEquipment(),3);
+ engine.equipment_activate(3);engine.input_advance(34,1);
+ for(let i=0;i<90&&state[9]!==2;i++)engine.input_advance(1000/60,1);
+ assert.equal(state[9],2);
+ for(let i=0;i<24;i++)engine.input_advance(1000/60,1);
+}
+scaffoldHeld();
+const scaffoldDepth=state[2];
+engine.equipment_activate(3);engine.input_advance(17,1);
+assert.equal(hint().objective,'Vaulting over the rail');
+let secondLaunched=false, cargoInReach=false;
+for(let i=0;i<640;i++){
+ engine.input_advance(1000/60,1);
+ if(state[9]===3){
+  secondLaunched=true;
+  assert.ok(state[7]<-.29&&Math.abs(state[5])<.01,'second rail sends the suit forward, not sideways');
+ }
+ assert.equal(state[26],0,'authored scaffold vault and departure do not hit the station');
+ if(shownEquipment()===4){cargoInReach=true;break;}
+}
+assert.ok(secondLaunched&&cargoInReach&&state[2]<scaffoldDepth-.9,'scaffold vault advances into actual cargo reach');
+
+scaffoldHeld();
+engine.equipment_activate(3);engine.input_advance(17,1);
+engine.equipment_activate(3);engine.input_advance(34,1);
+assert.equal(hint().objective,'Vault canceled');
+assert.ok(Math.hypot(...state.slice(5,8))<.005,'intentional let-go has no launch momentum');
+until(()=>state[9]===0&&shownEquipment()===3,0);
+engine.equipment_activate(3);engine.input_advance(34,1);
+until(()=>state[9]===2,0);
+assert.equal(state[16],1,'a reachable scaffold can actually be grabbed again');
+
+scaffoldHeld();
+engine.equipment_activate(3);engine.input_advance(17,1);
+let regrabLaunch=false;
+for(let i=0;i<180;i++){
+ engine.input_advance(1000/60,1);
+ regrabLaunch||=state[9]===3&&state[7]<-.29;
+ if(regrabLaunch&&state[9]===0&&shownEquipment()===3)break;
+}
+assert.ok(regrabLaunch&&state[7]<-.29&&shownEquipment()===3,'the previous bar stays offered during a real forward release while in reach');
+engine.equipment_activate(3);engine.input_advance(34,1);
+until(()=>state[9]===2,0);
+assert.equal(state[16],1,'regripping works before drift takes the astronaut beyond the bar');
+
+scaffoldHeld();
+engine.input_action(3);engine.input_advance(17,1);
+assert.ok(state[9]===3&&state[6]<0&&state[7]>0,'separate Push off stays an outward, downward release');
+
+engine.input_clear();engine.input_advance(0,0);engine.select_deck(1);step(0);
+underRail(0,1);underRail(1,2); // Normal thrusters only. No rail grips.
+assert.equal(shownEquipment(),4,'the physically reachable cargo latch is offered without prior rail grips');
+engine.equipment_activate(4);engine.input_advance(34,1);until(()=>state[9]===2,0);
+step();engine.equipment_activate(4);engine.input_advance(34,1);until(()=>state[17]===1,0);
+assert.equal(hint().objective,'Cargo lock secured');
+console.log('EVA rail routes: 700 ms scaffold catch, forward scaffold vault, passive release/regrip and unscripted cargo access passed.');
+
 
 
 for(const [weight,span,registered,side] of [

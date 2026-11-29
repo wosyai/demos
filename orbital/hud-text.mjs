@@ -58,7 +58,7 @@ const messages=[
  ["Level out to grip","Keep the handle in view while bringing your look closer to level. Let the suit settle.","Level out","Bring your look level"],
  ["Square up to the hatch","Keep facing the handle until the suit lines up with it.","Line up","Face the handle"],
  ["Vaulting over the rail","The suit is lining up to clear the rail. Select it again only to cancel and let go without a push.","Let go","Preparing forward vault"],
- ["Over the rail","Let the suit drift to the next lit rail. Grip that rail when it is in reach.","Vaulting forward","Drift toward scaffold"],
+ ["Over the rail","Let the suit drift to the next lit rail. Grip that rail when it is in reach.","Vaulting forward","Drift to next rail"],
  ["Vault canceled","You let go without a push. Use the thrusters to move safely.","Letting go","Use thrusters"],
  rail=>[rail+" secured","Select this same rail again to vault toward the next handhold. Push off takes you underneath instead.","Vault over rail"]
 ];

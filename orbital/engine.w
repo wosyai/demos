@@ -412,6 +412,7 @@ unit(i32) station_fasteners = fn(k) {
     };
 };
 i32 station_leg=0;
+i32 route_leg=0;
 bool cargo_locked=false;
 i32 alignment_stage=0;
 f32 seat_clock=0.0;
@@ -1696,7 +1697,7 @@ unit() reset = fn {
     delta_v=20.0;orbital_seconds=0.0;set_rotator(0.0,0.0);
     thermal_end=false;heat=0.0;heat_load=0.0;flow_x=0.0;flow_y=0.0;flow_z=-1.0;air_speed=0.0;
     atmosphere=false;orbit_altitude=if(reentry_exercise){260000.0}else{390000.0};orbit_warp=1.0;body_yaw=yaw;body_pitch=pitch;hold_yaw=yaw;hold_pitch=pitch;set_thrust(0.0,0.0);thrust_x=0.0;thrust_y=0.0;thrust_z=0.0;wall_contact=false;
-    mode=0;mark=0;grip=0.0;reach=0.0;carry=0.0;latch=0;station_leg=0;
+    mode=0;mark=0;grip=0.0;reach=0.0;carry=0.0;latch=0;station_leg=0;route_leg=0;
     vault_active=false;vault_route=false;vault_aborted=false;vault_progress=0.0;vault_coast=0.0;vault_held_seconds=0.0;vault_pending=0.0;
     if(cargo_locked||lock_pose>0){cargo_locked=false;ready=false;};
     lock_kind=0;lock_pose=0;lock_clock=0.0;
@@ -1820,10 +1821,30 @@ hud.Cargo cargo_phase=hud.Cargo::rails;
 hud.Steering steer_cue=hud.Steering::none;
 i32 arrival_pulse=0;
 bool() far_from_station=fn{pilot_x*pilot_x+pilot_y*pilot_y+pilot_z*pilot_z>22500.0};
-bool() first_exterior_rail=fn{deck==1&&station_leg==0&&alignment_stage==0&&!reentry_exercise};
+bool() vault_rail=fn{deck==1&&station_leg<2&&alignment_stage==0&&!reentry_exercise};
+f32() vault_heading=fn{if(station_leg==0){-0.105}else{0.13}};
+f32() vault_grasp_pitch=fn{if(station_leg==0){-0.30}else{-0.13}};
+i32(i32,i32,f32) rail_in_reach=fn(leg,best,best_distance){
+    if(leg==3){best}else{
+        f32 dx=0.05-pilot_x;f32 dy=-0.025-pilot_y;f32 dz=rail_depth(leg)+0.71-pilot_z;
+        f32 distance=dx*dx+dy*dy+dz*dz;
+        f32 range=if(leg==station_leg&&reach==1.0){0.55}else{0.37};
+        bool aim=if(distance<range&&distance<best_distance){
+            f32 sy=sine(yaw);f32 cy=cosine(yaw);
+            f32 ahead=dx*sy+(0.72-dz)*cy;
+            f32 lateral=dx*cy-(0.72-dz)*sy;
+            f32 vertical=(dy-0.21)*cosine(pitch)-ahead*sine(pitch);
+            ahead>0.0&&lateral*lateral<ahead*ahead*0.49&&vertical*vertical<ahead*ahead*0.50
+        }else{false};
+        if(aim){rail_in_reach(leg+1,leg,distance)}else{rail_in_reach(leg+1,best,best_distance)}
+    }
+};
 bool() vault_registered_start=fn{
-    abs_cell(pilot_x-0.05)<0.003&&abs_cell(pilot_y+0.025)<0.003&&abs_cell(pilot_z+0.88)<0.003
-        &&abs_cell(wrap_yaw(body_yaw+0.105))<0.036&&body_pitch> -0.319&&body_pitch< -0.266
+    f32 start_pitch=vault_grasp_pitch();
+    abs_cell(pilot_x-0.05)<0.003&&abs_cell(pilot_y+0.025)<0.003&&abs_cell(pilot_z-(rail_depth(station_leg)+0.71))<0.003
+        &&abs_cell(wrap_yaw(body_yaw-vault_heading()))<(if(station_leg==0){0.036}else{0.12})
+        &&body_pitch>start_pitch-(if(station_leg==0){0.019}else{0.10})
+        &&body_pitch<start_pitch+(if(station_leg==0){0.034}else{0.09})
 };
 f32(f32) held_visor_drop=fn(neck_yaw){
     f32 aperture_t=limit((abs_cell(neck_yaw)-0.22)/0.15,0.0,1.0);
@@ -1836,9 +1857,9 @@ bool(f32,f32,f32,f32,f32) vault_step_clear=fn(end_y,end_z,take_yaw,next_pitch,el
     if(contact_axis!=0){false}else{
         f32 mid_pitch=(body_pitch+next_pitch)*0.5;
         f32 mid_yaw=(body_yaw+take_yaw)*0.5;
-        eva_contact.Hit first=eva_contact.station_sweep(pilot_x,pilot_y,pilot_z,0.0,trace_vy,trace_vz,mid_yaw,mid_pitch,elapsed,0);
+        eva_contact.Hit first=eva_contact.station_sweep(pilot_x,pilot_y,pilot_z,0.0,trace_vy,trace_vz,mid_yaw,mid_pitch,elapsed,station_leg);
         if(first.active){false}else{
-            eva_contact.Hit last=eva_contact.station_sweep(pilot_x,pilot_y,pilot_z,0.0,trace_vy,trace_vz,take_yaw,next_pitch,elapsed,0);
+            eva_contact.Hit last=eva_contact.station_sweep(pilot_x,pilot_y,pilot_z,0.0,trace_vy,trace_vz,take_yaw,next_pitch,elapsed,station_leg);
             !last.active&&eva_contact.turn_clear(pilot_x,pilot_y,pilot_z,body_yaw,body_pitch,take_yaw-body_yaw,next_pitch-body_pitch)
         }
     }
@@ -1868,11 +1889,13 @@ i32() hud_code = fn{
         if(thermal_end){code=(code&-64)|43;}
         else{if(heat>0.08){code=(code&-64)|42;};};
     };
-    if(first_exterior_rail()){
+    if(vault_rail()){
         if(mode==2){code=(code&-64)|(if(vault_active||vault_pending>0.0){52}else{55});};
         if(mode==3&&vault_route){code=(code&-64)|53;};
         if(mode==3&&vault_aborted){code=(code&-64)|54;};
     };
+    if(vault_route&&mode==0&&reach!=1.0&&!burn&&steer_cue==hud.Steering::none
+        &&(rail_depth(route_leg)-pilot_z)*vz>0.0){code=(code&-64)|53;};
     code
 };
 bool() rail_push_ready=fn{!vault_active&&vault_pending==0.0&&mode==2&&(deck==0||(station_leg<2&&alignment_stage==0))};
@@ -1927,6 +1950,11 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
     }else{
         if(deck==1 && !atmosphere){orbital_seconds=orbital_seconds+core.float_extend<f64>(d);};
     };};
+    if(deck==1&&mode==0&&alignment_stage==0&&!reentry_exercise&&!atmosphere){
+        f32 approach_speed=vx*vx+vy*vy+vz*vz;
+        i32 next_leg=if(approach_speed<2.25){rail_in_reach(0,route_leg,0.56)}else{route_leg};
+        if(next_leg!=station_leg){station_leg=next_leg;reach=0.0;};
+    };
     bool for_hatch=deck==1 && alignment_stage>=5;
     bool for_alignment=deck==1 && alignment_stage>=1 && !for_hatch;
     f32 dock_x=if(for_hatch){-0.39}else{if(for_alignment){1.04}else{if(deck==0){0.12}else{0.05}}};
@@ -1967,12 +1995,12 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
     };
     reach=if(nearby&&aligned&&slow&&physical_hatch){1.0}else{0.0};
     bool cancel_vault=command_sq>0.0225;
-    bool first_held=mode==2&&first_exterior_rail();
-    if(first_held){vault_held_seconds=limit(vault_held_seconds+d,0.0,1.0);}
+    bool bar_held=mode==2&&vault_rail();
+    if(bar_held){vault_held_seconds=limit(vault_held_seconds+d,0.0,1.0);}
     else{vault_held_seconds=0.0;vault_pending=0.0;};
     if(vault_pending>0.0&&cancel_vault){vault_pending=0.0;};
     if(vault_coast>0.0){
-        vault_coast=if(cancel_vault||pilot_z<rail_depth(0)-1.21){0.0}else{limit(vault_coast-d,0.0,2.20)};
+        vault_coast=if(cancel_vault||pilot_z<rail_depth(station_leg)-1.21){0.0}else{limit(vault_coast-d,0.0,2.20)};
     };
     if(vault_active&&cancel_vault){bail_vault();};
     bool push=(keys&1024)!=0;
@@ -1986,7 +2014,7 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
                 else{if(alignment_stage==3 && transfer_clock==0.0){transfer_clock=0.001;}
                 else{if(alignment_stage==6){if(lock_kind==0){lock_kind=2;lock_clock=0.001;};}
                 else{if(alignment_stage==4){mode=3;mark=2;vx=0.47;vy=0.12;vz=0.0;};};};};};};
-            }else{if(first_exterior_rail()&&!push){
+            }else{if(vault_rail()&&!push){
                 if(vault_active||vault_pending>0.0){bail_vault();}
                 else{if(vault_registered_start()&&!cancel_vault){begin_vault();}
                 else{if(vault_held_seconds<=0.32&&!cancel_vault){vault_pending=0.45;}
@@ -2018,8 +2046,8 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
         f32 eased=phase*phase*(3.0-2.0*phase);
         f32 vault_clearance_y=0.28;f32 vault_tuck_pitch=-1.38;
         f32 next_y=vault_y0+(vault_clearance_y-vault_y0)*eased;
-        f32 next_z=vault_z0+(rail_depth(0)+0.53-vault_z0)*eased;
-        f32 take_yaw=vault_body_yaw0+(-0.105-vault_body_yaw0)*eased;
+        f32 next_z=vault_z0+(rail_depth(station_leg)+0.53-vault_z0)*eased;
+        f32 take_yaw=vault_body_yaw0+(vault_heading()-vault_body_yaw0)*eased;
         f32 next_pitch=vault_body_pitch0+(vault_tuck_pitch-vault_body_pitch0)*eased;
         if(vault_step_clear(next_y,next_z,take_yaw,next_pitch,d)){
             pilot_y=next_y;pilot_z=next_z;body_yaw=take_yaw;body_pitch=next_pitch;
@@ -2032,7 +2060,7 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
             anchored_head_pitch=pitch;anchored_head_offset=0.0;vault_pose=true;vault_progress=phase;
             if(phase==1.0){
                 vault_active=false;vault_route=true;vault_coast=2.20;mode=3;mark=2;hold_yaw=body_yaw;hold_pitch=body_pitch;
-                vx=0.0;vy=0.0;vz=if(rail_depth(1)<rail_depth(0)){-1.12}else{1.12};
+                vx=0.0;vy=0.0;vz=if(rail_depth(station_leg+1)<rail_depth(station_leg)){-0.30}else{0.30};
             };
         }else{bail_vault();};
     };
@@ -2086,7 +2114,10 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
         grip=limit(grip-d*(if(deck==0){3.5}else{2.8}),0.0,1.0);
         if(grip==0.0){
             mode=0;
-            if(deck==1 && station_leg<2){station_leg=station_leg+1;mark=0;reach=0.0;};
+            if(deck==1 && station_leg<2){
+                if(!vault_aborted&&station_leg>=route_leg){route_leg=station_leg+1;};
+                station_leg=route_leg;mark=0;reach=0.0;
+            };
             if(deck==1 && cargo_locked && alignment_stage==0){alignment_stage=1;reach=0.0;};
             if(deck==1 && alignment_stage==4){alignment_stage=5;reach=0.0;};
         };
@@ -2120,9 +2151,9 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
             };
         };
     };
-    if(deck==1&&mode==0&&station_leg>0&&alignment_stage==0&&!cargo_locked&&reach==0.0&&!vault_route){
-        f32 last_bar=rail_depth(station_leg-1);
-        station.RailShaft trailing_shaft=station.rail_shaft(station_leg-1);
+    if(deck==1&&mode==0&&route_leg>0&&alignment_stage==0&&!cargo_locked&&reach==0.0&&!vault_route){
+        f32 last_bar=rail_depth(route_leg-1);
+        station.RailShaft trailing_shaft=station.rail_shaft(route_leg-1);
         if(pilot_z>last_bar-0.64&&pilot_x>=trailing_shaft.min_x-0.65&&pilot_x<=trailing_shaft.max_x+0.65){
             steer_cue=if(pilot_y> -1.24){hud.Steering::rail_descend}else{hud.Steering::rail_pass};
         };
