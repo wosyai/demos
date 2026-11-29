@@ -155,6 +155,7 @@ uniform bool armSurfaceReady;
 uniform bool panelStampReady;
 uniform bool pressureStampReady;
 uniform bool fasciaStampReady;
+uniform bool hullCoatReady;
 uniform int routeLens;
 uniform bool routeReach;
 ${sun}
@@ -236,7 +237,8 @@ vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
  bool warm=surface.r>surface.b*1.53 && surface.g<surface.r*.86 && !emitter;
  bool blue=surface.b>surface.r*1.20 && surface.g>surface.r*1.08 && !solar;
  bool dark=max(surface.r,max(surface.g,surface.b))<.34;
- float layer=skin?(armUV.x<.5?6.:7.) :fascia?10.:pressure?9.:stamp?8.:suit||foil?2.:warm?3.:dark?4.:blue?5.:steel?1.:0.;
+ bool coatedHull=hullCoatReady&&!suit&&!foil&&!solar&&abs(material.y-.718)<.00010;
+ float layer=coatedHull?11.:skin?(armUV.x<.5?6.:7.) :fascia?10.:pressure?9.:stamp?8.:suit||foil?2.:warm?3.:dark?4.:blue?5.:steel?1.:0.;
  vec3 wall=abs(n);
  vec2 tex=wall.x>max(wall.y,wall.z)?world.zy:wall.y>wall.z?world.xz:world.xy;
  vec2 uv=vec2(armUV.x*2.-(layer==7.?1.:0.),armUV.y);
@@ -254,6 +256,7 @@ vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
  vec2 grain=skin?uv:fascia?clamp(vec2(world.x-${n(69)},1.-(world.y-${n(70)}+clamp((material.y-${n(4)})*${n(71)},0.,${n(72)}))/${n(73)}),.003,.997):pressure?clamp(vec2((world.z+${n(67)})/${n(63)},1.-(world.y+${n(65)})/${n(68)}),.002,.998):layer==1.?vec2(world.x*.87,(world.y*.78+world.z*.43)*1.42):
    suit?tex*vec2(13.5,16.):foil?thermalUV:
    layer==4.?tex*1.8:tex*vec2(.91,1.14);
+ if(coatedHull)grain=tex*.46;
  vec4 texel=texture(surfaceTile,vec3(grain,layer));
  vec3 sheet=texel.rgb;
  float polish=pressure?47.:layer==1.?70.:layer==3.?36.:layer==5.?40.:29.;
@@ -304,6 +307,12 @@ vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
     layer==2.?vec3(1.18,1.23,1.30):layer==3.?vec3(1.22,1.56,2.40):
     layer==4.?vec3(2.70,2.70,2.70):vec3(2.05,1.72,1.59);
  vec3 col=surface*mix(vec3(.87),sheet*tint,suit?.36:foil?.93:.82);
+ if(coatedHull){
+   // Map the generated tile around the baseline panel mean without relighting it.
+   float variation=clamp((dot(sheet,vec3(.2126,.7152,.0722))-.738)*8.,-.15,.15);
+   col=surface*(1.02+variation);
+
+ }
  if(skin){
    float vertexLuma=dot(surface,vec3(.2126,.7152,.0722));
    col=surface*clamp(sheet.r/max(.018,vertexLuma),.25,2.5);
@@ -546,7 +555,7 @@ function program(a,b) {
  }
  gl.linkProgram(p);
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
- return {p, equipmentId:gl.getUniformLocation(p,"equipmentId"), equipmentLow:gl.getUniformLocation(p,"equipmentLow"), equipmentHigh:gl.getUniformLocation(p,"equipmentHigh"), depthClip:gl.getUniformLocation(p,"depthClip"), eye:gl.getUniformLocation(p,"eye"), basis:gl.getUniformLocation(p,"basis"), optics:gl.getUniformLocation(p,"optics"), roll:gl.getUniformLocation(p,"roll"), eva:gl.getUniformLocation(p,"eva"), photo:gl.getUniformLocation(p,"photo"), earth:gl.getUniformLocation(p,"earthMap"),starMap:gl.getUniformLocation(p,"starMap"),starReady:gl.getUniformLocation(p,"starReady"),moonMap:gl.getUniformLocation(p,"moonMap"),moonReady:gl.getUniformLocation(p,"moonReady"),upgradedSky:gl.getUniformLocation(p,"upgradedSky"),orbitCenter:gl.getUniformLocation(p,"orbitCenter"),earthAngle:gl.getUniformLocation(p,"earthAngle"), backdrop:gl.getUniformLocation(p,"backdrop"), sunMap:gl.getUniformLocation(p,"sunMap"),armPose:gl.getUniformLocation(p,"armPose"),armSurfaceReady:gl.getUniformLocation(p,"armSurfaceReady"),panelStampReady:gl.getUniformLocation(p,"panelStampReady"),pressureStampReady:gl.getUniformLocation(p,"pressureStampReady"),fasciaStampReady:gl.getUniformLocation(p,"fasciaStampReady"), renderFraction:gl.getUniformLocation(p,"renderFraction"),surfaceTile:gl.getUniformLocation(p,"surfaceTile"), routeLens:gl.getUniformLocation(p,"routeLens"), routeReach:gl.getUniformLocation(p,"routeReach"), detailedShadow:gl.getUniformLocation(p,"detailedShadow"),lightingUpgrade:gl.getUniformLocation(p,"lightingUpgrade"),practicalLighting:gl.getUniformLocation(p,"practicalLighting"),earthLighting:gl.getUniformLocation(p,"earthLighting"),gripContact:gl.getUniformLocation(p,"gripContact"),gripRadius:gl.getUniformLocation(p,"gripRadius")};
+ return {p, equipmentId:gl.getUniformLocation(p,"equipmentId"), equipmentLow:gl.getUniformLocation(p,"equipmentLow"), equipmentHigh:gl.getUniformLocation(p,"equipmentHigh"), depthClip:gl.getUniformLocation(p,"depthClip"), eye:gl.getUniformLocation(p,"eye"), basis:gl.getUniformLocation(p,"basis"), optics:gl.getUniformLocation(p,"optics"), roll:gl.getUniformLocation(p,"roll"), eva:gl.getUniformLocation(p,"eva"), photo:gl.getUniformLocation(p,"photo"), earth:gl.getUniformLocation(p,"earthMap"),starMap:gl.getUniformLocation(p,"starMap"),starReady:gl.getUniformLocation(p,"starReady"),moonMap:gl.getUniformLocation(p,"moonMap"),moonReady:gl.getUniformLocation(p,"moonReady"),upgradedSky:gl.getUniformLocation(p,"upgradedSky"),orbitCenter:gl.getUniformLocation(p,"orbitCenter"),earthAngle:gl.getUniformLocation(p,"earthAngle"), backdrop:gl.getUniformLocation(p,"backdrop"), sunMap:gl.getUniformLocation(p,"sunMap"),armPose:gl.getUniformLocation(p,"armPose"),armSurfaceReady:gl.getUniformLocation(p,"armSurfaceReady"),panelStampReady:gl.getUniformLocation(p,"panelStampReady"),pressureStampReady:gl.getUniformLocation(p,"pressureStampReady"),fasciaStampReady:gl.getUniformLocation(p,"fasciaStampReady"), hullCoatReady:gl.getUniformLocation(p,"hullCoatReady"), renderFraction:gl.getUniformLocation(p,"renderFraction"),surfaceTile:gl.getUniformLocation(p,"surfaceTile"), routeLens:gl.getUniformLocation(p,"routeLens"), routeReach:gl.getUniformLocation(p,"routeReach"), detailedShadow:gl.getUniformLocation(p,"detailedShadow"),lightingUpgrade:gl.getUniformLocation(p,"lightingUpgrade"),practicalLighting:gl.getUniformLocation(p,"practicalLighting"),earthLighting:gl.getUniformLocation(p,"earthLighting"),gripContact:gl.getUniformLocation(p,"gripContact"),gripRadius:gl.getUniformLocation(p,"gripRadius")};
 }
 const coarseShadow=matchMedia("(pointer:coarse)").matches;
 const maxShadow=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):1024;
@@ -611,7 +620,7 @@ function uploadHands(p,n){
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(engine.memory.buffer,p,n),gl.DYNAMIC_DRAW);
  hand.num=n/8;worldVersion++;
 }
-let importedArm=null,armSurfaceReady=false,panelStampReady=false,pressureStampReady=false,fasciaStampReady=false;
+let importedArm=null,armSurfaceReady=false,panelStampReady=false,pressureStampReady=false,fasciaStampReady=false,hullCoatReady=false;
 function uploadArm(bytes){
  const dv=new DataView(bytes);const n=dv.getUint32(4,true),elements=dv.getUint32(8,true);
  if(dv.getUint32(0,true)!==0x3356414b || n>40000 || elements>90000 || elements%3 || 12+n*24+elements*2!==bytes.byteLength)throw Error("Unexpected Apollo arm mesh");
@@ -743,7 +752,7 @@ function render(alpha) {
  else gl.uniform4f(scene.gripContact,0,0,0,0);
  gl.uniform1i(scene.routeLens,thirdPerson?0:pose[20]);gl.uniform1i(scene.routeReach,pose[10]);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(scene.sunMap,2);gl.uniform1i(scene.detailedShadow,Number(detailed));
- gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,Number(armSurfaceReady));gl.uniform1i(scene.panelStampReady,Number(panelStampReady));gl.uniform1i(scene.pressureStampReady,Number(pressureStampReady));gl.uniform1i(scene.fasciaStampReady,Number(fasciaStampReady));
+ gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,Number(armSurfaceReady));gl.uniform1i(scene.panelStampReady,Number(panelStampReady));gl.uniform1i(scene.pressureStampReady,Number(pressureStampReady));gl.uniform1i(scene.fasciaStampReady,Number(fasciaStampReady));gl.uniform1i(scene.hullCoatReady,Number(hullCoatReady));
  meshes(scene,eva,pose,Boolean(body));
  let suitPose=pose,suitOptions=null;
  if(body){
@@ -1081,6 +1090,7 @@ try{
    new Uint8Array([211,204,193,255,143,142,139,255,216,207,189,255,207,150,82,255,84,83,83,255,117,136,150,255,128,128,128,200,128,128,128,200,217,216,212,255,213,212,209,255,207,211,210,255]));
  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
  const surfaces=new Image(), skinMap=new Image(), panelStamp=new Image(), pressureStamp=new Image(), fasciaStamp=new Image();
+ const coat=new Image();
  let stationTextureSide=0,loadingSkin=false;
  function putLayers(source,start,rows,columns,side){
   const tile=document.createElement("canvas");tile.width=side;tile.height=side;
@@ -1110,10 +1120,10 @@ try{
   const side=surfaces.width/3;
   if(!Number.isInteger(side)||surfaces.height!==2*side)return;
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
-  gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,side,side,11,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,side,side,12,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   putLayers(surfaces,0,2,3,side);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  stationTextureSide=side;worldVersion++;uploadSkin();uploadStamp();uploadPressure();uploadFascia();
+  stationTextureSide=side;worldVersion++;uploadSkin();uploadStamp();uploadPressure();uploadFascia();uploadCoat();
  };
  function uploadStamp(){
   if(panelStampReady||stationTextureSide!==512||!panelStamp.complete||panelStamp.naturalWidth!==512||panelStamp.naturalHeight!==512)return;
@@ -1139,6 +1149,19 @@ try{
   }
   fasciaStampReady=true;worldVersion++;
  }
+ function uploadCoat(){
+  if(hullCoatReady||stationTextureSide!==512||!coat.complete||coat.naturalWidth!==512||coat.naturalHeight!==512)return;
+  const tile=document.createElement("canvas"),ctx=tile.getContext("2d");
+  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
+  for(let mip=0,side=512;side>=1;mip++,side>>=1){
+    tile.width=tile.height=side;
+    ctx.drawImage(coat,0,0,side,side);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,mip,0,0,11,side,side,1,gl.RGBA,gl.UNSIGNED_BYTE,tile);
+  }
+  hullCoatReady=true;worldVersion++;
+ }
+ coat.onload=uploadCoat;
+ coat.src=new URL("./hull-coat-wear.e794b130191905a7.webp",import.meta.url).href;
  fasciaStamp.onload=uploadFascia;
  pressureStamp.onload=uploadPressure;
  panelStamp.onload=uploadStamp;
