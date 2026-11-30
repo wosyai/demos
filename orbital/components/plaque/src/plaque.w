@@ -136,6 +136,20 @@ i32(i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) plaque_
  (c.x-lx)/w*100.0,(c.y-ly)/h*100.0,(d.x-lx)/w*100.0,(d.y-ly)/h*100.0);1
  }}}
 };
+# OWNERSHIP: The DOM retains pointer and visibility handles; Wosy owns click admission after a drag or cancellation.
+bool[3] denied=[false,false,false];
+i32(i32,i32,i32,i32,i32,i32,f64,f64) plaque_pointer=fn(kind,event,primary,touches,hidden,guard,dx,dy){
+    if(kind<0||kind>2){0}else{
+        u64 k=core.int_extend<u64>(kind);
+        if(event==0){
+            denied[k]=primary==0||touches>0||(hidden==0&&guard==0);
+            if(!denied[k]&&hidden==0){1}else{0}
+        }else{if(event==1){
+            if(dx*dx+dy*dy>64.0){denied[k]=true;2}else{0}
+        }else{if(event==2){denied[k]=true;2}
+        else{if(event==3){280}else{if(event==4){if(denied[k]){1}else{0}}else{denied[k]=false;0}}}}}
+    }
+};
 i32 page=0;
 i32(i32,i32,i32,i32,i32) plaque_state=fn(command,active,phase,admitted,suppressed){
  if(command==0){page}else{

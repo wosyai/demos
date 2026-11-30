@@ -101,34 +101,35 @@ function dismissWosyIntro(){
 }
 for(const [kind,button] of Object.entries(plaqueActions)){
  for(const type of ["focus","blur","pointerenter","pointerleave"])button.addEventListener(type,()=>worldVersion++);
- let press=null,suppressed=false,grace=0;
+ let press=null,grace=0;
+ const slot=Object.keys(plaqueActions).indexOf(kind);
+ const point=(event,primary=0,touches=0,hidden=0,guard=0,dx=0,dy=0)=>plaquePolicy?.wasm.plaque_pointer(slot,event,primary,touches,hidden,guard,dx,dy)??0;
  function release(){
   clearTimeout(grace);grace=0;press=null;delete button.dataset.pointerGrip;
  }
  button.addEventListener("pointerdown",event=>{
-  release();suppressed=!event.isPrimary||pointerContacts.touchCount()>0;
-  if(suppressed||button.hidden)return;
+  release();
   const guard=wosyWall?.captureGesture(kind);
-  if(!guard){suppressed=true;return;}
+  if(!point(0,event.isPrimary,pointerContacts.touchCount(),button.hidden,!!guard))return;
   press={id:event.pointerId,type:event.pointerType,x:event.clientX,y:event.clientY,guard};
   button.dataset.pointerGrip="1";
  });
  window.addEventListener("pointermove",event=>{
-  if(press?.id===event.pointerId&&Math.hypot(event.clientX-press.x,event.clientY-press.y)>8){suppressed=true;release();}
+  if(press?.id===event.pointerId&&point(1,0,0,0,0,event.clientX-press.x,event.clientY-press.y)===2)release();
  },true);
  window.addEventListener("pointercancel",event=>{
-  if(press?.id===event.pointerId){suppressed=true;release();}
+  if(press?.id===event.pointerId&&point(2)===2)release();
  },true);
  window.addEventListener("pointerup",event=>{
-  if(press?.id===event.pointerId)grace=setTimeout(release,280);
+  if(press?.id===event.pointerId)grace=setTimeout(release,point(3));
  },true);
  button.addEventListener("click",event=>{
   const admitted=!button.hidden&&(press?wosyWall?.stillAligned(kind,press.guard):wosyWall?.hasAdmittedFace(kind));
-  const action=plaquePolicy?.wasm.plaque_state(2+Object.keys(plaqueActions).indexOf(kind),Number(active),phase(),Number(admitted),Number(event.detail>0&&suppressed));
+  const action=plaquePolicy?.wasm.plaque_state(2+slot,Number(active),phase(),Number(admitted),Number(event.detail>0&&point(4)));
   if(!action)event.preventDefault();
   else if(action===2){soundSwitch.activate(event);beginWosyLaunch();if(phase()===1&&finePointer.matches&&(press?.type??event.pointerType)!=="touch")captureDesktopLook();}
   else if(action===3){describePlaque?.();worldVersion++;}
-  release();suppressed=false;
+  release();point(5);
  });
 }
 const openingStatus=$("wosy-opening-status");

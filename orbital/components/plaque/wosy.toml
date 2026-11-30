@@ -3,7 +3,7 @@ name = "orbital"
 source_root = "src"
 default_target = "plaque"
 [comments]
-categories = []
+categories = ["OWNERSHIP"]
 [builders.web]
 command = ["sh","./builder"]
 args = []
@@ -28,6 +28,7 @@ plaque_copy = "plaque_copy"
 plaque_project = "plaque_project"
 plaque_rect = "plaque_rect"
 plaque_state = "plaque_state"
+plaque_pointer = "plaque_pointer"
 plaque_reprobe = "plaque_reprobe"
 plaque_clear = "plaque_clear"
 plaque_layout = "plaque_layout"
