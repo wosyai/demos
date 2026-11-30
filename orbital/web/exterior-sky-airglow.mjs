@@ -43,6 +43,16 @@ vec3 orbitalMoon(vec3 backdrop,vec3 ray,vec3 sun) {
   vec3 lunar=rock.r*(vec3(.100,.113,.133)*(.7+.3*face)+vec3(1.19,1.12,1.00)*reliefLight);
   return mix(backdrop,lunar,cover);
 }
+// A thin emitting shell, integrated along a grazing ray. q is half the
+// squared tangent-radius excess; scaling by Earth radius keeps the layer
+// attached to the planet as its apparent size changes. Broadening a shell
+// for one pixel conserves its emissivity instead of boosting its brightness.
+float shellColumn(float q,float middle,float halfWidth,float footprint){
+  float w=max(halfWidth,.48*footprint);
+  float outer=sqrt(max(0.,middle+w-q));
+  float inner=sqrt(max(0.,middle-w-q));
+  return (outer-inner)*(sqrt(.5*halfWidth)/w);
+}
 vec3 orbitalExterior(vec3 ray, vec3 backdrop, vec3 centerDir, float earthSinRadius) {
   vec3 S=normalize(sunDir);
   vec3 C=normalize(centerDir);
@@ -152,6 +162,20 @@ vec3 orbitalExterior(vec3 ray, vec3 backdrop, vec3 centerDir, float earthSinRadi
     float forwardScatter=exp(-horizon*9.1)*.64;
     vec3 air=mix(rayleigh,lowerAir,.64)*scatter;
     result=mix(result,sqrt(max(vec3(0.),mix(surface,air*air,forwardScatter))),occult);
+  }
+  // Oxygen-like emission in two height bands. This is not a second ring
+  // anchored to the screen. The ground hides the far half of the column;
+  // sunlit sky and deep views into the globe are left untouched.
+  float rel=(tangentDist-radius)/radius;
+  float q=rel*(1.+.5*rel);
+  float night=1.-smoothstep(-.36,.025,tangentSun);
+  if(night>0. && q>-.032 && q<.047){
+    float pixelColumn=aa*arc/(radius*radius);
+    float nearLimb=smoothstep(-.032,-.006,q);
+    float green=shellColumn(q,.01425,.0021,pixelColumn);
+    float red=shellColumn(q,.0305,.0042,pixelColumn);
+    result+=night*nearLimb*(1.-.5*occult)*
+       (green*vec3(.048,.142,.088)+red*vec3(.060,.020,.018));
   }
   return clamp(result,0.,1.);
 }

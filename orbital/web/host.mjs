@@ -1,20 +1,157 @@
+import {embeddedEarthPhoto} from "./earth-photographic-fallback.mjs";
+import {nativeDpr} from "./native-raster-boundary.mjs";
+import {createContactInk} from "./contact-ink-cargo-cycle.mjs";
+import {initCartridgeArt} from "./coolant-cartridge-recessed.mjs";
+import {createHologramControls} from "./hologram-controls-held.mjs";
+import {interfaceLayout} from "./hologram-interface-layout.mjs";
+import {createDriftProjection} from "./drift-projection.mjs";
+import {createVisorBoot} from "./visor-boot-lidar-wosy.mjs";
+import {buildSpacecraftArt,visibleSpacecraft} from "./spacecraft-art.mjs";
+import {createVisorInstrument,visorWarningReadout,visorLayout} from "./visor-holograph-held.mjs";
+import {createRelayReadiness} from "./relay-load.mjs";
+import {relaySignals,initRelaySparks} from "./relay-effects-continuous.mjs";
+import {createPowerModuleArt} from "./power-module-drawing.mjs";
+import {createSuitAudio} from "./audio_device.mjs";
+import {createSecondaryAction} from "./secondary_action.mjs";
+import {bindAudio,bindSwitch} from "./audio_bridge.mjs";
+import {debrisRenderPose,initRelayDebris} from "./field-debris-drawing.mjs";
+import {bindNetworkTouch} from "./network-touch-host.mjs";
+import {screenRay} from "./network-picker.mjs";
+import {readVisorCue,readRelayPart,relayPartInk} from "./relay-repair-bridge.mjs";
+import {createGameEntry,requestsWosy} from "./game-entry-default-wosy.mjs";
+const gameEntry=createGameEntry(window);
+let entryAwaitingFrame=false,wosyWall=null,apple=null,appleElapsed=0,appleInView=null,appleRadius=0,appleWasVisible=false,appleLastDrawAge=-1;
+import {createFreeTouches,wheelPixels,magnifiedOptics} from "./visor-camera-gesture-wosy.mjs";
 import {targetSurface,pickFragment,bindEquipment,equipmentPicker} from "./equipment-pick.mjs";
-import {hudText,flightStatusText,equipmentInstruction} from "./hud-text.mjs?v=11";
-import {reentryGlow} from "./reentry-glow.mjs?v=2";
-import {earthDetail} from "./earth-detail.mjs?v=3";
-import {exteriorSky} from "./exterior-sky.mjs?v=9";
-import {loadApolloBody,loadProceduralSuit} from "./apollo-body.mjs?v=18";
-import {bindAvatarRig} from "./avatar-rig.mjs?v=2";
+import {hudText,equipmentInstruction} from "./hud-text-cooling-remap.mjs";
+import {reentryGlow} from "./reentry-glow.mjs";
+import {earthDetail} from "./earth-detail.mjs";
+import {exteriorSky} from "./exterior-sky-airglow.mjs";
+import {loadApolloBody,loadProceduralSuit} from "./apollo-woven-suit.mjs";
+import {bindAvatarRig} from "./rig-wosy-apple-cradle.mjs";
 let avatarRig,rigRow;
 const $ = id => document.getElementById(id);
 const canvas = $("view");
 const main = canvas.parentElement;
 const options=new URLSearchParams(location.search);
+const wosyHome=requestsWosy(location.search);
+if(wosyHome){
+ main.setAttribute("aria-label","Wosy station simulation");
+ const fallback=$("intro");
+ fallback.querySelector("small").textContent="KESTREL STATION";
+ fallback.querySelector("h1").textContent="Wosy";
+ fallback.querySelector("p").textContent="A language for agents. Explore the station and its flight systems.";
+}
+const openingDebug=wosyHome&&options.get("entryDebug")==="1";
+let frameReports=[],wallView=null;
+const plaqueLink=$("wosy-plaque-link"),plaqueSummary=$("wosy-plaque-summary"),plaqueStart=$("wosy-start-action");
+const plaqueControls=$("wosy-controls-action");
+const plaqueActions={link:plaqueLink,start:plaqueStart,controls:plaqueControls};
+let plaquePage="intro",describePlaque=null;
+const bootAnnouncement=$("wosy-boot-announcement");
+let bootRenderer=null,bootFrame=null,bootInk=1;
+let drawDrift=null,driftUpdateAt=0,driftCache=0,driftSnapshot=null;
+const trackedRow=new Float32Array(8);
+let contactInk=null,cartridgeArt=null,lastCargoKey="";
+function clearDriftProjection(){driftSnapshot=null;driftCache=0;driftUpdateAt=0;}
+let flightSession=null;
+const phase=()=>flightSession?.(0,0,0,0)??0;
+const phaseName=()=>["ready","starting","playing"][phase()];
+const canPlay=()=>phase()===2;
+function reflectPhase(){
+ main.dataset.wosySession=phaseName();worldVersion++;
+}
+function previewLook(dx,dy,touch){
+ if(canPlay()){engine.input_pointer(dx,dy,touch);return;}
+ if(phase()!==0||!Number.isFinite(dx)||!Number.isFinite(dy))return;
+ // Camera presentation only until Start; the Wosy simulation receives no elapsed time.
+ engine.tick(0,0,dx*.0033,-dy*.0033);worldVersion++;
+}
+function beginWosyLaunch(){
+ if(phase()!==0)return;
+ const reduced=!bootRenderer||matchMedia("(prefers-reduced-motion: reduce)").matches;
+ if(flightSession(3,0,Number(active),Number(reduced))!==1)return;
+ clear();reflectPhase();
+ bootAnnouncement.textContent="Helmet systems starting.";
+ engine.hud_view();
+ canvas.focus({preventScroll:true});
+}
+function cancelWosyBoot(){
+ flightSession(9,0,Number(wosyHome),0);
+ bootFrame=null;bootInk=1;bootAnnouncement.textContent="";
+ reflectPhase();
+}
+function updateWosyLaunch(t){
+ const was=phase();
+ const helmet=Boolean(apolloBody?.stockEyeSeat&&visual?.length===64&&Number.isFinite(visual[42]));
+ const telemetry=Boolean(hudRow?.length===23&&frame?.[15]===1&&Number.isFinite(hudRow[15]));
+ const next=flightSession(5,t,Number(active&&!document.hidden),pauseDialog.open?2:Number(helmet&&telemetry));
+ const p=flightSession(8,0,0,0), ink=flightSession(10,0,0,0);
+ if(p>=0||ink!==bootInk)worldVersion++;
+ bootFrame=p>=0?p:null;bootInk=ink;
+ if(was===1&&next===2){
+  clear();engine.input_advance(0,0);last=t;reflectPhase();dismissWosyIntro();
+  bootAnnouncement.textContent="Flight systems online.";
+  relayReadiness.request();hud();
+ }
+}
+
+function dismissWosyIntro(){
+ wallView=null;main.removeAttribute("data-wosy-intro");
+}
+for(const [kind,button] of Object.entries(plaqueActions)){
+ for(const type of ["focus","blur","pointerenter","pointerleave"])button.addEventListener(type,()=>worldVersion++);
+ let press=null,suppressed=false,grace=0;
+ function release(){
+  clearTimeout(grace);grace=0;press=null;delete button.dataset.pointerGrip;
+ }
+ button.addEventListener("pointerdown",event=>{
+  release();suppressed=!event.isPrimary||touchContacts.size>0;
+  if(suppressed||button.hidden)return;
+  const guard=wosyWall?.captureGesture(kind);
+  if(!guard){suppressed=true;return;}
+  press={id:event.pointerId,type:event.pointerType,x:event.clientX,y:event.clientY,guard};
+  button.dataset.pointerGrip="1";
+ });
+ window.addEventListener("pointermove",event=>{
+  if(press?.id===event.pointerId&&Math.hypot(event.clientX-press.x,event.clientY-press.y)>8){suppressed=true;release();}
+ },true);
+ window.addEventListener("pointercancel",event=>{
+  if(press?.id===event.pointerId){suppressed=true;release();}
+ },true);
+ window.addEventListener("pointerup",event=>{
+  if(press?.id===event.pointerId)grace=setTimeout(release,280);
+ },true);
+ button.addEventListener("click",event=>{
+  const admitted=!button.hidden&&(press?wosyWall?.stillAligned(kind,press.guard):wosyWall?.hasAdmittedFace(kind));
+  if(!active||!admitted||(event.detail>0&&suppressed))event.preventDefault();
+  else if(kind==="start"){soundSwitch.activate(event);beginWosyLaunch();if(phase()===1&&finePointer.matches&&(press?.type??event.pointerType)!=="touch")captureDesktopLook();}
+  else if(kind==="controls"){
+   plaquePage=plaquePage==="intro"?"controls":"intro";
+   plaqueControls.textContent=plaquePage==="intro"?"Controls":"Back to Intro";
+   describePlaque?.();worldVersion++;
+  }
+  release();suppressed=false;
+ });
+}
+const openingStatus=$("wosy-opening-status");
+function setOpeningFailure(message){
+ if(!wosyHome)return;
+ openingStatus.textContent=message;
+ document.documentElement.dataset.wosyOpening="error";
+}
+function clearOpening(){
+ if(wosyHome)delete document.documentElement.dataset.wosyOpening;
+}
 let nativeQuality=options.get("quality")==="full";
 const wantsApollo=options.get("suit")!=="procedural";
 const upgradedSky=options.get("sky")!=="legacy";
 const upgradedPractical=options.get("practical")!=="legacy";
+const finishOption=options.get("stationFinish");
+const stationFinish=finishOption==="legacy"?0:1;
 const gl = canvas.getContext("webgl2", {alpha:false, antialias:false, preserveDrawingBuffer:false});
+const hardDimensions=gl?gl.getParameter(gl.MAX_VIEWPORT_DIMS):[1,1];
+const backingLimit=gl?Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)):1;
 const rendererInfo=gl?.getExtension("WEBGL_debug_renderer_info");
 const rendererLabel=rendererInfo?String(gl.getParameter(rendererInfo.UNMASKED_RENDERER_WEBGL)):"";
 const rasterSoftware=/swiftshader|llvmpipe|swrast|software|warp|basic render driver/i.test(rendererLabel);
@@ -38,7 +175,7 @@ layout(location=3) in vec3 posClosed;
 uniform vec4 armPose;
 vec3 assetPoint(vec3 p){return armPose.w<0.?p:mix(p,posClosed,armPose.w)*.0001+armPose.xyz;}
 `;
-const vs = `#version 300 es
+const vs = profile=>`#version 300 es
 layout(location=0) in vec3 pos;
 layout(location=1) in vec4 color;
 layout(location=2) in vec2 mat;
@@ -48,6 +185,8 @@ layout(location=6) in vec2 armUVLow;
 out vec3 surface;
 out vec3 world;
 out vec2 material;
+flat out int metalFinish;
+flat out int cargoCollar;
 out vec3 fittedNormal;
 out vec2 armUV;
 ${view}
@@ -65,6 +204,17 @@ void main(){
  vec3 p=toEye(actual);
  gl_Position=vec4(p.x*optics.x,p.y*optics.y,-depthClip.x*p.z-depthClip.y,-p.z);
  surface=color.rgb;world=actual;material=armPose.w<0.?mat:vec2(.92,.181);
+ metalFinish=0;
+ cargoCollar=abs(material.y-1.20)<.0001?1:0;
+ if(cargoCollar==1)material.y=.34;
+ if(abs(material.y-${profile[113].toFixed(8)})<.00010){material.y=.11;metalFinish=1;}
+ else if(abs(material.y-${profile[114].toFixed(8)})<.00010){material.y=.62;metalFinish=2;}
+ else if(abs(material.y-${profile[115].toFixed(8)})<.00010){material.y=.632;metalFinish=3;}
+ else if(abs(material.y-${profile[116].toFixed(8)})<.00010){material.y=.631;metalFinish=3;}
+ else if(abs(material.y-${profile[117].toFixed(8)})<.00010){material.y=.719;metalFinish=4;}
+ else if(abs(material.y-${profile[118].toFixed(8)})<.00010){material.y=.630;metalFinish=5;}
+ else if(abs(material.y-${profile[119].toFixed(8)})<.00010){material.y=.62;metalFinish=5;}
+
  fittedNormal=armPose.w<0.?(mat.x<0.?loadNormal(mat.x):vec3(0.)):mix(openNormal,closedNormal,armPose.w);
  uint uvHigh=uint(round(color.a*255.));
  armUV=armPose.w<0.?vec2(0.):(vec2(uvHigh%16u,uvHigh/16u)*256.+armUVLow)/4095.;
@@ -100,6 +250,13 @@ const sunCompare=`float shadowAt(vec3 p,vec3 n,float direct){
    if(renderFraction>.69){
      vec2 o=vec2(.00115,.00073);
      shade=shade*.50+texture(sunMap,vec3(u.xy+o,u.z-.00132))*.25+texture(sunMap,vec3(u.xy-o,u.z-.00132))*.25;
+   }else if(shade>.002&&shade<.998){
+     // Only refine already-fractional hardware visibility. The sparse
+     // two-sided subtexel footprint is fixed relative to the Sun map;
+     // no frame noise, postprocess blur, or larger mobile atlas.
+     vec2 off=vec2(.71,.61)/vec2(textureSize(sunMap,0));
+     shade=.40*shade+.30*texture(sunMap,vec3(u.xy+off,u.z-.00112))
+                     +.30*texture(sunMap,vec3(u.xy-off,u.z-.00112));
    }
    return shade;
  }
@@ -156,7 +313,9 @@ uniform bool panelStampReady;
 uniform bool pressureStampReady;
 uniform bool fasciaStampReady;
 uniform bool hullCoatReady;
+uniform int stationFinish;
 uniform int routeLens;
+uniform int cargoReady;
 uniform bool routeReach;
 ${sun}
 ${sunCompare}
@@ -220,6 +379,65 @@ vec3 wingRear(float weathering,vec2 footprint){
   vec3 panel=mix(${v(94)},${v(97)},max(hoop,max(carrier,cradle)));
   return mix(panel,${v(100)},lead*.73)*(.85+.26*weathering);
 }
+// Author-fixed material directions in metres. The axes are chosen by face,
+// not by eye, and projected onto the physical panel before perturbing normals.
+vec2 finishCoordinates(vec3 p, int face){
+  if(face==0)return p.zy;
+  if(face==1)return p.xz;
+  return p.xy;
+}
+vec3 surfaceSlope(vec3 n,int face,vec2 slope){
+  vec3 t=face==0?vec3(0.,0.,1.):vec3(1.,0.,0.);
+  vec3 b=face==1?vec3(0.,0.,1.):vec3(0.,1.,0.);
+  vec3 grad=t*slope.x+b*slope.y;
+  return normalize(n+grad-n*dot(grad,n));
+}
+float finishHash(vec2 grid){
+  vec3 p=fract(vec3(grid.xyx)*vec3(.1031,.1099,.0973));
+  p+=dot(p,p.yzx+33.33);
+  return fract((p.x+p.y)*p.z);
+}
+// x: incised groove, y: raised lip coverage, z: cut exposes bare alloy,
+// w: signed slope of the sidewall along the scratch cross-section.
+vec4 metalCuts(vec2 p,vec2 pixel){
+  vec2 st=vec2(p.x*4.+p.y*.23,p.y*77.);
+  vec2 fp=vec2(pixel.x*4.+pixel.y*.23,pixel.y*77.);
+  if(fp.y>.62||fp.x>.55)return vec4(0.);
+  float seed=finishHash(floor(st));
+  vec2 q=fract(st);
+  float lane=.26+.46*fract(seed*17.731);
+  float side=q.y-lane-(q.x-.5)*.10*(fract(seed*6.29)-.5);
+  float d=abs(side), aa=max(.018,.52*fp.y);
+  float enabled=smoothstep(.42,.65,seed);
+  float within=(1.-smoothstep(.21,.42,abs(q.x-.5+.12*(seed-.5))))*enabled;
+  float visible=within*(1.-smoothstep(.19,.62,fp.y))*(1.-smoothstep(.16,.55,fp.x));
+  float groove=1.-smoothstep(.045,.093+aa,d);
+  float lip=(1.-smoothstep(.035,.073+aa,abs(d-.132)))*(1.-groove);
+  float exposed=(1.-smoothstep(.026,.070+aa,d))*smoothstep(.63,.84,seed);
+  float sidewall=sign(side)*(.13*groove+.095*lip);
+  return vec4(groove,lip,exposed,sidewall)*visible;
+}
+// x/y are world-metre normal derivatives; z is padded seam coverage; w is
+// the signed double-yarn relief. The quilt and weave have distinct cutoffs.
+vec4 clothFinish(vec2 p,vec2 pixel){
+  vec2 q=fract(p*vec2(2.35,2.75))-.5;
+  vec2 qpix=pixel*vec2(2.35,2.75);
+  float quiltFade=1.-smoothstep(.15,.55,max(qpix.x,qpix.y));
+  vec2 edge=abs(q);
+  vec2 s=smoothstep(vec2(.388),vec2(.484)+min(qpix*.42,vec2(.10)),edge);
+  float seam=max(s.x,s.y)*quiltFade;
+  vec2 bend=-sign(q)*smoothstep(vec2(.30),vec2(.455),edge)*
+      (1.-smoothstep(vec2(.455),vec2(.499),edge))*.098*quiltFade;
+  vec2 yarn=p*vec2(137.,173.);
+  float yarnPixel=max(pixel.x*137.,pixel.y*173.);
+  if(yarnPixel>=.42)return vec4(bend,seam,0.);
+  float fade=1.-smoothstep(.12,.42,yarnPixel);
+  vec2 angles=6.28318530718*yarn;
+  vec2 odd=fract(floor(yarn)*.5)*2.-1.;
+  vec2 thread=cos(angles);
+  vec2 strand=sin(angles)*vec2(.019,.012)*odd.yx*fade;
+  return vec4(bend+strand,seam,fade*(thread.x*(.63+.37*odd.y)+thread.y*(.63+.37*odd.x))*.5);
+}
 vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
  bool steel=material.y>.56 && material.y<.69;
  bool emitter=material.y>.8;
@@ -238,6 +456,17 @@ vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
  bool blue=surface.b>surface.r*1.20 && surface.g>surface.r*1.08 && !solar;
  bool dark=max(surface.r,max(surface.g,surface.b))<.34;
  bool coatedHull=hullCoatReady&&!suit&&!foil&&!solar&&abs(material.y-.718)<.00010;
+ // Actual Wosy shell/ledger, pressure bays and hatch's metal face/rings.
+ // A narrow world-space constraint disambiguates shared .11/.62 geometry tags
+ // instead of assigning all gray pixels (including rubber and blankets) metal.
+ bool atHatch=world.x>-1.46&&world.x<-1.22&&abs(world.y-.27)<.90&&abs(world.z+2.60)<.90;
+ bool hatchPlate=abs(material.y-.754)<.00010;
+ bool hatchRim=abs(material.y-${n(75)})<.00008||(atHatch&&abs(material.y-.62)<.00010);
+ bool nearSkin=world.x>-1.66&&world.x<-1.44&&world.y>-1.83&&world.y<1.87&&world.z>-13.&&world.z<1.80&&abs(n.x)>.75;
+ bool ledger=nearSkin&&(abs(material.y-.11)<.00010||abs(material.y-.62)<.00010);
+ bool namedPanel=abs(material.y-${n(3)})<.0007||abs(material.y-.718)<.00010;
+ bool finishPanel=stationFinish>0&&eva==1&&!suit&&!solar&&!foil&&!emitter&&(hatchPlate||hatchRim||ledger||namedPanel);
+
  float layer=coatedHull?11.:skin?(armUV.x<.5?6.:7.) :fascia?10.:pressure?9.:stamp?8.:suit||foil?2.:warm?3.:dark?4.:blue?5.:steel?1.:0.;
  vec3 wall=abs(n);
  vec2 tex=wall.x>max(wall.y,wall.z)?world.zy:wall.y>wall.z?world.xz:world.xy;
@@ -281,15 +510,39 @@ vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
    float skinRough=min(1.,texel.a/.85);
    polish=mix(82.,19.,skinRough);metal=mix(.125,.052,skinRough);
  }
+ // Only tagged steel/alloy gets the finish; paints, glass, suit and
+ // photovoltaic panels never pick up scratch roughness or extra light.
+ bool woven=eva==1&&!suit&&(foil||abs(material.y-.695)<.0005);
+ bool scratchable=stationFinish>0&&eva==1&&!suit&&!solar&&!foil&&!woven&&!emitter
+   &&(metalFinish==1||metalFinish==2||metalFinish==3||hatchRim);
+ vec4 cuts=vec4(0.),cloth=vec4(0.);
+ vec3 optical=n;
+ if(woven||scratchable){
+   int face=wall.x>max(wall.y,wall.z)?0:wall.y>wall.z?1:2;
+   vec2 physicalUV=finishCoordinates(world,face);
+   vec2 footprint=abs(finishCoordinates(worldDx,face))+abs(finishCoordinates(worldDy,face));
+   if(woven){
+     cloth=clothFinish(physicalUV,footprint);
+     optical=surfaceSlope(n,face,cloth.xy);
+     polish=mix(polish,14.,cloth.z*.63);
+   }else{
+     cuts=metalCuts(physicalUV,footprint);
+     optical=surfaceSlope(n,face,vec2(.035*cuts.w,cuts.w));
+     polish=mix(polish,96.,cuts.z*.68);
+   }
+ }
  float direct=max(dot(n,sunDir),0.);
  bool doorPlate=abs(material.y-.754)<.0007;
  float shadow=direct>0. ? shadowAt(world+(doorPlate?n*.018:vec3(0.)),n,direct):0.;
  float spec=0.;
  float directMetal=metal;
+ float sunFinish=0.;
  if(shadow>0.){
    vec3 halfway=normalize(sunDir+normalize(eye-world));
-   float lobe=max(dot(n,halfway),0.);
-   if(abs(material.y-${n(0)})<.00013){
+   float lobe=max(dot(optical,halfway),0.);
+   bool turnedRail=abs(material.y-${n(0)})<.00013;
+   bool alloy=abs(material.y-${n(75)})<.00008;
+   if(turnedRail){
      // Turned rail shells have a narrow lobe across the brushed grain.
      lobe=min(1.,lobe*inversesqrt(max(.32,1.-.87*halfway.x*halfway.x)));
      polish=134.;
@@ -302,6 +555,20 @@ vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
      directMetal=${n(78)};
    }
    spec=pow(lobe,polish);
+   // Tagged only. Leave the direct diffuse, broad existing machined lobe and
+   // distant material appearance intact; a second finish cannot darken them.
+   bool panel=abs(material.y-.718)<.00010||abs(material.y-${n(3)})<.0007;
+   float nh=dot(n,halfway);
+   if(stationFinish>0&&eva==1&&!suit&&!foil&&!solar&&(turnedRail||alloy||panel)&&nh>.56){
+     float burnish=smoothstep(.24,.83,sheet.r);
+     float gloss=turnedRail?mix(16.,48.,burnish):alloy?mix(21.,53.,burnish):mix(7.5,19.,burnish);
+     // Approximate normalized half-vector distribution, scaled for the finite
+     // Sun footprint. Only the existing lit/shadowed contribution is touched.
+     float lobeGain=(gloss+2.)*.011;
+     float weight=turnedRail?.71:alloy?.48:.58;
+     float roughSpot=pow(clamp(nh,0.,1.),gloss);
+     sunFinish=direct*weight*min(.52,lobeGain*roughSpot);
+   }
  }
  vec3 tint=layer==0.||stamp||pressure||fascia?vec3(1.21,1.23,1.25):layer==1.?vec3(1.78,1.80,1.84):
     layer==2.?vec3(1.18,1.23,1.30):layer==3.?vec3(1.22,1.56,2.40):
@@ -319,6 +586,8 @@ vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
    float trimWeight=smoothstep(.875,.96,texel.a);
    col=mix(col,sheet.r*vec3(1.26,.53,.15),trimWeight);
  }
+ if(woven)col*=1.-.12*cloth.z+.078*cloth.w;
+ if(scratchable)col*=1.-.145*cuts.x+.071*cuts.y+.089*cuts.z;
  if(layer==1.)spec*=.78+.43*sheet.r;
  if(armor){col*=1.045;spec+=.07*direct*sheet.r;}
  if(foil){
@@ -344,8 +613,7 @@ vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
     spec+=pow(max(0.,dot(reflect(-sunDir,n),normalize(eye-world))),120.)*.8;
  }
  if(abs(material.y-.695)<.0005){
-    vec2 quilt=tex*vec2(1.32,1.74);
-    vec2 seam=abs(fract(quilt)-.5);float stitch=smoothstep(.447,.497,max(seam.x,seam.y));
+    float stitch=cloth.z;
     float crease=texture(surfaceTile,vec3(tex*1.65,2.)).r;
     col*=.70+.38*crease-.20*stitch;spec+=.12*crease*direct;
  }
@@ -362,7 +630,102 @@ vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
    float skyReflect=smoothstep(-.5,.6,n.y);
    ambient+=mix(vec3(.06,.125,.20),vec3(.026,.028,.022),skyReflect)*(.40+.60*sheet.b);
  }
- vec3 energy=col*(ambient+lamp*direct*shadow*1.44)+directMetal*spec*shadow*lamp;
+ // max, not an additive face sheen: retain the strongest original rail
+ // reflection pixel for pixel, permit a new hotspot where a finish catches it.
+ if(finishPanel){
+   // Registration follows the face rather than the screen. Reuse the existing
+   // atlas wear and antialias drawn mill marks at distance. Darkening is
+   // localized to the pressed joint, never a screen-wide exposure shift.
+   vec2 panelUV=world.zy;
+   float millCoord=12.*panelUV.y+.6*sheet.g;
+   float millCut=1.-smoothstep(.18,.63,fwidth(millCoord));
+   float mill=sin(millCoord*6.2831853)*millCut;
+   float wear=smoothstep(.26,.82,sheet.r);
+   float edge=0.;
+   if(ledger){
+     // Wosy main_service_ledger uses the bounded service spans below.
+     float seam=min(min(abs(world.z+8.68),abs(world.z+6.85)),min(abs(world.z+4.96),abs(world.z+2.24)));
+     edge=1.-smoothstep(.008,.026+fwidth(world.z),seam);
+   }
+   col*=1.+.22*(wear-.49)+.036*mill-.22*edge;
+   if(hatchPlate)col*=mix(vec3(.96,.99,1.01),vec3(1.10,1.025,.92),wear*.67);
+ }
+ vec3 energy=col*(ambient+lamp*direct*shadow*1.44)+max(directMetal*spec,sunFinish)*shadow*lamp;
+ if(scratchable&&cuts.z>.0&&shadow>.04&&direct>.08){
+   vec3 H=normalize(sunDir+normalize(eye-world));
+   float streak=pow(max(dot(optical,H),0.),37.);
+   energy+=lamp*shadow*direct*streak*cuts.z*.19;
+ }
+
+ bool servicePlate=metalFinish==1;
+ bool sheetSeam=metalFinish==2;
+ bool networkAlloy=metalFinish==3;
+ // Bare metals only: existing discrete Wosy alloy recipes and plain exposed
+ // rails. Blankets, solar glass, suit and painted panels use the original path.
+ bool bareRail=abs(material.y-.6205)<.00012;
+ bool transferAlloy=abs(material.y-.71925)<.00008;
+ if (shadow>.04&&direct>.12&&eva==1&&!suit&&!solar&&!foil
+     &&(bareRail||transferAlloy||networkAlloy||servicePlate||sheetSeam)){
+   vec3 viewToEye=normalize(eye-world);
+   vec3 halfVector=normalize(viewToEye+sunDir);
+   float nv=max(0.,dot(n,viewToEye));
+   float sheetGrain=smoothstep(.19,.81,sheet.r);
+   vec3 reflectionNormal=servicePlate?normalize(n+vec3(0.,.021*(sheetGrain-.5),.052*(sheet.r-.5))):n;
+   float nh=dot(reflectionNormal,halfVector);
+   // Reuse the atlas grain. The finite highlight has a narrow peak and a
+   // softer sun shoulder, both attached to the reflecting face, not the screen.
+   if (nh>.67&&nv>.04) {
+     float grind=smoothstep(.24,.84,sheet.r);
+     vec3 axis=bareRail?vec3(1.,0.,0.):vec3(0.,1.,0.);
+     vec3 tangent=axis-n*dot(n,axis);
+     tangent=normalize(tangent+cross(n,axis)*.02+vec3(.0001));
+     float across=dot(halfVector,tangent),along=dot(halfVector,cross(n,tangent));
+     float tangentLobe=across*across*mix(25.,55.,grind)+along*along*mix(16.,31.,grind);
+     float shoulder=1./(1.+tangentLobe);
+     float core=shoulder*shoulder*shoulder;
+     float fade=smoothstep(.74,.86,nh)*smoothstep(.04,.23,nv);
+     float fresnel=1.+(1.-nv)*(1.-nv)*.26;
+     float tint=transferAlloy?.95:bareRail?1.21:.89;
+     if(servicePlate||sheetSeam){
+       // Existing grain only: steel atlas is already resident on the plate.
+       // Broad satin reflection has a higher floor near the finite sun lobe,
+       // unlike painted armor. Keep its highlight below clip even head-on.
+       float delta=max(0.,1.-nh);
+       float broad=1./(1.+delta*31.);
+       float shiftedGrain=.72+.28*grind;
+       float reflection=servicePlate?.89*pow(broad,1.32)+.33*pow(shoulder,2.) :
+          .50*broad*broad+.44*core;
+       vec3 addLight=vec3(.98,.94,.87)*shadow*sqrt(direct)*reflection*shiftedGrain*
+         smoothstep(.78,.95,nh)*smoothstep(.13,.52,nv);
+       // Use an HDR headroom knee, not a clip or a white fill.
+       energy+=addLight*max(vec3(.15),vec3(1.)-energy)*1.32;
+       if(servicePlate) {
+         // The rolled service band is spaced on the Wosy ledgers rather than
+         // tiled across every blanket. Wear bakes into color only at sunlight.
+         float formed=min(min(abs(world.z+8.68),abs(world.z+6.85)),
+                          min(abs(world.z+4.96),abs(world.z+2.24)));
+         float closure=1.-smoothstep(.006,.021+fwidth(world.z),formed);
+         energy*=1.-.14*closure*shadow;
+       }
+       tint=0.;
+     }
+     energy+=vec3(1.,.94,.86)*shadow*sqrt(direct)*fresnel*tint*fade
+       *(.53*core+.145*shoulder*shoulder)*mix(.79,1.08,grind);
+   }
+ }
+
+ if(finishPanel&&lightingUpgrade==1){
+   vec3 V=normalize(eye-world),reflected=reflect(-V,n),planet=normalize(earthLighting.xyz);
+   float distributed=smoothstep(-.42,.65,dot(planet,reflected))*earthPhase(planet);
+   float finishMask=smoothstep(.26,.80,sheet.r);
+   float edge=1.-max(dot(n,V),0.); edge*=edge;
+   float roughTangent=smoothstep(.19,.84,dot(reflected,sunDir));
+   float chroma=hatchRim?.15:ledger?.089:.112;
+   // Very broad rough reflected Earth and finite-lobe Sun contrast, on top of
+   // the original calibrated diffuse coat. No sharp mirror or white wash.
+   energy+=vec3(.043,.094,.16)*(chroma*8.0)*distributed*(.59+.41*finishMask)*(.80+.20*edge);
+   energy+=lamp*shadow*direct*roughTangent*(hatchRim?.101:.075)*(.62+.38*finishMask);
+ }
  if(lightingUpgrade==1&&layer==1.)energy+=earthMetal(n,eye-world,min(metal,1.));
  if(gripContact.w>0.){
    // Profile-local contact occlusion on the bar. Existing station shadows
@@ -381,6 +744,46 @@ vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
    energy+=col*vec3(1.34,.55,.22)*warm.x+vec3(.90,.41,.14)*metal*warm.y;
  }
  if(material.x>1.)energy+=(material.x-1.)*col*vec3(1.24,.66,.28)*(inPort?.18:1.);
+ // Bright radiator faces / protected aperture backs re-radiate the
+ // current Earth hemisphere. Neither night nor the zenith gets a rim light.
+ if(metalFinish==4&&lightingUpgrade==1){
+   vec3 earthDirection=normalize(earthLighting.xyz);
+   float horizon=dot(n,earthDirection);
+   float radius=clamp(earthLighting.w,0.,1.);
+   // A finite planetary disk still illuminates some of a near-limb face
+   // whose normal misses its centre. No illumination beyond its limb.
+   float litDisk=smoothstep(-radius,.54,horizon);
+   float normalFlux=max(0.,horizon+.88*radius)/max(1.,1.+.4*radius);
+   float bounce=min(.26,litDisk*.57+normalFlux*.68)*earthPhase(earthDirection);
+   energy+=col*bounce*vec3(.90,1.02,1.20);
+ }
+ // Authored rolled frame and stainless shoulders. Machining grooves elongate
+ // the reflection along their machining direction; no extra texture lookup.
+ if((metalFinish==5||servicePlate)&&lightingUpgrade==1&&direct>.10&&shadow>.04){
+   vec3 V=normalize(eye-world);
+   vec3 H=normalize(V+sunDir);
+   float product=dot(n,H);
+   if(product>.75){
+     float wear=smoothstep(.27,.82,sheet.r);
+     float parallel=dot(H,vec3(0.,-n.z,n.y));
+     float perp2=max(0.,1.-product*product-parallel*parallel);
+     float rough=servicePlate?mix(9.,17.,wear):mix(13.,33.,wear);
+     float ellipsoid=1./(1.+rough*perp2+rough*.37*parallel*parallel);
+     float fresnel=.52+.42*pow(1.-max(0.,dot(n,V)),3.);
+     float peak=servicePlate?1.21:2.18;
+     // High-frequency tooling along a warm rolled sheet, attenuated by
+     // footprint so distant station approaches do not develop moire bands.
+     float brushCoord=34.*world.y+.8*sheet.r;
+     float tool=cos(6.2831853*brushCoord);
+     float bandStrength=1.-smoothstep(.12,.54,34.*(abs(worldDx.y)+abs(worldDy.y)));
+     float brushFinish=1.+.33*tool*bandStrength*mix(.54,1.,wear);
+     // Finite directly irradiated microfacet lobe only. Leave paint and
+     // ambient unchanged; this shoulder is localized on the actual surface.
+     vec3 reflection=vec3(1.,.93,.84)*direct*shadow*fresnel*peak*
+       ellipsoid*ellipsoid*smoothstep(.75,.93,product)*brushFinish;
+     energy+=max(vec3(.24),vec3(1.24)-energy)*reflection;
+   }
+ }
  if(emitter) energy+=col*.53;
  return pow(max(vec3(0.),energy/(energy*.48+vec3(.85))),vec3(.79));
 }
@@ -391,16 +794,21 @@ precision highp float;
 in vec3 surface;
 in vec3 world;
 in vec2 material;
+flat in int metalFinish;
+flat in int cargoCollar;
 in vec3 fittedNormal;
 in vec2 armUV;
 out vec4 pix;
 ${view}
 ${exteriorMaterial(sun,material)}
 ${targetSurface}
+vec3 interactionLight(vec3 lit,vec3 n){
+ float rim=1.-abs(dot(n,normalize(eye-world)));
+ return mix(lit,vec3(.17,.93,.86),.30+.60*rim*rim);
+}
 vec3 equipmentLight(vec3 lit,vec3 n,vec3 worldDx,vec3 worldDy){
  if(!equipmentSurface())return lit;
- float rim=1.-abs(dot(n,normalize(eye-world)));
- vec3 highlighted=mix(lit,vec3(.17,.93,.86),.30+.60*rim*rim);
+ vec3 highlighted=interactionLight(lit,n);
  if(equipmentId!=2&&equipmentId!=3)return highlighted;
  // Keep the cue between the glove and plaque, on the camera-facing tube's upper projection.
  float across=abs(world.x-mix(equipmentLow.x,equipmentHigh.x,.582));
@@ -427,13 +835,24 @@ void main(){
      int address=int(round((material.y-1.10)*100.))+1;
      vec3 idle=vec3(.15,.23,.24);
      vec3 litLens=address<=2?vec3(1.,.57,.14):address==5?vec3(1.0,.63,.28):address==4?vec3(.40,.81,1.):vec3(.43,.89,.90);
+     if(address==4){
+      pix=vec4(idle,1.);return;
+     }
      // The plate is a navigation waypoint, not a competing button when its rail is selectable.
      bool railActionCue=address>=1&&address<=2&&equipmentId==address+1;
      pix=vec4(address==routeLens&&!railActionCue?mix(litLens,vec3(.84,1.,.90),routeReach?.48:.0):idle,1.);return;
    }
    if(dot(fittedNormal,fittedNormal)>.2)normal=normalize(fittedNormal);
    if(dot(normal,eye-world)<0.)normal=-normal;
-   pix=vec4(equipmentLight(sunColor(normal,worldDx,worldDy),normal,worldDx,worldDy),1.);return;
+   vec3 lit=equipmentLight(sunColor(normal,worldDx,worldDy),normal,worldDx,worldDy);
+   // 4202 is the existing metal front actuation plate, not its route
+   // lens, cyan indicator strip, or the surrounding recessed housing.
+   // Match only its physical face inside the original Wosy hit range.
+   bool fillPlate=cargoReady==4202&&abs(material.y-.64)<.0002&&
+       all(greaterThanEqual(world,vec3(1.045,-.385,-4.888)))&&
+       all(lessThanEqual(world,vec3(1.455,-.215,-4.879)));
+   if(fillPlate||(cargoCollar==1&&cargoReady==4201))lit=interactionLight(lit,normal);
+   pix=vec4(lit,1.);return;
  }
  float overhead=smoothstep(-1.2,1.52,world.y);
  float local=smoothstep(.0,1.,.65+.35*cos((world.z+9.4)*3.53));
@@ -555,7 +974,7 @@ function program(a,b) {
  }
  gl.linkProgram(p);
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
- return {p, equipmentId:gl.getUniformLocation(p,"equipmentId"), equipmentLow:gl.getUniformLocation(p,"equipmentLow"), equipmentHigh:gl.getUniformLocation(p,"equipmentHigh"), depthClip:gl.getUniformLocation(p,"depthClip"), eye:gl.getUniformLocation(p,"eye"), basis:gl.getUniformLocation(p,"basis"), optics:gl.getUniformLocation(p,"optics"), roll:gl.getUniformLocation(p,"roll"), eva:gl.getUniformLocation(p,"eva"), photo:gl.getUniformLocation(p,"photo"), earth:gl.getUniformLocation(p,"earthMap"),starMap:gl.getUniformLocation(p,"starMap"),starReady:gl.getUniformLocation(p,"starReady"),moonMap:gl.getUniformLocation(p,"moonMap"),moonReady:gl.getUniformLocation(p,"moonReady"),upgradedSky:gl.getUniformLocation(p,"upgradedSky"),orbitCenter:gl.getUniformLocation(p,"orbitCenter"),earthAngle:gl.getUniformLocation(p,"earthAngle"), backdrop:gl.getUniformLocation(p,"backdrop"), sunMap:gl.getUniformLocation(p,"sunMap"),armPose:gl.getUniformLocation(p,"armPose"),armSurfaceReady:gl.getUniformLocation(p,"armSurfaceReady"),panelStampReady:gl.getUniformLocation(p,"panelStampReady"),pressureStampReady:gl.getUniformLocation(p,"pressureStampReady"),fasciaStampReady:gl.getUniformLocation(p,"fasciaStampReady"), hullCoatReady:gl.getUniformLocation(p,"hullCoatReady"), renderFraction:gl.getUniformLocation(p,"renderFraction"),surfaceTile:gl.getUniformLocation(p,"surfaceTile"), routeLens:gl.getUniformLocation(p,"routeLens"), routeReach:gl.getUniformLocation(p,"routeReach"), detailedShadow:gl.getUniformLocation(p,"detailedShadow"),lightingUpgrade:gl.getUniformLocation(p,"lightingUpgrade"),practicalLighting:gl.getUniformLocation(p,"practicalLighting"),earthLighting:gl.getUniformLocation(p,"earthLighting"),gripContact:gl.getUniformLocation(p,"gripContact"),gripRadius:gl.getUniformLocation(p,"gripRadius")};
+ return {p, equipmentId:gl.getUniformLocation(p,"equipmentId"), equipmentLow:gl.getUniformLocation(p,"equipmentLow"), equipmentHigh:gl.getUniformLocation(p,"equipmentHigh"), depthClip:gl.getUniformLocation(p,"depthClip"), eye:gl.getUniformLocation(p,"eye"), basis:gl.getUniformLocation(p,"basis"), optics:gl.getUniformLocation(p,"optics"), roll:gl.getUniformLocation(p,"roll"), eva:gl.getUniformLocation(p,"eva"), photo:gl.getUniformLocation(p,"photo"), earth:gl.getUniformLocation(p,"earthMap"),starMap:gl.getUniformLocation(p,"starMap"),starReady:gl.getUniformLocation(p,"starReady"),moonMap:gl.getUniformLocation(p,"moonMap"),moonReady:gl.getUniformLocation(p,"moonReady"),upgradedSky:gl.getUniformLocation(p,"upgradedSky"),orbitCenter:gl.getUniformLocation(p,"orbitCenter"),earthAngle:gl.getUniformLocation(p,"earthAngle"), backdrop:gl.getUniformLocation(p,"backdrop"), sunMap:gl.getUniformLocation(p,"sunMap"),armPose:gl.getUniformLocation(p,"armPose"),armSurfaceReady:gl.getUniformLocation(p,"armSurfaceReady"),panelStampReady:gl.getUniformLocation(p,"panelStampReady"),pressureStampReady:gl.getUniformLocation(p,"pressureStampReady"),fasciaStampReady:gl.getUniformLocation(p,"fasciaStampReady"), hullCoatReady:gl.getUniformLocation(p,"hullCoatReady"), stationFinish:gl.getUniformLocation(p,"stationFinish"), renderFraction:gl.getUniformLocation(p,"renderFraction"),surfaceTile:gl.getUniformLocation(p,"surfaceTile"), routeLens:gl.getUniformLocation(p,"routeLens"),cargoReady:gl.getUniformLocation(p,"cargoReady"), routeReach:gl.getUniformLocation(p,"routeReach"), detailedShadow:gl.getUniformLocation(p,"detailedShadow"),lightingUpgrade:gl.getUniformLocation(p,"lightingUpgrade"),practicalLighting:gl.getUniformLocation(p,"practicalLighting"),earthLighting:gl.getUniformLocation(p,"earthLighting"),gripContact:gl.getUniformLocation(p,"gripContact"),gripRadius:gl.getUniformLocation(p,"gripRadius")};
 }
 const coarseShadow=matchMedia("(pointer:coarse)").matches;
 const maxShadow=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):1024;
@@ -579,10 +998,11 @@ let apolloBody=null,apolloModelActive=false;
 // [21..22] body aim, [23..25] applied acceleration, [26] contact,
 // [27] pre-grip speed², [28..32] altitude/entry/time/fuel/scenario,
 // [33..36] translational and rotational controller commands, [37] simulated orbital seconds.
-const sticks={move:{id:null,zone:0},look:{id:null,zone:1}};
+const sticks={move:{id:null,zone:0},elevation:{id:null,zone:1}};
 let lastPickCamera=null,pickEquipment=null,pickFrame=null;
+function invalidatePresentedPick(){if(lastPickCamera||pickFrame)worldVersion++;lastPickCamera=null;pickFrame=null;}
 const equipmentRow=new Float32Array(15);
-const browserKeys=new Map(["KeyA","ArrowLeft","KeyD","ArrowRight","KeyW","ArrowUp","KeyS","ArrowDown","Space","KeyC","ShiftLeft","ShiftRight"].map((code,slot)=>[code,slot]));
+const browserKeys=new Map([["KeyA",0],["ArrowLeft",1],["KeyD",2],["ArrowRight",3],["KeyW",4],["ArrowUp",5],["KeyS",6],["ArrowDown",7],["ShiftLeft",10],["ShiftRight",11]]);
 function batch() {
  const vao=gl.createVertexArray(), buffer=gl.createBuffer();
  gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -591,12 +1011,17 @@ function batch() {
 }
 // The same committed indexed batch is read by the Sun shadow and color passes.
 function uploadIndexed(p,n,e,ne,kind,base,start){
- if(n<0||n%8||ne<=0||ne%3||ne/3>=6680||kind<0||kind>6||base<0||start<0)
+ if(n<0||n%8||ne<=0||ne%3||ne/3>=6680||kind<0||kind>8||base<0||start<0)
   throw Error("Invalid Wosy indexed mesh");
- const vertices=new Float32Array(engine.memory.buffer,p,n),elements=new Uint16Array(engine.memory.buffer,e,ne);
- const batch=kind===0?hull:room;
+ let vertices=new Float32Array(engine.memory.buffer,p,n),elements=new Uint16Array(engine.memory.buffer,e,ne);
+ if(kind===7){
+  const art=buildSpacecraftArt(engine.network_shape,vertices,elements,materialArt);
+  vertices=art.vertices;elements=art.elements;n=vertices.length;ne=elements.length;
+  networkHull.art=art.ranges;
+ }
+ const batch=kind===7?networkHull:kind===8?hatchMesh:kind===0?hull:room;
  gl.bindVertexArray(batch.vao);gl.bindBuffer(gl.ARRAY_BUFFER,batch.buffer);
- if(kind<2){
+ if(kind<2||kind===7||kind===8){
   if(base||start)throw Error("Invalid full indexed batch");
   gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
   batch.indices??=gl.createBuffer();
@@ -634,7 +1059,7 @@ function uploadArm(bytes){
  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint8Array(bytes,12+n*24),gl.STATIC_DRAW);
  importedArm={vao,elements};engine.select_arm(1);worldVersion++;
 }
-function meshes(program,eva,pose,onlyStatic=false){
+function meshes(program,eva,pose,onlyStatic=false,viewCamera=null){
  // The body uses an integer joint default in generic slot 3. Station
  // VAOs disable that slot, but their shared float shader still reads it.
  gl.vertexAttrib4f(3,0,0,0,1);
@@ -643,6 +1068,14 @@ function meshes(program,eva,pose,onlyStatic=false){
  if(room.indices)gl.drawElements(gl.TRIANGLES,room.num,gl.UNSIGNED_SHORT,0);
  else gl.drawArrays(gl.TRIANGLES,0,room.num);
  if(eva && hull.num){gl.bindVertexArray(hull.vao);gl.drawElements(gl.TRIANGLES,hull.num,gl.UNSIGNED_SHORT,0);}
+ if(eva && hatchMesh.num){gl.bindVertexArray(hatchMesh.vao);gl.drawElements(gl.TRIANGLES,hatchMesh.num,gl.UNSIGNED_SHORT,0);}
+ if(eva && networkHull.num){
+  gl.bindVertexArray(networkHull.vao);
+  if(viewCamera&&networkHull.art){
+   for(const p of visibleSpacecraft(networkHull.art,viewCamera))
+    gl.drawElements(gl.TRIANGLES,p.count,gl.UNSIGNED_SHORT,p.start*2);
+  }else gl.drawElements(gl.TRIANGLES,networkHull.num,gl.UNSIGNED_SHORT,0);
+ }
  if(!onlyStatic)drawFallbackArm(program,eva,pose);
 }
 function drawFallbackArm(program,eva,pose){
@@ -655,7 +1088,7 @@ function drawFallbackArm(program,eva,pose){
    gl.bindVertexArray(hand.vao);gl.drawArrays(gl.TRIANGLES,0,hand.num);
  }
 }
-let skyFbo,skyTexture,skyW=0,skyH=0,skyDetailEpoch=0;
+let skyFbo,skyTexture,skyW=0,skyH=0,skyDetailEpoch=0,backdropValid=false,previousShade=-1;
 let fineEarth;
 function bindOrbit(frame){
  fineEarth.bind();
@@ -665,25 +1098,64 @@ function bindOrbit(frame){
  gl.uniform1i(space.upgradedSky,Number(upgradedSky));gl.uniform1f(space.earthAngle,frame.spin);gl.uniform4fv(space.orbitCenter,frame.center);
 }
 function bakeBackdrop(bind,w,h,orbit){
- if(engine.sky_plan(w,h,Number(upgradedSky),earthReady,starReady,moonReady,skyDetailEpoch)===0)return;
+ const plan=engine.sky_plan(w,h,Number(upgradedSky),earthReady,starReady,moonReady,skyDetailEpoch);
+ if(plan<0){backdropValid=false;return false;} // camera/sky changed: draw fresh directly without bake+copy
+ if(plan===0)return backdropValid;
  const wide=skyW!==w || skyH!==h;
  if(wide){skyW=w;skyH=h;}
  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,skyTexture);
  if(wide)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
  gl.bindFramebuffer(gl.FRAMEBUFFER,skyFbo);
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){gl.bindFramebuffer(gl.FRAMEBUFFER,null);return false;}
  gl.disable(gl.DEPTH_TEST);bind(space);
  bindOrbit(orbit);
  gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-
+ backdropValid=true;return true;
 }
+const zoomHud=$("visor-zoom");
+let visorZoom=1,zoomTimer;
+function hideZoom(){clearTimeout(zoomTimer);zoomHud.hidden=true;}
+function applyLens(next,notify=true){
+ if(next===visorZoom)return;
+ visorZoom=next;worldVersion++;skyDetailEpoch++;invalidatePresentedPick();
+ const badge=menuString("zoom_packet",Number(notify),visorZoom,Number(active&&canPlay()),Number(engine.camera_mode(0)===0));
+ if(badge.state){
+  zoomHud.textContent=badge.text;zoomHud.hidden=false;
+  if(zoomHud.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+   zoomHud.getAnimations().forEach(animation=>animation.cancel());
+   zoomHud.animate([{opacity:1,offset:0},{opacity:1,offset:.60},{opacity:0,offset:1}],badge.state);
+  }
+  clearTimeout(zoomTimer);zoomTimer=setTimeout(hideZoom,badge.state);
+ }
+}
+function selectView(view,fromPause=false){
+ if(!apolloBody||frame?.[15]!==1||(fromPause?!pauseDialog.open:(!active||!canPlay())))return;
+ const before=engine.camera_mode(0);
+ if(engine.camera_mode(view===1?3:2)===before)return;
+ hideZoom();applyLens(engine.interface_lens(0,0),false);
+ clearDriftProjection();invalidatePresentedPick();worldVersion++;skyDetailEpoch++;hud();
+}
+function gesture(command,value=0,now=performance.now()){
+ if(!engine?.camera_gesture)return 0;
+ const before=engine.camera_mode(0);
+ const receipt=engine.camera_gesture(command,value,now);
+ if(receipt>0){
+  if(engine.camera_mode(0)!==before){hideZoom();applyLens(engine.interface_lens(0,0),false);hud();}
+  else applyLens(engine.interface_lens(0,0),command===3||command===6);
+  clearDriftProjection();invalidatePresentedPick();worldVersion++;
+ }
+ return receipt;
+}
+const freeTouches=createFreeTouches(gesture);
+const reducedCameraMotion=matchMedia("(prefers-reduced-motion: reduce)");
 const waypoint=$("waypoint"),waypointSymbol=["◇","▸","◂","▴","▾"];
 let lastWaypoint=0,lastWaypointX=0,lastWaypointY=0,lastWaypointEdge=0;
 function updateWaypoint(){
- const route=active&&engine.camera_mode(0)!==1?visual[60]:0;
+ const route=active&&canPlay()?visual[60]:0;
  if(route!==lastWaypoint){waypoint.hidden=route===0;lastWaypoint=route;}
  if(!route)return;
- const x=visual[61],y=visual[62],edge=visual[63];
+ const [x,y,edge]=visual.subarray(61,64);
  if(x!==lastWaypointX||y!==lastWaypointY){
   waypoint.style.left=(50+50*x)+"%";waypoint.style.top=(50-50*y)+"%";
   lastWaypointX=x;lastWaypointY=y;
@@ -693,24 +1165,170 @@ function updateWaypoint(){
 const forwardMarker=$("reticle");
 let lastMarkerX=0,lastMarkerY=0,lastMarkerOpacity=1;
 function updateForwardMarker(){
- const x=engine.forward_marker(0), y=engine.forward_marker(1), opacity=engine.forward_marker(2);
+ const x=engine.forward_marker(0)*visorZoom, y=engine.forward_marker(1)*visorZoom;
+ const opacity=visorZoom!==1&&Math.max(Math.abs(x),Math.abs(y))>1?0:engine.forward_marker(2);
  if(x!==lastMarkerX){forwardMarker.style.left=x===0?"":(50+50*x)+"%";lastMarkerX=x;}
  if(y!==lastMarkerY){forwardMarker.style.top=y===0?"":(50-50*y)+"%";lastMarkerY=y;}
  if(opacity!==lastMarkerOpacity){forwardMarker.style.opacity=opacity===1?"":opacity;lastMarkerOpacity=opacity;}
 }
-let glow=null;
+let powerArt=null;
+let glow=null,relayDebris=null,relayPose=null,relaySparks=null,relayFx=null,lastRelayPartKey="";
+const relayReadiness=createRelayReadiness({
+ load:async retry=>{
+  const draw=await initRelayDebris(gl,program,view,new URL("../assets/relay-debris.mesh",import.meta.url),{reload:retry});
+  if(gl.isContextLost())throw Error("Relay renderer unavailable");
+  try {relaySparks=initRelaySparks(gl,program,view);}catch(e){console.warn(e.message);}
+  return draw;
+ },
+ sync:(state,draw)=>{
+  if(draw){relayDebris=draw;worldVersion++;}
+  engine?.relay_render_ready(Number(state==="ready"));
+ },
+});
+function relayLocalEligible(){
+ return active&&frame?.[15]===1&&engine?.debris_pose?.(22)===1;
+}
+function startRelayInterception(){
+ return relayReadiness.start(relayLocalEligible(),()=>engine.debris_control(4));
+}
+let menuPolicy=null,menuRows=null,menuText="";
+let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,missionPolicy=null,missionRows=null,missionCopy=[],missionTouchCopy=[];
+let inkBounds={width:0,height:0,safe:{}};
+function visorCanvasBounds(){
+ const width=canvas.clientWidth,height=canvas.clientHeight;
+ if(width!==inkBounds.width||height!==inkBounds.height){
+  const css=getComputedStyle(main);
+  const safe=Object.fromEntries(["top","right","bottom","left"].map(k=>[k,parseFloat(css.getPropertyValue("--ink-"+k))||0]));
+  inkBounds={width,height,safe};
+ }
+ return inkBounds;
+}
+function heldHudPlacement(width,height){
+ return menuPolicy?.held_hud_packet(Number(coarseShadow),Number(engine.camera_mode(0)===0),Number(active&&canPlay()),
+   engine.field_grip(2,0),engine.field_grip(0,0),engine.field_grip(1,0),width,height)??0;
+}
+function placeAccessibleTelemetry(layout){
+ const n=$("flight-instrument"),style=n.style;
+ const v=layout?.status;
+ const positions=v?{left:v[0]+"px",top:v[1]+"px",width:v[2]+"px",right:"auto",bottom:"auto",maxWidth:"none"}:{};
+ for(const k of ["left","top","width","right","bottom","maxWidth"]){
+  const next=positions[k]??"";
+  if(style[k]!==next)style[k]=next;
+ }
+}
+function prepareVisorInk(show,detached){
+ const {width,height,safe}=visorCanvasBounds();
+ const statusSlot=heldHudPlacement(width,height)&1;
+ const leaveWindow=active&&canPlay()&&[25,26].includes(engine.mission_message()&255);
+ placeAccessibleTelemetry(statusSlot?visorLayout(width,height,coarseShadow,safe,leaveWindow,statusSlot):null);
+ if(!visorInstrument)return;
+ const label=id=>$(id).textContent;
+ const warning=visorWarningReadout(inkWarning,label("objective"));
+ const report={
+   leaveWindow,statusSlot,
+   section:label("exercise"),objective:label("objective"),help:label("help"),compact:label("compact-help"),
+   prompt:$("equipment-prompt").hidden?"":label("equipment-prompt"),
+   readout:label("flight-speed"),burn:$("flight-instrument").classList.contains("burn"),
+   zoom:zoomHud.hidden?"":zoomHud.textContent,alert:warning?.label,
+   target:{on:!waypoint.hidden,x:lastWaypointX,y:lastWaypointY,edge:lastWaypointEdge},
+   marker:{on:!forwardMarker.hidden&&lastMarkerOpacity>.2,x:lastMarkerX,y:lastMarkerY,
+     aim:forwardMarker.classList.contains("aim-cue")||forwardMarker.classList.contains("route-aim")},
+   warning:warning&&{x:warning.x*.88,y:warning.y*.84,angle:warning.angle},
+ };
+ const visible=show&&width>=260&&height>=250;
+ if(visible!==inkState){
+   inkState=visible;
+   if(visible)document.documentElement.dataset.orbitalInk="visor";
+   else delete document.documentElement.dataset.orbitalInk;
+ }
+ if(visorInstrument.prepare({width,height,density:canvas.width/Math.max(1,width),safe,coarse:coarseShadow,show:visible,report,detached}))worldVersion++;
+}
+// Maps packet addresses to DOM elements, not copy or panel policy.
+const menuIds=[null,"resume","pause-options","pause-controls","pause-restart","pause-source",
+ "pause-back","camera","quality-toggle",null,"flight-guide-0","flight-guide-1",
+ "flight-guide-2","flight-guide-3","menu","move-stick","elevation-stick","flight-guide-4"];
+const menuNode=slot=>slot===9?relaySound:$(menuIds[slot]);
+function readMenu(){
+ menuRows=[];
+ const state=menuPolicy.interface_packet(engine.interface_command(0),Number(!document.hidden),Number(canPlay()),
+   Number(coarseShadow),engine.camera_mode(0),Number(nativeQuality),Number(soundSwitch.enabled()),Number(active));
+ const rows=menuRows;menuRows=null;
+ return {state,title:rows[0],rows:rows.slice(1).map((r,i)=>[i+1,r]).filter(x=>x[1])};
+}
+function bindMenu(packet){
+ const byId=new Map(packet.rows);
+ for(const slot of [1,2,3,4,5,6,7,8,9,10,11,12,13,17]){
+  const node=menuNode(slot),parts=byId.get(slot);node.hidden=!parts;
+  if(!parts)continue;
+  const [label,value,,long]=parts;
+  const copy=long||(value?label+": "+value:label);
+  if(node.textContent!==copy)node.textContent=copy;
+ }
+ if(packet.title?.[1]&&$("pause-heading").textContent!==packet.title[1])$("pause-heading").textContent=packet.title[1];
+ const menu=byId.get(14);if(menu&&menuButton.textContent!==menu[0])menuButton.textContent=menu[0];
+ for(const slot of [15,16])if(byId.has(slot))menuNode(slot).setAttribute("aria-label",byId.get(slot)[0]);
+}
+function menuString(action,...facts){
+ menuText="";const state=menuPolicy[action](...facts);return {state,text:menuText};
+}
+function prepareHologramInterface(){
+ if(!menuPolicy)return;
+ const packet=readMenu();bindMenu(packet);
+ if(!hologramControls)return;
+ const {width,height,safe}=visorCanvasBounds();
+ const show=packet.state!==0;
+ const held=heldHudPlacement(width,height);
+ const box=canvas.getBoundingClientRect();
+ const items=[];
+ const position=(node,r)=>{
+  for(const [key,value] of [["left",r[0]+box.left],["top",r[1]+box.top],["width",r[2]],["height",r[3]]]){
+   const formatted=value.toFixed(1)+"px";if(node.style[key]!==formatted)node.style[key]=formatted;
+  }
+ };
+ const item=(node,kind,label,extra={})=>{
+  if(!node||node.hidden)return;
+  const r=node.getBoundingClientRect();
+  if(r.width<1||r.height<1)return;
+  items.push({kind,label,rect:[r.left-box.left,r.top-box.top,r.width,r.height],focus:document.activeElement===node,hover:node.matches(":hover"),...extra});
+ };
+ let panel=null;
+ if(packet.state===2){
+  const rows=packet.rows;
+  const layout=interfaceLayout(width,height,safe,rows.length);
+  panel={rect:layout.panel,tag:packet.title[0],title:packet.title[1],status:packet.title[2]};
+  rows.forEach(([slot,[label,value,mark]],i)=>{
+   const node=menuNode(slot);position(node,layout.rows[i]);item(node,"row",label,{value,mark,danger:slot===4});
+  });
+ }else if(show){
+  for(const [slot,[label]] of packet.rows){
+   const node=menuNode(slot);
+   if(slot===14){position(node,interfaceLayout(width,height,safe,5).menu);item(node,"menu",label);}
+   else if(!$("touch-controls").hidden)item(node,"stick",label,{caption:!(held&(slot===15?2:4)),motion:["--stick-x","--stick-y"].map(k=>parseFloat(node.style.getPropertyValue(k))||0)});
+  }
+  item($("push-off"),"flight",$("push-off").textContent);item($("coast"),"flight",$("coast").textContent);
+  if(!networkTouch.hidden)for(const b of touchButtons)item(b,"flight",b.textContent);
+  if(!relayLoadPanel.hidden){
+   if(relayLoadRetry.hidden)item(relayLoadPanel,"message",relayLoadText.textContent);
+   else item(relayLoadRetry,"flight",relayLoadRetry.textContent);
+  }
+ }
+ if(hologramControls.prepare({width,height,density:canvas.width/Math.max(1,width),visible:show,panel,items}))worldVersion++;
+}
 function render(alpha) {
  if(!frame)return;
- engine.quality_plan(canvas.clientWidth,canvas.clientHeight,devicePixelRatio,Number(nativeQuality),Number(rasterSoftware));
+ const cssWidth=canvas.clientWidth,cssHeight=canvas.clientHeight;
+ engine.quality_plan(cssWidth,cssHeight,nativeDpr(cssWidth,cssHeight,devicePixelRatio,
+    Math.min(hardDimensions[0],backingLimit),Math.min(hardDimensions[1],backingLimit)),Number(nativeQuality));
  const [w,h,fraction]=renderPlan;
- if(w!==canvas.width || h!==canvas.height){canvas.width=w;canvas.height=h;}
+ if(previousShade!==fraction){previousShade=fraction;worldVersion++;}
+ if(w!==canvas.width || h!==canvas.height){canvas.width=w;canvas.height=h;invalidatePresentedPick();}
  gl.viewport(0,0,w,h);
  // Synchronous Wosy presentation packet; GL consumes the borrowed row before its next write.
  engine.project_visual(alpha,w/h,apolloBody?.stockEyeSeat?2:Number(Boolean(apolloBody)));
  updateWaypoint();updateForwardMarker();
  const pose=visual.subarray(0,38),camera={eye:visual.subarray(38,41),yaw:visual[41],pitch:visual[42]};
  const [x,y,z]=camera.eye,{yaw:heading,pitch}=camera,drawBody=visual[43]===1;
- const optics=visual.subarray(44,46),roll=visual.subarray(46,48);
+ const optics=magnifiedOptics(visual.subarray(44,46),visorZoom),roll=visual.subarray(46,48);
  const orbit={spin:visual[48],center:visual.subarray(49,53)};
  const eva=pose[15]===1,body=eva&&apolloBody,entry=pose[32]===1;
  // Share the exact depth mapping between the station and stock suit so that
@@ -718,13 +1336,47 @@ function render(alpha) {
  const stockDepth=apolloBody?.stockEyeSeat&&eva&&!entry&&!drawBody;
  const stationView=eva&&!entry;
  const depthClip=stationView?(stockDepth?stockStationDepth:bodyStationDepth):[1.002,.10];
+ const appleCamera={eye:camera.eye,basis:visual.subarray(54,58),optics,roll};
+ const fieldReady=id=>engine.field_ready(id)>0;
+ const appleRow=engine.field_prop(12,16)===8013;
+ const applePose=apple?appleRow?(()=>{
+   const row=k=>engine.field_prop(12,k);
+   const x=[row(4),row(5),row(6)],y=[row(7),row(8),row(9)];
+   const z=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];
+   return {center:[row(1),row(2),row(3)],axes:[...x,...y,...z],reachable:fieldReady(8013)};
+ })():{center:[0,1,2].map(i=>engine.opening_prop(appleElapsed,i)),angle:engine.opening_prop(appleElapsed,3)}:null;
+ const appleVisible=Boolean(applePose&&appleInView(applePose,appleCamera,appleRadius));
+ if(appleVisible!==appleWasVisible||(appleVisible&&appleElapsed!==appleLastDrawAge))worldVersion++;
  const heated=visual[58]>.01;
  const thirdPerson=engine.camera_mode(0)===1;
  if(eva&&upgradedSky&&earthReady&&active)fineEarth.update(h);
+ prepareVisorInk(active&&stationView&&!document.hidden&&canPlay()&&!main.hasAttribute("data-wosy-intro"),thirdPerson);
+ prepareHologramInterface();
+ const scan=active&&canPlay()&&stationView&&!document.hidden;
+ const spare=stationView&&cartridgeArt?engine.spare_descriptor(0):0;
+ const cargoPhase=engine.cargo_cycle(0),cargoReady=active&&canPlay()?engine.cargo_guidance(4):0,cargoVisible=stationView&&engine.cargo_cycle(3)===1;
+ const cargoSeat=[0,1,2].map(engine.cargo_compartment);
+ const cargoPort=[0,1,2].map(engine.cargo_scene);
+ const cargoNear=cargoVisible&&Math.min(Math.hypot(x-cargoSeat[0],y-cargoSeat[1],z-cargoSeat[2]),Math.hypot(x-cargoPort[0],y-cargoPort[1],z-cargoPort[2]))<16;
+ const cargoFill=engine.cargo_cycle(1),cargoDoor=engine.cargo_cycle(2);
+ const cargoPos=engine.cargo_cycle(8)===1&&(spare||cargoNear)?[2,3,4].map(engine.spare_descriptor):null;
+ const cargoGlow=spare===1&&engine.spare_descriptor(8)===1&&cargoPos&&engine.camera_clip(x,y,z,...cargoPos)>=.97;
+ const cargoKey=JSON.stringify([cargoNear,cargoPhase,cargoDoor,cargoFill,spare,cargoPos,cargoGlow,cargoReady]);
+ if(cargoKey!==lastCargoKey){lastCargoKey=cargoKey;worldVersion++;}
+ const tracked=scan?engine.scan_contacts(appleElapsed,(appleVisible?1:0)|(relayDebris&&relayPose?2:0)|0|(relayDebris?8:0),visorZoom):0;
+ const scanRows=[];
+ const relayParts=stationView&&relayDebris?[readRelayPart(engine,1),readRelayPart(engine,2)].filter(Boolean):[];
+ const relayPartKey=JSON.stringify(relayParts);
+ if(relayPartKey!==lastRelayPartKey){lastRelayPartKey=relayPartKey;worldVersion++;}
+ if(scan)for(const part of relayParts){const row=relayPartInk(part,appleCamera,engine);if(row&&row[4]===2)scanRows.push([...row,!part.reach]);}
+ if(scan)for(let slot=1;slot<=7+engine.field_debris_count();slot++){
+  const kind=engine.scan_value(slot,4);
+  if(kind===2&&!(cargoPhase>0&&spare<3))scanRows.push([engine.scan_value(slot,0),engine.scan_value(slot,1),engine.scan_value(slot,2),engine.scan_value(slot,3),kind,slot,engine.scan_value(slot,12),engine.scan_value(slot,13),true]);
+ }
+ if(contactInk?.prepare(scanRows,canvas.clientWidth,canvas.clientHeight))worldVersion++;
  const draw=engine.draw_plan(worldVersion,w,h,Number(Boolean(apolloBody)),Number(upgradedSky));
  if(draw===0)return;
  if(hudRow)equipmentRow.set(hudRow.subarray(0,15));
- const holdingAngle=draw===2;
  if(eva&&shadowDirty){
    shadowDirty=false;
    gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFbo);
@@ -740,43 +1392,84 @@ function render(alpha) {
   gl.uniform2fv(o.optics,optics);
   gl.uniform1i(o.eva,Number(eva));gl.uniform1f(o.renderFraction,fraction);gl.uniform2fv(o.roll,roll);
  }
- if(holdingAngle)bakeBackdrop(bind,w,h,orbit);
+ const cachedBackdrop=bakeBackdrop(bind,w,h,orbit);
  gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);bind(scene);gl.uniform2fv(scene.depthClip,depthClip);
- bindEquipment(gl,scene,equipmentRow,active&&!thirdPerson);
+ bindEquipment(gl,scene,equipmentRow,active&&canPlay());
  gl.uniform1i(scene.practicalLighting,Number(upgradedPractical));gl.uniform1i(scene.lightingUpgrade,Number(upgradedSky));gl.uniform4fv(scene.earthLighting,orbit.center);
  // Both suit solvers use this same Wosy-derived rail anchor; shade only in contact.
  const grip=body?avatarRig.stationGrip(pose):null;
  const contact=(!apolloModelActive||upgradedPractical)?grip:null;
  if(contact){gl.uniform4f(scene.gripContact,...contact.center,contact.progress);gl.uniform1f(scene.gripRadius,contact.radius);}
  else gl.uniform4f(scene.gripContact,0,0,0,0);
- gl.uniform1i(scene.routeLens,thirdPerson?0:pose[20]);gl.uniform1i(scene.routeReach,pose[10]);
+ gl.uniform1i(scene.routeLens,!canPlay()?0:pose[20]);gl.uniform1i(scene.cargoReady,cargoReady);gl.uniform1i(scene.routeReach,pose[10]);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(scene.sunMap,2);gl.uniform1i(scene.detailedShadow,Number(detailed));
- gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,Number(armSurfaceReady));gl.uniform1i(scene.panelStampReady,Number(panelStampReady));gl.uniform1i(scene.pressureStampReady,Number(pressureStampReady));gl.uniform1i(scene.fasciaStampReady,Number(fasciaStampReady));gl.uniform1i(scene.hullCoatReady,Number(hullCoatReady));
- meshes(scene,eva,pose,Boolean(body));
+ gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,Number(armSurfaceReady));gl.uniform1i(scene.panelStampReady,Number(panelStampReady));gl.uniform1i(scene.pressureStampReady,Number(pressureStampReady));gl.uniform1i(scene.fasciaStampReady,Number(fasciaStampReady));gl.uniform1i(scene.hullCoatReady,Number(hullCoatReady));gl.uniform1i(scene.stationFinish,Number(stationFinish));
+ meshes(scene,eva,pose,Boolean(body),{eye:[x,y,z],basis:visual.subarray(54,58),roll,optics});
+ if(stationView&&wosyWall){
+
+  if(wallView){
+   const [px,py,pz,yaw0,pitch0]=wallView;
+   if(Math.hypot(pose[0]-px,pose[1]-py,pose[2]-pz)>.08 ||
+     Math.hypot(pose[3]-yaw0,pose[4]-pitch0)>.15 || thirdPerson){
+    dismissWosyIntro();
+   }
+  }
+  wosyWall(bind,depthClip,orbitalSun,{eye:camera.eye,basis:visual.subarray(54,58),optics,roll},
+    plaqueActions,{link:Boolean(active&&phase()!==1),start:Boolean(active&&phase()===0),controls:Boolean(active&&phase()===0)},plaquePage);
+ }
+ if(appleVisible)apple(bind,depthClip,orbitalSun,applePose);
+ appleWasVisible=appleVisible;appleLastDrawAge=appleElapsed;
+ if(stationView&&relayDebris&&relayPose)relayDebris(bind,depthClip,orbitalSun,relayPose);
+ for(const part of relayParts)relayDebris(bind,depthClip,orbitalSun,part);
+ // Wosy publishes the persistent physical roster and visibility. Drawing
+ // these instances never creates, teleports, or expires a body.
+ if(stationView&&relayDebris)for(let i=0,out=engine.field_debris_count();i<out;i++){
+  if(active&&canPlay()&&engine.scan_value(i+8,4)<=0)continue;
+  const pose=debrisRenderPose(field=>engine.field_debris(i,field));
+  if(pose){pose.reachable=fieldReady(8001+i);relayDebris(bind,depthClip,orbitalSun,pose);}
+ }
+ if(stationView&&relaySparks&&relayFx)relaySparks(bind,depthClip,relayFx);
+ if(stationView&&powerArt){
+  const p=engine.power_part,phase=p(0);
+  if(phase===2||phase===3){powerArt(bind,depthClip,orbitalSun,[p(1),p(2),p(3)],[p(4),p(5),p(6)],p(7)===304);}
+ }
+
+ if(cargoPos){
+  const q=engine.spare_descriptor;
+  cartridgeArt(bind,depthClip,orbitalSun,cargoPos,[q(5),q(6),q(7)],q(9),cargoGlow,cargoFill);
+ }
+
+ if(openingDebug&&(frameReports.length<6||appleElapsed>=1.0&&appleElapsed<1.05||[3,4.95,5.05,6,10].some(age=>appleElapsed>=age&&appleElapsed<age+.065))){
+  frameReports.push({reportedAt:performance.now(),tracedAppleSeconds:appleElapsed,appleDraw:appleVisible,appleCenter:applePose?.center??null,stockEyeSeat:!!stockDepth,
+   viewport:[canvas.clientWidth,canvas.clientHeight,w,h],wallTexture:wosyWall?.textureSize,eye:Array.from(camera.eye),
+   basis:Array.from(visual.subarray(54,58)),optics:Array.from(optics),roll:Array.from(roll),pose:Array.from(pose.subarray(0,5)),hudHeld:!!wallView,openingPhase:phaseName(),oxygen:engine.network_status?.(0),fuel:engine.network_status?.(1),leg:pose[16]});
+  window.orbitalEntryDiagnostics=frameReports;
+ }
  let suitPose=pose,suitOptions=null;
  if(body){
   // Keep meter-scale suit vertices precise millions of meters from Kestrel.
   const relative=entry?{...camera,eye:camera.eye.map((n,i)=>n-pose[i])}:camera;
   if(entry){suitPose=pose.slice();suitPose[0]=0;suitPose[1]=0;suitPose[2]=0;}
-  suitOptions={camera:relative,optics,thirdPerson:drawBody,roll,sunDirection:orbitalSun,contact:grip,stationSun:apolloModelActive&&!entry,earthLighting:upgradedSky?orbit.center:null,shadowDetail:detailed,renderFraction:fraction,depthClip};
+  suitOptions={camera:relative,optics,thirdPerson:drawBody,cameraTransfer:visual[53]===1&&!drawBody,roll,sunDirection:orbitalSun,contact:grip,stationSun:apolloModelActive&&!entry,earthLighting:upgradedSky?orbit.center:null,shadowDetail:detailed,renderFraction:fraction,depthClip};
   body.draw(suitPose,suitOptions);
  }
- if(active&&equipmentRow[8]){
+ if(stationView&&wosyWall)wosyWall.observe(bind,depthClip);else wosyWall?.suppress(plaqueActions);
+ if(active&&(equipmentRow[8]||engine.network_shape)){
   const savedPose=pose.slice();
   const eye=new Float32Array(camera.eye),aim=new Float32Array(visual.subarray(54,58));
   const savedOptics=new Float32Array(optics),savedRoll=new Float32Array(roll);
   const savedOptions=body?{...suitOptions,camera:{...suitOptions.camera,eye:Array.from(suitOptions.camera.eye)},
     optics:savedOptics,roll:savedRoll,earthLighting:suitOptions.earthLighting?.slice()}:null;
   const savedSuitPose=entry?suitPose.slice():savedPose;
-  lastPickCamera={w,h,eye,basis:aim,optics:savedOptics,roll:savedRoll,depthClip,pose:savedPose,
+  lastPickCamera={w,h,eye,basis:aim,optics:savedOptics,roll:savedRoll,depthClip,pose:savedPose,bounds:canvas.getBoundingClientRect(),
     drawOccluder:program=>body?body.draw(savedSuitPose,savedOptions):drawFallbackArm(program,eva,savedPose)};
   pickFrame=equipmentRow;
- }else{pickFrame=null;}
+ }else{invalidatePresentedPick();}
  // The background lies behind the mesh; early depth rejects the sky and globe
  // across the station rather than shading those pixels and drawing over them.
  gl.depthMask(false);
- if(holdingAngle){
+ if(cachedBackdrop){
    gl.useProgram(skyCopy.p);
    gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,skyTexture);gl.uniform1i(skyCopy.backdrop,3);
  }else{
@@ -791,45 +1484,91 @@ function render(alpha) {
   engine.reentry_visual();
   glow(entrySample,visual.subarray(54,58),optics,roll);
  }
+ if(drawDrift&&active&&canPlay()&&stationView&&!document.hidden){
+  const now=performance.now(),scale=w/Math.max(1,canvas.clientWidth);
+  if(pose[9]===0&&Math.hypot(frame[5],frame[6],frame[7])>=.08){
+   // Frame callback replaces rather than mutates its published array. Keep the
+   // exact frame associated with the coast hit; never combine it with a new origin.
+   const s=driftSnapshot;
+   if(!s||now>=driftUpdateAt||Math.hypot(frame[5]-s[5],frame[6]-s[6],frame[7]-s[7])>.20){
+    driftCache=engine.drift_horizon();driftSnapshot=frame;driftUpdateAt=now+72;
+   }
+   drawDrift(bind,depthClip,driftSnapshot,driftCache,scale);
+  }else clearDriftProjection();
+  if(tracked>0){
+   for(let i=0;i<3;i++){
+    trackedRow[i]=engine.scan_value(tracked,5+i);
+    trackedRow[5+i]=engine.scan_value(tracked,8+i);
+   }
+   drawDrift(bind,depthClip,trackedRow,engine.scan_value(tracked,11),scale,true);
+  }
+ }else clearDriftProjection();
+ if(!pauseDialog.open){
+  if(inkState&&visorInstrument)visorInstrument.render(bootInk);
+  contactInk?.render();
+ }
+ hologramControls?.render();
+ if(bootFrame!==null&&bootRenderer&&!thirdPerson&&!document.hidden){
+  const bounds=visorCanvasBounds();
+  const layout=visorLayout(bounds.width,bounds.height,coarseShadow,bounds.safe);
+  // A size without visor zones can still leave startup after its timeline.
+  bootRenderer(bootFrame,bounds,layout?[layout.route,layout.status]:[]);
+  if(!gl.isContextLost())flightSession(6,0,0,0);
+ }
+ return w>0&&h>0;
 }
 let lastEquipmentId=0,lastHudActive=false,lastCanCoast=false;
 function hud(){
+ if(!canPlay())return;
+ $("touch-controls").hidden=!active||frame[29]===1;
  const eva=frame[15]===1;
  engine.hud_view();
  const [speed,driftAngle,showDrift,isEntry,lost,,,flightStatus]=hudRow;
- const view=hudText(hudRow,frame[16]);
+ const view=hudText(hudRow,frame[16],coarseShadow);
  if(hudRow[8]!==lastEquipmentId||active!==lastHudActive){
   lastEquipmentId=hudRow[8];lastHudActive=active;worldVersion++;
  }
- lastCanCoast=view.coast;
+ lastCanCoast=view.coast&&engine.kit_status?.()!==2;
  const thirdPerson=engine.camera_mode(0)===1;
  const coastButton=$("coast");
- $("push-off").hidden=!active||!view.canPush;
- coastButton.hidden=!active||!view.coast||thirdPerson;
- if(active&&!view.coast)engine.input_action(2);
+ const queriedSecondary=secondary.query();
+ const secondaryView=menuString("secondary_packet",queriedSecondary,Number(interceptionPointerCaptured()),Number(active&&canPlay()));
+ const nextSecondary=secondaryView.state;
+ const secondButton=$("push-off");
+ secondButton.hidden=!nextSecondary;
+ if(nextSecondary){const text=secondaryView.text;if(secondButton.textContent!==text)secondButton.textContent=text;
+  secondButton.dataset.secondary=String(nextSecondary);secondButton.setAttribute("aria-keyshortcuts","Q");}
+
+ coastButton.hidden=!active||!lastCanCoast;
+ if(active&&!lastCanCoast)engine.input_action(2);
  coastButton.setAttribute("aria-pressed",String(Boolean(engine.input_status()&2)));
  const cameraButton=$("camera");
- cameraButton.hidden=!apolloBody||!eva;
- cameraButton.disabled=!active||cameraButton.hidden;
+ cameraButton.disabled=!apolloBody||!eva;
  cameraButton.setAttribute("aria-label",thirdPerson?"Switch to first-person camera":"Switch to third-person camera");
  cameraButton.setAttribute("aria-pressed",String(thirdPerson));
  const instrument=$("flight-instrument");
- const visor=active&&!thirdPerson;
+ if(!instrument.hasAttribute("role")){
+   instrument.removeAttribute("aria-hidden");
+   instrument.setAttribute("role","region");
+   instrument.setAttribute("aria-label","Flight telemetry");
+   instrument.setAttribute("aria-live","off");
+ }
+
+ const visor=active;
  $("visor-instructions").hidden=!visor;
  $("controls").hidden=!visor;
  $("reticle").hidden=!visor;
  instrument.hidden=!visor;
  instrument.classList.toggle("burn",view.burn);
  instrument.classList.toggle("contact",flightStatus===6);
- const clock=frame[30]>1?"×"+frame[30]+" · ":"";
  const entry=isEntry===1;
  $("flight-keys").hidden=entry;$("entry-keys").hidden=!entry;
  const signalLost=lost===1;
  text("systems",signalLost?"SIGNAL LOST":"SYSTEMS ONLINE");
  main.classList.toggle("signal-lost",signalLost);
- const readout=entry?clock+(frame[28]/1000).toFixed(1)+" km · "+(engine.entry_flow(5)/1000).toFixed(2)+" km/s":
-   clock+flightStatusText(flightStatus)+" · "+speed.toFixed(1)+" m/s"+(eva?" · Δv "+frame[31].toFixed(1)+" / 20 m/s":"")+(view.far?" · "+(frame[28]/1000).toFixed(0)+" km":"");
- text("flight-speed",readout);
+ const readout=menuString("telemetry_packet",Number(active),Number(entry),Number(eva),Number(view.far),
+    flightStatus,speed,frame[31],engine.network_status(4),engine.network_status(0),frame[28]/1000,engine.entry_flow(5)/1000,frame[30]);
+ text("flight-speed",readout.text);
  const vector=$("drift-vector");
  vector.style.opacity=String(showDrift);
  vector.style.transform="rotate("+driftAngle+"rad)";
@@ -842,10 +1581,11 @@ function hud(){
  text("help",view.tip);
  text("compact-help",view.short);
  $("compact-help").hidden=!view.short;
- const instruction=view.interact?equipmentInstruction(view.action,hudRow[8],coarseShadow):"";
+ const instruction=engine.kit_status?.()===1?coarseShadow?`Cargo in cradle · Tap “${missionTouchCopy[1]}” to refill.`:"Cargo in cradle · K takes the EVA kit and refills.":view.interact?equipmentInstruction(view.action,hudRow[8],coarseShadow):"";
  $("equipment-prompt").hidden=!instruction;
  text("equipment-prompt",instruction);
  text("exercise",view.section);
+ updateNetworkHud();
 }
 function text(id,value){const node=$(id);if(node.textContent!==value)node.textContent=value;}
 const timing=new URLSearchParams(location.search).get("debug")==="timing"?setupTiming():null;
@@ -898,91 +1638,247 @@ function animate(t){
  if(!last)last=t;
  const period=Math.max(0,t-last);
  if(t>last)last=t;
+ appleElapsed=flightSession(12,t,Number(active&&!document.hidden),0);
  engine.quality_adapt(period,Number(active),Number(nativeQuality),Number(rasterSoftware));
- const alpha=engine.input_advance(period,active?1:pauseDialog.open?2:0);
+ relayAudio.setActive(active&&canPlay()&&!document.hidden);
+ if(flightSession(14,0,0,0)===1)engine.field_begin(appleElapsed);
+ const ticks=flightSession(11,0,Number(active),Number(pauseDialog.open));
+ const alpha=ticks<0?1:engine.input_advance(period,ticks);
+ if(active&&canPlay())gesture(7,0,t);
+ updateWosyLaunch(t);
+ if(active&&canPlay()&&!document.hidden&&engine.camera_advance(period/1000,Number(reducedCameraMotion.matches)))worldVersion++;
  if(engine.input_status()&8)hud();
- render(alpha);
+ if(active&&canPlay()&&frame?.[15]===1&&engine.kit_status()>0){
+  const next=debrisRenderPose(engine.debris_pose);
+  const fx=relaySignals(engine.relay_effects);
+  if(fx.visible||relayFx?.visible)worldVersion++;
+  relayFx=fx;
+  if(next||relayPose)worldVersion++;
+  relayPose=next;
+ }else if(relayPose||(active&&relayFx)){relayPose=null;relayFx=null;worldVersion++;}
+ soundFeed.sample();
+ wosyWall?.poll();
+ if(active&&wosyWall?.needsProbe())worldVersion++;
+ if(!entryAwaitingFrame)render(alpha);
+ else {
+  try{
+   if(active&&render(alpha)){
+    if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Could not submit the first world frame.");
+    entryAwaitingFrame=false;flightSession(2,0,0,0);clearOpening();gameEntry.rendered();
+   }
+  }catch(error){
+   entryAwaitingFrame=false;active=false;
+   $("intro").hidden=false;$("error").textContent=String(error.message);
+   setOpeningFailure("Wosy could not prepare the station view. Reload to try again.");gameEntry.failed();console.error(error);
+  }
+ }
+ updateNetworkVisor();updateNetworkHud();updateNetworkTouch();updateRelayReadiness();
  if(timing)timing(t);
 }
 const touchContacts=new Set();
-function clearPointers(){touchContacts.clear();for(const stick of Object.values(sticks))stick.id=null;grabbed=null;pickFrame=null;}
+const finePointer=matchMedia("(any-pointer: fine) and (any-hover: hover)");
+let capturePending=false,hadDesktopLock=false,lookSuspended=false;
+const canCaptureDesktop=typeof canvas.requestPointerLock==="function";
+const lockedLook=()=>document.pointerLockElement===canvas;
+const desktopHint=$("desktop-mouse-hint");
+function syncDesktopHint(){
+ desktopHint.hidden=!finePointer.matches||lockedLook()||!canCaptureDesktop;
+}
+finePointer.addEventListener("change",syncDesktopHint);
+function captureDesktopLook(){
+ if(lockedLook()||capturePending)return true;
+ lookSuspended=false;
+ if(!canCaptureDesktop)return false;
+ capturePending=true;
+ canvas.focus({preventScroll:true});
+ try{
+  const result=canvas.requestPointerLock();
+  result?.catch(pointerLockFailed);
+  return true;
+ }catch{pointerLockFailed();return false;}
+}
+function pointerLockFailed(){
+ capturePending=false;syncDesktopHint();
+}
+document.addEventListener("pointerlockerror",()=>{if(capturePending)pointerLockFailed();});
+document.addEventListener("pointerlockchange",()=>{
+ if(!lockedLook()&&!capturePending&&!hadDesktopLock)return;
+ capturePending=false;
+ const prev=hadDesktopLock;
+ hadDesktopLock=lockedLook();
+ if(hadDesktopLock&&!active){document.exitPointerLock();return;}
+ if(prev&&!hadDesktopLock){
+  lookSuspended=true;clear();
+  // Chrome can consume Escape itself to clear pointer lock. Pause here as
+  // well, even if the page never receives that key event.
+  if(active&&canPlay()){
+   pauseFromLockUntil=performance.now()+250;
+   pauseExercise();
+  }
+ }
+ syncDesktopHint();
+});
+window.addEventListener("mousemove",e=>{
+ if(!active||!canPlay()||!Number.isFinite(e.movementX)||!Number.isFinite(e.movementY))return;
+ if(lockedLook()){previewLook(e.movementX,e.movementY,0);return;}
+ // An embedded or managed browser can decline pointer lock. The mouse
+ // still steers inside the canvas, with no button or permission required.
+ if(!lookSuspended&&e.target===canvas&&!e.buttons&&!e.sourceCapabilities?.firesTouchEvents){
+  const limit=v=>Math.max(-50,Math.min(50,v));
+  previewLook(limit(e.movementX),limit(e.movementY),0);
+ }
+});
+function releaseDesktopLook(){
+ if(lockedLook())document.exitPointerLock();
+}
+function centerEquipment(){
+ const r=canvas.getBoundingClientRect();
+ tryEquipment(r.left+r.width/2,r.top+r.height/2);
+}
+function receiveFixtureAction(result){
+ if(result===0)return false;
+ const accepted=missionPolicy?.mission_hud_notice(result,performance.now());
+ if(accepted){worldVersion++;updateNetworkHud();}
+ if(accepted===2)updateNetworkTouch();
+ return accepted===1;
+}
+function useNearbyEquipment(){
+ if(!active||!canPlay())return;
+ receiveFixtureAction(engine.context_action());
+}
+syncDesktopHint();
+function clearPointers(){freeTouches.clear();touchContacts.clear();for(const stick of Object.values(sticks))resetStickVisual(stick);grabbed=null;invalidatePresentedPick();}
 function tryEquipment(clientX,clientY){
- if(!active||!lastPickCamera||!pickFrame?.[8]||!pickEquipment)return;
+ if(!active||!canPlay()||!lastPickCamera)return;
  const bounds=canvas.getBoundingClientRect();
+ const shown=lastPickCamera.bounds;
+ if(!shown||shown.left!==bounds.left||shown.top!==bounds.top||shown.width!==bounds.width||shown.height!==bounds.height){invalidatePresentedPick();return;}
  if(clientX<bounds.left||clientX>=bounds.right||clientY<bounds.top||clientY>=bounds.bottom)return;
  const x=2*(clientX-bounds.left)/bounds.width-1,y=1-2*(clientY-bounds.top)/bounds.height;
+ const ray=screenRay(x,y,lastPickCamera);
+ const result=engine.world_use_ray(...lastPickCamera.eye,...ray);
+ if(result!==0){receiveFixtureAction(result);return;}
+ if(!pickFrame?.[8]||!pickEquipment)return;
  const selected=pickEquipment(x,y,lastPickCamera,pickFrame);
  if(selected)engine.equipment_activate(selected);
 }
-function rejectMultiPointerTap(next){
- if(touchContacts.size>1)next.drag=true;
- for(const contact of [grabbed,sticks.move,sticks.look]){
-  if(contact&&contact!==next&&contact.id!==null){contact.drag=true;next.drag=true;}
+function suppressMultiContactTap(next){
+ if(touchContacts.size>1)next.tapSuppressed=true;
+ for(const contact of [grabbed,sticks.move,sticks.elevation]){
+  if(contact&&contact!==next&&contact.id!==null){contact.tapSuppressed=true;next.tapSuppressed=true;}
  }
 }
 main.addEventListener("pointerdown",e=>{
  if(!active||e.pointerType!=="touch"||(e.target!==canvas&&!e.target.closest(".thumb-zone")))return;
  touchContacts.add(e.pointerId);
  if(touchContacts.size>1){
-  for(const contact of [grabbed,sticks.move,sticks.look])if(contact&&contact.id!==null)contact.drag=true;
+  freeTouches.suppressTap();
+  for(const contact of [grabbed,sticks.move,sticks.elevation])if(contact&&contact.id!==null)contact.tapSuppressed=true;
  }
 },true);
 for(const event of ["pointerup","pointercancel"])
  window.addEventListener(event,e=>touchContacts.delete(e.pointerId),true);
 function dragDistance(e,start){return Math.hypot(e.clientX-start.startX,e.clientY-start.startY);}
 function clear(){engine?.input_clear();clearPointers();}
+canvas.addEventListener("wheel",e=>{
+ if(!active||!canPlay()||e.metaKey||e.altKey||!Number.isFinite(e.deltaY)||!e.deltaY||!e.cancelable)return;
+ e.preventDefault();
+ const pixels=wheelPixels(e.deltaY,e.deltaMode,canvas.clientHeight);
+ if(e.ctrlKey){gesture(6,pixels);return;}
+ if(engine.camera_mode(0)===0)applyLens(engine.interface_lens(2,pixels));
+},{passive:false});
 canvas.addEventListener("pointerdown",e=>{
- if(!active||e.button!==0||grabbed!==null)return;
- grabbed={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,drag:false};
- rejectMultiPointerTap(grabbed);canvas.setPointerCapture(e.pointerId);
+ if(!active||e.button!==0)return;
+ if(e.pointerType==="touch"){
+  if(!grabbed&&freeTouches.begin(e.pointerId,e.clientX,e.clientY,touchContacts.size>1))canvas.setPointerCapture(e.pointerId);
+  return;
+ }
+ if(grabbed!==null||freeTouches.size())return;
+ if(e.pointerType==="mouse"&&canPlay()){
+  if(lockedLook()){centerEquipment();return;}
+  if(captureDesktopLook())return;
+ }
+ grabbed={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false,tapSuppressed:false};
+ suppressMultiContactTap(grabbed);canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener("pointermove",e=>{
+ if(e.pointerType==="touch"){
+  const sample=freeTouches.move(e.pointerId,e.clientX,e.clientY);
+  if(sample?.look)engine.input_pointer(...sample.look,1);
+  if(sample?.gesture&&e.cancelable)e.preventDefault();
+  return;
+ }
  if(grabbed?.id!==e.pointerId)return;
- engine.input_pointer(e.clientX-grabbed.x,e.clientY-grabbed.y,Number(e.pointerType==="touch"));
- grabbed.drag||=dragDistance(e,grabbed)>7;
+ grabbed.moved||=dragDistance(e,grabbed)>7;
+ previewLook(e.clientX-grabbed.x,e.clientY-grabbed.y,0);
  grabbed.x=e.clientX;grabbed.y=e.clientY;
 });
 for(const event of ["pointerup","pointercancel","lostpointercapture"]){
  canvas.addEventListener(event,e=>{
+  if(e.pointerType==="touch"||freeTouches.has(e.pointerId)){
+   if(freeTouches.end(e.pointerId,e.clientX,e.clientY,event==="pointerup"))tryEquipment(e.clientX,e.clientY);
+   return;
+  }
   if(grabbed?.id!==e.pointerId)return;
   const contact=grabbed;grabbed=null;
-  if(event==="pointerup"&&!contact.drag&&dragDistance(e,contact)<=7)tryEquipment(e.clientX,e.clientY);
+  if(event==="pointerup"&&!contact.moved&&!contact.tapSuppressed&&dragDistance(e,contact)<=7)tryEquipment(e.clientX,e.clientY);
  });
 }
-function releaseStick(stick){
- stick.id=null;engine.input_release(stick.zone);
+function resetStickVisual(stick){
+ stick.id=null;stick.node?.style.removeProperty("--stick-x");stick.node?.style.removeProperty("--stick-y");
 }
 for(const [name,stick] of Object.entries(sticks)){
  const node=stick.node=$(`${name}-stick`);
- const locate=e=>engine.input_stick(stick.zone,innerWidth,e.clientX-stick.startX,e.clientY-stick.startY);
+ const locate=e=>{
+  const x=stick.zone===0?e.clientX-stick.startX:0,y=e.clientY-stick.startY;
+  const radius=Math.max(32,Math.min(innerWidth*.105,48)),scale=Math.min(1,radius/(Math.hypot(x,y)||1));
+  node.style.setProperty("--stick-x",`${x*scale*.55}px`);
+  node.style.setProperty("--stick-y",`${y*scale*.55}px`);
+  engine.input_stick(stick.zone,innerWidth,x,y);
+ };
  node.addEventListener("pointerdown",e=>{
-  if(!active||stick.id!==null||e.pointerType!=="touch")return;
-  stick.id=e.pointerId;stick.startX=e.clientX;stick.startY=e.clientY;
-  stick.drag=false;rejectMultiPointerTap(stick);
+  if(!active||!canPlay()||stick.id!==null||e.pointerType!=="touch")return;
+  stick.id=e.pointerId;stick.startX=e.clientX;stick.startY=e.clientY;stick.moved=false;
   node.setPointerCapture(e.pointerId);
  });
- node.addEventListener("pointermove",e=>{if(stick.id===e.pointerId){stick.drag||=dragDistance(e,stick)>9;locate(e);}});
- for(const type of ["pointerup","pointercancel","lostpointercapture"])node.addEventListener(type,e=>{if(stick.id===e.pointerId){
-  const select=type==="pointerup"&&!stick.drag&&dragDistance(e,stick)<=9;
-  releaseStick(stick);if(select)tryEquipment(e.clientX,e.clientY);
- }});
+ node.addEventListener("pointermove",e=>{
+  if(stick.id!==e.pointerId)return;
+  const x=stick.zone===0?e.clientX-stick.startX:0;
+  stick.moved||=Math.hypot(x,e.clientY-stick.startY)>9;
+  if(stick.moved)locate(e);
+ });
+ for(const type of ["pointerup","pointercancel","lostpointercapture"])node.addEventListener(type,e=>{
+  if(stick.id===e.pointerId){resetStickVisual(stick);engine.input_release(stick.zone);}
+ });
 }
-window.addEventListener("blur",clear);
-document.addEventListener("visibilitychange",()=>{if(document.hidden)clear();});
+window.addEventListener("blur",()=>{releaseDesktopLook();clear();});
+document.addEventListener("visibilitychange",()=>{flightSession?.(7,0,0,0);if(document.hidden){releaseDesktopLook();clear();}worldVersion++;});
 window.addEventListener("keydown",e=>{
  if(!active||e.altKey||e.ctrlKey||e.metaKey)return;
  if(e.target instanceof HTMLElement&&e.target.matches("select,input,textarea,[contenteditable]"))return;
+ if(e.target===plaqueLink||e.target===plaqueStart||e.target===plaqueControls)return;
+ if(!canPlay()){
+  const turn={ArrowLeft:[-.052,0],ArrowRight:[.052,0],ArrowUp:[0,.052],ArrowDown:[0,-.052]}[e.code];
+  if(phase()===0&&turn){e.preventDefault();engine.tick(0,0,...turn);worldVersion++;}
+  return;
+ }
  if(e.code==="KeyX"){
    if(!e.repeat&&lastCanCoast)engine.input_action(1);
    return;
  }
  if(e.code==="KeyE"){
+   if(e.shiftKey&&engine.kit_status?.()===2){e.preventDefault();if(!e.repeat){engine.network_release();updateNetworkHud();updateNetworkTouch();}return;}
    if(e.target instanceof HTMLElement&&e.target.closest("button,select,input,dialog,[contenteditable]"))return;
    e.preventDefault();
-   if(!e.repeat){const r=canvas.getBoundingClientRect();tryEquipment(r.left+r.width/2,r.top+r.height/2);}
+   if(!e.repeat)useNearbyEquipment();
    return;
  }
- if(e.code==="Space"&&e.target===$("push-off"))return;
+ if(e.code==="Space"){
+   if(e.target instanceof HTMLElement&&e.target.closest("button,a,select,input,dialog,[contenteditable]"))return;
+   e.preventDefault();
+   if(!e.repeat)useNearbyEquipment();
+   return;
+ }
  const slot=browserKeys.get(e.code);if(slot!==undefined){e.preventDefault();engine.input_key(slot,1);}
 });
 window.addEventListener("keyup",e=>{const slot=browserKeys.get(e.code);if(slot!==undefined)engine?.input_key(slot,0);});
@@ -997,46 +1893,85 @@ quality.addEventListener("change",()=>{
  if(engine)configureShadow();
  worldVersion++;
 });
-function enter(which){
+function enter(which,preview=false){
+ soundFeed.reset();
+ missionPolicy?.mission_hud_notice(0,performance.now());
+ clearDriftProjection();
+ appleElapsed=flightSession(13,0,0,0);
+ if(wallView)dismissWosyIntro();
+ hideZoom();applyLens(engine.interface_lens(3,0),false);
  clear();engine.input_advance(0,0);if(which===2)engine.select_reentry();else engine.select_deck(which);engine.tick(0,0,0,0);
  active=true;last=performance.now();$("intro").hidden=true;hud();
+ if(which===1&&!preview)relayReadiness.request();
 }
-$("camera").onclick=()=>{if(active&&apolloBody&&frame[15]===1){engine.camera_mode(1);worldVersion++;hud();}};
-$("push-off").onclick=()=>{if(active&&!$("push-off").hidden)engine.input_action(3);};
+$("camera").onclick=()=>{if(pauseDialog.open)selectView(1-engine.camera_mode(0),true);};
+$("push-off").onclick=()=>{if(!$("push-off").hidden)secondary.execute(Number($("push-off").dataset.secondary));};
 $("coast").onclick=()=>{if(active&&!$("coast").hidden)engine.input_action(1);};
-$("reset").onclick=()=>{if(engine)enter(frame[32]===1?2:frame[15]);};
+$("reset").onclick=()=>{
+ if(!engine)return;
+ if(wosyHome&&!canPlay()){
+  cancelWosyBoot();enter(1,true);
+  engine.opening_attitude(Number(canvas.clientWidth/canvas.clientHeight<1.12));
+  wallView=Array.from(frame.subarray(0,5));
+  main.setAttribute("data-wosy-intro","");
+  return;
+ }
+ enter(frame[32]===1?2:frame[15]);
+};
 function restartExercise(){enter(frame[32]===1?2:frame[15]);}
-function closePause(){
+function syncPausePanel(preferred){
+ if(menuPolicy)bindMenu(readMenu());
+ preferred?.focus();worldVersion++;
+}
+function closePause(event){
+ engine.interface_command(2);
  pauseDialog.close();$("launch-settings").append(qualityLabel);
- active=true;last=performance.now();menuButton.focus();hud();
+ worldVersion++;
+ active=true;lookSuspended=false;last=performance.now();menuButton.focus();hud();
+ if(event?.isTrusted&&event.pointerType!=="touch"&&finePointer.matches)captureDesktopLook();
 }
 function pauseExercise(){
- if(!active)return;
- clearPointers();engine.input_advance(0,2);active=false;hud();
+ missionPolicy?.mission_hud_notice(0,performance.now());
+ if(!active||!canPlay())return;
+ hideZoom();
+ active=false;releaseDesktopLook();
+ clearPointers();engine.input_advance(0,2);hud();
  $("pause-settings").append(qualityLabel);
- pauseDialog.showModal();$("resume").focus();
+ engine.interface_command(1);
+ pauseDialog.showModal();syncPausePanel($("resume"));
 }
-let escapeDown=false;
+let escapeDown=false,pauseFromLockUntil=0;
 window.addEventListener("keyup",e=>{if(e.key==="Escape")escapeDown=false;});
 window.addEventListener("blur",()=>{escapeDown=false;});
 window.addEventListener("keydown",e=>{
  if(e.key!=="Escape"||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(!canPlay()){if(phase()===1){e.preventDefault();flightSession(4,0,0,0);updateWosyLaunch(performance.now());}return;}
+ if(!active&&pauseDialog.open&&engine.interface_command(0)>1&&!e.repeat&&!escapeDown){
+  e.preventDefault();escapeDown=true;engine.interface_command(4);syncPausePanel($("pause-options"));return;
+ }
  if(active){
   e.preventDefault();
   if(!e.repeat&&!escapeDown){escapeDown=true;pauseExercise();}
- }else if(pauseDialog.open&&(e.repeat||escapeDown)){e.preventDefault();}
+ }else if(pauseDialog.open&&(e.repeat||escapeDown||performance.now()<pauseFromLockUntil)){e.preventDefault();}
 });
 pauseDialog.addEventListener("cancel",e=>{
  e.preventDefault();
- if(!escapeDown){escapeDown=true;closePause();}
+ if(!escapeDown&&performance.now()>=pauseFromLockUntil){escapeDown=true;closePause();}
 });
 menuButton.onclick=pauseExercise;
 $("resume").onclick=closePause;
+$("pause-options").onclick=()=>{if(engine.interface_command(3)===2)syncPausePanel($("pause-back"));};
+$("pause-controls").onclick=()=>{if(engine.interface_command(5)===3)syncPausePanel($("pause-back"));};
+$("pause-back").onclick=()=>{const was=engine.interface_command(0);if(engine.interface_command(4)===1)syncPausePanel($(was===3?"pause-controls":"pause-options"));};
+$("quality-toggle").onclick=()=>{
+ quality.value=nativeQuality?"auto":"full";
+ quality.dispatchEvent(new Event("change"));worldVersion++;
+};
 $("pause-restart").onclick=()=>{closePause();restartExercise();};
-$("start").onclick=()=>enter(1);
-$("training").onclick=()=>enter(0);
-$("reentry").onclick=()=>enter(2);
-let room,hand,hull;
+for(const [name,scenario] of [["start",1],["training",0],["reentry",2]]){
+ $(name).onclick=e=>{enter(scenario);if(e.isTrusted&&e.pointerType!=="touch"&&finePointer.matches)captureDesktopLook();};
+}
+let room,hand,hull,networkHull,hatchMesh;
 function shadowBuffer(size){
    const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
    gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,size,size);
@@ -1051,15 +1986,27 @@ function shadowBuffer(size){
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
    return [tex,fbo];
  }
+const relayAudio=createSuitAudio({browser:{AudioContext:window.AudioContext,navigator:window.navigator}});
+const relaySound=document.createElement("button");
+relaySound.type="button";$("pause-settings").append(relaySound);
+let soundStorage,soundSwitch,soundFeed;
+try{soundStorage=window.localStorage;}catch{}
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
- const response=await fetch(new URL("../orbital.wasm?v=72",import.meta.url));
+ const [response,hints,sessionResponse,menuResponse,soundResponse]=await Promise.all([
+  fetch(new URL("../wasm/engine.wasm",import.meta.url)),
+  fetch(new URL("../wasm/mission.wasm",import.meta.url)),
+  fetch(new URL("../wasm/session.wasm",import.meta.url)),
+  fetch(new URL("../wasm/menu.wasm",import.meta.url)),
+  fetch(new URL("../wasm/audio.wasm",import.meta.url)),
+ ]);
+ if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
  if(!response.ok)throw Error("The station engine could not be downloaded.");
  const {instance}=await WebAssembly.instantiate(await response.arrayBuffer(),{
   orbital:{
    indexed:uploadIndexed,hands:uploadHands,
    avatar_rig(p,n){rigRow=new Float64Array(engine.memory.buffer,p,n);},
-   material_art(p,n){if(n!==113)throw Error("Unexpected station material profile");materialArt=new Float64Array(engine.memory.buffer,p,n);},
+   material_art(p,n){if(n!==120)throw Error("Unexpected station material profile");materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
    sky_art(p,n){if(n!==37)throw Error("Unexpected celestial profile");skyArt=new Float64Array(engine.memory.buffer,p,n);},
    hud_view(p,n){if(n!==23)throw Error("Unexpected HUD projection");hudRow=new Float64Array(engine.memory.buffer,p,n);},
    render_budget(p,n){if(n!==3)throw Error("Unexpected renderer plan");renderPlan=new Float64Array(engine.memory.buffer,p,n);},
@@ -1071,11 +2018,54 @@ try{
   },
   wasi_snapshot_preview1:{proc_exit(n){throw Error("Station exited: "+n);}}
  });
- engine=instance.exports;avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;});engine._start();engine.celestial_profile();engine.material_profile();
+ engine=instance.exports;
+ if(!soundResponse.ok)throw Error("Suit audio could not be downloaded.");
+ soundFeed=await bindAudio({module:await soundResponse.arrayBuffer(),engine:()=>engine,device:relayAudio,continuousRelay:true,present:s=>{relaySound.textContent=s;}});
+ soundSwitch=bindSwitch({policy:soundFeed,audio:relayAudio,button:relaySound,storage:soundStorage,invalidate:()=>{worldVersion++;}});
+ const decoder=new TextDecoder();
+ let copy="",touchCopy="";
+ const hintModule=await WebAssembly.instantiate(await hints.arrayBuffer(),{mission_scene:engine,mission_view:{
+  mission_prompt(p,n){
+   if(n!==9)throw Error("Unexpected mission prompt");
+   missionRows=new Float64Array(missionPolicy.memory.buffer,p,n);
+  },
+  mission_copy(p,n){copy+=decoder.decode(new Uint8Array(missionPolicy.memory.buffer,p,n),{stream:true});},
+  mission_touch_copy(p,n){touchCopy+=decoder.decode(new Uint8Array(missionPolicy.memory.buffer,p,n),{stream:true});}
+ }});
+ missionPolicy=hintModule.instance.exports;
+ missionPolicy._start();
+ missionPolicy.mission_hud_copy();
+ missionCopy=(copy+decoder.decode()).split("\n");
+ missionPolicy.mission_hud_touch_labels();
+ missionTouchCopy=(touchCopy+decoder.decode()).split("\n");
+ if(!menuResponse.ok)throw Error("Menu presentation could not be downloaded.");
+ menuPolicy=(await WebAssembly.instantiate(await menuResponse.arrayBuffer(),{menu_view:{
+  text(slot,part,p,n){
+   const text=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));
+   if(menuRows)(menuRows[slot]??=[])[part]=text;
+   else menuText+=text;
+  },
+  integer(n){menuText+=String(n);}
+ }})).instance.exports;
+ menuPolicy._start();
+ if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
+ flightSession=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports.session;
+ flightSession(1,0,Number(wosyHome),0);
+ for(const key of ["camera_advance","camera_scrub","interface_command","interface_actions","context_action","interface_lens","mission_message","mission_target","mission_bearing","visor_alert","visor_alert_value","relay_part_descriptor","relay_part_focus","relay_part_take","cooling_latch_action","cooling_fixture_ready","cargo_cycle","cargo_scene","cargo_guidance","cargo_shell","cargo_cycle_action","cargo_compartment","cargo_event","opening_prop","scan_contacts","scan_value","spare_descriptor","world_use_ray","field_debris_count","field_debris","field_prop","field_focus","field_ready","field_grip","field_begin","field_event","field_event_strength","secondary_action","interception_guidance","power_part","power_reseat","power_action","avatar_object_pose","avatar_object_motion"])if(typeof engine[key]!=="function")throw Error("The station engine is missing "+key+".");
+ avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;});engine._start();engine.celestial_profile();engine.material_profile();
  orbitalSun=skyArt.subarray(0,3);
  const sun=sunShader(skyArt);
- scene=program(vs,fs(sun,materialArt));space=program(svs,sfs(sun,skyArt));skyCopy=program(svs,skyCopyFS);depth=program(depthVS(sun),depthFS);room=batch();hand=batch();hull=batch();
- pickEquipment=equipmentPicker(gl,program(vs,pickFragment),meshes);
+ scene=program(vs(materialArt),fs(sun,materialArt));space=program(svs,sfs(sun,skyArt));skyCopy=program(svs,skyCopyFS);depth=program(depthVS(sun),depthFS);room=batch();hand=batch();hull=batch();networkHull=batch();hatchMesh=batch();
+ // Standard Canvas2D text into existing WebGL; does not ask Chrome for
+ // experimental HTML-in-Canvas. The independent world plaque startup remains exact.
+ if(wosyHome)drawDrift=createDriftProjection(gl,program,view);
+ contactInk=createContactInk(gl,program);
+ cartridgeArt=initCartridgeArt(gl,program,view);powerArt=createPowerModuleArt(gl,program,view);
+ if(wosyHome){try{bootRenderer=createVisorBoot(gl,program);}catch(error){console.warn("Visor ignition unavailable",error);}}
+ try{hologramControls=createHologramControls(gl,program);document.documentElement.dataset.wosyHologram="";}catch(error){console.warn("Hologram controls unavailable",error);}
+ try{visorInstrument=createVisorInstrument(gl,program);}
+ catch{document.documentElement.dataset.orbitalInkFallback="unavailable";}
+ pickEquipment=equipmentPicker(gl,program(vs(materialArt),pickFragment),meshes);
  skyTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,skyTexture);
  for(const mode of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,mode,gl.LINEAR);
  for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE);
@@ -1161,7 +2151,7 @@ try{
   hullCoatReady=true;worldVersion++;
  }
  coat.onload=uploadCoat;
- coat.src=new URL("../assets/hull-coat-wear.e794b130191905a7.webp",import.meta.url).href;
+ coat.src=new URL("../assets/hull-coat-wear.webp",import.meta.url).href;
  fasciaStamp.onload=uploadFascia;
  pressureStamp.onload=uploadPressure;
  panelStamp.onload=uploadStamp;
@@ -1178,8 +2168,11 @@ try{
  earthTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,earthTexture);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0]));
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
- const earth=new Image();
- earth.onload=()=>{
+ let earthQuality=0;
+ function loadEarth(source,quality){
+  const earth=new Image();
+  earth.onload=()=>{
+   if(quality<=earthQuality)return;
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,earthTexture);
   const maxTexture=gl.getParameter(gl.MAX_TEXTURE_SIZE);
   let earthSource=earth;
@@ -1191,9 +2184,13 @@ try{
   }
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,earthSource);
   gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);earthReady=1;worldVersion++;
- };
- earth.src=new URL("../assets/earth.jpg?v=2",import.meta.url).href;
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+   earthQuality=quality;earthReady=1;worldVersion++;skyDetailEpoch++;
+  };
+  earth.src=source;
+ }
+ loadEarth(embeddedEarthPhoto,1);
+ loadEarth(new URL("../assets/earth.jpg?v=2",import.meta.url).href,2);
  starTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,starTexture);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0]));
  moonTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);
@@ -1232,7 +2229,175 @@ try{
   try{installSuit(loadProceduralSuit(gl,avatarRig));}
   catch(e){console.warn("EVA equipment fallback: "+e.message);loadBakedArm();}
  };
- if(wantsApollo)loadApolloBody(gl,new URL("../apollo-body.glb?v=1",import.meta.url),avatarRig,sun+sunCompare+earthLightingShader(materialArt)).then(body=>installSuit(body,true)).catch(e=>{console.warn("Apollo body fallback: "+e.message);useDefaultSuit();});
- else useDefaultSuit();
- $("start").disabled=false;$("training").disabled=false;$("reentry").disabled=false;requestAnimationFrame(animate);
-}catch(e){$("error").textContent=String(e.message);console.error(e);}
+ const bodyAsset=wantsApollo?loadApolloBody(gl,new URL("../assets/apollo-body.glb?v=1",import.meta.url),avatarRig,sun+sunCompare+earthLightingShader(materialArt)):null;
+ if(wosyHome){
+  // Defer only the optional product opening. Attach rejection immediately
+  // while the HTML texture is painting; no partial camera is ever presented.
+  bodyAsset?.catch(()=>{});
+ }else if(bodyAsset){
+  bodyAsset.then(body=>installSuit(body,true)).catch(e=>{console.warn("Apollo body fallback: "+e.message);useDefaultSuit();});
+ }else useDefaultSuit();
+ if(wosyHome){
+  const {initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,plaqueCopy,waitForPlaqueSuit}=await import("./wosy-plaque-full-mission.mjs");
+  if(!supportsWosyWall(canvas,gl)){
+   gameEntry.failed("html-in-canvas");
+   throw Error(HTML_IN_CANVAS_ERROR);
+  }
+  try{wosyWall=await initWosyWall(canvas,gl,program,view,()=>worldVersion++,{coarse:coarseShadow,focused:()=>Object.keys(plaqueActions).find(kind=>{const node=plaqueActions[kind];return !node.hidden&&(document.activeElement===node||node.matches(":hover"));})});}
+  catch(error){$("wosy-opening-fallback").hidden=false;gameEntry.failed("plaque-art");throw error;}
+  describePlaque=()=>{plaqueSummary.textContent=plaqueCopy(coarseShadow,plaquePage).join(" ");};
+ describePlaque();
+  plaqueLink.textContent="Wosy on GitHub";
+  try{installSuit(await waitForPlaqueSuit(bodyAsset),true);}
+  catch(error){
+   $("wosy-opening-fallback").hidden=false;
+   gameEntry.failed("apollo");
+   throw error;
+  }
+  try{
+   const prop=await import("./apple-physical.mjs");
+   appleRadius=engine.opening_prop(0,7);
+   apple=await prop.initApple(gl,program,view,appleRadius);appleInView=prop.appleInView;
+  }catch(error){console.warn("Opening apple unavailable: "+error.message);}
+ }
+ $("start").disabled=false;$("training").disabled=false;$("reentry").disabled=false;
+ entryAwaitingFrame=gameEntry.start(which=>{
+  flightSession(9,0,Number(wosyHome),0);reflectPhase();enter(which,true);
+  // Turn the astronaut's real initial view toward the near-spawn wall.
+  // Zero simulation time and no thrust: position and momentum are unchanged.
+  engine.opening_attitude(Number(canvas.clientWidth/canvas.clientHeight<1.12));
+  wallView=Array.from(frame.subarray(0,5));
+  main.setAttribute("data-wosy-intro","");
+  plaqueSummary.hidden=false;
+  hud();
+ });
+ requestAnimationFrame(animate);
+}catch(e){$("error").textContent=String(e.message);setOpeningFailure(String(e.message));gameEntry.failed();console.error(e);}
+
+const networkCue=document.createElement("div");
+networkCue.setAttribute("role","note");
+networkCue.setAttribute("aria-live","off");
+networkCue.className="network-visor";
+networkCue.hidden=true;
+const networkCueIcon=document.createElement("span"),networkCueLabel=document.createElement("span"),networkCueText=document.createElement("span");
+networkCueIcon.setAttribute("aria-hidden","true");
+networkCueLabel.setAttribute("aria-hidden","true");
+networkCueLabel.className="visor-warning-label";
+networkCueText.className="visor-ax-only";
+networkCue.append(networkCueIcon,networkCueLabel,networkCueText);
+document.body.append(networkCue);
+function updateNetworkHud(){
+ if(!canPlay()||!active||!frame)return;
+ const ptr=missionPolicy?.mission_hud_view(Number(coarseShadow),Number(interceptionPointerCaptured()),
+    Number(Boolean(lastPickCamera)),Number(Boolean(cartridgeArt)),visual?.[38]??0,visual?.[39]??0,visual?.[40]??0,performance.now());
+ if(!ptr)return;
+ const row=missionRows;
+ const read=i=>(missionCopy[row[i]]??"").replace(/\{([01]):([012])\}/g,(_,metric,places)=>row[7+Number(metric)].toFixed(Number(places)));
+ const set=(id,value)=>{
+  const node=$(id);if(node.textContent!==value)text(id,value);
+ };
+ if(row[6]){
+  const reticle=$("reticle");
+  reticle.classList.remove("aim-cue","route-aim");
+  set("reticle","+");
+ }
+ set("objective",read(1));set("help",read(2));
+ syncVisorWarningReadout();
+ const short=read(3),prompt=[read(5),read(4)].filter(Boolean).join(" · ");
+ set("compact-help",short);$("compact-help").hidden=!short;
+ set("equipment-prompt",prompt);$("equipment-prompt").hidden=!prompt;
+ set("exercise",read(0));
+}
+
+function syncVisorWarningReadout(){
+ const warning=visorWarningReadout(inkWarning,$("objective").textContent);
+ networkCue.hidden=!warning;
+ if(warning){
+   if(networkCueText.textContent!==warning.readout)networkCueText.textContent=warning.readout;
+   if(networkCue.hasAttribute("aria-hidden"))networkCue.removeAttribute("aria-hidden");
+ }else if(!networkCue.hasAttribute("aria-hidden")){
+   networkCue.setAttribute("aria-hidden","true");
+ }
+}
+function updateNetworkVisor(){
+ if(!canPlay())return;
+ const cue=engine?.visor_alert&&active&&lastPickCamera?readVisorCue(engine,lastPickCamera.depthClip):null;
+ inkWarning=cue;
+ syncVisorWarningReadout();
+ if(!cue)return;
+ const bounds=canvas.getBoundingClientRect();
+ networkCue.style.left=bounds.left+bounds.width*(.5+.44*cue.x)+"px";
+ networkCue.style.top=bounds.top+bounds.height*(.5-.42*cue.y)-(cue.mode==="visible"?Math.min(48,bounds.height*.058):0)+"px";
+ networkCueIcon.textContent=cue.mode==="repair"?"⚒":"➜";
+ networkCueIcon.style.transform="rotate("+(cue.angle??0)+"deg)";
+ if(networkCueLabel.textContent!==cue.label)networkCueLabel.textContent=cue.label;
+}
+const missionKeys=new Map([["KeyG",1],["KeyK",3],["KeyB",4],["KeyR",5]]);
+function forwardMissionShortcut(intent){
+ const receipt=missionPolicy?.mission_hud_shortcut(intent,Number(active&&canPlay()),Number(relayReadiness.ready()))??0;
+ if(receipt===2)relayReadiness.request(relayReadiness.state()==="failed");
+ if(receipt){updateNetworkVisor();updateNetworkHud();updateNetworkTouch();}
+ return receipt;
+}
+window.addEventListener("keydown",e=>{
+ if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.("button,input,dialog,textarea,[contenteditable]"))return;
+ const intent=missionKeys.get(e.code);
+ if(intent&&forwardMissionShortcut(intent))e.preventDefault();
+ if(active&&canPlay())secondary.key(e);
+});
+window.addEventListener("keyup",e=>{if(e.code==="KeyG")forwardMissionShortcut(2);});
+window.addEventListener("blur",()=>forwardMissionShortcut(2));
+const networkTouch=document.createElement("div");
+networkTouch.className="network-touch";networkTouch.hidden=true;
+const touchButtons=[document.createElement("button"),document.createElement("button")];
+const touchReceipts=new Int32Array(touchButtons.length);
+const touchBindings=touchButtons.map((button,i)=>{
+ button.type="button";networkTouch.append(button);
+ return bindNetworkTouch(button,event=>{
+  const result=missionPolicy?.mission_hud_apply_touch(event,Number(active&&canPlay()),frame?.[15]??0,i,touchReceipts[i],Number(relayReadiness.ready()))??0;
+  if(result===2)relayReadiness.request(relayReadiness.state()==="failed");
+  return result;
+ },()=>{updateNetworkVisor();updateNetworkHud();updateNetworkTouch();});
+});
+document.body.append(networkTouch);
+window.addEventListener("blur",()=>touchBindings.forEach(b=>b.end()));
+function interceptionPointerCaptured(){return touchBindings.some(binding=>binding.holding());}
+function updateNetworkTouch(){
+ if(!missionPolicy)return;
+ let any=false;
+ for(let i=0;i<touchButtons.length;i++){
+  const button=touchButtons[i];
+  const packet=missionPolicy.mission_hud_touch(Number(active),frame?.[15]??0,i,Number(touchBindings[i].holding()));
+  touchReceipts[i]=packet;button.hidden=packet===0;
+  if(packet===0){touchBindings[i].end();continue;}
+  const label=missionTouchCopy[packet>>>8&255]??"";
+  if(button.textContent!==label)button.textContent=label;
+  any=true;
+ }
+ networkTouch.hidden=!any;
+}
+
+
+const secondary=createSecondaryAction({engine:()=>engine,available:()=>active&&canPlay()&&!pauseDialog.open,
+ refresh:()=>{worldVersion++;hud();updateNetworkHud();updateNetworkTouch();}});
+for(const id of ["start","training","reentry"])$(id)?.addEventListener("click",soundSwitch.activate,{capture:true});
+canvas.addEventListener("pointerdown",event=>{if(active&&canPlay()&&!pauseDialog.open)soundSwitch.activate(event);},{capture:true});
+window.addEventListener("blur",()=>relayAudio.setActive(false));
+
+const relayLoadPanel=document.createElement("div");
+relayLoadPanel.className="relay-asset-state";relayLoadPanel.hidden=true;
+const relayLoadText=document.createElement("output"),relayLoadRetry=document.createElement("button");
+relayLoadText.setAttribute("aria-live","polite");
+relayLoadRetry.type="button";relayLoadRetry.textContent="Retry debris load";
+relayLoadPanel.append(relayLoadText,relayLoadRetry);document.body.append(relayLoadPanel);
+function updateRelayReadiness(){
+ const status=relayReadiness.state();
+ const atCooling=active&&frame?.[15]===1&&engine.kit_status()===2&&engine.network_route(2)===1;
+ relayLoadPanel.hidden=(status!=="loading"&&status!=="failed")||(!relayLocalEligible()&&!atCooling);
+ relayLoadRetry.hidden=status!=="failed";
+ const label=status==="failed"?"Debris unavailable. You can keep flying.":"Loading debris…";
+ if(relayLoadText.textContent!==label)relayLoadText.textContent=label;
+}
+relayLoadRetry.addEventListener("click",()=>{
+ if(!relayLoadPanel.hidden&&relayReadiness.state()==="failed"){relayReadiness.request(true);updateRelayReadiness();}
+});

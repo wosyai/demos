@@ -2,20 +2,20 @@
 const matchSpeed="Tap thrust opposite your drift. Releasing thrust does not stop you.";
 const holding="Holding station.";
 const rails=["Airlock rail","Scaffold rail","Cargo brace"];
-const initial="Use gentle forward thrust toward the lit rail. Counterthrust to slow.";
+const initial="Follow the lit rails to the coolant cartridge cradle. Counterthrust to slow.";
 const approach=rail=>"Approach the "+rail.toLowerCase();
 const findHatch=side=>["Return to the airlock",`Look ${side} to find the round hatch. Slow down before gripping.`,`Look ${side}`,`Look ${side} to find hatch`];
 const messages=[
- (rail,showTouch)=>[approach(rail),initial,"Too far",showTouch?"Left half: thrust · Right half: look":"Drift to lit rail"],
+ (rail,showTouch)=>[approach(rail),initial,"Too far",showTouch?"Left: strafe / rise / fall. Right: forward / back. Drag to look.":"Drift to lit rail"],
  ["Letting go","Clear the rail before flying onward.","Letting go"],
  rail=>[rail+" secured","Let go to stay put, or use Push off to travel under the rail.","Let go"],
  ["Gripping the rail","Your drift is arrested.","Grip rail"],
  rail=>[rail+" in reach","Grip to stop drifting.","Grip rail"],
  rail=>[approach(rail),"Look toward the lit rail.","Face rail","Look toward rail"],
  rail=>[approach(rail),"Tap thrust opposite your drift to slow down.","Slow down",null],
- ["Cargo lock in reach","Seat the pin. The amber indicator turns green.","Seat cargo lock"],
+ ["Transport lock in reach","Seat the pin. The amber indicator turns green.","Seat cargo lock"],
  ["Seating cargo pin","Holding the pin until it seats.","Seating pin"],
- ["Cargo lock secured","Pin seated. Release toward the blue alignment console.","Drift to align"],
+ ["Transport lock secured","Pin seated. Release toward the blue alignment console.","Drift to align"],
  ["Clearing the lock","Drift right to the blue alignment console.","Clearing lock","Drift right"],
  ["Approach the alignment console","Move right toward the blue light, then counterthrust.","Out of reach","Drift right toward blue"],
  ["Taking the alignment handle",holding,"Gripping handle"],
@@ -24,10 +24,10 @@ const messages=[
  ["Face the alignment console","Look toward its blue light to line up.","Aim at light","Look toward blue"],
  ["Alignment handle secured","Set the handle to lower the load into its shoes.","Set alignment"],
  ["Lowering cargo","The robot is guiding the load into the cradle.","Lowering cargo"],
- ["Cargo seated","Close the cradle keepers and release the robot grip.","Transfer cargo","Close keepers"],
+ ["Cartridge at the cradle","Close the keepers so the robot releases the repair cartridge.","Transfer cargo","Close keepers"],
  ["Closing cradle keepers","The cradle is securing the seated load.","Closing keepers","Closing keepers"],
  ["Opening robot grip","The cradle is locked. The robot can release the load.","Opening grip","Opening grip"],
- ["Cargo transfer complete","Release the console and return to the round airlock hatch.","Release & return"],
+ ["Coolant cartridge released","Collect the cartridge from the cradle for Cooling.","Release & return"],
  ["Return to the airlock","Thrust toward the round hatch, then counterthrust to slow.","Out of reach","Drift to round hatch"],
  findHatch("right"),findHatch("left"),
  ["Taking the airlock handle",holding,"Gripping handle"],
@@ -62,18 +62,18 @@ const messages=[
  ["Vault canceled","You let go without a push. Use the thrusters to move safely.","Letting go","Use thrusters"],
  rail=>[rail+" secured","Select this same rail again to vault toward the next handhold. Push off takes you underneath instead.","Vault over rail"]
 ];
-const sections=["TRAINING 01 / HANDRAIL","EVA / 1 OF 3","EVA / 2 OF 3","EVA / 3 OF 3","EVA / CARGO ALIGNMENT","EVA / AIRLOCK RETURN","ORBIT / REENTRY"];
+const sections=["TRAINING 01 / HANDRAIL","EVA / 1 OF 3","EVA / 2 OF 3","EVA / 3 OF 3","KESTREL / COOLANT CARTRIDGE","EVA / AIRLOCK RETURN","ORBIT / REENTRY"];
 const markers=["+","+","+","+","→","←","↑","↓","❯","❮"];
 const signedAim=["","Look right","Look left","Look up","Look down"];
 function counter(vertical,along,side,action){
  if(vertical)return "Aim "+(vertical<0?"below":"above")+" drift";
  return action+" "+[along<0?"back":along>0?"forward":"",side<0?"left":side>0?"right":""].filter(Boolean).join(" + ");
 }
-export function hudText(row,leg){
+export function hudText(row,leg,coarse=false){
  const [, , , , ,showFirstLookHint,copyIntent]=row;
  const [message,section,marker,aimAction,vertical,along,side,flags]=row.subarray(15);
  const entry=messages[message];
- let [objective,tip,action,short=""]=typeof entry==="function"?entry(rails[leg],Boolean(showFirstLookHint)):entry;
+ let [objective,tip,action,short=""]=typeof entry==="function"?entry(rails[leg],Boolean(showFirstLookHint&&coarse)):entry;
  if(aimAction)action=signedAim[aimAction];
  if(copyIntent===1){
   short=counter(vertical,along,side,"Thrust");
@@ -104,5 +104,5 @@ const equipmentActions={
 export function equipmentInstruction(action,id,touch){
  const name=equipmentNames[id],verb=equipmentActions[action];
  const surface=id===2||id===3?"highlighted metal of the rail":"highlighted "+name;
- return name&&verb?(touch?"Tap":"Click")+" the "+surface+" to "+verb+".":"";
+ return name&&verb?(touch?"Tap the "+surface:"Press Space")+" to "+verb+".":"";
 }

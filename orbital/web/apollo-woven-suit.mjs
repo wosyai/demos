@@ -146,7 +146,7 @@ export class ApolloPose {
   const eye=Array.from(frame.slice(0,3));
   const {body,head}=this.rig.axes(frame);
   const grip=clamp(frame[8],0,1);
-  const contact=grip>0&&frame[15]===1&&frame[16]===0&&frame[19]===0&&options.contact!==null
+  const contact=grip>0&&frame[15]===1&&options.contact!==null
    ?this.rig.stationGrip(frame,true):options.contact===undefined?this.rig.stationGrip(frame):options.contact;
   // Apollo faces +X, +Y is up and right is +Z in the exported GLB.
   const base=transformBasis(body.forward,body.up,body.right,
@@ -166,8 +166,20 @@ export class ApolloPose {
   let look=align(joints[neck],body.forward,head.forward);
   install(neck,[...look.slice(0,12),...neckPoint,1]);
   const debug={};
+  const feet=this.rig.legSamples?.();
+  if(feet)for(const [side,row] of [["Left",feet[0]],["Right",feet[1]]]){
+   const upper=index(side+"UpperLeg"),lower=index(side+"LowerLeg"),ankle=index(side+"FootAnkle"),ball=index(side+"FootBall");
+   if([upper,lower,ankle,ball].some(i=>i===undefined))throw Error("Incomplete Apollo lower-body skeleton");
+   const local=(i)=>add(add(mul(body.right,row[i]),mul(body.up,row[i+1])),mul(body.forward,row[i+2]));
+   const hip=local(1),knee=local(4),heel=local(7),toe=local(10);
+   install(upper,align(joints[upper],sub(origin(joints[lower]),origin(joints[upper])),sub(knee,hip)));
+   install(lower,align(joints[lower],sub(origin(joints[ankle]),origin(joints[lower])),sub(heel,knee)));
+   install(ankle,align(joints[ankle],sub(origin(joints[ball]),origin(joints[ankle])),sub(toe,heel)));
+   debug[side+"Leg"]={hip:origin(joints[upper]),knee:origin(joints[lower]),ankle:origin(joints[ankle]),ball:origin(joints[ball]),mode:row[0]};
+  }
   const gear=transformBasis(body.right,body.up,mul(body.forward,-1),eye);
   const {amount,controls}=equipmentPose(this.palette,frame,body,gear,this.rig);
+  const activeGrip=[0,0];
   for(const [side,s] of [['Left',-1],['Right',1]]){
    const upper=index(side+'ArmUpper'),lower=index(side+'ArmLower'), wrist=index(side+'HandWrist');
    let a=origin(joints[upper]),b=origin(joints[lower]),c=origin(joints[wrist]);
@@ -175,14 +187,25 @@ export class ApolloPose {
    const hand=transform(gear,control.handle);
    const controllerForward=unit(sub(hand,transform(gear,control.stem)));
    const originalRest=sub(hand,mul(controllerForward,.061));
-   const authored=this.mmuGrip[side], mmu=fit>0&&authored?product(control.mount,authored.local):null;
-   const rest=mmu?mix(originalRest,origin(mmu),fit):originalRest;
+   const authored=this.mmuGrip[side], mountedPose=authored?product(control.mount,authored.local):null;
+   let mmu=fit>0?mountedPose:null;
+   const rest=mountedPose?origin(mountedPose):originalRest;
    const reach=side==='Left'?grip:0;
    const authoredWrist=Array.from(frame.slice(12,15));
    const published=options.wrist??add(authoredWrist,[.068,.154,.077]);
-   const target=reach&&contact?this.rig.approach(rest,contact,reach,frame[9]===3):
+   const railTarget=reach&&contact?this.rig.approach(rest,contact,reach,frame[9]===3):
     reach&&frame[15]===0?this.rig.trainingWrist(rest,published,body.up,reach):reach?mix(rest,published,reach):rest;
+   const debris=side==='Left'&&!reach?this.rig.debrisReach?.():null;
+   const [lift,slide]=this.rig.apolloHandRoute(reach);
+   const clearTarget=add(railTarget,add(mul(body.up,lift),mul(body.right,-slide)));
    const pole=add(mul(body.right,s*.51),mul(body.up,-1));
+   const ambient=!reach&&frame[15]===1?this.rig.ambientGrip?.(i):null;
+   activeGrip[i]=ambient?1:0;
+   const objectMotion=ambient??(side==='Left'&&!reach&&!debris&&frame[15]===1?
+     this.rig.objectPose?.(a,rest,pole,body.forward):null);
+   if(objectMotion)mmu=null;
+   const target=objectMotion?mix(clearTarget,objectMotion.wrist,objectMotion.weight):
+     debris?mix(clearTarget,debris.target,debris.weight):clearTarget;
    const spanError=reach?length(sub(target,a))-(length(sub(b,a))+length(sub(c,b))):0;
    const art=this.rig.railArticulation(reach,spanError,Boolean(contact),i,frame[9],frame[16]);
    if(art.collar>0){
@@ -199,7 +222,8 @@ export class ApolloPose {
    install(lower,align(joints[lower],sub(afterWrist,afterLower),sub(M.wrist,M.elbow)));
    const palm=index(side+'HandPalm');
    const swing=art.palm;
-   const forward=reach?unit(mix(controllerForward,contact?.direction??options.gripForward??head.forward,swing)):controllerForward;
+   const forward=objectMotion?unit(mix(controllerForward,objectMotion.palm,objectMotion.weight)):
+     reach?unit(mix(controllerForward,contact?.direction??options.gripForward??head.forward,swing)):controllerForward;
 
    let m=align(joints[wrist],sub(origin(joints[palm]),origin(joints[wrist])),forward);
    if(reach&&contact){
@@ -230,14 +254,14 @@ export class ApolloPose {
    const knuckles=this.knuckles[side];
    for(let j=0;j<knuckles.length;j++){
     const [joint,jointType,axis,bendIndex,heldLane]=knuckles[j];
-    const flex=art.flex[jointType]+(heldLane===undefined?0:art.heldFingerFlex[heldLane]);
+    const flex=art.flex[jointType]+(heldLane===undefined?0:art.heldFingerFlex[heldLane])+.58*(objectMotion?.closure??0);
     const bend=mmu&&bendIndex!==undefined?flex+authored.bends[bendIndex]*fit:flex;
     install(joint,product(joints[joint],matrix(undefined,orbitRotation(axis,bend))));
    }
-   debug[side]={shoulder:a, elbow:origin(joints[lower]), wrist:origin(joints[wrist]), requested:target, error:M.wristError};
+   debug[side]={shoulder:a, elbow:origin(joints[lower]), wrist:origin(joints[wrist]), palm:origin(joints[palm]), requested:target, error:M.wristError};
   }
   for(let j=0;j<this.joints.length;j++)this.palette.set(product(joints[this.joints[j]],this.asset.bind[j]),j*16);
-  return {palette:this.palette, joints:debug, helmetForward:head.forward, plume:Math.min(.66,Math.sqrt(amount)*.46)};
+  return {palette:this.palette, activeGrip, joints:debug, helmetForward:head.forward, plume:Math.min(.66,Math.sqrt(amount)*.46)};
  }
 }
 
@@ -270,6 +294,16 @@ layout(location=3) in uvec4 joints;
 layout(location=4) in vec4 weights;
 layout(location=5) in vec4 bakedColor;
 uniform bool baked;
+uniform vec2 activeGrip;
+uniform highp uvec3 leftPressureGlove;
+uniform highp uvec3 rightPressureGlove;
+out float gripBacking;
+float glove(uvec3 mask,uint joint){
+ return float((mask[joint >> 5u] >> (joint & 31u)) & 1u);
+}
+float engaged(uint joint){
+ return activeGrip.x*glove(leftPressureGlove,joint)+activeGrip.y*glove(rightPressureGlove,joint);
+}
 uniform vec4 baseColor;
 flat out vec4 surfaceColor;
 layout(std140) uniform ApolloJoints { mat4 bones[89]; };
@@ -282,14 +316,18 @@ out vec2 tex;
 out vec3 n;
 out vec3 world;
 out vec3 surfacePoint;
+out vec3 textileNormal;
 void main(){
  mat4 skin=baked?bones[joints.x]:(weights.x*bones[joints.x]+weights.y*bones[joints.y]+weights.z*bones[joints.z]+weights.w*bones[joints.w]);
+ gripBacking=0.;
+ if(!baked && (activeGrip.x+activeGrip.y)>0.)
+   gripBacking=weights.x*engaged(joints.x)+weights.y*engaged(joints.y)+weights.z*engaged(joints.z)+weights.w*engaged(joints.w);
  world=(skin*vec4(pos,1.)).xyz;
  vec3 p=world-eye;
  vec3 q=vec3(basis.x*p.x+basis.y*p.z,p.y,-basis.y*p.x+basis.x*p.z);
  vec3 a=vec3(q.x,basis.z*q.y+basis.w*q.z,-basis.w*q.y+basis.z*q.z);
  gl_Position=vec4((roll.x*a.x+roll.y*a.y)*optics.x,(-roll.y*a.x+roll.x*a.y)*optics.y,-depthClip.x*a.z-depthClip.y,-a.z);
- tex=uv;n=mat3(skin)*normal;surfacePoint=pos;surfaceColor=baked?bakedColor:baseColor;
+ tex=uv;n=mat3(skin)*normal;surfacePoint=pos;textileNormal=normal;surfaceColor=baked?bakedColor:baseColor;
 }`;
 const fragment=sunVisibility=>`#version 300 es
 precision highp float;
@@ -309,6 +347,9 @@ in vec2 tex;
 in vec3 n;
 in vec3 world;
 in vec3 surfacePoint;
+in vec3 textileNormal;
+uniform bool pressureFabric;
+in float gripBacking;
 out vec4 pix;
 ${sunVisibility?`uniform bool stationSun;
 uniform highp sampler2DShadow sunMap;
@@ -321,6 +362,10 @@ void main(){
     pix=vec4(mix(vec3(.85,.96,1.),vec3(.19,.57,.88),tex.x),a);
     return;
  }
+ // All derivative lanes are evaluated before the near-eye discard or
+ // fragment-dependent material tests. Rest-space metres stay on the suit
+ // through skinning; no projected/world coordinates are used for patterns.
+ vec3 restFootprint=fwidth(surfacePoint);
  if(firstPerson && !stockEyeSeat && distance(world,eye)<.20)discard;
  if(interiorOptic>0){
    float incidence=abs(dot(normalize(eye-world),normalize(n)));
@@ -358,6 +403,23 @@ void main(){
    pix=vec4(pow(max(liner,0.),vec3(.45455)),1.);
    return;
  }
+ float clothNap=0.;
+ if(pressureFabric){
+   vec3 w=abs(textileNormal); w*=w; w*=w;
+   w/=max(dot(w,vec3(1.)),.001);
+   vec3 q=abs(fract(surfacePoint*vec3(16.,12.,16.)+.5)-.5)*2.;
+   // Soft raised panels with recessed stitching at their rounded edges.
+   // Project onto the three rest axes and blend by the rest normal.
+   vec3 edge=max(q.yzx,q.zxy)+.22*min(q.yzx,q.zxy);
+   vec3 quilt=1.-smoothstep(vec3(.68),vec3(1.08),edge);
+   vec3 phase=sin(surfacePoint*vec3(132.,162.,141.));
+   vec3 projected=max(restFootprint.yzx,restFootprint.zxy);
+   vec3 quiltVisibility=1.-smoothstep(vec3(.014),vec3(.041),projected);
+   vec3 yarnVisibility=1.-smoothstep(vec3(.006),vec3(.018),projected);
+   clothNap=.16*dot((quilt-.62)*quiltVisibility,w)
+           +.052*dot(phase.yzx*phase.zxy*yarnVisibility,w);
+   color*=1.+clothNap;
+ }
  float direct=max(dot(N,sunDirection),0.);
  ${sunVisibility?"float sunVisibility=stationSun&&direct>0.?shadowAt(world,N,direct):1.;":"const float sunVisibility=1.;"}
  vec3 diffuseFill=vec3(.035,.079,.118)*max(0.,dot(N,vec3(.46,-.80,-.35)));
@@ -370,7 +432,7 @@ void main(){
      vec3 u=surfacePoint*760.;
      vec3 a=abs(N);
      float pattern=sin(u.y)*sin(mix(u.z,u.x,step(.52,a.z)));
-     float coverage=1.-smoothstep(.8,3.4,length(fwidth(u)));
+     float coverage=1.-smoothstep(.8,3.4,length(restFootprint)*760.);
      lit*=1.+.055*pattern*coverage;
    }
    float metal=smoothstep(.50,.93,surfaceColor.a);
@@ -380,6 +442,17 @@ void main(){
    float h2=h*h,h4=h2*h2,h8=h4*h4,h16=h8*h8,h32=h16*h16;
    float spec=mix(h8*h4*h,h32*h16*h4*h,metal);
    lit+=mix(vec3(.66,.74,.82),mix(vec3(.60,.71,.78),color,.46),metal)*(max(.0,1.-facing)*.035+spec*mix(.10,.48,metal)*sqrt(direct)*sunVisibility);
+ }
+ // Warm woven backings on the real pressure gloves distinguish fingers
+ // from the cool metal they're curled around. Keep the ordinary texture
+ // shading and depth; do not draw a screen-space marker or lift the rod.
+ if(gripBacking>0.){
+   float padding=smoothstep(.23,.81,gripBacking);
+   float exposure=clamp(.28+.58*direct*sunVisibility+.18*max(dot(N,vec3(.46,-.80,-.35)),0.),0.,1.);
+   float grain=dot(color,vec3(.2126,.7152,.0722));
+   vec3 aramid=mix(vec3(.84,.56,.28),vec3(.95,.82,.58),smoothstep(.06,.42,grain));
+   vec3 textile=aramid*exposure*(.78+.22*smoothstep(.035,.34,grain));
+   lit=mix(lit,textile+lit*.24,padding*.86);
  }
  pix=vec4(pow(max(lit,0.),vec3(.45455)),1.);
 }`;
@@ -458,8 +531,17 @@ export async function loadApolloBody(gl,url,rig,sunVisibility){
 
 function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=false){
  const p=program(gl,sunVisibility);
- const U=Object.fromEntries(['eye','basis','optics','roll','depthClip','sunDirection','firstPerson','stockEyeSeat','plume','interiorOptic','helmetInteriorPart','helmetForward','stockVisorCenter','baseColor','baked','mapped','albedo'].map(n=>[n,gl.getUniformLocation(p,n)]));
+ const U=Object.fromEntries(['eye','basis','optics','roll','depthClip','sunDirection','firstPerson','stockEyeSeat','plume','interiorOptic','helmetInteriorPart','helmetForward','stockVisorCenter','baseColor','baked','mapped','albedo','pressureFabric','activeGrip','leftPressureGlove','rightPressureGlove'].map(n=>[n,gl.getUniformLocation(p,n)]));
  const S=sunVisibility?Object.fromEntries(['stationSun','sunMap','detailedShadow','renderFraction','earthLighting'].map(n=>[n,gl.getUniformLocation(p,n)])):null;
+ const gloveMasks=['Left','Right'].map(side=>{
+  const mask=new Uint32Array(3);
+  pose.joints?.forEach((node,joint)=>{
+   if(pose.nodes[node].name.startsWith(side+'Hand'))mask[joint>>>5]|=1<<(joint&31);
+  });
+  return mask;
+ });
+ gl.useProgram(p);
+ gl.uniform3uiv(U.leftPressureGlove,gloveMasks[0]);gl.uniform3uiv(U.rightPressureGlove,gloveMasks[1]);
  const unlitEarth=new Float32Array(4);
  const UBO=3, TEX=8, palette=gl.createBuffer();
  gl.uniformBlockBinding(p,gl.getUniformBlockIndex(p,'ApolloJoints'),UBO);
@@ -473,6 +555,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
   draw(frame,{camera, optics, thirdPerson=false, sunDirection=[.5674,.611,.5521], roll=[1,0],stationSun=false,earthLighting,shadowDetail=false,renderFraction=1,depthClip=[1.002,.10],...opts}){
    last=pose.solve(frame,opts);visor=null;
    gl.useProgram(p);gl.uniform3fv(U.eye,camera.eye);
+   gl.uniform2f(U.activeGrip,thirdPerson?(last.activeGrip?.[0]??0):0,thirdPerson?(last.activeGrip?.[1]??0):0);
    if(S){
     gl.uniform1i(S.sunMap,2);
     gl.uniform1i(S.stationSun,Number(stationSun));
@@ -486,7 +569,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
    gl.uniform1i(U.albedo,TEX);gl.uniform1f(U.plume,0);gl.uniform1i(U.firstPerson,!thirdPerson);
    gl.bindBuffer(gl.UNIFORM_BUFFER,palette);gl.bufferSubData(gl.UNIFORM_BUFFER,0,last.palette);
    gl.bindBufferBase(gl.UNIFORM_BUFFER,UBO,palette);gl.activeTexture(gl.TEXTURE0+TEX);
-   const fullInterior=!thirdPerson&&stock&&frame[32]!==1;
+   const fullInterior=!thirdPerson&&!opts.cameraTransfer&&stock&&frame[32]!==1;
    gl.uniform1i(U.stockEyeSeat,Number(Boolean(fullInterior)&&frame[32]!==1));
    gl.uniform1i(U.interiorOptic,0);gl.uniform1i(U.helmetInteriorPart,0);
    if(fullInterior){
@@ -495,13 +578,17 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
     // +X is outward; coordinates are within the clear stock visor bounds.
     gl.uniform3fv(U.stockVisorCenter,transform(last.palette.subarray(5*16,6*16),[.215,1.675,0.]));
    }
-   let lining=0;
+   let lining=0, fabric=false;
+   gl.uniform1i(U.pressureFabric,0);
    for(const m of meshes){
     if(fullInterior){
      if(m.name==="helmet_visor"){visor=m;continue;}
     }else if(!thirdPerson&&!m.first)continue;
     const inside=fullInterior?(opaqueHelmetParts.get(m.name)??0):0;
     if(inside!==lining){gl.uniform1i(U.helmetInteriorPart,inside);lining=inside;}
+    const useFabric=m.name==="suit_torso_arms"||m.name==="suit_legs"||
+                    m.name==="thigh_pockets"||m.name==="thigh_pocket_flap";
+    if(useFabric!==fabric){gl.uniform1i(U.pressureFabric,useFabric);fabric=useFabric;}
     gl.bindVertexArray(m.vao);
     if(m.tex)gl.bindTexture(gl.TEXTURE_2D,m.tex);
     gl.uniform1i(U.mapped,Boolean(m.tex));gl.uniform1i(U.baked,Boolean(m.baked));
@@ -806,13 +893,19 @@ export class ProceduralPose{
    let a=transform(gear,[s*.228,-.177,-.076]);
    const control=controls[i], handle=transform(gear,control.handle), controlAxis=unit(sub(handle,transform(gear,control.stem)));
    const rest=sub(handle,mul(controlAxis,.064));
-   const reach=i===0?grip:0, target=i===0&&contact?this.rig.approach(rest,contact,reach,frame[9]===3):mix(rest,wristFrame,reach);
+   const reach=i===0?grip:0;
+   const objectPole=add(mul(body.right,s*.46),mul(body.up,-1));
+   const ambient=!reach&&frame[15]===1?this.rig.ambientGrip?.(i):null;
+   const objectMotion=ambient??(i===0&&!reach&&frame[15]===1?this.rig.objectPose?.(a,rest,objectPole,body.forward):null);
+   const target=objectMotion?mix(rest,objectMotion.wrist,objectMotion.weight):
+     i===0&&contact?this.rig.approach(rest,contact,reach,frame[9]===3):mix(rest,wristFrame,reach);
    const deficit=Math.max(0,length(sub(target,a))-.496);
    if(reach&&deficit)a=add(a,mul(unit(sub(target,a)),Math.min(contact&&frame[19]>=5?.242:contact&&frame[19]>=1?.182:.17,deficit)*Math.min(1,reach*2.1)));
    const pole=add(mul(body.right,s*.46),mul(body.up,-1));
    let M=this.rig.elbow(a,target,.276,.232,pole);
    const alignment=this.rig.railArticulation(reach,0,Boolean(contact)&&i===0,i).palm;
-   const hand=unit(mix(controlAxis,(contact&&i===0?contact.direction:(options.gripForward??head.forward)),alignment));
+   const hand=objectMotion?unit(mix(controlAxis,objectMotion.palm,objectMotion.weight)):
+     unit(mix(controlAxis,(contact&&i===0?contact.direction:(options.gripForward??head.forward)),alignment));
    const j=(4+3*i)*16;
    const palmAt=at=>{
     const open=aim(at,add(at,hand));
@@ -846,7 +939,7 @@ export class ProceduralPose{
    this.palette.set(aim(a,M.elbow),j);
    this.palette.set(aim(M.elbow,M.wrist),j+16);
    this.palette.set(palm,j+32);
-   debug[i?'Right':'Left']={shoulder:a,elbow:M.elbow,wrist:M.wrist,requested:target,error:M.wristError};
+   debug[i?'Right':'Left']={shoulder:a,elbow:M.elbow,wrist:M.wrist,palm:add(M.wrist,mul(hand,.052)),requested:target,error:M.wristError};
   }
   return {palette:this.palette,joints:debug,detailedHand,plume:Math.min(.66,Math.sqrt(amount)*.46)};
  }

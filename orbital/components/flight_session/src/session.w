@@ -9,10 +9,15 @@ f64 elapsed=0.0;
 f64 last_time=0.0;
 f64 ink_start=0.0;
 f64 ink=1.0;
+f64 world_age=0.0;
+f64 world_last=0.0;
+bool world_elapsed_ready=false;
+bool world_home=false;
+bool world_active=false;
 f64(i32,f64,i32,i32) session=fn(cmd,t,a,b){
     if(cmd==1||cmd==9){
         phase=if(a==1){0}else{2};
-        if(cmd==1){world_ready=a!=1;};
+        if(cmd==1){world_ready=a!=1;world_home=a==1;};
         skipped=false;sampled=false;submitted=false;ink_pending=false;elapsed=0.0;ink=1.0;
     };
     if(cmd==2){world_ready=true;};
@@ -43,12 +48,24 @@ f64(i32,f64,i32,i32) session=fn(cmd,t,a,b){
         };
     };
     if(cmd==6&&phase==1&&!skipped&&elapsed>=1120.0){submitted=true;};
-    if(cmd==7){sampled=false;};
+    if(cmd==7){sampled=false;world_elapsed_ready=false;};
+    if(cmd==13){world_age=0.0;world_elapsed_ready=false;};
+    if(cmd==12){
+        world_active=a!=0;
+        if(a==0||!world_home||t-t!=0.0){world_elapsed_ready=false;}
+        else{
+            if(world_elapsed_ready&&t>world_last){world_age=world_age+(t-world_last)/1000.0;};
+            world_last=if(world_elapsed_ready&&t<world_last){world_last}else{t};
+            world_elapsed_ready=true;
+        };
+    };
+    if(cmd==14){if(world_active&&phase==2){1.0}else{0.0}}else{
+    if(cmd==12||cmd==13){world_age}else{
     if(cmd==8&&phase==1&&!skipped){elapsed/1120.0}
     else{if(cmd==8){-1.0}
     else{if(cmd==10){ink}
     else{if(cmd==11){
         if(phase!=2){-1.0}else{if(b==1){2.0}else{if(a==1){1.0}else{0.0}}}
-    }else{core.sint_to_float<f64>(phase)}}}}
+    }else{core.sint_to_float<f64>(phase)}}}}}}
 };
 %%end

@@ -1,0 +1,52 @@
+%%start
+std=namespace std "bootstrap.w";
+world=extern wasm "scene" {
+ i32(i32) network_route; i32(i32) cargo_event; i32(i32) field_event; f64(i32) field_event_strength;
+ i32(i32) suit_event; f64(i32) power_part; f64(i32) relay_effects;
+};
+device=extern wasm "sound" {i32(i32,f64,f64,f64,i32) cue; f64() clock; i32() voices; unsafe unit(*?u8,u32) caption; unit(f64) continuous;};
+i32[22] kind=[1,2,2,3,3,1,3,4,4,1,3,1,3,1,2,5,1,2,4,0,4,6];
+i32[22] path=[1,2,2,1,2,1,1,3,3,1,1,1,1,2,2,1,1,2,3,1,1,2];
+f64[22] weight=[0.72,0.63,0.45,0.78,0.52,0.53,0.39,0.68,0.68,0.57,0.37,0.48,0.62,0.68,0.70,0.64,0.57,0.32,0.52,0.68,0.0,0.0];
+f64[22] previous=[-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0];
+f64[22] pending=previous;
+f64 serial=0.0;
+bool muted=false;
+bool arc_seen=false;
+f64[7] cool=[0.0,0.035,0.085,0.09,0.065,0.11,0.12];
+f64[7] last=[-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0];
+unit(i32) clear_last=fn(i){if(i<7){last[core.int_extend<u64>(i)]=-1.0;clear_last(i+1);};};
+unit(std.utf8) label=fn(text){unsafe{device.caption(text.data,core.int_trunc<u32>(text.length));};};
+i32(i32) audio_mute=fn(op){if(op==0||op==1){muted=op==1;};if(op==2){muted=!muted;};if(op>=0&&op<=2){if(muted){label("Enable suit sound");}else{label("Mute suit sound");};};if(muted){1}else{0}};
+unit(i32) clear_lanes=fn(i){if(i<22){u64 k=core.int_extend<u64>(i);previous[k]=-1.0;pending[k]=-1.0;clear_lanes(i+1);};};
+unit() audio_reset=fn{clear_lanes(0);clear_last(0);arc_seen=false;device.continuous(0.0);};
+f64(i32) stamp=fn(i){
+ if(i<8){core.sint_to_float<f64>(world.cargo_event(i+1))}else{if(i<11){core.sint_to_float<f64>(world.field_event(i-7))}else{
+ if(i<19){core.sint_to_float<f64>(world.suit_event(i-10))}else{if(i==19){world.power_part(8)}else{if(i==20){world.relay_effects(0)}else{world.relay_effects(2)}}}}}
+};
+unit(i32,i32) collect=fn(i,end){if(i<end){u64 k=core.int_extend<u64>(i);f64 s=stamp(i);
+ if(s>=0.0){if(previous[k]>=0.0&&s>previous[k]){pending[k]=s;};previous[k]=s;};collect(i+1,end);};};
+i32(i32,i32,i32) earliest=fn(i,end,best){if(i==end){best}else{u64 k=core.int_extend<u64>(i);i32 next=best;
+ if(pending[k]>=0.0){if(best<0){next=i;}else{if(pending[k]<pending[core.int_extend<u64>(best)]){next=i;};};};earliest(i+1,end,next)}};
+f64(f64) cap=fn(x){if(x>1.0){1.0}else{x}};
+unit(i32) emit=fn(i){u64 k=core.int_extend<u64>(i);i32 type_id=kind[k];i32 contact=path[k];f64 gain=weight[k];
+ if(i>=8&&i<11){f64 v=world.field_event_strength(i-7);if(v>0.0){gain=cap(v);};};
+ if(i==19){f64 phase=world.power_part(0);type_id=if(phase==1.0||phase==5.0){1}else{if(phase==2.0){3}else{if(phase==3.0){4}else{if(phase==4.0){5}else{0}}}};};
+ if(i==20){gain=cap(world.relay_effects(1)*3.0);};
+ if(i==21){bool live=world.relay_effects(3)==1.0&&world.relay_effects(4)==1.0;
+  gain=cap(world.relay_effects(7)/45.0);
+  if(!live||arc_seen||world.relay_effects(5)!=1.0){gain=0.0;};arc_seen=live;
+ };
+ if(type_id!=0){serial=serial+1.0;if(!muted&&gain>0.0){u64 j=core.int_extend<u64>(type_id);f64 now=device.clock();
+ if(now>=0.0&&device.voices()<5&&(last[j]<0.0||now-last[j]>=cool[j])){
+ i32 haptic=if(type_id==4&&gain>=0.45&&contact!=2){1}else{0};
+ if(device.cue(type_id,if(contact==2){0.48}else{1.0},gain,serial,haptic)!=0){last[j]=now;};};};};
+};
+unit(i32,i32) flush=fn(start,end){i32 best=earliest(start,end,-1);if(best>=0){pending[core.int_extend<u64>(best)]=-1.0;emit(best);flush(start,end);};};
+unit(i32,i32) group=fn(start,end){collect(start,end);flush(start,end);};
+unit(i32) audio_sample=fn(continuous_relay){group(0,8);group(8,11);group(11,19);group(19,20);
+ group(20,if(continuous_relay==1){21}else{22});
+ f64 gain=0.0;if(continuous_relay==1&&!muted&&world.network_route(2)==2&&world.relay_effects(4)==1.0&&world.relay_effects(3)==1.0){gain=cap(world.relay_effects(12));};
+ device.continuous(gain);
+};
+%%end

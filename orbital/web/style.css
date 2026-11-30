@@ -45,11 +45,14 @@ footer{position:absolute;bottom:1.35rem;left:50%;transform:translateX(-50%);widt
  .console-hud .lockup{visibility:hidden}
  .console-hud .task{top:max(.6rem,env(safe-area-inset-top));max-width:min(calc(100vw - 12.125rem),12rem)}
 }
-/* The touch halves are transparent interactive surfaces, not drawn controls. */
-.touch{display:none}
+/* Compact flight joysticks leave the canvas open for aim and equipment taps. */
 @media(pointer:coarse){
- .touch{display:flex;position:absolute;inset:0;gap:0;pointer-events:none}
- .thumb-zone{width:50%;pointer-events:auto;touch-action:none;user-select:none}
+ main{--touch-stick-side:clamp(58px,17vw,80px);--touch-stick-floor:max(1.2rem,calc(env(safe-area-inset-bottom) + .85rem));--touch-hud-floor:calc(var(--touch-stick-floor) + var(--touch-stick-side) + .55rem)}
+ .touch{display:block;position:absolute;inset:0;pointer-events:none}
+ .thumb-zone{position:absolute;bottom:var(--touch-stick-floor);display:grid;place-items:center;width:var(--touch-stick-side);aspect-ratio:1;border:1px solid #b4edf0a0;border-radius:50%;background:#10232ba8;color:#defcff;pointer-events:auto;touch-action:none;user-select:none}
+ #move-stick{left:max(.9rem,env(safe-area-inset-left))}
+ #elevation-stick{right:max(.9rem,env(safe-area-inset-right))}
+ .thumb-zone span{display:grid;place-items:center;width:50%;height:50%;border:1px solid #b4edf09e;border-radius:50%;background:#1f4453dc;transform:translate(var(--stick-x,0px),var(--stick-y,0px));pointer-events:none}
  header,.action,.coast{z-index:2}
  #intro{z-index:3}
 }
@@ -102,3 +105,28 @@ footer{position:absolute;bottom:1.35rem;left:50%;transform:translateX(-50%);widt
 @media(max-height:420px){
  #visor-instructions{top:3.4rem;width:min(12rem,33vw)}
 }
+@media(pointer:coarse){
+ main:has(#touch-controls:not([hidden])) #flight-instrument{bottom:var(--touch-hud-floor)}
+ main:has(#touch-controls:not([hidden])) :is(#push-off,#coast){bottom:var(--touch-hud-floor);left:max(.9rem,env(safe-area-inset-left));right:auto}
+}
+
+/* Momentary zoom readout; never consumes input or shares map-aim coordinates. */
+#visor-zoom{position:absolute;z-index:1;top:max(4.8rem,calc(env(safe-area-inset-top) + 3.7rem));left:50%;transform:translateX(-50%);pointer-events:none;color:#a6f5e5;background:#103441ca;border-block:1px solid #71dac887;padding:.22rem .58rem;font:650 .74rem/1.25 ui-monospace,monospace;white-space:nowrap;text-shadow:0 0 .36rem #59cabb}
+main[data-wosy-intro] #visor-zoom{visibility:hidden}
+@media(pointer:coarse),(max-width:680px){#visor-zoom{top:auto;bottom:max(7.5rem,calc(env(safe-area-inset-bottom) + 6.9rem))}}
+
+/* Keep the station signage clear while the astronaut still faces it on the homepage. */
+main[data-wosy-intro] :is(#visor-instructions,#reticle,#flight-instrument,#waypoint,#forward-marker){
+ visibility:hidden;
+}
+
+/* Home link only: actual loading board, never the ordinary menu disguised. */
+html[data-wosy-opening] main > :not(#view,#wosy-loading){visibility:hidden}
+html[data-wosy-opening] #view{pointer-events:none}
+html[data-wosy-opening] #wosy-loading{visibility:visible;display:grid!important;position:fixed;z-index:900;inset:0;place-items:center;overflow:auto;padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left));background:#131b18;color:#ece7d0}
+.wosy-loading-board{width:min(100%,34rem);padding:clamp(1.25rem,4vw,2.1rem);background:#1e2b25;border:1px solid #b0aa91;box-shadow:inset 0 0 0 .35rem #151d19}
+.wosy-loading-board h1{margin:0 0 .65rem;font:700 clamp(2.5rem,9vw,4.25rem)/1 Georgia,serif}
+.wosy-loading-board p{margin:.45rem 0 .8rem}
+.wosy-loading-board a{color:inherit;text-underline-offset:.18em}
+#wosy-opening-status{color:#c6d8c0;border-top:1px solid #697062;padding-top:.85rem}
+html[data-wosy-opening="error"] #wosy-opening-status{color:#ffc5a4}

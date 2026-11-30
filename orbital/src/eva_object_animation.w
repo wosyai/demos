@@ -37,14 +37,17 @@ Motion(Motion,f64,bool,a.Vec,a.Vec,a.Vec,a.Vec,a.Vec,a.Vec,bool,bool,f64,f64,i32
  i32 phase=if(held){2}else{if(prev.phase==2||grip>0.0){3}else{if(aims){1}else{if(thrust>0.0){4}else{if(brace>0.04){5}else{6}}}}};
  {.wrist_local=wrist;.palm=track(prev.palm,palm_target,dt*6.0);.close_amount=grip;.brace_amount=brace;.push=push;.seq=push_seq;.phase=phase;}
  }};
+f64(Motion) leg_weight=fn(state){
+ f64 kick=a.smooth(state.push/0.17)*a.smooth((0.34-state.push)/0.09);
+ m.clamp(state.brace_amount+kick*0.55,0.0,1.0)
+};
 Pose(Motion,a.Vec,a.Vec,a.Vec) pose=fn(state,shoulder,pole,forward){
  a.Axes b=frame(forward,pole);a.Vec w=a.add(shoulder,world(b,state.wrist_local));a.Arm arm=a.elbow(shoulder,w,0.25,0.23,pole);
- f64 kick=a.smooth(state.push/0.17)*a.smooth((0.34-state.push)/0.09);
- {.elbow=arm.elbow;.wrist=arm.wrist;.palm=a.normalized(world(b,state.palm));.closure=state.close_amount;.legs=m.clamp(state.brace_amount+kick*0.55,0.0,1.0);.phase=state.phase;}
+ {.elbow=arm.elbow;.wrist=arm.wrist;.palm=a.normalized(world(b,state.palm));.closure=state.close_amount;.legs=leg_weight(state);.phase=state.phase;}
 };
 l.V(l.V,l.V,f64) mix=fn(q,b,w){l.v(q.x+(b.x-q.x)*w,q.y+(b.y-q.y)*w,q.z+(b.z-q.z)*w)};
-l.Leg(i32,Pose,f64,f64) leg_pose=fn(side,p,thrust,turn){
+l.Leg(i32,f64,f64,f64) leg_pose=fn(side,blend,thrust,turn){
  i32 mode=l.posture(thrust,turn,false,false);l.Leg base=l.leg(mode,side,turn);l.Leg brace=l.leg(3,side,turn);
- {.hip=base.hip;.knee=mix(base.knee,brace.knee,p.legs);.toe=mix(base.toe,brace.toe,p.legs);.heel=mix(base.heel,brace.heel,p.legs);}
+ {.hip=base.hip;.knee=mix(base.knee,brace.knee,blend);.toe=mix(base.toe,brace.toe,blend);.heel=mix(base.heel,brace.heel,blend);}
 };
 %%end

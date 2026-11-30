@@ -1,0 +1,34 @@
+[package]
+name = "menu_presentation"
+source_root = "src"
+default_target = "menu"
+[comments]
+categories = []
+[builders.web]
+command = ["sh","./builder"]
+args = []
+toolchain_identity = "menu-presentation-v1"
+[runners.test]
+command = ["true"]
+args = []
+[targets.menu]
+root = "src/menu.w"
+[targets.menu.artifacts.main]
+artifact = "Main"
+[targets.menu.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "web"
+run_runner = "test"
+[targets.menu.artifacts.main.profiles.dev.exports]
+interface_packet = "interface_packet"
+zoom_packet = "zoom_packet"
+telemetry_packet = "telemetry_packet"
+secondary_packet = "secondary_packet"
+held_hud_packet = "held_hud_packet"
+[targets.menu.profiles.dev]
+main_artifact = "main"
+[dependencies]
+[dependencies.std]
+git = "https://github.com/wosyai/lang.git"
+path = "stdlib"

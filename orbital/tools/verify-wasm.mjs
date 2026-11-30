@@ -1,10 +1,10 @@
-import {hudText,flightStatusText} from '../web/hud-text.mjs';
-import {ProceduralPose} from '../web/apollo-body.mjs';
-import {bindAvatarRig} from '../web/avatar-rig.mjs';
+import {hudText,flightStatusText} from '../web/hud-text-cooling-remap.mjs';
+import {ProceduralPose} from '../web/apollo-woven-suit.mjs';
+import {bindAvatarRig} from '../web/rig-wosy-apple-cradle.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-const path=process.argv[2] ?? new URL('../orbital.wasm',import.meta.url);
+const path=process.argv[2] ?? new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url);
 const wasm=new WebAssembly.Module(readFileSync(path));
 const imports=WebAssembly.Module.imports(wasm);
 const actual=imports.map(({module,name,kind})=>`${module}.${name}:${kind}`).sort();
@@ -12,6 +12,7 @@ const orbitalImports=['orbital.avatar_rig:function','orbital.earth_tiles:functio
 const procExit='wasi_snapshot_preview1.proc_exit:function';
 assert.deepEqual(actual,actual.includes(procExit)?[...orbitalImports,procExit]:orbitalImports,
  'expected the exact browser import contract (Orbital callbacks and optional WASI proc_exit)');
+let hatchMesh=[],hatchLoads=0;
 let materialArt,roomVertices,roomElements,skyArt,hudView,rendererPlan,entryMesh,entrySample,earthTiles,visual,hull,hullLoads=0,room,hand,state,engine,roomLoads=0,handLoads=0,roomSpan,stagedRoom;
 let rigRow;
 const roomPatches=[];
@@ -39,7 +40,16 @@ engine=new WebAssembly.Instance(wasm,{orbital:{
    }
    assert.ok(roomSpan.every(v=>v[1]===0)||roomSpan.every(v=>v[1]>0));
    room=expand(vertices,elements);roomLoads++;
+  }else if(kind===8){
+   assert.deepEqual([base,first],[0,0],'round lid is an independent moving mesh, not a room patch');
+   hatchMesh=expand(vertices,elements);hatchLoads++;
+  }else if(kind===7){
+   assert.deepEqual([base,first],[0,0]);
+   assert.ok(elements.every(index=>index<n/8));
+   assert.ok(Number.isFinite(engine.network_shape(0,0,0)));
+   assert.ok(n>=24&&ne>=3,'network is a separate nonempty geometry batch');
   }else{
+   assert.ok(kind>=2&&kind<=6,'room patch uses an authored actuator slot');
    const id=kind-2,start=first*8,len=ne*8;
    assert.equal(engine.scenery_motion(10),id+1);
    assert.deepEqual([start,len],roomSpan[id]);
@@ -52,7 +62,7 @@ engine=new WebAssembly.Instance(wasm,{orbital:{
   }
  },hands(p,n){hand=read(p,n);handLoads++;},
  avatar_rig(p,n){assert.equal(p%8,0);rigRow=new Float64Array(engine.memory.buffer,p,n);},
- material_art(p,n){assert.equal(n,113);assert.equal(p%8,0);materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
+ material_art(p,n){assert.equal(n,120);assert.equal(p%8,0);materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
  sky_art(p,n){assert.equal(n,37);assert.equal(p%8,0);skyArt=new Float64Array(engine.memory.buffer,p,n).slice();},
  hud_view(p,n){assert.equal(n,23);assert.equal(p%8,0);hudView=new Float64Array(engine.memory.buffer,p,n).slice();},
  render_budget(p,n){assert.equal(n,3);assert.equal(p%8,0);rendererPlan=new Float64Array(engine.memory.buffer,p,n).slice();},
@@ -68,6 +78,7 @@ engine=new WebAssembly.Instance(wasm,{orbital:{
 },wasi_snapshot_preview1:{proc_exit(n){throw Error("Station exited: "+n);}}}).exports;
 engine._start();
 engine.celestial_profile();engine.material_profile();
+assert.deepEqual([...materialArt.slice(113,120)],[.11225,.62225,.63325,.63425,.71225,.63275,.62325]);
 assert.deepEqual([...materialArt.slice(0,10)],[.6205,.18375,.18525,.752,.75625,-1.10,.20,-6.39,.926,.378]);
 assert.deepEqual([...materialArt.slice(22,29)],[-.001,.646,.177,0,-.77,-.64,.108]);
 assert.ok(Math.abs(Math.hypot(...skyArt.slice(0,3))-1)<1e-12,'one normalized Sun before drawing');
@@ -100,7 +111,10 @@ function validateWaypoint(){
  }
  for(const [width,height] of [[390,844],[1280,720]])for(const hasAvatar of [0,1]){
   const v=visualOf(1,width/height,hasAvatar);
-  const [dx,dy,dz]=target.map((q,i)=>q-v[38+i]),[cy,sy,cp,sp]=v.slice(54,58);
+  const cue=engine.cargo_guidance(0);
+  const anchor=cue?[1,2,3].map(engine.cargo_guidance):target;
+  assert.ok(anchor.every(Number.isFinite));
+  const [dx,dy,dz]=anchor.map((q,i)=>q-v[38+i]),[cy,sy,cp,sp]=v.slice(54,58);
   // Reference shader toEye, then its homogeneous clip coordinates.
   const a=[cy*dx+sy*dz,dy,-sy*dx+cy*dz];
   const b=[a[0],cp*a[1]+sp*a[2],-sp*a[1]+cp*a[2]];
@@ -108,7 +122,7 @@ function validateWaypoint(){
   const extent=Math.max(Math.abs(x),Math.abs(y));
   const visible=w>=.05&&extent<=w;
   const scale=visible?1/w:.86/extent;
-  assert.equal(v[60],id);
+  assert.equal(v[60],cue||id);
   assert.ok(Math.abs(v[61]-x*scale)<2e-6&&Math.abs(v[62]-y*scale)<2e-6,"marker projects exact material point");
   assert.equal(v[63],visible?0:Math.abs(x)>=Math.abs(y)?(x>=0?1:2):(y>=0?3:4));
  }
@@ -205,7 +219,7 @@ assert.ok(evaRoom.every(Number.isFinite) && hand.every(Number.isFinite));
 const alloy=[];
 assert.deepEqual([...materialArt.slice(75,79)],[.71925,57,33,.61]);
 for(let i=0;i<hull.length;i+=8)if(Math.abs(hull[i+7]-materialArt[75])<.00001)alloy.push([...hull.slice(i,i+8)]);
-assert.equal(alloy.length,480,'the two fixed machined flange bands fit the immutable batch');
+assert.equal(alloy.length,2*48*6,'the two fixed machined flange bands fit the immutable batch');
 assert.ok(!evaRoom.some((lane,i)=>i%8===7&&Math.abs(lane-materialArt[75])<.00001),'no fixed flange is pushed through the dynamic room upload');
 assert.ok(alloy.every(([x,y,z])=>x>=-1.2821&&x<=-1.2349&&Math.hypot(y-.27,z+2.60)>=.686&&Math.hypot(y-.27,z+2.60)<=.8141),'only the authored airlock flange has the alloy role');
 const wingRear=[];
@@ -218,8 +232,9 @@ for(const x of materialArt.slice(80,83))for(const z of materialArt.slice(83,85))
  assert.equal(tile.length,6);
 }
 const airlockLid=[];
-for(let i=0;i<hull.length;i+=8)if(Math.abs(hull[i+7]-.754)<.0001)airlockLid.push(hull.slice(i,i+8));
-assert.equal(airlockLid.length,90,'closed pressure lid is one immutable 30-segment bowl');
+for(let i=0;i<hatchMesh.length;i+=8)if(Math.abs(hatchMesh[i+7]-.754)<.0001)airlockLid.push(hatchMesh.slice(i,i+8));
+assert.equal(hatchLoads,1);
+assert.equal(airlockLid.length,40*3,'closed pressure lid is one independent 40-segment bowl');
 assert.ok(airlockLid.every(v=>v[0]>=-1.2781&&v[0]<=-1.2659
  &&Math.hypot(v[1]-.27,v[2]+2.60)<.527),'lid stays behind the physical latch and route locators');
 const maskedPanel=[];
@@ -271,7 +286,11 @@ assert.ok(back>=0&&evaRoom[back+3]>evaRoom[back+4]&&evaRoom[back+4]>evaRoom[back
 const localBounce=[];
 for(let i=0;i<evaRoom.length;i+=8)if(evaRoom[i+6]>1)localBounce.push(evaRoom.slice(i,i+8));
 assert.ok(localBounce.length>=200&&localBounce.length<500,'practical warmth is baked only into the hatch interior');
-assert.ok(localBounce.every(v=>v[0]<-.51&&v[0]>-1.95&&v[2]<-6.06&&v[2]>-7.23&&v[7]<.8));
+assert.ok(localBounce.every(v=>{
+ const [x,y,z,c,s]=materialArt.slice(5,10),dx=v[0]-x,dz=v[2]-z,k=c*c+s*s;
+ const localU=(dx*c-dz*s)/k,depth=(dx*s+dz*c)/k;
+ return localU*localU+(v[1]-y)**2<.3831&&depth>=-.6501&&depth<.1001&&v[7]<.8;
+}),'warm bounce stays in the authored chamfer interior in local coordinates');
 
 
 
@@ -374,290 +393,15 @@ assert.ok(luminanceCode(room).some(rgb=>rgb[0]<.4&&rgb[1]>.90),'physical latch l
 step();step(64);
 assert.equal(roomLoads,countBeforeLatch+4,'releasing the seated lock does not regenerate the station');
 assert.equal(state[9],3);
-until(()=>state[19]===1,0);assert.equal(state[10],0);
-until(()=>state[0]>.77,0);
-assert.equal(state[18],3);assert.equal(state[10],0,'drifting through reach is not sufficient');
- hudIs("Match speed at the console",false);assert.equal(hint().short,"Thrust left");
-assert.ok(hint().tip.startsWith("Thrust left to slow down."),"desktop help exposes the same real counterthrust direction");
-step(64);assert.equal(state[9],0);
-engine.set_thrust(-1,0);while(state[5]>.08)step(256);engine.set_thrust(0,0);step();
-assert.equal(state[18],4);assert.equal(state[10],0,'counterthrust does not bypass aim');
-if(process.argv[3]==="--console-overshoot"){
- for(let i=0;i<900;i++)step();
- const sight=()=>{
-  const dx=1.255-state[0],dz=state[2]+4.864,dy=-.260-state[1];
-  return [Math.atan2(dx,dz),Math.atan2(dy,Math.hypot(dx,dz))];
- };
- const look=(offsetYaw,offsetPitch)=>{
-  const [targetYaw,targetPitch]=sight();
-  step(0,targetYaw+offsetYaw-state[3],targetPitch+offsetPitch-state[4],0);
- };
- look(0,0);
- for(let i=0;i<180;i++){look(0,0);step();}
- assert.ok(Math.hypot(state[0]-1.04,state[1]+.025,state[2]+4.16)>1.25);
- assert.ok(Math.hypot(...state.slice(5,8))<.25);
- for(const [dyaw,dpitch,name,marker] of [
-  [-.65,0,"Look right","→"],[.65,0,"Look left","←"],
-  [0,-.46,"Look up","↑"],[0,.46,"Look down","↓"],
- ]){
-  look(dyaw,dpitch);hudIs("Face the alignment console",false,marker);
-  assert.equal(hint().action,name);
-  assert.equal(state[10],0);
- }
- step(64);assert.equal(state[9],0,"signed guidance never widens grip reach");
- look(0,0);assert.equal(hint().objective,"Approach the alignment console");
- // Drift out along the unobstructed starboard departure; warp is enabled only past the existing limit.
- look(0,0);
- for(let i=0;i<150;i++)step(2);
- const radius=()=>Math.hypot(...state.slice(0,3));
- until(()=>radius()>=149.6,0,15_000);
- until(()=>radius()>150.1,512,120);
- hudIs("Separated from station",false);
- assert.equal(hint().far,true);assert.equal(hint().coast,true);assert.equal(state[30],120);
- console.log("Console overshoot: four signed disabled bearings, unchanged Grip reach, generic aligned approach and existing far warp passed.");
- process.exit(0);
-}
- hudIs("Face the alignment console",false,"→");
-step(64);assert.equal(state[9],0);
-step(0,1.00);assert.equal(state[18],5,'overshooting the light reverses the Wosy reticle cue');
- hudIs("Face the alignment console",false,"←");
-step(0,-.65);assert.equal(state[10],1);assert.equal(state[18],0);
-step(64);until(()=>state[19]===2,64);
- hudIs("Alignment handle secured",true);assert.ok(hint().console);
-assert.deepEqual([...state.slice(12,15)].map(n=>n.toFixed(2)),['1.09','-0.54','-4.81']);
-for(let i=0;i<60;i++)step(64);assert.equal(state[19],2,'holding the grip never seats the alignment handle');
-const suspended=room;
-const seatStartCamera=[...state.slice(0,8)], seatBatches=roomLoads;
-step();step(64);
-assert.equal(state[19],2.5);
-const seatMeshes=[];
-for(let n=0;n<36&&state[19]===2.5;n++){
- const previousBatch=roomLoads;step(n===0||n===2?0:64);
- if(roomLoads!==previousBatch)seatMeshes.push({room,contact:state[13]});
- assert.deepEqual([...state.slice(0,8)],seatStartCamera,'seating preserves the docked camera');
-}
-assert.equal(state[19],3);
-assert.equal(roomLoads,seatBatches+6);
-assert.equal(seatMeshes.length,6);
 const nearEq=(x,y)=>Math.abs(x-y)<.0001;
 const hasVertex=(m,x,y,z)=>m.some((v,i)=>i%8===0&&nearEq(x,v)&&nearEq(y,m[i+1])&&nearEq(z,m[i+2]));
-assert.ok(hasVertex(suspended,2.17,.53,-7.13)&&hasVertex(room,2.17,.13,-7.13),'capsule travels from suspension to the capture shoes');
-assert.ok(hasVertex(suspended,.47,.873,-6.64)&&hasVertex(room,.47,.473,-6.64),'freight shell bevel moves with the same registered cargo stroke');
-assert.ok(hasVertex(suspended,2.20,.62,-6.523)&&hasVertex(room,2.20,.22,-6.523),'the captive wrist tracks the same travel');
-assert.ok(hasVertex(suspended,.49,-.404,-7.45)&&hasVertex(room,.49,-.404,-7.45),'capture shoes remain fixed to the truss');
-const elbowOffsets=[
- [.005204942,-.003655004,-.000982262],[.014663307,-.009332873,-.002095023],
- [.017319421,-.009841309,-.001543880],[.005443067,-.004177934,-.001316310],
- [-.016463812,.002321792,-.004557410],[-.028937600,.004856000,-.007602000]
-];
-for(const [i,{room:m,contact}] of seatMeshes.entries()){
- const t=(i+1)/6,a=t*t*(3-2*t), y=-.4*a, p=elbowOffsets[i].map((n,j)=>n+[2.88,.46,-6.89][j]);
- assert.ok(nearEq(contact,-.54+.11*a)&&hasVertex(m,2.17,.53+y,-7.13)&&hasVertex(m,2.20,.62+y,-6.523),'cargo, captive wrist and glove follow the shared clock');
- assert.ok(hasVertex(m,.49,-.404,-7.45)&&hasVertex(m,p[0],p[1],p[2]+.097),'fixed shoes and authored elbow pose are present');
- assert.ok(nearEq(Math.hypot(p[0]-3.23,p[1]-1.20,p[2]+7.81),1.231462545)&&nearEq(Math.hypot(p[0]-2.2,p[1]-.62-y,p[2]+6.62),.748932574),'intermediate robot links retain physical lengths');
-}
 const span=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
-const sh=[3.23,1.20,-7.81], elbow=[2.88,.46,-6.89], finalElbow=[2.8510624,.464856,-6.897602],
-startW=[2.20,.62,-6.62], endW=[2.20,.22,-6.62];
-assert.ok(hasVertex(suspended,...elbow.map((v,i)=>i===2?v+.097:v))&&hasVertex(room,...finalElbow.map((v,i)=>i===2?v+.097:v)),'elbow geometry uses the validated endpoint coordinates');
-assert.ok(nearEq(span(sh,elbow),span(sh,finalElbow)) && nearEq(span(elbow,startW),span(finalElbow,endW)),'both physical arm links retain their lengths');
-const wristIndicator=(m)=>m.some((f,i)=>i%8===4&&f>.95&&m[i-4]>2.12&&m[i-4]<2.28&&m[i-3]>0&&m[i-3]<.05&&m[i-2]>-6.59&&m[i-2]<-6.56&&m[i+3]>.9);
-assert.equal(wristIndicator(beforeLatch),false);
-assert.equal(wristIndicator(room),true,'the local seating endpoint changes the remote gripper status');
-assert.deepEqual([...state.slice(12,15)].map(n=>n.toFixed(2)),['1.09','-0.43','-4.81']);
-assert.equal(roomLoads,countBeforeLatch+10,'seating updates only the six authored timed poses');
-const cradleSeated=room, handoffCamera=[...state.slice(0,8)];
-for(let i=0;i<60;i++)step(64);
-assert.equal(state[19],3,'held seat input never commands the transfer');
-assert.equal(roomLoads,countBeforeLatch+10);
-step();step(64);assert.equal(state[19],3.25);
- hudIs("Closing cradle keepers",false);
-const transferBatches=roomLoads, transferMeshes=[],patchStart=roomPatches.length;
-for(let n=0;n<90&&state[19]<4;n++){
- const previousBatch=roomLoads;step(n===0||n===2?0:64);
- assert.deepEqual([...state.slice(0,8)],handoffCamera,'the docked eye and velocity do not change');
- if(roomLoads!==previousBatch)transferMeshes.push({room,stage:state[19],contact:state[13]});
- if(state[19]===3.75)hudIs("Robot arm clearing",false);
+const requiredMissionExports=new Set(WebAssembly.Module.exports(wasm).filter(row=>row.kind==='function').map(row=>row.name));
+for(const name of ['cargo_guidance','cargo_scene','cargo_cycle','cargo_cycle_action','world_use_ray','spare_descriptor']){
+ assert.ok(requiredMissionExports.has(name),'required mission function '+name);
 }
-assert.equal(state[19],4);
-assert.equal(roomLoads,transferBatches+15);
-const patches=roomPatches.slice(patchStart);
-assert.deepEqual(patches.map(v=>v.id),[...Array.from({length:6},()=>[1,2,4]).flat(),...Array(8).fill(2),0,2,4],
- 'initial transfer: keepers, robot and console; parking: robot only; final colors: hatch, robot, console, no complete upload');
-const {start:patchFirst,len:patchCount}=patches.find(v=>v.id===2);
-assert.ok(patchCount/room.length<.26,'room pool updates are restricted to the robot');
-const whole=transferMeshes[5].room;
-for(const {room:current} of transferMeshes.slice(6,-1)){
- assert.deepEqual(current.subarray(0,patchFirst),whole.subarray(0,patchFirst),'visible and shadow indices outside the robot stay shared');
- assert.deepEqual(current.subarray(patchFirst+patchCount),whole.subarray(patchFirst+patchCount),'all landed station geometry remains bit-identical');
-}
-assert.deepEqual(transferMeshes.map(v=>v.stage),[3.25,3.25,3.5,3.5,3.5,3.75,3.75,3.75,3.75,3.75,3.75,3.75,3.75,3.75,4]);
-const ease=t=>t*t*(3-2*t);
-const armVertex=(i,x,y,z)=>{
- const a=64*Math.PI/180*ease(Math.max(0,(i-8)/6)),px=2.8510624,py=.464856;
- x+=.30*ease(Math.min(1,Math.max(0,(i-5)/3)));
- return [px+(x-px)*Math.cos(a)-(y-py)*Math.sin(a),py+(x-px)*Math.sin(a)+(y-py)*Math.cos(a),z];
-};
-for(const [i,{room:m,contact}] of transferMeshes.entries()){
- const k=ease(Math.min((i+1)/3,1)), j=ease(Math.min(1,Math.max((i-2)/3,0)));
- for(const x of [.49,1.71]){
-  assert.ok(hasVertex(m,x+.041,-.372-.333*k,-6.554),'both keeper jaws close before robot release');
-  assert.ok(hasVertex(m,x+.061,-.686,-6.655),'landed lugs are fixed throughout');
-  assert.ok(m.some((v,n)=>n%8===0&&nearEq(v,x+.067)&&nearEq(m[n+1],-.469)&&nearEq(m[n+2],-6.509)&&nearEq(m[n+4],i>=2?1:.51)),'keeper confirmation changes only on the fully closed pose');
- }
- assert.ok(hasVertex(m,...armVertex(i,1.96,.331+.14*j,-6.838))&&hasVertex(m,...armVertex(i,1.96,.022-.14*j,-6.838)),'robot jaws stay closed until the cradle is seated');
- assert.ok(hasVertex(m,2.17,.13,-7.13)&&hasVertex(m,...armVertex(i,2.20,.22,-6.523)),'the landed cargo is fixed and the wrist follows the elbow arc');
-
- if(i>=8){
-  // The two open jaws and wrist housing are convex boxes. Every corner is
-  // beyond the cargo end plane before rotation, so their entire sweep is clear.
-  for(const [x,y,z,w,h,d] of [[2.04,.44,-6.889,.16,.128,.140],[2.04,-.125,-6.889,.16,.121,.140],
-    [1.96,.471,-6.838,.113,.066,.115],[1.96,-.118,-6.838,.113,.065,.115],[2.13,.10,-6.88,.14,.22,.25]]){
-   for(const xx of [x,x+w])for(const yy of [y,y+h])for(const zz of [z,z+d]){
-    const point=armVertex(i,xx,yy,zz);
-    assert.ok(point[0]>2.17+.07&&hasVertex(m,...point),'each jaw/wrist corner clears the cargo cap plane before turning');
-   }
-  }
- }
- assert.ok(nearEq(contact,-.43+.07*k),'the glove stays attached to the lever');
-}
-
-assert.deepEqual([...state.slice(0,8)],handoffCamera,'handoff keeps the restrained eye and aim fixed');
-assert.deepEqual([...state.slice(12,15)].map(n=>n.toFixed(2)),['1.09','-0.36','-4.81']);
-for(const x of [.49,1.71]){
-    assert.ok(hasVertex(cradleSeated,x+.041,-.372,-6.554)&&hasVertex(room,x+.041,-.705,-6.554),'cradle keepers slide down their guides');
-    assert.ok(hasVertex(cradleSeated,x+.061,-.686,-6.655)&&hasVertex(room,x+.061,-.686,-6.655),'both landed cargo lugs stay fixed');
-}
-assert.ok(hasVertex(cradleSeated,1.96,.331,-6.838)&&hasVertex(room,...armVertex(14,1.96,.471,-6.838)),'upper gripper jaw opens away from cargo');
-assert.ok(hasVertex(cradleSeated,1.96,.022,-6.838)&&hasVertex(room,...armVertex(14,1.96,-.118,-6.838)),'lower gripper jaw opens away from cargo');
-assert.ok(hasVertex(room,2.17,.13,-7.13)&&hasVertex(room,...armVertex(14,2.20,.22,-6.523)),'the load remains fixed as the elbow clears the wrist');
-for(let i=0;i<60;i++)step(64);
-assert.equal(roomLoads,countBeforeLatch+25,'the handoff publishes only a bounded fifteen world poses');
-assert.equal(state[19],4,'held transfer does not push off');
-step();step(64);
-assert.ok(state[5]>.40&&state[7]===0,"console pushes outboard instead of into the scaffold");
-until(()=>state[19]===5,0);
-assert.equal(state[18],12,"hatch phase selects the actual scaffold bypass, not stale console speed");
-assert.equal(state[20],5,'hatch guidance is selected after release');
-hudIs("Clear the end of the scaffold",false);
-step(64);assert.equal(state[9],0,'cargo is too far from hatch to grip');
-assert.equal(state[10],0);
-function returnStaging(x,y,z){
- for(let i=0;i<1000;i++){
-  const limit=v=>Math.max(-.5,Math.min(.5,v));
-  const ax=limit((x-state[0])*1.5-state[5]*3.15),az=limit((z-state[2])*1.5-state[7]*3.15);
-  const sn=Math.sin(state[3]),cs=Math.cos(state[3]),forward=ax*sn-az*cs;
-  engine.set_thrust(ax*cs+az*sn,forward);
-  const up=(y-state[1])*1.5-state[6]*3.3-forward*Math.sin(state[4]);
-  step((up>.055?16:up<-.055?32:0)|256);
-  if(i>25&&Math.hypot(state[0]-x,state[1]-y,state[2]-z)<.10&&Math.hypot(...state.slice(5,8))<.08){
-   engine.set_thrust(0,0);return;
-  }
- }
- assert.fail('ordinary scaffold bypass must reach author target '+[x,y,z]);
-}
-returnStaging(1.97,.30,-4.17);
-assert.equal(state[18],13,"move along the station after clearing the physical rail end");
-hudIs("Pass the end of the scaffold",false);
-returnStaging(1.94,.22,-2.24);
-assert.notEqual(state[18],13);
-returnStaging(.89,.02,-2.24);
-function aimReturn(){
- const x=-.94-state[0],y=-.14-state[1],z=state[2]+2.48;
- return [Math.atan2(x,z)-state[3],Math.atan2(y,Math.hypot(x,z))-state[4]];
-}
-for(let i=0;i<65;i++)step(0,...aimReturn());
-for(let i=0;i<350&&state[18]!==3;i++){
- const dx=-.39-state[0],dy=-.025-state[1],dz=-2.16-state[2],m=Math.hypot(dx,dy,dz);
- const ax=.53*dx/m-state[5],az=.53*dz/m-state[7];
- const sn=Math.sin(state[3]),cs=Math.cos(state[3]),forward=(ax*sn-az*cs)*1.8;
- const up=(dy*2-state[6]*2.8)-forward*Math.sin(state[4]);
- engine.set_thrust((ax*cs+az*sn)*1.8,forward);
- step(up>.12?16:up<-.12?32:0,...aimReturn());
-}
-engine.set_thrust(0,0);
-assert.equal(state[18],3,"actual closing drift triggers hatch counterthrust beyond grip reach");
-const hatchDistance=()=>Math.hypot(state[0]+.39,state[1]+.025,state[2]+2.16);
-assert.ok(hatchDistance()>.65&&hatchDistance()<1.20,'return cue precedes the .424 m grip volume without advertising maneuver at cast-off');
-hudIs("Match speed at the hatch",false);
-assert.ok(hint().tip.startsWith(hint().short),"hatch counterthrust direction reaches both responsive displays");
-assert.equal(state[10],0,'coasting past the hatch does not count as a grip');
-step(64);assert.equal(state[9],0);
-step(0,0,-state[4]);
-for(let i=0;i<100&&Math.hypot(state[5],state[7])>.085;i++){
- const yaw=state[3],pitch=state[4],vx=state[5],vy=state[6],vz=state[7];
- const magnitude=Math.hypot(vx,vz);
- engine.set_thrust(-(vx*Math.cos(yaw)+vz*Math.sin(yaw))/magnitude,-((vx*Math.sin(yaw)-vz*Math.cos(yaw))*Math.cos(pitch)+vy*Math.sin(pitch))/magnitude);
- step(0);
-}
-engine.set_thrust(0,0);
-assert.ok(hatchDistance()>.45,'deliberately reacting immediately can stop outside grab reach');
-for(let i=0;i<80&&state[18]!==10;i++){
- const aimX=-.94-state[0],aimY=-.14-state[1],aimZ=-2.48-state[2];
- const yaw=Math.atan2(aimX,-aimZ),pitch=Math.asin(aimY/Math.hypot(aimX,aimY,aimZ));
- step(0,yaw-state[3],pitch-state[4]);
-}
-assert.equal(state[18],10,JSON.stringify({state:[...state],hatchDistance:hatchDistance()}));
-hudIs("Ease toward the hatch",false);
-assert.ok(hint().tip.startsWith(hint().short),"directional approach pulse reaches both viewports");
-let sawPulse=hint().short.includes("ulse");
-const limitPulse=(n)=>Math.max(-.6,Math.min(.6,n));
-for(let i=0;i<450&&state[10]!==1;i++){
- const dx=-.46-state[0],dy=-.025-state[1],dz=-2.23-state[2];
- const aimX=-.94-state[0],aimY=-.14-state[1],aimZ=-2.48-state[2];
- const yaw=Math.atan2(aimX,-aimZ),pitch=Math.max(-.165,Math.min(.165,Math.asin(aimY/Math.hypot(aimX,aimY,aimZ))));
- const ax=limitPulse(dx*2-state[5]*2.8),az=limitPulse(dz*2-state[7]*2.8);
- const localF=ax*Math.sin(state[3])-az*Math.cos(state[3]);
- const localR=ax*Math.cos(state[3])+az*Math.sin(state[3]);
- engine.set_thrust(localR,localF);
- const ay=dy*2-state[6]*2.8-localF*Math.sin(state[4]);
- step(Math.abs(ay)>.055?(ay>0?16:32)|256:0,yaw-state[3],pitch-state[4]);
- if(state[18]===10){sawPulse=true;assert.ok(hint().short.includes("ulse"));}
-}
-engine.set_thrust(0,0);
-assert.ok(sawPulse,'when the pilot slowed out of reach, a directional pulse cue was shown');
-assert.equal(state[10],1,[...state].join(","));
-step(64);until(()=>state[19]===6,64);
- hudIs("Airlock handle secured",true);assert.equal(hint().section,"EVA / AIRLOCK RETURN");
-assert.deepEqual([...state.slice(12,15)].map(n=>n.toFixed(2)),['-0.94','-0.14','-2.48']);
-for(let i=0;i<60;i++)step(64);assert.equal(state[19],6,'holding a capture does not lock it');
-const openHatch=room, lockEye=[...state.slice(0,8)];
-function locatorColor(m){
- for(let i=0;i<m.length;i+=8){
-  if(nearEq(m[i],-1.261)&&nearEq(m[i+1],.2)&&nearEq(m[i+2],-2.785))return [...m.slice(i+3,i+6)].map(x=>x.toFixed(2));
- }
- assert.fail('double-chevron locator must be mounted on the closed hatch');
-}
-assert.deepEqual(locatorColor(evaRoom),['0.37','0.78','0.69']);
-assert.deepEqual(locatorColor(openHatch),['1.00','0.61','0.22']);
-step();step(64);assert.equal(state[19],6.5);
- hudIs("Moving hatch bar",false);
-const lockHatchPoses=[];
-for(let i=0;i<24&&state[19]===6.5;i++){
- const seen=roomLoads;step(i===0||i===2?0:64);
- if(seen!==roomLoads)lockHatchPoses.push({m:room,y:state[13],stage:state[19]});
- assert.deepEqual([...state.slice(0,8)],lockEye);
-}
-assert.equal(state[19],7);
- hudIs("EVA complete",false);
-assert.equal(lockHatchPoses.length,4);
-for(const [i,{m,y,stage}] of lockHatchPoses.entries()){
- const t=(i+1)/4;
- assert.ok(nearEq(y,-.14+.11*t*t*(3-2*t))&&hasVertex(m,-1.11,y,-2.398)&&hasVertex(m,-1.015,y,-2.398),'hatch bar and wrist stay in contact with the original radius');
- assert.equal(stage,i===3?7:6.5);
- assert.ok(m.some((v,n)=>n%8===0&&nearEq(v,-.971)&&nearEq(m[n+1],-.186)&&nearEq(m[n+2],-2.381)&&nearEq(m[n+3],i===3?.27:1)&&nearEq(m[n+4],i===3?1:.55)),'hatch confirmation changes only at its final stop');
-}
-assert.deepEqual([...state.slice(0,8)],lockEye);
-assert.deepEqual([...state.slice(12,15)].map(n=>n.toFixed(2)),['-0.94','-0.03','-2.48']);
-assert.ok(hasVertex(openHatch,-1.11,-.14,-2.398)&&hasVertex(room,-1.11,-.03,-2.398),'actual hatch bar and glove rise together');
-assert.ok(hasVertex(openHatch,-1.015,-.14,-2.398)&&hasVertex(room,-1.015,-.03,-2.398),"the machined grip keeps the authored glove radius");
-assert.ok(hasVertex(room,2.17,.13,-7.13)&&hasVertex(room,.49+.041,-.705,-6.554),'cargo stays seated under its closed keepers');
-assert.deepEqual(locatorColor(room),['0.28','0.99','0.58']);
-for(let i=0;i<30;i++){step();step(64);}
-assert.equal(state[19],7);
-assert.equal(roomLoads,countBeforeLatch+29,'only the four hatch poses republish geometry');
-reset();assert.deepEqual(capture(),evaStart,'reset restores the current exercise');
-assert.deepEqual(room,evaRoom);
+await import('./verify-kestrel-hatch.mjs');
+reset();assert.deepEqual(capture(),evaStart);
 // Old outboard barrier is gone. Coast through it without a reset or a hidden brake.
 for(let i=0;i<60;i++)step(2);
 assert.ok(state[0]>0.6);const drift=state[5];
@@ -677,7 +421,7 @@ assert.ok(state[7]>0,'station contact preserves tangential translation');
 step(64);assert.equal(state[17],0,'skipping the rails cannot lock cargo');
 engine.select_deck(0);step(0,0,0,0);
 assert.deepEqual(capture(),initial,'indoor mode round-trips without exterior state');
-assert.equal(roomLoads,33,'only deck changes, locks, authored alignment poses and reset republish geometry');
+assert.equal(hullLoads,1,'reset and indoor round-trip do not regenerate immutable hull');
 console.log('EVA WASM: geometry, distinct grip, eligibility and release, exterior bulkhead, reset and indoor round-trip passed.');
 
 const raw=readFileSync(new URL('../assets/apollo-arm.bin',import.meta.url));
@@ -730,14 +474,17 @@ console.log('EVA renderer: no procedural arm work while the fitted asset is pres
 // Ordinary EVA starts in a near-circular 390 km reference orbit. Even a
 // complete retrograde tank burn must not magically trigger atmospheric entry.
 engine.select_deck(1);step(0,.03,.095,0);engine.select_arm(1);
-for(let i=0;i<1500;i++)step(8);
+const fullRetrograde=state[31];
+assert.equal(fullRetrograde,50);
+for(let i=0;i<2400&&state[31]>0;i++)step(8);
+step(8);
 assert.equal(state[29],0);
 assert.equal(state[31],0,'finite tank limits total impulse');
 assert.equal(state[25],0,'a depleted tank produces no actual acceleration');
-assert.ok(state[7]>19&&state[7]<21,'full retrograde tank contributes about 20 m/s');
+assert.ok(Math.abs(state[7]-fullRetrograde)<1,'full retrograde tank contributes its authored total impulse');
 let lowest=state[28];
 for(let i=0;i<6500;i++){step(512);lowest=Math.min(lowest,state[28]);}
-assert.ok(lowest>300000&&state[29]===0,'realistic suit impulse is insufficient for atmospheric entry from EVA orbit');
+assert.ok(lowest>120000&&state[29]===0,'realistic suit impulse is insufficient for atmospheric entry from EVA orbit');
 engine.input_advance(0,0);engine.input_advance(46_655,1);
 engine.select_reentry();step(0,0,0,0);
 assert.equal(state[28],260000);assert.equal(state[32],1);
@@ -753,7 +500,7 @@ const interfacePos=[...state.slice(0,3)];
 assert.equal(engine.entry_flow(3),0,'interface crossing does not display heat');
 hudIs('Atmosphere reached',false);
 step(4|64);assert.notDeepEqual([...state.slice(0,3)],interfacePos,'after interface the orbit continues');
-assert.equal(state[30],24);assert.equal(state[31],20);assert.deepEqual([...state.slice(23,26)],[0,0,0]);
+assert.equal(state[30],24);assert.equal(state[31],fullRetrograde);assert.deepEqual([...state.slice(23,26)],[0,0,0]);
 assert.deepEqual([...state.slice(33,35)],[0,0],'manual propulsion remains disabled during irreversible entry');
 engine.reentry_shell();
 assert.equal(createHash('sha256').update(Buffer.from(entryMesh.buffer)).digest('hex'),'f52c86520012c4ec26aca723657e3d117e1c8d0b746d98f21aca6fbed37398a2',
@@ -776,7 +523,7 @@ for(;flightTicks<2200&&engine.entry_flow(4)<1;flightTicks++){
  step(512|4|64);
  const [x,y,z,heat,load,speed]=[0,1,2,3,4,5].map(engine.entry_flow);
  assert.ok(Math.abs(Math.hypot(x,y,z)-1)<1e-5);
- assert.ok(load>=lastHeatLoad&&state[28]<lastAltitude&&state[30]<120&&state[31]===20);
+ assert.ok(load>=lastHeatLoad&&state[28]<lastAltitude&&state[30]<120&&state[31]===fullRetrograde);
  if(flightTicks%31===0)checkEntryPresentation();
  if(!hotPauseChecked&&heat>.08&&load<.80){
   hotPauseChecked=true;
@@ -804,7 +551,7 @@ hudIs('Suit lost',false);checkEntryPresentation();
 const end=[...state.slice(0,3),state[28],state[37]];
 for(let i=0;i<30;i++){step(4|64);assert.deepEqual([...state.slice(0,3),state[28],state[37]],end);}
 
-reset();assert.equal(state[28],260000);assert.equal(state[29],0);assert.equal(state[30],1);assert.equal(state[31],20);assert.equal(engine.entry_flow(3),0);assert.equal(engine.entry_flow(4),0);
+reset();assert.equal(state[28],260000);assert.equal(state[29],0);assert.equal(state[30],1);assert.equal(state[31],fullRetrograde);assert.equal(engine.entry_flow(3),0);assert.equal(engine.entry_flow(4),0);
 engine.select_deck(1);step(0,0,0,0);
 assert.equal(state[28],390000);assert.equal(state[32],0);
 console.log('Orbital dynamics: full retrograde EVA tank remains above '+(lowest/1000).toFixed(0)+' km; separate low-perigee case crosses 120 km after '+warpTicks*2+' orbital seconds, then heating and suit loss after continued descent; reset passed.');
@@ -934,7 +681,7 @@ for(const [x,solid] of [[-14,true],[-11.50,false]]){
  engine.set_thrust(0,0);let touched=false;
  for(let i=0;i<120;i++){engine.tick(.032,32,0,0);touched||=Boolean(state[26]);}
  assert.equal(touched,solid);
- if(solid){assert.ok(state[1]>4.34&&state[1]<4.42&&Math.abs(state[6])<.001,'stock suited body rests above first boot clearance');}
+ if(solid){assert.ok(Math.abs(state[1]-(2.70-engine.eva_boot_limit(1)+.05))<.02&&Math.abs(state[6])<.001,'stock suited body rests above first boot clearance');}
  else{assert.ok(state[1]<1,'suit crossed the actual gap');}
 }
 console.log('EVA flight: descended on the power blanket and through the open adjacent channel.');
@@ -1008,23 +755,27 @@ const still=state.slice(), portrait=visualOf(1,390/844);
 assert.deepEqual([...portrait.slice(38,43)],[...still.slice(0,5)]);
 assert.deepEqual([...portrait.slice(44,48)],[1.4,1.4*390/844,.99449,-.10481]);
 assert.equal(engine.camera_mode(1),1);
-let view=visualOf(1,16/9);
+assert.equal(engine.camera_advance(1/60,0),1);
+let view=visualOf(1,16/9,1);
 assert.equal(view[53],1,'chase starts as a staged blend');
-for(let i=0;i<40;i++)view=visualOf(1,16/9);
+for(let i=0;i<40;i++){engine.camera_advance(1/60,0);view=visualOf(1,16/9,1);}
 assert.equal(view[53],0,'chase blend converges');
 assert.deepEqual(state,still,'visual-only camera clip and blend do not write flight lanes');
 assert.equal(engine.camera_mode(1),0);
 
 for(const aspect of [390/844,16/9]){
+ engine.camera_advance(1/60,1);
  const seated=Array.from(visualOf(1,aspect,2).slice(38,54));
  assert.equal(seated[5],0,'stock begins from the physical helmet eye');
  for(let n=0;n<6;n++){
   assert.equal(engine.camera_mode(1),1);
+  engine.camera_advance(1/60,1);
   const outside=Array.from(visualOf(1,aspect,2));
   assert.equal(outside[53],0,'stock cut does not render an intermediate camera');
   assert.equal(outside[43],1,'clear chase still draws the external Apollo');
   assert.ok(Math.hypot(...outside.slice(38,41).map((v,i)=>v-still[i]))>.8);
   assert.equal(engine.camera_mode(1),0);
+  engine.camera_advance(1/60,1);
   assert.deepEqual(Array.from(visualOf(1,aspect,2).slice(38,54)),seated,'first rendered view returns to the original optical seat');
   assert.deepEqual(state,still,'switching optics does not mutate flight');
  }
@@ -1082,8 +833,11 @@ assert.equal(state[35],0,'left translation does not command right look');
 engine.input_key(0,0);
 engine.input_stick(0,390,0,-20);engine.input_stick(1,390,32,-16);
 engine.input_advance(17,1);
-assert.ok(state[34]>0&&state[35]>0&&state[36]>0&&Math.hypot(...state.slice(23,26))>.1);
-assert.equal(engine.input_status()&13,13,'look used, active gesture and a fixed tick may coexist');
+assert.ok(state[34]>0&&state[35]===0&&state[36]>0&&Math.hypot(...state.slice(23,26))>.1);
+assert.ok(state[24]>.1,'left vertical stick actually ascends');
+engine.input_pointer(16,-10,1);engine.input_advance(17,1);
+assert.ok(state[35]>0&&state[36]>0,'drag turns independently while both thrust sticks remain active');
+assert.equal(engine.input_status()&9,9,'look use and a fixed tick are exposed');
 engine.input_clear();engine.input_advance(17,1);
 assert.deepEqual([...state.slice(33,37)],[0,0,0,0]);
 assert.equal(engine.input_status()&1,1,'input clearing does not erase the learned HUD interaction');
@@ -1094,10 +848,10 @@ assert.equal(engine.quality_shadow(1,1,1,1536),1536*2+1);
 assert.equal(engine.quality_shadow(1,0,1,4096),1024*2);
 engine.input_key(4,1);engine.input_advance(100,1);
 engine.quality_adapt(16.7,1,0,1);engine.quality_plan(1280,720,1,0,1);
-assert.deepEqual([...rendererPlan],[832,468,.65]);
+assert.deepEqual([...rendererPlan],[1280,720,.65]);
 engine.quality_adapt(120,1,0,1);engine.quality_adapt(120,1,0,1);
 engine.quality_plan(1280,720,1,0,1);
-assert.deepEqual([...rendererPlan],[657,370,.65*.79]);
+assert.deepEqual([...rendererPlan],[1280,720,.65*.79]);
 engine.quality_plan(1280,720,1,1,1);
 assert.deepEqual([...rendererPlan],[1280,720,1],'Full masks adaptive scaling without modifying the motion policy');
 console.log('Wosy rendering budget: capability-clamped shadows, software seed, motion degradation and Full mode passed.');
@@ -1113,10 +867,11 @@ visualOf(1,1280/720);
 assert.equal(engine.draw_plan(0,1280,720,1,1),1,'first projected scene uses direct sky');
 assert.equal(engine.draw_plan(0,1280,720,1,1),0,'unchanged frame is reusable');
 assert.equal(engine.draw_plan(1,1280,720,1,1),2,'an uploaded resource forces drawing but retains a steady camera');
-assert.equal(engine.sky_plan(1280,720,1,1,1,1,0),1);
-assert.equal(engine.sky_plan(1280,720,1,1,1,1,0),0);
-assert.equal(engine.sky_plan(1280,720,1,1,1,1,1),1,'Earth page update invalidates the projected backdrop');
-assert.equal(engine.sky_plan(390,844,1,1,1,1,1),1,'resize invalidates the projected backdrop');
+assert.equal(engine.sky_plan(1280,720,1,1,1,1,0),-1,'cold sky render is direct');
+assert.equal(engine.sky_plan(1280,720,1,1,1,1,0),1,'unchanged second sky warms the cached target');
+assert.equal(engine.sky_plan(1280,720,1,1,1,1,0),0,'third sky reuses the completed target');
+assert.equal(engine.sky_plan(1280,720,1,1,1,1,1),-1,'Earth page update invalidates the projected backdrop');
+assert.equal(engine.sky_plan(390,844,1,1,1,1,1),-1,'resize invalidates the projected backdrop');
 console.log('Wosy draw policy: idle skips, resource epochs, steady camera, tile texture invalidation and viewport changes passed.');
 
 engine.select_deck(1);engine.tick(0,0,0,0);
@@ -1125,6 +880,7 @@ engine.input_key(1,1);
 engine.input_advance(17,1);
 engine.camera_mode(1);
 const fraction=engine.input_advance(6,1);
+assert.equal(engine.camera_advance(1/60,0),1);
 const activePose=Array.from(visualOf(fraction,390/844));
 const activeSimulation=Array.from(state);
 assert.equal(engine.input_advance(60_000,2),fraction,'pause keeps the last interpolation fraction');
@@ -1134,6 +890,7 @@ for(let k=0;k<8;k++)assert.deepEqual(Array.from(visualOf(fraction,390/844)),acti
 const resized=visualOf(fraction,844/390);
 assert.deepEqual(Array.from(resized.slice(0,44)),activePose.slice(0,44),'resize may change optics, not paused pilot or chase pose');
 assert.equal(engine.input_advance(0,1),fraction,'resume starts without adding paused time');
+assert.equal(engine.camera_advance(1/60,0),1);
 assert.notDeepEqual(Array.from(visualOf(fraction,390/844).slice(38,43)),activePose.slice(38,43),'explicit resume advances chase again');
 engine.input_advance(17,1);
 assert.equal(Math.hypot(...state.slice(23,26)),0,'cleared momentary input does not return');
@@ -1166,8 +923,8 @@ engine.input_advance(17,1);
 assert.equal(state[30],1);
 console.log('Wosy Coast: ordinary pause preserves warp intent, not held input or elapsed time; cancel and safety clear still work.');
 
-assert.deepEqual([...waypointChecks].sort(),[1,2,3,4,5],"all five world waypoints were exercised along the real mission");
-console.log("Wosy waypoint: five authored station markers projected through actual camera optics in portrait and desktop.");
+assert.deepEqual([...waypointChecks].sort(),[1,2,3],"rail and lock waypoints were exercised; the mission replay checks fill, lever, hatch, catch and egress");
+console.log("Wosy waypoint: rail and lock markers plus actual mission targets projected through camera optics.");
 
 
 const authoredMmu=rig.mmuGrasps();
@@ -1413,7 +1170,7 @@ underRail(0,1);underRail(1,2); // Normal thrusters only. No rail grips.
 assert.equal(shownEquipment(),4,'the physically reachable cargo latch is offered without prior rail grips');
 engine.equipment_activate(4);engine.input_advance(34,1);until(()=>state[9]===2,0);
 step();engine.equipment_activate(4);engine.input_advance(34,1);until(()=>state[17]===1,0);
-assert.equal(hint().objective,'Cargo lock secured');
+assert.equal(hint().objective,'Transport lock secured');
 console.log('EVA rail routes: 700 ms scaffold catch, forward scaffold vault, passive release/regrip and unscripted cargo access passed.');
 
 

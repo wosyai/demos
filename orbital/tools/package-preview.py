@@ -1,0 +1,131 @@
+"""Build a pinned Orbital browser closure from canonical source and five Wosy outputs."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import posixpath
+import re
+import shutil
+import subprocess
+
+SIGNED = '573fdcf3e28a34e5b4431b544c009c74ceab21ca'
+LIVE_HOST = 'host-wosy-round-hatch-apple.7dc45c7be5e74d9a.mjs'
+LIVE_READY = 'wosy-ready-round-hatch-apple.4d364d5255a426de.mjs'
+WASM = {'orbital-wosy-network.e41caaaccbb16359.wasm': 'engine',
+        'mission-hud-input.0306f88329a83cdc.wasm': 'mission',
+        'flight-session.40a2d7341d6bd059.wasm': 'session',
+        'menu-presentation.750b51b7519e4c6e.wasm': 'menu',
+        'audio.071e8601fa8136cf.wasm': 'audio'}
+TEXT = {'.mjs', '.css', '.html'}
+HASH = re.compile(r'\.[0-9a-f]{16}(?=\.[^.]+$)')
+TOKEN = re.compile(r'''(["'])([^"'\s<>?#]+)(\?[^"'\s<>]*)?\1''')
+TILES = 'earth-detail/'
+def sha(b): return hashlib.sha256(b).hexdigest()
+def git(repo,*args): return subprocess.check_output(['git','--git-dir',str(repo),*args])
+def write(root,rel,data):
+    f=root/rel; f.parent.mkdir(exist_ok=True,parents=True); f.write_bytes(data)
+def import_signed(repo,root,manifest,overlay=None):
+    rev=git(repo,'rev-parse',SIGNED).decode().strip()
+    version={'source_pages':rev}
+    entry,ready,host='preview.html',LIVE_READY,LIVE_HOST
+    wasm_roles=dict(WASM)
+    overrides={}
+    if overlay:
+        delta=json.loads((overlay/'manifest.json').read_text())
+        if delta['base']!=rev:raise ValueError('Wrong base for staged overlay')
+        entry=delta['entry']
+        for name,digest in delta['files'].items():
+            if PurePosixPath(name).name!=name:raise ValueError('Overlay expects flat immutable asset names')
+            binary=(overlay/name).read_bytes()
+            if sha(binary)!=digest:raise ValueError('Overlay altered: '+name)
+            overrides[name]=binary
+        ready,=[ref.removeprefix('./') for _,ref,_ in TOKEN.findall(overrides[entry].decode()) if ref.removeprefix('./').startswith('wosy-ready-')]
+        host,=[ref.removeprefix('./') for _,ref,_ in TOKEN.findall(overrides[ready].decode()) if ref.removeprefix('./').startswith('host-wosy-')]
+        app,=[n for n in overrides if n.startswith('orbital-wosy-network.') and n.endswith('.wasm')]
+        wasm_roles[app]='engine'
+        version.update(source_wosy=delta['source'],overlay=sha((overlay/'manifest.json').read_bytes()))
+    files={line.removeprefix('orbital/') for line in git(repo,'ls-tree','-r','--name-only',rev,'orbital/').decode().splitlines()}
+    files.update(overrides)
+    rows={}
+    def visit(name):
+        if name in rows:return rows[name]['source']
+        ext=PurePosixPath(name).suffix
+        logical=('index.html' if name==entry else 'web/host.mjs' if name==host else
+                 'wasm/'+wasm_roles[name]+'.wasm' if name in wasm_roles else
+                 ('web/' if ext in TEXT else 'assets/')+HASH.sub('', name))
+        blob=overrides[name] if name in overrides else git(repo,'show',f'{rev}:orbital/{name}')
+        row=dict(source=logical,baseline_sha256=sha(blob),size=len(blob),refs={})
+        rows[name]=row
+        if name in wasm_roles: row['role']=wasm_roles[name]
+        elif ext in TEXT:
+            def rewrite(m):
+                token=m[2]; ref=token.removeprefix('./')
+                if ref==ready:ref=host
+                if ref not in files or PurePosixPath(ref).suffix in {'.html','.w','.toml'}:return m[0]
+                new=visit(ref)
+                relative=posixpath.relpath(new,posixpath.dirname(logical) or '.')
+                if not relative.startswith('.'):relative='./'+relative
+                row['refs'][relative]=ref
+                return m[1]+relative+(m[3] or '')+m[1]
+            source=TOKEN.sub(rewrite,blob.decode())
+            if "'./"+TILES+"'" in source or '"./'+TILES+'"' in source:
+                for tile in sorted(f for f in files if f.startswith(TILES)): visit(tile)
+                replacement=posixpath.relpath('assets/'+TILES,posixpath.dirname(logical))+'/'
+                source=source.replace('./'+TILES,replacement); row['tile_ref']=replacement
+            write(root,logical,source.encode())
+        return logical
+    visit(entry)
+    count=sum(k.startswith(TILES) for k in rows)
+    assert count==512 and len(rows)==len({r['source'] for r in rows.values()})
+    manifest.write_text(json.dumps({**version,'entry':entry,'files':rows},indent=2,sort_keys=True)+'\n')
+def create(root,assets,manifest,out,wasm,original_assets=False):
+    data=json.loads(manifest.read_text()); rows=data['files']; done={}; stack=set()
+    tiles={k:r for k,r in rows.items() if k.startswith(TILES)}
+    tile_prefix=TILES.rstrip('/')+'.'+sha(''.join(r['baseline_sha256'] for _,r in sorted(tiles.items())).encode())[:16]+'/'
+    def emit(key):
+        if key in done:return done[key]['url']
+        if key in stack:raise ValueError('Cycle in browser references: '+key)
+        stack.add(key)
+        row=rows[key]; logical=row['source']; ext=PurePosixPath(logical).suffix
+        if 'role' in row:
+            src=wasm[row['role']].read_bytes()
+            if not src.startswith(b'\x00asm\x01\x00\x00\x00'):raise ValueError('Invalid Wosy output '+key)
+        elif ext in TEXT:
+            source=(root/logical).read_text()
+            def replace(m):
+                if m[2] not in row['refs']: return m[0]
+                dep=row['refs'][m[2]]
+                return m[1]+'./'+emit(dep)+(m[3] or '')+m[1]
+            src=TOKEN.sub(replace,source)
+            if 'tile_ref' in row:
+                src=src.replace(row['tile_ref'],'./'+tile_prefix)
+                for tile in sorted(tiles):emit(tile)
+            src=src.encode()
+        else:
+            file=assets/(key if original_assets else logical.removeprefix('assets/'))
+            src=file.read_bytes()
+            if sha(src)!=row['baseline_sha256']:raise ValueError('Asset digest mismatch '+key)
+        digest=sha(src)
+        if key==data['entry']: name='preview.html'
+        elif key.startswith(TILES): name=tile_prefix+PurePosixPath(key).name
+        else:name=PurePosixPath(logical).stem+'.'+digest[:16]+ext
+        write(out,name,src); done[key]={'url':name,'sha256':digest,'bytes':len(src),'source':logical}
+        stack.remove(key)
+        return name
+    emit(data['entry'])
+    if len(done)!=len(rows):raise ValueError('Unused declared files: '+str(sorted(set(rows)-set(done))))
+    index={**{k:v for k,v in data.items() if k not in {'files','entry'}},'files':done}
+    write(out,'preview-receipt.json',(json.dumps(index,sort_keys=True,indent=2)+'\n').encode())
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    s=p.add_subparsers(dest='action',required=True)
+    i=s.add_parser('import-signed')
+    i.add_argument('--overlay',type=Path)
+    for arg in ['repo','root','manifest']:i.add_argument(arg,type=Path)
+    b=s.add_parser('build')
+    for arg in ['root','assets','manifest','out','engine','mission','session','menu','audio']:b.add_argument(arg,type=Path)
+    b.add_argument('--original-assets',action='store_true')
+    a=p.parse_args()
+    if a.action=='import-signed':import_signed(a.repo,a.root,a.manifest,a.overlay)
+    else:create(a.root,a.assets,a.manifest,a.out,{k:getattr(a,k) for k in WASM.values()},a.original_assets)

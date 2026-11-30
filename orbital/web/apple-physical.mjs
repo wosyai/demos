@@ -94,7 +94,7 @@ export async function initApple(gl,program,view,radius) {
  let renderer;
  const pending=new Map();
  try {
-  const response=await fetch(new URL('./art/kenney-apple.glb',import.meta.url),{signal:AbortSignal.timeout(2200)});
+  const response=await fetch(new URL('../assets/art/kenney-apple.glb',import.meta.url),{signal:AbortSignal.timeout(2200)});
   if(!response.ok)throw Error('Apple asset was not available.');
   const model=openApple(await response.arrayBuffer(),radius);
   for(const {image} of model.parts)if(image!==null&&!pending.has(image))

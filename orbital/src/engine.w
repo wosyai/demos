@@ -1484,7 +1484,7 @@ i32[9] suit_event_rows=[0,0,0,0,0,0,0,0,0];
 bool thruster_audible=false;bool wall_audible=false;
 
 bool field_started=false;i32 field_shape_epoch=-1;
-i32 field_anim_push=0;f64 field_anim_impact=0.0;f64 field_anim_clock=-1.0;
+i32 field_anim_push=0;f64 field_anim_impact=0.0;
 avatar_kinematics.Vec field_anim_zero={.x=0.0;.y=0.0;.z=0.0;};
 object_animation.Motion field_anim_state={.wrist_local=field_anim_zero;.palm=field_anim_zero;.close_amount=0.0;.brace_amount=0.0;.push=0.0;.seq=0;.phase=0;};
 f64[11] field_anim_row=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
@@ -2134,7 +2134,7 @@ unit() reset = fn {
         pilot_y=-130000.0;vz=-161.43300;pitch=-0.40;yaw=-0.25;
     };
     field_motion.reset();field_started=false;field_shape_epoch=-1;thruster_audible=false;wall_audible=false;
-    field_anim_clock=-1.0;field_anim_push=0;field_anim_impact=0.0;
+    field_anim_push=0;field_anim_impact=0.0;
     field_anim_state={.wrist_local=field_anim_zero;.palm=field_anim_zero;.close_amount=0.0;.brace_amount=0.0;.push=0.0;.seq=0;.phase=0;};
     delta_v=suit_delta_v_capacity;oxygen_seconds=600.0;kit_ready=false;cooling_spare=0;cargo_fill_stage=0;cargo_door_clock=0.0;cargo_transfer_clock=0.0;cargo_backlight_wait=0.0;cargo_eject_played=false;cargo_drift_x=spare_tray_x;cargo_drift_y=spare_tray_y;cargo_drift_z=spare_tray_z;cargo_drift_vx=0.0;cargo_drift_vy=0.0;cargo_drift_vz=0.0;cargo_hits=0;compute_docked=false;mounted_site=0;route_seen=0;berth_refilled=false;if(compute_job>0||!rock_relay.intact){hull_uploaded=false;};rock_live=false;rock_hold=0.0;rock_armed=false;rock_clock=0.0;rock_carry=0.0;rock_events=0;rock_reach=0.0;rock_impulse=0.0;rock_just_braced=false;rock_brace_notice=0.0;rock_brace_load=0.0;
 rock_round=0;rock_ambient=false;rock_cooling_passed=false;
@@ -2569,16 +2569,47 @@ unit(f64) rock_step=fn(rb_dt){
         };};
     };
 };
+f64(f64) relay_wave=fn(phase){projection.sin(ambient.cycle(phase))};
 f64(i32) relay_effects=fn(q){
-
     compute.Hull feed=part(2,9);
     f64 feed_x=core.float_extend<f64>(metres(feed.x-feed.hx-33));
     f64 feed_y=core.float_extend<f64>(metres(feed.y+60));
     f64 feed_z=core.float_extend<f64>(metres(feed.z+feed.hz-70));
-    f64[11] fx=[core.sint_to_float<f64>(rock_grab_serial),rock_grab_strength,core.sint_to_float<f64>(rock_electric_serial),
-        if(rock_feed_open){1.0}else{0.0},if(rock_feed_powered){1.0}else{0.0},if(rock_feed_attached){1.0}else{0.0},
-        rock_electric_clock,rock_electric_force,feed_x,feed_y,feed_z];
-    if(q>=0&&q<11){fx[core.int_extend<u64>(q)]}else{0.0}
+    bool live=rock_feed_open&&rock_feed_powered;
+    f64 strength=if(rock_electric_force>40.0){1.0}else{if(rock_electric_force<18.0){0.45}else{rock_electric_force/40.0}};
+    f64 result=0.0;
+    if(q>=0&&q<14){
+        f64[14] fx=[core.sint_to_float<f64>(rock_grab_serial),rock_grab_strength,core.sint_to_float<f64>(rock_electric_serial),
+            if(rock_feed_open){1.0}else{0.0},if(rock_feed_powered){1.0}else{0.0},if(rock_feed_attached){1.0}else{0.0},
+            rock_electric_clock,rock_electric_force,feed_x,feed_y,feed_z,
+            if(live){1.0}else{0.0},if(live&&mounted_site==2){0.22*strength}else{0.0},
+            if(live){strength}else{0.0}];
+        result=fx[core.int_extend<u64>(q)];
+    };
+    if(live&&q>=14&&q<74){
+        i32 lane=q-14;
+        i32 knot=lane/3;
+        i32 relay_axis=lane%3;
+        f64 clock=rock_electric_clock;
+        if(knot<14){
+            f64 t=core.sint_to_float<f64>(knot%7)/6.0;
+            f64 d=core.sint_to_float<f64>(knot/7);
+            f64 envelope=4.0*t*(1.0-t);
+            if(relay_axis==0){result=feed_x+0.033*t;};
+            if(relay_axis==1){result=feed_y+0.018*envelope*relay_wave(108.0*clock+23.0*t+2.8*d);};
+            if(relay_axis==2){result=feed_z+0.025*envelope*relay_wave(84.0*clock+30.0*t+3.1*d);};
+        };
+        if(knot>=14){
+            f64 t=core.sint_to_float<f64>((knot-14)%3)/2.0;
+            f64 d=core.sint_to_float<f64>((knot-14)/3);
+            f64 pulse=relay_wave(clock*19.0+d*3.1415926536);
+            f64 extent=0.015+0.065*pulse*pulse;
+            if(relay_axis==0){result=feed_x-extent*t;};
+            if(relay_axis==1){result=feed_y+extent*t*relay_wave(clock*44.0+d*3.0);};
+            if(relay_axis==2){result=feed_z+extent*t*(0.38+0.62*relay_wave(clock*31.0+d*5.0));};
+        };
+    };
+    result
 };
 f64(i32) debris_pose=fn(q){
     f64[23] values=[if(rock_live){core.sint_to_float<f64>(rock_model)}else{0.0},
@@ -3135,6 +3166,7 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
     if(thruster_running&&!thruster_audible){suit_signal(7);};thruster_audible=thruster_running;
     if(wall_contact&&!wall_audible){suit_signal(8);};wall_audible=wall_contact;
 
+    if(d>0.0&&deck==1&&!atmosphere&&visor_phase==0){advance_field_pose(core.float_extend<f64>(d));};
     unsafe {host.frame(core.pointer_cast<*?u8>(&?state[0]),38);};
 };
 unit(u64,bool,bool,f64) project_frame=fn(i,blend,snap,alpha){
@@ -3671,9 +3703,8 @@ unit() network_release=fn{if(kit_ready&&compute_docked){mounted_site=0;compute_d
 f64(i32,i32) eva_leg_sample=fn(ls_side,ls_field){
     f64 ls_side_turn=core.float_extend<f64>(wrap_yaw(yaw-body_yaw));
     i32 ls_mode=legs.posture(core.float_extend<f64>(thrust_x*thrust_x+thrust_y*thrust_y+thrust_z*thrust_z),ls_side_turn,deck==1&&mode==2,wall_contact);
-    object_animation.Pose ls_dynamic={.elbow=field_anim_zero;.wrist=field_anim_zero;.palm=field_anim_zero;.closure=0.0;
-      .legs=field_anim_row[10];.phase=field_anim_state.phase;};
-    legs.Leg ls_l=if(deck==1&&mode==0&&field_anim_row[10]>0.001){object_animation.leg_pose(ls_side,ls_dynamic,core.float_extend<f64>(thrust_x*thrust_x+thrust_y*thrust_y+thrust_z*thrust_z),ls_side_turn)}else{legs.leg(ls_mode,ls_side,ls_side_turn)};
+    f64 ls_blend=object_animation.leg_weight(field_anim_state);
+    legs.Leg ls_l=if(deck==1&&mode==0&&ls_blend>0.001){object_animation.leg_pose(ls_side,ls_blend,core.float_extend<f64>(thrust_x*thrust_x+thrust_y*thrust_y+thrust_z*thrust_z),ls_side_turn)}else{legs.leg(ls_mode,ls_side,ls_side_turn)};
     f64[13] ls_data=[core.sint_to_float<f64>(ls_mode),ls_l.hip.x,ls_l.hip.y,ls_l.hip.z,ls_l.knee.x,ls_l.knee.y,ls_l.knee.z,ls_l.heel.x,ls_l.heel.y,ls_l.heel.z,ls_l.toe.x,ls_l.toe.y,ls_l.toe.z];
     if(ls_field>=0&&ls_field<13){ls_data[core.int_extend<u64>(ls_field)]}else{0.0}
 };
@@ -4318,38 +4349,52 @@ i32(i32) secondary_action=fn(id){
  }}
 };
 
-unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) avatar_object_pose=fn(ax0,ay0,az0,rx0,ry0,rz0,px0,py0,pz0,fx0,fy0,fz0){
- avatar_kinematics.Vec shoulder=avatar_kinematics.v(ax0,ay0,az0);
- avatar_kinematics.Vec at_rest=avatar_kinematics.v(rx0,ry0,rz0);
- avatar_kinematics.Vec elbow_pole=avatar_kinematics.v(px0,py0,pz0);
- avatar_kinematics.Vec actor_front=avatar_kinematics.v(fx0,fy0,fz0);
+unit(f64) advance_field_pose=fn(elapsed){
+ avatar_kinematics.Vec origin=avatar_kinematics.v(core.float_extend<f64>(pilot_x),core.float_extend<f64>(pilot_y),core.float_extend<f64>(pilot_z));
+ avatar_kinematics.Axes suit_axes=avatar_kinematics.facing(core.float_extend<f64>(body_yaw),core.float_extend<f64>(body_pitch));
+ avatar_kinematics.Vec shoulder=avatar_kinematics.add(origin,avatar_kinematics.transform_basis(suit_axes.right,suit_axes.up,suit_axes.forward,avatar_kinematics.v(-0.255,-0.167,0.085)));
+ avatar_kinematics.Vec elbow_pole=avatar_kinematics.add(avatar_kinematics.mul(suit_axes.right,-0.51),avatar_kinematics.mul(suit_axes.up,-1.0));
+ avatar_kinematics.Vec actor_front=suit_axes.forward;
+ avatar_kinematics.Vec control_depth=avatar_kinematics.mul(actor_front,-1.0);
+ avatar_kinematics.Control left_control=avatar_kinematics.control(-1.0,core.float_extend<f64>(state[33]),core.float_extend<f64>(state[34]));
+ avatar_kinematics.Vec grip_model=avatar_kinematics.mmu_left_wrist();
+ avatar_kinematics.Vec grip_mounted=avatar_kinematics.add(left_control.offset,avatar_kinematics.transform_basis(left_control.right,left_control.up,left_control.depth,grip_model));
+ avatar_kinematics.Vec at_rest=avatar_kinematics.add(origin,avatar_kinematics.transform_basis(suit_axes.right,suit_axes.up,control_depth,grip_mounted));
  i32 held_index=field_motion.held();
- i32 focus_id=field_focus();
- i32 field_target=if(held_index>=0){held_index}else{focus_id-8001};
+ i32 focus_id=if(field_can_grab()){
+   avatar_kinematics.Axes gaze=avatar_kinematics.facing(core.float_extend<f64>(yaw),core.float_extend<f64>(pitch));
+   avatar_kinematics.Vec eye_delta=avatar_kinematics.apollo_eye_delta(core.float_extend<f64>(body_yaw),core.float_extend<f64>(body_pitch),core.float_extend<f64>(yaw),core.float_extend<f64>(pitch));
+   avatar_kinematics.Vec field_eye=avatar_kinematics.add(origin,eye_delta);
+   field_find_focus(0,spacebody.v(field_eye.x,field_eye.y,field_eye.z),spacebody.v(gaze.forward.x,gaze.forward.y,gaze.forward.z))
+ }else{0};
+ i32 field_target=focus_id-8001;
  bool power_held=power_part(0)==3.0;
  bool power_near=power_part(7)==304.0;
  bool cargo_held=cooling_spare==2;
  bool cargo_near=!cargo_held&&spare_reachable();
  bool use_field=field_started&&held_index<0&&field_target>=0&&field_target<13;
- bool held_now=(use_field&&held_index>=0)||cargo_held||power_held;
+ bool held_now=cargo_held||power_held;
  bool can_see=use_field||cargo_near||power_near;
  avatar_kinematics.Vec center=if(use_field){avatar_kinematics.v(field_motion.value(field_target,1),field_motion.value(field_target,2),field_motion.value(field_target,3))}
  else{if(cargo_near||cargo_held){avatar_kinematics.v(core.float_extend<f64>(spare_descriptor(2)),core.float_extend<f64>(spare_descriptor(3)),core.float_extend<f64>(spare_descriptor(4)))}else{if(power_held||power_near){avatar_kinematics.v(power_part(1),power_part(2),power_part(3))}else{at_rest}}};
  f64 radius=if(use_field){field_motion.value(field_target,10)}else{if(cargo_near||cargo_held){0.11}else{0.0}};
  avatar_kinematics.Vec outward=avatar_kinematics.normalized(avatar_kinematics.sub(shoulder,center));
  avatar_kinematics.Vec actual_contact=avatar_kinematics.add(center,avatar_kinematics.mul(outward,radius));
- f64 kg=if(use_field){field_motion.value(field_target,14)}else{if(cargo_held){8.0}else{if(power_held){24.0}else{0.0}}};
- if(deck==1&&!atmosphere&&visor_phase==0&&orbital_seconds!=field_anim_clock){
-  f64 elapsed=if(field_anim_clock<0.0){0.016}else{projection.clamp(orbital_seconds-field_anim_clock,0.0,0.032)};
-  field_anim_state=object_animation.tick(field_anim_state,elapsed,false,shoulder,at_rest,elbow_pole,actor_front,actual_contact,outward,can_see,held_now,kg,field_anim_impact,field_anim_push);
-  field_anim_clock=orbital_seconds;field_anim_impact=0.0;
- };
+ f64 kg=if(use_field){field_motion.value(field_target,14)}else{if(cargo_held){8.0}else{if(power_held&&power_module.im>0.0){1.0/power_module.im}else{0.0}}};
+ field_anim_state=object_animation.tick(field_anim_state,elapsed,false,shoulder,at_rest,elbow_pole,actor_front,actual_contact,outward,can_see,held_now,kg,field_anim_impact,field_anim_push);
+ field_anim_impact=0.0;
+};
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) avatar_object_pose=fn(ax0,ay0,az0,rx0,ry0,rz0,px0,py0,pz0,fx0,fy0,fz0){
+ avatar_kinematics.Vec shoulder=avatar_kinematics.v(ax0,ay0,az0);
+ avatar_kinematics.Vec at_rest=avatar_kinematics.v(rx0,ry0,rz0);
+ avatar_kinematics.Vec elbow_pole=avatar_kinematics.v(px0,py0,pz0);
+ avatar_kinematics.Vec actor_front=avatar_kinematics.v(fx0,fy0,fz0);
  object_animation.Pose motion=object_animation.pose(field_anim_state,shoulder,elbow_pole,actor_front);
- f64 active_weight=if(deck!=1||atmosphere||field_anim_clock<0.0){0.0}else{
+ f64 active_weight=if(deck!=1||atmosphere||motion.phase==0){0.0}else{
   projection.clamp(avatar_kinematics.length(avatar_kinematics.sub(motion.wrist,at_rest))/0.05+motion.closure,0.0,1.0)
  };
  field_anim_row=[motion.wrist.x,motion.wrist.y,motion.wrist.z,motion.palm.x,motion.palm.y,motion.palm.z,
-   motion.closure,active_weight,core.sint_to_float<f64>(motion.phase),if(held_now){1.0}else{0.0},motion.legs];
+   motion.closure,active_weight,core.sint_to_float<f64>(motion.phase),if(field_anim_state.phase==2){1.0}else{0.0},motion.legs];
 };
 f64(i32) avatar_object_motion=fn(field_index){
  if(field_index<0||field_index>10){0.0}else{field_anim_row[core.int_extend<u64>(field_index)]}

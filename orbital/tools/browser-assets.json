@@ -1,0 +1,3518 @@
+{
+  "entry": "wosy-experience-flight-presentation.html",
+  "files": {
+    "apollo-arm.bin": {
+      "baseline_sha256": "70d2aa1609e333d5340dcc7b3dc138d66c4b7182a8180402da694a98bea68f81",
+      "refs": {},
+      "size": 166230,
+      "source": "assets/apollo-arm.bin"
+    },
+    "apollo-body.glb": {
+      "baseline_sha256": "eb11bcc9a7c4817035dddc5cb6f85e979e4ea2cce9f283761e03f6a6012c79c1",
+      "refs": {},
+      "size": 1710140,
+      "source": "assets/apollo-body.glb"
+    },
+    "apollo-material.png": {
+      "baseline_sha256": "3bb8aafeba6e79d5759645276403ef28042000b5b5cce1ff7e4e0abf238fd615",
+      "refs": {},
+      "size": 379116,
+      "source": "assets/apollo-material.png"
+    },
+    "apollo-woven-suit.7cc9ba8ddf17a63a.mjs": {
+      "baseline_sha256": "7cc9ba8ddf17a63acdae108e528816080fc128e0ef8fd46e7f4e59277a4e2328",
+      "refs": {},
+      "size": 50078,
+      "source": "web/apollo-woven-suit.mjs"
+    },
+    "apple-physical.8be8a7e494a085cf.mjs": {
+      "baseline_sha256": "8be8a7e494a085cf16dd67a4eb987c65dea0f65f0f03c4a2a8eae64d210e79ef",
+      "refs": {
+        "../assets/art/kenney-apple.glb": "art/kenney-apple.glb"
+      },
+      "size": 11104,
+      "source": "web/apple-physical.mjs"
+    },
+    "art/kenney-apple.glb": {
+      "baseline_sha256": "80617eb699d267f4bc377415aff8e5397de4184b88d43974501b11bc3b5f33a1",
+      "refs": {},
+      "size": 25120,
+      "source": "assets/art/kenney-apple.glb"
+    },
+    "audio.071e8601fa8136cf.wasm": {
+      "baseline_sha256": "071e8601fa8136cf918e57aeaaadc28ca7b7c77823583e0de7c6579984052304",
+      "refs": {},
+      "role": "audio",
+      "size": 11009,
+      "source": "wasm/audio.wasm"
+    },
+    "audio_bridge.5eddb097e757e700.mjs": {
+      "baseline_sha256": "5eddb097e757e700f163bc829df3a2924cdfa072dbbfd70fd7c73c9618ad1f49",
+      "refs": {},
+      "size": 1868,
+      "source": "web/audio_bridge.mjs"
+    },
+    "audio_device.932563d6e7e79b01.mjs": {
+      "baseline_sha256": "932563d6e7e79b012ed52ea329bd51f8a2ef7a1aeb92761f68f088290430f721",
+      "refs": {},
+      "size": 5425,
+      "source": "web/audio_device.mjs"
+    },
+    "cargo-fascia.jpg": {
+      "baseline_sha256": "3a6057ae54d51fd3cc8b74bce323f443d0267a03bda8078d735c07a83d70c4bb",
+      "refs": {},
+      "size": 30644,
+      "source": "assets/cargo-fascia.jpg"
+    },
+    "cargo-interaction-mix.d4b7dc37674dc5b1.mjs": {
+      "baseline_sha256": "d4b7dc37674dc5b17f974de6fb1a5ade5a0b9e35bf8a3ed14cccd81a8436dc54",
+      "refs": {},
+      "size": 73,
+      "source": "web/cargo-interaction-mix.mjs"
+    },
+    "contact-ink-cargo-cycle.18eb90d2f6104b12.mjs": {
+      "baseline_sha256": "18eb90d2f6104b129c9d0e3036e3758656f075f8d76a0471791ab93ee9ca5c27",
+      "refs": {},
+      "size": 6169,
+      "source": "web/contact-ink-cargo-cycle.mjs"
+    },
+    "coolant-cartridge-recessed.dbd48b23b772c7e0.mjs": {
+      "baseline_sha256": "dbd48b23b772c7e0afbbc69486afada4e1560d1383e94b6610cbe9bfde2ab73a",
+      "refs": {
+        "./cargo-interaction-mix.mjs": "cargo-interaction-mix.d4b7dc37674dc5b1.mjs"
+      },
+      "size": 5759,
+      "source": "web/coolant-cartridge-recessed.mjs"
+    },
+    "drift-projection.6445b55859a0f1a8.mjs": {
+      "baseline_sha256": "6445b55859a0f1a87759e3c0a31ecd803ec6aa9f20b19f8f22c8837c002c1346",
+      "refs": {},
+      "size": 3395,
+      "source": "web/drift-projection.mjs"
+    },
+    "earth-detail.ec4d1dc5aee98554.mjs": {
+      "baseline_sha256": "ec4d1dc5aee985543054acb88083f118d5d9a421164cbb207c586f0168585a46",
+      "refs": {},
+      "size": 3042,
+      "source": "web/earth-detail.mjs",
+      "tile_ref": "../assets/earth-detail/"
+    },
+    "earth-detail/00-00.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-00.avif"
+    },
+    "earth-detail/00-01.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-01.avif"
+    },
+    "earth-detail/00-02.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-02.avif"
+    },
+    "earth-detail/00-03.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-03.avif"
+    },
+    "earth-detail/00-04.avif": {
+      "baseline_sha256": "e026f401a483397da10c056c818e2311e423bb275b0152d7e0d8f8a158f1f2d3",
+      "refs": {},
+      "size": 416,
+      "source": "assets/earth-detail/00-04.avif"
+    },
+    "earth-detail/00-05.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-05.avif"
+    },
+    "earth-detail/00-06.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-06.avif"
+    },
+    "earth-detail/00-07.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-07.avif"
+    },
+    "earth-detail/00-08.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-08.avif"
+    },
+    "earth-detail/00-09.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-09.avif"
+    },
+    "earth-detail/00-10.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-10.avif"
+    },
+    "earth-detail/00-11.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-11.avif"
+    },
+    "earth-detail/00-12.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-12.avif"
+    },
+    "earth-detail/00-13.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-13.avif"
+    },
+    "earth-detail/00-14.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-14.avif"
+    },
+    "earth-detail/00-15.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-15.avif"
+    },
+    "earth-detail/00-16.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-16.avif"
+    },
+    "earth-detail/00-17.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-17.avif"
+    },
+    "earth-detail/00-18.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-18.avif"
+    },
+    "earth-detail/00-19.avif": {
+      "baseline_sha256": "590561375343b90cafa237fa36a476a46d7c728b6ff0025e9dba5ccbe043c350",
+      "refs": {},
+      "size": 417,
+      "source": "assets/earth-detail/00-19.avif"
+    },
+    "earth-detail/00-20.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-20.avif"
+    },
+    "earth-detail/00-21.avif": {
+      "baseline_sha256": "7d4dfa517c5783a5483d050baca58e30d79ec1b706ef60acf79274e523ce6eac",
+      "refs": {},
+      "size": 417,
+      "source": "assets/earth-detail/00-21.avif"
+    },
+    "earth-detail/00-22.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-22.avif"
+    },
+    "earth-detail/00-23.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-23.avif"
+    },
+    "earth-detail/00-24.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-24.avif"
+    },
+    "earth-detail/00-25.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-25.avif"
+    },
+    "earth-detail/00-26.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-26.avif"
+    },
+    "earth-detail/00-27.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-27.avif"
+    },
+    "earth-detail/00-28.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-28.avif"
+    },
+    "earth-detail/00-29.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-29.avif"
+    },
+    "earth-detail/00-30.avif": {
+      "baseline_sha256": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
+      "refs": {},
+      "size": 409,
+      "source": "assets/earth-detail/00-30.avif"
+    },
+    "earth-detail/00-31.avif": {
+      "baseline_sha256": "25ca1c33f5823d0d08539343437eccda200e5977d21ef4bf813a56755e492470",
+      "refs": {},
+      "size": 631,
+      "source": "assets/earth-detail/00-31.avif"
+    },
+    "earth-detail/01-00.avif": {
+      "baseline_sha256": "cbbaf73c5f8a7d790a261884bd5b9162119fb398d6c0cb859d5c54ab2628819c",
+      "refs": {},
+      "size": 37027,
+      "source": "assets/earth-detail/01-00.avif"
+    },
+    "earth-detail/01-01.avif": {
+      "baseline_sha256": "7cc08d38f57acfb7af4ba8a234d76a734878f76d0aab5fe6c9e16ef5b9fc3232",
+      "refs": {},
+      "size": 30518,
+      "source": "assets/earth-detail/01-01.avif"
+    },
+    "earth-detail/01-02.avif": {
+      "baseline_sha256": "217a3f42be4074b0cf43fe31c333a77223913b31691448e9a1c02ebc8d607c40",
+      "refs": {},
+      "size": 25374,
+      "source": "assets/earth-detail/01-02.avif"
+    },
+    "earth-detail/01-03.avif": {
+      "baseline_sha256": "915a19d787f17e012056e389c90b76562d592f9796edc0dc4a1a06adeccab546",
+      "refs": {},
+      "size": 22525,
+      "source": "assets/earth-detail/01-03.avif"
+    },
+    "earth-detail/01-04.avif": {
+      "baseline_sha256": "b2086dab2ad7c3d9678b1505109a1f1b2b0a4c4bf4e7d6420e0fa328b50281b9",
+      "refs": {},
+      "size": 20132,
+      "source": "assets/earth-detail/01-04.avif"
+    },
+    "earth-detail/01-05.avif": {
+      "baseline_sha256": "3c853d51c67558ea635ea06fc8b2f2f67eef164137b4e02afe177e872788bb05",
+      "refs": {},
+      "size": 22109,
+      "source": "assets/earth-detail/01-05.avif"
+    },
+    "earth-detail/01-06.avif": {
+      "baseline_sha256": "6a7b04fee30c306545c8a94c3e20d5eea8baa7dedb4b0e440516f13ee623867b",
+      "refs": {},
+      "size": 21171,
+      "source": "assets/earth-detail/01-06.avif"
+    },
+    "earth-detail/01-07.avif": {
+      "baseline_sha256": "16cf18d5b44de3fefae7f2cb294b66c2a9150b4839646985f852d5368b4ae056",
+      "refs": {},
+      "size": 23977,
+      "source": "assets/earth-detail/01-07.avif"
+    },
+    "earth-detail/01-08.avif": {
+      "baseline_sha256": "bfd6bdb50dd8c1b11c27d2089d0946307c11f4999876725666d91c1df0d747c1",
+      "refs": {},
+      "size": 24125,
+      "source": "assets/earth-detail/01-08.avif"
+    },
+    "earth-detail/01-09.avif": {
+      "baseline_sha256": "3655bf9e46cc9a2bad9b979857bc82d33d9dafe40e46a03c2bec5eebc7c441c9",
+      "refs": {},
+      "size": 25501,
+      "source": "assets/earth-detail/01-09.avif"
+    },
+    "earth-detail/01-10.avif": {
+      "baseline_sha256": "34554ada6ce822e2bfb3663a6ab28c4ae5bf7ff7829a3d2aae13e4caf85d70d4",
+      "refs": {},
+      "size": 27419,
+      "source": "assets/earth-detail/01-10.avif"
+    },
+    "earth-detail/01-11.avif": {
+      "baseline_sha256": "b017fac8d481708520d16d5ddfe68cfc87cc5bbc31b43b5d0ac2dccfaa05f43a",
+      "refs": {},
+      "size": 15927,
+      "source": "assets/earth-detail/01-11.avif"
+    },
+    "earth-detail/01-12.avif": {
+      "baseline_sha256": "80b91c6cc668ad1d6a49b22637aa744b85336d4a3559dd480afce46258353a3f",
+      "refs": {},
+      "size": 11544,
+      "source": "assets/earth-detail/01-12.avif"
+    },
+    "earth-detail/01-13.avif": {
+      "baseline_sha256": "92aa58d14244c72c9cb26fd20c3c7e326721a7b1fed94644080f67f591f246e1",
+      "refs": {},
+      "size": 23764,
+      "source": "assets/earth-detail/01-13.avif"
+    },
+    "earth-detail/01-14.avif": {
+      "baseline_sha256": "186bcf996ccc449de384e28beeaa832b3ba63d611190f9458e7ba69c62809f2d",
+      "refs": {},
+      "size": 32799,
+      "source": "assets/earth-detail/01-14.avif"
+    },
+    "earth-detail/01-15.avif": {
+      "baseline_sha256": "1a4da19805472fcb0ab5bfd464ac18af669c5aeaab7ac6a1495b0a4cc063597e",
+      "refs": {},
+      "size": 45737,
+      "source": "assets/earth-detail/01-15.avif"
+    },
+    "earth-detail/01-16.avif": {
+      "baseline_sha256": "c1aaefe1ea61bcf3dcc1b9b1833a4bbb283d1dd02faef81ccddc81a93afffe75",
+      "refs": {},
+      "size": 20892,
+      "source": "assets/earth-detail/01-16.avif"
+    },
+    "earth-detail/01-17.avif": {
+      "baseline_sha256": "88f750ec7f11ece2a66220a09c64b8dca291b62bf40333200747f1a04e013b54",
+      "refs": {},
+      "size": 10616,
+      "source": "assets/earth-detail/01-17.avif"
+    },
+    "earth-detail/01-18.avif": {
+      "baseline_sha256": "ba3279885592af4578626eb1cd815756ecbeaec8b75396f6ef7f321597773160",
+      "refs": {},
+      "size": 41896,
+      "source": "assets/earth-detail/01-18.avif"
+    },
+    "earth-detail/01-19.avif": {
+      "baseline_sha256": "9880f2a7cf710c6a2a31ea0b3f4a4634700f5104ce98948737ea4432b75516f2",
+      "refs": {},
+      "size": 53206,
+      "source": "assets/earth-detail/01-19.avif"
+    },
+    "earth-detail/01-20.avif": {
+      "baseline_sha256": "a972a137ee04bb35a99fc2c00f1054fe0be8a2a3af6936bbd85b65f50559d8fb",
+      "refs": {},
+      "size": 42598,
+      "source": "assets/earth-detail/01-20.avif"
+    },
+    "earth-detail/01-21.avif": {
+      "baseline_sha256": "8a425ae5fa3f3a9cb982f04b6bebf697569f48c5ce99b481b2ab2edaaaa5d5ab",
+      "refs": {},
+      "size": 36128,
+      "source": "assets/earth-detail/01-21.avif"
+    },
+    "earth-detail/01-22.avif": {
+      "baseline_sha256": "08a959a8540b68a85acee1c0df041e62d3ef43f2fc480569b3f635c58764da0e",
+      "refs": {},
+      "size": 29038,
+      "source": "assets/earth-detail/01-22.avif"
+    },
+    "earth-detail/01-23.avif": {
+      "baseline_sha256": "607c7595e394e648388e4c6a1be7a9c346be47b0f4e13d83fb5478523c5e886b",
+      "refs": {},
+      "size": 29760,
+      "source": "assets/earth-detail/01-23.avif"
+    },
+    "earth-detail/01-24.avif": {
+      "baseline_sha256": "220822bc205c8caf478e9a3fb663040d0e28bc6dc430e2b5a094ecf6936e3bb1",
+      "refs": {},
+      "size": 25963,
+      "source": "assets/earth-detail/01-24.avif"
+    },
+    "earth-detail/01-25.avif": {
+      "baseline_sha256": "5ea4d8a8ffdcc38918d3524c6f6822de76991ecf533670cf1b581c59f3375389",
+      "refs": {},
+      "size": 16316,
+      "source": "assets/earth-detail/01-25.avif"
+    },
+    "earth-detail/01-26.avif": {
+      "baseline_sha256": "26442eca2a63096c0045493fa6519098fd694b689f73896b5c2586026281c900",
+      "refs": {},
+      "size": 27145,
+      "source": "assets/earth-detail/01-26.avif"
+    },
+    "earth-detail/01-27.avif": {
+      "baseline_sha256": "390731911cd7718e3e51e6952103b0f37d3abb2e0d254a4fea1bc87d7cb05b5e",
+      "refs": {},
+      "size": 38801,
+      "source": "assets/earth-detail/01-27.avif"
+    },
+    "earth-detail/01-28.avif": {
+      "baseline_sha256": "af8c0221ea2060f21affa6ec16eade827c704c3c961e3fc7b3ee6fd83ec5d015",
+      "refs": {},
+      "size": 35550,
+      "source": "assets/earth-detail/01-28.avif"
+    },
+    "earth-detail/01-29.avif": {
+      "baseline_sha256": "29f24127a2c9f072cac694ba35595cf0bef5c7d93a0911a9f498018184807689",
+      "refs": {},
+      "size": 32553,
+      "source": "assets/earth-detail/01-29.avif"
+    },
+    "earth-detail/01-30.avif": {
+      "baseline_sha256": "8617e903ad66f4c148d7ae7493197919f02312b8393182e713d796465fd6aa3f",
+      "refs": {},
+      "size": 38251,
+      "source": "assets/earth-detail/01-30.avif"
+    },
+    "earth-detail/01-31.avif": {
+      "baseline_sha256": "721f31d080edf421d6de1f04131e645353d829764fc1b1c23ac1df4599e21f00",
+      "refs": {},
+      "size": 37816,
+      "source": "assets/earth-detail/01-31.avif"
+    },
+    "earth-detail/02-00.avif": {
+      "baseline_sha256": "f5b6d78f044ffafdf590802b3935f1a88b11b4720cf813630ac3d49e874f7de6",
+      "refs": {},
+      "size": 43955,
+      "source": "assets/earth-detail/02-00.avif"
+    },
+    "earth-detail/02-01.avif": {
+      "baseline_sha256": "8a7bfdbeeaffd72524a513fa87fa23c70ea90d56a62fee97a98011e9952af037",
+      "refs": {},
+      "size": 45673,
+      "source": "assets/earth-detail/02-01.avif"
+    },
+    "earth-detail/02-02.avif": {
+      "baseline_sha256": "69ad6980d68e144eee9fc34854f21d5bcb81943bc184fd4eb9da78cf30e932bf",
+      "refs": {},
+      "size": 42201,
+      "source": "assets/earth-detail/02-02.avif"
+    },
+    "earth-detail/02-03.avif": {
+      "baseline_sha256": "98f15756282a8d175cbf98ef6ddeccfbaaa9225b5e584e756c282c4bb6af5c3d",
+      "refs": {},
+      "size": 44795,
+      "source": "assets/earth-detail/02-03.avif"
+    },
+    "earth-detail/02-04.avif": {
+      "baseline_sha256": "3a9efee0d47f92622475dbbfcbdca28c16cb70987dabf6b68c40dba1a03f9b46",
+      "refs": {},
+      "size": 57570,
+      "source": "assets/earth-detail/02-04.avif"
+    },
+    "earth-detail/02-05.avif": {
+      "baseline_sha256": "80f488fba97b123352638b624b25040916777a6eeead677056aa0b70e5099558",
+      "refs": {},
+      "size": 34235,
+      "source": "assets/earth-detail/02-05.avif"
+    },
+    "earth-detail/02-06.avif": {
+      "baseline_sha256": "dcbf22561e738be3e6a9bf04213cd1379c0107538a43250eac343acc8b22d309",
+      "refs": {},
+      "size": 35542,
+      "source": "assets/earth-detail/02-06.avif"
+    },
+    "earth-detail/02-07.avif": {
+      "baseline_sha256": "fbc40ae1291047f2a73cfe1da273bd6c4c607f313f9a599f4afbe6b97a2b7074",
+      "refs": {},
+      "size": 19439,
+      "source": "assets/earth-detail/02-07.avif"
+    },
+    "earth-detail/02-08.avif": {
+      "baseline_sha256": "30d9381cb3eff458408dd637aaf690001ba0133e9a6bc682cd797aab809e4c82",
+      "refs": {},
+      "size": 38026,
+      "source": "assets/earth-detail/02-08.avif"
+    },
+    "earth-detail/02-09.avif": {
+      "baseline_sha256": "ce8f468d2e9a5b9b042f0523fd7e8f51fbb0f3604106186067e4068204a92d88",
+      "refs": {},
+      "size": 28153,
+      "source": "assets/earth-detail/02-09.avif"
+    },
+    "earth-detail/02-10.avif": {
+      "baseline_sha256": "9939450872beb62dfe05e6c67859a9574f0abeab30f8fb57214a49877079fbbc",
+      "refs": {},
+      "size": 18066,
+      "source": "assets/earth-detail/02-10.avif"
+    },
+    "earth-detail/02-11.avif": {
+      "baseline_sha256": "406cdc497ed71ecc04cf3746237ece95b9861dd8854207037affbb2fd8d3c2c1",
+      "refs": {},
+      "size": 15308,
+      "source": "assets/earth-detail/02-11.avif"
+    },
+    "earth-detail/02-12.avif": {
+      "baseline_sha256": "051cd55d63137cfebe886c960ac7d7c7b4cc9f4f3d02fb1ba5b7bf7c512237c7",
+      "refs": {},
+      "size": 19110,
+      "source": "assets/earth-detail/02-12.avif"
+    },
+    "earth-detail/02-13.avif": {
+      "baseline_sha256": "9b31ee1451885237acc3814806ae21a254c5079de1d6374d7091ce742cf216fa",
+      "refs": {},
+      "size": 69258,
+      "source": "assets/earth-detail/02-13.avif"
+    },
+    "earth-detail/02-14.avif": {
+      "baseline_sha256": "a45d1cc4675a3de64d1fc33272724883a04094646e52318c137ecd23cd5d45b5",
+      "refs": {},
+      "size": 30428,
+      "source": "assets/earth-detail/02-14.avif"
+    },
+    "earth-detail/02-15.avif": {
+      "baseline_sha256": "727f498fec7b8a3881318da1384cfff4df837790f3447b403c2cc85a462a1285",
+      "refs": {},
+      "size": 16821,
+      "source": "assets/earth-detail/02-15.avif"
+    },
+    "earth-detail/02-16.avif": {
+      "baseline_sha256": "fa4709272ad239e31b42f94968d4bb88e094f4226cd6de7e6cdafd61389b632c",
+      "refs": {},
+      "size": 35271,
+      "source": "assets/earth-detail/02-16.avif"
+    },
+    "earth-detail/02-17.avif": {
+      "baseline_sha256": "236c91f8067d0b792744f64a110a68ca11ee2126466202b65d8a204154b8440f",
+      "refs": {},
+      "size": 35212,
+      "source": "assets/earth-detail/02-17.avif"
+    },
+    "earth-detail/02-18.avif": {
+      "baseline_sha256": "bacfa6139bfb5aed66bcb0abb4aa059d14c0774d1ed932b19cd905f58af446ef",
+      "refs": {},
+      "size": 34340,
+      "source": "assets/earth-detail/02-18.avif"
+    },
+    "earth-detail/02-19.avif": {
+      "baseline_sha256": "02fa61db12a081e81f500052c5d845baf7d684597c758c6d95d9b4fd842b1255",
+      "refs": {},
+      "size": 25943,
+      "source": "assets/earth-detail/02-19.avif"
+    },
+    "earth-detail/02-20.avif": {
+      "baseline_sha256": "866896adfd553090cd5f7022a798041ff286643ff70c8f730facf80bb288efef",
+      "refs": {},
+      "size": 31386,
+      "source": "assets/earth-detail/02-20.avif"
+    },
+    "earth-detail/02-21.avif": {
+      "baseline_sha256": "82b6c1ed48d01e4e987fbd6b4a35c155512f94f13a809da8f094da521b8af108",
+      "refs": {},
+      "size": 38495,
+      "source": "assets/earth-detail/02-21.avif"
+    },
+    "earth-detail/02-22.avif": {
+      "baseline_sha256": "6517e8fdf93a515b772f48d0a369d20281f9680221dff7566f2d39e17bf38850",
+      "refs": {},
+      "size": 22759,
+      "source": "assets/earth-detail/02-22.avif"
+    },
+    "earth-detail/02-23.avif": {
+      "baseline_sha256": "b959845a899c92b4b2f00e81c2ff5e081eb73665f07c6f789c813c099df8e3b5",
+      "refs": {},
+      "size": 22464,
+      "source": "assets/earth-detail/02-23.avif"
+    },
+    "earth-detail/02-24.avif": {
+      "baseline_sha256": "a5626fe37a026960d0ae539b045a7d9779c1d70c8eecbf232cdf8304c90b65ff",
+      "refs": {},
+      "size": 45415,
+      "source": "assets/earth-detail/02-24.avif"
+    },
+    "earth-detail/02-25.avif": {
+      "baseline_sha256": "c25b8d6907d169f95cd86c3ec4db2106b6409cd96daf5cafe12a6ac7adb9ee81",
+      "refs": {},
+      "size": 29516,
+      "source": "assets/earth-detail/02-25.avif"
+    },
+    "earth-detail/02-26.avif": {
+      "baseline_sha256": "f995f17807060490eefede7674536d47f46481297952636aeaf491b301f41dbc",
+      "refs": {},
+      "size": 29786,
+      "source": "assets/earth-detail/02-26.avif"
+    },
+    "earth-detail/02-27.avif": {
+      "baseline_sha256": "c3eca9369d25ff5bb544659ea34fc776a04dccbc9fa8a1b4d8ce9729a3807509",
+      "refs": {},
+      "size": 31465,
+      "source": "assets/earth-detail/02-27.avif"
+    },
+    "earth-detail/02-28.avif": {
+      "baseline_sha256": "2e3c05c8fefabb76e266c83c68197c07578a8c9bf621cae001eefae3001430cb",
+      "refs": {},
+      "size": 36066,
+      "source": "assets/earth-detail/02-28.avif"
+    },
+    "earth-detail/02-29.avif": {
+      "baseline_sha256": "80118db89beed8e3cf39e7d268eb8e34efbf518b6bd1d981cc3bf85a73808b53",
+      "refs": {},
+      "size": 39867,
+      "source": "assets/earth-detail/02-29.avif"
+    },
+    "earth-detail/02-30.avif": {
+      "baseline_sha256": "da4ed23be2ee17d36dec676cf090b6c2f3f0f2ce4baad60fdd6f575bd44132d6",
+      "refs": {},
+      "size": 30185,
+      "source": "assets/earth-detail/02-30.avif"
+    },
+    "earth-detail/02-31.avif": {
+      "baseline_sha256": "bf5ec28edf12febf02ef7417efb8e08119c9b37c5632118af242c01447b03a47",
+      "refs": {},
+      "size": 35267,
+      "source": "assets/earth-detail/02-31.avif"
+    },
+    "earth-detail/03-00.avif": {
+      "baseline_sha256": "c0dc7d9cd21776def6fd659a668d7b4676ed0bf103ff8e76a8523bf502b38081",
+      "refs": {},
+      "size": 78170,
+      "source": "assets/earth-detail/03-00.avif"
+    },
+    "earth-detail/03-01.avif": {
+      "baseline_sha256": "08d1b3b5eb2c622838900ccb0cacd39f558124efd1f3c3fd30bbf5985f3c115b",
+      "refs": {},
+      "size": 54553,
+      "source": "assets/earth-detail/03-01.avif"
+    },
+    "earth-detail/03-02.avif": {
+      "baseline_sha256": "3fbfb63d9a645cd8d4c84ec017644e52b1017ee5504177eb6b8ab0b8be0008e9",
+      "refs": {},
+      "size": 35868,
+      "source": "assets/earth-detail/03-02.avif"
+    },
+    "earth-detail/03-03.avif": {
+      "baseline_sha256": "a8b64301cb16dfbcbff10eb69a696c68337bdf8a9786125328e7ae62f13e0559",
+      "refs": {},
+      "size": 16205,
+      "source": "assets/earth-detail/03-03.avif"
+    },
+    "earth-detail/03-04.avif": {
+      "baseline_sha256": "8cb448ada143ad18638f634005e43d79c5e620c037a7fa36d6c33927b7a9c161",
+      "refs": {},
+      "size": 43752,
+      "source": "assets/earth-detail/03-04.avif"
+    },
+    "earth-detail/03-05.avif": {
+      "baseline_sha256": "6caf77c2e8f590483f55cc5ccd42f0da747298069a37254144a7f5f38c0d3c95",
+      "refs": {},
+      "size": 72830,
+      "source": "assets/earth-detail/03-05.avif"
+    },
+    "earth-detail/03-06.avif": {
+      "baseline_sha256": "0f2ce4315f02f843b72e0e1beaec7b1270eb7781dba80633cee20ea2f082dd42",
+      "refs": {},
+      "size": 42200,
+      "source": "assets/earth-detail/03-06.avif"
+    },
+    "earth-detail/03-07.avif": {
+      "baseline_sha256": "7868d1dcb668ffdac507cf65f0336b39706d548fa7bf319e044f06e5fcc8dc3c",
+      "refs": {},
+      "size": 60992,
+      "source": "assets/earth-detail/03-07.avif"
+    },
+    "earth-detail/03-08.avif": {
+      "baseline_sha256": "8bad2f252099cb9526251276246499accc1738d704257d721ad0be48271f8a5b",
+      "refs": {},
+      "size": 50539,
+      "source": "assets/earth-detail/03-08.avif"
+    },
+    "earth-detail/03-09.avif": {
+      "baseline_sha256": "a09fa977b1a817b0016fb56986b3d022cf5cf25a981b5b876274488b3e13c359",
+      "refs": {},
+      "size": 42104,
+      "source": "assets/earth-detail/03-09.avif"
+    },
+    "earth-detail/03-10.avif": {
+      "baseline_sha256": "06f9fbafe2a418d9a0d4a0c6f868646a5e252c2989ee0a82e34cabbcea116d1b",
+      "refs": {},
+      "size": 50711,
+      "source": "assets/earth-detail/03-10.avif"
+    },
+    "earth-detail/03-11.avif": {
+      "baseline_sha256": "a73e739d30ee11e667f40235b875763d6851148fb7da7ce6568bc211a3466dec",
+      "refs": {},
+      "size": 28342,
+      "source": "assets/earth-detail/03-11.avif"
+    },
+    "earth-detail/03-12.avif": {
+      "baseline_sha256": "7901cdc89a4d8d913d3ba1e12bed93931819087469d78e8cf56188ab10c6fbb4",
+      "refs": {},
+      "size": 32450,
+      "source": "assets/earth-detail/03-12.avif"
+    },
+    "earth-detail/03-13.avif": {
+      "baseline_sha256": "bb2798456fe65ade09b440601f4fcee5d64d6ad3efa1084a74f39cdb761ba576",
+      "refs": {},
+      "size": 64913,
+      "source": "assets/earth-detail/03-13.avif"
+    },
+    "earth-detail/03-14.avif": {
+      "baseline_sha256": "d2bdcbee0525f18c2062e8e7803fca582dc9cd240fec2c757b5a48934ba39a4b",
+      "refs": {},
+      "size": 34173,
+      "source": "assets/earth-detail/03-14.avif"
+    },
+    "earth-detail/03-15.avif": {
+      "baseline_sha256": "9b65ec9eb9582bb92d109cdadb1a6e7c1fa035e49bcb11d52d4b0efc691bc981",
+      "refs": {},
+      "size": 57779,
+      "source": "assets/earth-detail/03-15.avif"
+    },
+    "earth-detail/03-16.avif": {
+      "baseline_sha256": "56cf658d07b00cbf4d0a6e6d22861382e4940f73553b57116ea1fae48da81c14",
+      "refs": {},
+      "size": 43697,
+      "source": "assets/earth-detail/03-16.avif"
+    },
+    "earth-detail/03-17.avif": {
+      "baseline_sha256": "54452fef121ba6a9435510af8468007763a2162bc0d6fdaecc2fc33eb1ca217b",
+      "refs": {},
+      "size": 22396,
+      "source": "assets/earth-detail/03-17.avif"
+    },
+    "earth-detail/03-18.avif": {
+      "baseline_sha256": "870c3e43cd4cb7e3a1871ca086085b7fb8aaa1dd49fba83f99100275e741ed24",
+      "refs": {},
+      "size": 36257,
+      "source": "assets/earth-detail/03-18.avif"
+    },
+    "earth-detail/03-19.avif": {
+      "baseline_sha256": "d1930c065a4dd33523ca873b7d1c742a28e2528a3f82c5fd3f8c5a1da0ace919",
+      "refs": {},
+      "size": 35614,
+      "source": "assets/earth-detail/03-19.avif"
+    },
+    "earth-detail/03-20.avif": {
+      "baseline_sha256": "a06c84b5d59ca83ce1b4b1e1fd2a93a3d3316772ff790ca5b48ab9372e991b6a",
+      "refs": {},
+      "size": 40396,
+      "source": "assets/earth-detail/03-20.avif"
+    },
+    "earth-detail/03-21.avif": {
+      "baseline_sha256": "f9a5e8f8e985439c644dee88ee17ff2c8974254b8011b605e30d6bf95cd3a06e",
+      "refs": {},
+      "size": 47421,
+      "source": "assets/earth-detail/03-21.avif"
+    },
+    "earth-detail/03-22.avif": {
+      "baseline_sha256": "c1f8df1c9489fb498d1a103259b467c67f11a2c845000a45124abac47e409faf",
+      "refs": {},
+      "size": 55070,
+      "source": "assets/earth-detail/03-22.avif"
+    },
+    "earth-detail/03-23.avif": {
+      "baseline_sha256": "939d21286d0265b75b0e76ad61aa2f8a5c524c286c0c994a021b96c231274c5f",
+      "refs": {},
+      "size": 54435,
+      "source": "assets/earth-detail/03-23.avif"
+    },
+    "earth-detail/03-24.avif": {
+      "baseline_sha256": "b458adaafd48ccd9a753dcb4fec74c222ab834c2d3f9a33cde83f510dcad988e",
+      "refs": {},
+      "size": 39358,
+      "source": "assets/earth-detail/03-24.avif"
+    },
+    "earth-detail/03-25.avif": {
+      "baseline_sha256": "37f3ef092f34247e2728f693ec2c688ae382b44b0ed899337cb7dd9af1273bb3",
+      "refs": {},
+      "size": 35772,
+      "source": "assets/earth-detail/03-25.avif"
+    },
+    "earth-detail/03-26.avif": {
+      "baseline_sha256": "b639d964b7a784c7d0441c425485cabc36fb7b24d3948b310eedc8885a5af308",
+      "refs": {},
+      "size": 28800,
+      "source": "assets/earth-detail/03-26.avif"
+    },
+    "earth-detail/03-27.avif": {
+      "baseline_sha256": "1c3da4b909a1aee320a9f9660c666500995067bfb7bf9a95e30ab1bfcb66e2f2",
+      "refs": {},
+      "size": 40066,
+      "source": "assets/earth-detail/03-27.avif"
+    },
+    "earth-detail/03-28.avif": {
+      "baseline_sha256": "c9f8a977c4761a62fdd202ed38e4b700836f5041869bc08dfca034e2ae9781d0",
+      "refs": {},
+      "size": 70477,
+      "source": "assets/earth-detail/03-28.avif"
+    },
+    "earth-detail/03-29.avif": {
+      "baseline_sha256": "52fe29378de81493c55d824c9148d0397e04b0fc9405252f83efbf05631ebec1",
+      "refs": {},
+      "size": 41774,
+      "source": "assets/earth-detail/03-29.avif"
+    },
+    "earth-detail/03-30.avif": {
+      "baseline_sha256": "3732bf6f21174dd1c08b65e2076f0ed2e328556d3cc48bcaaeab1206bf84dd9b",
+      "refs": {},
+      "size": 47841,
+      "source": "assets/earth-detail/03-30.avif"
+    },
+    "earth-detail/03-31.avif": {
+      "baseline_sha256": "5f59f4272cf676a3e9bf1d52c80e2a0b72c359566e7fe13812fb57a51577d3d5",
+      "refs": {},
+      "size": 61012,
+      "source": "assets/earth-detail/03-31.avif"
+    },
+    "earth-detail/04-00.avif": {
+      "baseline_sha256": "9868c5c35f63ed36c0e1292d16ba1e7c08ec641cc8fcd0e1f5e1e1d2c5a392c8",
+      "refs": {},
+      "size": 66396,
+      "source": "assets/earth-detail/04-00.avif"
+    },
+    "earth-detail/04-01.avif": {
+      "baseline_sha256": "8e71b80bdad5d0fee9c534c731a9988982a751f1f2753868f55e18242141c83a",
+      "refs": {},
+      "size": 98426,
+      "source": "assets/earth-detail/04-01.avif"
+    },
+    "earth-detail/04-02.avif": {
+      "baseline_sha256": "ebc1bea3e5a1cdd96197cbb9b103777ff05d70f3f42574896a5e62ed9ee68cbf",
+      "refs": {},
+      "size": 71161,
+      "source": "assets/earth-detail/04-02.avif"
+    },
+    "earth-detail/04-03.avif": {
+      "baseline_sha256": "0cdc718f916fa0322646466d9760c36d5c2fb7d6590d4945f1e68d9e99700567",
+      "refs": {},
+      "size": 48678,
+      "source": "assets/earth-detail/04-03.avif"
+    },
+    "earth-detail/04-04.avif": {
+      "baseline_sha256": "f60c2062c02c6c9e490f4a523ccc3e6fc805f42dbd586eaaf373e732392ea554",
+      "refs": {},
+      "size": 37618,
+      "source": "assets/earth-detail/04-04.avif"
+    },
+    "earth-detail/04-05.avif": {
+      "baseline_sha256": "3ecaab198ccdbe04453f3c5efb7002bd6dfc9d18eeaae74b7a6ad943a619223a",
+      "refs": {},
+      "size": 45794,
+      "source": "assets/earth-detail/04-05.avif"
+    },
+    "earth-detail/04-06.avif": {
+      "baseline_sha256": "37b41eae4b287cacf1db2815a15dc7db0c9d7eae0ffcdd9a888ed4e83ba22b52",
+      "refs": {},
+      "size": 40782,
+      "source": "assets/earth-detail/04-06.avif"
+    },
+    "earth-detail/04-07.avif": {
+      "baseline_sha256": "14cb040078d0b50f8725891de60aeb586ffb576d68e8630b2cfdc6fd1b4934b3",
+      "refs": {},
+      "size": 36042,
+      "source": "assets/earth-detail/04-07.avif"
+    },
+    "earth-detail/04-08.avif": {
+      "baseline_sha256": "6f51e0427a47005bdcfc69945f5c75bdbfeaf117a22e8b25ead7ddff7ccd54bb",
+      "refs": {},
+      "size": 68241,
+      "source": "assets/earth-detail/04-08.avif"
+    },
+    "earth-detail/04-09.avif": {
+      "baseline_sha256": "bcdc0ec38051187e3edb7b761c54a2e64391df8e231ea1bb142c1793acc37c26",
+      "refs": {},
+      "size": 60079,
+      "source": "assets/earth-detail/04-09.avif"
+    },
+    "earth-detail/04-10.avif": {
+      "baseline_sha256": "2cc4ac57ba260731f8546930f33bb55aa3bfa787c8c8882aa17213649a07f45c",
+      "refs": {},
+      "size": 63551,
+      "source": "assets/earth-detail/04-10.avif"
+    },
+    "earth-detail/04-11.avif": {
+      "baseline_sha256": "11585fd0258bcf9065efef664dbdcb78cfd54b7612563a998d394c46de9a35e0",
+      "refs": {},
+      "size": 55033,
+      "source": "assets/earth-detail/04-11.avif"
+    },
+    "earth-detail/04-12.avif": {
+      "baseline_sha256": "9dfcdbdac9a0ac4679150a9326a574597617625491973bca10563ff6ed935ea5",
+      "refs": {},
+      "size": 61986,
+      "source": "assets/earth-detail/04-12.avif"
+    },
+    "earth-detail/04-13.avif": {
+      "baseline_sha256": "e28df62da087a91172aec7b6b24e7b9d7b9eb9f165df025c1a2217860ac8eb13",
+      "refs": {},
+      "size": 75143,
+      "source": "assets/earth-detail/04-13.avif"
+    },
+    "earth-detail/04-14.avif": {
+      "baseline_sha256": "52cd8486db3a336acef44c91f7cfdd73ef3a409d6db9d8c39a2664ccecf67ff3",
+      "refs": {},
+      "size": 56987,
+      "source": "assets/earth-detail/04-14.avif"
+    },
+    "earth-detail/04-15.avif": {
+      "baseline_sha256": "40d885e24e7c0966be5d97acbc7731032d1c7a7f86f10c27d19d7d3ceceb5a3a",
+      "refs": {},
+      "size": 68534,
+      "source": "assets/earth-detail/04-15.avif"
+    },
+    "earth-detail/04-16.avif": {
+      "baseline_sha256": "a7c192e1ce4eae681be2944cf102a97766a458f41e74063059a20102284006f9",
+      "refs": {},
+      "size": 50134,
+      "source": "assets/earth-detail/04-16.avif"
+    },
+    "earth-detail/04-17.avif": {
+      "baseline_sha256": "4e128ac52e7e92a7f62db48f11f87a333af176d7e9a494c30146ef1d4f80bffc",
+      "refs": {},
+      "size": 53286,
+      "source": "assets/earth-detail/04-17.avif"
+    },
+    "earth-detail/04-18.avif": {
+      "baseline_sha256": "cb13d78654d3dd85efe816441a82cb81dad579a466076436f6cb57551a91a4da",
+      "refs": {},
+      "size": 52207,
+      "source": "assets/earth-detail/04-18.avif"
+    },
+    "earth-detail/04-19.avif": {
+      "baseline_sha256": "7ebba30b5998e30a0da3a31cac47b462ef57bcd532ad4db40a437ff55848bbb7",
+      "refs": {},
+      "size": 60772,
+      "source": "assets/earth-detail/04-19.avif"
+    },
+    "earth-detail/04-20.avif": {
+      "baseline_sha256": "ef0b01cd193b1137fbe0df360743353697a8d112d6901b494d63a84745e276de",
+      "refs": {},
+      "size": 37121,
+      "source": "assets/earth-detail/04-20.avif"
+    },
+    "earth-detail/04-21.avif": {
+      "baseline_sha256": "a4967375a5dd7c26386d06b3e60623cdb759f08e01f793b53a18ba7d2264d81a",
+      "refs": {},
+      "size": 37726,
+      "source": "assets/earth-detail/04-21.avif"
+    },
+    "earth-detail/04-22.avif": {
+      "baseline_sha256": "f2e15bc970cd6158c4c447ef084ca11376fcf94c2b8751a8196a8fe8d46d003c",
+      "refs": {},
+      "size": 52681,
+      "source": "assets/earth-detail/04-22.avif"
+    },
+    "earth-detail/04-23.avif": {
+      "baseline_sha256": "4b73b189601e6ef55b263841d8cc099f1d77be3911fa0acbd2d0d37607eaf1d5",
+      "refs": {},
+      "size": 38417,
+      "source": "assets/earth-detail/04-23.avif"
+    },
+    "earth-detail/04-24.avif": {
+      "baseline_sha256": "fa8f4d8f8ce5249da6cb03cb76a7987049610c1d645d8b90f6c43a9ac51eaef2",
+      "refs": {},
+      "size": 40890,
+      "source": "assets/earth-detail/04-24.avif"
+    },
+    "earth-detail/04-25.avif": {
+      "baseline_sha256": "698c9c740e9c727d4ee408185024a25bf841afd30e75c9aa89868c1b9a7e8d2b",
+      "refs": {},
+      "size": 32737,
+      "source": "assets/earth-detail/04-25.avif"
+    },
+    "earth-detail/04-26.avif": {
+      "baseline_sha256": "96510fab381f5e298d6848d2350ae9885eb862ebd99647d0151d5cc096ebb06b",
+      "refs": {},
+      "size": 40397,
+      "source": "assets/earth-detail/04-26.avif"
+    },
+    "earth-detail/04-27.avif": {
+      "baseline_sha256": "27dd99f6efc11d79980321c677b8362c9c03dc459ee3a03fdb7184452521011d",
+      "refs": {},
+      "size": 32960,
+      "source": "assets/earth-detail/04-27.avif"
+    },
+    "earth-detail/04-28.avif": {
+      "baseline_sha256": "9b0f678f63022c17e1e4e6a499ad33fde3619c65cc307fbdf300437bc5a94de4",
+      "refs": {},
+      "size": 78977,
+      "source": "assets/earth-detail/04-28.avif"
+    },
+    "earth-detail/04-29.avif": {
+      "baseline_sha256": "97ee0426ecccfa3a62fa1c82f918fc526c13bff6decbb81bbf57dc850103fb36",
+      "refs": {},
+      "size": 67228,
+      "source": "assets/earth-detail/04-29.avif"
+    },
+    "earth-detail/04-30.avif": {
+      "baseline_sha256": "6ef5b55ef985b4dcfeb4746d1d6b228201a1a6039710bee3e165812a3a90ee80",
+      "refs": {},
+      "size": 37197,
+      "source": "assets/earth-detail/04-30.avif"
+    },
+    "earth-detail/04-31.avif": {
+      "baseline_sha256": "581585e35ce8a19047678cd0ddd215d6e9aa44f70d8b1a65b9e3ca3c8ec7eb8e",
+      "refs": {},
+      "size": 46222,
+      "source": "assets/earth-detail/04-31.avif"
+    },
+    "earth-detail/05-00.avif": {
+      "baseline_sha256": "6d8fd6a896f77afa085553a0d10dbbbadc185a9401e8a634baa207275150a9ad",
+      "refs": {},
+      "size": 79705,
+      "source": "assets/earth-detail/05-00.avif"
+    },
+    "earth-detail/05-01.avif": {
+      "baseline_sha256": "a2a806f2fc7ef91a6d499b3eddd6b770b867b7272f4f19edcec06d2c8f6fda1a",
+      "refs": {},
+      "size": 80816,
+      "source": "assets/earth-detail/05-01.avif"
+    },
+    "earth-detail/05-02.avif": {
+      "baseline_sha256": "bcd7bd26bf754334e9a99824d01f1cc91540afe8b43f092b34c571a0f87de48a",
+      "refs": {},
+      "size": 77828,
+      "source": "assets/earth-detail/05-02.avif"
+    },
+    "earth-detail/05-03.avif": {
+      "baseline_sha256": "753a798233c4d49d89c6db56f37a178d2d819d963e4c4f54d927f52937492e98",
+      "refs": {},
+      "size": 52235,
+      "source": "assets/earth-detail/05-03.avif"
+    },
+    "earth-detail/05-04.avif": {
+      "baseline_sha256": "951f4824ff511a4aeabb1da1c0c4c3eae1338d384eb4e73d2ede632add0e51c1",
+      "refs": {},
+      "size": 74045,
+      "source": "assets/earth-detail/05-04.avif"
+    },
+    "earth-detail/05-05.avif": {
+      "baseline_sha256": "9ed55bfe78475e382c3a537245a12ee1d563ec01276f9fd1d33cfcf0c6715a10",
+      "refs": {},
+      "size": 53431,
+      "source": "assets/earth-detail/05-05.avif"
+    },
+    "earth-detail/05-06.avif": {
+      "baseline_sha256": "4dceb206b2b18822761e7cdaa69a0fa841990800dbffca68504989b74f2c1a33",
+      "refs": {},
+      "size": 64681,
+      "source": "assets/earth-detail/05-06.avif"
+    },
+    "earth-detail/05-07.avif": {
+      "baseline_sha256": "8780497373d29ead43478ab0358615584b0a0014c99699b5d7d2b94aca1f6220",
+      "refs": {},
+      "size": 48263,
+      "source": "assets/earth-detail/05-07.avif"
+    },
+    "earth-detail/05-08.avif": {
+      "baseline_sha256": "3689badf58dccaa1ab0afcd5e9c46a51201c5d3d21a30abaf16bcd92e0559561",
+      "refs": {},
+      "size": 44880,
+      "source": "assets/earth-detail/05-08.avif"
+    },
+    "earth-detail/05-09.avif": {
+      "baseline_sha256": "965a50c7412f2fc8e66d9e663800270449ab3d8f6a0d8a8fba0f48652ce1305a",
+      "refs": {},
+      "size": 57484,
+      "source": "assets/earth-detail/05-09.avif"
+    },
+    "earth-detail/05-10.avif": {
+      "baseline_sha256": "fab82be22233086d72f5fc0dc6d25e91bd4590d44aaa741785211b4d20ff6e84",
+      "refs": {},
+      "size": 52915,
+      "source": "assets/earth-detail/05-10.avif"
+    },
+    "earth-detail/05-11.avif": {
+      "baseline_sha256": "bbcc15be47e360e8fa12f177472e65b58a95e573259adae5c8d7c2a343caac60",
+      "refs": {},
+      "size": 79244,
+      "source": "assets/earth-detail/05-11.avif"
+    },
+    "earth-detail/05-12.avif": {
+      "baseline_sha256": "4d53e5a970d49c3cbb65fbe31d191f21c253a122eb341cd0677356c29beb9922",
+      "refs": {},
+      "size": 83825,
+      "source": "assets/earth-detail/05-12.avif"
+    },
+    "earth-detail/05-13.avif": {
+      "baseline_sha256": "529c9697007e5ce0ba369bbc7448098cc722c7c3647becdbd7e0fd8d16ec5761",
+      "refs": {},
+      "size": 96728,
+      "source": "assets/earth-detail/05-13.avif"
+    },
+    "earth-detail/05-14.avif": {
+      "baseline_sha256": "dc09f45fd24f77c3cdbd2cde2ff604f88ce52d9ac2d7488646ba827ea684fcbd",
+      "refs": {},
+      "size": 41245,
+      "source": "assets/earth-detail/05-14.avif"
+    },
+    "earth-detail/05-15.avif": {
+      "baseline_sha256": "77b5090645bf936a54811386400d56c32938181c4f1ca5d9c37672d47d0783ac",
+      "refs": {},
+      "size": 46991,
+      "source": "assets/earth-detail/05-15.avif"
+    },
+    "earth-detail/05-16.avif": {
+      "baseline_sha256": "8573872db790bda3b2bf7cb2ea49e5aec61dcb52e5adc89ae46ff8f8d5a05eed",
+      "refs": {},
+      "size": 42324,
+      "source": "assets/earth-detail/05-16.avif"
+    },
+    "earth-detail/05-17.avif": {
+      "baseline_sha256": "39a9b5e96a480f46320f5df8c774dfeaf06a9981a9ee237e5feef4f3ed5a2e70",
+      "refs": {},
+      "size": 25192,
+      "source": "assets/earth-detail/05-17.avif"
+    },
+    "earth-detail/05-18.avif": {
+      "baseline_sha256": "c5cebc3c99b643a1786d95e83dd43c97b57f08656c85721fa98ed2ffd25ab79a",
+      "refs": {},
+      "size": 27607,
+      "source": "assets/earth-detail/05-18.avif"
+    },
+    "earth-detail/05-19.avif": {
+      "baseline_sha256": "4220d1d18e4eddf3351f811322786ba9a138d6dce636be100b5e786a70ffe15e",
+      "refs": {},
+      "size": 30795,
+      "source": "assets/earth-detail/05-19.avif"
+    },
+    "earth-detail/05-20.avif": {
+      "baseline_sha256": "08b14a70b28ee0c2cb18bde28c4912b5e50b1be599fb6e515eb6cdf8baa94ad3",
+      "refs": {},
+      "size": 29438,
+      "source": "assets/earth-detail/05-20.avif"
+    },
+    "earth-detail/05-21.avif": {
+      "baseline_sha256": "20172c3b05153dbba3d683c1a72239aac96b3df558d997cedad9d9558c6bb087",
+      "refs": {},
+      "size": 34506,
+      "source": "assets/earth-detail/05-21.avif"
+    },
+    "earth-detail/05-22.avif": {
+      "baseline_sha256": "52d8d4522d51420f6b37cff6551d19153208556b2bfdec240215430122d05872",
+      "refs": {},
+      "size": 40503,
+      "source": "assets/earth-detail/05-22.avif"
+    },
+    "earth-detail/05-23.avif": {
+      "baseline_sha256": "2f636b9c5ecfb29ef99f5f45e387b5bc109729404f180517fe747d04381b2542",
+      "refs": {},
+      "size": 78586,
+      "source": "assets/earth-detail/05-23.avif"
+    },
+    "earth-detail/05-24.avif": {
+      "baseline_sha256": "7ab911f158bef6543f7a53cd4398f9f8a419d537c6204230f0d478f105e81d11",
+      "refs": {},
+      "size": 90584,
+      "source": "assets/earth-detail/05-24.avif"
+    },
+    "earth-detail/05-25.avif": {
+      "baseline_sha256": "6ab23a4b9cdec831cb441547fb3830010f30626ec0d02ff1fd14322effeb8b8a",
+      "refs": {},
+      "size": 57916,
+      "source": "assets/earth-detail/05-25.avif"
+    },
+    "earth-detail/05-26.avif": {
+      "baseline_sha256": "116ebf1f1590ec662eee9db590d70b49b64fe4b1c7fa623ee166a3a3c66a6282",
+      "refs": {},
+      "size": 53721,
+      "source": "assets/earth-detail/05-26.avif"
+    },
+    "earth-detail/05-27.avif": {
+      "baseline_sha256": "73d95107fe47402f4f555ffa78bef16863779690d49cbfe8933fd88ea6ab16dc",
+      "refs": {},
+      "size": 81933,
+      "source": "assets/earth-detail/05-27.avif"
+    },
+    "earth-detail/05-28.avif": {
+      "baseline_sha256": "7cc4cef9eb99fe9e45bf46c6223450fdda54677f895e0d996824de2ddaa658b5",
+      "refs": {},
+      "size": 65528,
+      "source": "assets/earth-detail/05-28.avif"
+    },
+    "earth-detail/05-29.avif": {
+      "baseline_sha256": "43066ca1e862a800d3e6df8d8df676fd024534dcd1f3eec32692c6247607b6e3",
+      "refs": {},
+      "size": 53889,
+      "source": "assets/earth-detail/05-29.avif"
+    },
+    "earth-detail/05-30.avif": {
+      "baseline_sha256": "06f8833657f7cc565f3b39a9e05450d425c6ef63a9b3242606f75cb2f2ca466b",
+      "refs": {},
+      "size": 57296,
+      "source": "assets/earth-detail/05-30.avif"
+    },
+    "earth-detail/05-31.avif": {
+      "baseline_sha256": "ac465e4e9829a66d87335c47408c712422e18f2c9b00dc900e7c66a5dbfcb598",
+      "refs": {},
+      "size": 76601,
+      "source": "assets/earth-detail/05-31.avif"
+    },
+    "earth-detail/06-00.avif": {
+      "baseline_sha256": "94f656e2133454e32d4f9fe5d4c9182722ba1362c5e7b31657fe3b45d02bad52",
+      "refs": {},
+      "size": 85475,
+      "source": "assets/earth-detail/06-00.avif"
+    },
+    "earth-detail/06-01.avif": {
+      "baseline_sha256": "69e9266aeeeb731d131a31388359569480dc891d72d9a69a359bae7c8d6af798",
+      "refs": {},
+      "size": 71796,
+      "source": "assets/earth-detail/06-01.avif"
+    },
+    "earth-detail/06-02.avif": {
+      "baseline_sha256": "2ec8bbce548b68b08d46da36623c89ddb64036375bfa71fedfe33b87c82cc053",
+      "refs": {},
+      "size": 65770,
+      "source": "assets/earth-detail/06-02.avif"
+    },
+    "earth-detail/06-03.avif": {
+      "baseline_sha256": "85b832ac8df44a561b555994089107be0b0a21aa5d86c41e035a30a4135513b7",
+      "refs": {},
+      "size": 46302,
+      "source": "assets/earth-detail/06-03.avif"
+    },
+    "earth-detail/06-04.avif": {
+      "baseline_sha256": "b70137809c4a05342e9af5d38d01c18e041b01da9d8293819d5cd2b81f50dfb0",
+      "refs": {},
+      "size": 56201,
+      "source": "assets/earth-detail/06-04.avif"
+    },
+    "earth-detail/06-05.avif": {
+      "baseline_sha256": "90d6be9ccac5c3b4e3d780f27498be44d5134bb617bcffadf242a964ecbdabe3",
+      "refs": {},
+      "size": 51856,
+      "source": "assets/earth-detail/06-05.avif"
+    },
+    "earth-detail/06-06.avif": {
+      "baseline_sha256": "e9cfd89ff46ef97aadd1765cd06ffbf3abebd4e128213971da1b508471b061ea",
+      "refs": {},
+      "size": 58107,
+      "source": "assets/earth-detail/06-06.avif"
+    },
+    "earth-detail/06-07.avif": {
+      "baseline_sha256": "779a2a8e2e5b7de5f6929455d9322f378d343e724a1f4974c326afb3ff7d85f7",
+      "refs": {},
+      "size": 65420,
+      "source": "assets/earth-detail/06-07.avif"
+    },
+    "earth-detail/06-08.avif": {
+      "baseline_sha256": "195f4a0708e90029df0655d362c39f6f76afcbf407e36f3b0aa875d62f3e5a09",
+      "refs": {},
+      "size": 56690,
+      "source": "assets/earth-detail/06-08.avif"
+    },
+    "earth-detail/06-09.avif": {
+      "baseline_sha256": "debe145df1ed665af2b3f62fc8394aa11f5737f44a63954904bc3192a8cd5596",
+      "refs": {},
+      "size": 70223,
+      "source": "assets/earth-detail/06-09.avif"
+    },
+    "earth-detail/06-10.avif": {
+      "baseline_sha256": "019177ae4f989d5a95405ee84e785a8e4d91400c0a74f7738167292a282bf170",
+      "refs": {},
+      "size": 66862,
+      "source": "assets/earth-detail/06-10.avif"
+    },
+    "earth-detail/06-11.avif": {
+      "baseline_sha256": "ca3f601378b524f512e921e89837440ca2a194a71e7d229899cd7393441c625b",
+      "refs": {},
+      "size": 80318,
+      "source": "assets/earth-detail/06-11.avif"
+    },
+    "earth-detail/06-12.avif": {
+      "baseline_sha256": "7b3799865fd02542abeae5e31caeaa340db279405c0edc15c62a223833d5ff30",
+      "refs": {},
+      "size": 59500,
+      "source": "assets/earth-detail/06-12.avif"
+    },
+    "earth-detail/06-13.avif": {
+      "baseline_sha256": "3e549b4ebe0cce7d317f868e9a05fc699503523a7618d09ca7d2a60f13a27c88",
+      "refs": {},
+      "size": 59577,
+      "source": "assets/earth-detail/06-13.avif"
+    },
+    "earth-detail/06-14.avif": {
+      "baseline_sha256": "2480de20b898286be565e3157d17e9853f95b5d767782283a31fe97a416f67e4",
+      "refs": {},
+      "size": 42756,
+      "source": "assets/earth-detail/06-14.avif"
+    },
+    "earth-detail/06-15.avif": {
+      "baseline_sha256": "395b6f33b455af82c3832fa04f7cb731d825edc021be94b00782d70475c7387f",
+      "refs": {},
+      "size": 52097,
+      "source": "assets/earth-detail/06-15.avif"
+    },
+    "earth-detail/06-16.avif": {
+      "baseline_sha256": "1e604e192976e808af44742f801158f1e5e8c2c2f8a0b87c291e0d9b91b45cb5",
+      "refs": {},
+      "size": 40246,
+      "source": "assets/earth-detail/06-16.avif"
+    },
+    "earth-detail/06-17.avif": {
+      "baseline_sha256": "80049a76933a338e1a4b502908228ddb459cf1f366a3aa98660390e355e70804",
+      "refs": {},
+      "size": 21789,
+      "source": "assets/earth-detail/06-17.avif"
+    },
+    "earth-detail/06-18.avif": {
+      "baseline_sha256": "67b997c369b7891a64d9ae43e79ec861d5e2f12926556fd428f4c7156e2f0b84",
+      "refs": {},
+      "size": 30060,
+      "source": "assets/earth-detail/06-18.avif"
+    },
+    "earth-detail/06-19.avif": {
+      "baseline_sha256": "2baaa9d06e2221d7c878bf24c7c65cb953a68935fb6fd0d3347b8631916718e8",
+      "refs": {},
+      "size": 38048,
+      "source": "assets/earth-detail/06-19.avif"
+    },
+    "earth-detail/06-20.avif": {
+      "baseline_sha256": "6ecc4ed835ae68e8f67a86aea4deb1efbc5fa7e0ec75c25a29b9b87291a4f5cb",
+      "refs": {},
+      "size": 22996,
+      "source": "assets/earth-detail/06-20.avif"
+    },
+    "earth-detail/06-21.avif": {
+      "baseline_sha256": "2d2e8da53de1e34605ebe4345db80fd76ce778f2cbfff468c380b6da155d63bd",
+      "refs": {},
+      "size": 52461,
+      "source": "assets/earth-detail/06-21.avif"
+    },
+    "earth-detail/06-22.avif": {
+      "baseline_sha256": "9d7d26dbe12a058e6e0c73192b5c0e01543336406fd6075e554f1280e35e1f5b",
+      "refs": {},
+      "size": 52380,
+      "source": "assets/earth-detail/06-22.avif"
+    },
+    "earth-detail/06-23.avif": {
+      "baseline_sha256": "9d079da3a8b08a8c24dfc2a93c9619eb730e08fd0b68ed21f0356275a971a118",
+      "refs": {},
+      "size": 43208,
+      "source": "assets/earth-detail/06-23.avif"
+    },
+    "earth-detail/06-24.avif": {
+      "baseline_sha256": "8a871c07e9e3d453473975f5e5a7c5941216b5aae6866853fecf8c968e0b42b3",
+      "refs": {},
+      "size": 71124,
+      "source": "assets/earth-detail/06-24.avif"
+    },
+    "earth-detail/06-25.avif": {
+      "baseline_sha256": "02744dde81c2b84c2963bd4258c5caa71ec46929a7438958e7ef11679bda10be",
+      "refs": {},
+      "size": 73372,
+      "source": "assets/earth-detail/06-25.avif"
+    },
+    "earth-detail/06-26.avif": {
+      "baseline_sha256": "3c162751e57069b7d202a97086615c2b319e29aa1d1c78fd3a36320e80f5333a",
+      "refs": {},
+      "size": 58710,
+      "source": "assets/earth-detail/06-26.avif"
+    },
+    "earth-detail/06-27.avif": {
+      "baseline_sha256": "dc3ca4d771352f520352d8678f41853f8ad96293cb7bd522fba0371af69e3b39",
+      "refs": {},
+      "size": 42667,
+      "source": "assets/earth-detail/06-27.avif"
+    },
+    "earth-detail/06-28.avif": {
+      "baseline_sha256": "09ee3a46952b918ab21dbdff7e63da9aad131d641b8b20e18a87452b33c5402b",
+      "refs": {},
+      "size": 58278,
+      "source": "assets/earth-detail/06-28.avif"
+    },
+    "earth-detail/06-29.avif": {
+      "baseline_sha256": "26de7909cfa09dd6f7d1abaf70bed140d7071807e8fefc501d8d5a3baaad2ae5",
+      "refs": {},
+      "size": 42974,
+      "source": "assets/earth-detail/06-29.avif"
+    },
+    "earth-detail/06-30.avif": {
+      "baseline_sha256": "c6b1c51f4e7e57ed1d746a165f47dab4a4ab33d92027e903a7e2c1e60e005c68",
+      "refs": {},
+      "size": 55773,
+      "source": "assets/earth-detail/06-30.avif"
+    },
+    "earth-detail/06-31.avif": {
+      "baseline_sha256": "36326c76c50bc788ec4201fda303136b286c4e599ca2f71a4132462b32bc2676",
+      "refs": {},
+      "size": 63488,
+      "source": "assets/earth-detail/06-31.avif"
+    },
+    "earth-detail/07-00.avif": {
+      "baseline_sha256": "61c24ec2c0617dd95852ce069ff31b6460bf56a59f59bf8fc70af5780fe0b0a8",
+      "refs": {},
+      "size": 74692,
+      "source": "assets/earth-detail/07-00.avif"
+    },
+    "earth-detail/07-01.avif": {
+      "baseline_sha256": "6d9e0bc345f4b433f78dcb0785c2457ca6fe0bce0c8410a23bd566636069eb37",
+      "refs": {},
+      "size": 55850,
+      "source": "assets/earth-detail/07-01.avif"
+    },
+    "earth-detail/07-02.avif": {
+      "baseline_sha256": "8ff62526db0e7ca381c5c0ae9aff038bcddc533aed879748d64aee29737b1d79",
+      "refs": {},
+      "size": 57993,
+      "source": "assets/earth-detail/07-02.avif"
+    },
+    "earth-detail/07-03.avif": {
+      "baseline_sha256": "00ae03c2a5cc0265797419dd06758d28636a4b8b2b8e158c63121cba653d211d",
+      "refs": {},
+      "size": 42692,
+      "source": "assets/earth-detail/07-03.avif"
+    },
+    "earth-detail/07-04.avif": {
+      "baseline_sha256": "51f768ace10cc28374a64e3ee99fcdc62972029cb6d1d0fe846b20f7caf84add",
+      "refs": {},
+      "size": 52798,
+      "source": "assets/earth-detail/07-04.avif"
+    },
+    "earth-detail/07-05.avif": {
+      "baseline_sha256": "827dea8d75ae78adbb4e8f88d9cac0b700c8a9718b49cbfc40943837585365d2",
+      "refs": {},
+      "size": 39726,
+      "source": "assets/earth-detail/07-05.avif"
+    },
+    "earth-detail/07-06.avif": {
+      "baseline_sha256": "57796940c19595fa5f8b8cfbf670368ba46b4f35d8748d45c237846bc0a1f4e4",
+      "refs": {},
+      "size": 64955,
+      "source": "assets/earth-detail/07-06.avif"
+    },
+    "earth-detail/07-07.avif": {
+      "baseline_sha256": "3ec580f8e0854cad51fa677e6838f291874832bf9660081517657cb974a47ca6",
+      "refs": {},
+      "size": 54181,
+      "source": "assets/earth-detail/07-07.avif"
+    },
+    "earth-detail/07-08.avif": {
+      "baseline_sha256": "dc6b0c066ae96586045a8775ad806f1c5efb922c11dac7d42c6731fbda1ff489",
+      "refs": {},
+      "size": 46433,
+      "source": "assets/earth-detail/07-08.avif"
+    },
+    "earth-detail/07-09.avif": {
+      "baseline_sha256": "b67663c11f09bec128c3c21cf6b90d02ef0f84cc56f5ab7e9293cd2e29da7d06",
+      "refs": {},
+      "size": 70328,
+      "source": "assets/earth-detail/07-09.avif"
+    },
+    "earth-detail/07-10.avif": {
+      "baseline_sha256": "8622a42891e5e36437e37d4f129770dd7f6318ac68459e97a2f5fe4da642e37c",
+      "refs": {},
+      "size": 85744,
+      "source": "assets/earth-detail/07-10.avif"
+    },
+    "earth-detail/07-11.avif": {
+      "baseline_sha256": "c762b245b62244f80e0406fb250585191e7a28a97a2ca339a828dbe53b30fc7b",
+      "refs": {},
+      "size": 67322,
+      "source": "assets/earth-detail/07-11.avif"
+    },
+    "earth-detail/07-12.avif": {
+      "baseline_sha256": "f639493fc89edff0e688bfa13a776d2834d8e8db3e524cf8f0370aaa0f96e4db",
+      "refs": {},
+      "size": 66370,
+      "source": "assets/earth-detail/07-12.avif"
+    },
+    "earth-detail/07-13.avif": {
+      "baseline_sha256": "44d1e14634c5d320a3506ed4f499e7b7c8570502885102763f750db4753a8b76",
+      "refs": {},
+      "size": 51765,
+      "source": "assets/earth-detail/07-13.avif"
+    },
+    "earth-detail/07-14.avif": {
+      "baseline_sha256": "6e5327fef640d01b34f241bd80244fca7fac05f47907f57e587ecb06c872eec9",
+      "refs": {},
+      "size": 62300,
+      "source": "assets/earth-detail/07-14.avif"
+    },
+    "earth-detail/07-15.avif": {
+      "baseline_sha256": "47df50c5b4cc0a3e7105eb5b5b4bcd38963d3c05d08a9c29dd190bc1c076aa3f",
+      "refs": {},
+      "size": 83841,
+      "source": "assets/earth-detail/07-15.avif"
+    },
+    "earth-detail/07-16.avif": {
+      "baseline_sha256": "7177e9d1e5b67a286145de3afa3b516bce7eeba377296101c18f18fdc1f139f8",
+      "refs": {},
+      "size": 64995,
+      "source": "assets/earth-detail/07-16.avif"
+    },
+    "earth-detail/07-17.avif": {
+      "baseline_sha256": "9f6a5899c020a5e971d99fa387870586c12151deeb1120092ade84565b2b04d7",
+      "refs": {},
+      "size": 74050,
+      "source": "assets/earth-detail/07-17.avif"
+    },
+    "earth-detail/07-18.avif": {
+      "baseline_sha256": "6eb20b332fead83f913282cebc4fa05254b17a32201005c31df4eb35b9d5a4dc",
+      "refs": {},
+      "size": 97065,
+      "source": "assets/earth-detail/07-18.avif"
+    },
+    "earth-detail/07-19.avif": {
+      "baseline_sha256": "4665712bbdece26ae7175cbbab5e44a625cc48c3703bc282476ed0e4c369b781",
+      "refs": {},
+      "size": 70281,
+      "source": "assets/earth-detail/07-19.avif"
+    },
+    "earth-detail/07-20.avif": {
+      "baseline_sha256": "e0532ea265ba3db617f5b6fc905936ee57eb59fe778b63a7ace61144532a23b8",
+      "refs": {},
+      "size": 62832,
+      "source": "assets/earth-detail/07-20.avif"
+    },
+    "earth-detail/07-21.avif": {
+      "baseline_sha256": "d727210c0afff53526404a8c2519af6ba82f7e5cd350f9a9360f01309c56bf2b",
+      "refs": {},
+      "size": 71365,
+      "source": "assets/earth-detail/07-21.avif"
+    },
+    "earth-detail/07-22.avif": {
+      "baseline_sha256": "9691d5c8819d0799d2f0e2e3fdf79d0253006feded2e46df93286a1554d6168c",
+      "refs": {},
+      "size": 48726,
+      "source": "assets/earth-detail/07-22.avif"
+    },
+    "earth-detail/07-23.avif": {
+      "baseline_sha256": "5fa9a813e809ad6ef135bc60fd376f8ce01b86b1862143b87e2737ac32e442a2",
+      "refs": {},
+      "size": 65558,
+      "source": "assets/earth-detail/07-23.avif"
+    },
+    "earth-detail/07-24.avif": {
+      "baseline_sha256": "03c2c50e0768c5417e7418d4d1c351b750785ea8a465d7695e6b931109c3ad4c",
+      "refs": {},
+      "size": 48508,
+      "source": "assets/earth-detail/07-24.avif"
+    },
+    "earth-detail/07-25.avif": {
+      "baseline_sha256": "521c3ab6496c0545e94a94ab7ba3b131d97b62ce22ba2747632e65547c97b6c9",
+      "refs": {},
+      "size": 80493,
+      "source": "assets/earth-detail/07-25.avif"
+    },
+    "earth-detail/07-26.avif": {
+      "baseline_sha256": "0b9c690ec5a41e54c3f68f97c5d1a03f528009a86d1e49d63101bed71f545ec7",
+      "refs": {},
+      "size": 50789,
+      "source": "assets/earth-detail/07-26.avif"
+    },
+    "earth-detail/07-27.avif": {
+      "baseline_sha256": "df099ad0cc40fe7ac3daeade2b9d7406182d4f3de83d641faa29c0b06f518cc9",
+      "refs": {},
+      "size": 51268,
+      "source": "assets/earth-detail/07-27.avif"
+    },
+    "earth-detail/07-28.avif": {
+      "baseline_sha256": "7162b1f61ed26ac432bc4e004036f01fceb0f128861243d50f015e78de590b58",
+      "refs": {},
+      "size": 54059,
+      "source": "assets/earth-detail/07-28.avif"
+    },
+    "earth-detail/07-29.avif": {
+      "baseline_sha256": "5621a73a85c582ef64c939a5f6175b77e0a04b9c13d8033e27438d2875c919f6",
+      "refs": {},
+      "size": 50868,
+      "source": "assets/earth-detail/07-29.avif"
+    },
+    "earth-detail/07-30.avif": {
+      "baseline_sha256": "29262b04e784ccb48bcd7301f72396de08f28938036f75f4576d7ce53b143d8c",
+      "refs": {},
+      "size": 60266,
+      "source": "assets/earth-detail/07-30.avif"
+    },
+    "earth-detail/07-31.avif": {
+      "baseline_sha256": "a258da5dbc0fe01dcc832ca39fb5a11c8daee71df2952d970c48f0597ef7bead",
+      "refs": {},
+      "size": 47499,
+      "source": "assets/earth-detail/07-31.avif"
+    },
+    "earth-detail/08-00.avif": {
+      "baseline_sha256": "ba18ff4bae0beecce856b92af8c9d86689d07cb66f6d36084c766517d33a67c2",
+      "refs": {},
+      "size": 47862,
+      "source": "assets/earth-detail/08-00.avif"
+    },
+    "earth-detail/08-01.avif": {
+      "baseline_sha256": "4da07dcaff061b3bf73bd1488b16659863c401fc1769aa40cd9d67ea64a48273",
+      "refs": {},
+      "size": 64437,
+      "source": "assets/earth-detail/08-01.avif"
+    },
+    "earth-detail/08-02.avif": {
+      "baseline_sha256": "ff111e4f21306179e3777441c5fbdd26b6e67a2f8d0514b0790f45c6e704ff26",
+      "refs": {},
+      "size": 46147,
+      "source": "assets/earth-detail/08-02.avif"
+    },
+    "earth-detail/08-03.avif": {
+      "baseline_sha256": "5b9c298988699702bc7acbc475610c85dac7b2c019b93a0405683ff85b8b54e2",
+      "refs": {},
+      "size": 57245,
+      "source": "assets/earth-detail/08-03.avif"
+    },
+    "earth-detail/08-04.avif": {
+      "baseline_sha256": "eb14500bfa4bf15737a64556352fbfa5092f5f33cdfcaee93a34095ffeb2ca06",
+      "refs": {},
+      "size": 46554,
+      "source": "assets/earth-detail/08-04.avif"
+    },
+    "earth-detail/08-05.avif": {
+      "baseline_sha256": "847309180aa60540b97f812e695b470673b36da47842c5d7ea76be1defba4a7a",
+      "refs": {},
+      "size": 74354,
+      "source": "assets/earth-detail/08-05.avif"
+    },
+    "earth-detail/08-06.avif": {
+      "baseline_sha256": "764aa09523b683775eda37612392d17082931a82ab655fe106c13d07fecbd4ae",
+      "refs": {},
+      "size": 63462,
+      "source": "assets/earth-detail/08-06.avif"
+    },
+    "earth-detail/08-07.avif": {
+      "baseline_sha256": "998e3ca78a5abe6f5fdb0e348d35fa315f4fc6c12ec4e8a4e6925fe3709f2f76",
+      "refs": {},
+      "size": 77388,
+      "source": "assets/earth-detail/08-07.avif"
+    },
+    "earth-detail/08-08.avif": {
+      "baseline_sha256": "aa0367b0fe42bfe58aa2b0161d2675131423eac6d98dde6d38b987bf693b510b",
+      "refs": {},
+      "size": 46278,
+      "source": "assets/earth-detail/08-08.avif"
+    },
+    "earth-detail/08-09.avif": {
+      "baseline_sha256": "1aaea5c9272f98afe0232e553b9ce20d41f0f8127e2ede5b92bcf0b74cbdcc98",
+      "refs": {},
+      "size": 122855,
+      "source": "assets/earth-detail/08-09.avif"
+    },
+    "earth-detail/08-10.avif": {
+      "baseline_sha256": "ade9c787ba6f175e02b45235857b09c5690477d89c4c8a18539398f74f2a4107",
+      "refs": {},
+      "size": 85853,
+      "source": "assets/earth-detail/08-10.avif"
+    },
+    "earth-detail/08-11.avif": {
+      "baseline_sha256": "97ff9e731e9f43d63a8637ff8045d8c145591292a51219b1d2aeab3f6be41a1e",
+      "refs": {},
+      "size": 119115,
+      "source": "assets/earth-detail/08-11.avif"
+    },
+    "earth-detail/08-12.avif": {
+      "baseline_sha256": "95943ac3f48a01417a3b113d00016f6a78862f0b4ed747312782e7e584c2c310",
+      "refs": {},
+      "size": 78456,
+      "source": "assets/earth-detail/08-12.avif"
+    },
+    "earth-detail/08-13.avif": {
+      "baseline_sha256": "f58d24f304e095bf84265fb051f99788991a0e48846ab9efbec42a41d02133a9",
+      "refs": {},
+      "size": 49338,
+      "source": "assets/earth-detail/08-13.avif"
+    },
+    "earth-detail/08-14.avif": {
+      "baseline_sha256": "03715533ae77591878f28f7be4ef163c292612abd4a80305bbf48902d28bbd54",
+      "refs": {},
+      "size": 61035,
+      "source": "assets/earth-detail/08-14.avif"
+    },
+    "earth-detail/08-15.avif": {
+      "baseline_sha256": "8238455926feb009808bf2af190a2383b1e7f83b65dccce33413897e3f7a1087",
+      "refs": {},
+      "size": 52494,
+      "source": "assets/earth-detail/08-15.avif"
+    },
+    "earth-detail/08-16.avif": {
+      "baseline_sha256": "2ed4313a17b21f591dc0614fb327d9414645b479a0f2294b5a1230fc9dd63210",
+      "refs": {},
+      "size": 54258,
+      "source": "assets/earth-detail/08-16.avif"
+    },
+    "earth-detail/08-17.avif": {
+      "baseline_sha256": "eee8e6cd650c3def9468b8e46b008332f0e62638998564dabf741c0d5a8352bd",
+      "refs": {},
+      "size": 37002,
+      "source": "assets/earth-detail/08-17.avif"
+    },
+    "earth-detail/08-18.avif": {
+      "baseline_sha256": "0bbadb6888b0aca6ebfb8189f11191dee78fe3d97102afa493c0e833c81edbc7",
+      "refs": {},
+      "size": 72105,
+      "source": "assets/earth-detail/08-18.avif"
+    },
+    "earth-detail/08-19.avif": {
+      "baseline_sha256": "755f42af81a3c14eb3610eec19f6052a58b8933d49ae1ad181655eea9dcfed60",
+      "refs": {},
+      "size": 66246,
+      "source": "assets/earth-detail/08-19.avif"
+    },
+    "earth-detail/08-20.avif": {
+      "baseline_sha256": "cef6cb8536310ec03c34ab1d7804bb13fc48bd53564e891cda99d8eb3ab57148",
+      "refs": {},
+      "size": 64713,
+      "source": "assets/earth-detail/08-20.avif"
+    },
+    "earth-detail/08-21.avif": {
+      "baseline_sha256": "75a6e08b1eca0f11459aa9c70421997a8d6fb70fde58a1de4a5844fdafd86902",
+      "refs": {},
+      "size": 67655,
+      "source": "assets/earth-detail/08-21.avif"
+    },
+    "earth-detail/08-22.avif": {
+      "baseline_sha256": "38885b77c33f3ec4e257ddf0ae0423f5927fff6a6ca639b658809cfc290e9fda",
+      "refs": {},
+      "size": 57854,
+      "source": "assets/earth-detail/08-22.avif"
+    },
+    "earth-detail/08-23.avif": {
+      "baseline_sha256": "b74fe88707ed79a921af396c4e695eda40d8aaf72576dfca46133a9d50ef7ef6",
+      "refs": {},
+      "size": 65698,
+      "source": "assets/earth-detail/08-23.avif"
+    },
+    "earth-detail/08-24.avif": {
+      "baseline_sha256": "af611ab3c7241276d655f1bd1560155b9abac3f611bd9074c3a6ae43e8001756",
+      "refs": {},
+      "size": 38643,
+      "source": "assets/earth-detail/08-24.avif"
+    },
+    "earth-detail/08-25.avif": {
+      "baseline_sha256": "d439163a0f60f79b1764596276ed38450288092dff95ccc095d868cac80187df",
+      "refs": {},
+      "size": 50944,
+      "source": "assets/earth-detail/08-25.avif"
+    },
+    "earth-detail/08-26.avif": {
+      "baseline_sha256": "05bbd597a1a718f486d38eecdbc2efe1fae9c49269f5ac2b3f83b01aa3e32794",
+      "refs": {},
+      "size": 39843,
+      "source": "assets/earth-detail/08-26.avif"
+    },
+    "earth-detail/08-27.avif": {
+      "baseline_sha256": "586b56e7ac12b49be2bafc974cafd73f703bf43b773affedbedeba132fe8c0e4",
+      "refs": {},
+      "size": 43800,
+      "source": "assets/earth-detail/08-27.avif"
+    },
+    "earth-detail/08-28.avif": {
+      "baseline_sha256": "e06a9784bf77c480c5073000adc977dbf9d7ab356ff63c11baa780e73a2f6cdf",
+      "refs": {},
+      "size": 50987,
+      "source": "assets/earth-detail/08-28.avif"
+    },
+    "earth-detail/08-29.avif": {
+      "baseline_sha256": "21142e32c55ea585c09dd25545eadd01f3974256014690f1a199c48895217203",
+      "refs": {},
+      "size": 54855,
+      "source": "assets/earth-detail/08-29.avif"
+    },
+    "earth-detail/08-30.avif": {
+      "baseline_sha256": "579c9971f97581287037988549d84107a76d73cf63afeb85ddecbb2d15b06fba",
+      "refs": {},
+      "size": 54183,
+      "source": "assets/earth-detail/08-30.avif"
+    },
+    "earth-detail/08-31.avif": {
+      "baseline_sha256": "3bb2f715111daef7abf924498bd37cc48568d8ccf50a719e7b8116069b7a7bf3",
+      "refs": {},
+      "size": 23367,
+      "source": "assets/earth-detail/08-31.avif"
+    },
+    "earth-detail/09-00.avif": {
+      "baseline_sha256": "1a23e2d05deb01fa0f007ec69012e63ef8e029c8e63e4cc35d27d48615c8a38f",
+      "refs": {},
+      "size": 56603,
+      "source": "assets/earth-detail/09-00.avif"
+    },
+    "earth-detail/09-01.avif": {
+      "baseline_sha256": "c78b62d4176ccf0c3a64e4c8e23eb7e9f1f5a6dbd876bce06a9d40692c21512f",
+      "refs": {},
+      "size": 50925,
+      "source": "assets/earth-detail/09-01.avif"
+    },
+    "earth-detail/09-02.avif": {
+      "baseline_sha256": "7f5cb7af6cce7f25d49fa7e3c96904eb3163bff8425e2bf75b88dee725ba074e",
+      "refs": {},
+      "size": 54011,
+      "source": "assets/earth-detail/09-02.avif"
+    },
+    "earth-detail/09-03.avif": {
+      "baseline_sha256": "5599973344bf42f8313a38d899f021d660dba31d6acc55a19b38939c28c889a2",
+      "refs": {},
+      "size": 60674,
+      "source": "assets/earth-detail/09-03.avif"
+    },
+    "earth-detail/09-04.avif": {
+      "baseline_sha256": "ddfab85bf3da859c124001d9708614345f239b6a66e91bba306eccb3c30c0b2c",
+      "refs": {},
+      "size": 46378,
+      "source": "assets/earth-detail/09-04.avif"
+    },
+    "earth-detail/09-05.avif": {
+      "baseline_sha256": "2ef6e48b77dbe6c14b01a95498f65be31e6f7d8acb0c79d362335495f0beaab5",
+      "refs": {},
+      "size": 66393,
+      "source": "assets/earth-detail/09-05.avif"
+    },
+    "earth-detail/09-06.avif": {
+      "baseline_sha256": "61011b70c0bfbffa65ddb315ff30326e4f9907cd6b9bc3728f53be45fee3527c",
+      "refs": {},
+      "size": 70665,
+      "source": "assets/earth-detail/09-06.avif"
+    },
+    "earth-detail/09-07.avif": {
+      "baseline_sha256": "b341a0ed51ae3fd85ca5250ac786e0426ab802df195909ae40a5d44de97df993",
+      "refs": {},
+      "size": 71527,
+      "source": "assets/earth-detail/09-07.avif"
+    },
+    "earth-detail/09-08.avif": {
+      "baseline_sha256": "2004d083d73054b783af8758442900dfe7ee39ba2cb2483b68d57dadf2006d6f",
+      "refs": {},
+      "size": 59997,
+      "source": "assets/earth-detail/09-08.avif"
+    },
+    "earth-detail/09-09.avif": {
+      "baseline_sha256": "b9b19ca30c03f4e061bc2699a97d542ca5cf3061e514122df06e3a82c137078b",
+      "refs": {},
+      "size": 69642,
+      "source": "assets/earth-detail/09-09.avif"
+    },
+    "earth-detail/09-10.avif": {
+      "baseline_sha256": "8e92b02159ce6a2ddedcae90bb00d95ddb3524985436ecf21f9c36d054161410",
+      "refs": {},
+      "size": 84352,
+      "source": "assets/earth-detail/09-10.avif"
+    },
+    "earth-detail/09-11.avif": {
+      "baseline_sha256": "32b96a68d310750007d9399a0f8be05d02cee1ace612f0b5b854e34f68fedcdc",
+      "refs": {},
+      "size": 83332,
+      "source": "assets/earth-detail/09-11.avif"
+    },
+    "earth-detail/09-12.avif": {
+      "baseline_sha256": "325e1ea6b9217d7d4dee3024d174b1c11e0116867b1a0c240c91302f1cd17915",
+      "refs": {},
+      "size": 65742,
+      "source": "assets/earth-detail/09-12.avif"
+    },
+    "earth-detail/09-13.avif": {
+      "baseline_sha256": "46154ca45afdae861ba310d424ce391ccbf178d6628dbb676acae39409b8ff28",
+      "refs": {},
+      "size": 46006,
+      "source": "assets/earth-detail/09-13.avif"
+    },
+    "earth-detail/09-14.avif": {
+      "baseline_sha256": "b03605cdf1b15738880c1487a6c8526304088b415280e45a13a524e5f8e06032",
+      "refs": {},
+      "size": 67584,
+      "source": "assets/earth-detail/09-14.avif"
+    },
+    "earth-detail/09-15.avif": {
+      "baseline_sha256": "41a0e1410f5c456a08509bc9c22de1177067983314a8937c6c891487de2731ff",
+      "refs": {},
+      "size": 57402,
+      "source": "assets/earth-detail/09-15.avif"
+    },
+    "earth-detail/09-16.avif": {
+      "baseline_sha256": "86c9fc01a602b818fe02d99e0eabc0d2a3b35284c37d946bf944509495993c6c",
+      "refs": {},
+      "size": 54911,
+      "source": "assets/earth-detail/09-16.avif"
+    },
+    "earth-detail/09-17.avif": {
+      "baseline_sha256": "e0ff2c11c42953e150d9d72be11769594051dda7a2064b99d8a9fb7f7a686c35",
+      "refs": {},
+      "size": 50215,
+      "source": "assets/earth-detail/09-17.avif"
+    },
+    "earth-detail/09-18.avif": {
+      "baseline_sha256": "e76bb1695d7e4fe7be1b5279bf86732f67039bb40955bddb001dc91a42431164",
+      "refs": {},
+      "size": 65050,
+      "source": "assets/earth-detail/09-18.avif"
+    },
+    "earth-detail/09-19.avif": {
+      "baseline_sha256": "5a18ab757675b942f64c9b561bf2543f8032c67fe33783f04a83868aa6448bb1",
+      "refs": {},
+      "size": 65077,
+      "source": "assets/earth-detail/09-19.avif"
+    },
+    "earth-detail/09-20.avif": {
+      "baseline_sha256": "0c8a0af2214ef490d04cbffeb6c3ccb862fc216ae21cab579716fb1a76e9f3ae",
+      "refs": {},
+      "size": 53573,
+      "source": "assets/earth-detail/09-20.avif"
+    },
+    "earth-detail/09-21.avif": {
+      "baseline_sha256": "c6dedd2ea977b26bc3eaa5635d808ca2293bac374c5393f6d5123e6a885ebe53",
+      "refs": {},
+      "size": 65887,
+      "source": "assets/earth-detail/09-21.avif"
+    },
+    "earth-detail/09-22.avif": {
+      "baseline_sha256": "84096587b755f422aec319c57fc153d64e29071e8be5f8d44b3321b832fdf33e",
+      "refs": {},
+      "size": 60052,
+      "source": "assets/earth-detail/09-22.avif"
+    },
+    "earth-detail/09-23.avif": {
+      "baseline_sha256": "c901b28f95caba6b4b1381de496dc6f4ddd8817f8f7c34d11ad2a9a6ca9d5541",
+      "refs": {},
+      "size": 77723,
+      "source": "assets/earth-detail/09-23.avif"
+    },
+    "earth-detail/09-24.avif": {
+      "baseline_sha256": "d5658e9b2aecfa8928833877fa06fe712985d50c6709ba1d9a3dd78174fba8b3",
+      "refs": {},
+      "size": 71769,
+      "source": "assets/earth-detail/09-24.avif"
+    },
+    "earth-detail/09-25.avif": {
+      "baseline_sha256": "371d38e216419b6a3828c6e8afd9b898915f98cdabaf78c0613af8b48f4588d0",
+      "refs": {},
+      "size": 54941,
+      "source": "assets/earth-detail/09-25.avif"
+    },
+    "earth-detail/09-26.avif": {
+      "baseline_sha256": "162843105bee3acf01eb7d0581be5210c95d33835d3d2ab8a203c338bd6b7145",
+      "refs": {},
+      "size": 42057,
+      "source": "assets/earth-detail/09-26.avif"
+    },
+    "earth-detail/09-27.avif": {
+      "baseline_sha256": "ee87794503227a3dda31395b3c97470222d1a26968f640a2fa7aa6b8b69afa88",
+      "refs": {},
+      "size": 73471,
+      "source": "assets/earth-detail/09-27.avif"
+    },
+    "earth-detail/09-28.avif": {
+      "baseline_sha256": "18fdb2fc90ad2515c3ab0a8d3b666e0477167e8103ec3ed9910c10f4666fdff7",
+      "refs": {},
+      "size": 46884,
+      "source": "assets/earth-detail/09-28.avif"
+    },
+    "earth-detail/09-29.avif": {
+      "baseline_sha256": "e10a9361cc029c80f9138e6b9e3ba35056fa772a5d99986eb3d42b8cdbfc2647",
+      "refs": {},
+      "size": 61438,
+      "source": "assets/earth-detail/09-29.avif"
+    },
+    "earth-detail/09-30.avif": {
+      "baseline_sha256": "644465e9523c552637b2712d7e257a86344e4d3d79c75259932614857ce1f536",
+      "refs": {},
+      "size": 80626,
+      "source": "assets/earth-detail/09-30.avif"
+    },
+    "earth-detail/09-31.avif": {
+      "baseline_sha256": "7a2072440690b66e65546bb5405f8f2fa96f38bed450ec631f032fc3afe79a78",
+      "refs": {},
+      "size": 37024,
+      "source": "assets/earth-detail/09-31.avif"
+    },
+    "earth-detail/10-00.avif": {
+      "baseline_sha256": "00a75719cd82112e27125660e6c46255ff6af265e0c679d321ebb48dc2cf5766",
+      "refs": {},
+      "size": 57785,
+      "source": "assets/earth-detail/10-00.avif"
+    },
+    "earth-detail/10-01.avif": {
+      "baseline_sha256": "223a4492993d14d4fe765b08b85487d506a7ba46ca941e26912671916538902c",
+      "refs": {},
+      "size": 62786,
+      "source": "assets/earth-detail/10-01.avif"
+    },
+    "earth-detail/10-02.avif": {
+      "baseline_sha256": "4261a04528711453a85babf57c6c54d97a26024b938989374b0d3dedf6fa065f",
+      "refs": {},
+      "size": 49763,
+      "source": "assets/earth-detail/10-02.avif"
+    },
+    "earth-detail/10-03.avif": {
+      "baseline_sha256": "61e3769008a42294e512d87608706b803e21bb84b7f446121d4c3479b1a01f61",
+      "refs": {},
+      "size": 76193,
+      "source": "assets/earth-detail/10-03.avif"
+    },
+    "earth-detail/10-04.avif": {
+      "baseline_sha256": "084101d72cc8355b95ec7c113a7c95484a2cf0a45ab3ff78ddbdbc915d6f2728",
+      "refs": {},
+      "size": 24236,
+      "source": "assets/earth-detail/10-04.avif"
+    },
+    "earth-detail/10-05.avif": {
+      "baseline_sha256": "01f74a575b45245ba66ece416ad49bf4eeeb2c22c3b0188bbf0553bf0073d881",
+      "refs": {},
+      "size": 51459,
+      "source": "assets/earth-detail/10-05.avif"
+    },
+    "earth-detail/10-06.avif": {
+      "baseline_sha256": "25902957474f1e62b0f7a8e59cab383cef418bd1d22af2bd0b53b75edc681a29",
+      "refs": {},
+      "size": 54436,
+      "source": "assets/earth-detail/10-06.avif"
+    },
+    "earth-detail/10-07.avif": {
+      "baseline_sha256": "ea6a8d23c7156a57f7bd7ca0cfc467aa3511871437e1f0843a7ff1628b4870e2",
+      "refs": {},
+      "size": 57607,
+      "source": "assets/earth-detail/10-07.avif"
+    },
+    "earth-detail/10-08.avif": {
+      "baseline_sha256": "dd8818b08b09c343e561ad9ecbfa7bf74b08d258040e182ad6e4e07029129a9b",
+      "refs": {},
+      "size": 77206,
+      "source": "assets/earth-detail/10-08.avif"
+    },
+    "earth-detail/10-09.avif": {
+      "baseline_sha256": "66e72ed39bcf95b5e5dd995fa7977a5660b3ca3d9a6563935719aa6f213da9ca",
+      "refs": {},
+      "size": 51948,
+      "source": "assets/earth-detail/10-09.avif"
+    },
+    "earth-detail/10-10.avif": {
+      "baseline_sha256": "c038509216f05b16a6e948f3d7018e3cfcf12336b41c7b3a8d8ac92b7bed3987",
+      "refs": {},
+      "size": 62529,
+      "source": "assets/earth-detail/10-10.avif"
+    },
+    "earth-detail/10-11.avif": {
+      "baseline_sha256": "b8c88d4f956ca3ab4473b814dd222306ab094d85e600d3edab64d1d066c7388f",
+      "refs": {},
+      "size": 56738,
+      "source": "assets/earth-detail/10-11.avif"
+    },
+    "earth-detail/10-12.avif": {
+      "baseline_sha256": "a221aaae3407a1f5e9629ca0b1833f145a2e2c6ffb34a42dff707a6f5ff024a9",
+      "refs": {},
+      "size": 40282,
+      "source": "assets/earth-detail/10-12.avif"
+    },
+    "earth-detail/10-13.avif": {
+      "baseline_sha256": "51fac404ef963b2e127b728c47f43862f06ddcfebbfe8729ec655d55f80b150b",
+      "refs": {},
+      "size": 39681,
+      "source": "assets/earth-detail/10-13.avif"
+    },
+    "earth-detail/10-14.avif": {
+      "baseline_sha256": "dc5e36440c2de267b9a42c64c6beb11d9815b7ab20da4556b09a6b8c64ff397a",
+      "refs": {},
+      "size": 46895,
+      "source": "assets/earth-detail/10-14.avif"
+    },
+    "earth-detail/10-15.avif": {
+      "baseline_sha256": "82c7161e16296e14ca2c35c0d475c9eaa185b763cce8e16404cf8c0be205bc33",
+      "refs": {},
+      "size": 46605,
+      "source": "assets/earth-detail/10-15.avif"
+    },
+    "earth-detail/10-16.avif": {
+      "baseline_sha256": "218c72f832f3347681470112cbbbcb89b82327e87e55f42a4bce1bdd5d0096b3",
+      "refs": {},
+      "size": 53070,
+      "source": "assets/earth-detail/10-16.avif"
+    },
+    "earth-detail/10-17.avif": {
+      "baseline_sha256": "55be52b63454908a1fbed067d45645c540ef87cbd7c1cf878a02b2d494e78a17",
+      "refs": {},
+      "size": 44503,
+      "source": "assets/earth-detail/10-17.avif"
+    },
+    "earth-detail/10-18.avif": {
+      "baseline_sha256": "41d91ee4efaca2ffc3592501879b1c484404f2af30526b8c41ae7fbd9fdd1102",
+      "refs": {},
+      "size": 47306,
+      "source": "assets/earth-detail/10-18.avif"
+    },
+    "earth-detail/10-19.avif": {
+      "baseline_sha256": "28971c3e9ea3be3080bf8d2e4ad5cc7ff6a90702a2bf21e91f05b0a6cfadc591",
+      "refs": {},
+      "size": 27660,
+      "source": "assets/earth-detail/10-19.avif"
+    },
+    "earth-detail/10-20.avif": {
+      "baseline_sha256": "b1ce89af1836599c1533510dacbd544087e1b431b9c8d1e01852fbcf72a65229",
+      "refs": {},
+      "size": 29024,
+      "source": "assets/earth-detail/10-20.avif"
+    },
+    "earth-detail/10-21.avif": {
+      "baseline_sha256": "13d092fe6e6883e4dac9f1ab016d160bd3cb6ba3c4b4dcb23c5eaf74bfc430b0",
+      "refs": {},
+      "size": 47703,
+      "source": "assets/earth-detail/10-21.avif"
+    },
+    "earth-detail/10-22.avif": {
+      "baseline_sha256": "d10b2fdf4de95c023514c3f190cd7552c8c6c55e486c7f2a0a9b2150ac256a54",
+      "refs": {},
+      "size": 42473,
+      "source": "assets/earth-detail/10-22.avif"
+    },
+    "earth-detail/10-23.avif": {
+      "baseline_sha256": "aef12aafc64e43dffdc4f79e3c04ff7e9e9b0ec499e1d150c60338b968c0d2b5",
+      "refs": {},
+      "size": 64199,
+      "source": "assets/earth-detail/10-23.avif"
+    },
+    "earth-detail/10-24.avif": {
+      "baseline_sha256": "aba5106b0f298d81444c2efd7aff99e135b27461c82d542f6a4cf9da660a99f9",
+      "refs": {},
+      "size": 69888,
+      "source": "assets/earth-detail/10-24.avif"
+    },
+    "earth-detail/10-25.avif": {
+      "baseline_sha256": "1c01cc1acdd2fa8bd7806bf8537b7a4f544c8b5de01378cb4d7c4d0546ee9588",
+      "refs": {},
+      "size": 78264,
+      "source": "assets/earth-detail/10-25.avif"
+    },
+    "earth-detail/10-26.avif": {
+      "baseline_sha256": "71f58533ed078d6d0e73b6519425acbbd478ae221846915def2e3ca430ee6364",
+      "refs": {},
+      "size": 73017,
+      "source": "assets/earth-detail/10-26.avif"
+    },
+    "earth-detail/10-27.avif": {
+      "baseline_sha256": "e0d53deace78abaf170836486c29ac8cd3332a2610a4c790269dc4fad8c7149f",
+      "refs": {},
+      "size": 52463,
+      "source": "assets/earth-detail/10-27.avif"
+    },
+    "earth-detail/10-28.avif": {
+      "baseline_sha256": "807ad310795c1542106a2f82aad19b564425adb195e65e99db10e048bffaf98e",
+      "refs": {},
+      "size": 47964,
+      "source": "assets/earth-detail/10-28.avif"
+    },
+    "earth-detail/10-29.avif": {
+      "baseline_sha256": "d9662f00d28548528410eb5a6094698d2b3a90bc98cf815f15c522c434c8b972",
+      "refs": {},
+      "size": 70461,
+      "source": "assets/earth-detail/10-29.avif"
+    },
+    "earth-detail/10-30.avif": {
+      "baseline_sha256": "fab6f6b1236d11bb8e3312d75fcf122b5a592e9873c17ffffaaf9142283332cc",
+      "refs": {},
+      "size": 72897,
+      "source": "assets/earth-detail/10-30.avif"
+    },
+    "earth-detail/10-31.avif": {
+      "baseline_sha256": "2f58ec063ab2b6cdc2802618ee186587fe313cf3b61b9e62bf300a4ec41c9e89",
+      "refs": {},
+      "size": 53800,
+      "source": "assets/earth-detail/10-31.avif"
+    },
+    "earth-detail/11-00.avif": {
+      "baseline_sha256": "02dfe0f125ba306bf28c9dd61ca23bd2b33cda00b827462ed4164ec1a0300080",
+      "refs": {},
+      "size": 67515,
+      "source": "assets/earth-detail/11-00.avif"
+    },
+    "earth-detail/11-01.avif": {
+      "baseline_sha256": "7bb52442cdb3fa3ddf7f699012d02ecaf9c70dc88c775b7722ef8b9d9bc5d73b",
+      "refs": {},
+      "size": 50207,
+      "source": "assets/earth-detail/11-01.avif"
+    },
+    "earth-detail/11-02.avif": {
+      "baseline_sha256": "c763c63f1194cb138d5915b09d810a4ec3ccbe35f495b71d780d007872adc372",
+      "refs": {},
+      "size": 41992,
+      "source": "assets/earth-detail/11-02.avif"
+    },
+    "earth-detail/11-03.avif": {
+      "baseline_sha256": "1893ac5e6aed174158b04994e88bed9c1ed1e7f4dd0d06b58b4d3b759268b650",
+      "refs": {},
+      "size": 35265,
+      "source": "assets/earth-detail/11-03.avif"
+    },
+    "earth-detail/11-04.avif": {
+      "baseline_sha256": "3b5648cbbef81ce2ba3719a13a56af16002731f50ed00c319bbd25f426c9443c",
+      "refs": {},
+      "size": 12941,
+      "source": "assets/earth-detail/11-04.avif"
+    },
+    "earth-detail/11-05.avif": {
+      "baseline_sha256": "add7f10e6fb3029841aebbc4021cfa070bf6615c31af0f9e35d432dad56f26aa",
+      "refs": {},
+      "size": 25316,
+      "source": "assets/earth-detail/11-05.avif"
+    },
+    "earth-detail/11-06.avif": {
+      "baseline_sha256": "7cb627ed4aacd2acb0b7716f8b0e5724d19f0f0900f11e6921dcb6364dcc09ad",
+      "refs": {},
+      "size": 26401,
+      "source": "assets/earth-detail/11-06.avif"
+    },
+    "earth-detail/11-07.avif": {
+      "baseline_sha256": "e8f72b3b98abc63375cf3410f52d6d304b95b6f464049f40894a41bc1dd47c2f",
+      "refs": {},
+      "size": 38608,
+      "source": "assets/earth-detail/11-07.avif"
+    },
+    "earth-detail/11-08.avif": {
+      "baseline_sha256": "8acc7af8dd8b2b639acb564954ec81a496ee391a6cde05835256dde2ff8fc445",
+      "refs": {},
+      "size": 64687,
+      "source": "assets/earth-detail/11-08.avif"
+    },
+    "earth-detail/11-09.avif": {
+      "baseline_sha256": "8e30cdfc04e021f270882638c970b9bd5d604de1646cb58ecbbc5044acbb88be",
+      "refs": {},
+      "size": 63869,
+      "source": "assets/earth-detail/11-09.avif"
+    },
+    "earth-detail/11-10.avif": {
+      "baseline_sha256": "a7ffdbe5cb7c0d4d7e57691c8f9f3cfb53047d57807642ab0446186fb61fc613",
+      "refs": {},
+      "size": 35684,
+      "source": "assets/earth-detail/11-10.avif"
+    },
+    "earth-detail/11-11.avif": {
+      "baseline_sha256": "faabbeb6bc36e2314244ab71d4da4b294d6659753c63cdfbf7bdef62d23b1e4e",
+      "refs": {},
+      "size": 35070,
+      "source": "assets/earth-detail/11-11.avif"
+    },
+    "earth-detail/11-12.avif": {
+      "baseline_sha256": "26841a0fa2e3f01343d5f767685343b951d72a1d080d773a05427dcb1a210276",
+      "refs": {},
+      "size": 59804,
+      "source": "assets/earth-detail/11-12.avif"
+    },
+    "earth-detail/11-13.avif": {
+      "baseline_sha256": "9f21e532d9d751e36eea8389f63aa8465152e3723fcd03820a6d2119a29bcb25",
+      "refs": {},
+      "size": 56499,
+      "source": "assets/earth-detail/11-13.avif"
+    },
+    "earth-detail/11-14.avif": {
+      "baseline_sha256": "f3bf8c0e8c6e3ba29c5436b1cc2c844ae12c9587f2c346e1ad5cb83700fd5248",
+      "refs": {},
+      "size": 37445,
+      "source": "assets/earth-detail/11-14.avif"
+    },
+    "earth-detail/11-15.avif": {
+      "baseline_sha256": "e6dc78723d3b247878d038434f33b10c46591e2b4fcff32a7464a2e6ed8f960f",
+      "refs": {},
+      "size": 23005,
+      "source": "assets/earth-detail/11-15.avif"
+    },
+    "earth-detail/11-16.avif": {
+      "baseline_sha256": "5422d0f4c342a0f9ff5473b9b09b86b64f3f40aaf4779e91e0d1515e75a2bd58",
+      "refs": {},
+      "size": 53742,
+      "source": "assets/earth-detail/11-16.avif"
+    },
+    "earth-detail/11-17.avif": {
+      "baseline_sha256": "b63a10cfba7e16d9947e29c5c4ac61ffe8454186cfbea2716fd6918ac515dab9",
+      "refs": {},
+      "size": 74566,
+      "source": "assets/earth-detail/11-17.avif"
+    },
+    "earth-detail/11-18.avif": {
+      "baseline_sha256": "77a28d1c5e742e4250d997bb1670c9d714bdbb265447f6032d26cc1e4c2b4fad",
+      "refs": {},
+      "size": 40897,
+      "source": "assets/earth-detail/11-18.avif"
+    },
+    "earth-detail/11-19.avif": {
+      "baseline_sha256": "4e878a7a0f9e117d0afa9706579560c181a05e4a38e6374d2c4b7c59c8743218",
+      "refs": {},
+      "size": 37323,
+      "source": "assets/earth-detail/11-19.avif"
+    },
+    "earth-detail/11-20.avif": {
+      "baseline_sha256": "15a4cb80b2589607717430f39e12b93b6d9518975b0c9d8cdf93599936cfe530",
+      "refs": {},
+      "size": 29066,
+      "source": "assets/earth-detail/11-20.avif"
+    },
+    "earth-detail/11-21.avif": {
+      "baseline_sha256": "3ce5a15c0529f6d6783249812ccb986edeca05ad62033fbb542225cee8113707",
+      "refs": {},
+      "size": 79645,
+      "source": "assets/earth-detail/11-21.avif"
+    },
+    "earth-detail/11-22.avif": {
+      "baseline_sha256": "2314d7ffc0e4c7e3537996cc83c7c92a115aad742ec1c8c3d78a87657404086b",
+      "refs": {},
+      "size": 39399,
+      "source": "assets/earth-detail/11-22.avif"
+    },
+    "earth-detail/11-23.avif": {
+      "baseline_sha256": "e172aa77295ced263502439b72504ba6e463e16aa1438e239f91cb996e4e72aa",
+      "refs": {},
+      "size": 42105,
+      "source": "assets/earth-detail/11-23.avif"
+    },
+    "earth-detail/11-24.avif": {
+      "baseline_sha256": "2e1c2a4214d6b84fc8e2f5f06e3d58b7f71eef4087844cb5acbc8753011f6bb5",
+      "refs": {},
+      "size": 76201,
+      "source": "assets/earth-detail/11-24.avif"
+    },
+    "earth-detail/11-25.avif": {
+      "baseline_sha256": "33fb1ca24f80febaba916c1f31f3ecbd72c3be552f964c27835b91ebbdbe9e28",
+      "refs": {},
+      "size": 92950,
+      "source": "assets/earth-detail/11-25.avif"
+    },
+    "earth-detail/11-26.avif": {
+      "baseline_sha256": "9313c77e8df4072b5f9444190b1bb2e300ff5ce5c84e92226a997328ae99d7c6",
+      "refs": {},
+      "size": 76026,
+      "source": "assets/earth-detail/11-26.avif"
+    },
+    "earth-detail/11-27.avif": {
+      "baseline_sha256": "7d2207741ba6467d480623ca1ffbce3a797c8408501af194433aa44e9bd5154e",
+      "refs": {},
+      "size": 39950,
+      "source": "assets/earth-detail/11-27.avif"
+    },
+    "earth-detail/11-28.avif": {
+      "baseline_sha256": "d8eb6505969ba126d6c629bfee0bd448aa7f141452bca31a21321ac8d21c7cc4",
+      "refs": {},
+      "size": 42074,
+      "source": "assets/earth-detail/11-28.avif"
+    },
+    "earth-detail/11-29.avif": {
+      "baseline_sha256": "8d75e72eebbd6cb22badc14ea5da4f0bf6b9f8f710683f54b2dad3c3498500ba",
+      "refs": {},
+      "size": 42251,
+      "source": "assets/earth-detail/11-29.avif"
+    },
+    "earth-detail/11-30.avif": {
+      "baseline_sha256": "f91f5d79b54fb234f5055c7318dc00e523b47bd7dd0fb116077997c6b18025b4",
+      "refs": {},
+      "size": 70389,
+      "source": "assets/earth-detail/11-30.avif"
+    },
+    "earth-detail/11-31.avif": {
+      "baseline_sha256": "5cc6e15b2e73f8940a79232e6e52228fb4731bdbc487f4d1a9f5c2129c92d787",
+      "refs": {},
+      "size": 62439,
+      "source": "assets/earth-detail/11-31.avif"
+    },
+    "earth-detail/12-00.avif": {
+      "baseline_sha256": "e49904a5c834e5103235e39e68c7d1e5313583531192730d0f8b785632906c0d",
+      "refs": {},
+      "size": 72509,
+      "source": "assets/earth-detail/12-00.avif"
+    },
+    "earth-detail/12-01.avif": {
+      "baseline_sha256": "6f9b83c1d2d6a33122f988128c9f0c7f70bbe6c906358c3426d43e208d05e251",
+      "refs": {},
+      "size": 86954,
+      "source": "assets/earth-detail/12-01.avif"
+    },
+    "earth-detail/12-02.avif": {
+      "baseline_sha256": "23a9c8d894f7b2415dd743b0191804b9beb45e52f6034e589be28d26cef97062",
+      "refs": {},
+      "size": 52917,
+      "source": "assets/earth-detail/12-02.avif"
+    },
+    "earth-detail/12-03.avif": {
+      "baseline_sha256": "d6837703880c6955c355f95dca35d99991eb486676cfeba24566b0de067faf1a",
+      "refs": {},
+      "size": 34289,
+      "source": "assets/earth-detail/12-03.avif"
+    },
+    "earth-detail/12-04.avif": {
+      "baseline_sha256": "98348aac6e52e778a6e311ee92958638eaea1b41d86534476da8d10b68d7ead5",
+      "refs": {},
+      "size": 28533,
+      "source": "assets/earth-detail/12-04.avif"
+    },
+    "earth-detail/12-05.avif": {
+      "baseline_sha256": "d0eee1e1cb3a232fb1f66aec0b6b40f31384d8ccdd516e23feb3a4c078b97840",
+      "refs": {},
+      "size": 27579,
+      "source": "assets/earth-detail/12-05.avif"
+    },
+    "earth-detail/12-06.avif": {
+      "baseline_sha256": "886f91dedce2f8bd18c5ed02858b1c4879361f60171aa72a53da164ea39f0825",
+      "refs": {},
+      "size": 39718,
+      "source": "assets/earth-detail/12-06.avif"
+    },
+    "earth-detail/12-07.avif": {
+      "baseline_sha256": "b93060ca1be30bf0268cfc7f79e00be69341e1e35bbd1c94fc365ee8b38e476d",
+      "refs": {},
+      "size": 41036,
+      "source": "assets/earth-detail/12-07.avif"
+    },
+    "earth-detail/12-08.avif": {
+      "baseline_sha256": "7139b77ea1b85df1af5dfaeacdaee3fdcf3aae810f2e810fd7e663737c6c84f7",
+      "refs": {},
+      "size": 46133,
+      "source": "assets/earth-detail/12-08.avif"
+    },
+    "earth-detail/12-09.avif": {
+      "baseline_sha256": "ad81d8413c2f76ca8bd90883564e1cd00fd817bbd4a2829c8455238df75c4720",
+      "refs": {},
+      "size": 43172,
+      "source": "assets/earth-detail/12-09.avif"
+    },
+    "earth-detail/12-10.avif": {
+      "baseline_sha256": "b948adac3dc66b6983a6c562a9de89811822cac99d872ac24d665251207bd742",
+      "refs": {},
+      "size": 46692,
+      "source": "assets/earth-detail/12-10.avif"
+    },
+    "earth-detail/12-11.avif": {
+      "baseline_sha256": "3c2a8e48156d262a52f341f9913b244a46686a7ac9b68eee1ae73255cdf34a7e",
+      "refs": {},
+      "size": 28418,
+      "source": "assets/earth-detail/12-11.avif"
+    },
+    "earth-detail/12-12.avif": {
+      "baseline_sha256": "e2ec8bc6f061b2590879639afff39fc238a215fb90cc5fd430f65ba6a70b16d6",
+      "refs": {},
+      "size": 27858,
+      "source": "assets/earth-detail/12-12.avif"
+    },
+    "earth-detail/12-13.avif": {
+      "baseline_sha256": "1c0ac70631d2abd9b9fb2b5ff5c302447d9ef3e947c90ec717b17619dedd1ef7",
+      "refs": {},
+      "size": 23455,
+      "source": "assets/earth-detail/12-13.avif"
+    },
+    "earth-detail/12-14.avif": {
+      "baseline_sha256": "ef9b3440191c031bc6126d11082c14b4f71bdea91af29da344a930b57af6357c",
+      "refs": {},
+      "size": 30484,
+      "source": "assets/earth-detail/12-14.avif"
+    },
+    "earth-detail/12-15.avif": {
+      "baseline_sha256": "63f02e183b9663cfd497ab522514892b632bcc133a5e226abaefa2762c273865",
+      "refs": {},
+      "size": 40385,
+      "source": "assets/earth-detail/12-15.avif"
+    },
+    "earth-detail/12-16.avif": {
+      "baseline_sha256": "e21eee9a1d7ce29423c41607e20e82ccccfdc336a4929289c782f3e0803309a5",
+      "refs": {},
+      "size": 47584,
+      "source": "assets/earth-detail/12-16.avif"
+    },
+    "earth-detail/12-17.avif": {
+      "baseline_sha256": "c479c5d30dbe0456e8d903e4e71f0b928c9ef71964c728771be0567fc0b48f54",
+      "refs": {},
+      "size": 59791,
+      "source": "assets/earth-detail/12-17.avif"
+    },
+    "earth-detail/12-18.avif": {
+      "baseline_sha256": "03b543e76d78f85e0b1c2a351c20281d2b08dc2d41771560a2eeba18ce31b13e",
+      "refs": {},
+      "size": 33268,
+      "source": "assets/earth-detail/12-18.avif"
+    },
+    "earth-detail/12-19.avif": {
+      "baseline_sha256": "784694c578ea9d2310cc2d08fa174495f4236397987953f54d4e2b9887f63081",
+      "refs": {},
+      "size": 39935,
+      "source": "assets/earth-detail/12-19.avif"
+    },
+    "earth-detail/12-20.avif": {
+      "baseline_sha256": "07414fc5e1639b892c1673f82a80888d58f790ced03b9fd32d2eb41d40a64979",
+      "refs": {},
+      "size": 16882,
+      "source": "assets/earth-detail/12-20.avif"
+    },
+    "earth-detail/12-21.avif": {
+      "baseline_sha256": "26ec176cf0c211798c613009e9683a15c36792cb2997c637e1e796edc73ff3df",
+      "refs": {},
+      "size": 19646,
+      "source": "assets/earth-detail/12-21.avif"
+    },
+    "earth-detail/12-22.avif": {
+      "baseline_sha256": "1f68142a59614bedadbb00fe749bed752015a06023d00b4fe0d039121a115839",
+      "refs": {},
+      "size": 43390,
+      "source": "assets/earth-detail/12-22.avif"
+    },
+    "earth-detail/12-23.avif": {
+      "baseline_sha256": "b286a844bae6a4bf720c37600f6e62621023b4c50b419154e8ec0960ce93390c",
+      "refs": {},
+      "size": 34147,
+      "source": "assets/earth-detail/12-23.avif"
+    },
+    "earth-detail/12-24.avif": {
+      "baseline_sha256": "a11c4b27bf70ce8674611635c8d29ed407d17bae657662a125aed7bf8ceb5bcd",
+      "refs": {},
+      "size": 42278,
+      "source": "assets/earth-detail/12-24.avif"
+    },
+    "earth-detail/12-25.avif": {
+      "baseline_sha256": "74822c83634ee6893e01ea8f00755cfd60643d9d961c0a678ef0d6b3f159ecb9",
+      "refs": {},
+      "size": 61381,
+      "source": "assets/earth-detail/12-25.avif"
+    },
+    "earth-detail/12-26.avif": {
+      "baseline_sha256": "8ef05d89be48b24eaffbe9408b495b9f3e961fa4f1217c53e11b7c10654d0490",
+      "refs": {},
+      "size": 82193,
+      "source": "assets/earth-detail/12-26.avif"
+    },
+    "earth-detail/12-27.avif": {
+      "baseline_sha256": "e9413ccf7e9f4473cce13f23cef4bb350ae20c9cfdc1ecc94907c480519e436a",
+      "refs": {},
+      "size": 17722,
+      "source": "assets/earth-detail/12-27.avif"
+    },
+    "earth-detail/12-28.avif": {
+      "baseline_sha256": "6d75904db677a816c19d415eef31e14cefefbfcd9fbe10cf6223d2ff2e01de30",
+      "refs": {},
+      "size": 22560,
+      "source": "assets/earth-detail/12-28.avif"
+    },
+    "earth-detail/12-29.avif": {
+      "baseline_sha256": "444c057b0f2b8de97ca391bdb0507e1cf94f3377f55418a4347117b609a48012",
+      "refs": {},
+      "size": 22807,
+      "source": "assets/earth-detail/12-29.avif"
+    },
+    "earth-detail/12-30.avif": {
+      "baseline_sha256": "8093f76b8164796b8d6eda13fdec101162de9a3e205420121e6dc22972375cbc",
+      "refs": {},
+      "size": 63614,
+      "source": "assets/earth-detail/12-30.avif"
+    },
+    "earth-detail/12-31.avif": {
+      "baseline_sha256": "9c3a9dba7bf2e92e37c5867a07e44c7c441669529487af7543cb1389278ff0de",
+      "refs": {},
+      "size": 37213,
+      "source": "assets/earth-detail/12-31.avif"
+    },
+    "earth-detail/13-00.avif": {
+      "baseline_sha256": "6a9d88221f9f53a3a354a1cf82482790253c2d9c36d9a5e03c5d02e68b51a720",
+      "refs": {},
+      "size": 22758,
+      "source": "assets/earth-detail/13-00.avif"
+    },
+    "earth-detail/13-01.avif": {
+      "baseline_sha256": "460967a29341aa5a2b9eb108ce0645224bf13d313f18f9482387b9303bedb6a3",
+      "refs": {},
+      "size": 31068,
+      "source": "assets/earth-detail/13-01.avif"
+    },
+    "earth-detail/13-02.avif": {
+      "baseline_sha256": "1e0173029310008b7ac30731116476ad95dd97279bc7601de269c8cac11f2584",
+      "refs": {},
+      "size": 31501,
+      "source": "assets/earth-detail/13-02.avif"
+    },
+    "earth-detail/13-03.avif": {
+      "baseline_sha256": "da01fb4122c2612fb6f0c962d7d8b37699d78dbba765e30500e1c40f60ebc95d",
+      "refs": {},
+      "size": 19981,
+      "source": "assets/earth-detail/13-03.avif"
+    },
+    "earth-detail/13-04.avif": {
+      "baseline_sha256": "131b69462e41842b99f12063eee4e426ab023a28e0f4ab4427952c65f710994c",
+      "refs": {},
+      "size": 42852,
+      "source": "assets/earth-detail/13-04.avif"
+    },
+    "earth-detail/13-05.avif": {
+      "baseline_sha256": "fb633192b8cdcf44719d33bdddda3f6a462598e7ee8bedcf289b3aae17ecc343",
+      "refs": {},
+      "size": 35964,
+      "source": "assets/earth-detail/13-05.avif"
+    },
+    "earth-detail/13-06.avif": {
+      "baseline_sha256": "5e4b840a89a2b7ace2717b05de2cfb3380b21fe27963166ba00da8b6881a194b",
+      "refs": {},
+      "size": 27206,
+      "source": "assets/earth-detail/13-06.avif"
+    },
+    "earth-detail/13-07.avif": {
+      "baseline_sha256": "854796430e73f9a6b44788dabafa0d6217fe244c71106f5c435c4dc8753d3c75",
+      "refs": {},
+      "size": 16135,
+      "source": "assets/earth-detail/13-07.avif"
+    },
+    "earth-detail/13-08.avif": {
+      "baseline_sha256": "fbbb608b963948eba219ee6a436a386d386740037b0067738cbd187895cd56b1",
+      "refs": {},
+      "size": 28113,
+      "source": "assets/earth-detail/13-08.avif"
+    },
+    "earth-detail/13-09.avif": {
+      "baseline_sha256": "4f3a245c0d976b47735e3b4f2cbf153b59def18cb5b17e3b5712f31ea98f9f7d",
+      "refs": {},
+      "size": 10166,
+      "source": "assets/earth-detail/13-09.avif"
+    },
+    "earth-detail/13-10.avif": {
+      "baseline_sha256": "8cf39347b66e7f2ac7c3595ac88baa3a12af6878b3c3c4d62aae64d28d7d4787",
+      "refs": {},
+      "size": 30866,
+      "source": "assets/earth-detail/13-10.avif"
+    },
+    "earth-detail/13-11.avif": {
+      "baseline_sha256": "605e75f95a18ed9401b0e71fe1b052be190ac6937b49ae8ba68458cfa27e018d",
+      "refs": {},
+      "size": 24539,
+      "source": "assets/earth-detail/13-11.avif"
+    },
+    "earth-detail/13-12.avif": {
+      "baseline_sha256": "5702c7861aaaec3eb0922bc55bf4733a6c3627d95f119da3a6d91c51b91f905c",
+      "refs": {},
+      "size": 8365,
+      "source": "assets/earth-detail/13-12.avif"
+    },
+    "earth-detail/13-13.avif": {
+      "baseline_sha256": "6a9fb7a7ea3ebfc1d2ba90de13a12293fcd4f8bda004996cc8c9275c979b94af",
+      "refs": {},
+      "size": 6987,
+      "source": "assets/earth-detail/13-13.avif"
+    },
+    "earth-detail/13-14.avif": {
+      "baseline_sha256": "e32191d58cf1720cf7f666ee7674d3cf59fa23f83677dba310a35e34eae9494b",
+      "refs": {},
+      "size": 9860,
+      "source": "assets/earth-detail/13-14.avif"
+    },
+    "earth-detail/13-15.avif": {
+      "baseline_sha256": "d5816c793346364f2757c67615dd6eaf859ed849de68dc5354ddac6642899889",
+      "refs": {},
+      "size": 14975,
+      "source": "assets/earth-detail/13-15.avif"
+    },
+    "earth-detail/13-16.avif": {
+      "baseline_sha256": "9e0e90afb2a8ed17a112fe3f0a9518fca0d867bc4c7f12c6c0cc2430e1b136e4",
+      "refs": {},
+      "size": 9053,
+      "source": "assets/earth-detail/13-16.avif"
+    },
+    "earth-detail/13-17.avif": {
+      "baseline_sha256": "1f7435391d06b26e163206549c70205e60f5e32e6c45f33ada69072d5219c5e4",
+      "refs": {},
+      "size": 14456,
+      "source": "assets/earth-detail/13-17.avif"
+    },
+    "earth-detail/13-18.avif": {
+      "baseline_sha256": "6e67d33b66d9d45fea1bd3f8609583646d1ebfb1dc0cae231931b464c6fa5faf",
+      "refs": {},
+      "size": 20033,
+      "source": "assets/earth-detail/13-18.avif"
+    },
+    "earth-detail/13-19.avif": {
+      "baseline_sha256": "fa95c15cfd3c2614f65602a7cf293a9d0b58f71644c3bfb7de70cadd3955f91c",
+      "refs": {},
+      "size": 20085,
+      "source": "assets/earth-detail/13-19.avif"
+    },
+    "earth-detail/13-20.avif": {
+      "baseline_sha256": "78601cd9000682aac23074613895cae21ca4b58d0f78b7dd28cb379c18ee14ce",
+      "refs": {},
+      "size": 17627,
+      "source": "assets/earth-detail/13-20.avif"
+    },
+    "earth-detail/13-21.avif": {
+      "baseline_sha256": "7a2883a928bafd17b8fdf02b6f8b57af2884afdd111763e0c14a9f99066a94b4",
+      "refs": {},
+      "size": 23222,
+      "source": "assets/earth-detail/13-21.avif"
+    },
+    "earth-detail/13-22.avif": {
+      "baseline_sha256": "2e8bdbc4058f8be0b5f33bbd52db68dbb6dc118b3fbcbc1c7161d7e9b3930599",
+      "refs": {},
+      "size": 19017,
+      "source": "assets/earth-detail/13-22.avif"
+    },
+    "earth-detail/13-23.avif": {
+      "baseline_sha256": "d446d0a5815f80769c1805ce1f1019d8d53c63e6074e7b86a0e8187b6e52645b",
+      "refs": {},
+      "size": 22050,
+      "source": "assets/earth-detail/13-23.avif"
+    },
+    "earth-detail/13-24.avif": {
+      "baseline_sha256": "8d08a63612dca34fe41898d519b66aad5e9b81bb9c26bd2d479f7492e561ca6a",
+      "refs": {},
+      "size": 18787,
+      "source": "assets/earth-detail/13-24.avif"
+    },
+    "earth-detail/13-25.avif": {
+      "baseline_sha256": "6a7c4ecc5af43026c9301e48bc0d5880263102b970e5d6392b85c35fad4a669d",
+      "refs": {},
+      "size": 11951,
+      "source": "assets/earth-detail/13-25.avif"
+    },
+    "earth-detail/13-26.avif": {
+      "baseline_sha256": "73de8c1a7d2f9f3977bfeae4df95c47713b2c880bb48e39ab423616b77c19559",
+      "refs": {},
+      "size": 33394,
+      "source": "assets/earth-detail/13-26.avif"
+    },
+    "earth-detail/13-27.avif": {
+      "baseline_sha256": "addd80cfa0e478165b06327d6aa70aaa3d47f08ca94f7e12468bd676a0ddfc0d",
+      "refs": {},
+      "size": 28123,
+      "source": "assets/earth-detail/13-27.avif"
+    },
+    "earth-detail/13-28.avif": {
+      "baseline_sha256": "e867a7747c79e0698bea8edde3f64fb5cb25b0cbbd0ba1a399904478aa0afd9f",
+      "refs": {},
+      "size": 30868,
+      "source": "assets/earth-detail/13-28.avif"
+    },
+    "earth-detail/13-29.avif": {
+      "baseline_sha256": "c5a6b85db412d9a239bcdacd016ffe136715da4306a2fd9edad6bf9adf57b426",
+      "refs": {},
+      "size": 22190,
+      "source": "assets/earth-detail/13-29.avif"
+    },
+    "earth-detail/13-30.avif": {
+      "baseline_sha256": "4fc3f1eb32b5fa0cac36b59b39f5074963e14c0faa4f186542feb00cdf0a717a",
+      "refs": {},
+      "size": 23935,
+      "source": "assets/earth-detail/13-30.avif"
+    },
+    "earth-detail/13-31.avif": {
+      "baseline_sha256": "26aede859064ae964335232313b7849e3d46572b5b61181177c100f6ce0a8d44",
+      "refs": {},
+      "size": 23148,
+      "source": "assets/earth-detail/13-31.avif"
+    },
+    "earth-detail/14-00.avif": {
+      "baseline_sha256": "f6447e1313ed75d4e339780bcceb84aadb7d8b01bd7a89f8f393cd578cf5e916",
+      "refs": {},
+      "size": 10301,
+      "source": "assets/earth-detail/14-00.avif"
+    },
+    "earth-detail/14-01.avif": {
+      "baseline_sha256": "daffae9405e0a7d5ad3c7222c594e5f9beef9e64ec94836274edcd6061f3711f",
+      "refs": {},
+      "size": 11781,
+      "source": "assets/earth-detail/14-01.avif"
+    },
+    "earth-detail/14-02.avif": {
+      "baseline_sha256": "d055d73efaedc840cb21bf6d0e70f8269afcdaa01d3ba05e49853b2b469d9f76",
+      "refs": {},
+      "size": 12222,
+      "source": "assets/earth-detail/14-02.avif"
+    },
+    "earth-detail/14-03.avif": {
+      "baseline_sha256": "d0d0546fefdf2d7bee4566c5ae5d4378c9eaa6c7cd62b79c2f25bba0bd48ad60",
+      "refs": {},
+      "size": 10583,
+      "source": "assets/earth-detail/14-03.avif"
+    },
+    "earth-detail/14-04.avif": {
+      "baseline_sha256": "b75a73c74e137820a35d809213cc695cb0fb1e000b0f01c28a5d89d354d2a9ab",
+      "refs": {},
+      "size": 9384,
+      "source": "assets/earth-detail/14-04.avif"
+    },
+    "earth-detail/14-05.avif": {
+      "baseline_sha256": "d3fb5a089726bce153efbfc8499d2766540394ce2a30d9a273232cca8473d81e",
+      "refs": {},
+      "size": 4577,
+      "source": "assets/earth-detail/14-05.avif"
+    },
+    "earth-detail/14-06.avif": {
+      "baseline_sha256": "173df45815b95951cce26b4c7c841144df3dba549cf85b40ea51b784b54de418",
+      "refs": {},
+      "size": 8241,
+      "source": "assets/earth-detail/14-06.avif"
+    },
+    "earth-detail/14-07.avif": {
+      "baseline_sha256": "67f91d6bdaf2bc8cb423f5db9344a4ceb6fc9a11cdca2c48a72dcd1be5bcf97b",
+      "refs": {},
+      "size": 6720,
+      "source": "assets/earth-detail/14-07.avif"
+    },
+    "earth-detail/14-08.avif": {
+      "baseline_sha256": "b8f30c9f8624ec697d469ba91321f401332743b999f8faaf82c6a528e8c06b00",
+      "refs": {},
+      "size": 5252,
+      "source": "assets/earth-detail/14-08.avif"
+    },
+    "earth-detail/14-09.avif": {
+      "baseline_sha256": "4588674b1b596e007e674ab9c5838f14ee765c6afff9efda77def504ef8ac59f",
+      "refs": {},
+      "size": 4814,
+      "source": "assets/earth-detail/14-09.avif"
+    },
+    "earth-detail/14-10.avif": {
+      "baseline_sha256": "b045e924487f27fdfcaf7e4f072f3596d632d2b41af05134e20deae6c520e914",
+      "refs": {},
+      "size": 8229,
+      "source": "assets/earth-detail/14-10.avif"
+    },
+    "earth-detail/14-11.avif": {
+      "baseline_sha256": "261cbf72434c0484cb3ce02412b8676b25710e9b50e05f2569f54a84b8c4a54b",
+      "refs": {},
+      "size": 4320,
+      "source": "assets/earth-detail/14-11.avif"
+    },
+    "earth-detail/14-12.avif": {
+      "baseline_sha256": "51b429a3098655187e4d2f3aa7ceb5a701f36b233739c3386549583803140293",
+      "refs": {},
+      "size": 6935,
+      "source": "assets/earth-detail/14-12.avif"
+    },
+    "earth-detail/14-13.avif": {
+      "baseline_sha256": "c9efd15ac0878e24910ff710591654fc8aa783c1ab6ceef06085c4fb397f008a",
+      "refs": {},
+      "size": 5484,
+      "source": "assets/earth-detail/14-13.avif"
+    },
+    "earth-detail/14-14.avif": {
+      "baseline_sha256": "3af77666b6e6bac538c8f16bd43bb59afa33102e6180ba186076e52e0339faf1",
+      "refs": {},
+      "size": 7764,
+      "source": "assets/earth-detail/14-14.avif"
+    },
+    "earth-detail/14-15.avif": {
+      "baseline_sha256": "690d00196f40cf40a189a6e76d223d61ddbfb5a69c31f802f3bf9f0e0c040f02",
+      "refs": {},
+      "size": 6923,
+      "source": "assets/earth-detail/14-15.avif"
+    },
+    "earth-detail/14-16.avif": {
+      "baseline_sha256": "53faf9ac14465f04315b7ed23269c3ba4bb7f65a2f8a0606ee4113d173e1e84c",
+      "refs": {},
+      "size": 6335,
+      "source": "assets/earth-detail/14-16.avif"
+    },
+    "earth-detail/14-17.avif": {
+      "baseline_sha256": "29411b6cfca8327b7f1b6437bc689b11977db41de68754c1d7f0c4095306511c",
+      "refs": {},
+      "size": 7227,
+      "source": "assets/earth-detail/14-17.avif"
+    },
+    "earth-detail/14-18.avif": {
+      "baseline_sha256": "c9e8c3e71285b96956c810daf0d5cf0b1128354bbf772c70ded6c88349373657",
+      "refs": {},
+      "size": 4627,
+      "source": "assets/earth-detail/14-18.avif"
+    },
+    "earth-detail/14-19.avif": {
+      "baseline_sha256": "c426c49964e1390e6da7668e57464df08765886aa5a6bd4772c2717ed9624edf",
+      "refs": {},
+      "size": 2982,
+      "source": "assets/earth-detail/14-19.avif"
+    },
+    "earth-detail/14-20.avif": {
+      "baseline_sha256": "7d74a2668013cb0eeac6fada2556636b516f5ea8847a76fc0a3c7766f3b0b4a2",
+      "refs": {},
+      "size": 2301,
+      "source": "assets/earth-detail/14-20.avif"
+    },
+    "earth-detail/14-21.avif": {
+      "baseline_sha256": "2c5e0ec5de784a0da4677a79896dcd04ce97b9d432f2d24a95eafd3e54d29e00",
+      "refs": {},
+      "size": 3940,
+      "source": "assets/earth-detail/14-21.avif"
+    },
+    "earth-detail/14-22.avif": {
+      "baseline_sha256": "3bf07790770247feb92bfc84b3db1766992fdff98a1fe92dd380d196be6da759",
+      "refs": {},
+      "size": 6748,
+      "source": "assets/earth-detail/14-22.avif"
+    },
+    "earth-detail/14-23.avif": {
+      "baseline_sha256": "4925b1a937fb57dc95bfcaea07cfae06f3db97ea8e17e0cd0366291deaed2030",
+      "refs": {},
+      "size": 3873,
+      "source": "assets/earth-detail/14-23.avif"
+    },
+    "earth-detail/14-24.avif": {
+      "baseline_sha256": "5097d194edce3f23252c843f14e3503ed8f198d57b83200bc95ba4f68702964f",
+      "refs": {},
+      "size": 1302,
+      "source": "assets/earth-detail/14-24.avif"
+    },
+    "earth-detail/14-25.avif": {
+      "baseline_sha256": "e0a0e41164bab9445ccdeea29b0fb4dd5b3f99c93fd6d4c1b147fd92637d4607",
+      "refs": {},
+      "size": 1357,
+      "source": "assets/earth-detail/14-25.avif"
+    },
+    "earth-detail/14-26.avif": {
+      "baseline_sha256": "0b9aa782b81accc530abd4e4394362f20b1b3603046e2f3adc2d9b0976857069",
+      "refs": {},
+      "size": 1406,
+      "source": "assets/earth-detail/14-26.avif"
+    },
+    "earth-detail/14-27.avif": {
+      "baseline_sha256": "0f4c2e68151469efab158ef3d4d51bdefb3ce8786c987177d92d99b74e40f1a0",
+      "refs": {},
+      "size": 1400,
+      "source": "assets/earth-detail/14-27.avif"
+    },
+    "earth-detail/14-28.avif": {
+      "baseline_sha256": "854b79c0c95cbd740a0b6538a3aeb3c4ef5f58df363c400a6174c0fc6a3ac1c6",
+      "refs": {},
+      "size": 1510,
+      "source": "assets/earth-detail/14-28.avif"
+    },
+    "earth-detail/14-29.avif": {
+      "baseline_sha256": "5f7165ff353fb169634aaf065830653e818a9d3784be26f7afefbcc774766845",
+      "refs": {},
+      "size": 3065,
+      "source": "assets/earth-detail/14-29.avif"
+    },
+    "earth-detail/14-30.avif": {
+      "baseline_sha256": "d2013996214cd9bd05f8e4734b54d9e0002b2e640c3ec6146bc2ada5a0b02739",
+      "refs": {},
+      "size": 13175,
+      "source": "assets/earth-detail/14-30.avif"
+    },
+    "earth-detail/14-31.avif": {
+      "baseline_sha256": "a8827576995991c7ecc65b4438b299ba98320cb7bbdb3fef9a88b80ff3f01a6f",
+      "refs": {},
+      "size": 8802,
+      "source": "assets/earth-detail/14-31.avif"
+    },
+    "earth-detail/15-00.avif": {
+      "baseline_sha256": "13855d40f1363373cd253baf70313be1a2d70648cc61793411c5f3c24d8c63b7",
+      "refs": {},
+      "size": 4649,
+      "source": "assets/earth-detail/15-00.avif"
+    },
+    "earth-detail/15-01.avif": {
+      "baseline_sha256": "e20bb86eaa07a42c7cf8f565e0931133c302ae9a5a09f5f8f35f4271e8e71bb5",
+      "refs": {},
+      "size": 5222,
+      "source": "assets/earth-detail/15-01.avif"
+    },
+    "earth-detail/15-02.avif": {
+      "baseline_sha256": "feb9ffb64a9e307999486eb22981c685b1cc01fd19f3855769322b437711cdea",
+      "refs": {},
+      "size": 6383,
+      "source": "assets/earth-detail/15-02.avif"
+    },
+    "earth-detail/15-03.avif": {
+      "baseline_sha256": "265bff3bdafc8008f15c7686aeea177f584da4ccf47857dd60557c9a49850c76",
+      "refs": {},
+      "size": 4432,
+      "source": "assets/earth-detail/15-03.avif"
+    },
+    "earth-detail/15-04.avif": {
+      "baseline_sha256": "e472524dbed1a6e9c235a5e052d555ed296442f650c9373c689c4271676d5b20",
+      "refs": {},
+      "size": 4534,
+      "source": "assets/earth-detail/15-04.avif"
+    },
+    "earth-detail/15-05.avif": {
+      "baseline_sha256": "6a869bda68a929f861e21bc8215febf63025641a51fc09527764c25a61deab9d",
+      "refs": {},
+      "size": 6114,
+      "source": "assets/earth-detail/15-05.avif"
+    },
+    "earth-detail/15-06.avif": {
+      "baseline_sha256": "7cf3736484a0d2b07176ac552c3098fb07afbf74cc6bc592e78a1d13144fb4bf",
+      "refs": {},
+      "size": 6482,
+      "source": "assets/earth-detail/15-06.avif"
+    },
+    "earth-detail/15-07.avif": {
+      "baseline_sha256": "da99274a32948fa7baf7c09a82fcb07e9219fff42f45afd0f6fed7f18eb84496",
+      "refs": {},
+      "size": 5649,
+      "source": "assets/earth-detail/15-07.avif"
+    },
+    "earth-detail/15-08.avif": {
+      "baseline_sha256": "aeb64bc0ef5852416f4e34496c310b39317922ae76959f69f8d8563b071fb5b6",
+      "refs": {},
+      "size": 4307,
+      "source": "assets/earth-detail/15-08.avif"
+    },
+    "earth-detail/15-09.avif": {
+      "baseline_sha256": "77f54a6e3dd25b87255c517063883af856455864a920c12bcfd1fa08101d9f99",
+      "refs": {},
+      "size": 4691,
+      "source": "assets/earth-detail/15-09.avif"
+    },
+    "earth-detail/15-10.avif": {
+      "baseline_sha256": "1d515b9535c5ad9d38cf805f8e208ec65a1c3529271a326edcd8fa8bd23813e1",
+      "refs": {},
+      "size": 5390,
+      "source": "assets/earth-detail/15-10.avif"
+    },
+    "earth-detail/15-11.avif": {
+      "baseline_sha256": "cdba89335e964019265f74176402901db012a46a8577ccdb0100be6ea2c0cbc2",
+      "refs": {},
+      "size": 6314,
+      "source": "assets/earth-detail/15-11.avif"
+    },
+    "earth-detail/15-12.avif": {
+      "baseline_sha256": "3d0132683ae450ada7d94187d5b2b679ca3756bddb2551dcc4f8fcda0c6399a3",
+      "refs": {},
+      "size": 7089,
+      "source": "assets/earth-detail/15-12.avif"
+    },
+    "earth-detail/15-13.avif": {
+      "baseline_sha256": "c38535f54faa9d205247670cb5a6ee7117f58a46d32794e663c2686fa209c35d",
+      "refs": {},
+      "size": 6534,
+      "source": "assets/earth-detail/15-13.avif"
+    },
+    "earth-detail/15-14.avif": {
+      "baseline_sha256": "ee18704ee0339034fa480c08b1ba850e7f1a384debf05f422168ad47456aeae4",
+      "refs": {},
+      "size": 5285,
+      "source": "assets/earth-detail/15-14.avif"
+    },
+    "earth-detail/15-15.avif": {
+      "baseline_sha256": "5ba2eb372ceeb83fe14a472d4d7ef5d3c94f9252fa7f4cf6973175e733a5c25d",
+      "refs": {},
+      "size": 4453,
+      "source": "assets/earth-detail/15-15.avif"
+    },
+    "earth-detail/15-16.avif": {
+      "baseline_sha256": "1979de9a2eff90413237b357a7f9317360325bc20b932866f7d8e449b99136a0",
+      "refs": {},
+      "size": 3798,
+      "source": "assets/earth-detail/15-16.avif"
+    },
+    "earth-detail/15-17.avif": {
+      "baseline_sha256": "c06d0f6bbc438fd40e6eb29ce6a2a79c376b9fef5d8a92c7447e910cae8fe1b3",
+      "refs": {},
+      "size": 3782,
+      "source": "assets/earth-detail/15-17.avif"
+    },
+    "earth-detail/15-18.avif": {
+      "baseline_sha256": "1bafc75170da61cfa52318b131d9ca5ed678461bc87dfe98ba1dcee81c1b2172",
+      "refs": {},
+      "size": 3782,
+      "source": "assets/earth-detail/15-18.avif"
+    },
+    "earth-detail/15-19.avif": {
+      "baseline_sha256": "39963aec940eb2533aadc943a4afd81a23feabe491a3aca4c261e0005c1b541b",
+      "refs": {},
+      "size": 3943,
+      "source": "assets/earth-detail/15-19.avif"
+    },
+    "earth-detail/15-20.avif": {
+      "baseline_sha256": "c8a26c9c2be99941bee4fdedb6e982282364b5c09a009bee248d57d34fe52491",
+      "refs": {},
+      "size": 3586,
+      "source": "assets/earth-detail/15-20.avif"
+    },
+    "earth-detail/15-21.avif": {
+      "baseline_sha256": "905045feec03a08069775a7233a92bbaac604440d32bec996392aa1828ec15f7",
+      "refs": {},
+      "size": 3838,
+      "source": "assets/earth-detail/15-21.avif"
+    },
+    "earth-detail/15-22.avif": {
+      "baseline_sha256": "1e243bd5fb1c07b5e42e154a903150dd5434f97d0fdb9979ed39ed8a97ded416",
+      "refs": {},
+      "size": 3640,
+      "source": "assets/earth-detail/15-22.avif"
+    },
+    "earth-detail/15-23.avif": {
+      "baseline_sha256": "571604609b70e1a6e24af8d3f35a48072ba346c7c70c073205385b736e6fc497",
+      "refs": {},
+      "size": 3330,
+      "source": "assets/earth-detail/15-23.avif"
+    },
+    "earth-detail/15-24.avif": {
+      "baseline_sha256": "6fb525df138ffa77df394614792df919296fd368c6a24bfcce0e15e584730d36",
+      "refs": {},
+      "size": 2454,
+      "source": "assets/earth-detail/15-24.avif"
+    },
+    "earth-detail/15-25.avif": {
+      "baseline_sha256": "5b7711053ff29c7e639c2f09e48ec7183927c7e75e8331173d8bc38b54d96559",
+      "refs": {},
+      "size": 2084,
+      "source": "assets/earth-detail/15-25.avif"
+    },
+    "earth-detail/15-26.avif": {
+      "baseline_sha256": "e343bfc55cc7117943bb55aaefeb7e5c5a75a9480bade6f4aaf15b89e2939332",
+      "refs": {},
+      "size": 1829,
+      "source": "assets/earth-detail/15-26.avif"
+    },
+    "earth-detail/15-27.avif": {
+      "baseline_sha256": "b979b775401d6492b310e51f8b815987bacffa8587b4e2fb5d2422949bde1ffb",
+      "refs": {},
+      "size": 1900,
+      "source": "assets/earth-detail/15-27.avif"
+    },
+    "earth-detail/15-28.avif": {
+      "baseline_sha256": "f17b7a48895c6f1ccba195b1caeb9e6aeab22815ea25d1292a9b70a8c63d411c",
+      "refs": {},
+      "size": 1952,
+      "source": "assets/earth-detail/15-28.avif"
+    },
+    "earth-detail/15-29.avif": {
+      "baseline_sha256": "b9b5bc4856194ad678cdd9927c963ef46f33e0f7f67cf869dd0b7feb20e5a3d8",
+      "refs": {},
+      "size": 4025,
+      "source": "assets/earth-detail/15-29.avif"
+    },
+    "earth-detail/15-30.avif": {
+      "baseline_sha256": "d8e86dc7b112bfec13f1eb09ab4f1a1c94ca4e52317a6dbfc87ce3de899fabda",
+      "refs": {},
+      "size": 8304,
+      "source": "assets/earth-detail/15-30.avif"
+    },
+    "earth-detail/15-31.avif": {
+      "baseline_sha256": "758f746ce26c75caad729fa5d6d97fb68db312be6b5acd8286e3694d48ef02c7",
+      "refs": {},
+      "size": 5553,
+      "source": "assets/earth-detail/15-31.avif"
+    },
+    "earth-photographic-fallback.fac0a86b1ebab20c.mjs": {
+      "baseline_sha256": "fac0a86b1ebab20cd4cade48bd04a78c0db4462bbe0af965359c1825f09edcfc",
+      "refs": {},
+      "size": 111584,
+      "source": "web/earth-photographic-fallback.mjs"
+    },
+    "earth.jpg": {
+      "baseline_sha256": "2450cc1a2815d084da8458b49c7f29b37f8a1a1dc9af0459d80c5bdc22c3e0fc",
+      "refs": {},
+      "size": 3155853,
+      "source": "assets/earth.jpg"
+    },
+    "equipment-pick.56a3198358e42612.mjs": {
+      "baseline_sha256": "56a3198358e426128fd1128c98541eec738f07e9da361935bd21e2e6cd85f02c",
+      "refs": {},
+      "size": 3055,
+      "source": "web/equipment-pick.mjs"
+    },
+    "exterior-sky-airglow.780226e65e797932.mjs": {
+      "baseline_sha256": "780226e65e797932943cd7e638aa15877850db28935d9327a41e80313a5549b7",
+      "refs": {},
+      "size": 9615,
+      "source": "web/exterior-sky-airglow.mjs"
+    },
+    "field-debris-drawing.ed86f095ce4fcb84.mjs": {
+      "baseline_sha256": "ed86f095ce4fcb8495baf3d71d622d5a48f85b0e08b5c76197e84ad5ea5b0d78",
+      "refs": {},
+      "size": 3789,
+      "source": "web/field-debris-drawing.mjs"
+    },
+    "flight-session.40a2d7341d6bd059.wasm": {
+      "baseline_sha256": "40a2d7341d6bd059f1030b8ece595119b5b935c0570c7beaa2a86fa770115e3d",
+      "refs": {},
+      "role": "session",
+      "size": 1484,
+      "source": "wasm/session.wasm"
+    },
+    "game-entry-default-wosy.09426d2c797a1397.mjs": {
+      "baseline_sha256": "09426d2c797a13976baf78026149d39ae1a5a97843573f95acc71174aaa10506",
+      "refs": {},
+      "size": 1437,
+      "source": "web/game-entry-default-wosy.mjs"
+    },
+    "hologram-controls-held.baf368832fef3872.mjs": {
+      "baseline_sha256": "baf368832fef38725aabf256d4f6330cd7e0e4362c89098301e3c34e10533fab",
+      "refs": {},
+      "size": 8790,
+      "source": "web/hologram-controls-held.mjs"
+    },
+    "hologram-interface-layout.5d7c278123327d88.mjs": {
+      "baseline_sha256": "5d7c278123327d88128d03dec0e9ebca0d38fce85fb34f4bec5efb054ee70a15",
+      "refs": {},
+      "size": 884,
+      "source": "web/hologram-interface-layout.mjs"
+    },
+    "hologram-interface.1e953a2fbb0b8338.css": {
+      "baseline_sha256": "1e953a2fbb0b833897fb1894385af07608e082df944f6aeba7547a844334c1a6",
+      "refs": {},
+      "size": 2198,
+      "source": "web/hologram-interface.css"
+    },
+    "host-wosy-flight-presentation.70a5fd408a631596.mjs": {
+      "baseline_sha256": "70a5fd408a6315964bee34be98421498a4cef36e685aadb0a83c5a8512c263fb",
+      "refs": {
+        "../assets/apollo-arm.bin": "apollo-arm.bin",
+        "../assets/apollo-body.glb": "apollo-body.glb",
+        "../assets/apollo-material.png": "apollo-material.png",
+        "../assets/cargo-fascia.jpg": "cargo-fascia.jpg",
+        "../assets/earth.jpg": "earth.jpg",
+        "../assets/hull-coat-wear.webp": "hull-coat-wear.e794b130191905a7.webp",
+        "../assets/moon-relief.webp": "moon-relief.webp",
+        "../assets/pressure-skin.jpg": "pressure-skin.jpg",
+        "../assets/relay-debris.mesh": "relay-debris.54c98ae1f0fa324d.mesh",
+        "../assets/starfield.jpg": "starfield.jpg",
+        "../assets/surfaces.jpg": "surfaces.jpg",
+        "../assets/thermal-panel.jpg": "thermal-panel.jpg",
+        "../wasm/audio.wasm": "audio.071e8601fa8136cf.wasm",
+        "../wasm/engine.wasm": "orbital-wosy-network.6381d95ceb29bce4.wasm",
+        "../wasm/menu.wasm": "menu-presentation.750b51b7519e4c6e.wasm",
+        "../wasm/mission.wasm": "mission-hud-input.0306f88329a83cdc.wasm",
+        "../wasm/session.wasm": "flight-session.40a2d7341d6bd059.wasm",
+        "./apollo-woven-suit.mjs": "apollo-woven-suit.7cc9ba8ddf17a63a.mjs",
+        "./apple-physical.mjs": "apple-physical.8be8a7e494a085cf.mjs",
+        "./audio_bridge.mjs": "audio_bridge.5eddb097e757e700.mjs",
+        "./audio_device.mjs": "audio_device.932563d6e7e79b01.mjs",
+        "./contact-ink-cargo-cycle.mjs": "contact-ink-cargo-cycle.18eb90d2f6104b12.mjs",
+        "./coolant-cartridge-recessed.mjs": "coolant-cartridge-recessed.dbd48b23b772c7e0.mjs",
+        "./drift-projection.mjs": "drift-projection.6445b55859a0f1a8.mjs",
+        "./earth-detail.mjs": "earth-detail.ec4d1dc5aee98554.mjs",
+        "./earth-photographic-fallback.mjs": "earth-photographic-fallback.fac0a86b1ebab20c.mjs",
+        "./equipment-pick.mjs": "equipment-pick.56a3198358e42612.mjs",
+        "./exterior-sky-airglow.mjs": "exterior-sky-airglow.780226e65e797932.mjs",
+        "./field-debris-drawing.mjs": "field-debris-drawing.ed86f095ce4fcb84.mjs",
+        "./game-entry-default-wosy.mjs": "game-entry-default-wosy.09426d2c797a1397.mjs",
+        "./hologram-controls-held.mjs": "hologram-controls-held.baf368832fef3872.mjs",
+        "./hologram-interface-layout.mjs": "hologram-interface-layout.5d7c278123327d88.mjs",
+        "./hud-text-cooling-remap.mjs": "hud-text-cooling-remap.2a92eb3be3e64da7.mjs",
+        "./native-raster-boundary.mjs": "native-raster-boundary.5ff8d9f0b184c127.mjs",
+        "./network-picker.mjs": "network-picker.mjs",
+        "./network-touch-host.mjs": "network-touch-host.b487c9939f7af518.mjs",
+        "./power-module-drawing.mjs": "power-module-drawing.a3eaa3d946f35b2d.mjs",
+        "./reentry-glow.mjs": "reentry-glow.b934ac302e0ea400.mjs",
+        "./relay-effects-continuous.mjs": "relay-effects-continuous.13b0c50badbc49c9.mjs",
+        "./relay-load.mjs": "relay-load.3ea3c616e2029448.mjs",
+        "./relay-repair-bridge.mjs": "relay-repair-bridge.39eae2d6ff70a140.mjs",
+        "./rig-wosy-apple-cradle.mjs": "rig-wosy-apple-cradle.fe05bf90e7cc06d0.mjs",
+        "./secondary_action.mjs": "secondary_action.24d6157cd6582cac.mjs",
+        "./spacecraft-art.mjs": "spacecraft-art.eab8e54e4690b8c8.mjs",
+        "./visor-boot-lidar-wosy.mjs": "visor-boot-lidar-wosy.0523edad31f82259.mjs",
+        "./visor-camera-gesture-wosy.mjs": "visor-camera-gesture-wosy.0dc3f35ceba585c3.mjs",
+        "./visor-holograph-held.mjs": "visor-holograph-held.1da44baa084e05e3.mjs",
+        "./wosy-plaque-full-mission.mjs": "wosy-plaque-full-mission.c7fc066fa4cdea93.mjs"
+      },
+      "size": 128044,
+      "source": "web/host.mjs"
+    },
+    "hud-text-cooling-remap.2a92eb3be3e64da7.mjs": {
+      "baseline_sha256": "2a92eb3be3e64da7fc4d931918c1acb8f980458590e1cdce1b93e3ceebbbe7b4",
+      "refs": {},
+      "size": 9159,
+      "source": "web/hud-text-cooling-remap.mjs"
+    },
+    "hull-coat-wear.e794b130191905a7.webp": {
+      "baseline_sha256": "e794b130191905a7d5fef2c8bfb27d6b1ba801535d78a330c7b37b0a72e1f97e",
+      "refs": {},
+      "size": 14958,
+      "source": "assets/hull-coat-wear.webp"
+    },
+    "menu-presentation.750b51b7519e4c6e.wasm": {
+      "baseline_sha256": "750b51b7519e4c6e7f354e819e289cce892fb8d6dba6edc12588bf68ea5999f6",
+      "refs": {},
+      "role": "menu",
+      "size": 8912,
+      "source": "wasm/menu.wasm"
+    },
+    "mission-hud-input.0306f88329a83cdc.wasm": {
+      "baseline_sha256": "0306f88329a83cdcf2e8ea76a3ee2ace0928eeac5c37885432083bb981e2450b",
+      "refs": {},
+      "role": "mission",
+      "size": 42128,
+      "source": "wasm/mission.wasm"
+    },
+    "moon-relief.webp": {
+      "baseline_sha256": "6f8448744d3387cbf1dd73ae3ec7bc57d321ca89b3bc00ef6016f9226218825f",
+      "refs": {},
+      "size": 195084,
+      "source": "assets/moon-relief.webp"
+    },
+    "native-raster-boundary.5ff8d9f0b184c127.mjs": {
+      "baseline_sha256": "5ff8d9f0b184c1276668e613c39f9be23a5aa5de27166b7007a7b5033a25ce4d",
+      "refs": {},
+      "size": 269,
+      "source": "web/native-raster-boundary.mjs"
+    },
+    "network-picker.mjs": {
+      "baseline_sha256": "95d4e0cc1dae117bec314a728c5e8ef2f5cb476b620c14cb325d3a5fb76ccdd7",
+      "refs": {},
+      "size": 1016,
+      "source": "web/network-picker.mjs"
+    },
+    "network-touch-host.b487c9939f7af518.mjs": {
+      "baseline_sha256": "b487c9939f7af518f0bbc26661be89894840e1f79d3c154de1676872f446c0c1",
+      "refs": {},
+      "size": 669,
+      "source": "web/network-touch-host.mjs"
+    },
+    "network-visor.4b1380ba85a2801f.css": {
+      "baseline_sha256": "4b1380ba85a2801f42286f251cd899325a3f4af9047fc2ea1c4f515b262ebf8a",
+      "refs": {},
+      "size": 800,
+      "source": "web/network-visor.css"
+    },
+    "orbital-wosy-network.6381d95ceb29bce4.wasm": {
+      "baseline_sha256": "6381d95ceb29bce47ace47f4e47820d17448f4538a9bef0064b6a04745b85508",
+      "refs": {},
+      "role": "engine",
+      "size": 610394,
+      "source": "wasm/engine.wasm"
+    },
+    "power-module-drawing.a3eaa3d946f35b2d.mjs": {
+      "baseline_sha256": "a3eaa3d946f35b2d2d73bc6fe01e4436705be146ee94b2c29fa655b346c7af99",
+      "refs": {},
+      "size": 2334,
+      "source": "web/power-module-drawing.mjs"
+    },
+    "pressure-skin.jpg": {
+      "baseline_sha256": "f4fc5fd5bf75ed8e215b1230902a01ef19caefd095e8763523fdc31c85cb42ca",
+      "refs": {},
+      "size": 28302,
+      "source": "assets/pressure-skin.jpg"
+    },
+    "reentry-glow.b934ac302e0ea400.mjs": {
+      "baseline_sha256": "b934ac302e0ea400554526d2e7395fae622230123ec5cca2cdbe3c6629048ce0",
+      "refs": {},
+      "size": 2940,
+      "source": "web/reentry-glow.mjs"
+    },
+    "relay-debris.54c98ae1f0fa324d.mesh": {
+      "baseline_sha256": "54c98ae1f0fa324d7ff24aad6f98e1e23fd816141496ed3ed53a2570c520fbcd",
+      "refs": {},
+      "size": 88684,
+      "source": "assets/relay-debris.mesh"
+    },
+    "relay-effects-continuous.13b0c50badbc49c9.mjs": {
+      "baseline_sha256": "13b0c50badbc49c96323a1de427a0fe8628c585e117eedc2083f8ab248130be9",
+      "refs": {},
+      "size": 2555,
+      "source": "web/relay-effects-continuous.mjs"
+    },
+    "relay-load.3ea3c616e2029448.mjs": {
+      "baseline_sha256": "3ea3c616e2029448745194ef885b7e1ddbbb7fd085b59d2cb4d3a05a85d275ed",
+      "refs": {},
+      "size": 957,
+      "source": "web/relay-load.mjs"
+    },
+    "relay-readiness.73af168715c3815e.css": {
+      "baseline_sha256": "73af168715c3815e268a18146ee5132448d290351c8bdba909b411bbbb763912",
+      "refs": {},
+      "size": 572,
+      "source": "web/relay-readiness.css"
+    },
+    "relay-repair-bridge.39eae2d6ff70a140.mjs": {
+      "baseline_sha256": "39eae2d6ff70a140a1802ed92c763e0dd462b466a2ef7ca8bc7afe90813e2a81",
+      "refs": {},
+      "size": 1604,
+      "source": "web/relay-repair-bridge.mjs"
+    },
+    "rig-wosy-apple-cradle.fe05bf90e7cc06d0.mjs": {
+      "baseline_sha256": "fe05bf90e7cc06d00655e83139905781bf53ef77549baf07b44a248fbf570242",
+      "refs": {},
+      "size": 3755,
+      "source": "web/rig-wosy-apple-cradle.mjs"
+    },
+    "secondary_action.24d6157cd6582cac.mjs": {
+      "baseline_sha256": "24d6157cd6582cacb83d799dc47c63a778a819acff1cb7d7404951b8e4c9829a",
+      "refs": {},
+      "size": 796,
+      "source": "web/secondary_action.mjs"
+    },
+    "spacecraft-art.eab8e54e4690b8c8.mjs": {
+      "baseline_sha256": "eab8e54e4690b8c88c88b45272195fb759c615eb6f3ee3cdc70e188ba723cfcf",
+      "refs": {},
+      "size": 13255,
+      "source": "web/spacecraft-art.mjs"
+    },
+    "starfield.jpg": {
+      "baseline_sha256": "bd9cae1b80688e99ef79b94cb4e918efabff1cabf815295d6a86e43237b5ba78",
+      "refs": {},
+      "size": 518196,
+      "source": "assets/starfield.jpg"
+    },
+    "style.9b0ff61b8d6089dc.css": {
+      "baseline_sha256": "9b0ff61b8d6089dc90df9a972e923ef0784c18ecd0d7cab0194077662e7afbfe",
+      "refs": {},
+      "size": 12733,
+      "source": "web/style.css"
+    },
+    "surfaces.jpg": {
+      "baseline_sha256": "d5d73a93822733a78034061c4abe2bbe6807c57934d1ea792b0074594494d37e",
+      "refs": {},
+      "size": 385954,
+      "source": "assets/surfaces.jpg"
+    },
+    "thermal-panel.jpg": {
+      "baseline_sha256": "76848c762e6d96ac2fdc9ffa8c20bcd521a95e6bae6253cd9674cecc045f6fc0",
+      "refs": {},
+      "size": 66393,
+      "source": "assets/thermal-panel.jpg"
+    },
+    "visor-boot-lidar-wosy.0523edad31f82259.mjs": {
+      "baseline_sha256": "0523edad31f8225936bb502ec386568f84c9f79f19e34d27335594238a8e829d",
+      "refs": {},
+      "size": 5460,
+      "source": "web/visor-boot-lidar-wosy.mjs"
+    },
+    "visor-camera-gesture-wosy.0dc3f35ceba585c3.mjs": {
+      "baseline_sha256": "0dc3f35ceba585c3dff0666540d0a73fe0bdc867eba9e481c332e495088ab300",
+      "refs": {},
+      "size": 1696,
+      "source": "web/visor-camera-gesture-wosy.mjs"
+    },
+    "visor-holograph-held.1da44baa084e05e3.mjs": {
+      "baseline_sha256": "1da44baa084e05e33c83e7f35aaced539577f68fbecf9e90efd781d287c2b799",
+      "refs": {},
+      "size": 16456,
+      "source": "web/visor-holograph-held.mjs"
+    },
+    "visor-instrument.e6570ef4bbb437a0.css": {
+      "baseline_sha256": "e6570ef4bbb437a02272641b0a786c27b15e61f2458d4c597098ca4c1262726c",
+      "refs": {},
+      "size": 936,
+      "source": "web/visor-instrument.css"
+    },
+    "woby-original-chalk.2a646aaa9eb14e75.webp": {
+      "baseline_sha256": "2a646aaa9eb14e757c93d520f7c3ba6ce0cb0b8337bd06ccd69853df54fbff0d",
+      "refs": {},
+      "size": 11352,
+      "source": "assets/woby-original-chalk.webp"
+    },
+    "wosy-experience-flight-presentation.html": {
+      "baseline_sha256": "fb7e3a1d76ec533c6fecfc81e4c30fa2a7b82af7e38dcd9a69765050b49149dd",
+      "refs": {
+        "./assets/wosy-original-semibold.woff2": "wosy-original-semibold.e99a4258393f7465.woff2",
+        "./web/hologram-interface.css": "hologram-interface.1e953a2fbb0b8338.css",
+        "./web/host.mjs": "host-wosy-flight-presentation.70a5fd408a631596.mjs",
+        "./web/network-visor.css": "network-visor.4b1380ba85a2801f.css",
+        "./web/relay-readiness.css": "relay-readiness.73af168715c3815e.css",
+        "./web/style.css": "style.9b0ff61b8d6089dc.css",
+        "./web/visor-instrument.css": "visor-instrument.e6570ef4bbb437a0.css",
+        "./web/wosy-plaque.css": "wosy-plaque.bdda15b14bff303c.css"
+      },
+      "size": 9412,
+      "source": "index.html"
+    },
+    "wosy-original-annotation.dc603c8b97ea803c.woff2": {
+      "baseline_sha256": "dc603c8b97ea803cc1377f15a8cd952ca2fb7408e322b8025099ad1cbf6eaf4f",
+      "refs": {},
+      "size": 22480,
+      "source": "assets/wosy-original-annotation.woff2"
+    },
+    "wosy-original-semibold.e99a4258393f7465.woff2": {
+      "baseline_sha256": "e99a4258393f746552665fb8a07a7dcdacf2af4834cc0611148761005c7e006d",
+      "refs": {},
+      "size": 56196,
+      "source": "assets/wosy-original-semibold.woff2"
+    },
+    "wosy-plaque-full-mission.c7fc066fa4cdea93.mjs": {
+      "baseline_sha256": "c7fc066fa4cdea93c0542bd78738cf9a1ddb10d657cb0519e9bd39def1356d6d",
+      "refs": {
+        "../assets/woby-original-chalk.webp": "woby-original-chalk.2a646aaa9eb14e75.webp",
+        "../assets/wosy-original-annotation.woff2": "wosy-original-annotation.dc603c8b97ea803c.woff2",
+        "../assets/wosy-original-semibold.woff2": "wosy-original-semibold.e99a4258393f7465.woff2"
+      },
+      "size": 17495,
+      "source": "web/wosy-plaque-full-mission.mjs"
+    },
+    "wosy-plaque.bdda15b14bff303c.css": {
+      "baseline_sha256": "bdda15b14bff303c936d1c2eda13e36bd93443d8a3bca37e3099d53b26d67524",
+      "refs": {},
+      "size": 224,
+      "source": "web/wosy-plaque.css"
+    }
+  },
+  "overlay": "bf5ecab70df706d96c3f0b8d9e84584c426adad7ab06cd21e175e7e29297cb79",
+  "source_pages": "573fdcf3e28a34e5b4431b544c009c74ceab21ca",
+  "source_wosy": "d5cf4347fce1bb96b731ffd318fdc85256f00acc"
+}
