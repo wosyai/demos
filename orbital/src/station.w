@@ -1,5 +1,5 @@
 %%start
-wing_art = namespace orbital "station-material.w";
+wing_art = namespace orbital "station_material.w";
 struct copy Part { i32 section; i32 axis; i32 finish; f32 x; f32 y; f32 z; f32 l; f32 u; f32 v; f32 taper; }
 Part empty={.section=0;.axis=0;.finish=0;.x=0.0;.y=0.0;.z=0.0;.l=0.0;.u=0.0;.v=0.0;.taper=1.0;};
 Part[16] row=[empty,empty,empty,empty,empty,empty,empty,empty,empty,empty,empty,empty,empty,empty,empty,empty];

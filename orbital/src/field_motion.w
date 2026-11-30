@@ -1,7 +1,7 @@
 %%start
 s=namespace orbital "spatial.w";
 de=namespace orbital "debris.w";
-ambient=namespace orbital "ambient-field.w";
+ambient=namespace orbital "ambient_field.w";
 m=namespace orbital "presentation.w";
 struct copy Prop {s.B body;f64 r;i32 mesh;f64 mass;f64 group;}
 s.V zero={.x=0.0;.y=0.0;.z=0.0;};

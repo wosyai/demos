@@ -1,5 +1,5 @@
 %%start
-a=namespace orbital "avatar-kinematics.w";
+a=namespace orbital "avatar_kinematics.w";
 l=namespace orbital "eva_legs.w";
 m=namespace orbital "presentation.w";
 struct copy Pose {a.Vec elbow;a.Vec wrist;a.Vec palm;f64 closure;f64 legs;i32 phase;}

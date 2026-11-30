@@ -1,6 +1,6 @@
 %%start
 math = namespace orbital "presentation.w";
-detail_lod = namespace orbital "globe-tiles.w";
+detail_lod = namespace orbital "globe_tiles.w";
 bridge = extern wasm "orbital" { unsafe unit(*?u8,i32) sky_art; };
 f64() reference_disc=fn{0.7962254705797849};
 f64[37] packet=[

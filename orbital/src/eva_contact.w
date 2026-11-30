@@ -1,5 +1,5 @@
 %%start
-art = namespace orbital "avatar-kinematics.w";
+art = namespace orbital "avatar_kinematics.w";
 legs = namespace orbital "eva_legs.w";
 station = namespace orbital "station.w";
 math = namespace orbital "presentation.w";
