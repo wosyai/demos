@@ -1589,7 +1589,7 @@ f64 forward_marker_opacity=1.0;
 f64(i32) forward_marker=fn(lane){if(lane==0){forward_marker_x}else{if(lane==1){forward_marker_y}else{forward_marker_opacity}}};
 f64(f64) marker_ease=fn(progress){progress*progress*(3.0-2.0*progress)};
 f32 anchored_head_pitch=0.0;
-f32 stick_x=0.0;f32 stick_forward=0.0;f32 stick_elevation=0.0;bool level_stick=false;
+f32 stick_x=0.0;f32 stick_forward=0.0;f32 stick_elevation=0.0;
 f32 thrust_x=0.0;f32 thrust_y=0.0;f32 thrust_z=0.0;
 bool wall_contact=false;
 bool atmosphere=false;
@@ -1751,7 +1751,7 @@ f32(f32,f32,f32) limit = fn(a,b1,c) { if(a<b1){b1}else{if(a>c){c}else{a}} };
 f32(f32) wrap_yaw = fn(a){if(a>3.14159265){a-6.28318531}else{if(a< -3.14159265){a+6.28318531}else{a}}};
 f32(f32) sine = fn(a){wave(a)};
 f32(f32) cosine = fn(a){cw(a)};
-unit(f32,f32) set_thrust = fn(x,forward){stick_x=limit(x,-1.0,1.0);stick_forward=limit(forward,-1.0,1.0);stick_elevation=0.0;level_stick=false;};
+unit(f32,f32) set_thrust = fn(x,forward){stick_x=limit(x,-1.0,1.0);stick_forward=limit(forward,-1.0,1.0);stick_elevation=0.0;};
 f32 contact_t=2.0;
 i32 contact_axis=0;
 f32 contact_face=0.0;
@@ -2802,10 +2802,7 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
         yaw=target;pitch=limit(target_pitch,-1.48,1.48);
     };
     f32 ax=limit(axis(keys,2,1)+stick_x,-1.0,1.0);
-    f32 keyed_forward=axis(keys,4,8);
-    f32 forward=limit(keyed_forward+stick_forward,-1.0,1.0);
-    f32 planar=if(level_stick){forward-keyed_forward}else{0.0};
-    f32 sight_forward=forward-planar;
+    f32 forward=limit(axis(keys,4,8)+stick_forward,-1.0,1.0);
     f32 ay=limit(axis(keys,16,32)+stick_elevation,-1.0,1.0);
     f32 command_sq=ax*ax+forward*forward+ay*ay;
     f32 diag=if(command_sq>1.0){1.0/core.float_trunc<f32>(scaled_root(core.float_extend<f64>(command_sq),1.0))}else{1.0};
@@ -2813,10 +2810,9 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
     orbit_warp=1.0;
     if(compute_docked&&deck==1){power_move(core.float_extend<f64>(d));};
     if((mode==0 || mode==3) && !atmosphere&&!compute_docked){
-        f32 horizontal=if(planar!=0.0){planar+sight_forward*cosine(pitch)}else{0.0};
-        thrust_x=diag*(ax*cosine(yaw)+(if(planar!=0.0){sine(yaw)*horizontal}else{forward*sine(yaw)*cosine(pitch)}));
-        thrust_y=diag*(ay+sight_forward*sine(pitch));
-        thrust_z=diag*(ax*sine(yaw)-(if(planar!=0.0){cosine(yaw)*horizontal}else{forward*cosine(yaw)*cosine(pitch)}));
+        thrust_x=diag*(ax*cosine(yaw)+forward*sine(yaw)*cosine(pitch));
+        thrust_y=diag*(ay+forward*sine(pitch));
+        thrust_z=diag*(ax*sine(yaw)-forward*cosine(yaw)*cosine(pitch));
         f32 power=if((keys&256)!=0){0.42}else{1.52};
         if(deck==1){
             if(!kit_ready && (keys&512)!=0 && ax==0.0 && forward==0.0 && ay==0.0 && far_from_station()){orbit_warp=120.0;};
@@ -3417,7 +3413,7 @@ f64(f64,i32) input_advance=fn(period,requested){
             did_tick=true;
             i32 mask=control.command_mask();
             set_thrust(core.float_trunc<f32>(control.axis(0)),core.float_trunc<f32>(control.axis(1)));
-            level_stick=true;stick_elevation=core.float_trunc<f32>(control.axis(6));
+            stick_elevation=core.float_trunc<f32>(control.axis(6));
             advance_fixed(mask);
         };
     };
