@@ -7,7 +7,7 @@ categories = []
 [builders.web]
 command = ["sh","./builder"]
 args = []
-toolchain_identity = "menu-presentation-v1"
+toolchain_identity = "menu-presentation-v2"
 [runners.test]
 command = ["true"]
 args = []
@@ -26,6 +26,8 @@ zoom_packet = "zoom_packet"
 telemetry_packet = "telemetry_packet"
 secondary_packet = "secondary_packet"
 held_hud_packet = "held_hud_packet"
+flight_controls_packet = "flight_controls_packet"
+coast_command = "coast_command"
 [targets.menu.profiles.dev]
 main_artifact = "main"
 [dependencies]

@@ -1520,10 +1520,17 @@ function render(alpha) {
  }
  return w>0&&h>0;
 }
-let lastEquipmentId=0,lastHudActive=false,lastCanCoast=false;
+let lastEquipmentId=0,lastHudActive=false;
+function dispatchCoast(request,repeated=false){
+ if(!menuPolicy||!engine)return;
+ engine.hud_view();
+ const command=menuPolicy.coast_command(request,+active,+(canPlay()&&!pauseDialog.open),
+   hudRow[22],engine.kit_status(),engine.input_status(),+repeated);
+ if(command)engine.input_action(command);
+}
 function hud(){
  if(!canPlay())return;
- $("touch-controls").hidden=!active||frame[29]===1;
+
  const eva=frame[15]===1;
  engine.hud_view();
  const [speed,driftAngle,showDrift,isEntry,lost,,,flightStatus]=hudRow;
@@ -1531,8 +1538,11 @@ function hud(){
  if(hudRow[8]!==lastEquipmentId||active!==lastHudActive){
   lastEquipmentId=hudRow[8];lastHudActive=active;worldVersion++;
  }
- lastCanCoast=view.coast&&engine.kit_status?.()!==2;
- const thirdPerson=engine.camera_mode(0)===1;
+
+ const controls=menuString("flight_controls_packet",+active,+(canPlay()&&!pauseDialog.open),isEntry,frame[29],
+   +eva,+Boolean(apolloBody),engine.camera_mode(0),hudRow[22],engine.kit_status(),engine.input_status());
+ const buttons=controls.state;
+ $("touch-controls").hidden=!(buttons&2);
  const coastButton=$("coast");
  const queriedSecondary=secondary.query();
  const secondaryView=menuString("secondary_packet",queriedSecondary,Number(interceptionPointerCaptured()),Number(active&&canPlay()));
@@ -1542,13 +1552,14 @@ function hud(){
  if(nextSecondary){const text=secondaryView.text;if(secondButton.textContent!==text)secondButton.textContent=text;
   secondButton.dataset.secondary=String(nextSecondary);secondButton.setAttribute("aria-keyshortcuts","Q");}
 
- coastButton.hidden=!active||!lastCanCoast;
- if(active&&!lastCanCoast)engine.input_action(2);
- coastButton.setAttribute("aria-pressed",String(Boolean(engine.input_status()&2)));
+ coastButton.hidden=!(buttons&64);
+ const coastReset=menuPolicy.coast_command(0,+active,+(canPlay()&&!pauseDialog.open),hudRow[22],engine.kit_status(),engine.input_status(),0);
+ if(coastReset)engine.input_action(coastReset);
+ coastButton.setAttribute("aria-pressed",String(Boolean(buttons&128)));
  const cameraButton=$("camera");
- cameraButton.disabled=!apolloBody||!eva;
- cameraButton.setAttribute("aria-label",thirdPerson?"Switch to first-person camera":"Switch to third-person camera");
- cameraButton.setAttribute("aria-pressed",String(thirdPerson));
+ cameraButton.disabled=Boolean(buttons&16);
+ cameraButton.setAttribute("aria-label",controls.text);
+ cameraButton.setAttribute("aria-pressed",String(Boolean(buttons&32)));
  const instrument=$("flight-instrument");
  if(!instrument.hasAttribute("role")){
    instrument.removeAttribute("aria-hidden");
@@ -1557,14 +1568,14 @@ function hud(){
    instrument.setAttribute("aria-live","off");
  }
 
- const visor=active;
+ const visor=Boolean(buttons&1);
  $("visor-instructions").hidden=!visor;
  $("controls").hidden=!visor;
  instrument.hidden=!visor;
  instrument.classList.toggle("burn",view.burn);
  instrument.classList.toggle("contact",flightStatus===6);
  const entry=isEntry===1;
- $("flight-keys").hidden=entry;$("entry-keys").hidden=!entry;
+ $("flight-keys").hidden=!(buttons&8);$("entry-keys").hidden=!(buttons&4);
  const signalLost=lost===1;
  text("systems",view.systems);
  main.classList.toggle("signal-lost",signalLost);
@@ -1862,7 +1873,7 @@ window.addEventListener("keydown",e=>{
   return;
  }
  if(e.code==="KeyX"){
-   if(!e.repeat&&lastCanCoast)engine.input_action(1);
+   dispatchCoast(1,e.repeat);
    return;
  }
  if(e.code==="KeyE"){
@@ -1905,7 +1916,7 @@ function enter(which,preview=false){
 }
 $("camera").onclick=()=>{if(pauseDialog.open)selectView(1-engine.camera_mode(0),true);};
 $("push-off").onclick=()=>{if(!$("push-off").hidden)secondary.execute(Number($("push-off").dataset.secondary));};
-$("coast").onclick=()=>{if(active&&!$("coast").hidden)engine.input_action(1);};
+$("coast").onclick=()=>dispatchCoast(1);
 $("reset").onclick=()=>{
  if(!engine)return;
  if(wosyHome&&!canPlay()){

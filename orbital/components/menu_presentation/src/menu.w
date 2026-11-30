@@ -95,4 +95,19 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32) held_hud_packet=fn(coarse,first,active,held
  if(coarse!=1||first!=1||active!=1||held<8001||held>8013||width>=650||height<550||width>=height){0}
  else{if(left==1&&right==0){3}else{if(right==1&&left==0){5}else{0}}}
 };
+bool(i32,i32,i32,i32) coast_permitted=fn(active,playing,cues,kit){active==1&&playing==1&&(cues&16)!=0&&kit!=2};
+i32(i32,i32,i32,i32,i32,i32,i32) coast_command=fn(request,active,playing,cues,kit,input,repeated){
+ bool allowed=coast_permitted(active,playing,cues,kit);
+ if(request==1){if(allowed&&repeated==0){1}else{0}}
+ else{if(request==0&&active==1&&playing==1&&!allowed&&(input&2)!=0){2}else{0}}
+};
+i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) flight_controls_packet=fn(active,playing,entry,entry_lock,eva,has_suit,camera,cues,kit,input){
+ bool shown=active==1&&playing==1;
+ bool allowed=coast_permitted(active,playing,cues,kit);
+ slot=0;part=0;
+ if(camera==1){emit("Switch to first-person camera");}else{emit("Switch to third-person camera");};
+ (if(shown){1}else{0})|(if(shown&&entry_lock!=1){2}else{0})|(if(shown&&entry==1){4}else{0})|
+ (if(shown&&entry!=1){8}else{0})|(if(eva!=1||has_suit!=1){16}else{0})|(if(camera==1){32}else{0})|
+ (if(allowed){64}else{0})|(if(allowed&&(input&2)!=0){128}else{0})
+};
 %%end

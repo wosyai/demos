@@ -9,10 +9,10 @@ import re
 import shutil
 import subprocess
 
-SIGNED = '7ac00dbc72230130fbe943d847d03aea5b9ba46f'
-LIVE_HOST = 'host-wosy-plaque.750c94113ec91987.mjs'
-LIVE_READY = 'wosy-ready-plaque.3ca6213e546a7779.mjs'
-WASM = {'orbital-wosy-network.e321d845f40e6150.wasm': 'engine', 'flight-session.40a2d7341d6bd059.wasm': 'session', 'menu-presentation.750b51b7519e4c6e.wasm': 'menu', 'audio.071e8601fa8136cf.wasm': 'audio', 'hud-marker.fca0a4bbb98a29fe.wasm': 'marker', 'flight_hud.d8aceeb921d7353b.wasm': 'flight_hud', 'network-warning.e1605647dd09341e.wasm': 'warning', 'startup-plaque.4f150a3c4c263dd6.wasm': 'plaque', 'mission-hud-metrics.1ae0d4210df7cca5.wasm': 'mission'}
+SIGNED = '6e744a97042e9d37db166ed0ca7ac0315bd8b5ca'
+LIVE_HOST = 'host-wosy-metric-copy.712e12edecbb9797.mjs'
+LIVE_READY = 'wosy-ready-metric-copy.dce9c1afa575b1d6.mjs'
+WASM = {'orbital-wosy-network.e321d845f40e6150.wasm': 'engine', 'flight-session.40a2d7341d6bd059.wasm': 'session', 'audio.071e8601fa8136cf.wasm': 'audio', 'hud-marker.fca0a4bbb98a29fe.wasm': 'marker', 'flight_hud.d8aceeb921d7353b.wasm': 'flight_hud', 'network-warning.e1605647dd09341e.wasm': 'warning', 'startup-plaque.4f150a3c4c263dd6.wasm': 'plaque', 'mission-hud-metrics.1ae0d4210df7cca5.wasm': 'mission', 'menu-presentation.29b452b5cc37bda9.wasm': 'menu'}
 TEXT = {'.mjs', '.css', '.html'}
 HASH = re.compile(r'\.[0-9a-f]{16}(?=\.[^.]+$)')
 TOKEN = re.compile(r'''(["'])([^"'\s<>?#]+)(\?[^"'\s<>]*)?\1''')
