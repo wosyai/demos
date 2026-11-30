@@ -9,10 +9,10 @@ import re
 import shutil
 import subprocess
 
-SIGNED = '8bfc52e9e6db3fb5f071cebf1a43651b8d41f021'
-LIVE_HOST = 'host-wosy-pointer.4739667cb39e2388.mjs'
-LIVE_READY = 'wosy-ready-pointer.145e8493e6e0c16b.mjs'
-WASM = {'orbital-wosy-network.e321d845f40e6150.wasm': 'engine', 'flight-session.40a2d7341d6bd059.wasm': 'session', 'audio.071e8601fa8136cf.wasm': 'audio', 'hud-marker.fca0a4bbb98a29fe.wasm': 'marker', 'flight_hud.d8aceeb921d7353b.wasm': 'flight_hud', 'network-warning.e1605647dd09341e.wasm': 'warning', 'startup-plaque.4f150a3c4c263dd6.wasm': 'plaque', 'mission-hud-metrics.1ae0d4210df7cca5.wasm': 'mission', 'menu-presentation.29b452b5cc37bda9.wasm': 'menu', 'pointer-intent.2b77c6554179e6d1.wasm': 'pointer'}
+SIGNED = '7003cbee1f2a6e41152e410589858a259c69e6f0'
+LIVE_HOST = 'host-wosy-frame-transport.e9e9bad57a1531cf.mjs'
+LIVE_READY = 'wosy-ready-frame-transport.f60041f37d3244b2.mjs'
+WASM = {'orbital-wosy-network.e321d845f40e6150.wasm': 'engine', 'flight-session.40a2d7341d6bd059.wasm': 'session', 'audio.071e8601fa8136cf.wasm': 'audio', 'hud-marker.fca0a4bbb98a29fe.wasm': 'marker', 'flight_hud.d8aceeb921d7353b.wasm': 'flight_hud', 'network-warning.e1605647dd09341e.wasm': 'warning', 'startup-plaque.4f150a3c4c263dd6.wasm': 'plaque', 'mission-hud-metrics.1ae0d4210df7cca5.wasm': 'mission', 'menu-presentation.29b452b5cc37bda9.wasm': 'menu', 'pointer-intent.2b77c6554179e6d1.wasm': 'pointer', 'spacecraft-assembly.63ec94156ef9bea4.wasm': 'spacecraft'}
 TEXT = {'.mjs', '.css', '.html'}
 HASH = re.compile(r'\.[0-9a-f]{16}(?=\.[^.]+$)')
 TOKEN = re.compile(r'''(["'])([^"'\s<>?#]+)(\?[^"'\s<>]*)?\1''')
@@ -121,7 +121,7 @@ if __name__=='__main__':
     i.add_argument('--overlay',type=Path)
     for arg in ['repo','root','manifest']:i.add_argument(arg,type=Path)
     b=s.add_parser('build')
-    for arg in ['root','assets','manifest','out','engine','mission','session','menu','audio','marker','flight_hud','warning','plaque','pointer']:b.add_argument(arg,type=Path)
+    for arg in ['root','assets','manifest','out','engine','mission','session','menu','audio','marker','flight_hud','warning','plaque','pointer','spacecraft']:b.add_argument(arg,type=Path)
     b.add_argument('--original-assets',action='store_true')
     a=p.parse_args()
     if a.action=='import-signed':import_signed(a.repo,a.root,a.manifest,a.overlay)

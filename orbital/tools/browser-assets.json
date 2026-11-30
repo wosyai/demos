@@ -1,5 +1,5 @@
 {
-  "entry": "wosy-experience-frame-transport.html",
+  "entry": "wosy-experience-spacecraft.html",
   "files": {
     "apollo-arm.bin": {
       "baseline_sha256": "70d2aa1609e333d5340dcc7b3dc138d66c4b7182a8180402da694a98bea68f81",
@@ -3249,8 +3249,8 @@
       "size": 2198,
       "source": "web/hologram-interface.css"
     },
-    "host-wosy-frame-transport.e9e9bad57a1531cf.mjs": {
-      "baseline_sha256": "e9e9bad57a1531cfe84374b7197ca26908ed0526b181e583f4514bdc756954ae",
+    "host-wosy-spacecraft.0a69825580b25720.mjs": {
+      "baseline_sha256": "0a69825580b25720345b3c3a34e81493420e41b9bacc918a064bf67d7c1e61a6",
       "refs": {
         "../assets/apollo-arm.bin": "apollo-arm.bin",
         "../assets/apollo-body.glb": "apollo-body.glb",
@@ -3261,6 +3261,7 @@
         "../assets/moon-relief.webp": "moon-relief.webp",
         "../assets/pressure-skin.jpg": "pressure-skin.jpg",
         "../assets/relay-debris.mesh": "relay-debris.54c98ae1f0fa324d.mesh",
+        "../assets/spacecraft-art.mesh": "spacecraft-art.beabad87c0890b62.mesh",
         "../assets/starfield.jpg": "starfield.jpg",
         "../assets/surfaces.jpg": "surfaces.jpg",
         "../assets/thermal-panel.jpg": "thermal-panel.jpg",
@@ -3273,6 +3274,7 @@
         "../wasm/plaque.wasm": "startup-plaque.4f150a3c4c263dd6.wasm",
         "../wasm/pointer.wasm": "pointer-intent.2b77c6554179e6d1.wasm",
         "../wasm/session.wasm": "flight-session.40a2d7341d6bd059.wasm",
+        "../wasm/spacecraft.wasm": "spacecraft-assembly.63ec94156ef9bea4.wasm",
         "../wasm/warning.wasm": "network-warning.e1605647dd09341e.wasm",
         "./apollo-woven-suit.mjs": "apollo-woven-suit.7cc9ba8ddf17a63a.mjs",
         "./apple-physical.mjs": "apple-physical.8be8a7e494a085cf.mjs",
@@ -3302,13 +3304,13 @@
         "./relay-parts-bridge.mjs": "relay-parts-bridge.40af3bfc0594c1f2.mjs",
         "./rig-wosy-apple-cradle.mjs": "rig-wosy-apple-cradle.fe05bf90e7cc06d0.mjs",
         "./secondary_action.mjs": "secondary_action.24d6157cd6582cac.mjs",
-        "./spacecraft-art.mjs": "spacecraft-art.eab8e54e4690b8c8.mjs",
+        "./spacecraft-art.mjs": "spacecraft-art.838ed79120e36288.mjs",
         "./visor-boot-lidar-wosy.mjs": "visor-boot-lidar-wosy.0523edad31f82259.mjs",
         "./visor-camera-gesture-wosy.mjs": "visor-camera-gesture-wosy.fc3de754a80953fb.mjs",
         "./visor-holograph-thin.mjs": "visor-holograph-thin.f5798e8d87bc88cd.mjs",
         "./wosy-wall-plaque-wosy.mjs": "wosy-wall-plaque-wosy.dc432f06dfe04c45.mjs"
       },
-      "size": 130331,
+      "size": 130747,
       "source": "web/host.mjs"
     },
     "hud-marker.fca0a4bbb98a29fe.wasm": {
@@ -3455,11 +3457,24 @@
       "size": 796,
       "source": "web/secondary_action.mjs"
     },
-    "spacecraft-art.eab8e54e4690b8c8.mjs": {
-      "baseline_sha256": "eab8e54e4690b8c88c88b45272195fb759c615eb6f3ee3cdc70e188ba723cfcf",
+    "spacecraft-art.838ed79120e36288.mjs": {
+      "baseline_sha256": "838ed79120e3628866d1f28054f7f23740c6bac67e55cda3bc5e3ff155ec33db",
       "refs": {},
-      "size": 13255,
+      "size": 1550,
       "source": "web/spacecraft-art.mjs"
+    },
+    "spacecraft-art.beabad87c0890b62.mesh": {
+      "baseline_sha256": "beabad87c0890b62813b91e280ad6d4035ff64f521850fbf9d15144f3d6e57f7",
+      "refs": {},
+      "size": 236260,
+      "source": "assets/spacecraft-art.mesh"
+    },
+    "spacecraft-assembly.63ec94156ef9bea4.wasm": {
+      "baseline_sha256": "63ec94156ef9bea469e436c4828991dcf00cba48279cc9eb61fadc018bc9be60",
+      "refs": {},
+      "role": "spacecraft",
+      "size": 6175,
+      "source": "wasm/spacecraft.wasm"
     },
     "starfield.jpg": {
       "baseline_sha256": "bd9cae1b80688e99ef79b94cb4e918efabff1cabf815295d6a86e43237b5ba78",
@@ -3522,19 +3537,19 @@
       "size": 11352,
       "source": "assets/woby-original-chalk.webp"
     },
-    "wosy-experience-frame-transport.html": {
-      "baseline_sha256": "c9e0d848692b5c869382c8edbc707cff0f5c0d78562209b025dd32bb1c524c8c",
+    "wosy-experience-spacecraft.html": {
+      "baseline_sha256": "cc03df29a67136071113087ac2405624dc2871b3964caf5c580770003613093f",
       "refs": {
         "./assets/wosy-original-semibold.woff2": "wosy-original-semibold.e99a4258393f7465.woff2",
         "./web/hologram-interface.css": "hologram-interface.1e953a2fbb0b8338.css",
-        "./web/host.mjs": "host-wosy-frame-transport.e9e9bad57a1531cf.mjs",
+        "./web/host.mjs": "host-wosy-spacecraft.0a69825580b25720.mjs",
         "./web/network-visor.css": "network-visor.4b1380ba85a2801f.css",
         "./web/relay-readiness.css": "relay-readiness.73af168715c3815e.css",
         "./web/style.css": "style.9b0ff61b8d6089dc.css",
         "./web/visor-instrument.css": "visor-instrument.e6570ef4bbb437a0.css",
         "./web/wosy-plaque.css": "wosy-plaque.bdda15b14bff303c.css"
       },
-      "size": 9408,
+      "size": 9403,
       "source": "index.html"
     },
     "wosy-original-annotation.dc603c8b97ea803c.woff2": {
@@ -3566,7 +3581,7 @@
       "source": "web/wosy-wall-plaque-wosy.mjs"
     }
   },
-  "overlay": "0bf24d6fc29a3b0c664ebb3ca8fbaaf076c71b0c621d55182b82fad2604507cd",
-  "source_pages": "8bfc52e9e6db3fb5f071cebf1a43651b8d41f021",
-  "source_wosy": "ade9dd5448ef83844e42680249f2deeffbe40fd2"
+  "overlay": "f94d80e606cf0be0515837477db675b785a13c73b19e6f36b5c58cd6bde3bb42",
+  "source_pages": "7003cbee1f2a6e41152e410589858a259c69e6f0",
+  "source_wosy": "b3ced9cde4630d8fd8fc6a2cd6b07465d4d02837"
 }

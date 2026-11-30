@@ -7,7 +7,7 @@ import {createHologramControls} from "./hologram-controls-held.mjs";
 import {interfaceLayout} from "./hologram-interface-layout.mjs";
 import {createDriftProjection} from "./drift-projection.mjs";
 import {createVisorBoot} from "./visor-boot-lidar-wosy.mjs";
-import {buildSpacecraftArt,visibleSpacecraft} from "./spacecraft-art.mjs";
+import {bindSpacecraftArt} from "./spacecraft-art.mjs";
 import {createVisorInstrument,visorLayout} from "./visor-holograph-thin.mjs";
 import {createRelayReadiness} from "./relay-load.mjs";
 import {relaySignals,initRelaySparks} from "./relay-effects-continuous.mjs";
@@ -987,7 +987,7 @@ let shadowDirty=true;
 let visual=null,tileRow=null,entryMesh=null,entrySample=null,renderPlan=null,hudRow=null;
 let worldVersion=0;
 let scene,space,skyCopy,depth,shadowFbo,shadowTexture,earthTexture,starTexture,moonTexture,surfaceTexture,earthReady=0,starReady=0,moonReady=0,engine,active=false, frame=null, last=0;
-let apolloBody=null,apolloModelActive=false;
+let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
 // Wosy frame: [0..4] eye/aim, [5..7] velocity, [8..20] mission/contact;
 // [21..22] body aim, [23..25] applied acceleration, [26] contact,
 // [27] pre-grip speed², [28..32] altitude/entry/time/fuel/scenario,
@@ -1014,7 +1014,7 @@ function uploadIndexed(p,n,e,ne,kind,base,start){
   throw Error("Invalid Wosy indexed mesh");
  let vertices=new Float32Array(engine.memory.buffer,p,n),elements=new Uint16Array(engine.memory.buffer,e,ne);
  if(kind===7){
-  const art=buildSpacecraftArt(engine.network_shape,vertices,elements,materialArt);
+  const art=spacecraftArt.assemble(vertices,elements);
   vertices=art.vertices;elements=art.elements;n=vertices.length;ne=elements.length;
   networkHull.art=art.ranges;
  }
@@ -1071,7 +1071,7 @@ function meshes(program,eva,pose,onlyStatic=false,viewCamera=null){
  if(eva && networkHull.num){
   gl.bindVertexArray(networkHull.vao);
   if(viewCamera&&networkHull.art){
-   for(const p of visibleSpacecraft(networkHull.art,viewCamera))
+   for(const p of spacecraftArt.visible(networkHull.art,viewCamera))
     gl.drawElements(gl.TRIANGLES,p.count,gl.UNSIGNED_SHORT,p.start*2);
   }else gl.drawElements(gl.TRIANGLES,networkHull.num,gl.UNSIGNED_SHORT,0);
  }
@@ -1994,7 +1994,7 @@ let soundStorage,soundSwitch,soundFeed;
 try{soundStorage=window.localStorage;}catch{}
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
- const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse]=await Promise.all([
+ const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse]=await Promise.all([
   fetch(new URL("../wasm/engine.wasm",import.meta.url)),
   fetch(new URL("../wasm/mission.wasm",import.meta.url)),
   fetch(new URL("../wasm/session.wasm",import.meta.url)),
@@ -2004,6 +2004,8 @@ try{
   fetch(new URL("../wasm/flight_hud.wasm",import.meta.url)),
   fetch(new URL("../wasm/pointer.wasm",import.meta.url)),
   fetch(new URL("../wasm/warning.wasm",import.meta.url)),
+  fetch(new URL("../wasm/spacecraft.wasm",import.meta.url)),
+  fetch(new URL("../assets/spacecraft-art.mesh",import.meta.url)),
  ]);
  if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
  if(!response.ok)throw Error("The station engine could not be downloaded.");
@@ -2024,6 +2026,8 @@ try{
   wasi_snapshot_preview1:{proc_exit(n){throw Error("Station exited: "+n);}}
  });
  engine=instance.exports;
+ if(!spacecraftResponse.ok||!spacecraftMeshResponse.ok)throw Error("Spacecraft art could not be downloaded.");
+ spacecraftArt=await bindSpacecraftArt(engine,await spacecraftResponse.arrayBuffer(),await spacecraftMeshResponse.arrayBuffer());
  if(!soundResponse.ok)throw Error("Suit audio could not be downloaded.");
  soundFeed=await bindAudio({module:await soundResponse.arrayBuffer(),engine:()=>engine,device:relayAudio,continuousRelay:true,present:s=>{relaySound.textContent=s;}});
  soundSwitch=bindSwitch({policy:soundFeed,audio:relayAudio,button:relaySound,storage:soundStorage,invalidate:()=>{worldVersion++;}});

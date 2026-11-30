@@ -1,0 +1,28 @@
+[package]
+name = "orbital"
+source_root = "src"
+default_target = "menu"
+[comments]
+categories = []
+[builders.web]
+command = ["sh","./builder"]
+args = []
+toolchain_identity = "menu-check"
+[runners.test]
+command = ["true"]
+args = []
+[targets.menu]
+root = "src/spacecraft.w"
+[targets.menu.artifacts.main]
+artifact = "Main"
+[targets.menu.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "web"
+run_runner = "test"
+[targets.menu.artifacts.main.profiles.dev.exports]
+expose = "expose"
+assemble = "assemble"
+visible = "visible"
+[targets.menu.profiles.dev]
+main_artifact = "main"
