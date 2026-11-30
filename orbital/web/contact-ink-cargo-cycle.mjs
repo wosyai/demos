@@ -1,7 +1,7 @@
 export async function bindContactLayout(engine,bytes,sink){
  let rows,policy;
  const decode=new TextDecoder();
- const {instance}=await WebAssembly.instantiate(bytes,{contact_engine:engine,contact_scene:{
+ const {instance}=await WebAssembly.instantiate(bytes,{contact_engine:engine,contact_ink:sink.ink??{},contact_scene:{
   field(i,lane){return Number(rows[i]?.[lane]??0);},
  },wasi_snapshot_preview1:{proc_exit(code){throw Error("Contact presentation exited: "+code);}},contact_view:{
   vertices(pointer,count){sink.vertices(new Float32Array(policy.memory.buffer,pointer,count*4));},
@@ -11,10 +11,11 @@ export async function bindContactLayout(engine,bytes,sink){
   number(i,value){sink.text(i,1,String(value));},
  }});
  policy=instance.exports;policy._start();
- return (source,w,h,scan,cargoScan)=>{
+ const packet=(source,w,h,scan,cargoScan)=>{
   rows=source;
   return policy.contact_layout(rows.length,scan,cargoScan,w,h);
  };
+ packet.paint=policy.contact_ink;return packet;
 }
 
 export async function createContactInk(gl,program,engine,bytes,{canvasFactory=()=>document.createElement("canvas")}={}){
@@ -45,30 +46,22 @@ export async function createContactInk(gl,program,engine,bytes,{canvasFactory=()
  for(const name of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,name,gl.CLAMP_TO_EDGE);
  let size=[1,1],count=0,cursor=0;
  const line=new Array(maxSlots).fill(""),detail=new Array(maxSlots).fill("");
- function drawMarker(x,focus){
-  ctx.save();ctx.translate(x,12);ctx.shadowColor="rgba(142,255,222,.72)";ctx.shadowBlur=focus?6:4;
-  ctx.strokeStyle=focus?"#d8fff2":"#7acbbd";ctx.lineWidth=focus?1.4:1.1;
-  ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(5,0);ctx.lineTo(0,5);ctx.lineTo(-5,0);ctx.closePath();ctx.stroke();
-  if(focus){ctx.fillStyle="#a0ffe1";ctx.fillRect(-1,-1,2,2);}
-  ctx.restore();
- }
+ const path=["beginPath","closePath","stroke","fill",null,"save","restore"];
+ const point=["moveTo","lineTo","translate"];
+ const styles=[["shadowColor","rgba(142,255,222,.72)"],["strokeStyle","#d8fff2"],["strokeStyle","#7acbbd"],["fillStyle","#a0ffe1"],["fillStyle","rgba(2,32,40,.86)"],["strokeStyle","rgba(133,246,220,.74)"],["fillStyle","#d6fff7"],["fillStyle","#9de3dd"]];
+ const fonts=["730 17px system-ui, sans-serif","620 14px ui-monospace, monospace"];
+ const ink={path(code){ctx[path[code]]();},point(code,x,y){ctx[point[code]](x,y);},
+  rect(x,y,w,h){ctx.fillRect(x,y,w,h);},style(i){const [key,value]=styles[i];ctx[key]=value;},
+  width(w){ctx.lineWidth=w;},blur(b){ctx.shadowBlur=b;},
+  text(slot,lane,x,y,max){ctx.font=fonts[lane];ctx.fillText((lane?detail:line)[slot],x,y,max);}
+ };
  function upload(){
-  ctx.clearRect(0,0,width,height);
-  drawMarker(12,false);drawMarker(37,true);
-  for(let i=0;i<maxSlots;i++){
-   if(!line[i])continue;
-   const y=29+i*rowHeight;
-   ctx.beginPath();ctx.moveTo(3,y+9);ctx.lineTo(13,y+1);ctx.lineTo(255,y+1);ctx.lineTo(255,y+44);ctx.lineTo(243,y+53);ctx.lineTo(3,y+53);ctx.closePath();
-   ctx.fillStyle="rgba(2,32,40,.86)";ctx.fill();
-   ctx.strokeStyle="rgba(133,246,220,.74)";ctx.lineWidth=1;
-   ctx.beginPath();ctx.moveTo(3,y+25);ctx.lineTo(3,y+9);ctx.lineTo(13,y+1);ctx.lineTo(70,y+1);ctx.stroke();
-   ctx.fillStyle="#d6fff7";ctx.font="730 17px system-ui, sans-serif";ctx.fillText(line[i],12,y+23,230);
-   ctx.fillStyle="#9de3dd";ctx.font="620 14px ui-monospace, monospace";ctx.fillText(detail[i],12,y+43,229);
-  }
+  ctx.clearRect(0,0,width,height);contactPacket.paint(-1,0);
+  for(let i=0;i<maxSlots;i++)contactPacket.paint(i,!!line[i]);
   line.fill("");detail.fill("");
   gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet);
  }
- const contactPacket=await bindContactLayout(engine,bytes,{
+ const contactPacket=await bindContactLayout(engine,bytes,{ink,
   vertices(data){verts.set(data,cursor*4);cursor+=data.length/4;},
   text(i,lane,value){if(lane===0)line[i]+=value;else detail[i]+=value;},
  });

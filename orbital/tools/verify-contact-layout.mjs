@@ -4,8 +4,8 @@ import {createContactInk as oldInk,contactPlacements} from './fixtures/contact-l
 import {createContactInk as newInk,bindContactLayout} from '../web/contact-ink-cargo-cycle.mjs';
 const bytes=readFileSync(process.env.ORBITAL_CONTACT_WASM??new URL('../.wosy/artifacts/contact_layout/dev/main/main',import.meta.url));
 function fixture(){
- const info={verts:[],lastCount:0,uploadCount:0,labels:[],currentLabels:[]};
- const ctx=new Proxy({clearRect(){info.currentLabels=[];},fillText(...args){info.currentLabels.push(args);}}, {get(o,k){return o[k]??(()=>{});}});
+ const info={verts:[],lastCount:0,uploadCount:0,labels:[],currentLabels:[],commands:[]};
+ const ctx=new Proxy({clearRect(){info.commands=[];info.currentLabels=[];},fillText(...args){info.currentLabels.push(args);}}, {get(o,k){return o[k]??((...args)=>info.commands.push([k,...args]));},set(o,k,v){info.commands.push([k,v]);o[k]=v;return true;}});
  const gl=new Proxy({bufferSubData(target,offset,ary){info.verts=Array.from(ary);},
   texImage2D(){info.uploadCount++;info.labels=info.currentLabels;},
   drawArrays(mode,offset,count){info.lastCount=count;}},
@@ -31,6 +31,7 @@ export async function makeComparator(engine=noEngine){
   if(a.info.lastCount)assert.deepEqual(b.info.verts,a.info.verts,'native input vertex bytes');
   assert.equal(b.info.uploadCount,a.info.uploadCount,'texture dirty');
   assert.deepEqual(b.info.labels,a.info.labels,'Canvas text and placement');
+  assert.deepEqual(b.info.commands,a.info.commands,'Canvas drawing order, geometry and style');
   return {dirty:newDirty,labels:b.info.labels,vertices:b.info.lastCount};
  };
 }
@@ -66,7 +67,7 @@ if(process.argv[1]===new URL(import.meta.url).pathname){
  const deep=Array.from({length:100000},(_,i)=>[1,.9,.9,100,1,i]);
  deep.at(-1)[4]=3;deep.at(-1)[6]=99970;deep.at(-1)[7]=4;
  const last=compare(deep,390,844);assert(last.labels.some(a=>a[0]==='POWER DRIFT · 100 m'));
- const packet=await bindContactLayout(noEngine,bytes,{vertices(){},text(){}});
+ const packet=await bindContactLayout(noEngine,bytes,{vertices(){},text(){},ink:new Proxy({},{get(){return ()=>{}}})});
  assert.equal(packet(deep,390,844),3);
  assert.equal(packet(deep,0,0),1);assert.equal(packet(deep,NaN,0),0);assert.equal(packet([],390,844),1);
  console.log('PASS exact R16 Canvas inputs, Float32 WebGL vertices, typed atlas/geometry dirty receipts, stable ties, margins/collision/stale removal, 1200 seeded scans, 540 decimal boundaries, and 100000 contacts without input cap');

@@ -4,7 +4,7 @@ name = "orbital"
 default_target = "app"
 
 [comments]
-categories = []
+categories = ["OWNERSHIP"]
 
 [builders.web]
 command = ["python3", "./tools/build-wasm.py"]
@@ -285,6 +285,7 @@ builder = "contact_layout_web"
 run_runner = "contact_layout_test"
 [targets.contact_layout.artifacts.main.profiles.dev.exports]
 contact_layout = "contact_layout"
+contact_ink = "contact_ink"
 [targets.contact_layout.profiles.dev]
 main_artifact = "main"
 

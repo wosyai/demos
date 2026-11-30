@@ -1,0 +1,52 @@
+%%start
+gpu = extern wasm "contact_view" { unsafe unit(*?u8,i32) vertices; };
+ink = extern wasm "contact_ink" {
+    unit(i32) path;
+    unit(i32,f64,f64) point;
+    unit(f64,f64,f64,f64) rect;
+    unit(i32) style;
+    unit(f64) blur;
+    unit(f64) width;
+    unit(i32,i32,f64,f64,f64) text;
+};
+# OWNERSHIP: Contact coordinates and the visual atlas live here; the browser only uploads vertices and paints commands.
+f32[4] zero_vertex=[0.0,0.0,0.0,0.0];
+f32[4][6] corners=[zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex];
+unit(u64,f64,f64,f64,f64) corner=fn(i,x,y,u,v){
+    corners[i]=[core.float_trunc<f32>(x),core.float_trunc<f32>(y),core.float_trunc<f32>(u/256.0),core.float_trunc<f32>(v/512.0)];
+};
+unit(f64,f64,f64,f64,f64,f64,f64,f64) quad=fn(x,y,w,h,u,v,uw,vh){
+    corner(0,x,y,u,v);
+    corner(1,x+w,y,u+uw,v);
+    corner(2,x+w,y+h,u+uw,v+vh);
+    corner(3,x,y,u,v);
+    corner(4,x+w,y+h,u+uw,v+vh);
+    corner(5,x,y+h,u,v+vh);
+    unsafe{gpu.vertices(core.pointer_cast<*?u8>(&?corners[0][0]),6);};
+};
+
+unit(f64,bool) marker=fn(x,focused){
+    ink.path(5);
+    ink.point(2,x,12.0);
+    ink.style(0);
+    ink.blur(if(focused){6.0}else{4.0});
+    ink.style(if(focused){1}else{2});
+    ink.width(if(focused){1.4}else{1.1});
+    ink.path(0);ink.point(0,0.0,-5.0);ink.point(1,5.0,0.0);ink.point(1,0.0,5.0);ink.point(1,-5.0,0.0);
+    ink.path(1);ink.path(2);
+    if(focused){ink.style(3);ink.rect(-1.0,-1.0,2.0,2.0);};
+    ink.path(6);
+};
+unit(i32,i32) contact_ink=fn(slot,visible){
+    if(slot<0){marker(12.0,false);marker(37.0,true);}else{
+        if(visible!=0){
+            f64 y=29.0+core.sint_to_float<f64>(slot)*55.0;
+            ink.path(0);ink.point(0,3.0,y+9.0);ink.point(1,13.0,y+1.0);ink.point(1,255.0,y+1.0);
+            ink.point(1,255.0,y+44.0);ink.point(1,243.0,y+53.0);ink.point(1,3.0,y+53.0);ink.path(1);ink.style(4);ink.path(3);
+            ink.style(5);ink.width(1.0);ink.path(0);ink.point(0,3.0,y+25.0);ink.point(1,3.0,y+9.0);ink.point(1,13.0,y+1.0);ink.point(1,70.0,y+1.0);ink.path(2);
+            ink.style(6);ink.text(slot,0,12.0,y+23.0,230.0);
+            ink.style(7);ink.text(slot,1,12.0,y+43.0,229.0);
+        };
+    };
+};
+%%end
