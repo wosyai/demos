@@ -342,15 +342,3 @@ export function createVisorInstrument(gl,program,{canvasFactory=()=>document.cre
 }
 
 // Readable on demand, not a live countdown. Behind takes precedence over projection.
-export function visorWarningReadout(cue,objective){
- if(!cue||cue.mode==='repair'&&cue.label===objective)return null;
- if(cue.mode==='repair')return {...cue,readout:cue.label};
- const directions=[];
- if(cue.mode==='behind')directions.push('behind you');
- else {
-  if(Math.abs(cue.x)>.16)directions.push(cue.x>0?'right':'left');
-  if(Math.abs(cue.y)>.16)directions.push(cue.y>0?'above':'below');
-  if(!directions.length)directions.push('ahead');
- }
- return {...cue,readout:cue.label+' · '+directions.join(' and ')};
-}

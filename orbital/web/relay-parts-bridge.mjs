@@ -1,13 +1,3 @@
-// Map Wosy output to rendering and assistive labels. No reach or repair rules here.
-export const bearingText=Object.freeze(["","Turn around","Ahead","Look right","Look left","Look up","Look down"]);
-const modes=["","repair","visible","edge","behind"];
-export function readVisorCue(engine,depthClip){
- const mode=modes[engine.visor_alert(depthClip[1]/(1+depthClip[0]))];
- if(!mode)return null;
- if(mode==="repair")return {mode,label:"Relay dish missing",x:0,y:0};
- const q=engine.visor_alert_value;
- return {mode,label:`Relay impact · ${q(4).toFixed(1)} s`,x:q(0),y:q(1),angle:Math.atan2(-q(3),q(2))*180/Math.PI};
-}
 export function readRelayPart(engine,slot){
  const q=lane=>engine.relay_part_descriptor(slot,lane);
  const phase=q(0);

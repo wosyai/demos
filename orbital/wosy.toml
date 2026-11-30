@@ -181,3 +181,30 @@ main_artifact = "main"
 [dependencies.std]
 git = "https://github.com/wosyai/lang.git"
 path = "stdlib"
+
+[builders.visor_warning_web]
+command = ["sh", "./tools/build-visor-warning"]
+args = []
+toolchain_identity = "menu-check"
+
+[runners.visor_warning_test]
+command = ["true"]
+args = []
+
+[targets.visor_warning]
+root = "src/warning.w"
+
+[targets.visor_warning.artifacts.main]
+artifact = "Main"
+
+[targets.visor_warning.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "visor_warning_web"
+run_runner = "visor_warning_test"
+
+[targets.visor_warning.artifacts.main.profiles.dev.exports]
+warning_packet = "warning_packet"
+
+[targets.visor_warning.profiles.dev]
+main_artifact = "main"

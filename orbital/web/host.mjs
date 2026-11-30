@@ -7,7 +7,7 @@ import {interfaceLayout} from "./hologram-interface-layout.mjs";
 import {createDriftProjection} from "./drift-projection.mjs";
 import {createVisorBoot} from "./visor-boot-lidar-wosy.mjs";
 import {buildSpacecraftArt,visibleSpacecraft} from "./spacecraft-art.mjs";
-import {createVisorInstrument,visorWarningReadout,visorLayout} from "./visor-holograph-held.mjs";
+import {createVisorInstrument,visorLayout} from "./visor-holograph-thin.mjs";
 import {createRelayReadiness} from "./relay-load.mjs";
 import {relaySignals,initRelaySparks} from "./relay-effects-continuous.mjs";
 import {createPowerModuleArt} from "./power-module-drawing.mjs";
@@ -17,7 +17,7 @@ import {bindAudio,bindSwitch} from "./audio_bridge.mjs";
 import {debrisRenderPose,initRelayDebris} from "./field-debris-drawing.mjs";
 import {bindNetworkTouch} from "./network-touch-host.mjs";
 import {screenRay} from "./network-picker.mjs";
-import {readVisorCue,readRelayPart,relayPartInk} from "./relay-repair-bridge.mjs";
+import {readRelayPart,relayPartInk} from "./relay-parts-bridge.mjs";
 import {createGameEntry,requestsWosy} from "./game-entry-default-wosy.mjs";
 const gameEntry=createGameEntry(window);
 let entryAwaitingFrame=false,wosyWall=null,apple=null,appleElapsed=0,appleInView=null,appleRadius=0,appleWasVisible=false,appleLastDrawAge=-1;
@@ -1199,6 +1199,7 @@ function startRelayInterception(){
  return relayReadiness.start(relayLocalEligible(),()=>engine.debris_control(4));
 }
 let menuPolicy=null,menuRows=null,menuText="";
+let warningPolicy=null,warningObjective=0,warningText=[],warningPose=null;
 let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,missionPolicy=null,missionRows=null,missionCopy=[],missionTouchCopy=[];
 let inkBounds={width:0,height:0,safe:{}};
 function visorCanvasBounds(){
@@ -1230,7 +1231,7 @@ function prepareVisorInk(show,detached){
  placeAccessibleTelemetry(statusSlot?visorLayout(width,height,coarseShadow,safe,leaveWindow,statusSlot):null);
  if(!visorInstrument)return;
  const label=id=>$(id).textContent;
- const warning=visorWarningReadout(inkWarning,label("objective"));
+ const warning=inkWarning;
  const report={
    leaveWindow,statusSlot,
    section:label("exercise"),objective:label("objective"),help:label("help"),compact:label("compact-help"),
@@ -1238,7 +1239,7 @@ function prepareVisorInk(show,detached){
    readout:label("flight-speed"),burn:$("flight-instrument").classList.contains("burn"),
    zoom:zoomHud.hidden?"":zoomHud.textContent,alert:warning?.label,
    target:markerTarget,marker:markerForward,
-   warning:warning&&{x:warning.x*.88,y:warning.y*.84,angle:warning.angle},
+   warning:warning&&{x:warning.x,y:warning.y,angle:warning.angle},
  };
  const visible=show&&width>=260&&height>=250;
  if(visible!==inkState){
@@ -1672,7 +1673,7 @@ function animate(t){
    setOpeningFailure("Wosy could not prepare the station view. Reload to try again.");gameEntry.failed();console.error(error);
   }
  }
- updateNetworkVisor();updateNetworkHud();updateNetworkTouch();updateRelayReadiness();
+ updateNetworkHud();updateNetworkVisor();updateNetworkTouch();updateRelayReadiness();
  if(timing)timing(t);
 }
 const touchContacts=new Set();
@@ -1994,7 +1995,7 @@ let soundStorage,soundSwitch,soundFeed;
 try{soundStorage=window.localStorage;}catch{}
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
- const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse]=await Promise.all([
+ const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,warningResponse]=await Promise.all([
   fetch(new URL("../wasm/engine.wasm",import.meta.url)),
   fetch(new URL("../wasm/mission.wasm",import.meta.url)),
   fetch(new URL("../wasm/session.wasm",import.meta.url)),
@@ -2002,6 +2003,7 @@ try{
   fetch(new URL("../wasm/audio.wasm",import.meta.url)),
   fetch(new URL("../wasm/marker.wasm",import.meta.url)),
   fetch(new URL("../wasm/flight_hud.wasm",import.meta.url)),
+  fetch(new URL("../wasm/warning.wasm",import.meta.url)),
  ]);
  if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
  if(!response.ok)throw Error("The station engine could not be downloaded.");
@@ -2026,6 +2028,15 @@ try{
  soundFeed=await bindAudio({module:await soundResponse.arrayBuffer(),engine:()=>engine,device:relayAudio,continuousRelay:true,present:s=>{relaySound.textContent=s;}});
  soundSwitch=bindSwitch({policy:soundFeed,audio:relayAudio,button:relaySound,storage:soundStorage,invalidate:()=>{worldVersion++;}});
  const decoder=new TextDecoder();
+ if(!warningResponse.ok)throw Error("Network warning policy could not be downloaded.");
+ warningPolicy=(await WebAssembly.instantiate(await warningResponse.arrayBuffer(),{
+  warning_scene:engine,warning_view:{
+   text(field,p,n){warningText[field]=(warningText[field]??"")+decoder.decode(new Uint8Array(warningPolicy.memory.buffer,p,n));},
+   number(field,n){warningText[field]=(warningText[field]??"")+String(n);},
+   pose(...fields){warningPose=fields;}
+  }
+ })).instance.exports;
+ warningPolicy._start();
  let copy="",touchCopy="";
  const hintModule=await WebAssembly.instantiate(await hints.arrayBuffer(),{mission_scene:engine,mission_view:{
   mission_prompt(p,n){
@@ -2302,6 +2313,7 @@ networkCueText.className="visor-ax-only";
 networkCue.append(networkCueIcon,networkCueLabel,networkCueText);
 document.body.append(networkCue);
 function updateNetworkHud(){
+ warningObjective=0;
  markerOverride=0;
  if(!canPlay()||!active||!frame)return;
  const ptr=missionPolicy?.mission_hud_view(Number(coarseShadow),Number(interceptionPointerCaptured()),
@@ -2313,42 +2325,37 @@ function updateNetworkHud(){
   const node=$(id);if(node.textContent!==value)text(id,value);
  };
  markerOverride=Number(Boolean(row[6]));
+ warningObjective=row[1];
  set("objective",read(1));set("help",read(2));
- syncVisorWarningReadout();
  const short=read(3),prompt=[read(5),read(4)].filter(Boolean).join(" · ");
  set("compact-help",short);$("compact-help").hidden=!short;
  set("equipment-prompt",prompt);$("equipment-prompt").hidden=!prompt;
  set("exercise",read(0));
 }
 
-function syncVisorWarningReadout(){
- const warning=visorWarningReadout(inkWarning,$("objective").textContent);
- networkCue.hidden=!warning;
- if(warning){
-   if(networkCueText.textContent!==warning.readout)networkCueText.textContent=warning.readout;
-   if(networkCue.hasAttribute("aria-hidden"))networkCue.removeAttribute("aria-hidden");
- }else if(!networkCue.hasAttribute("aria-hidden")){
-   networkCue.setAttribute("aria-hidden","true");
- }
-}
 function updateNetworkVisor(){
- if(!canPlay())return;
- const cue=engine?.visor_alert&&active&&lastPickCamera?readVisorCue(engine,lastPickCamera.depthClip):null;
- inkWarning=cue;
- syncVisorWarningReadout();
- if(!cue)return;
  const bounds=canvas.getBoundingClientRect();
- networkCue.style.left=bounds.left+bounds.width*(.5+.44*cue.x)+"px";
- networkCue.style.top=bounds.top+bounds.height*(.5-.42*cue.y)-(cue.mode==="visible"?Math.min(48,bounds.height*.058):0)+"px";
- networkCueIcon.textContent=cue.mode==="repair"?"⚒":"➜";
- networkCueIcon.style.transform="rotate("+(cue.angle??0)+"deg)";
- if(networkCueLabel.textContent!==cue.label)networkCueLabel.textContent=cue.label;
+ const clip=lastPickCamera?.depthClip;
+ warningText=[];warningPose=null;
+ const proven=warningPolicy?.warning_packet(Number(active&&!pauseDialog.open),Number(canPlay()),Number(!document.hidden),
+    Number(Boolean(clip)),clip?.[0]??0,clip?.[1]??0,bounds.height,warningObjective)??0;
+ const visible=Boolean(proven);
+ inkWarning=visible?{label:warningText[0],x:warningPose[2],y:warningPose[3],angle:warningPose[4]}:null;
+ networkCue.hidden=!visible;
+ if(!visible){if(!networkCue.hasAttribute("aria-hidden"))networkCue.setAttribute("aria-hidden","true");return;}
+ if(networkCue.hasAttribute("aria-hidden"))networkCue.removeAttribute("aria-hidden");
+ if(networkCueText.textContent!==warningText[1])networkCueText.textContent=warningText[1];
+ if(networkCueIcon.textContent!==warningText[2])networkCueIcon.textContent=warningText[2];
+ if(networkCueLabel.textContent!==warningText[0])networkCueLabel.textContent=warningText[0];
+ networkCue.style.left=bounds.left+bounds.width*warningPose[0]+"px";
+ networkCue.style.top=bounds.top+bounds.height*warningPose[1]+"px";
+ networkCueIcon.style.transform="rotate("+warningPose[4]+"deg)";
 }
 const missionKeys=new Map([["KeyG",1],["KeyK",3],["KeyB",4],["KeyR",5]]);
 function forwardMissionShortcut(intent){
  const receipt=missionPolicy?.mission_hud_shortcut(intent,Number(active&&canPlay()),Number(relayReadiness.ready()))??0;
  if(receipt===2)relayReadiness.request(relayReadiness.state()==="failed");
- if(receipt){updateNetworkVisor();updateNetworkHud();updateNetworkTouch();}
+ if(receipt){updateNetworkHud();updateNetworkVisor();updateNetworkTouch();}
  return receipt;
 }
 window.addEventListener("keydown",e=>{
@@ -2369,7 +2376,7 @@ const touchBindings=touchButtons.map((button,i)=>{
   const result=missionPolicy?.mission_hud_apply_touch(event,Number(active&&canPlay()),frame?.[15]??0,i,touchReceipts[i],Number(relayReadiness.ready()))??0;
   if(result===2)relayReadiness.request(relayReadiness.state()==="failed");
   return result;
- },()=>{updateNetworkVisor();updateNetworkHud();updateNetworkTouch();});
+ },()=>{updateNetworkHud();updateNetworkVisor();updateNetworkTouch();});
 });
 document.body.append(networkTouch);
 window.addEventListener("blur",()=>touchBindings.forEach(b=>b.end()));

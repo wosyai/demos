@@ -1,5 +1,5 @@
 {
-  "entry": "wosy-experience-flight-markers.html",
+  "entry": "wosy-experience-network-warnings.html",
   "files": {
     "apollo-arm.bin": {
       "baseline_sha256": "70d2aa1609e333d5340dcc7b3dc138d66c4b7182a8180402da694a98bea68f81",
@@ -3243,8 +3243,8 @@
       "size": 2198,
       "source": "web/hologram-interface.css"
     },
-    "host-wosy-flight-markers.ca81d2e6e00818eb.mjs": {
-      "baseline_sha256": "ca81d2e6e00818ebb74e79ae4694fc0acda153a7efd67697210627a399a5b5b5",
+    "host-wosy-network-warnings.996acca235d65a42.mjs": {
+      "baseline_sha256": "996acca235d65a4267e392a906c2166e0c13e95a888e7a44466e39c0aa75e9f3",
       "refs": {
         "../assets/apollo-arm.bin": "apollo-arm.bin",
         "../assets/apollo-body.glb": "apollo-body.glb",
@@ -3265,6 +3265,7 @@
         "../wasm/menu.wasm": "menu-presentation.750b51b7519e4c6e.wasm",
         "../wasm/mission.wasm": "mission-hud-input.0306f88329a83cdc.wasm",
         "../wasm/session.wasm": "flight-session.40a2d7341d6bd059.wasm",
+        "../wasm/warning.wasm": "network-warning.e1605647dd09341e.wasm",
         "./apollo-woven-suit.mjs": "apollo-woven-suit.7cc9ba8ddf17a63a.mjs",
         "./apple-physical.mjs": "apple-physical.8be8a7e494a085cf.mjs",
         "./audio_bridge.mjs": "audio_bridge.5eddb097e757e700.mjs",
@@ -3288,16 +3289,16 @@
         "./reentry-glow.mjs": "reentry-glow.b934ac302e0ea400.mjs",
         "./relay-effects-continuous.mjs": "relay-effects-continuous.13b0c50badbc49c9.mjs",
         "./relay-load.mjs": "relay-load.3ea3c616e2029448.mjs",
-        "./relay-repair-bridge.mjs": "relay-repair-bridge.39eae2d6ff70a140.mjs",
+        "./relay-parts-bridge.mjs": "relay-parts-bridge.40af3bfc0594c1f2.mjs",
         "./rig-wosy-apple-cradle.mjs": "rig-wosy-apple-cradle.fe05bf90e7cc06d0.mjs",
         "./secondary_action.mjs": "secondary_action.24d6157cd6582cac.mjs",
         "./spacecraft-art.mjs": "spacecraft-art.eab8e54e4690b8c8.mjs",
         "./visor-boot-lidar-wosy.mjs": "visor-boot-lidar-wosy.0523edad31f82259.mjs",
         "./visor-camera-gesture-wosy.mjs": "visor-camera-gesture-wosy.0dc3f35ceba585c3.mjs",
-        "./visor-holograph-held.mjs": "visor-holograph-held.1da44baa084e05e3.mjs",
+        "./visor-holograph-thin.mjs": "visor-holograph-thin.f5798e8d87bc88cd.mjs",
         "./wosy-plaque-full-mission.mjs": "wosy-plaque-full-mission.c7fc066fa4cdea93.mjs"
       },
-      "size": 128376,
+      "size": 129073,
       "source": "web/host.mjs"
     },
     "hud-marker.fca0a4bbb98a29fe.wasm": {
@@ -3357,6 +3358,13 @@
       "size": 800,
       "source": "web/network-visor.css"
     },
+    "network-warning.e1605647dd09341e.wasm": {
+      "baseline_sha256": "e1605647dd09341e2053bb8d3b082bc313dd99cc97dec2d9d4791f31d0d2fcac",
+      "refs": {},
+      "role": "warning",
+      "size": 4617,
+      "source": "wasm/warning.wasm"
+    },
     "orbital-wosy-network.e321d845f40e6150.wasm": {
       "baseline_sha256": "e321d845f40e6150cd92def5c6f2a7ef94f53b654876f046f280c06c1441dbb5",
       "refs": {},
@@ -3400,17 +3408,17 @@
       "size": 957,
       "source": "web/relay-load.mjs"
     },
+    "relay-parts-bridge.40af3bfc0594c1f2.mjs": {
+      "baseline_sha256": "40af3bfc0594c1f2c4a384ba1920abbfcaab153b5d6f8a6d161e0240ebc40d8e",
+      "refs": {},
+      "size": 987,
+      "source": "web/relay-parts-bridge.mjs"
+    },
     "relay-readiness.73af168715c3815e.css": {
       "baseline_sha256": "73af168715c3815e268a18146ee5132448d290351c8bdba909b411bbbb763912",
       "refs": {},
       "size": 572,
       "source": "web/relay-readiness.css"
-    },
-    "relay-repair-bridge.39eae2d6ff70a140.mjs": {
-      "baseline_sha256": "39eae2d6ff70a140a1802ed92c763e0dd462b466a2ef7ca8bc7afe90813e2a81",
-      "refs": {},
-      "size": 1604,
-      "source": "web/relay-repair-bridge.mjs"
     },
     "rig-wosy-apple-cradle.fe05bf90e7cc06d0.mjs": {
       "baseline_sha256": "fe05bf90e7cc06d00655e83139905781bf53ef77549baf07b44a248fbf570242",
@@ -3466,11 +3474,11 @@
       "size": 1696,
       "source": "web/visor-camera-gesture-wosy.mjs"
     },
-    "visor-holograph-held.1da44baa084e05e3.mjs": {
-      "baseline_sha256": "1da44baa084e05e33c83e7f35aaced539577f68fbecf9e90efd781d287c2b799",
+    "visor-holograph-thin.f5798e8d87bc88cd.mjs": {
+      "baseline_sha256": "f5798e8d87bc88cd99f85c8cdcc061179585a6227454a0bcb35962ddd3725315",
       "refs": {},
-      "size": 16456,
-      "source": "web/visor-holograph-held.mjs"
+      "size": 15938,
+      "source": "web/visor-holograph-thin.mjs"
     },
     "visor-instrument.e6570ef4bbb437a0.css": {
       "baseline_sha256": "e6570ef4bbb437a02272641b0a786c27b15e61f2458d4c597098ca4c1262726c",
@@ -3484,19 +3492,19 @@
       "size": 11352,
       "source": "assets/woby-original-chalk.webp"
     },
-    "wosy-experience-flight-markers.html": {
-      "baseline_sha256": "3373be319d4c69cd1e1e8a5d8ff68062dd05306aeeb943bd78c862a0c4482654",
+    "wosy-experience-network-warnings.html": {
+      "baseline_sha256": "a9784007d19c5b64a1720d44517ec2fc1194d73db1459b4470a70d0498d5b898",
       "refs": {
         "./assets/wosy-original-semibold.woff2": "wosy-original-semibold.e99a4258393f7465.woff2",
         "./web/hologram-interface.css": "hologram-interface.1e953a2fbb0b8338.css",
-        "./web/host.mjs": "host-wosy-flight-markers.ca81d2e6e00818eb.mjs",
+        "./web/host.mjs": "host-wosy-network-warnings.996acca235d65a42.mjs",
         "./web/network-visor.css": "network-visor.4b1380ba85a2801f.css",
         "./web/relay-readiness.css": "relay-readiness.73af168715c3815e.css",
         "./web/style.css": "style.9b0ff61b8d6089dc.css",
         "./web/visor-instrument.css": "visor-instrument.e6570ef4bbb437a0.css",
         "./web/wosy-plaque.css": "wosy-plaque.bdda15b14bff303c.css"
       },
-      "size": 9407,
+      "size": 9409,
       "source": "index.html"
     },
     "wosy-original-annotation.dc603c8b97ea803c.woff2": {
@@ -3528,7 +3536,7 @@
       "source": "web/wosy-plaque.css"
     }
   },
-  "overlay": "c2519a9953003ad0b915647443a448b4bda540a53b5852b990676e2f117678bb",
-  "source_pages": "6ae301fc97aebafcfa2b21eea97db90f58e501d6",
-  "source_wosy": "e316b02e2e8536b8a01f71fb8dfec80e627a0a7e"
+  "overlay": "16a6d73efe078ba34511774d26ebb687a9ca2bce111c5a68683cad10da0aadb0",
+  "source_pages": "3a9e2f6cef5597d82c5098c990f22aa7247e6129",
+  "source_wosy": "3dc39d96b044ff52ffe83a18c04c11e55dd271dd"
 }

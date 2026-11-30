@@ -1,4 +1,4 @@
-"""Build a pinned Orbital browser closure from canonical source and seven Wosy outputs."""
+"""Build a pinned Orbital browser closure from canonical source and eight Wosy outputs."""
 import argparse
 import hashlib
 import json
@@ -9,16 +9,16 @@ import re
 import shutil
 import subprocess
 
-SIGNED = '6ae301fc97aebafcfa2b21eea97db90f58e501d6'
-LIVE_HOST = 'host-wosy-round-hatch-apple.7dc45c7be5e74d9a.mjs'
-LIVE_READY = 'wosy-ready-round-hatch-apple.4d364d5255a426de.mjs'
-WASM = {'orbital-wosy-network.6381d95ceb29bce4.wasm': 'engine',
+SIGNED = '3a9e2f6cef5597d82c5098c990f22aa7247e6129'
+LIVE_HOST = 'host-wosy-flight-markers.ca81d2e6e00818eb.mjs'
+LIVE_READY = 'wosy-ready-flight-markers.d0cc7046ea07a828.mjs'
+WASM = {'orbital-wosy-network.e321d845f40e6150.wasm': 'engine',
         'mission-hud-input.0306f88329a83cdc.wasm': 'mission',
         'flight-session.40a2d7341d6bd059.wasm': 'session',
         'menu-presentation.750b51b7519e4c6e.wasm': 'menu',
         'audio.071e8601fa8136cf.wasm': 'audio',
         'hud-marker.fca0a4bbb98a29fe.wasm':'marker',
-        'flight_hud.d8aceeb921d7353b.wasm':'flight_hud'}
+        'flight_hud.d8aceeb921d7353b.wasm':'flight_hud','network-warning.e1605647dd09341e.wasm':'warning'}
 TEXT = {'.mjs', '.css', '.html'}
 HASH = re.compile(r'\.[0-9a-f]{16}(?=\.[^.]+$)')
 TOKEN = re.compile(r'''(["'])([^"'\s<>?#]+)(\?[^"'\s<>]*)?\1''')
@@ -127,7 +127,7 @@ if __name__=='__main__':
     i.add_argument('--overlay',type=Path)
     for arg in ['repo','root','manifest']:i.add_argument(arg,type=Path)
     b=s.add_parser('build')
-    for arg in ['root','assets','manifest','out','engine','mission','session','menu','audio','marker','flight_hud']:b.add_argument(arg,type=Path)
+    for arg in ['root','assets','manifest','out','engine','mission','session','menu','audio','marker','flight_hud','warning']:b.add_argument(arg,type=Path)
     b.add_argument('--original-assets',action='store_true')
     a=p.parse_args()
     if a.action=='import-signed':import_signed(a.repo,a.root,a.manifest,a.overlay)
