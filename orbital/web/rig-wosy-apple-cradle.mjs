@@ -43,6 +43,10 @@ export async function bindApolloHandPolicy(engine,bytes){
    shellTarget=target;
    try{wasm.suit_shell(joint,...center,rx,ry,rz);}finally{shellTarget=null;}
   },
+  boxInto(target,center,half,r){
+   shellTarget=target;
+   try{wasm.suit_box(...center,...half,r);}finally{shellTarget=null;}
+  },
   suitPass:{mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,plume:wasm.suit_show_plume},
   arm:{
    localTRS(t=[0,0,0],q=[0,0,0,1],s=[1,1,1]){

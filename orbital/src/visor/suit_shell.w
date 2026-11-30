@@ -1,4 +1,5 @@
 %%start
+rig=namespace orbital "avatar_kinematics.w";
 math=namespace orbital "presentation.w";
 out=extern wasm "apollo_shell_view" {unit(f64,f64,f64,f64,f64,f64) vertex;};
 f64[7] lat_sin_6=[
@@ -127,5 +128,44 @@ unit(i32,f64,f64,f64,f64,f64,f64) surface=fn(j,cx,cy,cz,rx,ry,rz){
  u64 s=if(j==1){12}else{if(j==0){7}else{if(rx>=0.07){9}else{6}}};
  Spec shape={.longitude=l;.latitude=s;.cx=cx;.cy=cy;.cz=cz;.rx=rx;.ry=ry;.rz=rz;};
  row(shape,0);
+};
+f64(f64,f64) small=fn(a,b){if(a<b){a}else{b}};
+rig.Vec(i32,f64,f64,f64,f64) corner=fn(i,v,u,z,b){
+ if(i==0){rig.v(-v+b,-u,z)}else{if(i==1){rig.v(v-b,-u,z)}else{
+ if(i==2){rig.v(v,-u+b,z)}else{if(i==3){rig.v(v,u-b,z)}else{
+ if(i==4){rig.v(v-b,u,z)}else{if(i==5){rig.v(-v+b,u,z)}else{
+ if(i==6){rig.v(-v,u-b,z)}else{rig.v(-v,-u+b,z)}
+ }}}}}}
+};
+struct copy Box {rig.Vec c;rig.Vec h;f64 b;}
+rig.Vec(Box,i32,i32) edge=fn(g,z,i){
+ bool cap=z==0||z==3;
+ f64 shrink=if(cap){g.b*0.65}else{0.0};
+ f64 height=if(z==0){-g.h.z}else{if(z==1){-g.h.z+g.b}else{if(z==2){g.h.z-g.b}else{g.h.z}}};
+ rig.add(g.c,corner(i,g.h.x-shrink,g.h.y-shrink,height,g.b))
+};
+unit(rig.Vec,rig.Vec) pv=fn(v,n){out.vertex(v.x,v.y,v.z,n.x,n.y,n.z);};
+rig.Vec(rig.Vec,rig.Vec,rig.Vec) normal=fn(a,b,c){rig.normalized(rig.cross(rig.sub(b,a),rig.sub(c,a)))};
+unit(rig.Vec,rig.Vec,rig.Vec,rig.Vec) tri=fn(n,a,b,c){pv(a,n);pv(b,n);pv(c,n);};
+rig.Vec(Box,i32,i32) cap_point=fn(g,z,i){edge(g,z,if(z==0){7-i}else{i})};
+unit(Box,i32,i32,rig.Vec,rig.Vec) cap_faces=fn(g,z,i,a,n){
+ if(i<7){tri(n,a,cap_point(g,z,i),cap_point(g,z,i+1));cap_faces(g,z,i+1,a,n);};
+};
+unit(Box,i32) end=fn(g,z){
+ rig.Vec a=cap_point(g,z,0);
+ cap_faces(g,z,1,a,normal(a,cap_point(g,z,1),cap_point(g,z,2)));
+};
+unit(Box,i32,i32) walls=fn(g,z,i){
+ if(z<3){
+  if(i<8){
+   i32 k=(i+1)%8;
+   rig.Vec a=edge(g,z,i);rig.Vec b=edge(g,z,k);rig.Vec c=edge(g,z+1,k);rig.Vec d=edge(g,z+1,i);
+   rig.Vec n=normal(a,b,c);tri(n,a,b,c);tri(n,a,c,d);walls(g,z,i+1);
+  }else{walls(g,z+1,0);};
+ };
+};
+unit(f64,f64,f64,f64,f64,f64,f64) box_surface=fn(x,y,z,w,t,d,r){
+ Box shape={.c=rig.v(x,y,z);.h=rig.v(w,t,d);.b=small(small(r,w*0.8),small(t*0.8,d*0.8));};
+ end(shape,0);end(shape,3);walls(shape,0,0);
 };
 %%end

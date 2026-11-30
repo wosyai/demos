@@ -434,7 +434,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
  const UBO=3, TEX=8, palette=gl.createBuffer();
  gl.uniformBlockBinding(p,gl.getUniformBlockIndex(p,'ApolloJoints'),UBO);
  gl.bindBuffer(gl.UNIFORM_BUFFER,palette);gl.bufferData(gl.UNIFORM_BUFFER,89*64,gl.DYNAMIC_DRAW);
- if(!hasEquipment)meshes.push(...rigidMesh(gl,createEquipment(pose.rig.neutralControls())));
+ if(!hasEquipment)meshes.push(...rigidMesh(gl,createEquipment(pose.rig.neutralControls(),pose.rig.handPolicy)));
  const pass=pose.rig.handPolicy.suitPass;
  const plume=createPlume(gl,pose.rig.handPolicy.plumeMesh());
  const plumes=[{...plume,joint:87},{...plume,joint:88}];
@@ -566,19 +566,12 @@ function rigidMesh(gl,groups){
  if(!ranges){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);}
  return [{vao,len:indices.length,nearCount,closeCount,first:true,baked:true,ranges}];
 }
-function metalShop(){
+function metalShop(hand){
  const groups=[];
  const get=(joint,color,first,detail='all')=>{let g=groups.find(g=>g.joint===joint&&g.color===color&&g.first===first&&g.detail===detail);
   if(!g){g={joint,color,first,detail,buf:[]};groups.push(g);}return g.buf;};
  const flat=(buf,...pts)=>{const n=unit(cross(sub(pts[1],pts[0]),sub(pts[2],pts[0])));for(let i=1;i<pts.length-1;i++)buf.push(...pts[0],...n,...pts[i],...n,...pts[i+1],...n);};
- const box=(j,c,h,k,first=true,r=.007)=>{
-  // Eight-point chamfer cut in each corner of a beveled perimeter.
-  const b=Math.min(r,...h.map(t=>t*.8)),buf=get(j,k,first),[w,t,d]=h;
-  const ring=(v,u,z)=>[[-v+b,-u], [v-b,-u],[v,-u+b],[v,u-b],[v-b,u],[-v+b,u],[-v,u-b],[-v,-u+b]].map(([x,y])=>add(c,[x,y,z]));
-  const layers=[ring(w-b*.65,t-b*.65,-d),ring(w,t,-d+b),ring(w,t,d-b),ring(w-b*.65,t-b*.65,d)];
-  flat(buf,...layers[0].slice().reverse());flat(buf,...layers[3]);
-  for(let z=0;z<3;z++)for(let i=0;i<8;i++){const k1=(i+1)%8;flat(buf,layers[z][i],layers[z][k1],layers[z+1][k1],layers[z+1][i]);}
- };
+ const box=(j,c,h,k,first=true,r=.007)=>hand.boxInto(get(j,k,first),c,h,r);
  const tube=(j,pts,rad,mat,first=true,sides=12,caps=false)=>{
   const buf=get(j,mat,first),rings=pts.map((p,i)=>{
    const axis=unit(sub(pts[Math.min(pts.length-1,i+1)],pts[Math.max(0,i-1)])), guide=Math.abs(axis[1])>.92?[1,0,0]:[0,1,0];
@@ -594,8 +587,8 @@ function metalShop(){
  };
  return {groups,get,box,tube};
 }
-function createEquipment(neutralControls){
- const {groups,box,tube}=metalShop();
+function createEquipment(neutralControls,hand){
+ const {groups,box,tube}=metalShop(hand);
  const titanium=[.39,.44,.46,.77],plate=[.73,.75,.70,.65],dark=[.026,.044,.050,.40],rubber=[.028,.040,.046,.36];
  const teal=[.06,.37,.44,.68],gold=[.79,.36,.08,.72],bright=[.73,.74,.66,.80],ceramic=[.23,.27,.26,.46],warning=[.34,.13,.06,.48];
  const back=(c,h,m,r)=>box(84,c,h,m,false,r);
@@ -649,7 +642,7 @@ function createPlume(gl,source){
 // Original low-poly EVA suit. No download, imported topology, texture, or bone store.
 export function loadProceduralSuit(gl,rig){
  const navy=[.035,.067,.085,.48], rubber=[.039,.048,.052,.32], white=[.75,.74,.66,.18], panel=[.24,.30,.32,.50], gold=[.42,.25,.09,.92], pale=[.83,.86,.83,.64], red=[.64,.18,.055,.54];
- const {groups,get,box,tube}=metalShop();
+ const {groups,get,box,tube}=metalShop(rig.handPolicy);
  const shell=(joint,center,rx,ry,rz,color,visibility=joint>=4,detail='all')=>{
   const buf=get(joint,color,visibility,detail);
   rig.handPolicy.shellInto(buf,joint,center,rx,ry,rz);
@@ -717,7 +710,7 @@ export function loadProceduralSuit(gl,rig){
    shell(25,[0,0,.016],.013,.012,.021,rubber,true,'grip');
   }
  }
- return renderAvatar(gl,new ProceduralPose(rig),rigidMesh(gl,[...groups,...createEquipment(rig.neutralControls())]),true);
+ return renderAvatar(gl,new ProceduralPose(rig),rigidMesh(gl,[...groups,...createEquipment(rig.neutralControls(),rig.handPolicy)]),true);
 }
 
 export class ProceduralPose{

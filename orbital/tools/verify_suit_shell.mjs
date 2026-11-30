@@ -30,3 +30,27 @@ for(const j of [0,1,4,8,24])for(const rx of [.013,.047,.069999,.07,.098,.26])for
  tested+=actual.length/6;
 }
 console.log(tested+' shell vertices match the original indexed mesh precision; max raw drift '+worst);
+function legacyBox(c,h,r){
+ const out=[],add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]);
+ const flat=(...pts)=>{
+  const a=sub(pts[1],pts[0]),b=sub(pts[2],pts[0]),n=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const s=1/(Math.hypot(...n)||1),u=n.map(x=>x*s);
+  for(let i=1;i<pts.length-1;i++)out.push(...pts[0],...u,...pts[i],...u,...pts[i+1],...u);
+ };
+ const b=Math.min(r,...h.map(t=>t*.8)),[w,t,d]=h;
+ const ring=(v,u,z)=>[[-v+b,-u],[v-b,-u],[v,-u+b],[v,u-b],[v-b,u],[-v+b,u],[-v,u-b],[-v,-u+b]].map(([x,y])=>add(c,[x,y,z]));
+ const layers=[ring(w-b*.65,t-b*.65,-d),ring(w,t,-d+b),ring(w,t,d-b),ring(w-b*.65,t-b*.65,d)];
+ flat(...layers[0].slice().reverse());flat(...layers[3]);
+ for(let z=0;z<3;z++)for(let i=0;i<8;i++){const k=(i+1)%8;flat(layers[z][i],layers[z][k],layers[z+1][k],layers[z+1][i]);}
+ return out;
+}
+let boxVertices=0;
+for(const w of [.007,.078,.278])for(const t of [.001,.036,.205])for(const d of [.004,.082,.142])for(const r of [.002,.014,.032]){
+ const center=[.173,-1.393,.091],half=[w,t,d],result=[];
+ rig.boxInto(result,center,half,r);
+ const expected=legacyBox(center,half,r);
+ assert.equal(result.length,expected.length);
+ for(let i=0;i<result.length;i++)assert.equal(snap(result[i]),snap(expected[i]));
+ boxVertices+=result.length/6;
+}
+console.log(boxVertices+' beveled equipment box vertices match the original indexed mesh precision');
