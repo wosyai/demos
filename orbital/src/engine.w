@@ -4105,9 +4105,16 @@ unit(f64) field_begin=fn(age){
  };
 };
 spacebody.V() field_suit_center=fn{spacebody.v(core.float_extend<f64>(pilot_x),core.float_extend<f64>(pilot_y)-0.12,core.float_extend<f64>(pilot_z))};
-spacebody.V() field_hand_offset=fn{
- f64 field_az=core.float_extend<f64>(body_yaw);f64 field_el=core.float_extend<f64>(body_pitch);
- spacebody.v(0.56*projection.sin(field_az)*projection.cos(field_el),0.56*projection.sin(field_el)+0.04,-0.56*projection.cos(field_az)*projection.cos(field_el))
+field_motion.Hands() field_hands=fn{
+ f64 az=core.float_extend<f64>(body_yaw);f64 el=core.float_extend<f64>(body_pitch);
+ spacebody.V front=spacebody.v(projection.sin(az)*projection.cos(el),projection.sin(el),-projection.cos(az)*projection.cos(el));
+ spacebody.V right=spacebody.v(projection.cos(az),0.0,projection.sin(az));
+ spacebody.V shoulders=spacebody.add(spacebody.scale(front,0.085),spacebody.v(0.0,-0.047,0.0));
+ spacebody.V aim=spacebody.add(spacebody.scale(front,0.36),spacebody.v(0.0,-0.10,0.0));
+ {.left_shoulder=spacebody.sub(shoulders,spacebody.scale(right,0.255));
+  .right_shoulder=spacebody.add(shoulders,spacebody.scale(right,0.255));
+  .left_aim=spacebody.sub(aim,spacebody.scale(right,0.16));
+  .right_aim=spacebody.add(aim,spacebody.scale(right,0.16));}
 };
 spacebody.B(bool) field_suit=fn(free){
  {.p=field_suit_center();.u=if(free){spacebody.v(core.float_extend<f64>(vx),core.float_extend<f64>(vy),core.float_extend<f64>(vz))}else{spacebody.v(0.0,0.0,0.0)};
@@ -4115,7 +4122,8 @@ spacebody.B(bool) field_suit=fn(free){
 };
 unit(f32) field_stationary=fn(dt){
  field_update_hull();
- field_motion.step(field_suit(false),0.0,field_hand_offset(),core.float_extend<f64>(dt));
+ if(field_motion.held()>=0){field_motion.drop();};
+ field_motion.step(field_suit(false),0.0,field_hands(),core.float_extend<f64>(dt));
 };
 unit(f32) field_flight=fn(dt){
  if(!field_started||deck!=1||dt<=0.0){flight_move(dt);}else{
@@ -4123,7 +4131,7 @@ unit(f32) field_flight=fn(dt){
    f64 t=core.float_extend<f64>(dt);
    spacebody.B before=field_suit(true);
    i32 impact_before=field_motion.event(1);
-   spacebody.B after=field_motion.step(before,0.38,field_hand_offset(),t);
+   spacebody.B after=field_motion.step(before,0.38,field_hands(),t);
    if(field_motion.event(1)!=impact_before){
      spacebody.V impulse=spacebody.sub(after.u,before.u);
      f64 hit_size=spacebody.root(spacebody.dot(impulse,impulse));
@@ -4144,16 +4152,32 @@ f64(i32,i32) field_prop=fn(i,lane){if(field_started){field_motion.value(i,lane)}
 i32(i32) field_event=fn(id){field_motion.event(id)};
 f64(i32) field_event_strength=fn(id){if(id==1){field_motion.strength()/12.0}else{0.0}};
 spacebody.V(i32) field_center=fn(i){spacebody.v(field_motion.value(i,1),field_motion.value(i,2),field_motion.value(i,3))};
-spacebody.V() field_hand=fn{spacebody.add(field_suit_center(),field_hand_offset())};
 bool() field_can_grab=fn{field_started&&visor_phase==0&&deck==1&&!atmosphere&&mounted_site==0&&mode==0&&field_motion.held()<0&&relay_carried_part==0&&cooling_spare!=2&&rock_hold<=0.0};
 bool(spacebody.V,spacebody.V) field_prop_clear_ray=fn(f_ray_a,f_ray_b){
  camera_clip(core.float_trunc<f32>(f_ray_a.x),core.float_trunc<f32>(f_ray_a.y),core.float_trunc<f32>(f_ray_a.z),core.float_trunc<f32>(f_ray_b.x),core.float_trunc<f32>(f_ray_b.y),core.float_trunc<f32>(f_ray_b.z))>=0.97
+};
+field_motion.Grip(i32) field_grab_candidate=fn(i){
+ spacebody.B actor=field_suit(true);field_motion.Hands hands=field_hands();
+ field_motion.Grip q=field_motion.candidate(i,actor,hands);
+ bool right=q.count==3||(q.count>0&&field_prop_clear_ray(spacebody.add(actor.p,hands.right_shoulder),q.right));
+ bool left=q.count==1||(q.count>0&&field_prop_clear_ray(spacebody.add(actor.p,hands.left_shoulder),q.left));
+ if(left&&right){q}else{field_motion.no_grip}
+};
+i32(i32) field_ready=fn(id){
+ if(!field_can_grab()){0}else{
+  field_motion.Grip q=field_grab_candidate(id-8001);
+  if(q.count>0&&field_prop_clear_ray(spacebody.v(presentation[38],presentation[39],presentation[40]),field_center(id-8001))){if(q.count==2){2}else{1}}else{0}
+ }
+};
+f64(i32,i32) field_grip=fn(side,lane){
+ if(side==2&&lane==0){if(field_motion.held()>=0){8001.0+core.sint_to_float<f64>(field_motion.held())}else{0.0}}
+ else{field_motion.grip_sample(side,lane)}
 };
 i32(i32,spacebody.V,spacebody.V) field_find_focus=fn(i,eye,aim){
  if(i>=13){0}else{
    spacebody.V center=field_center(i);
    spacebody.V view=spacebody.unit_v(spacebody.sub(center,eye));
-   if(spacebody.dot(view,aim)>=0.58&&field_motion.reachable(i,field_hand(),0.62)&&field_prop_clear_ray(eye,center)){8001+i}
+   if(spacebody.dot(view,aim)>=0.58&&field_grab_candidate(i).count>0&&field_prop_clear_ray(eye,center)){8001+i}
    else{field_find_focus(i+1,eye,aim)}
  }
 };
@@ -4166,14 +4190,14 @@ i32() field_focus=fn{
 };
 i32() field_take_focus=fn{
  i32 target=field_focus();
- if(target>=8001&&field_motion.take(target-8001,field_hand(),0.62)){target}else{0}
+ if(target>=8001&&field_motion.take(target-8001,field_grab_candidate(target-8001))){target}else{0}
 };
 UseHit(i32,spacebody.V,spacebody.V,UseHit) field_ray_target=fn(i,eye,ray,best){
  if(i>=13){best}else{
    spacebody.V delta=spacebody.sub(field_center(i),eye);
    f64 field_radius=field_motion.value(i,10);f64 field_a=spacebody.dot(delta,ray);f64 disc=field_a*field_a-spacebody.dot(delta,delta)+field_radius*field_radius;
    UseHit next=best;
-   if(field_radius>0.0&&field_a>0.0&&disc>=0.0&&field_motion.reachable(i,field_hand(),0.62)){
+   if(field_radius>0.0&&field_a>0.0&&disc>=0.0&&field_grab_candidate(i).count>0){
       f64 t=field_a-spacebody.root(disc);
       if(t>=0.0&&t<best.time&&field_prop_clear_ray(eye,spacebody.add(eye,spacebody.scale(ray,t)))){next=use_hit(8001+i,t);};
    };
@@ -4186,7 +4210,7 @@ i32(f32,f32,f32,f32,f32,f32) world_use_ray=fn(ox,oy,oz,dx,dy,dz){
    spacebody.V eye=spacebody.v(core.float_extend<f64>(ox),core.float_extend<f64>(oy),core.float_extend<f64>(oz));
    spacebody.V ray=spacebody.unit_v(spacebody.v(core.float_extend<f64>(dx),core.float_extend<f64>(dy),core.float_extend<f64>(dz)));
    UseHit hit=field_ray_target(0,eye,ray,use_hit(0,4.0));
-   if(hit.id>=8001&&field_motion.take(hit.id-8001,field_hand(),0.62)){hit.id}else{0}
+   if(hit.id>=8001&&field_motion.take(hit.id-8001,field_grab_candidate(hit.id-8001))){hit.id}else{0}
  }
 };
 i32() secondary_ready=fn{
@@ -4221,7 +4245,7 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) avatar_object_pose=fn(ax0,
  bool power_near=power_part(7)==304.0;
  bool cargo_held=cooling_spare==2;
  bool cargo_near=!cargo_held&&spare_reachable();
- bool use_field=field_started&&field_target>=0&&field_target<13;
+ bool use_field=field_started&&held_index<0&&field_target>=0&&field_target<13;
  bool held_now=(use_field&&held_index>=0)||cargo_held||power_held;
  bool can_see=use_field||cargo_near||power_near;
  avatar_kinematics.Vec center=if(use_field){avatar_kinematics.v(field_motion.value(field_target,1),field_motion.value(field_target,2),field_motion.value(field_target,3))}

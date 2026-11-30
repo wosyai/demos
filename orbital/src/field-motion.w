@@ -11,13 +11,15 @@ s.B blank_body={.p=zero;.u=zero;.w=zero;.x=ex;.y=ey;.im=0.0;.ii=0.0;};
 Prop blank={.body=blank_body;.r=0.0;.mesh=0;.mass=0.0;.group=0.0;};
 Prop[13] rows=[blank,blank,blank,blank,blank,blank,blank,blank,blank,blank,blank,blank,blank];
 i32 grip=-1;
+i32 grip_hands=0;
+s.V second_anchor=zero;
 s.V anchor={.x=0.0;.y=0.0;.z=0.0;};
 Prop(Prop,s.B) replace=fn(a,b){{.body=b;.r=a.r;.mesh=a.mesh;.mass=a.mass;.group=a.group;}};
 i32[4] events=[0,0,0,0];f64 contact_strength=0.0;
 unit(i32) emit=fn(id){u64 k=core.int_extend<u64>(id);events[0]=events[0]+1;events[k]=events[k]+1;};
 i32(i32) event=fn(id){if(id>=0&&id<4){events[core.int_extend<u64>(id)]}else{0}};
 unit(i32) wipe=fn(i){if(i<13){rows[core.int_extend<u64>(i)]=blank;wipe(i+1);};};
-unit() reset=fn(){wipe(0);grip=-1;};
+unit() reset=fn(){wipe(0);grip=-1;grip_hands=0;};
 unit(i32,i32,s.V,s.V,s.V,s.V,s.V,f64,f64,f64) seed=fn(i,mesh,p,u,w,x,y,r,mass,group){
  if(i>=0&&i<13&&mass>0.0&&r>0.0){
  s.B b={.p=p;.u=u;.w=w;.x=x;.y=y;.im=1.0/mass;.ii=2.5/(mass*r*r);};
@@ -44,21 +46,64 @@ f64(i32,i32) value=fn(i,k){if(i<0||i>=13||k<0||k>16){0.0}else{
 s.V(Prop,s.V) surface=fn(a,hand){if(a.mesh==8){
  s.V v=s.sub(hand,a.body.p);f64 d=s.root(s.dot(v,v));if(d<=a.r){hand}else{s.add(a.body.p,s.scale(v,a.r/d))}
  }else{de.contact_surface(a.body,a.mesh,a.r,hand)}};
-bool(i32,s.V,f64) reachable=fn(i,hand,reach){if(i<0||i>=13||grip>=0||reach<0.0){false}else{
- Prop a=rows[core.int_extend<u64>(i)];s.V d=s.sub(surface(a,hand),hand);a.r>0.0&&s.dot(d,d)<=reach*reach}};
-bool(i32,s.V,f64) take=fn(i,hand,reach){if(reachable(i,hand,reach)){
- Prop a=rows[core.int_extend<u64>(i)];s.V v=s.sub(surface(a,hand),a.body.p);
- anchor=s.v(s.dot(v,a.body.x),s.dot(v,a.body.y),s.dot(v,s.cross(a.body.x,a.body.y)));grip=i;emit(2);true}else{false}};
-bool() drop=fn(){bool ok=grip>=0;grip=-1;if(ok){emit(3);};ok};
+struct copy Hands {s.V left_shoulder;s.V right_shoulder;s.V left_aim;s.V right_aim;}
+struct copy Grip {i32 count;s.V left;s.V right;}
+Grip no_grip={.count=0;.left=zero;.right=zero;};
+f64(s.V) magnitude=fn(v){s.root(s.dot(v,v))};
+s.V(s.B,s.V) local=fn(body,v){
+ s.V w=s.sub(v,body.p);s.v(s.dot(w,body.x),s.dot(w,body.y),s.dot(w,s.cross(body.x,body.y)))
+};
+s.V(Prop,i32) hand_point=fn(p,side){if(side==0){s.add(p.body.p,s.offset(p.body,anchor))}else{s.add(p.body.p,s.offset(p.body,second_anchor))}};
+Grip(i32,s.B,Hands) candidate=fn(i,suit,h){
+ if(i<0||i>=13||grip>=0){no_grip}else{
+  Prop p=rows[core.int_extend<u64>(i)];bool heavy=p.mass>=12.0;
+  if(p.r<=0.0){no_grip}else{
+   s.V l=surface(p,s.add(suit.p,h.left_aim));s.V r=surface(p,s.add(suit.p,h.right_aim));
+   f64 ld=magnitude(s.sub(l,s.add(suit.p,h.left_shoulder)));f64 rd=magnitude(s.sub(r,s.add(suit.p,h.right_shoulder)));
+   f64 rv=magnitude(s.sub(s.point_speed(p.body,s.sub(r,p.body.p)),suit.u));
+   f64 lv=magnitude(s.sub(s.point_speed(p.body,s.sub(l,p.body.p)),suit.u));
+   if(heavy){
+    if(ld<=0.49&&rd<=0.49&&lv<=0.72&&rv<=0.72&&magnitude(s.sub(l,r))>=0.10){
+     {.count=2;.left=l;.right=r;}
+    }else{no_grip}
+   }else{if(rd<=0.49&&rv<=1.20){ {.count=1;.left=zero;.right=r;} }
+     else{if(ld<=0.49&&lv<=1.20){ {.count=3;.left=l;.right=zero;} }else{no_grip}}}
+  }
+ }
+};
+bool(i32,Grip) take=fn(i,q){if(i>=0&&i<13&&grip<0&&q.count>0){
+ Prop a=rows[core.int_extend<u64>(i)];anchor=local(a.body,q.left);second_anchor=local(a.body,q.right);
+ grip=i;grip_hands=q.count;emit(2);true}else{false}};
+bool() drop=fn(){bool ok=grip>=0;grip=-1;grip_hands=0;if(ok){emit(3);};ok};
 i32() held=fn(){grip};
-s.B(s.B,s.V,f64) tow=fn(a,hand,dt){if(grip<0){a}else{
- u64 k=core.int_extend<u64>(grip);Prop b=rows[k];s.V r=s.offset(b.body,anchor);
+f64(i32,i32) grip_sample=fn(side,lane){
+ bool active=grip>=0&&((side==0&&grip_hands!=1)||(side==1&&grip_hands!=3));
+ if(!active||side<0||side>1){0.0}else{
+  Prop p=rows[core.int_extend<u64>(grip)];s.V q=hand_point(p,side);
+  if(lane==0){1.0}else{if(lane<=3&&lane>0){axis(q,lane-1)}else{if(lane>=4&&lane<=6){axis(s.unit_v(s.sub(q,p.body.p)),lane-4)}else{0.0}}}
+ }
+};
+s.B(s.B,s.V,i32,f64) pull=fn(a,hand,side,dt){
+ u64 k=core.int_extend<u64>(grip);Prop b=rows[k];
+ s.V r=s.offset(b.body,if(side==0){anchor}else{second_anchor});
  s.V gap=s.sub(s.add(a.p,hand),s.add(b.body.p,r));s.V rel=s.sub(s.point_speed(a,hand),s.point_speed(b.body,r));
- s.V w=s.add(s.scale(gap,90.0),s.scale(rel,15.0));f64 mag=s.root(s.dot(w,w));
+ s.V w=s.add(s.scale(gap,85.0),s.scale(rel,15.0));f64 mag=magnitude(w);
  s.V n=s.unit_v(w);s.V ax=s.cross(hand,n);s.V bx=s.cross(r,n);
  f64 den=a.im+b.body.im+a.ii*s.dot(ax,ax)+b.body.ii*s.dot(bx,bx);
- s.V j=s.scale(n,if(den>0.0){dt*mag/den}else{0.0});
+ f64 limited=if(mag>46.0){46.0}else{mag};
+ s.V j=s.scale(n,if(den>0.0){dt*limited/den}else{0.0});
  rows[k]=replace(b,s.apply(b.body,j,r));s.apply(a,s.scale(j,-1.0),hand)
+};
+s.B(s.B,Hands,f64) tow=fn(a,h,dt){if(grip<0){a}else{
+ Prop b=rows[core.int_extend<u64>(grip)];
+ bool left=grip_hands!=1;bool right=grip_hands!=3;
+ if((left&&magnitude(s.sub(hand_point(b,0),s.add(a.p,h.left_shoulder)))>0.62)
+  ||(right&&magnitude(s.sub(hand_point(b,1),s.add(a.p,h.right_shoulder)))>0.62)){
+  drop();a
+ }else{
+  s.B p=if(left){pull(a,h.left_aim,0,dt)}else{a};
+  if(right){pull(p,h.right_aim,1,dt)}else{p}
+ }
 }};
 struct copy Box {s.V lo;s.V hi;bool live;}
 Box empty_box={.lo=zero;.hi=zero;.live=false;};
@@ -102,7 +147,7 @@ Event(s.B,f64,i32,i32,Event) search=fn(suit,r,i,j,best){
  s.B aa=if(i<0){suit}else{a.body};f64 ar=if(i<0){r}else{a.r};
  s.V delta=s.sub(aa.p,b.body.p);s.V rel=s.sub(aa.u,b.body.u);
  f64 hit=if(ar>0.0&&b.r>0.0&&(i>=0||j!=grip)){s.sphere_toi(delta,rel,ar+b.r)}else{1.0};
- Event candidate={.a=i;.b=j;.t=hit;.n=zero;};Event found=if(hit<best.t){candidate}else{best};search(suit,r,i,j+1,found)
+ Event impact_try={.a=i;.b=j;.t=hit;.n=zero;};Event found=if(hit<best.t){impact_try}else{best};search(suit,r,i,j+1,found)
  }}};
 unit(i32,f64) drift=fn(i,t){if(i<13){u64 k=core.int_extend<u64>(i);Prop b=rows[k];if(b.r>0.0){rows[k]=replace(b,s.advance(b.body,t));};drift(i+1,t);};};
 s.B(s.B,f64,f64) sweep=fn(suit,r,dt){
@@ -119,7 +164,7 @@ s.B(s.B,f64,f64) sweep=fn(suit,r,dt){
  if(c.severity>0.0){emit(1);contact_strength=c.severity;};rows[k]=replace(b,c.b);if(e.a<0){a=c.a;}else{rows[core.int_extend<u64>(e.a)]=replace(other,c.a);};
  sweep(a,r,dt-e.t)
  }}};
-s.B(s.B,f64,s.V,f64) step=fn(suit,r,hand,dt){
+s.B(s.B,f64,Hands,f64) step=fn(suit,r,hand,dt){
  if(dt<=0.0){suit}else{f64 h=if(dt>0.01){0.01}else{dt};s.B a=sweep(tow(suit,hand,h),r,h);
  if(dt>h){step(a,r,hand,dt-h)}else{a}}};
 %%end
