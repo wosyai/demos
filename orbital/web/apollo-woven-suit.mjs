@@ -1,10 +1,6 @@
-const add=(a,b)=>a.map((x,i)=>x+b[i]), sub=(a,b)=>a.map((x,i)=>x-b[i]);
-const mul=(v,k)=>v.map(x=>x*k), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
-const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const mul=(v,k)=>v.map(x=>x*k);
 const length=v=>Math.hypot(...v);
 const unit=v=>mul(v,1/(length(v)||1));
-const mix=(a,b,k)=>add(a,mul(sub(b,a),k));
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const origin=m=>m.slice(12,15);
 const mmuBendOrder=[
  'ThumbProximal','ThumbDistal',
@@ -58,11 +54,11 @@ export class ApolloPose {
   const joints=this.globals, index=name=>this.names.get(name);
   const eye=Array.from(frame.slice(0,3));
   const {body,head}=this.rig.axes(frame);
-  const grip=clamp(frame[8],0,1);
+  const arm=this.rig.handPolicy.arm;
+  const grip=arm.gripStrength(frame[8]);
   const contact=grip>0&&frame[15]===1&&options.contact!==null
    ?this.rig.stationGrip(frame,true):options.contact===undefined?this.rig.stationGrip(frame):options.contact;
   // Apollo faces +X, +Y is up and right is +Z in the exported GLB.
-  const arm=this.rig.handPolicy.arm;
   const base=arm.worldBasis(true,eye,body);
   const install=(i,m)=>this.hierarchy.install(i,m);
   this.hierarchy.solve(base);
@@ -75,11 +71,10 @@ export class ApolloPose {
   if(feet)for(const [side,row] of [["Left",feet[0]],["Right",feet[1]]]){
    const upper=index(side+"UpperLeg"),lower=index(side+"LowerLeg"),ankle=index(side+"FootAnkle"),ball=index(side+"FootBall");
    if([upper,lower,ankle,ball].some(i=>i===undefined))throw Error("Incomplete Apollo lower-body skeleton");
-   const local=(i)=>add(add(mul(body.right,row[i]),mul(body.up,row[i+1])),mul(body.forward,row[i+2]));
-   const hip=local(1),knee=local(4),heel=local(7),toe=local(10);
-   install(upper,arm.align(joints[upper],sub(origin(joints[lower]),origin(joints[upper])),sub(knee,hip)));
-   install(lower,arm.align(joints[lower],sub(origin(joints[ankle]),origin(joints[lower])),sub(heel,knee)));
-   install(ankle,arm.align(joints[ankle],sub(origin(joints[ball]),origin(joints[ankle])),sub(toe,heel)));
+   const aimLeg=(joint,child,a,b)=>arm.legAim(joints[joint],origin(joints[child]),body,row.slice(a,a+3),row.slice(b,b+3));
+   install(upper,aimLeg(upper,lower,1,4));
+   install(lower,aimLeg(lower,ankle,4,7));
+   install(ankle,aimLeg(ankle,ball,7,10));
    debug[side+"Leg"]={hip:origin(joints[upper]),knee:origin(joints[lower]),ankle:origin(joints[ankle]),ball:origin(joints[ball]),mode:row[0]};
   }
   const gear=arm.worldBasis(false,eye,body);
@@ -587,7 +582,7 @@ export class ProceduralPose{
   const helmet=arm.worldBasis(false,eye,head);
   this.palette.set(gear,0);this.palette.set(helmet,16);
   const {plume,controls}=this.rig.equipment(this.palette,frame,gear);
-  const grip=clamp(frame[8],0,1), debug={},contact=options.contact===undefined?this.rig.stationGrip(frame):options.contact;
+  const grip=arm.gripStrength(frame[8]), debug={},contact=options.contact===undefined?this.rig.stationGrip(frame):options.contact;
   let detailedHand=Boolean(contact);
   const wristFrame=options.wrist??arm.authoredWrist(frame.slice(12,15));
   const aim=(a,b)=>arm.aim(a,b,body.up,body.right);

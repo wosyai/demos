@@ -95,6 +95,14 @@ export async function bindApolloHandPolicy(engine,bytes){
   equipmentCatalog:(sink,controls)=>receiveCatalog(wasm.suit_equipment_catalog,sink,controls),
   suitPass:{mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,plume:wasm.suit_show_plume},
   arm:{
+   gripStrength:wasm.avatar_grip_strength,
+   legAim(joint,child,axes,first,second){
+    wire.set(joint,0);wire.set(child,16);
+    wire.set(axes.right,32);wire.set(axes.up,35);wire.set(axes.forward,38);
+    wire.set(first,48);wire.set(second,51);
+    wasm.avatar_leg_aim();
+    return armResult;
+   },
    worldBasis(grounded,eye,{right,up,forward}){
     wire.set(eye,0);wire.set(right,16);wire.set(up,32);wire.set(forward,48);
     wasm.avatar_world_basis(grounded?0:1);

@@ -41,3 +41,15 @@ for(let i=0;i<1000;i++){
  assert.deepEqual(arm.worldBasis(false,eye,{right,up,forward}).map(v=>v||0),flatten(right,up,forward.map(v=>-v),eye));
 }
 console.log('2000 authored suit, MMU and helmet basis transforms matched exactly');
+let worstLeg=0;
+for(let i=0;i<2500;i++){
+ const a=i*.13,up=[.05,1,.2],right=[Math.cos(a),.1,Math.sin(a)],forward=[-Math.sin(a),-.2,Math.cos(a)];
+ const first=[Math.cos(a),-.73,-.03],second=[Math.sin(a),-.99,.13],child=[120+Math.cos(a),-121-Math.sin(a),.09];
+ const loc=v=>right.map((x,k)=>x*v[0]+up[k]*v[1]+forward[k]*v[2]);
+ const lo=loc(first),hi=loc(second),before=arm.align(joint,child.map((p,k)=>p-joint[k+12]),hi.map((p,k)=>p-lo[k]));
+ const after=arm.legAim(joint,child,{right,up,forward},first,second);
+ worstLeg=Math.max(worstLeg,...after.map((x,j)=>Math.abs(x-before[j])));
+}
+assert.ok(worstLeg<1e-10);
+for(const p of [-Infinity,-1,-0,0,.25,.999,1,4,Infinity,NaN])assert.equal(arm.gripStrength(p)||0,Math.min(1,Math.max(0,p))||0);
+console.log('2500 authored leg transforms and grip strength boundaries passed; worst leg difference '+worstLeg);

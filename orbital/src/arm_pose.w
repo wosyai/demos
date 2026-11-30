@@ -120,4 +120,14 @@ unit(i32) world_basis=fn(kind){
   emit(packet(right,up,rig.mul(forward,-1.0),eye));
  };
 };
+rig.Vec(rig.Vec) leg_axes=fn(sample){
+ rig.add(rig.add(rig.mul(v(2,0),sample.x),rig.mul(v(2,3),sample.y)),rig.mul(v(2,6),sample.z))
+};
+unit() leg_aim=fn{
+ M joint=load(0);
+ rig.Vec from=rig.sub(v(1,0),joint.at);
+ rig.Vec to=rig.sub(leg_axes(v(3,3)),leg_axes(v(3,0)));
+ emit(align(joint,from,to));
+};
+f64(f64) strength=fn(value){math.clamp(value,0.0,1.0)};
 %%end
