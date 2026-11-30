@@ -68,6 +68,14 @@ f64(i32,i32) procedural_digit=fn(segment,field){
         }
     }
 };
+catalog=namespace orbital "visor/suit_catalog.w";
+unit(i32) catalog_digits=fn(i){
+ if(i<12){catalog.digit_surface(i,procedural_digit(i,0),procedural_digit(i,1));catalog_digits(i+1);};
+};
+unit() suit_equipment_catalog=fn{catalog.equipment();};
+unit() suit_body_catalog=fn{
+ catalog.body_front();catalog.digit_material();catalog_digits(0);catalog.body_tail();
+};
 unit(i32,i32,Matrix,Contact,rig.Vec,f64,f64) finger=fn(d,j,m,c,local,angle,t){
     if(j<3){
         u64 i=core.int_extend<u64>(d);u64 k=core.int_extend<u64>(j);
