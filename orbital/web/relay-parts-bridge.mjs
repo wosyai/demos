@@ -1,5 +1,6 @@
 export async function bindRelayParts(engine, bytes) {
- const poses=[];
+ const poses=[],earthPages=new Int32Array(9).fill(-1);
+ let earthRequest;
  const rock={id:0,center:new Float64Array(3),axes:new Float32Array(9),radius:0};
  const sparks={visible:true,strength:0,points:new Float32Array(60)};
  const ephemera={rock:null,sparks:null};
@@ -7,7 +8,13 @@ export async function bindRelayParts(engine, bytes) {
  const apple={center:new Float64Array(3),axes:new Float32Array(9),spin:new Float32Array(2)};
  const cargo={position:new Float64Array(3),axis:new Float64Array(3)};
  let ink,appleParts,assetData,assetMeshes,fallbackParts,appleNode,appleIndices;
- const {instance}=await WebAssembly.instantiate(bytes,{relay_parts_scene:engine,relay_parts_view:{
+ const {instance}=await WebAssembly.instantiate(bytes,{relay_parts_scene:engine,earth_residency_scene:{
+  request(mask,inFlight){return engine.globe_request(mask,inFlight);},
+  backoff(now){return engine.globe_retry(now);},
+ },earth_residency_view:{
+  launch(layer,id,x,y){earthRequest=[layer,id,x,y];},
+  page(layer,id){earthPages[layer]=id;},
+ },relay_parts_view:{
   clear(){poses.length=0;},
   pose(slot,phase,id,x,y,z,radius,c,s,cx,cz,reach){poses.push({slot,phase,id,center:[x,y,z],radius,axes:new Float32Array([c,0,s,0,1,0,cx,0,cz]),reachable:!!reach});},
   ink(id,x,y,distance,level,kind,reserved0,reserved1,offered){ink.push([id,x,y,distance,level,kind,reserved0,reserved1,!!offered]);},
@@ -72,7 +79,10 @@ export async function bindRelayParts(engine, bytes) {
  }});
  const policy=instance.exports;
  policy._start();
- return {poses,cargo,ephemera,apple,decodeDebris(bytes){
+ const earth={pages:earthPages,update(ids){for(const [i,id] of ids.entries())policy.earth_tile_wanted(i,id);},
+  current:policy.earth_tile_current,finish:policy.earth_tile_finish,version:policy.earth_tile_version,
+  next(now){earthRequest=null;policy.earth_tile_next(now);return earthRequest;}};
+ return {poses,cargo,ephemera,apple,earth,decodeDebris(bytes){
   assetData=new DataView(bytes);assetMeshes=new Map();
   try{
    const status=policy.debris_decode(bytes.byteLength);

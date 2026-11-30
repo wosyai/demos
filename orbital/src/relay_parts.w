@@ -1,4 +1,10 @@
 %%start
+earth_residency=namespace orbital "earth_residency.w";
+unit(i32,i32) earth_tile_wanted=fn(layer,id){earth_residency.set(layer,id);};
+i32(i32,i32) earth_tile_current=fn(layer,id){if(earth_residency.wants(layer,id)){1}else{0}};
+i32(f64) earth_tile_next=fn(now){earth_residency.next(now)};
+i32(i32,i32,i32,f64) earth_tile_finish=fn(layer,id,status,now){earth_residency.finish(layer,id,status,now)};
+i32() earth_tile_version=fn{earth_residency.version()};
 apple_glb=namespace orbital "apple_glb.w";
 i32(f64) apple_glb_header=fn(size){apple_glb.inspect(size)};
 i32(f64,f64,f64) apple_glb_view=fn(size,offset,length){apple_glb.view(size,offset,length)};

@@ -1,11 +1,9 @@
 // Ground truth is the same VIIRS acquisition at two scales. Only the visible
 // fine luminance pages live on the GPU; the base photograph owns global color.
-export function earthDetail(gl,program,invalidate,query,request,backoff) {
- const NX=32,S=1024,slots=9,unit=8;
+export function earthDetail(gl,program,invalidate,query,residency) {
+ const S=1024,slots=9,unit=8;
  const [pagesLoc,mapLoc,pixelLoc]=['earthPages[0]','earthFine','earthTexelAngle'].map(k=>gl.getUniformLocation(program,k));
- const names=new Int32Array(slots).fill(-1), desired=new Int32Array(slots).fill(-1);
- const tasks=new Set(),retry=new Map();
- let gpu=gl.createTexture(),large=false,version=0,seen=-1,pixelAngle=1;
+ let gpu=gl.createTexture(),large=false,seen=-1,pixelAngle=1;
  const bind=()=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D_ARRAY,gpu);};
  const allocate=(w,d)=>{bind();gl.texStorage3D(gl.TEXTURE_2D_ARRAY,w===1?1:4,gl.R8,w,w,d);
    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,w===1?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);
@@ -14,46 +12,36 @@ export function earthDetail(gl,program,invalidate,query,request,backoff) {
    for(const dir of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D_ARRAY,dir,gl.CLAMP_TO_EDGE);
  };
  allocate(1,1);
- function load(id,layer) {
-   tasks.add(id);
-   const image=new Image(),x=id%NX,y=Math.floor(id/NX);
-   const failed=()=>{retry.set(id,backoff(performance.now()));};
+ function load(layer,id,x,y) {
+   const image=new Image();
+   const finish=(status)=>{if(residency.finish(layer,id,status,performance.now()))invalidate();pump();};
    image.onload=async()=>{
-     let mips=[];
+     const mips=[];let status=0;
      try{
-       if(desired[layer]!==id)return;
+       if(!residency.current(layer,id))return;
        // Resize away from the GL path; never rebuild the other eight layers' mips.
        for(let m=1;m<=3;m++){const w=S>>m;
          mips.push(await createImageBitmap(image,{resizeWidth:w,resizeHeight:w,resizeQuality:"medium"}));}
-       if(desired[layer]!==id)return;
+       if(!residency.current(layer,id))return;
        if(!large){gl.deleteTexture(gpu);gpu=gl.createTexture();allocate(S,slots);large=true;}
        bind();gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer,S,S,1,gl.RED,gl.UNSIGNED_BYTE,image);
        for(let m=1;m<=3;m++){const w=S>>m;gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,m,0,0,layer,w,w,1,gl.RED,gl.UNSIGNED_BYTE,mips[m-1]);}
-       names[layer]=id;version++;invalidate();
-     }catch{failed();}finally{for(const bmp of mips)bmp.close();tasks.delete(id);pump();}
+       status=1;
+     }catch{status=-1;}finally{for(const bmp of mips)bmp.close();finish(status);}
    };
-   image.onerror=()=>{tasks.delete(id);failed();pump();};
+   image.onerror=()=>finish(-1);
    image.src=new URL('../assets/earth-detail/'+String(y).padStart(2,'0')+'-'+String(x).padStart(2,'0')+'.avif',import.meta.url).href;
  }
  function pump(){
    const now=performance.now();
-   for(;;){
-     let available=0;
-     for(let i=0;i<slots;i++){
-       const id=desired[i];
-       if(id>=0&&id!==names[i]&&!tasks.has(id)&&(retry.get(id)||0)<=now)available|=1<<i;
-     }
-     const layer=request(available,tasks.size);
-     if(layer<0)break;
-     load(desired[layer],layer);
-   }
+   for(let request=residency.next(now);request;request=residency.next(now))load(...request);
  }
  function update(height){
    const {row,scanned}=query(performance.now(),height);
    pixelAngle=row[0];
    if(!scanned)return;
-   desired.set(row.subarray(1,10));
+   residency.update(row.subarray(1,10));
    pump();
  }
- return {update,bind(){bind();gl.uniform1i(mapLoc,unit);gl.uniform1f(pixelLoc,pixelAngle);if(seen!==version){gl.uniform1iv(pagesLoc,names);seen=version;}}};
+ return {update,bind(){bind();gl.uniform1i(mapLoc,unit);gl.uniform1f(pixelLoc,pixelAngle);const version=residency.version();if(seen!==version){gl.uniform1iv(pagesLoc,residency.pages);seen=version;}}};
 }

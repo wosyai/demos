@@ -1,0 +1,134 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {bindRelayParts} from '../web/relay-parts-bridge.mjs';
+const bytes=readFileSync(process.env.RELAY_PARTS_WASM??new URL('../.wosy/artifacts/relay_parts/dev/main/main',import.meta.url));
+const module=await WebAssembly.compile(bytes);
+const shell=Object.fromEntries(WebAssembly.Module.imports(module).filter(x=>x.module==='relay_parts_scene').map(x=>[x.name,()=>0]));
+const backoff=t=>t+60000;
+let scores=Array(9).fill(1);
+const request=(mask,active)=>{
+ if(active>=2)return -1;
+ let best=-1;
+ for(let i=0;i<9;i++)if(mask&(1<<i))if(best<0||scores[i]>scores[best])best=i;
+ return best;
+};
+const stock=process.env.ORBITAL_TEST_WASM?new WebAssembly.Module(readFileSync(process.env.ORBITAL_TEST_WASM)):null;
+let run,tileRows;
+const m={};
+for(const item of stock?WebAssembly.Module.imports(stock):[]){
+ (m[item.module]??={})[item.name]=item.name==='earth_tiles'?(p,n)=>{tileRows=new Float64Array(run.memory.buffer,p,n).slice();}:()=>0;
+}
+if(stock){run=new WebAssembly.Instance(stock,m).exports;run._start();run.select_deck(1);run.tick(0,0,0,0);}
+let actualConfig={...shell,globe_request:request,globe_retry:backoff};
+async function compare(config,chooser,retry,nextDesired){
+ const p=(await bindRelayParts(config,bytes)).earth;
+ const loaded=new Int32Array(9).fill(-1),waiting=new Map(),cooldown=new Map(),desired=new Int32Array(9).fill(-1);
+ let tick=0,ready=0,moves=0,changes=0,failed=0,obsolete=0,setCount=0;
+ const set=list=>{desired.set(list);p.update(list);setCount++;};
+ const expected=()=>{
+  let mask=0;for(const [i,id] of desired.entries())if(id>=0&&id!==loaded[i]&&!waiting.has(id)&&(cooldown.get(id)||0)<=tick)mask|=1<<i;
+  const slot=chooser(mask,waiting.size);
+  if(slot<0)return null;
+  const id=desired[slot];waiting.set(id,[slot,id]);return [slot,id,id%32,Math.floor(id/32)];
+ };
+ const pump=()=>{
+  for(;;){
+   const ref=expected(),actual=p.next(tick);assert.deepEqual(actual,ref,JSON.stringify({tick,desired,loaded}));
+   assert(waiting.size<=2);
+   if(actual===null)break;
+   moves++;
+  }
+ };
+ for(let i=0;i<16000;i++){
+  tick+=2+(i%17);
+  const list=nextDesired(i,tick);
+  if(list)set(list);
+  pump();
+  if(waiting.size&&i%4!==0){
+   const [slot,id]=[...waiting.values()][i%waiting.size];
+   const wanted=desired[slot]===id;
+   assert.equal(Boolean(p.current(slot,id)),wanted);
+   const status=i%7===2?-1:wanted?1:0;
+   if(status<0){cooldown.set(id,retry(tick));failed++;}
+   if(status===1){loaded[slot]=id;ready++;}
+   if(status===0)obsolete++;
+   waiting.delete(id);
+   assert.equal(p.finish(slot,id,status,tick),Number(status===1));
+   assert.deepEqual(p.pages,loaded);
+   assert.equal(p.version(),ready);
+   assert.equal(p.finish(slot,id,status,tick),0,'duplicate event must not manufacture an upload or a request slot');
+   changes++;
+  }
+  pump();
+ }
+ assert(moves>0&&ready>0&&failed>0);
+ return {moves,ready,changes,failed,obsolete,setCount};
+}
+let state=57;
+const random=()=>((state=Math.imul(state,1664525)+1013904223)|0)>>>0;
+const synthetic=await compare(actualConfig,request,backoff,(i)=>{
+ if(i%3===0){scores=scores.map(()=>random()%31);return desired();}
+ if(i%7===0)return desired();
+ return null;
+});
+function desired(){return Array.from({length:9},(_,n)=>random()%7===0?-1:(random()+31*n)%512);}
+console.log('PASS Earth Wosy residency/reference: exact request/skip/cooldown timings and zero stale uploads',synthetic);
+if(run){
+ const reports=await compare({...actualConfig,globe_request:run.globe_request,globe_retry:run.globe_retry},
+  run.globe_request,run.globe_retry,(i,t)=>{
+   if(i%5===0){
+    run.tick(1/60,0,Math.cos(i*.03)*.028,Math.sin(i*.04)*.032);
+    const h=i%11<5?844:1120;run.project_visual(1,390/h,2);
+    if(run.globe_tiles(t,h)!==0)return tileRows.slice(1,10);
+   }
+   return null;
+  });
+ console.log('PASS Earth Wosy residency reuses real engine globe bitmap and request order',reports);
+}
+
+const {earthDetail}=await import('../web/earth-detail.mjs');
+const fixture=(await bindRelayParts(actualConfig,bytes)).earth;
+const pending=[],uploaded=[],allocated=[],closed=[];
+let time=0,invalidations=0,stamp=0,strata=[];
+Object.defineProperty(globalThis,'performance',{value:{now:()=>time},configurable:true});
+globalThis.Image=class {
+ set src(value){this.uri=value;pending.push(this);}
+};
+globalThis.createImageBitmap=async(image,{resizeWidth})=>({image,resizeWidth,close(){closed.push(resizeWidth);}});
+const gl=new Proxy({TEXTURE0:33000},{
+ get(target,name){
+  if(name==='createTexture')return ()=>({stamp:++stamp});
+  if(name==='texStorage3D')return (...x)=>allocated.push(x);
+  if(name==='texSubImage3D')return (...x)=>uploaded.push(x);
+  if(name==='uniform1iv')return (loc,values)=>strata.push([...values]);
+  if(name==='getUniformLocation')return (_,n)=>n;
+  if(name in target)return target[name];
+  return /^[_A-Z0-9]+$/.test(name)?name:()=>0;
+ }
+});
+const row=new Float64Array(19);
+row.fill(-1,1,10);
+const texture=earthDetail(gl,{},()=>{invalidations++;},()=>({row,scanned:true}),fixture);
+row[1]=3;row[2]=4;texture.update(844);
+assert.equal(pending.length,2);
+assert(pending[0].uri.endsWith('/earth-detail/00-03.avif'));
+row[1]=6;time=40;texture.update(844);
+assert.equal(pending.length,2,'bounded inflight loads retain ownership during retarget');
+await pending[0].onload();
+assert.equal(uploaded.length,0,'stale image was never uploaded');
+assert.equal(pending.length,3,'completing a stale request release starts the new desired image');
+assert(pending[2].uri.endsWith('/earth-detail/00-06.avif'));
+await pending[1].onload();await pending[2].onload();
+assert.equal(uploaded.length,8);assert.equal(closed.length,6);assert.equal(invalidations,2);
+assert.equal(allocated.length,2,'one lazy upgrade from placeholder to full tile strata');
+texture.bind();texture.bind();
+assert.deepEqual(strata,[[6,4,-1,-1,-1,-1,-1,-1,-1]]);
+assert.deepEqual(uploaded.map(a=>[a[1],a[4],a[5]]),[[0,1,1024],[1,1,512],[2,1,256],[3,1,128],[0,0,1024],[1,0,512],[2,0,256],[3,0,128]]);
+row[2]=7;time=60;texture.update(844);
+const error=pending.at(-1);assert(error.uri.endsWith('00-07.avif'));
+error.onerror();time=60059;texture.update(844);assert.equal(pending.at(-1),error);
+time=60060;texture.update(844);assert.notEqual(pending.at(-1),error);
+await pending.at(-1).onload();texture.bind();
+assert.equal(uploaded.length,12);assert.equal(invalidations,3);
+assert.deepEqual(strata.at(-1),[6,7,-1,-1,-1,-1,-1,-1,-1]);
+console.log('PASS native-resource adapter simulation: stale image suppressed, 4 mips per ready tile, same texture pages, real logical retry deadline');

@@ -1,0 +1,56 @@
+%%start
+scene=extern wasm "earth_residency_scene" {i32(i32,i32) request;f64(f64) backoff;};
+views=extern wasm "earth_residency_view" {unit(i32,i32,i32,i32) launch;unit(i32,i32) page;};
+i32[9] desired=[-1,-1,-1,-1,-1,-1,-1,-1,-1];
+i32[9] resident=[-1,-1,-1,-1,-1,-1,-1,-1,-1];
+i32[32] empty_tasks=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+f64[32] empty_retry=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
+i32[32][16] tasks=[empty_tasks,empty_tasks,empty_tasks,empty_tasks,empty_tasks,empty_tasks,empty_tasks,empty_tasks,empty_tasks,empty_tasks,empty_tasks,empty_tasks,empty_tasks,empty_tasks,empty_tasks,empty_tasks];
+f64[32][16] retry=[empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry];
+i32 pending=0;
+i32 epoch=0;
+bool(i32) slot=fn(layer){layer>=0&&layer<9};
+bool(i32) tile=fn(id){id>=0&&id<512};
+unit(i32,i32) set=fn(layer,id){
+    if(slot(layer)){desired[core.int_extend<u64>(layer)]=if(tile(id)){id}else{-1};};
+};
+bool(i32,i32) wants=fn(layer,id){
+    if(slot(layer)&&tile(id)){desired[core.int_extend<u64>(layer)]==id}else{false}
+};
+i32(i32,i32,f64) candidates=fn(layer,mask,now){
+    if(layer==9){mask}else{
+        u64 slot_id=core.int_extend<u64>(layer);i32 id=desired[slot_id];
+        if(tile(id)&&id!=resident[slot_id]){
+            u64 y=core.int_extend<u64>(id/32);u64 x=core.int_extend<u64>(id%32);
+            if(tasks[y][x]==0&&retry[y][x]<=now){candidates(layer+1,mask|(1<<layer),now)}
+            else{candidates(layer+1,mask,now)}
+        }else{candidates(layer+1,mask,now)}
+    }
+};
+i32(f64) next=fn(now){
+    i32 mask=candidates(0,0,now);i32 layer=scene.request(mask,pending);
+    if(slot(layer)&&(mask&(1<<layer))!=0){
+        i32 id=desired[core.int_extend<u64>(layer)];
+        i32 row=id/32;i32 col=id%32;
+        tasks[core.int_extend<u64>(row)][core.int_extend<u64>(col)]=layer+1;
+        pending=pending+1;
+        views.launch(layer,id,col,row);
+        1
+    }else{0}
+};
+i32(i32,i32,i32,f64) finish=fn(layer,id,status,now){
+    if(slot(layer)&&tile(id)){
+        u64 y=core.int_extend<u64>(id/32);u64 x=core.int_extend<u64>(id%32);
+        if(tasks[y][x]==layer+1){
+            tasks[y][x]=0;pending=pending-1;
+            if(status<0){retry[y][x]=scene.backoff(now);};
+            if(status>0&&wants(layer,id)){
+                resident[core.int_extend<u64>(layer)]=id;
+                epoch=epoch+1;views.page(layer,id);
+                1
+            }else{0}
+        }else{0}
+    }else{0}
+};
+i32() version=fn{epoch};
+%%end
