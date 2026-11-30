@@ -8,19 +8,19 @@ import {createHologramLayout} from "./hologram-interface-layout.mjs";
 import {bindDriftPolicy,createDriftProjection} from "./drift-projection.mjs";
 import {createVisorBoot} from "./visor-boot-lidar-wosy.mjs";
 import {bindSpacecraftArt} from "./spacecraft-art.mjs";
-import {createVisorInstrument} from "./visor-holograph-thin.mjs";
+import {bindVisorText,createVisorInstrument} from "./visor-holograph-thin.mjs";
 import {createRelayReadiness} from "./relay-load.mjs";
-import {relaySignals,initRelaySparks} from "./relay-effects-continuous.mjs";
+import {initRelaySparks} from "./relay-effects-continuous.mjs";
 import {createPowerModuleArt} from "./power-module-drawing.mjs";
 import {createSuitAudio} from "./audio_device.mjs";
 import {createSecondaryAction} from "./secondary_action.mjs";
 import {bindAudio,bindSwitch} from "./audio_bridge.mjs";
-import {debrisRenderPose,initRelayDebris} from "./field-debris-drawing.mjs";
+import {initRelayDebris} from "./field-debris-drawing.mjs";
 import {bindNetworkTouch} from "./network-touch-host.mjs";
 import {bindRelayParts} from "./relay-parts-bridge.mjs";
 import {createGameEntry,requestsWosy} from "./game-entry-default-wosy.mjs";
 const gameEntry=createGameEntry(window);
-let entryAwaitingFrame=false,wosyWall=null,apple=null,appleElapsed=0,appleInView=null,appleRadius=0,appleWasVisible=false,appleLastDrawAge=-1;
+let entryAwaitingFrame=false,wosyWall=null,apple=null,appleElapsed=0,appleRadius=0,appleWasVisible=false,appleLastDrawAge=-1;
 import {createPointerContacts,bindPointerIntent} from "./pointer-intent.mjs";
 import {targetSurface,pickFragment,bindEquipment,equipmentPicker} from "./equipment-pick.mjs";
 import {createFlightHud} from "./flight_hud_browser.mjs";
@@ -1344,15 +1344,8 @@ function render(alpha) {
  const eva=!!(viewport&1),entry=!!(viewport&2),drawBody=!!(viewport&4);
  const stationView=!!(viewport&8),body=(viewport&16)?apolloBody:false,stockDepth=!!(viewport&32);
  const appleCamera={eye:camera.eye,basis:renderBasis,optics,roll};
- const fieldReady=id=>engine.field_ready(id)>0;
- const appleRow=engine.field_prop(12,16)===8013;
- const applePose=apple?appleRow?(()=>{
-   const row=k=>engine.field_prop(12,k);
-   const x=[row(4),row(5),row(6)],y=[row(7),row(8),row(9)];
-   const z=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];
-   return {center:[row(1),row(2),row(3)],axes:[...x,...y,...z],reachable:fieldReady(8013)};
- })():{center:[0,1,2].map(i=>engine.opening_prop(appleElapsed,i)),angle:engine.opening_prop(appleElapsed,3)}:null;
- const appleVisible=Boolean(applePose&&appleInView(applePose,appleCamera,appleRadius));
+ const appleVisible=relayPartsPolicy.appleFrame(!!apple,appleElapsed,appleRadius,appleCamera);
+ const applePose=apple?relayPartsPolicy.apple:null;
  if(appleVisible!==appleWasVisible||(appleVisible&&appleElapsed!==appleLastDrawAge))worldVersion++;
  const heated=visual[58]>.01;
  const thirdPerson=engine.camera_mode(0)===1;
@@ -1417,11 +1410,7 @@ function render(alpha) {
  for(const part of relayParts)relayDebris(bind,depthClip,orbitalSun,part);
  // Wosy publishes the persistent physical roster and visibility. Drawing
  // these instances never creates, teleports, or expires a body.
- if(stationView&&relayDebris)for(let i=0,out=engine.field_debris_count();i<out;i++){
-  if(active&&canPlay()&&engine.scan_value(i+8,4)<=0)continue;
-  const pose=debrisRenderPose(field=>engine.field_debris(i,field));
-  if(pose){pose.reachable=fieldReady(8001+i);relayDebris(bind,depthClip,orbitalSun,pose);}
- }
+ for(const prop of relayPartsPolicy.fieldFrame(!!(stationView&&relayDebris),active&&canPlay()))relayDebris(bind,depthClip,orbitalSun,prop);
  if(stationView&&relaySparks&&relayFx)relaySparks(bind,depthClip,relayFx);
  const powerPart=turnedMesh?.powerPose(stationView);
  if(powerPart&&powerArt)powerArt(bind,depthClip,orbitalSun,powerPart.position,powerPart.extent,powerPart.reach);
@@ -1432,7 +1421,7 @@ function render(alpha) {
  }
 
  if(openingDebug&&(frameReports.length<6||appleElapsed>=1.0&&appleElapsed<1.05||[3,4.95,5.05,6,10].some(age=>appleElapsed>=age&&appleElapsed<age+.065))){
-  frameReports.push({reportedAt:performance.now(),tracedAppleSeconds:appleElapsed,appleDraw:appleVisible,appleCenter:applePose?.center??null,stockEyeSeat:!!stockDepth,
+  frameReports.push({reportedAt:performance.now(),tracedAppleSeconds:appleElapsed,appleDraw:appleVisible,appleCenter:applePose?Array.from(applePose.center):null,stockEyeSeat:!!stockDepth,
    viewport:[canvas.clientWidth,canvas.clientHeight,w,h],wallTexture:wosyWall?.textureSize,eye:Array.from(camera.eye),
    basis:Array.from(renderBasis),optics:Array.from(optics),roll:Array.from(roll),pose:Array.from(pose.subarray(0,5)),hudHeld:!!wallView,openingPhase:phaseName(),oxygen:engine.network_status?.(0),fuel:engine.network_status?.(1),leg:pose[16]});
   window.orbitalEntryDiagnostics=frameReports;
@@ -1645,14 +1634,8 @@ function animate(t){
  updateWosyLaunch(t);
  if(active&&canPlay()&&!document.hidden&&engine.camera_advance(period/1000,Number(reducedCameraMotion.matches)))worldVersion++;
  if(engine.input_status()&8)hud();
- if(active&&canPlay()&&frame?.[15]===1&&engine.kit_status()>0){
-  const next=debrisRenderPose(engine.debris_pose);
-  const fx=relaySignals(engine.relay_effects);
-  if(fx.visible||relayFx?.visible)worldVersion++;
-  relayFx=fx;
-  if(next||relayPose)worldVersion++;
-  relayPose=next;
- }else if(relayPose||(active&&relayFx)){relayPose=null;relayFx=null;worldVersion++;}
+ if(relayPartsPolicy.updateEphemera(active,canPlay(),frame?.[15]??0,engine.kit_status()))worldVersion++;
+ const effects=relayPartsPolicy.ephemera;relayPose=effects.rock;relayFx=effects.sparks;
  soundFeed.sample();
  wosyWall?.poll();
  if(active&&wosyWall?.needsProbe())worldVersion++;
@@ -1969,7 +1952,7 @@ let soundStorage,soundSwitch,soundFeed,relayPartsPolicy;
 try{soundStorage=window.localStorage;}catch{}
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
- const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse]=await Promise.all([
+ const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse]=await Promise.all([
   fetch(new URL("../wasm/engine.wasm",import.meta.url)),
   fetch(new URL("../wasm/mission.wasm",import.meta.url)),
   fetch(new URL("../wasm/session.wasm",import.meta.url)),
@@ -1986,6 +1969,7 @@ try{
   wosyHome?fetch(new URL("../wasm/drift.wasm",import.meta.url)):null,
   fetch(new URL("../wasm/apollo_hand.wasm",import.meta.url)),
   fetch(new URL("../wasm/turned_mesh.wasm",import.meta.url)),
+  fetch(new URL("../wasm/visor_text.wasm",import.meta.url)),
  ]);
  if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
  if(!response.ok)throw Error("The station engine could not be downloaded.");
@@ -2095,7 +2079,11 @@ try{
  cartridgeArt=initCartridgeArt(gl,program,view,turnedMesh);powerArt=createPowerModuleArt(gl,program,view,turnedMesh);
  if(wosyHome){try{bootRenderer=createVisorBoot(gl,program);}catch(error){console.warn("Visor ignition unavailable",error);}}
  try{hologramControls=createHologramControls(gl,program);document.documentElement.dataset.wosyHologram="";}catch(error){console.warn("Hologram controls unavailable",error);}
- try{visorInstrument=createVisorInstrument(gl,program,{waypointPlacement:hologramLayout.waypoint});}
+ try{
+  if(!visorTextResponse.ok)throw Error("Visor text presentation could not be downloaded.");
+  const fitText=await bindVisorText(await visorTextResponse.arrayBuffer());
+  visorInstrument=createVisorInstrument(gl,program,{waypointPlacement:hologramLayout.waypoint,fitText});
+ }
  catch{document.documentElement.dataset.orbitalInkFallback="unavailable";}
  pickEquipment=equipmentPicker(gl,program(vs(materialArt),pickFragment),meshes);
  skyTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,skyTexture);
@@ -2298,7 +2286,7 @@ try{
   try{
    const prop=await import("./apple-physical.mjs");
    appleRadius=engine.opening_prop(0,7);
-   apple=await prop.initApple(gl,program,view,appleRadius);appleInView=prop.appleInView;
+   apple=await prop.initApple(gl,program,view,appleRadius);
   }catch(error){console.warn("Opening apple unavailable: "+error.message);}
  }
  $("start").disabled=false;$("training").disabled=false;$("reentry").disabled=false;

@@ -19,11 +19,6 @@ export function readDebrisMeshes(bytes) {
  return meshes;
 }
 
-export function debrisRenderPose(query){
- const id=query(0);if(!id)return null;
- return {id,center:[query(1),query(2),query(3)],x:[query(4),query(5),query(6)],y:[query(7),query(8),query(9)],radius:query(10)};
-}
-
 export async function initRelayDebris(gl,program,view,asset,{reload=false}={}){
  const res=await fetch(asset,{signal:AbortSignal.timeout(12000),cache:reload?"reload":"default"});
  if(!res.ok)throw Error("Relay debris asset unavailable");
@@ -70,8 +65,7 @@ export async function initRelayDebris(gl,program,view,asset,{reload=false}={}){
  gl.bindVertexArray(null);
  return (bind,clip,direction,pose)=>{
   const mesh=gpu.get(pose?.id);if(!mesh)return;
-  const {x,y}=pose,z=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];
-  bind(p);gl.uniform2fv(p.depthClip,clip);gl.uniform3fv(position,pose.center);gl.uniformMatrix3fv(axes,false,[...x,...y,...z]);
+  bind(p);gl.uniform2fv(p.depthClip,clip);gl.uniform3fv(position,pose.center);gl.uniformMatrix3fv(axes,false,pose.axes);
   gl.uniform1i(reachable,Number(Boolean(pose.reachable)));gl.uniform1f(r,pose.radius);gl.uniform3fv(sun,direction);
   gl.bindVertexArray(mesh.vao);gl.drawElements(gl.TRIANGLES,mesh.num,gl.UNSIGNED_SHORT,0);
  };

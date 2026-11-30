@@ -2,42 +2,32 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const pfill='#d9fff7', minor='#b2f1ec', ember='#ffd0a1';
 const routeTex=[0,0,512,224], statusTex=[0,224,512,124], alertTex=[0,352,512,90];
 export const atlasW=512,atlasH=448;
-function words(ctx,text,maxWidth,limit){
- const lines=[];let line='';
- const safe=String(text??'').replace(/\s+/gu,' ').trim();
- for(const token of safe.split(' ')){
-  const merged=line?line+' '+token:token;
-  if(ctx.measureText(merged).width<=maxWidth){line=merged;continue;}
-  if(line){lines.push(line);line='';}
-  if(lines.length===limit)break;
-  if(ctx.measureText(token).width<=maxWidth){line=token;continue;}
-  let fit=token;
-  while(fit.length>1&&ctx.measureText(fit+'…').width>maxWidth)fit=fit.slice(0,-1);
-  line=fit+'…';
- }
- if(lines.length<limit&&line)lines.push(line);
- if(lines.length===limit&&lines.join(' ').length<safe.length&&!lines.at(-1).endsWith('…')){
-  let f=lines.at(-1);
-  while(f.length&&ctx.measureText(f+'…').width>maxWidth)f=f.slice(0,-1);
-  lines[limit-1]=f+'…';
- }
- return lines;
+export async function bindVisorText(bytes){
+ let policy,ctx,encoded,lines;
+ const encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});
+ const bytesAt=(address,length)=>new Uint8Array(policy.memory.buffer,address,length);
+ const {instance}=await WebAssembly.instantiate(bytes,{visor_text_canvas:{
+  fill_source(address,length){bytesAt(address,length).set(encoded);},
+  width(address,length){return ctx.measureText(decoder.decode(bytesAt(address,length))).width;},
+  line(address,length){lines.push(decoder.decode(bytesAt(address,length)));},
+ },wasi_snapshot_preview1:{proc_exit(code){throw Error("Visor text presentation exited: "+code);}}});
+ policy=instance.exports;policy._start();
+ return (context,value,maxWidth,role=0,height=0,start=0,prompt=false)=>{
+  ctx=context;encoded=encoder.encode(String(value??''));lines=[];
+  policy.visor_text(encoded.length,maxWidth,role,height,start,prompt);
+  return lines;
+ };
 }
 function stroke(ctx,pts,color){
  ctx.beginPath();pts.forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));
  ctx.strokeStyle=color;ctx.stroke();
 }
-function ink(ctx,string,x,y,size,weight,color,maxWidth,nt={}){
- const copy=String(string??'');
- if(!copy)return;
+function ink(ctx,fitText,string,x,y,size,weight,color,maxWidth,nt={}){
  ctx.save();
  ctx.font=weight+' '+size+'px '+(nt.mono?'ui-monospace, Consolas, monospace':'system-ui, sans-serif');
  ctx.fillStyle=color;
- if(ctx.measureText(copy).width<=maxWidth)ctx.fillText(copy,x,y);
- else {
-  const safe=words(ctx,copy,maxWidth,1)[0];
-  if(safe)ctx.fillText(safe,x,y);
- }
+ const [fitted]=fitText(ctx,string,maxWidth);
+ if(fitted)ctx.fillText(fitted,x,y);
  ctx.restore();
 }
 function hairline(ctx,pts,tone,weight=.78){
@@ -65,7 +55,7 @@ function scrim(ctx,w,h,opacity=.86){
  ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(w,0);ctx.lineTo(w,h-9);
  ctx.lineTo(w-9,h);ctx.lineTo(0,h);ctx.lineTo(0,10);ctx.closePath();ctx.fill();
 }
-function contents(ctx,layout,report,only){
+function contents(ctx,fitText,layout,report,only){
  const [,,w,H]=layout.route,[,,sW,sH]=layout.status;
  const contact=report.contact==='held'||report.contact==='recoil';
  const tone=report.contact==='recoil'?ember:pfill;
@@ -81,22 +71,21 @@ function contents(ctx,layout,report,only){
   stroke(ctx,[[2,27],[2,9],[8,3],[39,3]],'rgba(39,114,132,.53)');
   hairline(ctx,[[2,29],[2,9],[8,3],[51,3]],'rgba(129,242,241,.80)');
   dotAt(ctx,7,header-2,1.2,contact?tone:'#72e1df');
-  if(report.section)ink(ctx,report.section,x,header,12,690,minor,w-24,{mono:true,dim:true});
+  if(report.section)ink(ctx,fitText,report.section,x,header,12,690,minor,w-24,{mono:true,dim:true});
   const headline=layout.low?17:19;
   ctx.font='750 '+headline+'px system-ui, sans-serif';
-  const titles=words(ctx,report.objective,w-25,H>=95?2:1);
-  titles.forEach((value,i)=>ink(ctx,value,x,y+i*20,headline,750,tone,w-24));
+  const titles=fitText(ctx,report.objective,w-25,1,H);
+  titles.forEach((value,i)=>ink(ctx,fitText,value,x,y+i*20,headline,750,tone,w-24));
   const line1=report.contact==='recoil'?'Match drift':report.contact==='held'?'Thrust sideways':layout.portrait&&report.compact?report.compact:report.help||report.compact;
   const body=13;
   ctx.font='630 '+body+'px system-ui, sans-serif';
   const start=y+(Math.max(1,titles.length)-1)*20+19;
   const help=String(line1??'').trim(),prompt=String(report.prompt??'').trim();
   const showPrompt=!contact&&prompt&&help.toLowerCase()!==prompt.toLowerCase();
-  const maxHelp=Math.max(1,Math.min(2,Math.floor((H-7-start)/15)+1-Number(Boolean(showPrompt))));
-  const lines=words(ctx,help,w-25,maxHelp);
-  lines.forEach((value,i)=>ink(ctx,value,x,start+i*15,body,630,minor,w-24));
+  const lines=fitText(ctx,help,w-25,2,H,start,Boolean(showPrompt));
+  lines.forEach((value,i)=>ink(ctx,fitText,value,x,start+i*15,body,630,minor,w-24));
   const promptY=start+lines.length*15;
-  if(showPrompt&&promptY<=H-6)ink(ctx,prompt,x,promptY,12,710,pfill,w-25);
+  if(showPrompt&&promptY<=H-6)ink(ctx,fitText,prompt,x,promptY,12,710,pfill,w-25);
  });
  tile(statusTex,sW,sH,()=>{
   scrim(ctx,sW,sH);
@@ -108,13 +97,13 @@ function contents(ctx,layout,report,only){
   dotAt(ctx,x+2,y-3,1.6,report.burn?'#cbfaff':'#7ce2da');
   if(fuel!==null&&capacity!==null){
    const header=speed===null?status:status+' · '+speed+' m/s';
-   ink(ctx,header,x+9,layout.low?11:15,12,690,minor,sW-20,{mono:true,dim:true});
-   ink(ctx,'Propellant '+fuel+' / '+capacity+' m/s',x,layout.low?26:32,14,740,pfill,sW-15);
-   if(oxygen!==null)ink(ctx,'O₂ '+oxygen,x,layout.low?40:48,13,700,pfill,sW*.54);
+   ink(ctx,fitText,header,x+9,layout.low?11:15,12,690,minor,sW-20,{mono:true,dim:true});
+   ink(ctx,fitText,'Propellant '+fuel+' / '+capacity+' m/s',x,layout.low?26:32,14,740,pfill,sW-15);
+   if(oxygen!==null)ink(ctx,fitText,'O₂ '+oxygen,x,layout.low?40:48,13,700,pfill,sW*.54);
    segmented(ctx,Math.max(x+53,sW*.58),layout.low?37:45,sW*.32,fuelRatio,edge);
    return;
   }
-  ink(ctx,status,x+9,y,12,700,minor,sW-20,{mono:true,dim:true});
+  ink(ctx,fitText,status,x+9,y,12,700,minor,sW-20,{mono:true,dim:true});
   const cols=(speed!==null?1:0)+(fuel!==null?1:0)+(oxygen!==null?1:0)+(altitude!==null?1:0);
   const col=(sW-16)/Math.max(1,cols);
   let index=0;
@@ -126,25 +115,25 @@ function contents(ctx,layout,report,only){
   ]){
    if(!metric)continue;
    const xx=x+index*col,indexWidth=col-8;
-   ink(ctx,metric[1],xx,y+13,12,670,minor,indexWidth,{mono:true,dim:true});
-   ink(ctx,metric[0],xx,y+(layout.low?26:29),layout.low?13.4:16.8,745,pfill,indexWidth,{mono:true});
+   ink(ctx,fitText,metric[1],xx,y+13,12,670,minor,indexWidth,{mono:true,dim:true});
+   ink(ctx,fitText,metric[0],xx,y+(layout.low?26:29),layout.low?13.4:16.8,745,pfill,indexWidth,{mono:true});
    segmented(ctx,xx,y+(layout.low?29:34),Math.min(indexWidth,58),metric[2],edge);
    index++;
   }
-  if(other)ink(ctx,other,x,y+22,12,650,pfill,sW-16);
+  if(other)ink(ctx,fitText,other,x,y+22,12,650,pfill,sW-16);
  });
  if(report.alert)tile(alertTex,layout.alertW,layout.alertH,()=>{
   const width=layout.alertW,x=10;
   scrim(ctx,width,layout.alertH,.94);
   hairline(ctx,[[2,25],[2,14],[7,8]],'rgba(255,180,106,.88)');
-  ink(ctx,report.alert,x,23,contact?16.25:13.4,contact?800:710,ember,width-17);
+  ink(ctx,fitText,report.alert,x,23,contact?16.25:13.4,contact?800:710,ember,width-17);
  });
 }
 
 // One WebGL draw for translucent visor glass plus Wosy-authoritative direction
 // marks. Faces curve in eye space; no DOM or independent sim is rendered over it.
 export function visorInkDensity(density,maxTexture){return Math.min(Math.max(1,Math.ceil(density)),4,Math.floor(maxTexture/Math.max(atlasW,atlasH)));}
-export function createVisorInstrument(gl,program,{waypointPlacement,canvasFactory=()=>document.createElement('canvas')}={}){
+export function createVisorInstrument(gl,program,{waypointPlacement,fitText,canvasFactory=()=>document.createElement('canvas')}={}){
  const layers=[routeTex,statusTex,alertTex].map(rect=>{
   const sheet=canvasFactory(),ctx=sheet.getContext('2d');
   if(!ctx)throw Error('Visor text canvas is unavailable');
@@ -270,7 +259,7 @@ export function createVisorInstrument(gl,program,{waypointPlacement,canvasFactor
    const l=layers[i],key=JSON.stringify(keys[i]);
    if(key===l.key)continue;
    l.key=key;l.dirty=true;dirty=true;
-   if(i!==2||r.alert)contents(l.ctx,layout,r,l.rect);
+   if(i!==2||r.alert)contents(l.ctx,fitText,layout,r,l.rect);
   }
   if(dirty){message=r;positionMemo=pos;drawLayout={...layout,detached};}
   active=true;return dirty;

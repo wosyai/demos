@@ -1,11 +1,3 @@
-// Presentation packet emitted by Wosy; this adapter owns no clock or encounter rules.
-const points=new Float32Array(60);
-export function relaySignals(query) {
- const visible=query(11)===1;
- if(visible)for(let i=0;i<points.length;i++) points[i]=query(14+i);
- return {grab:query(0),grabSpeed:query(1),visible,gain:query(12),strength:query(13),points};
-}
-
 export function initRelaySparks(gl,program,view) {
  const p=program(`#version 300 es
  uniform vec3 knots[20];

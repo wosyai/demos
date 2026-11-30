@@ -38,7 +38,7 @@ if (process.argv[1]===new URL(import.meta.url).pathname){
  let clip=1,ready=4202,cycle=[0,0,0,1,0,0,0,0,1],seat=[0,0,0],port=[100,100,100],part=[0,0,1,2,3,.1,.2,.3,1,.4];
  const engine={cargo_cycle:i=>Math.fround(cycle[i]),cargo_compartment:i=>Math.fround(seat[i]),cargo_scene:i=>Math.fround(port[i]),
   cargo_guidance:()=>ready,spare_descriptor:i=>Math.fround(part[i]),camera_clip:()=>Math.fround(clip),
-  relay_part_descriptor:()=>0};
+  relay_part_descriptor:()=>0,opening_prop:()=>0,field_prop:()=>0,debris_pose:()=>0,relay_effects:()=>0,scan_value:()=>0,field_debris_count:()=>0,field_debris:()=>0,field_ready:()=>0};
  const compare=await verifyCargo(engine);
  for(const eye of [[0,0,0],[15.99999,0,0],[16,0,0],[16.000001,0,0],[100,100,100],[2,3,4],[3e6,4e6,5e6]]){
   for(let phase=0;phase<=5;phase++){cycle[0]=phase;cycle[1]=phase/5;cycle[2]=1-phase/5;

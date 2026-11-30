@@ -1,4 +1,11 @@
 %%start
+apple_frame=namespace orbital "apple_frame.w";
+i32(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) apple_render_frame=fn(asset,age,radius,ex,ey,ez,c,s,cp,sp,rc,rs,ox,oy){
+    apple_frame.frame(asset,age,radius,ex,ey,ez,c,s,cp,sp,rc,rs,ox,oy)
+};
+ephemera=namespace orbital "scene_ephemera.w";
+unit(i32,i32) field_render_frame=fn(visible,playing){ephemera.fields(visible,playing);};
+i32(i32,i32,f64,f64) relay_live_frame=fn(active,playing,deck,kit){ephemera.produce(active,playing,deck,kit)};
 cargo_draw = namespace orbital "cargo_presentation.w";
 i32(i32,i32,i32,f64,f64,f64) cargo_render_packet=fn(station,asset,playing,x,y,z){cargo_draw.prepare(station,asset,playing,x,y,z)};
 projection = namespace orbital "presentation.w";
@@ -8,7 +15,7 @@ scene = extern wasm "relay_parts_scene" {
 };
 out = extern wasm "relay_parts_view" {
     unit() clear;
-    unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,i32) pose;
+    unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,i32) pose;
     unit(i32,f64,f64,f64,i32,i32,i32,i32,i32) ink;
 };
 struct copy Part {f64 phase;f64 id;f64 x;f64 y;f64 z;f64 radius;f64 yaw;f64 reach;}
@@ -27,7 +34,8 @@ Part(i32,i32) read_part=fn(slot,visible){
 };
 unit(i32,Part) paint_pose=fn(slot,p){
     if(p.phase!=0.0){
-        out.pose(slot,p.phase,p.id,p.x,p.y,p.z,p.radius,projection.cos(p.yaw),projection.sin(p.yaw),if(p.reach==1.0){1}else{0});
+        f64 c=projection.cos(p.yaw);f64 s=projection.sin(p.yaw);
+        out.pose(slot,p.phase,p.id,p.x,p.y,p.z,p.radius,c,s,0.0-s,c,if(p.reach==1.0){1}else{0});
     };
 };
 unit(i32,Part,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) emit_ink=fn(slot,p,scan,ex,ey,ez,a,b,c,d,r,s,ox,oy){

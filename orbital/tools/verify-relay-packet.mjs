@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {bindRelayParts} from '../web/relay-parts-bridge.mjs';
 import {readRelayPart,relayPartInk} from './fixtures/relay-parts-before.mjs';
-const cargoFixture={cargo_cycle:()=>0,cargo_scene:()=>0,cargo_compartment:()=>0,spare_descriptor:()=>0,cargo_guidance:()=>0};
+const cargoFixture={cargo_cycle:()=>0,cargo_scene:()=>0,cargo_compartment:()=>0,spare_descriptor:()=>0,cargo_guidance:()=>0,opening_prop:()=>0,field_prop:()=>0,debris_pose:()=>0,relay_effects:()=>0,scan_value:()=>0,field_debris_count:()=>0,field_debris:()=>0,field_ready:()=>0};
 export async function makeVerifier(engine){
  const packet=await bindRelayParts({...cargoFixture,...engine},readFileSync(process.env.RELAY_PARTS_WASM??new URL('../.wosy/artifacts/relay_parts/dev/main/main',import.meta.url)));
  return function compare(visible,cam,scan){
@@ -11,12 +11,14 @@ export async function makeVerifier(engine){
   const changed=packet.packet(visible,cam,scan,ink), actual=packet.poses;
   function eq(a,b){
    if(typeof b==='number'&&!Number.isInteger(b))assert.ok(Math.abs(a-b)<1e-11,`${a} != ${b}`);
-   else if(typeof b==='number'&&(a!==b))assert.ok(Math.abs(a-b)<1e-11,`${a} != ${b}`);
+   else if(typeof b==='number')assert.ok(Math.abs(a-b)<1e-11,`${a} != ${b}`);
    else if(Array.isArray(b)){assert.equal(a.length,b.length);for(let i=0;i<b.length;i++)eq(a[i],b[i]);}
    else if(b&&typeof b==='object'){assert.deepEqual(Object.keys(a),Object.keys(b));for(const k of Object.keys(b))eq(a[k],b[k]);}
    else assert.equal(a,b);
   }
-  eq(actual,expected);eq(ink,reference);return {actual,ink,changed};
+  const authored=expected.map(({x,y,reach,...p})=>({...p,reachable:reach,axes:[...x,...y,x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]].map(Math.fround)}));
+  const gpuRows=actual.map(({axes,...p})=>({...p,axes:[...axes]}));
+  eq(gpuRows,authored);eq(ink,reference);return {actual,ink,changed};
  };
 }
 const simple=(eye=[0,0,0],optics=[1,1])=>({eye,optics,basis:[1,0,1,0],roll:[1,0]});

@@ -229,6 +229,9 @@ run_runner = "relay_parts_test"
 [targets.relay_parts.artifacts.main.profiles.dev.exports]
 relay_parts_packet = "relay_parts_packet"
 cargo_render_packet = "cargo_render_packet"
+relay_live_frame = "relay_live_frame"
+field_render_frame = "field_render_frame"
+apple_render_frame = "apple_render_frame"
 [targets.relay_parts.profiles.dev]
 main_artifact = "main"
 
@@ -299,4 +302,25 @@ rail_palm = "rail_palm"
 apple_collar = "apple_collar"
 ambient_grip = "ambient_grip"
 [targets.apollo_hand.profiles.dev]
+main_artifact = "main"
+
+[builders.visor_text_web]
+command = ["sh", "./tools/visor-text-builder"]
+args = []
+toolchain_identity = "llvm-18.1.8;wosy-visor_text-v1"
+[runners.visor_text_test]
+command = ["true"]
+args = []
+[targets.visor_text]
+root = "src/visor_text.w"
+[targets.visor_text.artifacts.main]
+artifact = "Main"
+[targets.visor_text.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "visor_text_web"
+run_runner = "visor_text_test"
+[targets.visor_text.artifacts.main.profiles.dev.exports]
+visor_text = "visor_text"
+[targets.visor_text.profiles.dev]
 main_artifact = "main"

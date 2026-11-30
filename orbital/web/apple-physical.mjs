@@ -1,19 +1,5 @@
 // One rigid prop in station coordinates, independent of the active camera.
 // Preserve the exact opening position and velocity; visibility never owns its lifetime.
-// Conservative sphere/frustum intersection. A rendered prop may still be
-// hidden by station geometry in WebGL's depth buffer. Neither cull changes pose.
-export function appleInView(pose,camera,radius) {
- if(!pose||!camera)return false;
- const {eye,basis:[c,s,cp,sp],roll:[rc,rs],optics:[ox,oy]}=camera;
- if(!(ox>0&&oy>0))return false;
- const [px,py,pz]=pose.center.map((value,i)=>value-eye[i]);
- const qx=c*px+s*pz,qz=-s*px+c*pz;
- const ay=cp*py+sp*qz,d=sp*py-cp*qz;
- const x=rc*qx+rs*ay,y=-rs*qx+rc*ay;
- return d+radius>0&&Math.abs(x)*ox<=d+radius*Math.hypot(1,ox)
-    &&Math.abs(y)*oy<=d+radius*Math.hypot(1,oy);
-}
-
 export function openApple(bytes,radius) {
  if(bytes.byteLength<32||bytes.byteLength>2e6)throw Error('Unexpected apple GLB size.');
  const h=new DataView(bytes),u=i=>h.getUint32(i,true),len=u(12),base=28+len;
@@ -183,10 +169,9 @@ function uploadApple(gl,program,view,model,bitmaps) {
  return (bind,clip,direction,pose)=>{
    if(!pose)return;
    bind(p);gl.uniform2fv(p.depthClip,clip);gl.uniform3fv(center,pose.center);
-   const axes=pose.axes, hasAxes=axes?.length===9&&axes.every(Number.isFinite);
-   gl.uniform1i(rigid,Number(hasAxes));gl.uniform1i(reachable,Number(Boolean(pose.reachable)));
-   if(hasAxes)gl.uniformMatrix3fv(basis,false,axes);
-   else gl.uniform2fv(spin,[Math.cos(pose.angle),Math.sin(pose.angle)]);
+   gl.uniform1i(rigid,pose.rigid);gl.uniform1i(reachable,pose.reachable);
+   if(pose.rigid)gl.uniformMatrix3fv(basis,false,pose.axes);
+   else gl.uniform2fv(spin,pose.spin);
    gl.uniform3fv(sun,direction);
    gl.activeTexture(gl.TEXTURE5);gl.uniform1i(map,5);
    for(const mesh of meshes){

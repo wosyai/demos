@@ -1,3 +1,4 @@
+import {observeEphemera} from './verify-ephemera-wosy.mjs';
 import {observeTurnedMesh} from './turned-mesh-observer.mjs';
 import {verifyCargo} from './verify-cargo-presentation.mjs';
 import {makeVerifier,targetCamera} from './verify-relay-packet.mjs';
@@ -26,6 +27,7 @@ function verifyArc(){
  prior=soundGain;
 }
 const raw=e;
+const ephemera=process.env.VERIFY_EPHEMERA?await observeEphemera(raw):null;
 const meshes=process.env.TURNED_MESH_WASM?await observeTurnedMesh(raw,process.env.TURNED_MESH_WASM):null;
 const actualRay=await bindPresentedRay(raw);
 const compare=await makeVerifier(raw), cargo=await verifyCargo(raw);
@@ -80,13 +82,14 @@ const sample=()=>{
 const summary=()=>{
  const coverage=cargo.summary();assert(coverage.count>100&&coverage.phases.length>=4&&coverage.located>0&&coverage.hiddenScan>0);
  console.log('PASS real cargo rendering decisions from Kestrel through live route:',coverage);
- if(process.argv.includes('--power'))meshes?.finish();
+ if(process.argv.includes('--power')){meshes?.finish();ephemera?.finish();}
  console.log('POSEHASH',hash.digest("hex"),JSON.stringify({ticks,carried,draws,maxBrace,maxClosure,poseRows,physicalMassRows}));};
 e=new Proxy({...raw},{get(obj,k){const f=obj[k];return k==='tick'?(...args)=>{
  const out=f(...args);verifyArc();
  if(args[0]===0)return out;
  ticks++;
  if(V&&ticks%3===0)cargo(true,true,true,V.slice(38,41));
+ if(ticks%3===0)ephemera?.(true,ticks%6===0,1,raw.kit_status());
  const held=raw.power_part(0)===3;
  if(held)carried++;
  if(cadence>0&&ticks%(60/cadence)===0&&(!skip||ticks%173<77)&&ticks%60!==0){
@@ -420,6 +423,7 @@ for(let i=0;i<1000&&e.debris_pose(0);i++){
  if(gripAt<0&&e.debris_status(5)>0){gripAt=i;if(attempt==='deflect')e.input_key(0,1);}
  if(gripAt>=0&&warnClear<0&&e.debris_status(0)===0)warnClear=i;
  if(gripAt>=0&&i===gripAt+66){e.debris_control(2);e.input_key(0,0);}
+ ephemera?.(true,true,1,raw.kit_status());
  e.input_advance(1000/60,1);
 }
 console.log({attempt,gripAt,warnClear,min,final,radial,damage:e.debris_status(7),pilot:S.slice(0,8)});
