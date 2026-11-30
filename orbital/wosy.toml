@@ -166,6 +166,10 @@ run_runner = "mission_test"
 mission_hud_view = "mission_hud_view"
 mission_hud_notice = "mission_hud_notice"
 mission_hud_copy = "mission_hud_copy"
+mission_hud_touch_labels = "mission_hud_touch_labels"
+mission_hud_touch = "mission_hud_touch"
+mission_hud_apply_touch = "mission_hud_apply_touch"
+mission_hud_shortcut = "mission_hud_shortcut"
 
 [targets.mission_hud.profiles.dev]
 main_artifact = "main"

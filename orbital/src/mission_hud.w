@@ -1,7 +1,16 @@
 %%start
+touch_ui = namespace orbital "mission_touch.w";
 mission_ui = namespace orbital "mission_presentation.w";
 scene = extern wasm "mission_scene" {
  i32() mission_message;
+ i32() interface_actions;
+ i32() relay_part_focus;
+ i32() kit_status;
+ unit() kit_take;
+ unit() network_release;
+ unit(i32) debris_control;
+ f64(i32) debris_pose;
+ i32(i32) relay_part_take;
  i32(i32) network_route;
  f64(i32,i32) mission_target;
  i32(i32) mission_bearing;
@@ -51,5 +60,41 @@ i32(i32,i32,i32,i32,f64,f64,f64,f64) mission_hud_view=fn(compact,pointer_capture
         };
         mission_ui.present(query,packet,now)
     }
+};
+unit() mission_hud_touch_labels=fn{touch_ui.emit_copy();};
+i32(i32,i32,i32,i32) mission_hud_touch=fn(active,deck,index,captured){
+    i32 bits=scene.interface_actions();
+    i32 part=if((bits&128)!=0){scene.relay_part_focus()}else{0};
+    i32 phase=if(captured!=0){core.float_to_sint_trunc<i32>(scene.interception_guidance(0))}else{-1};
+    touch_ui.receipt(active,deck,index,bits,part,phase)
+};
+i32(i32,i32,i32,i32,i32,i32) mission_hud_apply_touch=fn(event,active,deck,index,displayed,asset_ready){
+    if(event==1){scene.debris_control(2);1}
+    else{
+        i32 current=mission_hud_touch(active,deck,index,0);
+        i32 action=current&255;
+        if(current!=displayed||action==0){0}
+        else{if(event==0){
+            if(action==5){scene.debris_control(1);1}else{0}
+        }else{if(event==2){
+            if(action==1){scene.kit_take();1}
+            else{if(action==2){scene.network_release();1}
+            else{if(action==3){scene.debris_control(5);1}
+            else{if(action==4){if(scene.debris_pose(22)!=1.0){0}else{if(asset_ready!=0){scene.debris_control(4);1}else{2}}}
+            else{if(action==6){
+                i32 part=(current>>16)&255;
+                if(part>0){scene.relay_part_take(part);1}else{0}
+            }
+            else{if(action==7){scene.cooling_latch_action(1);1}else{0}}}}}}
+        }else{0}}}
+    }
+};
+i32(i32,i32,i32) mission_hud_shortcut=fn(intent,active,asset_ready){
+    if(intent==2){scene.debris_control(2);1}
+    else{if(active==0){0}
+    else{if(intent==1){scene.debris_control(1);1}
+    else{if(intent==3){if(scene.kit_status()==1){scene.kit_take();1}else{0}}
+    else{if(intent==4){if(scene.debris_pose(22)!=1.0){0}else{if(asset_ready!=0){scene.debris_control(4);1}else{2}}}
+    else{if(intent==5){scene.debris_control(5);1}else{0}}}}}}
 };
 %%end
