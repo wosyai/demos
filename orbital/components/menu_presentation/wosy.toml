@@ -41,6 +41,7 @@ ink_density = "ink_density"
 ink_veil = "ink_veil"
 keyboard_flight = "keyboard_flight"
 keyboard_mission = "keyboard_mission"
+keyboard_escape = "keyboard_escape"
 [targets.menu.profiles.dev]
 main_artifact = "main"
 [dependencies]

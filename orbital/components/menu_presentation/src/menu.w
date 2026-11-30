@@ -213,4 +213,7 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32) keyboard_flight=fn(code,down,active,playing
 i32(i32,i32,i32,i32,i32,i32) keyboard_mission=fn(code,down,modified,blocked,repeat,active){
  keyboard.mission(code,down,modified,blocked,repeat,active)
 };
+i32(i32,i32,i32,i32,i32,i32,i32,i32,f64) keyboard_escape=fn(event,modified,repeat,playing,phase,active,dialog,panel,now){
+ keyboard.escape(event,modified,repeat,playing,phase,active,dialog,panel,now)
+};
 %%end

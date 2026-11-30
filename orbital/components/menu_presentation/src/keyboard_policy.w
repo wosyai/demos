@@ -25,4 +25,20 @@ i32(i32,i32,i32,i32,i32,i32) mission=fn(code,down,modified,blocked,repeat,active
  else{if(code==17){5}
  else{if(code==18&&active==1&&blocked/2%2==0){6}else{0}}}}}}}
 };
+bool escape_down=false;
+f64 lock_pause_until=0.0;
+i32(i32,i32,i32,i32,i32,i32,i32,i32,f64) escape=fn(event,modified,repeat,playing,phase,active,dialog,panel,now){
+ if(event==1||event==2){escape_down=false;0}
+ else{if(event==3){
+  if(active!=0&&playing!=0){lock_pause_until=now+250.0;2}else{0}
+ }else{if(event==4){
+  if(!escape_down&&now>=lock_pause_until){escape_down=true;259}else{256}
+ }else{if(event!=0||modified!=0){0}else{
+  if(playing==0){if(phase==1){257}else{0}}
+  else{if(active==0&&dialog!=0&&panel>1&&repeat==0&&!escape_down){escape_down=true;260}
+  else{if(active!=0){
+   if(repeat==0&&!escape_down){escape_down=true;258}else{256}
+  }else{if(dialog!=0&&(repeat!=0||escape_down||now<lock_pause_until)){256}else{0}}}}
+ }}}}
+};
 %%end

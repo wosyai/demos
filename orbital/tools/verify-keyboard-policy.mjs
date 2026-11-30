@@ -4,7 +4,7 @@ import {browserKeyCode} from '../web/keyboard_transport.mjs';
 const w=new WebAssembly.Module(readFileSync(process.argv[2]));
 const imports={};
 for(const {module,name} of WebAssembly.Module.imports(w))(imports[module]??={})[name]=()=>0;
-const {keyboard_flight:f,keyboard_mission:m,_start}=new WebAssembly.Instance(w,imports).exports;
+const {keyboard_flight:f,keyboard_mission:m,keyboard_escape:esc,_start}=new WebAssembly.Instance(w,imports).exports;
 _start();
 const move=new Map([["KeyA",0],["ArrowLeft",1],["KeyD",2],["ArrowRight",3],["KeyW",4],["ArrowUp",5],["KeyS",6],["ArrowDown",7],["ShiftLeft",10],["ShiftRight",11]]);
 const opener=new Map([["ArrowLeft",40],["ArrowRight",41],["ArrowUp",42],["ArrowDown",43]]);
@@ -39,3 +39,27 @@ for(const code of new Set([...move.keys(),...shortcut.keys(), 'KeyX','KeyE','Spa
  }
 }
 console.log(total+' candidate commands match the former JavaScript across blocked focus, phases, movement, shortcuts, release and repeats');
+
+let was=false,until=0;
+function baselineEscape(event,modified,repeat,playing,phase,active,dialog,panel,now){
+ if(event===1||event===2){was=false;return 0;}
+ if(event===3){if(active&&playing){until=now+250;return 2;}return 0;}
+ if(event===4){if(!was&&now>=until){was=true;return 259;}return 256;}
+ if(event!==0||modified)return 0;
+ if(!playing)return phase===1?257:0;
+ if(!active&&dialog&&panel>1&&!repeat&&!was){was=true;return 260;}
+ if(active){if(!repeat&&!was){was=true;return 258;}return 256;}
+ return dialog&&(repeat||was||now<until)?256:0;
+}
+let seed=7291,now=0;
+const rand=n=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>16)%n;
+const escaped=new Set();
+for(let i=0;i<40000;i++){
+ now+=rand(75);
+ const args=[rand(5),rand(2),rand(2),rand(2),rand(4),rand(2),rand(2),rand(4),now];
+ const a=baselineEscape(...args);
+ assert.equal(esc(...args),a,args.join('/'));
+ escaped.add(a);
+}
+assert.deepEqual([...escaped].sort((a,b)=>a-b),[0,2,256,257,258,259,260]);
+console.log('40000 Escape events match former Chrome handling, including native dialog, boot, repeats and lock loss');

@@ -1692,10 +1692,7 @@ document.addEventListener("pointerlockchange",()=>{
   lookSuspended=true;clear();
   // Chrome can consume Escape itself to clear pointer lock. Pause here as
   // well, even if the page never receives that key event.
-  if(active&&canPlay()){
-   pauseFromLockUntil=performance.now()+250;
-   pauseExercise();
-  }
+  sendEscape(3);
  }
  syncDesktopHint();
 });
@@ -1893,24 +1890,20 @@ function pauseExercise(){
  engine.interface_command(1);
  pauseDialog.showModal();syncPausePanel($("resume"));
 }
-let escapeDown=false,pauseFromLockUntil=0;
-window.addEventListener("keyup",e=>{if(e.key==="Escape")escapeDown=false;});
-window.addEventListener("blur",()=>{escapeDown=false;});
-window.addEventListener("keydown",e=>{
- if(e.key!=="Escape"||e.altKey||e.ctrlKey||e.metaKey)return;
- if(!canPlay()){if(phase()===1){e.preventDefault();flightSession(4,0,0,0);updateWosyLaunch(performance.now());}return;}
- if(!active&&pauseDialog.open&&engine.interface_command(0)>1&&!e.repeat&&!escapeDown){
-  e.preventDefault();escapeDown=true;engine.interface_command(4);syncPausePanel($("pause-options"));return;
- }
- if(active){
-  e.preventDefault();
-  if(!e.repeat&&!escapeDown){escapeDown=true;pauseExercise();}
- }else if(pauseDialog.open&&(e.repeat||escapeDown||performance.now()<pauseFromLockUntil)){e.preventDefault();}
-});
-pauseDialog.addEventListener("cancel",e=>{
- e.preventDefault();
- if(!escapeDown&&performance.now()>=pauseFromLockUntil){escapeDown=true;closePause();}
-});
+function sendEscape(kind,e){
+ const packet=menuPolicy?.keyboard_escape(kind,e?browserKeyModifiers(e):0,Number(Boolean(e?.repeat)),
+   Number(canPlay()),phase(),Number(active),Number(pauseDialog.open),engine?.interface_command(0)??0,performance.now())??0;
+ if(packet&256)e?.preventDefault();
+ const action=packet&255;
+ if(action===1){flightSession(4,0,0,0);updateWosyLaunch(performance.now());}
+ else if(action===2)pauseExercise();
+ else if(action===3)closePause();
+ else if(action===4){engine.interface_command(4);syncPausePanel($("pause-options"));}
+}
+window.addEventListener("keyup",e=>{if(e.key==="Escape")sendEscape(1,e);});
+window.addEventListener("blur",()=>sendEscape(2));
+window.addEventListener("keydown",e=>{if(e.key==="Escape")sendEscape(0,e);});
+pauseDialog.addEventListener("cancel",e=>sendEscape(4,e));
 menuButton.onclick=pauseExercise;
 $("resume").onclick=closePause;
 $("pause-options").onclick=()=>{if(engine.interface_command(3)===2)syncPausePanel($("pause-back"));};
