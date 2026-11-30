@@ -1,7 +1,4 @@
-const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const pfill='#d9fff7', minor='#b2f1ec', ember='#ffd0a1';
-const routeTex=[0,0,512,224], statusTex=[0,224,512,124], alertTex=[0,352,512,90];
-export const atlasW=512,atlasH=448;
 export async function bindVisorText(bytes){
  let policy,ctx,encoded,lines;
  const encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});
@@ -38,24 +35,21 @@ function hairline(ctx,pts,tone,weight=.78){
 function dotAt(ctx,x,y,r,tone){
  ctx.save();ctx.fillStyle=tone;ctx.shadowColor=tone;ctx.shadowBlur=4;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore();
 }
-function segmented(ctx,x,y,width,ratio,tone){
+function segmented(ctx,art,x,y,width,ratio,tone){
  if(ratio===null)return;
- const n=8,gap=2,cell=(width-(n-1)*gap)/n;
- if(!(cell>0))return;
  ctx.save();ctx.shadowColor=tone;
- for(let i=0;i<n;i++){
-  const pos=x+i*(cell+gap),part=clamp(ratio*n-i,0,1);
-  ctx.fillStyle='rgba(121,221,229,.19)';ctx.fillRect(pos,y,cell,1.9);
-  if(part>0){ctx.shadowBlur=3;ctx.fillStyle=tone;ctx.fillRect(pos,y,cell*part,1.9);ctx.shadowBlur=0;}
- }
+ art.segments(x,y,width,ratio,(pos,top,cell,height,active)=>{
+  ctx.fillStyle='rgba(121,221,229,.19)';ctx.fillRect(pos,top,cell,height);
+  if(active>0){ctx.shadowBlur=3;ctx.fillStyle=tone;ctx.fillRect(pos,top,active,height);ctx.shadowBlur=0;}
+ });
  ctx.restore();
 }
-function scrim(ctx,w,h,opacity=.86){
+function scrim(ctx,art,w,h,opacity=.86){
  ctx.fillStyle='rgba(3,18,27,'+opacity+')';
- ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(w,0);ctx.lineTo(w,h-9);
- ctx.lineTo(w-9,h);ctx.lineTo(0,h);ctx.lineTo(0,10);ctx.closePath();ctx.fill();
+ ctx.beginPath();art.path(0,w,h).forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));ctx.closePath();ctx.fill();
 }
-function contents(ctx,fitText,layout,report,only){
+function contents(ctx,fitText,layout,report,only,atlas,art){
+ const [routeTex,statusTex,alertTex]=atlas;
  const [,,w,H]=layout.route,[,,sW,sH]=layout.status;
  const contact=report.contact==='held'||report.contact==='recoil';
  const tone=report.contact==='recoil'?ember:pfill;
@@ -66,74 +60,74 @@ function contents(ctx,fitText,layout,report,only){
   ctx.save();ctx.scale(tw/width,th/height);fn();ctx.restore();
  }
  tile(routeTex,w,H,()=>{
-  scrim(ctx,w,H);
+  scrim(ctx,art,w,H);
   const x=14,header=16,y=39;
-  stroke(ctx,[[2,27],[2,9],[8,3],[39,3]],'rgba(39,114,132,.53)');
-  hairline(ctx,[[2,29],[2,9],[8,3],[51,3]],'rgba(129,242,241,.80)');
+  stroke(ctx,art.path(1,sW,sH),'rgba(39,114,132,.53)');
+  hairline(ctx,art.path(2,sW,sH),'rgba(129,242,241,.80)');
   dotAt(ctx,7,header-2,1.2,contact?tone:'#72e1df');
   if(report.section)ink(ctx,fitText,report.section,x,header,12,690,minor,w-24,{mono:true,dim:true});
-  const headline=layout.low?17:19;
+  const headline=art.type(0,w,0,0,layout.low)[2];
   ctx.font='750 '+headline+'px system-ui, sans-serif';
   const titles=fitText(ctx,report.objective,w-25,1,H);
-  titles.forEach((value,i)=>ink(ctx,fitText,value,x,y+i*20,headline,750,tone,w-24));
-  const line1=report.contact==='recoil'?'Match drift':report.contact==='held'?'Thrust sideways':layout.portrait&&report.compact?report.compact:report.help||report.compact;
+  titles.forEach((value,i)=>{const [x,y,size,range,weight]=art.type(0,w,0,i,layout.low);ink(ctx,fitText,value,x,y,size,weight,tone,range);});
+  const line1=report.contact==='recoil'?art.label(1):report.contact==='held'?art.label(0):layout.portrait&&report.compact?report.compact:report.help||report.compact;
   const body=13;
   ctx.font='630 '+body+'px system-ui, sans-serif';
-  const start=y+(Math.max(1,titles.length)-1)*20+19;
+  const start=art.type(1,w,titles.length,0,layout.low)[1];
   const help=String(line1??'').trim(),prompt=String(report.prompt??'').trim();
   const showPrompt=!contact&&prompt&&help.toLowerCase()!==prompt.toLowerCase();
   const lines=fitText(ctx,help,w-25,2,H,start,Boolean(showPrompt));
-  lines.forEach((value,i)=>ink(ctx,fitText,value,x,start+i*15,body,630,minor,w-24));
-  const promptY=start+lines.length*15;
+  lines.forEach((value,i)=>{const [x,y,size,range,weight]=art.type(1,w,titles.length,i,layout.low);ink(ctx,fitText,value,x,y,size,weight,minor,range);});
+  const promptY=art.type(1,w,titles.length,lines.length,layout.low)[1];
   if(showPrompt&&promptY<=H-6)ink(ctx,fitText,prompt,x,promptY,12,710,pfill,w-25);
  });
  tile(statusTex,sW,sH,()=>{
-  scrim(ctx,sW,sH);
+  scrim(ctx,art,sW,sH);
   const {state,speed,altitude,fuel,capacity,fuelRatio,oxygen,other}=report.telemetry;
   const x=10,y=15;
   const edge=report.burn?'rgba(163,241,255,.85)':'rgba(117,228,226,.75)';
-  hairline(ctx,[[sW-43,sH-2],[sW-8,sH-2],[sW-2,sH-9],[sW-2,sH-25]],edge);
-  const status=report.zoom?report.zoom:report.burn?'THRUST':state;
+  hairline(ctx,art.path(3,sW,sH),edge);
+  const status=report.zoom?report.zoom:report.burn?art.label(2):state;
   dotAt(ctx,x+2,y-3,1.6,report.burn?'#cbfaff':'#7ce2da');
   if(fuel!==null&&capacity!==null){
    const header=speed===null?status:status+' · '+speed+' m/s';
    ink(ctx,fitText,header,x+9,layout.low?11:15,12,690,minor,sW-20,{mono:true,dim:true});
-   ink(ctx,fitText,'Propellant '+fuel+' / '+capacity+' m/s',x,layout.low?26:32,14,740,pfill,sW-15);
-   if(oxygen!==null)ink(ctx,fitText,'O₂ '+oxygen,x,layout.low?40:48,13,700,pfill,sW*.54);
-   segmented(ctx,Math.max(x+53,sW*.58),layout.low?37:45,sW*.32,fuelRatio,edge);
+   ink(ctx,fitText,art.label(3)+fuel+' / '+capacity+' m/s',x,layout.low?26:32,14,740,pfill,sW-15);
+   if(oxygen!==null)ink(ctx,fitText,art.label(4)+oxygen,x,layout.low?40:48,13,700,pfill,sW*.54);
+   const [bx,by,bw]=art.type(3,sW,0,0,layout.low);segmented(ctx,art,bx,by,bw,fuelRatio,edge);
    return;
   }
   ink(ctx,fitText,status,x+9,y,12,700,minor,sW-20,{mono:true,dim:true});
   const cols=(speed!==null?1:0)+(fuel!==null?1:0)+(oxygen!==null?1:0)+(altitude!==null?1:0);
-  const col=(sW-16)/Math.max(1,cols);
   let index=0;
   for(const metric of [
-    speed!==null?[speed,'m/s',null]:null,
-    fuel!==null?[fuel,'Δv',fuelRatio]:null,
-    oxygen!==null?[oxygen,'O₂',null]:null,
-    altitude!==null?[altitude,'km',null]:null,
+    speed!==null?[speed,art.label(5),null]:null,
+    fuel!==null?[fuel,art.label(6),fuelRatio]:null,
+    oxygen!==null?[oxygen,art.label(7),null]:null,
+    altitude!==null?[altitude,art.label(8),null]:null,
   ]){
    if(!metric)continue;
-   const xx=x+index*col,indexWidth=col-8;
+   const [xx,metricY,metricSize,indexWidth,barY]=art.type(2,sW,cols,index,layout.low);
    ink(ctx,fitText,metric[1],xx,y+13,12,670,minor,indexWidth,{mono:true,dim:true});
-   ink(ctx,fitText,metric[0],xx,y+(layout.low?26:29),layout.low?13.4:16.8,745,pfill,indexWidth,{mono:true});
-   segmented(ctx,xx,y+(layout.low?29:34),Math.min(indexWidth,58),metric[2],edge);
+   ink(ctx,fitText,metric[0],xx,metricY,metricSize,745,pfill,indexWidth,{mono:true});
+   segmented(ctx,art,xx,barY,Math.min(indexWidth,58),metric[2],edge);
    index++;
   }
   if(other)ink(ctx,fitText,other,x,y+22,12,650,pfill,sW-16);
  });
  if(report.alert)tile(alertTex,layout.alertW,layout.alertH,()=>{
   const width=layout.alertW,x=10;
-  scrim(ctx,width,layout.alertH,.94);
-  hairline(ctx,[[2,25],[2,14],[7,8]],'rgba(255,180,106,.88)');
+  scrim(ctx,art,width,layout.alertH,.94);
+  hairline(ctx,art.path(4,sW,sH),'rgba(255,180,106,.88)');
   ink(ctx,fitText,report.alert,x,23,contact?16.25:13.4,contact?800:710,ember,width-17);
  });
 }
 
 // One WebGL draw for translucent visor glass plus Wosy-authoritative direction
 // marks. Faces curve in eye space; no DOM or independent sim is rendered over it.
-export function visorInkDensity(density,maxTexture){return Math.min(Math.max(1,Math.ceil(density)),4,Math.floor(maxTexture/Math.max(atlasW,atlasH)));}
-export function createVisorInstrument(gl,program,{waypointPlacement,fitText,canvasFactory=()=>document.createElement('canvas')}={}){
+export function createVisorInstrument(gl,program,{waypointPlacement,fitText,art,canvasFactory=()=>document.createElement('canvas')}={}){
+ const atlasZones=[art.atlas(0),art.atlas(1),art.atlas(2)], [routeTex,statusTex,alertTex]=atlasZones;
+ const [atlasW,atlasH]=art.atlas(3);
  const layers=[routeTex,statusTex,alertTex].map(rect=>{
   const sheet=canvasFactory(),ctx=sheet.getContext('2d');
   if(!ctx)throw Error('Visor text canvas is unavailable');
@@ -239,7 +233,7 @@ export function createVisorInstrument(gl,program,{waypointPlacement,fitText,canv
   if(!layout){
    const before=active;active=false;return before;
   }
-  const nextRaster=visorInkDensity(density,hardware);
+  const nextRaster=art.density(density,hardware);
   if(nextRaster!==raster){
    raster=nextRaster;
    for(const l of layers){
@@ -259,26 +253,26 @@ export function createVisorInstrument(gl,program,{waypointPlacement,fitText,canv
    const l=layers[i],key=JSON.stringify(keys[i]);
    if(key===l.key)continue;
    l.key=key;l.dirty=true;dirty=true;
-   if(i!==2||r.alert)contents(l.ctx,fitText,layout,r,l.rect);
+   if(i!==2||r.alert)contents(l.ctx,fitText,layout,r,l.rect,atlasZones,art);
   }
-  if(dirty){message=r;positionMemo=pos;drawLayout={...layout,detached};}
+  if(dirty){message=r;positionMemo=pos;drawLayout={...layout,detached};projectPresentation(drawLayout,r);}
   active=true;return dirty;
  }
  function put(i,rect){zones.set(rect,i*4);}
  const hide=[-1024,-1024,1,1];
+ function setMotion(i,x,y,w,h,angle){motion[i]=angle;}
+ function putProjected(i,x,y,w,h,angle){
+  const o=i*4;zones[o]=x;zones[o+1]=y;zones[o+2]=w;zones[o+3]=h;motion[i]=angle;
+ }
+ function projectPresentation(d,r){
+  put(0,d.route);put(1,d.status);put(2,hide);put(3,hide);put(4,hide);put(5,hide);
+  if(r.marker?.on)art.project(0,r.marker,d,putProjected);
+  if(r.target?.on){put(4,waypointPlacement(d,r.target));art.project(2,r.target,d,setMotion);}
+  if(r.warning)art.project(1,r.warning,d,putProjected);
+ }
  function render(reveal=1){
   if(!active)return false;
   const d=drawLayout,r=message;
-  put(0,d.route);put(1,d.status);put(2,hide);put(3,hide);put(4,hide);put(5,hide);
-  const point=(q,size)=>[clamp(q.x,-.9,.9)*d.width*.5+d.width*.5-size*.5,
-                        -clamp(q.y,-.86,.86)*d.height*.5+d.height*.5-size*.5,size,size];
-  if(r.marker&&r.marker.on){put(3,point(r.marker,21));motion[3]=r.marker.aim?2:0;}
-  if(r.target&&r.target.on){put(4,waypointPlacement(d,r.target));motion[4]=[8,0,Math.PI,Math.PI*.5,-Math.PI*.5][r.target.edge]??8;}
-  if(r.warning){
-   put(5,point(r.warning,27));motion[5]=(r.warning.angle??0)*Math.PI/180;
-   const [x,y]=point(r.warning,0);
-   put(2,[clamp(x-d.alertW*.5,8,d.width-d.alertW-8),clamp(y-d.alertH-19,d.route[1]+d.route[3]+4,d.height-146),d.alertW,d.alertH]);
-  }
   gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,atlas);
   if(textureAllocation!==raster){
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,atlasW*raster,atlasH*raster,0,gl.RGBA,gl.UNSIGNED_BYTE,null);

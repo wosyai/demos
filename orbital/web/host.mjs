@@ -1,3 +1,4 @@
+import {createVisorArtTransport} from "./visor_art_bridge.mjs";
 import {browserKeyCode,browserKeyModifiers,isElement} from "./keyboard_transport.mjs";
 import {bindTurnedMesh} from "./turned_mesh_bridge.mjs";
 import {borrowRow,presentationPair,pickCoordinates} from "./frame-transport.mjs";
@@ -2021,8 +2022,9 @@ try{
  missionPolicy.mission_hud_touch_labels();
  missionTouchCopy=(touchCopy+decoder.decode()).split("\n");
  const controlInk=createControlInkTransport();
+ const visorArt=createVisorArtTransport(()=>menuPolicy);
  if(!menuResponse.ok)throw Error("Menu presentation could not be downloaded.");
- menuPolicy=(await WebAssembly.instantiate(await menuResponse.arrayBuffer(),{...controlInk.imports,menu_view:{
+ menuPolicy=(await WebAssembly.instantiate(await menuResponse.arrayBuffer(),{...controlInk.imports,...visorArt.imports,menu_view:{
   text(slot,part,p,n){
    const text=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));
    if(menuRows)(menuRows[slot]??=[])[part]=text;
@@ -2071,12 +2073,12 @@ try{
  if(!meshResponse.ok)throw Error("Turned mesh could not be downloaded.");
  turnedMesh=await bindTurnedMesh(await meshResponse.arrayBuffer(),engine);
  cartridgeArt=initCartridgeArt(gl,program,view,turnedMesh);powerArt=createPowerModuleArt(gl,program,view,turnedMesh);
- if(wosyHome){try{bootRenderer=createVisorBoot(gl,program);}catch(error){console.warn("Visor ignition unavailable",error);}}
+ if(wosyHome){try{bootRenderer=createVisorBoot(gl,program,visorArt);}catch(error){console.warn("Visor ignition unavailable",error);}}
  try{hologramControls=createHologramControls(gl,program,menuPolicy,controlInk);document.documentElement.dataset.wosyHologram="";}catch(error){console.warn("Hologram controls unavailable",error);}
  try{
   if(!visorTextResponse.ok)throw Error("Visor text presentation could not be downloaded.");
   const fitText=await bindVisorText(await visorTextResponse.arrayBuffer());
-  visorInstrument=createVisorInstrument(gl,program,{waypointPlacement:hologramLayout.waypoint,fitText});
+  visorInstrument=createVisorInstrument(gl,program,{waypointPlacement:hologramLayout.waypoint,fitText,art:visorArt});
  }
  catch{document.documentElement.dataset.orbitalInkFallback="unavailable";}
  pickEquipment=equipmentPicker(gl,program(vs(materialArt),pickFragment),meshes);

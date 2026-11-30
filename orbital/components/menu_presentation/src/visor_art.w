@@ -1,0 +1,132 @@
+%%start
+out=extern wasm "visor_art_view" {unit(f64,f64,f64,f64,f64,f64,f64) vertex; unit(i32,f64,f64,f64,f64,f64) number;};
+f64(f64,f64) min=fn(a,b){if(a<b){a}else{b}};
+f64(f64,f64) max=fn(a,b){if(a>b){a}else{b}};
+f64(f64,f64,f64) clamp=fn(x,a,b){max(a,min(b,x))};
+f64(f64,f64,i32) root_step=fn(s,v,n){if(n==0){v}else{root_step(s,(v+s/v)*0.5,n-1)}};
+f64(f64) abs=fn(x){if(x<0.0){0.0-x}else{x}};
+f64(f64,f64) norm=fn(x,y){f64 k=max(abs(x),abs(y));if(k<=0.0){0.0}else{k*root_step((x/k)*(x/k)+(y/k)*(y/k),1.0,8)}};
+unit(f64,f64,f64,f64,f64,f64,f64,f64) segment=fn(x,y,a,b,at,d,w,t){
+ f64 dx=a-x;f64 dy=b-y;f64 n=norm(dx,dy);
+ if(n>0.0){
+  f64 nx=(0.0-dy)/n*w;f64 ny=dx/n*w;
+  out.vertex(x+nx,y+ny,0.0,-1.0,at,d,t);out.vertex(x-nx,y-ny,0.0,1.0,at,d,t);out.vertex(a-nx,b-ny,1.0,1.0,at,d,t);
+  out.vertex(x+nx,y+ny,0.0,-1.0,at,d,t);out.vertex(a-nx,b-ny,1.0,1.0,at,d,t);out.vertex(a+nx,b+ny,1.0,-1.0,at,d,t);
+ };
+};
+unit(i32,f64,f64,f64,f64,f64,f64) upper=fn(i,x,j,top,step,w,delay){
+ if(i<12){f64 k=core.sint_to_float<f64>(i);f64 q=(k-5.5)/5.5;f64 q2=(k+0.63-5.5)/5.5;f64 y=top+k*step;
+  segment(x+j*(q*q*w*0.083+w*0.003),y,x+j*(q2*q2*w*0.083+w*0.003),y+step*0.63,0.02+k*0.026+delay,0.12,4.05,0.0);
+  upper(i+1,x,j,top,step,w,delay);
+ };
+};
+unit(i32,f64,f64,f64,f64,f64) lower=fn(i,m,s,w,y,delay){
+ if(i<8){f64 k=core.sint_to_float<f64>(i);f64 a=(k+0.04)/8.0;f64 b=(k+0.70)/8.0;
+  segment(m+s*(w*(0.42-a*0.43)),y+a*a*10.0,m+s*(w*(0.42-b*0.43)),y+b*b*10.0,0.41+k*0.029+delay,0.11,3.10,1.0);
+  lower(i+1,m,s,w,y,delay);
+ };
+};
+unit(f64,f64,f64,f64,f64,f64,bool) wing=fn(x,s,m,w,t,h,small){
+ f64 j=0.0-s;f64 top=t+h*(if(small){0.105}else{0.13});
+ segment(x+j*8.0,top-9.0,x+j*28.0,top-13.0,0.0,0.14,3.4,0.0);
+ upper(0,x,j,top,h*0.035,w,if(s>0.0){0.05}else{0.0});
+ lower(0,m,s,w,t+h*(if(small){0.69}else{0.72}),if(s>0.0){0.032}else{0.0});
+};
+unit(i32,f64,f64,f64,f64,f64) panel_top=fn(i,x,y,w,j,p){
+ if(i<5){f64 k=core.sint_to_float<f64>(i);f64 a=11.0+k*(w-12.0)/5.0;
+  segment(x+j*a,y,x+j*(a+(w-12.0)*0.113),y,0.675+p*0.04+k*0.018,0.13,2.7,2.0);
+  panel_top(i+1,x,y,w,j,p);
+ };
+};
+unit(i32,f64,f64,f64,f64,f64,f64) panel_trace=fn(i,x,y,w,j,h,p){
+ if(i<4){f64 k=core.sint_to_float<f64>(i);f64 yy=y+j*(8.0+k*h*0.108);f64 dx=15.0+k*7.0;
+  segment(x+j*dx,yy,x+j*(dx+w*(0.60+0.07*k)),yy,0.685+p*0.03+k*0.042,0.125,1.6,3.0);
+  panel_trace(i+1,x,y,w,j,h,p);
+ };
+};
+unit(f64,f64,f64,f64,bool) panel=fn(xx,yy,ww,h,second){
+ f64 p=if(second){1.0}else{0.0};f64 j=if(second){-1.0}else{1.0};
+ f64 x=if(second){xx+ww-2.0}else{xx+2.0};f64 y=if(second){yy+h-1.0}else{yy+1.0};
+ f64 w=if(second){min(ww*0.50,118.0)}else{min(ww*0.48,134.0)};
+ segment(x,y+j*19.0,x,y+j*6.0,0.60+p*0.05,0.13,2.2,2.0);
+ segment(x,y+j*6.0,x+j*7.0,y,0.63+p*0.05,0.12,2.1,2.0);
+ panel_trace(0,x,y,w,j,h,p);panel_top(0,x,y,w,j,p);
+};
+f64[4] ticks=[0.21,0.27,0.17,0.24];
+unit(i32,f64,f64,f64,f64) cross=fn(i,m,w,t,h){
+ if(i<4){f64 k=core.sint_to_float<f64>(i);
+ f64 x=m+(if(i%2==0){-1.0}else{1.0})*w*ticks[core.int_extend<u64>(i)];f64 y=t+h*(0.37+0.045*k);
+ segment(x-5.0,y,x+5.0,y,0.23+k*0.080,0.095,1.75,1.0);segment(x,y-5.0,x,y+5.0,0.275+k*0.080,0.077,1.65,1.0);
+ cross(i+1,m,w,t,h);};
+};
+unit(f64,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64) boot=fn(width,height,sl,sr,st,sb,count,x1,y1,w1,h1,x2,y2,w2,h2){
+ f64 l=max(12.0,sl+11.0);f64 r=width-max(12.0,sr+11.0);
+ f64 t=max(15.0,st+13.0);f64 b=height-max(17.0,sb+13.0);f64 w=r-l;f64 h=b-t;f64 m=(l+r)*0.5;
+ if(w>=210.0&&h>=210.0){
+  wing(l+w*0.024,-1.0,m,w,t,h,width<650.0);wing(r-w*0.024,1.0,m,w,t,h,width<650.0);
+  if(count>0){panel(x1,y1,w1,h1,false);};if(count>1){panel(x2,y2,w2,h2,true);};
+  cross(0,m,w,t,h);
+ };
+};
+f64(f64) unit_phase=fn(x){clamp(x,0.0,1.0)};
+i32(f64,f64) density=fn(d,maxtex){
+ i32 i=core.float_to_sint_trunc<i32>(d);f64 next=if(core.sint_to_float<f64>(i)<d){core.sint_to_float<f64>(i+1)}else{core.sint_to_float<f64>(i)};
+ core.float_to_sint_trunc<i32>(min(min(max(1.0,next),4.0),maxtex/512.0))
+};
+unit(i32) atlas=fn(which){
+ if(which==0){out.number(0,0.0,0.0,512.0,224.0,0.0);};
+ if(which==1){out.number(1,0.0,224.0,512.0,124.0,0.0);};
+ if(which==2){out.number(2,0.0,352.0,512.0,90.0,0.0);};
+ if(which==3){out.number(3,512.0,448.0,0.0,0.0,0.0);};
+};
+unit(i32,f64,f64,f64,f64) bar_cells=fn(i,x,y,cell,ratio){
+ if(i<8){f64 k=core.sint_to_float<f64>(i);
+ out.number(i,x+k*(cell+2.0),y,cell,1.9,cell*clamp(ratio*8.0-k,0.0,1.0));bar_cells(i+1,x,y,cell,ratio);};
+};
+unit(f64,f64,f64,f64) bar=fn(x,y,w,ratio){
+ f64 cell=(w-14.0)/8.0;
+ if(cell>0.0){bar_cells(0,x,y,cell,ratio);};
+};
+f64(f64,f64,f64) px=fn(v,w,n){clamp(v,-0.9,0.9)*w*0.5+w*0.5-n*0.5};
+f64(f64,f64,f64) py=fn(v,h,n){(0.0-clamp(v,-0.86,0.86))*h*0.5+h*0.5-n*0.5};
+f64[5] headings=[8.0,0.0,3.141592653589793,1.5707963267948966,-1.5707963267948966];
+unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,i32) projection=fn(kind,x,y,w,h,aw,ah,route,angle,edge){
+ if(kind==0){out.number(3,px(x,w,21.0),py(y,h,21.0),21.0,21.0,if(edge==1){2.0}else{0.0});};
+ if(kind==1){out.number(5,px(x,w,27.0),py(y,h,27.0),27.0,27.0,angle*3.141592653589793/180.0);
+ out.number(2,clamp(px(x,w,0.0)-aw*0.5,8.0,w-aw-8.0),clamp(py(y,h,0.0)-ah-19.0,route+4.0,h-146.0),aw,ah,0.0);};
+ if(kind==2){out.number(4,0.0,0.0,0.0,0.0,if(edge>=0&&edge<=4){headings[core.int_extend<u64>(edge)]}else{8.0});};
+};
+unit(i32,f64,f64) path=fn(kind,w,h){
+ if(kind==0){
+  out.number(0,10.0,0.0,0.0,0.0,0.0);out.number(1,w,0.0,0.0,0.0,0.0);out.number(2,w,h-9.0,0.0,0.0,0.0);
+  out.number(3,w-9.0,h,0.0,0.0,0.0);out.number(4,0.0,h,0.0,0.0,0.0);out.number(5,0.0,10.0,0.0,0.0,0.0);
+ };
+ if(kind==1){out.number(0,2.0,27.0,0.0,0.0,0.0);out.number(1,2.0,9.0,0.0,0.0,0.0);out.number(2,8.0,3.0,0.0,0.0,0.0);out.number(3,39.0,3.0,0.0,0.0,0.0);};
+ if(kind==2){out.number(0,2.0,29.0,0.0,0.0,0.0);out.number(1,2.0,9.0,0.0,0.0,0.0);out.number(2,8.0,3.0,0.0,0.0,0.0);out.number(3,51.0,3.0,0.0,0.0,0.0);};
+ if(kind==3){out.number(0,w-43.0,h-2.0,0.0,0.0,0.0);out.number(1,w-8.0,h-2.0,0.0,0.0,0.0);out.number(2,w-2.0,h-9.0,0.0,0.0,0.0);out.number(3,w-2.0,h-25.0,0.0,0.0,0.0);};
+ if(kind==4){out.number(0,2.0,25.0,0.0,0.0,0.0);out.number(1,2.0,14.0,0.0,0.0,0.0);out.number(2,7.0,8.0,0.0,0.0,0.0);};
+};
+std=namespace std "bootstrap.w";
+copy=extern wasm "visor_art_view" {unsafe unit(*?u8,u32) label;};
+unit(std.utf8) say=fn(s){unsafe{copy.label(s.data,core.int_trunc<u32>(s.length));};};
+unit(i32) chapter=fn(kind){
+ if(kind==0){say("Thrust sideways");};
+ if(kind==1){say("Match drift");};
+ if(kind==2){say("THRUST");};
+ if(kind==3){say("Propellant ");};
+ if(kind==4){say("O₂ ");};
+ if(kind==5){say("m/s");};
+ if(kind==6){say("Δv");};
+ if(kind==7){say("O₂");};
+ if(kind==8){say("km");};
+};
+unit(i32,f64,f64,f64,i32) typography=fn(kind,w,n,i,low){
+ f64 index=i;
+ if(kind==0){out.number(0,14.0,39.0+index*20.0,if(low==1){17.0}else{19.0},w-24.0,750.0);};
+ if(kind==1){out.number(1,14.0,39.0+(max(1.0,n)-1.0)*20.0+19.0+index*15.0,13.0,w-24.0,630.0);};
+ if(kind==2){
+  f64 col=(w-16.0)/max(1.0,n);out.number(2,10.0+index*col,15.0+(if(low==1){26.0}else{29.0}),if(low==1){13.4}else{16.8},col-8.0,15.0+(if(low==1){29.0}else{34.0}));
+ };
+ if(kind==3){out.number(3,max(63.0,w*0.58),if(low==1){37.0}else{45.0},w*0.32,0.0,0.0);};
+};
+%%end

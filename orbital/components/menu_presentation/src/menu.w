@@ -222,4 +222,14 @@ i32(i32,i32,i32,i32,i32,i32) keyboard_mission=fn(code,down,modified,blocked,repe
 i32(i32,i32,i32,i32,i32,i32,i32,i32,f64) keyboard_escape=fn(event,modified,repeat,playing,phase,active,dialog,panel,now){
  keyboard.escape(event,modified,repeat,playing,phase,active,dialog,panel,now)
 };
+art=namespace menu_presentation "visor_art.w";
+unit(f64,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64) visor_boot_mesh=fn(w,h,a,b,c,d,count,x1,y1,w1,h1,x2,y2,w2,h2){art.boot(w,h,a,b,c,d,count,x1,y1,w1,h1,x2,y2,w2,h2);};
+f64(f64) visor_boot_progress=fn(t){art.unit_phase(t)};
+i32(f64,f64) visor_atlas_density=fn(d,m){art.density(d,m)};
+unit(i32) visor_atlas_size=fn(i){art.atlas(i);};
+unit(f64,f64,f64,f64) visor_segment_bar=fn(x,y,w,r){art.bar(x,y,w,r);};
+unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,i32) visor_art_projection=fn(k,x,y,w,h,a,b,r,t,e){art.projection(k,x,y,w,h,a,b,r,t,e);};
+unit(i32,f64,f64) visor_art_path=fn(k,w,h){art.path(k,w,h);};
+unit(i32) visor_art_chapter=fn(k){art.chapter(k);};
+unit(i32,f64,f64,f64,i32) visor_art_typography=fn(k,w,n,i,l){art.typography(k,w,n,i,l);};
 %%end
