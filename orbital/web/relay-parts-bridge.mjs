@@ -8,7 +8,15 @@ export async function bindRelayParts(engine, bytes) {
  const apple={center:new Float64Array(3),axes:new Float32Array(9),spin:new Float32Array(2)};
  const cargo={position:new Float64Array(3),axis:new Float64Array(3)};
  let ink,appleParts,assetData,assetMeshes,fallbackParts,appleNode,appleIndices;
- let name,arms,joints,weights,triangles,covered,kept,keptLength;
+ let name,arms,joints,weights,triangles,covered,kept,keptLength,paletteBases,bodyHash,hierarchy,equipment;
+ let hierarchyMemory, hierarchyMatrices=new Map();
+ const matrixLane=p=>{
+  if(hierarchyMemory!==policy.memory.buffer){hierarchyMemory=policy.memory.buffer;hierarchyMatrices.clear();}
+  let row=hierarchyMatrices.get(p);
+  if(!row){row=new Float64Array(hierarchyMemory,p,16);hierarchyMatrices.set(p,row);}
+  return row;
+ };
+ const index=value=>Number.isSafeInteger(value)&&value>=0&&value<=0x7fffffff?value:-1;
  const {instance}=await WebAssembly.instantiate(bytes,{relay_parts_scene:engine,earth_residency_scene:{
   request(mask,inFlight){return engine.globe_request(mask,inFlight);},
   backoff(now){return engine.globe_retry(now);},
@@ -62,9 +70,37 @@ export async function bindRelayParts(engine, bytes) {
    const pos=appleParts[part].pos,at=index*3;
    pos[at]=x;pos[at+1]=y;pos[at+2]=z;
   },
+ },apollo_equipment_view:{
+  source(id,p){matrixLane(p).set(id<0?equipment.gear:equipment.controls[id].pivot);},
+  effect(slot,p){
+   const matrix=matrixLane(p);
+   equipment.palette.set(matrix,slot*16);
+   if(slot===85||slot===86)equipment.controls[slot-85].mount=Array.from(matrix);
+  },
+ },apollo_hierarchy_input:{
+  root(i){return index(hierarchy.roots[i]);},
+  required_at(i){return index(hierarchy.required[i]);},
+  child_count(n){const children=hierarchy.nodes[n]?.children;return children===undefined?0:Array.isArray(children)?children.length:-1;},
+  child(n,i){return index(hierarchy.nodes[n].children[i]);},
+  row_of(n){return hierarchy.rows[n];},
+  node_at(i){return hierarchy.order[i];},
+  parent(n){return hierarchy.parents[n];},
+  retry_child(n){return hierarchy.cursors[n];},
+  end_row(n){return hierarchy.ends[n];},
+  entered(n,parent,row){hierarchy.rows[n]=row;hierarchy.order[row]=n;hierarchy.parents[n]=parent;},
+  advanced(n,i){hierarchy.cursors[n]=i;},
+  completed(n,row){hierarchy.ends[n]=row;},
+  matrices(parent,n,a,b){matrixLane(a).set(parent<0?hierarchy.base:hierarchy.world[parent]);matrixLane(b).set(hierarchy.locals[n]);},
+  publish(n,p){
+   const from=matrixLane(p),target=hierarchy.world[n];
+   for(let i=0;i<16;i++)target[i]=from[i];
+  },
+ },apollo_palette_view:{
+  banks(...values){paletteBases=values;},
  },apollo_asset_buffer:{
   word(i){return assetData.getInt32(i>>>0,true);},
   latin(i){return name.charCodeAt(i);},
+  hash_byte(i){return bodyHash[i];},
   joint(i){return arms[joints[i]]??0;},
   weight(i){return weights[i];},
   vertex(i,yes){covered[i]=yes;},
@@ -95,6 +131,8 @@ export async function bindRelayParts(engine, bytes) {
   current:policy.earth_tile_current,finish:policy.earth_tile_finish,version:policy.earth_tile_version,
   next(now){earthRequest=null;policy.earth_tile_next(now);return earthRequest;}};
  return {poses,cargo,ephemera,apple,earth,
+ sceneVisibility:policy.scene_visibility,sceneContactMask:policy.scene_contact_mask,
+ plaqueDismissal:policy.scene_plaque_dismissal,
  waypoint(...fields){policy.relay_waypoint(...fields);return waypointRow;},
  decodeDebris(bytes){
   assetData=new DataView(bytes);assetMeshes=new Map();
@@ -124,6 +162,59 @@ export async function bindRelayParts(engine, bytes) {
    pos instanceof Float32Array&&normal instanceof Float32Array&&uv instanceof Float32Array,
    indices instanceof Uint8Array||indices instanceof Uint16Array||indices instanceof Uint32Array);}
   finally{appleIndices=null;}
+ },
+ apolloMesh(entry){
+  name=typeof entry==="string"?entry:"";
+  try{return policy.apollo_mesh_flags(name.length);}
+  finally{name=null;}
+ },
+ apolloStock(digest){
+  bodyHash=digest?new Uint8Array(digest):null;
+  try{return !!policy.apollo_stock_hash(bodyHash?.length??0);}
+  finally{bodyHash=null;}
+ },
+ apolloEquipment(palette,frame,gear,controls){
+  equipment={palette,gear,controls};
+  try{return {plume:policy.apollo_equipment(frame[23],frame[24],frame[25]),controls};}
+  finally{equipment=null;}
+ },
+ apolloHierarchy(nodes,roots,locals,required){
+  const world=Array.from({length:nodes.length},()=>Array(16).fill(0));
+  const fresh=()=>new Int32Array(nodes.length);
+  const table={nodes,roots,locals,required,world,rows:fresh().fill(-1),order:fresh(),
+   parents:fresh(),cursors:fresh(),ends:fresh(),base:null};
+  const call=(fn,...args)=>{
+   hierarchy=table;
+   try{return fn(...args);}
+   finally{hierarchy=null;}
+  };
+  const count=call(policy.apollo_hierarchy_prepare,nodes.length,roots.length,required.length);
+  if(count<0)throw Error("Invalid Apollo hierarchy.");
+  return {world,
+   solve(base){table.base=base;try{call(policy.apollo_hierarchy_apply,count);}finally{table.base=null;}},
+   install(node,matrix){
+    const target=world[node];
+    for(let i=0;i<16;i++)target[i]=matrix[i];
+    call(policy.apollo_hierarchy_descendants,node);
+   }
+  };
+ },
+ apolloSkin(bind){
+  policy.apollo_palette_banks();
+  const [source,relative,dest]=paletteBases;
+  const count=84*16,inverse=new Float64Array(count);
+  bind.forEach((m,i)=>inverse.set(m,16*i));
+  let memory,src,inv,out;
+  return (joints,order,output)=>{
+   if(memory!==policy.memory.buffer){
+    memory=policy.memory.buffer;src=new Float64Array(memory,source,count);
+    inv=new Float64Array(memory,relative,count);out=new Float32Array(memory,dest,count);
+   }
+   inv.set(inverse);
+   for(let i=0;i<order.length;i++)src.set(joints[order[i]],16*i);
+   policy.apollo_palette_skin();
+   output.set(out);
+  };
  },
  apolloContainer(bytes){
   assetData=new DataView(bytes);

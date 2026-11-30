@@ -3,6 +3,7 @@ std=namespace std "bootstrap.w";
 data=extern wasm "apollo_asset_buffer" {
  i32(i32) latin;
  i32(i32) word;
+ i32(i32) hash_byte;
  i32(i32) joint;
  f32(i32) weight;
  unit(i32,i32) vertex;
@@ -80,4 +81,43 @@ i32(f64,f64,f64,f64,f64,f64,f64) access=fn(bin_size,view_offset,view_size,offset
   byte_range(view_size,offset,count*element_size)
  }
 };
+std.utf8 helmet_visor="helmet_visor";
+std.utf8 helmet_shell="helmet_shell";
+std.utf8 helmet_neck_ring="helmet_neck_ring";
+std.utf8 helmet_visor_assembly="helmet_visor_assembly";
+std.utf8 forearm_body="forearm_gauge_body";
+std.utf8 forearm_face="forearm_gauge_face";
+std.utf8 forearm_glass="forearm_gauge_glass";
+std.utf8 forearm_ticks="forearm_gauge_ticks";
+std.utf8 glove_tips="glove_fingertips";
+std.utf8 glove="gloves";
+std.utf8 wrist_rings="wrist_rings";
+std.utf8 watch="wristwatch";
+std.utf8 watch_glass="wristwatch_glass";
+std.utf8 torso_arms="suit_torso_arms";
+std.utf8 legs="suit_legs";
+std.utf8 thigh_pockets="thigh_pockets";
+std.utf8 thigh_flap="thigh_pocket_flap";
+bool(std.utf8,i32) named=fn(token,length){
+ token.length==core.int_extend<u64>(length)&&prefix_at(token,0,length,0)
+};
+i32(i32) mesh_flags=fn(length){
+ bool torso=named(torso_arms,length);
+ bool near_visible=torso||named(forearm_body,length)||named(forearm_face,length)||named(forearm_glass,length)||
+   named(forearm_ticks,length)||named(glove_tips,length)||named(glove,length)||named(wrist_rings,length)||
+   named(watch,length)||named(watch_glass,length);
+ bool fabric=torso||named(legs,length)||named(thigh_pockets,length)||named(thigh_flap,length);
+ i32 enclosure=if(named(helmet_shell,length)){1}else{
+  if(named(helmet_neck_ring,length)){2}else{if(named(helmet_visor_assembly,length)){3}else{0}}
+ };
+ (if(near_visible){1}else{0})+(if(torso){2}else{0})+(if(fabric){4}else{0})+
+ (if(named(helmet_visor,length)){8}else{0})+16*enclosure
+};
+u8[32] authored_hash=[235,17,188,201,167,196,129,112,53,221,220,92,182,248,94,151,158,78,162,204,233,242,131,118,30,3,246,166,1,44,121,193];
+bool(u64) correct_hash=fn(lane){
+ if(lane==32){true}else{
+  data.hash_byte(core.int_trunc<i32>(lane))==core.int_extend<i32>(authored_hash[lane])&&correct_hash(lane+1)
+ }
+};
+i32(i32) registered=fn(length){if(length==32&&correct_hash(0)){1}else{0}};
 %%end

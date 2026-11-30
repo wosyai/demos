@@ -15,7 +15,9 @@ for(const {module,name} of WebAssembly.Module.imports(mod)){
 engine=new WebAssembly.Instance(mod,imports).exports;
 engine._start();engine.select_deck(1);engine.tick(0,0,0,0);
 const hand=await bindApolloHandPolicy(engine,readFileSync(handWasm));
-const rig=bindAvatarRig(engine,produce=>{packet=null;produce();return packet;},hand);
+const {bindRelayParts}=await import('../web/relay-parts-bridge.mjs');
+const scene=await bindRelayParts(engine,readFileSync(process.env.RELAY_PARTS_WASM??new URL('../.wosy/artifacts/relay_parts/dev/main/main',import.meta.url)));
+const rig=bindAvatarRig(engine,produce=>{packet=null;produce();return packet;},hand,scene);
 assert.deepEqual(hand.proceduralDigits().map(p=>p[0]),[.047,.041,.032,.050,.044,.034,.047,.042,.033,.041,.038,.029]);
 assert.equal(hand.proceduralDigits().length,12);
 const poses=[],uploads=[],draws=[],constants=new Map();

@@ -1,4 +1,17 @@
 %%start
+equipment=namespace orbital "apollo_equipment.w";
+f64(f64,f64,f64) apollo_equipment=fn(x,y,z){equipment.project(x,y,z)};
+hierarchy=namespace orbital "apollo_hierarchy.w";
+i32(i32,i32,i32) apollo_hierarchy_prepare=fn(n,r,q){hierarchy.prepare(n,r,q)};
+unit(i32) apollo_hierarchy_apply=fn(n){hierarchy.apply(n);};
+unit(i32) apollo_hierarchy_descendants=fn(n){hierarchy.descendants(n);};
+palette=namespace orbital "apollo_palette.w";
+unit() apollo_palette_banks=fn{palette.banks();};
+unit() apollo_palette_skin=fn{palette.multiply(0);};
+frame_plan=namespace orbital "scene_plan.w";
+i32(i32,i32,i32,i32,i32,i32,i32,i32,i32) scene_visibility=fn(a,p,s,v,i,e,k,h,c){frame_plan.visibility(a,p,s,v,i,e,k,h,c)};
+i32(i32,i32,i32) scene_contact_mask=fn(a,d,r){frame_plan.contacts(a,d,r)};
+i32(i32,f64,f64,f64,f64,f64) scene_plaque_dismissal=fn(t,x,y,z,a,b){frame_plan.plaque_dismissal(t,x,y,z,a,b)};
 relay_guide=namespace orbital "relay_guide.w";
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) relay_waypoint=fn(ex,ey,ez,a,b,c,d,r,s,ox,oy,z,route,x,y,edge){
  relay_guide.waypoint(ex,ey,ez,a,b,c,d,r,s,ox,oy,z,route,x,y,edge);
@@ -11,6 +24,8 @@ i32(i32,i32,i32,f64) earth_tile_finish=fn(layer,id,status,now){earth_residency.f
 i32() earth_tile_version=fn{earth_residency.version()};
 apollo_asset=namespace orbital "apollo_asset.w";
 i32(i32) apollo_arm_joint=fn(length){apollo_asset.arm_joint(length)};
+i32(i32) apollo_mesh_flags=fn(length){apollo_asset.mesh_flags(length)};
+i32(i32) apollo_stock_hash=fn(length){apollo_asset.registered(length)};
 i32(i32,i32,i32) apollo_sleeve=fn(joints,weights,indices){apollo_asset.sleeve(joints,weights,indices)};
 f64(f64) apollo_glb_json_length=fn(size){apollo_asset.glb_json_length(size)};
 i32(f64,f64,f64) apollo_byte_range=fn(s,o,n){apollo_asset.byte_range(s,o,n)};

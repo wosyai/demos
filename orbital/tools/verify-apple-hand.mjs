@@ -42,8 +42,10 @@ const buffer=fs.readFileSync(process.env.APOLLO_BODY??new URL('../assets/apollo-
 const asset=openApolloGLB(buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.byteLength));
 const engineRead=p=>{rigRow=null;p();return rigRow;};
 const one=bindBaseline(e,engineRead);
-const two=bindAvatarRig(e,engineRead,await bindApolloHandPolicy(e,fs.readFileSync(process.env.ORBITAL_APOLLO_HAND_WASM??new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url))));
-const poses=[new ApolloPose(asset,one),new Candidate(asset,two)];
+const {bindRelayParts}=await import('../web/relay-parts-bridge.mjs');
+const skinPolicy=await bindRelayParts(e,fs.readFileSync(process.env.RELAY_PARTS_WASM??new URL('../.wosy/artifacts/relay_parts/dev/main/main',import.meta.url)));
+const two=bindAvatarRig(e,engineRead,await bindApolloHandPolicy(e,fs.readFileSync(process.env.ORBITAL_APOLLO_HAND_WASM??new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url))),skinPolicy);
+const poses=[new ApolloPose(asset,one),new Candidate(asset,two,skinPolicy)];
 const procedural=[new ProceduralPose(one),new Procedural(two)];
 function parity(old,candidate,frame,opts){
  const a=old.solve(frame,opts),b=candidate.solve(frame,opts);

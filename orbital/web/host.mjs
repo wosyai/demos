@@ -1353,14 +1353,15 @@ function render(alpha) {
  const applePose=apple?relayPartsPolicy.apple:null;
  if(appleVisible!==appleWasVisible||(appleVisible&&appleElapsed!==appleLastDrawAge))worldVersion++;
  const heated=visual[58]>.01;
- const thirdPerson=engine.camera_mode(0)===1;
- if(eva&&upgradedSky&&earthReady&&active)fineEarth.update(h);
- prepareVisorInk(active&&stationView&&!document.hidden&&canPlay()&&!main.hasAttribute("data-wosy-intro"),thirdPerson);
+ const show=relayPartsPolicy.sceneVisibility(active,canPlay(),stationView,!document.hidden,
+   main.hasAttribute("data-wosy-intro"),eva,upgradedSky,earthReady,engine.camera_mode(0));
+ const scan=!!(show&1),thirdPerson=!!(show&8);
+ if(show&4)fineEarth.update(h);
+ prepareVisorInk(!!(show&2),thirdPerson);
  prepareHologramInterface();
- const scan=active&&canPlay()&&stationView&&!document.hidden;
  if(relayPartsPolicy.prepareCargo(stationView,!!cartridgeArt,active&&canPlay(),camera.eye))worldVersion++;
  const cargo=relayPartsPolicy.cargo;
- const tracked=scan?engine.scan_contacts(appleElapsed,(appleVisible?1:0)|(relayDebris&&relayPose?2:0)|0|(relayDebris?8:0),visorZoom):0;
+ const tracked=scan?engine.scan_contacts(appleElapsed,relayPartsPolicy.sceneContactMask(appleVisible,!!relayDebris,!!relayPose),visorZoom):0;
  contactRows.length=0;
  if(relayPartsPolicy.packet(!!(stationView&&relayDebris),appleCamera,scan,contactRows))worldVersion++;
  const relayParts=relayPartsPolicy.poses;
@@ -1401,8 +1402,7 @@ function render(alpha) {
 
   if(wallView){
    const [px,py,pz,yaw0,pitch0]=wallView;
-   if(Math.hypot(pose[0]-px,pose[1]-py,pose[2]-pz)>.08 ||
-     Math.hypot(pose[3]-yaw0,pose[4]-pitch0)>.15 || thirdPerson){
+   if(relayPartsPolicy.plaqueDismissal(thirdPerson,pose[0]-px,pose[1]-py,pose[2]-pz,pose[3]-yaw0,pose[4]-pitch0)){
     dismissWosyIntro();
    }
   }
@@ -2054,7 +2054,7 @@ try{
  for(const key of ["camera_advance","camera_scrub","interface_command","interface_actions","context_action","interface_lens","mission_message","mission_target","mission_bearing","visor_alert","visor_alert_value","relay_part_descriptor","relay_part_focus","relay_part_take","cooling_latch_action","cooling_fixture_ready","cargo_cycle","cargo_scene","cargo_guidance","cargo_shell","cargo_cycle_action","cargo_compartment","cargo_event","opening_prop","scan_contacts","scan_value","spare_descriptor","world_use_ray","world_pick_blocked","world_pick_target","field_debris_count","field_debris","field_prop","field_focus","field_ready","field_grip","field_begin","field_event","field_event_strength","secondary_action","interception_guidance","power_part","power_reseat","power_action","avatar_object_pose","avatar_object_motion"])if(typeof engine[key]!=="function")throw Error("The station engine is missing "+key+".");
  if(!apolloHandResponse.ok)throw Error("Apollo hand presentation could not be downloaded.");
  const handPolicy=await bindApolloHandPolicy(engine,await apolloHandResponse.arrayBuffer());
- avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;},handPolicy);engine._start();engine.celestial_profile();engine.material_profile();
+ avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;},handPolicy,relayPartsPolicy);engine._start();engine.celestial_profile();engine.material_profile();
  orbitalSun=skyArt.subarray(0,3);
  const sun=sunShader(skyArt);
  scene=program(vs(materialArt),fs(sun,materialArt));space=program(svs,sfs(sun,skyArt));skyCopy=program(svs,skyCopyFS);depth=program(depthVS(sun),depthFS);room=batch();hand=batch();hull=batch();networkHull=batch();hatchMesh=batch();

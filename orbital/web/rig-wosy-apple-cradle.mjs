@@ -39,7 +39,7 @@ export async function bindApolloHandPolicy(engine,bytes){
 const vec=(row,i)=>[row[i],row[i+1],row[i+2]];
 const basis=(x,y,z,p)=>[...x,0,...y,0,...z,0,...p,1];
 
-export function bindAvatarRig(instance, read, handPolicy){
+export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
  const checked=(method,count,...args)=>{
   const packet=read(()=>instance[method](...args));
   if(!packet||packet.length!==count)throw Error("Invalid Wosy avatar rig packet");
@@ -53,6 +53,9 @@ export function bindAvatarRig(instance, read, handPolicy){
  let neutral,grasps;
  const openArticulation=[];
  return {
+  equipment(palette,frame,gear){
+   return scenePolicy.apolloEquipment(palette,frame,gear,this.controls(frame));
+  },
   objectPose(shoulder,rest,pole,forward){
    const sample=instance.avatar_object_motion;
    if(!sample||!instance.avatar_object_pose)return null;

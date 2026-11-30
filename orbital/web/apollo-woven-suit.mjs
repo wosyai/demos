@@ -37,14 +37,16 @@ const mmuBendOrder=[
 const mmuBendIndex=new Map(mmuBendOrder.map((name,i)=>[name,i]));
 
 export class ApolloPose {
- constructor(asset,rig){
+ constructor(asset,rig,assets){
   this.rig=rig;
   this.asset=asset;
+  this.skin=assets.apolloSkin(asset.bind);
   this.nodes=asset.json.nodes;
   this.local=this.nodes.map(n=>n.matrix||matrix(n.translation,n.rotation,n.scale));
   this.names=new Map(this.nodes.map((n,i)=>[n.name,i]));
-  this.globals=this.nodes.map(()=>null);
   this.joints=asset.json.skins[0].joints;
+  this.hierarchy=assets.apolloHierarchy(this.nodes,asset.json.scenes[asset.json.scene||0].nodes,this.local,this.joints);
+  this.globals=this.hierarchy.world;
   this.palette=new Float32Array(89*16);
   const mmuProfiles=rig.mmuGrasps();
   this.mmuGrip=Object.fromEntries(['Left','Right'].map((side,i)=>{
@@ -82,16 +84,8 @@ export class ApolloPose {
   // Apollo faces +X, +Y is up and right is +Z in the exported GLB.
   const base=transformBasis(body.forward,body.up,body.right,
       sub(eye,add(mul(body.up,1.623),mul(body.forward,-.095))));
-  const locals=this.local,nodes=this.nodes;
-  function walk(i,parent){
-   const m=product(parent,locals[i]);joints[i]=m;
-   for(const child of nodes[i].children??[])walk(child,m);
-  }
-  function install(i,m){
-   joints[i]=m;
-   for(const child of nodes[i].children??[])walk(child,m);
-  }
-  for(const i of this.asset.json.scenes[this.asset.json.scene||0].nodes)walk(i,base);
+  const install=(i,m)=>this.hierarchy.install(i,m);
+  this.hierarchy.solve(base);
   const neck=index('Neck'), neckPoint=origin(joints[neck]);
   // World-space head delta leaves the body and arms in the slower Wosy frame.
   let look=align(joints[neck],body.forward,head.forward);
@@ -109,7 +103,7 @@ export class ApolloPose {
    debug[side+"Leg"]={hip:origin(joints[upper]),knee:origin(joints[lower]),ankle:origin(joints[ankle]),ball:origin(joints[ball]),mode:row[0]};
   }
   const gear=transformBasis(body.right,body.up,mul(body.forward,-1),eye);
-  const {amount,controls}=equipmentPose(this.palette,frame,body,gear,this.rig);
+  const {plume,controls}=this.rig.equipment(this.palette,frame,gear);
   const activeGrip=[0,0];
   for(const [side,s] of [['Left',-1],['Right',1]]){
    const upper=index(side+'ArmUpper'),lower=index(side+'ArmLower'), wrist=index(side+'HandWrist');
@@ -189,8 +183,8 @@ export class ApolloPose {
    }
    debug[side]={shoulder:a, elbow:origin(joints[lower]), wrist:origin(joints[wrist]), palm:origin(joints[palm]), requested:target, error:M.wristError};
   }
-  for(let j=0;j<this.joints.length;j++)this.palette.set(product(joints[this.joints[j]],this.asset.bind[j]),j*16);
-  return {palette:this.palette, activeGrip, joints:debug, helmetForward:head.forward, plume:Math.min(.66,Math.sqrt(amount)*.46)};
+  this.skin(joints,this.joints,this.palette);
+  return {palette:this.palette, activeGrip, joints:debug, helmetForward:head.forward, plume};
  }
 }
 
@@ -399,17 +393,14 @@ function program(gl,sunVisibility){
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
  return p;
 }
-const opaqueHelmetParts=new Map([['helmet_shell',1],['helmet_neck_ring',2],['helmet_visor_assembly',3]]);
-const sleeveParts=new Set(['forearm_gauge_body','forearm_gauge_face','forearm_gauge_glass','forearm_gauge_ticks','glove_fingertips','gloves','wrist_rings','wristwatch','wristwatch_glass','suit_torso_arms']);
 export async function loadApolloBody(gl,url,rig,sunVisibility,assets){
  const response=await fetch(url);
  if(!response.ok)throw Error('Apollo mesh: '+response.status);
  const raw=await response.arrayBuffer();
  // The Wosy eye registration belongs only to this exact original skin.
  const hash=await globalThis.crypto?.subtle?.digest("SHA-256",raw).catch(()=>null);
- const known=hash&&Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,"0")).join("")===
-   "eb11bcc9a7c4817035dddc5cb6f85e979e4ea2cce9f283761e03f6a6012c79c1";
- const asset=openApolloGLB(raw,assets), pose=new ApolloPose(asset,rig);
+ const known=assets.apolloStock(hash);
+ const asset=openApolloGLB(raw,assets), pose=new ApolloPose(asset,rig,assets);
  const textures=[];
  const TEX=8;
  for(let i=0;i<asset.json.images.length;i++){
@@ -423,6 +414,7 @@ export async function loadApolloBody(gl,url,rig,sunVisibility,assets){
  const meshes=[];
  for(const node of asset.json.nodes){
   if(node.mesh===undefined||node.skin!==0)continue;
+  const flags=assets.apolloMesh(node.name);
   for(const part of asset.json.meshes[node.mesh].primitives){
    const vao=gl.createVertexArray();gl.bindVertexArray(vao);
    for(const [i,key,dim] of [[0,'POSITION',3],[1,'NORMAL',3],[2,'TEXCOORD_0',2],[3,'JOINTS_0',4],[4,'WEIGHTS_0',4]]){
@@ -436,7 +428,7 @@ export async function loadApolloBody(gl,url,rig,sunVisibility,assets){
    const elements=gl.createBuffer();
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
    let nearElements=null,nearCount=0;
-   if(node.name==='suit_torso_arms'){
+   if(flags&2){
     const names=asset.json.skins[0].joints.map(i=>asset.json.nodes[i].name);
     const sleeve=assets.apolloSleeve(names,asset.accessor(part.attributes.JOINTS_0),
       asset.accessor(part.attributes.WEIGHTS_0),indices);
@@ -445,7 +437,7 @@ export async function loadApolloBody(gl,url,rig,sunVisibility,assets){
    }
    const mat=asset.json.materials[part.material].pbrMetallicRoughness;
    const tex=mat.baseColorTexture?textures[asset.json.textures[mat.baseColorTexture.index].source]:null;
-   const mesh={name:node.name,vao,first:sleeveParts.has(node.name),elements,nearElements,nearCount,len:indices.length,kind:indices instanceof Uint16Array?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,tex,color:mat.baseColorFactor??[1,1,1,1]};
+   const mesh={flags,vao,first:(flags&1)!==0,elements,nearElements,nearCount,len:indices.length,kind:indices instanceof Uint16Array?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,tex,color:mat.baseColorFactor??[1,1,1,1]};
    meshes.push(mesh);
   }
  }
@@ -505,12 +497,11 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
    gl.uniform1i(U.pressureFabric,0);
    for(const m of meshes){
     if(fullInterior){
-     if(m.name==="helmet_visor"){visor=m;continue;}
+     if(m.flags&8){visor=m;continue;}
     }else if(!thirdPerson&&!m.first)continue;
-    const inside=fullInterior?(opaqueHelmetParts.get(m.name)??0):0;
+    const inside=fullInterior?m.flags>>>4:0;
     if(inside!==lining){gl.uniform1i(U.helmetInteriorPart,inside);lining=inside;}
-    const useFabric=m.name==="suit_torso_arms"||m.name==="suit_legs"||
-                    m.name==="thigh_pockets"||m.name==="thigh_pocket_flap";
+    const useFabric=(m.flags&4)!==0;
     if(useFabric!==fabric){gl.uniform1i(U.pressureFabric,useFabric);fabric=useFabric;}
     gl.bindVertexArray(m.vao);
     if(m.tex)gl.bindTexture(gl.TEXTURE_2D,m.tex);
@@ -553,28 +544,6 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
   },
   diagnostics:()=>last?.joints,
  };
-}
-
-function equipmentPose(palette,frame,body,gear,rig){
-  palette.set(gear,84*16);
-  const acceleration=Array.from(frame.slice(23,26));
-  const amount=length(acceleration);
-  if(amount>.004){
-   const ex=mul(acceleration,-1/amount);
-   const guide=Math.abs(ex[1])>.94?body.forward:body.up;
-   const side=unit(cross(ex,guide)), up=cross(side,ex);
-   const scale=Math.min(1,Math.sqrt(amount));
-   for(const [i,x] of [-.382,.382].entries()){
-    const nozzle=transform(gear,[x,-.585,.300]);
-    palette.set(transformBasis(side,up,mul(ex,.19+.27*scale),nozzle),(87+i)*16);
-   }
-  }
-  const controls=rig.controls(frame);
-  for(const [i,control] of controls.entries()){
-   control.mount=product(gear,control.pivot);
-   palette.set(control.mount,(85+i)*16);
-  }
-  return {amount,controls};
 }
 
 // Round the load-bearing silhouette; seams and fasteners are physical geometry.
@@ -802,7 +771,7 @@ export class ProceduralPose{
   const gear=transformBasis(body.right,body.up,mul(body.forward,-1),eye);
   const helmet=transformBasis(head.right,head.up,mul(head.forward,-1),eye);
   this.palette.set(gear,0);this.palette.set(helmet,16);
-  const {amount,controls}=equipmentPose(this.palette,frame,body,gear,this.rig);
+  const {plume,controls}=this.rig.equipment(this.palette,frame,gear);
   const grip=clamp(frame[8],0,1), debug={},contact=options.contact===undefined?this.rig.stationGrip(frame):options.contact;
   let detailedHand=Boolean(contact);
   const wristFrame=options.wrist??add(Array.from(frame.slice(12,15)),[.068,.154,.077]);
@@ -850,6 +819,6 @@ export class ProceduralPose{
    this.palette.set(palm,j+32);
    debug[i?'Right':'Left']={shoulder:a,elbow:M.elbow,wrist:M.wrist,palm:add(M.wrist,mul(hand,.052)),requested:target,error:M.wristError};
   }
-  return {palette:this.palette,joints:debug,detailedHand,plume:Math.min(.66,Math.sqrt(amount)*.46)};
+  return {palette:this.palette,joints:debug,detailedHand,plume};
  }
 }
