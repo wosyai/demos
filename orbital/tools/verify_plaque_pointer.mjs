@@ -17,3 +17,13 @@ for(let slot=0;slot<3;slot++){
  call(2);ck(call(4),1);ck(wasm.plaque_pointer((slot+1)%3,4,0,0,0,0,0,0),0);call(5);
 }
 console.log(checks+' independent link/start/controls pointer cases passed');
+const dimensions=[
+ [832,30,144,115,82,64,10,33,31,820,39,42,33,33,31,29,41],
+ [519,34,130,111,76,61,16,35,34,580,42,49,43,47,36,32,44],
+];
+for(const form of [0,1,2]){
+ const expected=dimensions[Number(form!==0)];
+ for(let k=0;k<expected.length;k++)assert.equal(wasm.plaque_measure(form,k),expected[k]);
+ for(const invalid of [-1,17])assert.equal(wasm.plaque_measure(form,invalid),0);
+}
+console.log('51 responsive layout dimensions + 6 invalid index checks passed');

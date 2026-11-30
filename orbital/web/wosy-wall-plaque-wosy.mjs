@@ -103,7 +103,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  const {board,white,yellow,frame,dim}=chalkPalette;
  const {forms,words,wasm}=policy;
  const makeArt=(form,page)=>{
-  const portrait=form.id!==0,art=document.createElement("div");
+  const measure=key=>wasm.plaque_measure(form.id,key),art=document.createElement("div");
   art.setAttribute("drawable","");art.setAttribute("aria-hidden","true");
   art.style.cssText=`width:${form.w}px;height:${form.h}px;box-sizing:border-box;position:relative;background:${board};color:${white};border:0;font:600 36px/1.12 "Plaque Wosy Sans",sans-serif;pointer-events:none;background-image:radial-gradient(ellipse at 27% 45%,#24242455,transparent 67%),radial-gradient(ellipse at 76% 14%,#24242482,transparent 74%);box-shadow:inset 0 0 0 12px #454545,inset 0 0 0 15px #7775,inset 0 0 64px #0008;`;
   const add=(tag,content,style,into=art)=>{
@@ -111,31 +111,31 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   };
   const pin=(x,y,w,css="")=>`position:absolute;left:${x}px;top:${y}px;width:${w}px;margin:0;${css}`;
   const sprite=mascot.cloneNode();
-  sprite.style.cssText=portrait?pin(519,34,130,"height:111px;object-fit:contain"):pin(832,30,144,"height:115px;object-fit:contain");
+  sprite.style.cssText=pin(measure(0),measure(1),measure(2),"height:"+measure(3)+"px;object-fit:contain");
   art.append(sprite);
   const [lx,ly,lw,lh]=form.link;
-  add("h1",words[7],pin(lx,ly,lw,`height:${lh}px;display:flex;align-items:center;font-size:${portrait?76:82}px;letter-spacing:-.07em;line-height:1;color:${yellow};text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px`));
-  const side=portrait?61:64;
-  const content=add("div","",pin(side,portrait?150:150,form.w-side*2,
-    `display:flex;flex-direction:column;gap:${portrait?16:10}px;letter-spacing:-.017em`));
+  add("h1",words[7],pin(lx,ly,lw,`height:${lh}px;display:flex;align-items:center;font-size:${measure(4)}px;letter-spacing:-.07em;line-height:1;color:${yellow};text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px`));
+  const side=measure(5);
+  const content=add("div","",pin(side,150,form.w-side*2,
+    `display:flex;flex-direction:column;gap:${measure(6)}px;letter-spacing:-.017em`));
   if(page===0){
-   add("p",words[0],`margin:0;font-size:${portrait?35:33}px;line-height:1.11;text-wrap:balance;color:${white}`,content);
-   add("p",words[1],`margin:0;font-size:${portrait?34:31}px;line-height:1.12;text-wrap:balance;color:${dim}`,content);
-   add("p",words[2],`margin:0;max-width:${portrait?580:820}px;font-size:${portrait?42:39}px;line-height:1.05;text-wrap:balance;color:${yellow};letter-spacing:-.028em`,content);
+   add("p",words[0],`margin:0;font-size:${measure(7)}px;line-height:1.11;text-wrap:balance;color:${white}`,content);
+   add("p",words[1],`margin:0;font-size:${measure(8)}px;line-height:1.12;text-wrap:balance;color:${dim}`,content);
+   add("p",words[2],`margin:0;max-width:${measure(9)}px;font-size:${measure(10)}px;line-height:1.05;text-wrap:balance;color:${yellow};letter-spacing:-.028em`,content);
   }else{
-   add("h2",words[3],`font-size:${portrait?49:42}px;margin:0 0 7px;color:${white};letter-spacing:-.04em`,content);
+   add("h2",words[3],`font-size:${measure(11)}px;margin:0 0 7px;color:${white};letter-spacing:-.04em`,content);
    for(let slot=11;slot<words.length;slot+=2){
     const [key,verb]=[words[slot],words[slot+1]];
-    const row=add("div","",`display:grid;grid-template-columns:${portrait?"43%":"33%"} minmax(0,1fr);gap:12px;min-height:${portrait?47:33}px;align-items:baseline;font-size:${portrait?36:31}px`,content);
+    const row=add("div","",`display:grid;grid-template-columns:${measure(12)+"%"} minmax(0,1fr);gap:12px;min-height:${measure(13)}px;align-items:baseline;font-size:${measure(14)}px`,content);
     add("span",key,`color:${yellow}`,row);add("span",verb,`color:${white}`,row);
    }
-   add("p",words[6],`margin:6px 0 0;font-size:${portrait?32:29}px;color:${dim}`,content);
+   add("p",words[6],`margin:6px 0 0;font-size:${measure(15)}px;color:${dim}`,content);
   }
   const divider=form.start[1];
   add("div","",pin(side,divider,form.w-side*2,`height:2px;background:repeating-linear-gradient(90deg,${frame} 0 24px,#343434 24px 29px)`));
   for(const [kind,label] of [["start",words[5]],["controls",words[page===0?3:4]]]){
    const [x,y,w,h]=form[kind];
-   add("span",label,pin(x,y,w,`height:${h}px;display:grid;place-items:center;font-size:${portrait?44:41}px;letter-spacing:-.046em;color:${kind==="start"?yellow:white};text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px`));
+   add("span",label,pin(x,y,w,`height:${h}px;display:grid;place-items:center;font-size:${measure(16)}px;letter-spacing:-.046em;color:${kind==="start"?yellow:white};text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px`));
   }
   canvas.append(art);return art;
  };

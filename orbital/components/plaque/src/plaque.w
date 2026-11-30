@@ -1,4 +1,6 @@
 %%start
+face_art = namespace orbital "presentation/face_layout.w";
+i32(i32,i32) plaque_measure=fn(profile_id,key){face_art.measure(profile_id,key)};
 std = namespace std "bootstrap.w";
 browser = extern wasm "plaque_view" {
  unsafe unit(i32,*?u8,u32) copy;
