@@ -56,7 +56,11 @@ e=new Proxy({...raw},{get(obj,k){const f=obj[k];return k==='tick'?(...args)=>{
 }:["network_select","debris_control"].includes(k)?(...args)=>{const r=f(...args);verifyArc();return r;}:f;}});
 process.on("exit",summary);
 function finishArc(){
- assert(mounted>0&&visible>0&&cut>0&&isolated>0,{mounted,visible,cut,isolated});
+ if(process.argv.includes("--deflect")){
+  assert.deepEqual({mounted,visible,lateArc,cut},{mounted:0,visible:0,lateArc:0,cut:0},"successful deflection must never emit a damage arc");
+ }else{
+  assert(mounted>0&&visible>0&&cut>0&&isolated>0,JSON.stringify({mounted,visible,lateArc,cut,isolated}));
+ }
  console.log('R7 ARCS',JSON.stringify({mounted,visible,lateArc,cut,isolated}));
 }
 const step=(k=0,x=0,y=0)=>e.tick(1/60,k,x,y),until=(f,k=0,n=750)=>{for(let j=0;j<n&&!f();++j)step(k);assert.ok(f(),'did not arrive: '+JSON.stringify(S.slice(0,20)));};
