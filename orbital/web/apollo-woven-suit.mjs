@@ -105,8 +105,7 @@ export class ApolloPose {
    const objectMotion=ambient??((route&16)&&!debris?
      this.rig.objectPose?.(a,rest,pole,body.forward):null);
    if(objectMotion)mmu=null;
-   const target=objectMotion?arm.mix(clearTarget,objectMotion.wrist,objectMotion.weight):
-     debris?arm.mix(clearTarget,debris.target,debris.weight):clearTarget;
+   const target=arm.carryTarget(clearTarget,objectMotion,debris);
    const spanError=reach?arm.distance(target,a)-arm.chain(a,b,c):0;
    const art=this.rig.railArticulation(reach,spanError,Boolean(contact),i,frame[9],frame[16]);
    const appleCollar=ambient?this.rig.handPolicy.appleCollar(i,arm.distance(target,a),arm.chain(a,b,c)):0;
@@ -120,8 +119,7 @@ export class ApolloPose {
    const afterLower=origin(joints[lower]), afterWrist=origin(joints[wrist]);
    install(lower,arm.align(joints[lower],arm.delta(afterWrist,afterLower),arm.delta(M.wrist,M.elbow)));
    const swing=art.palm;
-   const forward=objectMotion?arm.aimMix(controllerForward,objectMotion.palm,objectMotion.weight):
-     reach?arm.aimMix(controllerForward,contact?.direction??options.gripForward??head.forward,swing):controllerForward;
+   const forward=arm.carryDirection(controllerForward,objectMotion,contact?.direction??options.gripForward??head.forward,Boolean(reach),swing);
 
    let m=arm.align(joints[wrist],arm.delta(origin(joints[palm]),origin(joints[wrist])),forward);
    if(reach&&contact){
@@ -594,14 +592,13 @@ export class ProceduralPose{
    const objectPole=arm.pole(body.right,body.up,s,0);
    const ambient=route&8?this.rig.ambientGrip(i,.052):null;
    const objectMotion=ambient??(route&16?this.rig.objectPose?.(a,rest,objectPole,body.forward):null);
-   const target=objectMotion?arm.mix(rest,objectMotion.wrist,objectMotion.weight):
-     (route&3)===1?this.rig.approach(rest,contact,reach,frame[9]===3):arm.mix(rest,wristFrame,reach);
+   const reachTarget=objectMotion?rest:(route&3)===1?this.rig.approach(rest,contact,reach,frame[9]===3):arm.mix(rest,wristFrame,reach);
+   const target=arm.carryTarget(reachTarget,objectMotion,null);
    a=arm.extend(a,target,reach,Boolean(contact),frame[19]);
    const pole=objectPole;
    let M=this.rig.elbow(a,target,.276,.232,pole);
    const alignment=this.rig.railArticulation(reach,0,Boolean(contact)&&i===0,i).palm;
-   const hand=objectMotion?arm.aimMix(controlAxis,objectMotion.palm,objectMotion.weight):
-     arm.aimMix(controlAxis,(contact&&i===0?contact.direction:(options.gripForward??head.forward)),alignment);
+   const hand=arm.carryDirection(controlAxis,objectMotion,contact&&i===0?contact.direction:(options.gripForward??head.forward),true,alignment);
    const j=(4+3*i)*16;
    const palmAt=at=>arm.palm(at,hand,body.up,body.right,alignment,i===0&&Boolean(contact));
    let palm=palmAt(M.wrist);

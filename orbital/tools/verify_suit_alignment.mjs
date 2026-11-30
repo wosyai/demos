@@ -53,3 +53,12 @@ for(let i=0;i<2500;i++){
 assert.ok(worstLeg<1e-10);
 for(const p of [-Infinity,-1,-0,0,.25,.999,1,4,Infinity,NaN])assert.equal(arm.gripStrength(p)||0,Math.min(1,Math.max(0,p))||0);
 console.log('2500 authored leg transforms and grip strength boundaries passed; worst leg difference '+worstLeg);
+let routes=0;
+for(let i=0;i<128;i++)for(const held of [false,true])for(const secondary of [false,true]){
+ const a=i*.31,origin=[Math.cos(a),.53,-.43],wrist=[.55,Math.sin(a),.12],target=[-.94,.12,.47],palm=[.82,.5,Math.cos(a)],rail=[.01,.1,.98],weight=i/127;
+ const object=held?{wrist,palm,weight}:null,debris=secondary?{target,weight:1-weight}:null;
+ assert.deepEqual(arm.carryTarget(origin,object,debris),held?arm.mix(origin,wrist,weight):secondary?arm.mix(origin,target,1-weight):origin);
+ assert.deepEqual(arm.carryDirection(origin,object,rail,secondary,weight),held?arm.aimMix(origin,palm,weight):secondary?arm.aimMix(origin,rail,weight):origin);
+ routes++;
+}
+console.log(routes+' portable carry targets and '+routes+' grip directions matched all priority paths exactly');

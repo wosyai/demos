@@ -130,4 +130,16 @@ unit() leg_aim=fn{
  emit(align(joint,from,to));
 };
 f64(f64) strength=fn(value){math.clamp(value,0.0,1.0)};
+unit(i32,i32,f64,f64) carry_target=fn(object_active,debris_active,object_weight,debris_weight){
+ rig.Vec rest=v(0,0);
+ emit_vec(if(object_active!=0){rig.mix(rest,v(1,0),object_weight)}else{
+  if(debris_active!=0){rig.mix(rest,v(2,0),debris_weight)}else{rest}
+ });
+};
+unit(i32,i32,f64,f64) carry_direction=fn(object_active,rail_active,object_weight,rail_weight){
+ rig.Vec controller=v(0,0);
+ emit_vec(if(object_active!=0){rig.normalized(rig.mix(controller,v(1,0),object_weight))}else{
+  if(rail_active!=0){rig.normalized(rig.mix(controller,v(2,0),rail_weight))}else{controller}
+ });
+};
 %%end
