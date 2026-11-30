@@ -439,10 +439,51 @@ if(attempt==='deflect'){
    assert.equal(e.world_use_ray(...eye,...aim),4100+slot);
    assert.equal(desc(slot,0),2);
  }
+ function useRelayWithLook(){
+   assert.equal(e.network_route(2),2);assert.equal(e.network_route(5),1);
+   const near=S.slice(0,3);
+   const fixtureRow=Array.from({length:e.network_shape(2,-1,0)},(_,i)=>i).find(i=>e.network_shape(2,i,0)===203);
+   const front=fixture(203);
+   front[2]+=e.network_shape(2,fixtureRow,6)+0.001;
+   const a0=Number(process.env.RELAY_APPROACH_YAW??-.748), p0=Number(process.env.RELAY_APPROACH_PITCH??.446);
+   for(let k=0;k<165;k++){
+     const yawDelta=Math.atan2(Math.sin(a0-S[3]),Math.cos(a0-S[3]));
+     const pace=d=>Math.max(-.040,Math.min(.040,d));
+     step(0,pace(yawDelta),pace(p0-S[4]));
+   }
+   console.log("RELAY SIDE INITIAL",JSON.stringify({look:S.slice(3,5),body:S.slice(21,23),pilot:S.slice(0,3)}));
+   let reply=0, sample;
+   for(let k=0;k<130;k++){
+     e.project_visual(1,390/844,2);
+     const cam={eye:V.slice(38,41),basis:V.slice(54,58),optics:V.slice(44,46),roll:V.slice(46,48)};
+     const [dx,dy,dz]=front.map((v,i)=>v-cam.eye[i]);
+     const yaw=Math.atan2(dx,-dz),pitch=Math.atan2(dy,Math.hypot(dx,dz));
+     const a=cam.basis;
+     const localX=a[0]*dx+a[1]*dz,localZ=-a[1]*dx+a[0]*dz;
+     const localY=a[2]*dy+a[3]*localZ,depth=a[3]*dy-a[2]*localZ;
+     const [r,s]=cam.roll;
+     const [u,v]=[(r*localX+s*localY)*cam.optics[0]/depth,(-s*localX+r*localY)*cam.optics[1]/depth];
+     sample={look:S.slice(3,5),body:S.slice(21,23),pilot:S.slice(0,3),cam:V.slice(38,46),target:front,yaw,pitch,u,v,depth,los:e.camera_clip(...cam.eye,...front)};
+     if(depth>0&&Math.abs(u)<.88&&Math.abs(v)<.88&&sample.los>=.97){
+       reply=e.world_use_ray(...cam.eye,...screenRay(u,v,cam));
+       if(reply===203)break;
+     }
+     const turn=Math.atan2(Math.sin(yaw-S[3]),Math.cos(yaw-S[3]));
+     const clip=(d)=>Math.max(-.040,Math.min(.040,d));
+     step(0,clip(turn),clip(pitch-S[4]));
+   }
+   console.log("RELAY SIDE LOOK",JSON.stringify({reply,...sample}));
+   assert(Math.hypot(...near.map((v,i)=>v-S[i]))<.000001,'dock and suit physical placement must stay fixed during view turn');
+   if(process.argv.includes("--observe-side-view"))process.exit(0);
+   assert.equal(reply,203,"the physical 203 should be tappable from this safe dock without releasing or guessing around the hull");
+ }
  function returnDock(){
    relative(2,[[-1.4,-4.6,1.77,.65,.14]]);
    relative(2,[[0.04,-4.6,1.77,.65,.12]]);
    relative(2,[[0.04,-3.14,1.77,.4,.07]]);
+   if(process.argv.includes("--relay-side-view")&&e.network_route(5)<1){
+    relative(2,[[0.069,-3.169,1.68,.28,.12]]);
+   }
    surfaceUse(201);assert.equal(e.network_route(2),2);surfaceUse(201);
  }
  goal(4101);
@@ -484,7 +525,8 @@ if(attempt==='deflect'){
    surfaceUse(202);assert.equal(e.network_route(5),1);goal(203);relayGuide(203);assert.equal(e.relay_effects(4),0);
    e.debris_control(5);assertStillBroken(); // Correct part still cannot bypass lock.
    assert.equal(e.interface_actions()&4,0);
-   surfaceUse(203);assert.equal(e.network_route(5),2);
+   if(process.argv.includes("--relay-side-view"))useRelayWithLook();else surfaceUse(203);
+   assert.equal(e.network_route(5),2);
    goal(220,1);assert.equal(e.interface_actions()&4,4);
    e.network_release();step();
  }

@@ -2821,7 +2821,8 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
     if(!ready){if(deck==0){draw();}else{eva_room();};ready=true;};
     f32 d=limit(dt,0.0,0.032);
     f32 bind=if(mode==2){1.0}else{if(mode==3){grip}else{0.0}};
-    f32 yaw_limit=0.94-0.57*bind;
+    bool relay_berth_look=deck==1&&compute_docked&&mounted_site==2;
+    f32 yaw_limit=if(relay_berth_look){1.66}else{0.94-0.57*bind};
     f32 pitch_limit=0.60-0.31*bind;
     if(mode!=1&&!vault_active){
         f32 dyaw=limit(wrap_yaw(yaw-body_yaw)+limit(look_x,-1.65,1.65),-yaw_limit,yaw_limit);
@@ -3134,7 +3135,7 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
         body_yaw=wrap_yaw(yaw-limit(wrap_yaw(yaw-body_yaw),-settle_yaw,settle_yaw));
         body_pitch=pitch-limit(pitch-body_pitch,-settle_pitch,settle_pitch);
     }else{
-        f32 safe_yaw=0.94-0.57*hold_blend;
+        f32 safe_yaw=if(relay_berth_look){1.66}else{0.94-0.57*hold_blend};
         f32 safe_pitch=0.60-0.31*hold_blend;
         yaw=wrap_yaw(body_yaw+limit(wrap_yaw(yaw-body_yaw),-safe_yaw,safe_yaw));
         pitch=limit(pitch,body_pitch-safe_pitch,body_pitch+safe_pitch);
