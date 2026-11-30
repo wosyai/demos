@@ -173,3 +173,9 @@ mission_hud_shortcut = "mission_hud_shortcut"
 
 [targets.mission_hud.profiles.dev]
 main_artifact = "main"
+
+[dependencies]
+
+[dependencies.std]
+git = "https://github.com/wosyai/lang.git"
+path = "stdlib"
