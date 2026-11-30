@@ -1220,8 +1220,9 @@ function visorCanvasBounds(){
  return inkBounds;
 }
 function heldHudPlacement(width,height){
- return menuPolicy?.held_hud_packet(Number(coarseShadow),Number(engine.camera_mode(0)===0),Number(active&&canPlay()),
-   engine.field_grip(2,0),engine.field_grip(0,0),engine.field_grip(1,0),width,height)??0;
+ return menuPolicy?.held_telemetry_packet(Number(coarseShadow),Number(engine.camera_mode(0)===0),Number(active&&canPlay()),
+   engine.field_grip(2,0),engine.field_grip(0,0),engine.field_grip(1,0),width,height,
+   engine.interception_guidance(0),engine.debris_pose(0))??0;
 }
 function placeAccessibleTelemetry(layout){
  const n=$("flight-instrument"),style=n.style;

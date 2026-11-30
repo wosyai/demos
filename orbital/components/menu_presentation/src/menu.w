@@ -162,6 +162,12 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32) held_hud_packet=fn(coarse,first,active,held
  if(coarse!=1||first!=1||active!=1||held<8001||held>8013||width>=650||height<550||width>=height){0}
  else{if(left==1&&right==0){3}else{if(right==1&&left==0){5}else{0}}}
 };
+i32(i32,i32,i32,i32,i32,i32,i32,i32,f64,f64) held_telemetry_packet=fn(coarse,first,active,held,left,right,width,height,phase,model){
+ i32 existing=held_hud_packet(coarse,first,active,held,left,right,width,height);
+ if(coarse==1&&first==1&&active==1&&width>=260&&width<650&&height>=550&&width<height&&phase==7.0&&(model==1.0||model==6.0)){
+  existing|1
+ }else{existing}
+};
 bool(i32,i32,i32,i32) coast_permitted=fn(active,playing,cues,kit){active==1&&playing==1&&(cues&16)!=0&&kit!=2};
 i32(i32,i32,i32,i32,i32,i32,i32) coast_command=fn(request,active,playing,cues,kit,input,repeated){
  bool allowed=coast_permitted(active,playing,cues,kit);
