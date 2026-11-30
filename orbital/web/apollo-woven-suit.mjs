@@ -7,26 +7,14 @@ const mix=(a,b,k)=>add(a,mul(sub(b,a),k));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const origin=m=>m.slice(12,15);
 const transform=(m,[x,y,z])=>[m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]];
-const product=(a,b)=>Array.from({length:16},(_,i)=>{const r=i%4,c=i-r;return a[r]*b[c]+a[r+4]*b[c+1]+a[r+8]*b[c+2]+a[r+12]*b[c+3];});
 const matrix=(t=[0,0,0],[x,y,z,w]=[0,0,0,1],[a,b,c]=[1,1,1])=>[
  a*(1-2*(y*y+z*z)),a*2*(x*y+z*w),a*2*(x*z-y*w),0,
  b*2*(x*y-z*w),b*(1-2*(x*x+z*z)),b*2*(y*z+x*w),0,
  c*2*(x*z+y*w),c*2*(y*z-x*w),c*(1-2*(x*x+y*y)),0,...t,1
 ];
-const orbitRotation=(axis,r)=>[...mul(unit(axis),Math.sin(r/2)),Math.cos(r/2)];
 function transformBasis(forward,up,right,p=[0,0,0]){
  return [...forward,0,...up,0,...right,0,...p,1];
 }
-function align(m,from,to){
- const a=unit(from),b=unit(to),d=clamp(dot(a,b),-1,1);
- if(d>1-1e-7)return m;
- let axis=cross(a,b);
- if(length(axis)<1e-7)axis=cross(a,Math.abs(a[1])>.85?[1,0,0]:[0,1,0]);
- const p=origin(m);
- const dst=product(matrix(p,orbitRotation(axis,Math.acos(d))),[...m.slice(0,12),0,0,0,1]);
- return dst;
-}
-
 const mmuBendOrder=[
  'ThumbProximal','ThumbDistal',
  'IndexProximal','IndexIntermediate','IndexDistal',
@@ -86,9 +74,10 @@ export class ApolloPose {
       sub(eye,add(mul(body.up,1.623),mul(body.forward,-.095))));
   const install=(i,m)=>this.hierarchy.install(i,m);
   this.hierarchy.solve(base);
+  const arm=this.rig.handPolicy.arm;
   const neck=index('Neck'), neckPoint=origin(joints[neck]);
   // World-space head delta leaves the body and arms in the slower Wosy frame.
-  let look=align(joints[neck],body.forward,head.forward);
+  let look=arm.align(joints[neck],body.forward,head.forward);
   install(neck,[...look.slice(0,12),...neckPoint,1]);
   const debug={};
   const feet=this.rig.legSamples?.();
@@ -97,14 +86,14 @@ export class ApolloPose {
    if([upper,lower,ankle,ball].some(i=>i===undefined))throw Error("Incomplete Apollo lower-body skeleton");
    const local=(i)=>add(add(mul(body.right,row[i]),mul(body.up,row[i+1])),mul(body.forward,row[i+2]));
    const hip=local(1),knee=local(4),heel=local(7),toe=local(10);
-   install(upper,align(joints[upper],sub(origin(joints[lower]),origin(joints[upper])),sub(knee,hip)));
-   install(lower,align(joints[lower],sub(origin(joints[ankle]),origin(joints[lower])),sub(heel,knee)));
-   install(ankle,align(joints[ankle],sub(origin(joints[ball]),origin(joints[ankle])),sub(toe,heel)));
+   install(upper,arm.align(joints[upper],sub(origin(joints[lower]),origin(joints[upper])),sub(knee,hip)));
+   install(lower,arm.align(joints[lower],sub(origin(joints[ankle]),origin(joints[lower])),sub(heel,knee)));
+   install(ankle,arm.align(joints[ankle],sub(origin(joints[ball]),origin(joints[ankle])),sub(toe,heel)));
    debug[side+"Leg"]={hip:origin(joints[upper]),knee:origin(joints[lower]),ankle:origin(joints[ankle]),ball:origin(joints[ball]),mode:row[0]};
   }
   const gear=transformBasis(body.right,body.up,mul(body.forward,-1),eye);
   const {plume,controls}=this.rig.equipment(this.palette,frame,gear);
-  const activeGrip=[0,0],arm=this.rig.handPolicy.arm;
+  const activeGrip=[0,0];
   for(const [side,s] of [['Left',-1],['Right',1]]){
    const upper=index(side+'ArmUpper'),lower=index(side+'ArmLower'), wrist=index(side+'HandWrist');
    let a=origin(joints[upper]),b=origin(joints[lower]),c=origin(joints[wrist]);

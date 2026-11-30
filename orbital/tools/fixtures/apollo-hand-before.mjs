@@ -86,7 +86,7 @@ function clearanceShift(palette,bar,normal){
 function transformBasis(forward,up,right,p=[0,0,0]){
  return [...forward,0,...up,0,...right,0,...p,1];
 }
-function align(m,from,to){
+export function align(m,from,to){
  const a=unit(from),b=unit(to),d=clamp(dot(a,b),-1,1);
  if(d>1-1e-7)return m;
  let axis=cross(a,b);
