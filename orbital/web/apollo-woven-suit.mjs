@@ -440,7 +440,8 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
  gl.uniformBlockBinding(p,gl.getUniformBlockIndex(p,'ApolloJoints'),UBO);
  gl.bindBuffer(gl.UNIFORM_BUFFER,palette);gl.bufferData(gl.UNIFORM_BUFFER,89*64,gl.DYNAMIC_DRAW);
  if(!hasEquipment)meshes.push(...rigidMesh(gl,createEquipment(pose.rig.neutralControls())));
- const plumes=[createPlume(gl,87),createPlume(gl,88)];
+ const plume=createPlume(gl,pose.rig.handPolicy.plumeMesh());
+ const plumes=[{...plume,joint:87},{...plume,joint:88}];
  gl.bindVertexArray(null);
  let last=null,visor=null;
  return {
@@ -639,22 +640,13 @@ function createEquipment(neutralControls){
  }
  return groups;
 }
-function createPlume(gl,joint){
- const source=[];
- // Short translucent gas mesh; no sprite, particles, textures or depth pass.
- const bands=[[0,.026],[.26,.043],[.70,.034],[1,.003]];
- const vertex=([z,r],i)=>{const angle=i*Math.PI/4;return [Math.cos(angle)*r,Math.sin(angle)*r,z,z,0];};
- for(let i=0;i<8;i++)for(let band=0;band<bands.length-1;band++){
-  const a=vertex(bands[band],i),b=vertex(bands[band],i+1);
-  const c=vertex(bands[band+1],i),d=vertex(bands[band+1],i+1);
-  source.push(...a,...b,...c,...b,...d,...c);
- }
+function createPlume(gl,source){
  const vao=gl.createVertexArray(),buffer=gl.createBuffer();
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(source),gl.STATIC_DRAW);
+ gl.bufferData(gl.ARRAY_BUFFER,source,gl.STATIC_DRAW);
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);
  gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,2,gl.FLOAT,false,20,12);
- return {vao,joint,len:source.length/5};
+ return {vao,len:source.length/5};
 }
 
 // Original low-poly EVA suit. No download, imported topology, texture, or bone store.

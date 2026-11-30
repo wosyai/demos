@@ -1,6 +1,8 @@
 export async function bindApolloHandPolicy(engine,bytes){
- let palm,contact,eye,palette,shift,orientation,held,wire,armResult;
- const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_arm_view:{
+ let palm,contact,eye,palette,shift,orientation,held,wire,armResult,plume;
+ const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_plume_view:{
+  mesh(p,n){plume=new Float32Array(wasm.memory.buffer,p,n);},
+ },apollo_arm_view:{
   wire(p,n){if(n!==64)throw Error("Invalid Apollo arm packet");wire=new Float64Array(wasm.memory.buffer,p,n);},
   vector(x,y,z){armResult=[x,y,z];},
   matrix(x,y,z,a,b,c,d,e,f,g,h,i){armResult=[x,y,z,0,a,b,c,0,d,e,f,0,g,h,i,1];},
@@ -34,6 +36,7 @@ export async function bindApolloHandPolicy(engine,bytes){
  const v=(id,a,b,p)=>vec(id,a,b,null,null,p);
  const measure=(id,a,b,c)=>{wire.set(a,0);wire.set(b,16);if(c)wire.set(c,32);return wasm.arm_measure(id);};
  return {
+  plumeMesh(){wasm.plume_mesh();return plume;},
   arm:{
    reach:wasm.arm_reach,
    route:wasm.arm_route,

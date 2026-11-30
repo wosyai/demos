@@ -1,4 +1,6 @@
 %%start
+plume=namespace orbital "visor/plume_mesh.w";
+unit() plume_mesh=fn{plume.publish();};
 arm=namespace orbital "arm_pose.w";
 unit() arm_wire=fn{arm.arm_wire();};
 unit(i32,f64,f64,f64) arm_matrix=fn(k,p,q,r){arm.arm_matrix(k,p,q,r);};
