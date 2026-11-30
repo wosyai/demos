@@ -48,7 +48,7 @@ let frameReports=[],wallView=null;
 const plaqueLink=$("wosy-plaque-link"),plaqueSummary=$("wosy-plaque-summary"),plaqueStart=$("wosy-start-action");
 const plaqueControls=$("wosy-controls-action");
 const plaqueActions={link:plaqueLink,start:plaqueStart,controls:plaqueControls};
-let plaquePage="intro",describePlaque=null;
+let plaquePolicy=null,describePlaque=null;
 const bootAnnouncement=$("wosy-boot-announcement");
 let bootRenderer=null,bootFrame=null,bootInk=1;
 let drawDrift=null,driftUpdateAt=0,driftCache=0,driftSnapshot=null;
@@ -125,13 +125,10 @@ for(const [kind,button] of Object.entries(plaqueActions)){
  },true);
  button.addEventListener("click",event=>{
   const admitted=!button.hidden&&(press?wosyWall?.stillAligned(kind,press.guard):wosyWall?.hasAdmittedFace(kind));
-  if(!active||!admitted||(event.detail>0&&suppressed))event.preventDefault();
-  else if(kind==="start"){soundSwitch.activate(event);beginWosyLaunch();if(phase()===1&&finePointer.matches&&(press?.type??event.pointerType)!=="touch")captureDesktopLook();}
-  else if(kind==="controls"){
-   plaquePage=plaquePage==="intro"?"controls":"intro";
-   plaqueControls.textContent=plaquePage==="intro"?"Controls":"Back to Intro";
-   describePlaque?.();worldVersion++;
-  }
+  const action=plaquePolicy?.wasm.plaque_state(2+Object.keys(plaqueActions).indexOf(kind),Number(active),phase(),Number(admitted),Number(event.detail>0&&suppressed));
+  if(!action)event.preventDefault();
+  else if(action===2){soundSwitch.activate(event);beginWosyLaunch();if(phase()===1&&finePointer.matches&&(press?.type??event.pointerType)!=="touch")captureDesktopLook();}
+  else if(action===3){describePlaque?.();worldVersion++;}
   release();suppressed=false;
  });
 }
@@ -1422,7 +1419,7 @@ function render(alpha) {
    }
   }
   wosyWall(bind,depthClip,orbitalSun,{eye:camera.eye,basis:visual.subarray(54,58),optics,roll},
-    plaqueActions,{link:Boolean(active&&phase()!==1),start:Boolean(active&&phase()===0),controls:Boolean(active&&phase()===0)},plaquePage);
+    plaqueActions,active,phase());
  }
  if(appleVisible)apple(bind,depthClip,orbitalSun,applePose);
  appleWasVisible=appleVisible;appleLastDrawAge=appleElapsed;
@@ -2264,16 +2261,25 @@ try{
   bodyAsset.then(body=>installSuit(body,true)).catch(e=>{console.warn("Apollo body fallback: "+e.message);useDefaultSuit();});
  }else useDefaultSuit();
  if(wosyHome){
-  const {initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,plaqueCopy,waitForPlaqueSuit}=await import("./wosy-plaque-full-mission.mjs");
+  const {initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,waitForPlaqueSuit}=await import("./wosy-wall-plaque-wosy.mjs");
   if(!supportsWosyWall(canvas,gl)){
    gameEntry.failed("html-in-canvas");
    throw Error(HTML_IN_CANVAS_ERROR);
   }
-  try{wosyWall=await initWosyWall(canvas,gl,program,view,()=>worldVersion++,{coarse:coarseShadow,focused:()=>Object.keys(plaqueActions).find(kind=>{const node=plaqueActions[kind];return !node.hidden&&(document.activeElement===node||node.matches(":hover"));})});}
+  try{
+   const response=await fetch(new URL("../wasm/plaque.wasm",import.meta.url));
+   if(!response.ok)throw Error("Plaque policy could not be downloaded.");
+   plaquePolicy=await bindPlaquePolicy(await response.arrayBuffer(),coarseShadow);
+   wosyWall=await initWosyWall(canvas,gl,program,view,()=>worldVersion++,{policy:plaquePolicy,focused:()=>Object.keys(plaqueActions).find(kind=>{const node=plaqueActions[kind];return !node.hidden&&(document.activeElement===node||node.matches(":hover"));})});}
   catch(error){$("wosy-opening-fallback").hidden=false;gameEntry.failed("plaque-art");throw error;}
-  describePlaque=()=>{plaqueSummary.textContent=plaqueCopy(coarseShadow,plaquePage).join(" ");};
- describePlaque();
-  plaqueLink.textContent="Wosy on GitHub";
+  const words=plaquePolicy.words;
+  describePlaque=()=>{
+   const page=plaquePolicy.wasm.plaque_state(0,0,0,0,0);
+   plaqueControls.textContent=words[page===0?3:4];
+   plaqueSummary.textContent=(page===0?[words[10]+" "+words[0],words[1],words[2]]:
+     [words[3],...Array.from({length:5},(_,i)=>words[11+i*2]+": "+words[12+i*2]),words[6]]).join(" ");
+  };
+  describePlaque();plaqueLink.textContent=words[8];plaqueLink.href=words[9];plaqueStart.textContent=words[5];
   try{installSuit(await waitForPlaqueSuit(bodyAsset),true);}
   catch(error){
    $("wosy-opening-fallback").hidden=false;

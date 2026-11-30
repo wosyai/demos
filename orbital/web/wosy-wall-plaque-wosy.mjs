@@ -1,68 +1,53 @@
 // Freestanding face closes back to the ledger in station meters.
-export const repository="https://github.com/wosyai/lang";
-const intro=Object.freeze({
- opening:"is a systems programming language for agents. Its new approach to a simple but powerful integrated proof system, memory safety, and the right abstractions may be the future of software.",
- setup:"Anyway, while we find out if it is, let’s prepare ourselves for the only job that will remain in the future:",
- payoff:"Maintaining data centers in space with our bare hands."
-});
-const desktop=[["A / D + ↑ / ↓","Move"],["Mouse / ← / →","Look"],["W / S","Rise / fall"],["Space / Q","Use / push off or drop"],["Esc","Pause"]];
-const mobile=[["Left stick","Strafe / rise / fall"],["Right stick","Forward / back"],["Drag view","Look"],["Tap equipment","Use"],["Secondary button","Push off or drop"]];
-export const plaqueCopy=(coarse,page="intro")=>page==="controls"?
- ["Controls",...(coarse?mobile:desktop).map(a=>a.join(": ")),"Short burns. Thrust opposite your drift to brake."]:
- ["Wosy "+intro.opening,intro.setup,intro.payoff];
 const actionKinds=["link","start","controls"];
-const authored=[
- {name:"wide",w:1040,h:600,W:1.88,H:1.06,cx:-1.09,cz:-1.1,cy:.65,
-  link:[58,38,260,101],start:[62,491,379,95],controls:[460,491,465,95]},
- {name:"portrait",w:720,h:820,W:1.05,H:1.36,cx:-1.09,cz:-1.1,cy:.64,
-  link:[57,33,243,98],start:[55,696,309,112],controls:[374,696,297,112]}
-];
-// A real depth-clear face. Move its physical mount toward the stock
-// opener eye and scale about that eye so framing doesn't shift.
-function clearFace(form,distance,size,eye){
- return {...form,W:form.W*distance*size,H:form.H*distance*size,
-   cx:eye[0]+(form.cx-eye[0])*distance,cy:eye[1]+(form.cy-eye[1])*distance,
-   cz:eye[2]+(form.cz-eye[2])*distance};
+export async function bindPlaquePolicy(bytes,coarse){
+ const decoder=new TextDecoder(),words=[];
+ let wasm,profile,rect,projected;
+ wasm=(await WebAssembly.instantiate(bytes,{plaque_view:{
+  copy(slot,p,n){words[slot]=decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));},
+  profile(...values){profile=values;},
+  rect(...values){rect=values;},
+  projection(x,y,w,h,...corners){
+   const positions=[];
+   for(let i=0;i<corners.length;i+=2)positions.push(corners[i].toFixed(3)+"% "+corners[i+1].toFixed(3)+"%");
+   projected=[x,y,w,h,"polygon("+positions.join(",")+")"];
+  }
+ }})).instance.exports;
+ wasm._start();wasm.plaque_copy(Number(coarse));
+ const forms=[0,1,2].map(id=>{
+  wasm.plaque_profile(id);
+  const [w,h,W,H,cx,cy,cz,planeX,planeZ,depthX,depthZ]=profile;
+  const form={id,w,h,W,H,cx,cy,cz,planeX,planeZ,depthX,depthZ};
+  actionKinds.forEach((kind,index)=>{wasm.plaque_rect(id,index);form[kind]=rect;});
+  return form;
+ });
+ return {words,forms,wasm,project(form,camera,box,kind){
+  projected=null;
+  wasm.plaque_project(form.id,actionKinds.indexOf(kind),...camera.eye,...camera.basis,...camera.roll,...camera.optics,
+    box.left,box.top,box.width,box.height);
+  return projected;
+ }};
 }
-const variants=[clearFace(authored[0],.80,1,[-.0435808,.0171357,.2341222]),
- clearFace(authored[1],.90,1,[-.0416299,.0171946,.2319288])];
-const compact=clearFace(authored[1],.82,1.12,[-.0416299,.0171946,.2319288]);
-const pt=(form,u,v)=>[form.cx+(u-.5)*form.W*.61,form.cy+(.5-v)*form.H,form.cz-(u-.5)*form.W*.7924];
-const back=(p)=>[p[0]-.0317,p[1],p[2]-.0244];
+const pt=(form,u,v)=>[form.cx+(u-.5)*form.W*form.planeX,form.cy+(.5-v)*form.H,form.cz-(u-.5)*form.W*form.planeZ];
+const back=(form,p)=>[p[0]-form.depthX,p[1],p[2]-form.depthZ];
 const makeMesh=form=>{
  const a=pt(form,0,0),b=pt(form,1,0),c=pt(form,1,1),d=pt(form,0,1),m=[];
  const emit=(x,y,z,t,k=0)=>{
   for(const [p,u,v] of [[x,0,0],[y,1,0],[z,1,1],[x,0,0],[z,1,1],[t,0,1]])m.push(...p,u,v,k);
  };
- emit(a,b,c,d,1);emit(back(a),back(b),b,a);emit(back(d),d,c,back(c));emit(b,back(b),back(c),c);emit(back(a),a,d,back(d));emit(back(b),back(a),back(d),back(c));
+ emit(a,b,c,d,1);emit(back(form,a),back(form,b),b,a);emit(back(form,d),d,c,back(form,c));emit(b,back(form,b),back(form,c),c);emit(back(form,a),a,d,back(form,d));emit(back(form,b),back(form,a),back(form,d),back(form,c));
  // Two narrow box-section mounts register the thin plate to the original wall.
  for(const u of [.22,.78]){
-  const [px,py,pz]=back(pt(form,u,.51)),rail=-1.618,halfZ=.047,halfY=.053;
+  const [px,py,pz]=back(form,pt(form,u,.51)),rail=-1.618,halfZ=.047,halfY=.053;
   const A=[rail,py+halfY,pz-halfZ],B=[px,py+halfY,pz-halfZ],C=[px,py+halfY,pz+halfZ],D=[rail,py+halfY,pz+halfZ];
   const low=p=>[p[0],p[1]-halfY*2,p[2]];
   emit(A,B,C,D);emit(low(D),low(C),low(B),low(A));emit(A,low(A),low(B),B);emit(C,low(C),low(D),D);
  }
  return new Float32Array(m);
 };
-const mode=(w,h)=>w/h<1.12?"portrait":"wide";
 const linkUV=(form,kind="link")=>{
  const [x,y,w,h]=form[kind];return [x/form.w,y/form.h,(x+w)/form.w,(y+h)/form.h];
 };
-export function projectPlaqueLink(form,camera,box,kind="link"){
- if((camera.eye[0]-form.cx)*.7924+(camera.eye[2]-form.cz)*.61<=.015)return null;
- const [l,t,r,b]=linkUV(form,kind);
- const points=[[l,t],[r,t],[r,b],[l,b]].map(([u,v])=>{
-  let [x,y,z]=pt(form,u,v).map((n,i)=>n-camera.eye[i]);
-  const [cy,sy,cp,sp]=camera.basis,[rc,rs]=camera.roll,[ox,oy]=camera.optics;
-  const qx=cy*x+sy*z,qz=-sy*x+cy*z,ay=cp*y+sp*qz,az=-sp*y+cp*qz;
-  if(az>-.04)return null;
-  return [box.left+box.width*.5*(1+(rc*qx+rs*ay)*ox/-az),box.top+box.height*.5*(1+(-rs*qx+rc*ay)*oy/az)];
- });
- if(points.some(p=>!p||p[0]<box.left+7||p[0]>box.left+box.width-7||p[1]<box.top+7||p[1]>box.top+box.height-7))return null;
- const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
- if(w<24||h<16)return null;
- return [x,y,w,h,"polygon("+points.map(p=>((p[0]-x)/w*100).toFixed(3)+"% "+((p[1]-y)/h*100).toFixed(3)+"%").join(",")+")"];
-}
 export function positionPlaqueLink(link,projected){
  if(link.dataset.pointerGrip==="1")return;
  if(!projected){link.hidden=true;return;}
@@ -108,7 +93,7 @@ export async function prepareChalkAssets({loadFont,loadImage,timeout=8000}){
   return woby;
  } finally {clearTimeout(timer);}
 }
-export async function initWosyWall(canvas,gl,program,view,refresh,{coarse=false,focused=()=>false}={}){
+export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focused=()=>false}={}){
  if(!supportsWosyWall(canvas,gl))throw Error(HTML_IN_CANVAS_ERROR);
  // The snapshot uses canvas drawing-buffer pixels, not CSS pixels. A default
  // 300×150 buffer on a wide canvas otherwise compresses a 600×400 sign to ~107×61.
@@ -127,8 +112,9 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{coarse=false,
   }
  });
  const {board,white,yellow,frame,dim}=chalkPalette;
+ const {forms,words,wasm}=policy;
  const makeArt=(form,page)=>{
-  const portrait=form.name==="portrait",art=document.createElement("div");
+  const portrait=form.id!==0,art=document.createElement("div");
   art.setAttribute("drawable","");art.setAttribute("aria-hidden","true");
   art.style.cssText=`width:${form.w}px;height:${form.h}px;box-sizing:border-box;position:relative;background:${board};color:${white};border:0;font:600 36px/1.12 "Plaque Wosy Sans",sans-serif;pointer-events:none;background-image:radial-gradient(ellipse at 27% 45%,#24242455,transparent 67%),radial-gradient(ellipse at 76% 14%,#24242482,transparent 74%);box-shadow:inset 0 0 0 12px #454545,inset 0 0 0 15px #7775,inset 0 0 64px #0008;`;
   const add=(tag,content,style,into=art)=>{
@@ -139,31 +125,32 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{coarse=false,
   sprite.style.cssText=portrait?pin(519,34,130,"height:111px;object-fit:contain"):pin(832,30,144,"height:115px;object-fit:contain");
   art.append(sprite);
   const [lx,ly,lw,lh]=form.link;
-  add("h1","Wosy ↗",pin(lx,ly,lw,`height:${lh}px;display:flex;align-items:center;font-size:${portrait?76:82}px;letter-spacing:-.07em;line-height:1;color:${yellow};text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px`));
+  add("h1",words[7],pin(lx,ly,lw,`height:${lh}px;display:flex;align-items:center;font-size:${portrait?76:82}px;letter-spacing:-.07em;line-height:1;color:${yellow};text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px`));
   const side=portrait?61:64;
   const content=add("div","",pin(side,portrait?150:150,form.w-side*2,
     `display:flex;flex-direction:column;gap:${portrait?16:10}px;letter-spacing:-.017em`));
-  if(page==="intro"){
-   add("p",intro.opening,`margin:0;font-size:${portrait?35:33}px;line-height:1.11;text-wrap:balance;color:${white}`,content);
-   add("p",intro.setup,`margin:0;font-size:${portrait?34:31}px;line-height:1.12;text-wrap:balance;color:${dim}`,content);
-   add("p",intro.payoff,`margin:0;max-width:${portrait?580:820}px;font-size:${portrait?42:39}px;line-height:1.05;text-wrap:balance;color:${yellow};letter-spacing:-.028em`,content);
+  if(page===0){
+   add("p",words[0],`margin:0;font-size:${portrait?35:33}px;line-height:1.11;text-wrap:balance;color:${white}`,content);
+   add("p",words[1],`margin:0;font-size:${portrait?34:31}px;line-height:1.12;text-wrap:balance;color:${dim}`,content);
+   add("p",words[2],`margin:0;max-width:${portrait?580:820}px;font-size:${portrait?42:39}px;line-height:1.05;text-wrap:balance;color:${yellow};letter-spacing:-.028em`,content);
   }else{
-   add("h2","Controls",`font-size:${portrait?49:42}px;margin:0 0 7px;color:${white};letter-spacing:-.04em`,content);
-   for(const [key,verb] of (coarse?mobile:desktop)){
+   add("h2",words[3],`font-size:${portrait?49:42}px;margin:0 0 7px;color:${white};letter-spacing:-.04em`,content);
+   for(let slot=11;slot<words.length;slot+=2){
+    const [key,verb]=[words[slot],words[slot+1]];
     const row=add("div","",`display:grid;grid-template-columns:${portrait?"43%":"33%"} minmax(0,1fr);gap:12px;min-height:${portrait?47:33}px;align-items:baseline;font-size:${portrait?36:31}px`,content);
     add("span",key,`color:${yellow}`,row);add("span",verb,`color:${white}`,row);
    }
-   add("p","Short burns. Thrust opposite your drift to brake.",`margin:6px 0 0;font-size:${portrait?32:29}px;color:${dim}`,content);
+   add("p",words[6],`margin:6px 0 0;font-size:${portrait?32:29}px;color:${dim}`,content);
   }
   const divider=form.start[1];
   add("div","",pin(side,divider,form.w-side*2,`height:2px;background:repeating-linear-gradient(90deg,${frame} 0 24px,#343434 24px 29px)`));
-  for(const [kind,label] of [["start","Start Mission"],["controls",page==="intro"?"Controls":"Back to Intro"]]){
+  for(const [kind,label] of [["start",words[5]],["controls",words[page===0?3:4]]]){
    const [x,y,w,h]=form[kind];
    add("span",label,pin(x,y,w,`height:${h}px;display:grid;place-items:center;font-size:${portrait?44:41}px;letter-spacing:-.046em;color:${kind==="start"?yellow:white};text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px`));
   }
   canvas.append(art);return art;
  };
- const arts=variants.flatMap(form=>["intro","controls"].map(page=>({form,page,art:makeArt(form,page)})));
+ const arts=forms.slice(0,2).flatMap(form=>[0,1].map(page=>({form,page,art:makeArt(form,page)})));
  const p=program(`#version 300 es
  layout(location=0)in vec3 pos;
  layout(location=1)in vec3 tex;
@@ -199,7 +186,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{coarse=false,
   probes.forEach(([x,y],i)=>{
    const q=pt(form,x,y);
    // Subpixel depth tolerance for rounding of the point's raster centre.
-   q[0]+=.010*.7924;q[2]+=.010*.61;
+   q[0]+=.010*form.planeZ;q[2]+=.010*form.planeX;
    wire.set([...q,0,0,0],mesh.length+6*i);
   });
   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,wire,gl.STATIC_DRAW);
@@ -207,9 +194,8 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{coarse=false,
   gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
   return {form,vao,count:mesh.length/6};
  };
- const compactGpu=makeGpuMesh(compact);
- const meshes=new Map(variants.map(form=>[form,makeGpuMesh(form)]));
- for(const item of arts){item.gpu=meshes.get(item.form);item.tex=gl.createTexture();}
+ const meshes=forms.map(makeGpuMesh);
+ for(const item of arts){item.tex=gl.createTexture();}
  gl.bindVertexArray(null);
  await new Promise((resolve,reject)=>{
   const stop=()=>{clearTimeout(timer);canvas.removeEventListener("paint",paint);};
@@ -237,27 +223,28 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{coarse=false,
  refresh();
  let selected=arts[0];
  const actions=Object.fromEntries(actionKinds.map(kind=>[kind,{kind,request:null,visibility:null,pending:null,queries:Array.from({length:3},()=>gl.createQuery())}]));
- const compatible=(a,b,tolerance=5)=>a&&b&&a.gpu===b.gpu&&a.clip===b.clip&&
-   a.projected.slice(0,4).every((n,i)=>Math.abs(n-b.projected[i])<=tolerance);
+ const compatible=(a,b,gesture=0)=>a&&b&&wasm.plaque_compatible(Number(a.gpu===b.gpu&&a.clip===b.clip),gesture,
+   a.projected[0]-b.projected[0],a.projected[1]-b.projected[1],a.projected[2]-b.projected[2],a.projected[3]-b.projected[3]);
  function poll(){
   for(const a of Object.values(actions)){
    if(a.pending&&a.queries.every(q=>gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE))){
     const samples=a.queries.map(q=>Boolean(gl.getQueryParameter(q,gl.QUERY_RESULT)));
-    a.visibility={...a.pending,clear:samples[1]&&(samples[0]||samples[2]),sampledAt:performance.now()};a.pending=null;
+    a.visibility={...a.pending,clear:wasm.plaque_clear(...samples.map(Number)),sampledAt:performance.now()};a.pending=null;
    }
    if(a.request)positionPlaqueLink(a.request.link,a.visibility?.clear&&compatible(a.visibility,a.request)?a.request.projected:null);
   }
  }
  function needs(a){
-  return Boolean(a.request&&!a.pending&&(!compatible(a.visibility,a.request)||performance.now()-(a.visibility?.sampledAt??0)>(a.visibility?.clear?675:170)));
+  return Boolean(a.request&&!a.pending&&wasm.plaque_reprobe(Number(Boolean(compatible(a.visibility,a.request))),Number(Boolean(a.visibility?.clear)),performance.now()-(a.visibility?.sampledAt??0)));
  }
  function needsProbe(){return Object.values(actions).some(needs);}
- const draw=(bind,clip,sun,camera,links,enabled,page="intro")=>{
-  selected=arts.find(item=>item.form.name===mode(canvas.clientWidth,canvas.clientHeight)&&item.page===page);
-  const gpu=selected.form.name==="portrait"&&canvas.clientWidth<360?compactGpu:selected.gpu;
+ const draw=(bind,clip,sun,camera,links,active,phase)=>{
+  const id=wasm.plaque_layout(canvas.clientWidth,canvas.clientHeight);
+  selected=arts[(id===0?0:2)+wasm.plaque_state(0,0,0,0,0)];
+  const gpu=meshes[id],enabled=wasm.plaque_state(1,Number(active),phase,0,0);
   const box=canvas.getBoundingClientRect();
   for(const [kind,a] of Object.entries(actions)){
-   const link=links[kind],projected=enabled[kind]?projectPlaqueLink(gpu.form,camera,box,kind):null;
+   const link=links[kind],projected=(enabled&(1<<actionKinds.indexOf(kind)))?policy.project(gpu.form,camera,box,kind):null;
    a.request=projected?{link,gpu,projected,clip:Array.from(clip).join(",")}:null;
    if(!a.request)positionPlaqueLink(link,null);
   }
@@ -289,7 +276,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{coarse=false,
  return Object.assign(draw,{poll,observe,needsProbe,
   hasAdmittedFace(kind){const a=actions[kind];return Boolean(a.visibility?.clear&&compatible(a.visibility,a.request));},
   captureGesture(kind){const a=actions[kind];return a.visibility?.clear&&compatible(a.visibility,a.request)?a.request:null;},
-  stillAligned(kind,guard){return Boolean(compatible(guard,actions[kind].request,7));},
+  stillAligned(kind,guard){return Boolean(compatible(guard,actions[kind].request,1));},
   suppress(links){for(const [kind,a] of Object.entries(actions)){a.request=null;a.visibility=null;positionPlaqueLink(links[kind],null);}}
  });
 }
