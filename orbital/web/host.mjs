@@ -1,3 +1,4 @@
+import {borrowRow,presentationPair,pickCoordinates} from "./frame-transport.mjs";
 import {embeddedEarthPhoto} from "./earth-photographic-fallback.mjs";
 import {nativeDpr} from "./native-raster-boundary.mjs";
 import {createContactInk} from "./contact-ink-cargo-cycle.mjs";
@@ -995,6 +996,11 @@ const sticks={move:{id:null,zone:0},elevation:{id:null,zone:1}};
 let lastPickCamera=null,pickEquipment=null,pickFrame=null;
 function invalidatePresentedPick(){if(lastPickCamera||pickFrame)worldVersion++;lastPickCamera=null;pickFrame=null;}
 const equipmentRow=new Float32Array(15);
+const pair=presentationPair(drawFallbackArm),pickNdc=new Float64Array(2);
+const frameBorrow=borrowRow(Float32Array,()=>engine.memory),visualBorrow=borrowRow(Float64Array,()=>engine.memory),hudBorrow=borrowRow(Float64Array,()=>engine.memory);
+const frameRow=new Float32Array(38),coastFrame=new Float32Array(38),visualRow=new Float64Array(64),ownedHud=new Float64Array(23);
+const renderPose=visualRow.subarray(0,38),renderEye=visualRow.subarray(38,41),renderOptics=visualRow.subarray(44,46),renderRoll=visualRow.subarray(46,48),renderCenter=visualRow.subarray(49,53),renderBasis=visualRow.subarray(54,58);
+const equipmentSource=ownedHud.subarray(0,15);
 const browserKeys=new Map([["KeyA",0],["ArrowLeft",1],["KeyD",2],["ArrowRight",3],["KeyW",4],["ArrowUp",5],["KeyS",6],["ArrowDown",7],["ShiftLeft",10],["ShiftRight",11]]);
 function batch() {
  const vao=gl.createVertexArray(), buffer=gl.createBuffer();
@@ -1322,20 +1328,20 @@ function render(alpha) {
  if(previousShade!==fraction){previousShade=fraction;worldVersion++;}
  if(w!==canvas.width || h!==canvas.height){canvas.width=w;canvas.height=h;invalidatePresentedPick();}
  gl.viewport(0,0,w,h);
- // Synchronous Wosy presentation packet; GL consumes the borrowed row before its next write.
+ // One owned presentation row; Wasm can grow or republish independently of WebGL.
  engine.project_visual(alpha,w/h,apolloBody?.stockEyeSeat?2:Number(Boolean(apolloBody)));
  updateFlightMarkers();
- const pose=visual.subarray(0,38),camera={eye:visual.subarray(38,41),yaw:visual[41],pitch:visual[42]};
+ const pose=renderPose,camera={eye:renderEye,yaw:visual[41],pitch:visual[42]};
  const [x,y,z]=camera.eye,{yaw:heading,pitch}=camera,drawBody=visual[43]===1;
- const optics=magnifiedOptics(visual.subarray(44,46),visorZoom),roll=visual.subarray(46,48);
- const orbit={spin:visual[48],center:visual.subarray(49,53)};
+ const optics=magnifiedOptics(renderOptics,visorZoom),roll=renderRoll;
+ const orbit={spin:visual[48],center:renderCenter};
  const eva=pose[15]===1,body=eva&&apolloBody,entry=pose[32]===1;
  // Share the exact depth mapping between the station and stock suit so that
  // the original visor/near shell occludes naturally from the registered eye.
  const stockDepth=apolloBody?.stockEyeSeat&&eva&&!entry&&!drawBody;
  const stationView=eva&&!entry;
  const depthClip=stationView?(stockDepth?stockStationDepth:bodyStationDepth):[1.002,.10];
- const appleCamera={eye:camera.eye,basis:visual.subarray(54,58),optics,roll};
+ const appleCamera={eye:camera.eye,basis:renderBasis,optics,roll};
  const fieldReady=id=>engine.field_ready(id)>0;
  const appleRow=engine.field_prop(12,16)===8013;
  const applePose=apple?appleRow?(()=>{
@@ -1375,7 +1381,7 @@ function render(alpha) {
  if(contactInk?.prepare(scanRows,canvas.clientWidth,canvas.clientHeight))worldVersion++;
  const draw=engine.draw_plan(worldVersion,w,h,Number(Boolean(apolloBody)),Number(upgradedSky));
  if(draw===0)return;
- if(hudRow)equipmentRow.set(hudRow.subarray(0,15));
+ if(hudRow)equipmentRow.set(equipmentSource);
  if(eva&&shadowDirty){
    shadowDirty=false;
    gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFbo);
@@ -1404,7 +1410,7 @@ function render(alpha) {
  gl.uniform1i(scene.routeLens,!canPlay()?0:pose[20]);gl.uniform1i(scene.cargoReady,cargoReady);gl.uniform1i(scene.routeReach,pose[10]);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(scene.sunMap,2);gl.uniform1i(scene.detailedShadow,Number(detailed));
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,Number(armSurfaceReady));gl.uniform1i(scene.panelStampReady,Number(panelStampReady));gl.uniform1i(scene.pressureStampReady,Number(pressureStampReady));gl.uniform1i(scene.fasciaStampReady,Number(fasciaStampReady));gl.uniform1i(scene.hullCoatReady,Number(hullCoatReady));gl.uniform1i(scene.stationFinish,Number(stationFinish));
- meshes(scene,eva,pose,Boolean(body),{eye:[x,y,z],basis:visual.subarray(54,58),roll,optics});
+ meshes(scene,eva,pose,Boolean(body),{eye:[x,y,z],basis:renderBasis,roll,optics});
  if(stationView&&wosyWall){
 
   if(wallView){
@@ -1414,7 +1420,7 @@ function render(alpha) {
     dismissWosyIntro();
    }
   }
-  wosyWall(bind,depthClip,orbitalSun,{eye:camera.eye,basis:visual.subarray(54,58),optics,roll},
+  wosyWall(bind,depthClip,orbitalSun,{eye:camera.eye,basis:renderBasis,optics,roll},
     plaqueActions,active,phase());
  }
  if(appleVisible)apple(bind,depthClip,orbitalSun,applePose);
@@ -1442,7 +1448,7 @@ function render(alpha) {
  if(openingDebug&&(frameReports.length<6||appleElapsed>=1.0&&appleElapsed<1.05||[3,4.95,5.05,6,10].some(age=>appleElapsed>=age&&appleElapsed<age+.065))){
   frameReports.push({reportedAt:performance.now(),tracedAppleSeconds:appleElapsed,appleDraw:appleVisible,appleCenter:applePose?.center??null,stockEyeSeat:!!stockDepth,
    viewport:[canvas.clientWidth,canvas.clientHeight,w,h],wallTexture:wosyWall?.textureSize,eye:Array.from(camera.eye),
-   basis:Array.from(visual.subarray(54,58)),optics:Array.from(optics),roll:Array.from(roll),pose:Array.from(pose.subarray(0,5)),hudHeld:!!wallView,openingPhase:phaseName(),oxygen:engine.network_status?.(0),fuel:engine.network_status?.(1),leg:pose[16]});
+   basis:Array.from(renderBasis),optics:Array.from(optics),roll:Array.from(roll),pose:Array.from(pose.subarray(0,5)),hudHeld:!!wallView,openingPhase:phaseName(),oxygen:engine.network_status?.(0),fuel:engine.network_status?.(1),leg:pose[16]});
   window.orbitalEntryDiagnostics=frameReports;
  }
  let suitPose=pose,suitOptions=null;
@@ -1454,17 +1460,23 @@ function render(alpha) {
   body.draw(suitPose,suitOptions);
  }
  if(stationView&&wosyWall)wosyWall.observe(bind,depthClip);else wosyWall?.suppress(plaqueActions);
+ let pendingPick=null;
  if(active&&(equipmentRow[8]||engine.network_shape)){
-  const savedPose=pose.slice();
-  const eye=new Float32Array(camera.eye),aim=new Float32Array(visual.subarray(54,58));
-  const savedOptics=new Float32Array(optics),savedRoll=new Float32Array(roll);
-  const savedOptions=body?{...suitOptions,camera:{...suitOptions.camera,eye:Array.from(suitOptions.camera.eye)},
-    optics:savedOptics,roll:savedRoll,earthLighting:suitOptions.earthLighting?.slice()}:null;
-  const savedSuitPose=entry?suitPose.slice():savedPose;
-  lastPickCamera={w,h,eye,basis:aim,optics:savedOptics,roll:savedRoll,depthClip,pose:savedPose,bounds:canvas.getBoundingClientRect(),
-    drawOccluder:program=>body?body.draw(savedSuitPose,savedOptions):drawFallbackArm(program,eva,savedPose)};
-  pickFrame=equipmentRow;
- }else{invalidatePresentedPick();}
+  const q=pair.write();pendingPick=q;
+  q.w=w;q.h=h;q.eva=eva;q.body=body;q.pose.set(pose);q.depthClip.set(depthClip);
+  q.eye.set(camera.eye);q.optics.set(optics);q.roll.set(roll);q.equipment.set(equipmentRow);q.basis.set(renderBasis);
+  if(body){
+   q.suitPose.set(suitPose);
+   const o=q.options,c=suitOptions.camera;
+   o.camera.eye.set(c.eye);o.camera.yaw=c.yaw;o.camera.pitch=c.pitch;
+   o.thirdPerson=suitOptions.thirdPerson;o.cameraTransfer=suitOptions.cameraTransfer;
+   // stationGrip builds an independent snapshot of its rail basis and contact points.
+   o.sunDirection=suitOptions.sunDirection;o.contact=suitOptions.contact;
+   o.stationSun=suitOptions.stationSun;o.shadowDetail=suitOptions.shadowDetail;o.renderFraction=suitOptions.renderFraction;o.depthClip=q.depthClip;
+   if(suitOptions.earthLighting)q.earth.set(suitOptions.earthLighting);
+   o.earthLighting=suitOptions.earthLighting?q.earth:null;
+  }
+ }
  // The background lies behind the mesh; early depth rejects the sky and globe
  // across the station rather than shading those pixels and drawing over them.
  gl.depthMask(false);
@@ -1481,16 +1493,15 @@ function render(alpha) {
  if(heated){
   if(!glow){engine.reentry_shell();glow=reentryGlow(gl,entryMesh);}
   engine.reentry_visual();
-  glow(entrySample,visual.subarray(54,58),optics,roll);
+  glow(entrySample,renderBasis,optics,roll);
  }
  if(drawDrift&&active&&canPlay()&&stationView&&!document.hidden){
   const now=performance.now(),scale=w/Math.max(1,canvas.clientWidth);
   if(pose[9]===0&&Math.hypot(frame[5],frame[6],frame[7])>=.08){
-   // Frame callback replaces rather than mutates its published array. Keep the
-   // exact frame associated with the coast hit; never combine it with a new origin.
+   // This historical horizon owns the matching frame origin until refreshed.
    const s=driftSnapshot;
    if(!s||now>=driftUpdateAt||Math.hypot(frame[5]-s[5],frame[6]-s[6],frame[7]-s[7])>.20){
-    driftCache=engine.drift_horizon();driftSnapshot=frame;driftUpdateAt=now+72;
+    driftCache=engine.drift_horizon();coastFrame.set(frame);driftSnapshot=coastFrame;driftUpdateAt=now+72;
    }
    drawDrift(bind,depthClip,driftSnapshot,driftCache,scale);
   }else clearDriftProjection();
@@ -1514,6 +1525,12 @@ function render(alpha) {
   bootRenderer(bootFrame,bounds,layout?[layout.route,layout.status]:[]);
   if(!gl.isContextLost())flightSession(6,0,0,0);
  }
+ if(pendingPick&&w>0&&h>0&&!gl.isContextLost()){
+  const rect=canvas.getBoundingClientRect();
+  pendingPick.rect.left=rect.left;pendingPick.rect.top=rect.top;
+  pendingPick.rect.width=rect.width;pendingPick.rect.height=rect.height;
+  lastPickCamera=pair.commit();pickFrame=lastPickCamera.equipment;
+ }else{invalidatePresentedPick();}
  return w>0&&h>0;
 }
 let lastEquipmentId=0,lastHudActive=false;
@@ -1753,11 +1770,11 @@ syncDesktopHint();
 function clearPointers(){pointerContacts.clear();for(const stick of Object.values(sticks))resetStickVisual(stick);invalidatePresentedPick();}
 function tryEquipment(clientX,clientY){
  if(!active||!canPlay()||!lastPickCamera)return;
- const bounds=canvas.getBoundingClientRect();
- const shown=lastPickCamera.bounds;
- if(!shown||shown.left!==bounds.left||shown.top!==bounds.top||shown.width!==bounds.width||shown.height!==bounds.height){invalidatePresentedPick();return;}
- if(clientX<bounds.left||clientX>=bounds.right||clientY<bounds.top||clientY>=bounds.bottom)return;
- const x=2*(clientX-bounds.left)/bounds.width-1,y=1-2*(clientY-bounds.top)/bounds.height;
+ const bounds=canvas.getBoundingClientRect(),shown=lastPickCamera.rect;
+ if(gl.isContextLost()||lastPickCamera.w!==canvas.width||lastPickCamera.h!==canvas.height||
+    shown.left!==bounds.left||shown.top!==bounds.top||shown.width!==bounds.width||shown.height!==bounds.height){invalidatePresentedPick();return;}
+ if(!pickCoordinates(lastPickCamera,bounds,clientX,clientY,pickNdc))return;
+ const x=pickNdc[0],y=pickNdc[1];
  const ray=screenRay(x,y,lastPickCamera);
  const result=engine.world_use_ray(...lastPickCamera.eye,...ray);
  if(result!==0){receiveFixtureAction(result);return;}
@@ -1996,13 +2013,13 @@ try{
    avatar_rig(p,n){rigRow=new Float64Array(engine.memory.buffer,p,n);},
    material_art(p,n){if(n!==120)throw Error("Unexpected station material profile");materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
    sky_art(p,n){if(n!==37)throw Error("Unexpected celestial profile");skyArt=new Float64Array(engine.memory.buffer,p,n);},
-   hud_view(p,n){if(n!==23)throw Error("Unexpected HUD projection");hudRow=new Float64Array(engine.memory.buffer,p,n);},
+   hud_view(p,n){if(n!==23)throw Error("Unexpected HUD projection");ownedHud.set(hudBorrow(p,n));hudRow=ownedHud;},
    render_budget(p,n){if(n!==3)throw Error("Unexpected renderer plan");renderPlan=new Float64Array(engine.memory.buffer,p,n);},
    earth_tiles(p,n){if(n!==19)throw Error("Unexpected globe tile projection");tileRow=new Float64Array(engine.memory.buffer,p,n);},
    entry_shell(p,n){if(n!==6144)throw Error("Unexpected entry shell");entryMesh=new Float32Array(engine.memory.buffer,p,n);},
    entry_visual(p,n){if(n!==14)throw Error("Unexpected entry projection");entrySample=new Float64Array(engine.memory.buffer,p,n);},
-   visual(p,n){if(n!==64)throw Error("Unexpected station projection");visual=new Float64Array(engine.memory.buffer,p,n);},
-   frame(p,n){if(n!==38)throw Error("Unexpected station frame");frame=new Float32Array(engine.memory.buffer,p,n).slice();}
+   visual(p,n){if(n!==64)throw Error("Unexpected station projection");visualRow.set(visualBorrow(p,n));visual=visualRow;},
+   frame(p,n){if(n!==38)throw Error("Unexpected station frame");frameRow.set(frameBorrow(p,n));frame=frameRow;}
   },
   wasi_snapshot_preview1:{proc_exit(n){throw Error("Station exited: "+n);}}
  });

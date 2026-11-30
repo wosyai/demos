@@ -9,9 +9,9 @@ import re
 import shutil
 import subprocess
 
-SIGNED = '3ad7c8bec168b7fcf532863f5bf8f485093c4a0b'
-LIVE_HOST = 'host-wosy-flight-controls.0117b255134a0846.mjs'
-LIVE_READY = 'wosy-ready-flight-controls.ab08e786fb3e9224.mjs'
+SIGNED = '8bfc52e9e6db3fb5f071cebf1a43651b8d41f021'
+LIVE_HOST = 'host-wosy-pointer.4739667cb39e2388.mjs'
+LIVE_READY = 'wosy-ready-pointer.145e8493e6e0c16b.mjs'
 WASM = {'orbital-wosy-network.e321d845f40e6150.wasm': 'engine', 'flight-session.40a2d7341d6bd059.wasm': 'session', 'audio.071e8601fa8136cf.wasm': 'audio', 'hud-marker.fca0a4bbb98a29fe.wasm': 'marker', 'flight_hud.d8aceeb921d7353b.wasm': 'flight_hud', 'network-warning.e1605647dd09341e.wasm': 'warning', 'startup-plaque.4f150a3c4c263dd6.wasm': 'plaque', 'mission-hud-metrics.1ae0d4210df7cca5.wasm': 'mission', 'menu-presentation.29b452b5cc37bda9.wasm': 'menu', 'pointer-intent.2b77c6554179e6d1.wasm': 'pointer'}
 TEXT = {'.mjs', '.css', '.html'}
 HASH = re.compile(r'\.[0-9a-f]{16}(?=\.[^.]+$)')
