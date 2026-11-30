@@ -1,28 +1,8 @@
 // GL only. The Wosy frame is the sole owner of position, rotation and envelope.
-export function readDebrisMeshes(bytes) {
- const h=new DataView(bytes),read=i=>h.getUint32(i,true);
- if(bytes.byteLength<12||read(0)!==0x4442524f||read(4)!==0x00003142||![2,7].includes(read(8)))throw Error("Invalid relay debris asset");
- let at=12;
- const meshes=new Map();
- for(let i=0;i<read(8);i++){
-  if(at+16>bytes.byteLength)throw Error("Truncated relay debris header");
-  const id=read(at),count=read(at+4),elements=read(at+8);
-  if(id!==i+1||!count||count>2048||!elements||elements>4096||elements%3)throw Error("Invalid relay debris mesh counts");
-  const start=at+16, indicesAt=start+count*36,end=indicesAt+elements*2;
-  if(end>bytes.byteLength)throw Error("Truncated relay debris mesh");
-  const verts=new Float32Array(bytes,start,count*9),indices=new Uint16Array(bytes,indicesAt,elements);
-  if(verts.some(v=>!Number.isFinite(v))||indices.some(v=>v>=count))throw Error("Invalid relay debris vertices or indices");
-  meshes.set(id,{verts,indices});
-  at=Math.ceil(end/4)*4;
- }
- if(at!==bytes.byteLength)throw Error("Trailing relay debris data");
- return meshes;
-}
-
-export async function initRelayDebris(gl,program,view,asset,{reload=false}={}){
+export async function initRelayDebris(gl,program,view,asset,decode,{reload=false}={}){
  const res=await fetch(asset,{signal:AbortSignal.timeout(12000),cache:reload?"reload":"default"});
  if(!res.ok)throw Error("Relay debris asset unavailable");
- const meshes=readDebrisMeshes(await res.arrayBuffer());
+ const meshes=decode(await res.arrayBuffer());
  const p=program(`#version 300 es
  layout(location=0)in vec3 pos;
  layout(location=1)in vec3 normal;

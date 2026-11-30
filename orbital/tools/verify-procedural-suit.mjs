@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {bindApolloHandPolicy,bindAvatarRig} from '../web/rig-wosy-apple-cradle.mjs';
+import {loadProceduralSuit} from '../web/apollo-woven-suit.mjs';
+const artifact=process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url);
+const handWasm=process.env.ORBITAL_APOLLO_HAND_WASM??new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url);
+const mod=await WebAssembly.compile(readFileSync(artifact));
+let engine,frame,packet;
+const imports={};
+for(const {module,name} of WebAssembly.Module.imports(mod)){
+ const m=imports[module]??={};
+ m[name]=name==='frame'?(p,n)=>{frame=new Float32Array(engine.memory.buffer,p,n).slice();}:
+  name==='avatar_rig'?(p,n)=>{packet=new Float64Array(engine.memory.buffer,p,n).slice();}:()=>0;
+}
+engine=new WebAssembly.Instance(mod,imports).exports;
+engine._start();engine.select_deck(1);engine.tick(0,0,0,0);
+const hand=await bindApolloHandPolicy(engine,readFileSync(handWasm));
+const rig=bindAvatarRig(engine,produce=>{packet=null;produce();return packet;},hand);
+assert.deepEqual(hand.proceduralDigits().map(p=>p[0]),[.047,.041,.032,.050,.044,.034,.047,.042,.033,.041,.038,.029]);
+assert.equal(hand.proceduralDigits().length,12);
+const poses=[],uploads=[],draws=[],constants=new Map();
+const gl=new Proxy({},{
+ get(_,k){
+  if(/^[_A-Z]+$/.test(k)){if(!constants.has(k))constants.set(k,constants.size+1);return constants.get(k);}
+  if(k==='bufferData')return (_,payload)=>{if(ArrayBuffer.isView(payload))uploads.push(payload);};
+  if(k==='bufferSubData')return (_,__,data)=>{poses.push(data);};
+  if(k==='drawArrays'||k==='drawElements')return (...args)=>{draws.push(args);};
+  if(k==='getShaderParameter'||k==='getProgramParameter')return ()=>true;
+  if(k==='getUniformLocation')return (_,name)=>name;
+  if(k.startsWith('create'))return ()=>({});
+  return ()=>0;
+ }
+});
+const body=loadProceduralSuit(gl,rig);
+assert.equal(body.stockEyeSeat,false);
+assert(uploads.some(a=>a instanceof Uint8Array&&Array.from({length:12},(_,i)=>i+12).every(j=>a.includes(j))),'all articulated Wosy digits are uploaded');
+assert(uploads.some(a=>a instanceof Uint16Array&&a.length>1000));
+body.draw(frame,{camera:{eye:[...frame.slice(0,3)],yaw:frame[3],pitch:frame[4]},optics:[1,1],thirdPerson:true});
+assert(draws.length>0,'procedural body rendered rather than backing off to a baked arm');
+assert(poses.length>0&&poses[0].every(Number.isFinite));
+console.log('PASS actual Wosy rig builds and draws the full fallback EVA suit, including all 12 articulated digit joints');

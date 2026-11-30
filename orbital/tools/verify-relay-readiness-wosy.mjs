@@ -1,3 +1,4 @@
+import {createControlInkTransport} from '../web/hologram-controls-held.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRelayReadiness as legacy} from './fixtures/relay-load-before.mjs';
@@ -8,7 +9,7 @@ async function fixture(useWosy){
  let policy, copy="", consumed=0;
  const decoder=new TextDecoder('utf-8',{fatal:true});
  policy=(await WebAssembly.instantiate(bytes,{
-  menu_view:{text(_i,_j,p,n){copy+=decoder.decode(new Uint8Array(policy.memory.buffer,p,n));},integer(i){copy+=String(i);}},
+  ...createControlInkTransport().imports,menu_view:{text(_i,_j,p,n){copy+=decoder.decode(new Uint8Array(policy.memory.buffer,p,n));},integer(i){copy+=String(i);}},
   menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
  })).instance.exports;policy._start();
  const loads=[],history=[];

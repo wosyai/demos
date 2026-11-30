@@ -1,4 +1,9 @@
 %%start
+ink=namespace menu_presentation "control_ink.w";
+unit(i32,f64,f64,f64,f64,i32,i32,i32,i32,i32) ink_item=fn(kind,x,y,w,h,hi,caption,danger,value,mark){ink.item(kind,x,y,w,h,hi,caption,danger,value,mark);};
+unit(i32,f64,f64,f64,f64,f64,f64) ink_thumb=fn(i,x,y,w,h,dx,dy){ink.knob(i,x,y,w,h,dx,dy);};
+f64(f64,f64,f64,i32) ink_density=fn(w,h,pixels,paused){ink.density(w,h,pixels,paused)};
+f64(i32) ink_veil=fn(paused){ink.veil(paused)};
 layout=namespace menu_presentation "layout.w";
 unit(f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) waypoint_zone=fn(w,h,edge,u,v,ax,ay,aw,ah,bx,by,bw,bh){
  layout.direction_cue(w,h,edge,u,v,ax,ay,aw,ah,bx,by,bw,bh)

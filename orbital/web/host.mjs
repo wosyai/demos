@@ -3,7 +3,7 @@ import {borrowRow,presentationPair,pickCoordinates} from "./frame-transport.mjs"
 import {embeddedEarthPhoto} from "./earth-photographic-fallback.mjs";
 import {createContactInk} from "./contact-ink-cargo-cycle.mjs";
 import {initCartridgeArt} from "./coolant-cartridge-recessed.mjs";
-import {createHologramControls} from "./hologram-controls-held.mjs";
+import {createHologramControls,createControlInkTransport} from "./hologram-controls-held.mjs";
 import {createHologramLayout} from "./hologram-interface-layout.mjs";
 import {bindDriftPolicy,createDriftProjection} from "./drift-projection.mjs";
 import {createVisorBoot} from "./visor-boot-lidar-wosy.mjs";
@@ -18,9 +18,8 @@ import {bindAudio,bindSwitch} from "./audio_bridge.mjs";
 import {initRelayDebris} from "./field-debris-drawing.mjs";
 import {bindNetworkTouch} from "./network-touch-host.mjs";
 import {bindRelayParts} from "./relay-parts-bridge.mjs";
-import {createGameEntry,requestsWosy} from "./game-entry-default-wosy.mjs";
-const gameEntry=createGameEntry(window);
-let entryAwaitingFrame=false,wosyWall=null,apple=null,appleElapsed=0,appleRadius=0,appleWasVisible=false,appleLastDrawAge=-1;
+import {publishEntry,requestsWosy} from "./game-entry-default-wosy.mjs";
+let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0,appleWasVisible=false,appleLastDrawAge=-1;
 import {createPointerContacts,bindPointerIntent} from "./pointer-intent.mjs";
 import {targetSurface,pickFragment,bindEquipment,equipmentPicker} from "./equipment-pick.mjs";
 import {createFlightHud} from "./flight_hud_browser.mjs";
@@ -56,6 +55,9 @@ const contactRows=[];
 let contactInk=null,cartridgeArt=null,turnedMesh=null;
 function clearDriftProjection(){driftPolicy?.clear();}
 let flightSession=null;
+function reportOpeningFailure(reason){
+ if(flightSession?flightSession(18,0,0,0):wosyHome)publishEntry(window,"error",reason);
+}
 const phase=()=>flightSession?.(0,0,0,0)??0;
 const phaseName=()=>["ready","starting","playing"][phase()];
 const canPlay=()=>phase()===2;
@@ -1181,7 +1183,7 @@ let glow=null,relayDebris=null,relayPose=null,relaySparks=null,relayFx=null;
 const relayReadiness=createRelayReadiness({
  policy:()=>menuPolicy?.relay_asset,
  load:async retry=>{
-  const draw=await initRelayDebris(gl,program,view,new URL("../assets/relay-debris.mesh",import.meta.url),{reload:retry});
+  const draw=await initRelayDebris(gl,program,view,new URL("../assets/relay-debris.mesh",import.meta.url),relayPartsPolicy.decodeDebris,{reload:retry});
   if(gl.isContextLost())throw Error("Relay renderer unavailable");
   try {relaySparks=initRelaySparks(gl,program,view);}catch(e){console.warn(e.message);}
   return draw;
@@ -1639,17 +1641,17 @@ function animate(t){
  soundFeed.sample();
  wosyWall?.poll();
  if(active&&wosyWall?.needsProbe())worldVersion++;
- if(!entryAwaitingFrame)render(alpha);
+ if(!flightSession(19,0,0,0))render(alpha);
  else {
   try{
    if(active&&render(alpha)){
     if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Could not submit the first world frame.");
-    entryAwaitingFrame=false;flightSession(2,0,0,0);clearOpening();gameEntry.rendered();
+    if(flightSession(17,0,0,0)){clearOpening();publishEntry(window,"running");}
    }
   }catch(error){
-   entryAwaitingFrame=false;active=false;
+   active=false;
    $("intro").hidden=false;$("error").textContent=String(error.message);
-   setOpeningFailure("Wosy could not prepare the station view. Reload to try again.");gameEntry.failed();console.error(error);
+   setOpeningFailure("Wosy could not prepare the station view. Reload to try again.");reportOpeningFailure();console.error(error);
   }
  }
  updateNetworkHud();updateNetworkVisor();updateNetworkTouch();updateRelayReadiness();
@@ -1971,6 +1973,10 @@ try{
   fetch(new URL("../wasm/turned_mesh.wasm",import.meta.url)),
   fetch(new URL("../wasm/visor_text.wasm",import.meta.url)),
  ]);
+ if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
+ flightSession=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports.session;
+ flightSession(1,0,Number(wosyHome),0);
+ flightSession(15,0,Number(wosyHome),0);
  if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
  if(!response.ok)throw Error("The station engine could not be downloaded.");
  const {instance}=await WebAssembly.instantiate(await response.arrayBuffer(),{
@@ -2024,8 +2030,9 @@ try{
  missionCopy=(copy+decoder.decode()).split("\n");
  missionPolicy.mission_hud_touch_labels();
  missionTouchCopy=(touchCopy+decoder.decode()).split("\n");
+ const controlInk=createControlInkTransport();
  if(!menuResponse.ok)throw Error("Menu presentation could not be downloaded.");
- menuPolicy=(await WebAssembly.instantiate(await menuResponse.arrayBuffer(),{menu_view:{
+ menuPolicy=(await WebAssembly.instantiate(await menuResponse.arrayBuffer(),{...controlInk.imports,menu_view:{
   text(slot,part,p,n){
    const text=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));
    if(menuRows)(menuRows[slot]??=[])[part]=text;
@@ -2056,9 +2063,6 @@ try{
   else if(kind===1)engine.input_pointer(dx,dy,1);
   else engine.input_pointer(dx,dy,0);
  },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;});
- if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
- flightSession=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports.session;
- flightSession(1,0,Number(wosyHome),0);
  for(const key of ["camera_advance","camera_scrub","interface_command","interface_actions","context_action","interface_lens","mission_message","mission_target","mission_bearing","visor_alert","visor_alert_value","relay_part_descriptor","relay_part_focus","relay_part_take","cooling_latch_action","cooling_fixture_ready","cargo_cycle","cargo_scene","cargo_guidance","cargo_shell","cargo_cycle_action","cargo_compartment","cargo_event","opening_prop","scan_contacts","scan_value","spare_descriptor","world_use_ray","world_pick_blocked","world_pick_target","field_debris_count","field_debris","field_prop","field_focus","field_ready","field_grip","field_begin","field_event","field_event_strength","secondary_action","interception_guidance","power_part","power_reseat","power_action","avatar_object_pose","avatar_object_motion"])if(typeof engine[key]!=="function")throw Error("The station engine is missing "+key+".");
  if(!apolloHandResponse.ok)throw Error("Apollo hand presentation could not be downloaded.");
  const handPolicy=await bindApolloHandPolicy(engine,await apolloHandResponse.arrayBuffer());
@@ -2078,7 +2082,7 @@ try{
  turnedMesh=await bindTurnedMesh(await meshResponse.arrayBuffer(),engine);
  cartridgeArt=initCartridgeArt(gl,program,view,turnedMesh);powerArt=createPowerModuleArt(gl,program,view,turnedMesh);
  if(wosyHome){try{bootRenderer=createVisorBoot(gl,program);}catch(error){console.warn("Visor ignition unavailable",error);}}
- try{hologramControls=createHologramControls(gl,program);document.documentElement.dataset.wosyHologram="";}catch(error){console.warn("Hologram controls unavailable",error);}
+ try{hologramControls=createHologramControls(gl,program,menuPolicy,controlInk);document.documentElement.dataset.wosyHologram="";}catch(error){console.warn("Hologram controls unavailable",error);}
  try{
   if(!visorTextResponse.ok)throw Error("Visor text presentation could not be downloaded.");
   const fitText=await bindVisorText(await visorTextResponse.arrayBuffer());
@@ -2260,7 +2264,7 @@ try{
  if(wosyHome){
   const {initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,waitForPlaqueSuit}=await import("./wosy-wall-plaque-wosy.mjs");
   if(!supportsWosyWall(canvas,gl)){
-   gameEntry.failed("html-in-canvas");
+   reportOpeningFailure("html-in-canvas");
    throw Error(HTML_IN_CANVAS_ERROR);
   }
   try{
@@ -2268,7 +2272,7 @@ try{
    if(!response.ok)throw Error("Plaque policy could not be downloaded.");
    plaquePolicy=await bindPlaquePolicy(await response.arrayBuffer(),coarseShadow);
    wosyWall=await initWosyWall(canvas,gl,program,view,()=>worldVersion++,{policy:plaquePolicy,focused:()=>Object.keys(plaqueActions).find(kind=>{const node=plaqueActions[kind];return !node.hidden&&(document.activeElement===node||node.matches(":hover"));})});}
-  catch(error){$("wosy-opening-fallback").hidden=false;gameEntry.failed("plaque-art");throw error;}
+  catch(error){$("wosy-opening-fallback").hidden=false;reportOpeningFailure("plaque-art");throw error;}
   const words=plaquePolicy.words;
   describePlaque=()=>{
    const page=plaquePolicy.wasm.plaque_state(0,0,0,0,0);
@@ -2280,17 +2284,18 @@ try{
   try{installSuit(await waitForPlaqueSuit(bodyAsset),true);}
   catch(error){
    $("wosy-opening-fallback").hidden=false;
-   gameEntry.failed("apollo");
+   reportOpeningFailure("apollo");
    throw error;
   }
   try{
    const prop=await import("./apple-physical.mjs");
    appleRadius=engine.opening_prop(0,7);
-   apple=await prop.initApple(gl,program,view,appleRadius);
+   apple=await prop.initApple(gl,program,view,appleRadius,relayPartsPolicy);
   }catch(error){console.warn("Opening apple unavailable: "+error.message);}
  }
  $("start").disabled=false;$("training").disabled=false;$("reentry").disabled=false;
- entryAwaitingFrame=gameEntry.start(which=>{
+ const which=flightSession(16,0,0,0);
+ if(which){
   flightSession(9,0,Number(wosyHome),0);reflectPhase();enter(which,true);
   // Turn the astronaut's real initial view toward the near-spawn wall.
   // Zero simulation time and no thrust: position and momentum are unchanged.
@@ -2299,9 +2304,9 @@ try{
   main.setAttribute("data-wosy-intro","");
   plaqueSummary.hidden=false;
   hud();
- });
+ }
  requestAnimationFrame(animate);
-}catch(e){$("error").textContent=String(e.message);setOpeningFailure(String(e.message));gameEntry.failed();console.error(e);}
+}catch(e){$("error").textContent=String(e.message);setOpeningFailure(String(e.message));reportOpeningFailure();console.error(e);}
 
 const networkCue=document.createElement("div");
 networkCue.setAttribute("role","note");

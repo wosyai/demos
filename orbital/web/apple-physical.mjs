@@ -1,23 +1,20 @@
 // One rigid prop in station coordinates, independent of the active camera.
 // Preserve the exact opening position and velocity; visibility never owns its lifetime.
-export function openApple(bytes,radius) {
- if(bytes.byteLength<32||bytes.byteLength>2e6)throw Error('Unexpected apple GLB size.');
- const h=new DataView(bytes),u=i=>h.getUint32(i,true),len=u(12),base=28+len;
- if(u(0)!==0x46546c67||u(4)!==2||u(8)!==bytes.byteLength||u(16)!==0x4e4f534a||base>bytes.byteLength||u(base-4)!==0x004e4942||u(base-8)!==bytes.byteLength-base)
-  throw Error('Invalid apple GLB.');
+export function openApple(bytes,radius,policy) {
+ const len=policy.inspectApple(bytes),base=28+len;
  const j=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,len)));
  const C={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array},W={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
  function raw(view){
   if(!view||view.buffer!==0)throw Error('Expected embedded apple buffers.');
-  const o=base+(view.byteOffset??0),end=o+view.byteLength;
-  if(o<base||end>bytes.byteLength)throw Error('Invalid apple buffer view.');
-  return new Uint8Array(bytes,o,end-o);
+  const offset=view.byteOffset??0,length=view.byteLength;
+  if(typeof offset!=='number'||typeof length!=='number'||!policy.appleAssetView(bytes.byteLength-base,offset,length))throw Error('Invalid apple buffer view.');
+  return new Uint8Array(bytes,base+offset,length);
  }
  function accessor(i){
   const a=j.accessors[i],v=j.bufferViews[a?.bufferView],Type=C[a?.componentType],n=W[a?.type];
-  if(!Type||!n||a.sparse||a.normalized||!Number.isInteger(a.count)||a.count<1||a.count>120000)throw Error('Unexpected apple accessor.');
+  if(!Type||!n||a.sparse||a.normalized||!Number.isInteger(a.count))throw Error('Unexpected apple accessor.');
   const blob=raw(v),width=n*Type.BYTES_PER_ELEMENT,stride=v.byteStride??width,offset=a.byteOffset??0;
-  if(stride<width||offset<0||offset+(a.count-1)*stride+width>blob.byteLength)throw Error('Invalid apple accessor range.');
+  if(!policy.appleAssetAccessor(blob.byteLength,a.count,width,stride,offset))throw Error('Invalid apple accessor range.');
   const result=new Type(a.count*n);
   for(let k=0;k<a.count;k++)result.set(new Type(bytes,blob.byteOffset+offset+k*stride,n),k*n);
   return result;
@@ -34,55 +31,17 @@ export function openApple(bytes,radius) {
   const material=j.materials?.[p.material]?.pbrMetallicRoughness??{},texture=material.baseColorTexture?.index;
   return {pos,normal,uv,indices,shade:material.baseColorFactor??[1,1,1,1],image:texture===undefined?null:j.textures[texture].source};
  });
- let min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
- for(const {pos} of parts)for(let i=0;i<pos.length;i++){
-  const x=pos[i],k=i%3;if(!Number.isFinite(x))throw Error('Invalid apple geometry.');
-  min[k]=Math.min(min[k],x);max[k]=Math.max(max[k],x);
- }
- const pivot=min.map((x,i)=>(x+max[i])/2);
- let r=0;
- for(const {pos} of parts)for(let i=0;i<pos.length;i+=3)r=Math.max(r,Math.hypot(pos[i]-pivot[0],pos[i+1]-pivot[1],pos[i+2]-pivot[2]));
- if(!r)throw Error('Empty apple mesh.');
- for(const {pos} of parts)for(let i=0;i<pos.length;i++)pos[i]=(pos[i]-pivot[i%3])*radius/r;
+ if(!policy.normalizeApple(parts,radius))throw Error('Invalid or empty apple geometry.');
  return {parts,radius,image:i=>{const a=j.images[i];return new Blob([raw(j.bufferViews[a.bufferView])],{type:a.mimeType})}};
 }
 
-// Presentation-only substitute for the same Wosy sphere. No second object,
-// own clock, interaction proxy, or asset-dependent physics.
-export function fallbackApple(radius) {
- if(!Number.isFinite(radius)||radius<=0)throw Error('Invalid Wosy apple radius.');
- function part(sides,profile,shade){
-  const pos=[],normal=[],uv=[],indices=[];
-  for(let lat=0;lat<profile.length;lat++){
-   const [y,r]=profile[lat];
-   const prev=profile[Math.max(lat-1,0)],next=profile[Math.min(lat+1,profile.length-1)];
-   const ny=prev[1]-next[1],nr=next[0]-prev[0],len=Math.hypot(ny,nr)||1;
-   for(let i=0;i<sides;i++){
-    const a=i*2*Math.PI/sides,x=Math.cos(a),z=Math.sin(a);
-    pos.push(x*r*radius,y*radius,z*r*radius);
-    normal.push(x*nr/len,ny/len,z*nr/len);uv.push(i/sides,lat/(profile.length-1));
-    if(lat){
-     const j=lat*sides+i,k=lat*sides+(i+1)%sides;
-     indices.push(j-sides,j,k,j-sides,k,k-sides);
-    }
-   }
-  }
-  return {pos:new Float32Array(pos),normal:new Float32Array(normal),uv:new Float32Array(uv),
-          indices:new Uint16Array(indices),shade,image:null};
- }
- const body=part(12,[[-.79,.01],[-.73,.37],[-.56,.66],[-.25,.84],[.13,.91],[.43,.85],
-                     [.66,.61],[.72,.37],[.59,.14],[.59,.008]],[.87,.095,.075,1]);
- const stem=part(6,[[.56,.067],[.93,.049],[.945,.004]],[.35,.21,.10,1]);
- return {parts:[body,stem],radius};
-}
-
-export async function initApple(gl,program,view,radius) {
+export async function initApple(gl,program,view,radius,policy) {
  let renderer;
  const pending=new Map();
  try {
   const response=await fetch(new URL('../assets/art/kenney-apple.glb',import.meta.url),{signal:AbortSignal.timeout(2200)});
   if(!response.ok)throw Error('Apple asset was not available.');
-  const model=openApple(await response.arrayBuffer(),radius);
+  const model=openApple(await response.arrayBuffer(),radius,policy);
   for(const {image} of model.parts)if(image!==null&&!pending.has(image))
    pending.set(image,await createImageBitmap(model.image(image),{colorSpaceConversion:'none'}));
   renderer=uploadApple(gl,program,view,model,pending);
@@ -90,7 +49,7 @@ export async function initApple(gl,program,view,radius) {
  }catch(error){
   if(gl.isContextLost())throw error;
   console.warn('Apple art unavailable; rendering the same Wosy object with reserve art.',error.message);
-  renderer=uploadApple(gl,program,view,fallbackApple(radius),new Map());
+  renderer=uploadApple(gl,program,view,policy.fallbackApple(radius),new Map());
   renderer.appearance='fallback';
  }finally{
   for(const bitmap of pending.values())bitmap.close();

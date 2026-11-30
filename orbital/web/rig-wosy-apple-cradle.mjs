@@ -28,6 +28,9 @@ export async function bindApolloHandPolicy(engine,bytes){
   roll(across,forward,swing){return wasm.rail_roll(...across,...forward,swing);},
   palm(x,forward,alignment){wasm.rail_palm(...x,...forward,alignment);return orientation;},
   ambient(side,palmDepth){held=null;wasm.ambient_grip(side,palmDepth);return held;},
+  proceduralDigits(){
+   return Array.from({length:wasm.procedural_digit(-1,0)},(_,i)=>[wasm.procedural_digit(i,0),wasm.procedural_digit(i,1)]);
+  },
   appleCollar(side,span,chain){return wasm.apple_collar(side,span,chain);},
   railValid(eva,entry,firstRail,stage,leg){return wasm.rail_valid(eva,entry,firstRail,stage,leg);}
  };

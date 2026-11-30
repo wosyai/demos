@@ -788,9 +788,8 @@ export function loadProceduralSuit(gl,rig){
    for(let f=0;f<4;f++)shell(j+2,[(f-1.5)*.021,.001,.079],.013,.020,.037,rubber,true,'rest');
    shell(j+2,[0,0,.035],.046,.027,.042,panel,true,'grip');
    shell(j+2,[0,.022,.037],.040,.010,.030,leather,true,'grip');
-   for(const [i,[,,...lengths]] of fingers.entries())for(const [q,l] of lengths.entries()){
-    const jnt=12+i*3+q;
-    const rad=.0124-q*.0016-i*.0004;
+   for(const [segment,[l,rad]] of rig.handPolicy.proceduralDigits().entries()){
+    const jnt=12+segment;
     shell(jnt,[0,0,l*.50],rad,rad*.92,l*.55,rubber,true,'grip');
     shell(jnt,[0,rad*.73,l*.49],rad*.76,.0047,l*.34,knuckle,'close','grip');
    }

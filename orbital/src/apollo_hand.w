@@ -38,6 +38,15 @@ unit(i32,Matrix,rig.Vec,rig.Vec,f64,f64,f64) assign=fn(j,m,a0,b0,start,end,radiu
     segments[core.int_extend<u64>(j)]={.y=f32_value(a.y);.z=f32_value(a.z);.dy=f32_value(z.y);.dz=f32_value(z.z);.start=start;.end=end;.radius=radius;};
 };
 f64[5][4] authored=[[-0.033,0.0,0.047,0.041,0.032],[-0.011,0.035,0.050,0.044,0.034],[0.012,0.025,0.047,0.042,0.033],[0.035,-0.02,0.041,0.038,0.029]];
+f64(i32,i32) procedural_digit=fn(segment,field){
+    if(segment==-1){12.0}else{
+        if(segment<0||segment>=12){0.0}else{
+            i32 digit=segment/3;i32 section=segment%3;
+            if(field==0){authored[core.int_extend<u64>(digit)][core.int_extend<u64>(section+2)]}
+            else{0.0124-core.sint_to_float<f64>(section)*0.0016-core.sint_to_float<f64>(digit)*0.0004}
+        }
+    }
+};
 unit(i32,i32,Matrix,Contact,rig.Vec,f64,f64) finger=fn(d,j,m,c,local,angle,t){
     if(j<3){
         u64 i=core.int_extend<u64>(d);u64 k=core.int_extend<u64>(j);
@@ -46,7 +55,7 @@ unit(i32,i32,Matrix,Contact,rig.Vec,f64,f64) finger=fn(d,j,m,c,local,angle,t){
         f64 dt=if(c.progress>0.0){2.0*asin(l/(2.0*r))}else{0.0};
         rig.Vec a=if(c.progress>0.0){local_fit(c,local,radial(c.center,rig.v(0.023-splay,0.0,t),r))}else{local};
         rig.Vec b=if(c.progress>0.0){local_fit(c,next,radial(c.center,rig.v(0.023-splay,0.0,t-dt),r))}else{next};
-        assign(d*3+j,m,a,b,-0.05*l,1.05*l,0.0124-core.sint_to_float<f64>(j)*0.0016-core.sint_to_float<f64>(d)*0.0004);
+        assign(d*3+j,m,a,b,-0.05*l,1.05*l,procedural_digit(d*3+j,1));
         finger(d,j+1,m,c,next,angle+0.38,t-dt);
     };
 };

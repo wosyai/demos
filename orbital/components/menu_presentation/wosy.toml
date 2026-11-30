@@ -35,6 +35,10 @@ relay_asset = "relay_asset"
 relay_asset_display = "relay_asset_display"
 relay_local = "relay_local"
 menu_zones = "menu_zones"
+ink_item = "ink_item"
+ink_thumb = "ink_thumb"
+ink_density = "ink_density"
+ink_veil = "ink_veil"
 [targets.menu.profiles.dev]
 main_artifact = "main"
 [dependencies]

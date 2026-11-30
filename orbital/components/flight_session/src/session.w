@@ -14,7 +14,21 @@ f64 world_last=0.0;
 bool world_elapsed_ready=false;
 bool world_home=false;
 bool world_active=false;
+i32 boot=0;
+f64(i32,i32) boot_event=fn(cmd,a){
+    if(cmd==15){boot=if(a==0){0}else{1};0.0}
+    else{if(cmd==16){
+        if(boot==1){boot=2;1.0}else{0.0}
+    }else{if(cmd==17){
+        if(boot==2){boot=3;world_ready=true;1.0}else{0.0}
+    }else{if(cmd==18){
+        if(boot==1||boot==2){boot=4;1.0}else{0.0}
+    }else{
+        if(boot==2){1.0}else{0.0}
+    }}}}
+};
 f64(i32,f64,i32,i32) session=fn(cmd,t,a,b){
+    if(cmd>=15&&cmd<=19){boot_event(cmd,a)}else{
     if(cmd==1||cmd==9){
         phase=if(a==1){0}else{2};
         if(cmd==1){world_ready=a!=1;world_home=a==1;};
@@ -67,5 +81,6 @@ f64(i32,f64,i32,i32) session=fn(cmd,t,a,b){
     else{if(cmd==11){
         if(phase!=2){-1.0}else{if(b==1){2.0}else{if(a==1){1.0}else{0.0}}}
     }else{core.sint_to_float<f64>(phase)}}}}}}
+    }
 };
 %%end

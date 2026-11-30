@@ -6,7 +6,7 @@ export async function bindRelayParts(engine, bytes) {
  const fieldPool=[],fieldRows=[];
  const apple={center:new Float64Array(3),axes:new Float32Array(9),spin:new Float32Array(2)};
  const cargo={position:new Float64Array(3),axis:new Float64Array(3)};
- let ink;
+ let ink,appleParts,assetData,assetMeshes,fallbackParts;
  const {instance}=await WebAssembly.instantiate(bytes,{relay_parts_scene:engine,relay_parts_view:{
   clear(){poses.length=0;},
   pose(slot,phase,id,x,y,z,radius,c,s,cx,cz,reach){poses.push({slot,phase,id,center:[x,y,z],radius,axes:new Float32Array([c,0,s,0,1,0,cx,0,cz]),reachable:!!reach});},
@@ -28,6 +28,28 @@ export async function bindRelayParts(engine, bytes) {
    row.axes[6]=cx;row.axes[7]=cy;row.axes[8]=cz;
    fieldRows.push(row);
   },
+ },debris_asset_buffer:{
+  word(at){return assetData.getInt32(at,true);},
+  coordinate(at){return assetData.getFloat32(at,true);},
+  index(at){return assetData.getUint16(at,true);},
+  mesh(id,vertexStart,vertexLength,indexStart,indexLength){
+   const bytes=assetData.buffer;
+   assetMeshes.set(id,{verts:new Float32Array(bytes,vertexStart,vertexLength),indices:new Uint16Array(bytes,indexStart,indexLength)});
+  },
+ },apple_fallback_mesh:{
+  vertex(slot,x,y,z,nx,ny,nz,u,v){
+   const p=fallbackParts[slot]??={pos:[],normal:[],uv:[],indices:[]};
+   p.pos.push(x,y,z);p.normal.push(nx,ny,nz);p.uv.push(u,v);
+  },
+  triangle(slot,a,b,c){fallbackParts[slot].indices.push(a,b,c);},
+  material(slot,r,g,b,a){fallbackParts[slot].shade=[r,g,b,a];},
+ },apple_asset_buffer:{
+  vertices(part){return appleParts[part].pos.length/3;},
+  read(part,index,axis){return appleParts[part].pos[index*3+axis];},
+  write(part,index,x,y,z){
+   const pos=appleParts[part].pos,at=index*3;
+   pos[at]=x;pos[at+1]=y;pos[at+2]=z;
+  },
  },apple_frame_view:{
   opening(x,y,z,c,s){
    apple.center[0]=x;apple.center[1]=y;apple.center[2]=z;
@@ -48,7 +70,33 @@ export async function bindRelayParts(engine, bytes) {
  }});
  const policy=instance.exports;
  policy._start();
- return {poses,cargo,ephemera,apple,appleFrame(asset,age,radius,camera){
+ return {poses,cargo,ephemera,apple,decodeDebris(bytes){
+  assetData=new DataView(bytes);assetMeshes=new Map();
+  try{
+   const status=policy.debris_decode(bytes.byteLength);
+   if(status!==1)throw Error("Invalid relay debris asset ("+status+").");
+   return assetMeshes;
+  }finally{assetData=null;assetMeshes=null;}
+ },inspectApple(bytes){
+  assetData=new DataView(bytes);
+  try{
+   const length=policy.apple_glb_header(bytes.byteLength);
+   if(length<0)throw Error("Invalid apple GLB.");
+   return length;
+  }finally{assetData=null;}
+ },appleAssetView:policy.apple_glb_view,appleAssetAccessor:policy.apple_glb_accessor,
+ fallbackApple(radius){
+  fallbackParts=[];
+  try{
+   if(!policy.apple_fallback_mesh(radius))throw Error("Invalid Wosy apple radius.");
+   return {radius,parts:fallbackParts.map(p=>({pos:new Float32Array(p.pos),normal:new Float32Array(p.normal),uv:new Float32Array(p.uv),
+    indices:new Uint16Array(p.indices),shade:p.shade,image:null}))};
+  }finally{fallbackParts=null;}
+ },normalizeApple(parts,radius){
+  appleParts=parts;
+  try{return !!policy.apple_normalize(parts.length,radius);}
+  finally{appleParts=null;}
+ },appleFrame(asset,age,radius,camera){
   return !!policy.apple_render_frame(asset,age,radius,...camera.eye,...camera.basis,...camera.roll,...camera.optics);
  },updateEphemera(active,playing,deck,kit){
   const flags=policy.relay_live_frame(active,playing,deck,kit);

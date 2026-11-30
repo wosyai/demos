@@ -1,4 +1,14 @@
 %%start
+apple_glb=namespace orbital "apple_glb.w";
+i32(f64) apple_glb_header=fn(size){apple_glb.inspect(size)};
+i32(f64,f64,f64) apple_glb_view=fn(size,offset,length){apple_glb.view(size,offset,length)};
+i32(f64,f64,f64,f64,f64) apple_glb_accessor=fn(size,count,width,stride,offset){apple_glb.accessor(size,count,width,stride,offset)};
+apple_fallback=namespace orbital "apple_fallback.w";
+i32(f64) apple_fallback_mesh=fn(radius){apple_fallback.mesh(radius)};
+debris_mesh=namespace orbital "debris_mesh.w";
+i32(f64) debris_decode=fn(size){debris_mesh.decode(size)};
+apple_asset=namespace orbital "apple_asset.w";
+i32(i32,f64) apple_normalize=fn(count,radius){apple_asset.normalize(count,radius)};
 apple_frame=namespace orbital "apple_frame.w";
 i32(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) apple_render_frame=fn(asset,age,radius,ex,ey,ez,c,s,cp,sp,rc,rs,ox,oy){
     apple_frame.frame(asset,age,radius,ex,ey,ez,c,s,cp,sp,rc,rs,ox,oy)
