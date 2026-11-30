@@ -1659,7 +1659,7 @@ function animate(t){
  if(timing)timing(t);
 }
 const finePointer=matchMedia("(any-pointer: fine) and (any-hover: hover)");
-let capturePending=false,hadDesktopLock=false,lookSuspended=false;
+
 const canCaptureDesktop=typeof canvas.requestPointerLock==="function";
 const lockedLook=()=>document.pointerLockElement===canvas;
 const desktopHint=$("desktop-mouse-hint");
@@ -1667,44 +1667,26 @@ function syncDesktopHint(){
  desktopHint.hidden=!finePointer.matches||lockedLook()||!canCaptureDesktop;
 }
 finePointer.addEventListener("change",syncDesktopHint);
+const captureEvent=kind=>pointerPolicy?.desktop_capture(kind,lockedLook(),canCaptureDesktop,active)??0;
 function captureDesktopLook(){
- if(lockedLook()||capturePending)return true;
- lookSuspended=false;
- if(!canCaptureDesktop)return false;
- capturePending=true;
+ const effect=captureEvent(0);
+ if(effect!==2)return effect===1;
  canvas.focus({preventScroll:true});
- try{
-  const result=canvas.requestPointerLock();
-  result?.catch(pointerLockFailed);
-  return true;
- }catch{pointerLockFailed();return false;}
+ try{canvas.requestPointerLock()?.catch(pointerLockFailed);return true;}
+ catch{pointerLockFailed();return false;}
 }
-function pointerLockFailed(){
- capturePending=false;syncDesktopHint();
-}
-document.addEventListener("pointerlockerror",()=>{if(capturePending)pointerLockFailed();});
+function pointerLockFailed(){captureEvent(1);syncDesktopHint();}
+document.addEventListener("pointerlockerror",pointerLockFailed);
 document.addEventListener("pointerlockchange",()=>{
- if(!lockedLook()&&!capturePending&&!hadDesktopLock)return;
- capturePending=false;
- const prev=hadDesktopLock;
- hadDesktopLock=lockedLook();
- if(hadDesktopLock&&!active){document.exitPointerLock();return;}
- if(prev&&!hadDesktopLock){
-  lookSuspended=true;clear();
-  // Chrome can consume Escape itself to clear pointer lock. Pause here as
-  // well, even if the page never receives that key event.
-  sendEscape(3);
- }
- syncDesktopHint();
+ const effect=captureEvent(2);
+ if(effect===3){document.exitPointerLock();return;}
+ if(effect===4){clear();sendEscape(3);}
+ if(effect)syncDesktopHint();
 });
 window.addEventListener("mousemove",e=>{
- if(!active||!canPlay()||!Number.isFinite(e.movementX)||!Number.isFinite(e.movementY))return;
- if(lockedLook()){pointerPolicy?.pointer_look(phase(),0,e.movementX,e.movementY);return;}
- // An embedded or managed browser can decline pointer lock. The mouse
- // still steers inside the canvas, with no button or permission required.
- if(!lookSuspended&&e.target===canvas&&!e.buttons&&!e.sourceCapabilities?.firesTouchEvents){
-  pointerPolicy?.pointer_look(phase(),1,e.movementX,e.movementY);
- }
+ const enabled=active&&canPlay()&&Number.isFinite(e.movementX)&&Number.isFinite(e.movementY);
+ const source=pointerPolicy?.desktop_look_source(enabled,lockedLook(),e.target===canvas,!!e.buttons,!!e.sourceCapabilities?.firesTouchEvents);
+ if(source)pointerPolicy.pointer_look(phase(),source-1,e.movementX,e.movementY);
 });
 function releaseDesktopLook(){
  if(lockedLook())document.exitPointerLock();
@@ -1879,7 +1861,7 @@ function closePause(event){
  engine.interface_command(2);
  pauseDialog.close();$("launch-settings").append(qualityLabel);
  worldVersion++;
- active=true;lookSuspended=false;frameClock(1,performance.now());canvas.focus({preventScroll:true});hud();
+ active=true;captureEvent(3);frameClock(1,performance.now());canvas.focus({preventScroll:true});hud();
  if(event?.isTrusted&&event.pointerType!=="touch"&&finePointer.matches)captureDesktopLook();
 }
 function pauseExercise(){

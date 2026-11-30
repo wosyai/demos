@@ -120,4 +120,25 @@ i32(f64,f64,f64,f64,f64,f64,i32,i32) render_view=fn(eva,entry,draw_body,ox,oy,zo
  (if(at_eva){1}else{0})+(if(at_entry){2}else{0})+(if(detached){4}else{0})+
  (if(station){8}else{0})+(if(at_eva&&avatar!=0){16}else{0})+(if(station&&stock_eye!=0&&!detached){32}else{0})
 };
+bool lock_pending=false;
+bool lock_acquired=false;
+bool lock_suspended=false;
+i32(i32,i32,i32,i32) desktop_capture=fn(event,l,v,a){
+ bool locked=l!=0;bool available=v!=0;bool active=a!=0;
+ if(event==0){
+  if(locked||lock_pending){1}else{lock_suspended=false;if(available){lock_pending=true;2}else{0}}
+ }else{if(event==1){
+  lock_pending=false;0
+ }else{if(event==2){
+  bool old=lock_acquired;
+  if(!locked&&!lock_pending&&!old){0}else{
+   lock_pending=false;lock_acquired=locked;
+   if(locked&&!active){3}else{if(old&&!locked){lock_suspended=true;4}else{5}}
+  }
+ }else{if(event==3){lock_suspended=false;0}else{0}}}}
+};
+i32(i32,i32,i32,i32,i32) desktop_look_source=fn(en,l,t,b,h){
+ bool enabled=en!=0;bool locked=l!=0;bool target=t!=0;bool buttons=b!=0;bool touch=h!=0;
+ if(!enabled){0}else{if(locked){1}else{if(!lock_suspended&&target&&!buttons&&!touch){2}else{0}}}
+};
 %%end
