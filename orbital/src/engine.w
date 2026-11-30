@@ -49,12 +49,17 @@ bool present_history=false;
 f64[64] presentation=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
 bool third_person=false;
 f64 chase_progress=0.0;
+f64 ambient_view_progress=0.0;
+f64 ambient_view_side=1.0;
+i32 ambient_view_body=-1;
+spacebody.V ambient_view_focus={.x=0.0;.y=0.0;.z=0.0;};
 bool chase_scrubbing=false;
 f64 chase_grab=0.0;
 i32(f64,i32) camera_advance=fn(seconds,reduced){
     f64 target=if(third_person){1.0}else{0.0};
     f64 dt=if(seconds-seconds==0.0){projection.clamp(seconds,0.0,0.05)}else{0.0};
-    if(chase_scrubbing||chase_progress==target){0}else{
+    bool hold_motion=ambient_view_advance(dt,reduced);
+    if(chase_scrubbing||chase_progress==target){if(hold_motion&&chase_progress>0.0){1}else{0}}else{
         chase_progress=if(reduced!=0){target}else{
             projection.clamp(chase_progress+(if(third_person){dt}else{0.0-dt})/0.42,0.0,1.0)
         };
@@ -2120,6 +2125,8 @@ unit() reset = fn {
     if(deck==0){third_person=false;};
     chase_scrubbing=false;chase_grab=0.0;
     chase_progress=if(third_person){1.0}else{0.0};
+    ambient_view_progress=0.0;ambient_view_side=1.0;ambient_view_body=-1;
+    ambient_view_focus=spacebody.v(0.0,0.0,0.0);
     pilot_x=0.0; pilot_y=0.0; pilot_z=0.37;vx=0.0;vy=0.0;vz=0.0;yaw=if(deck==0){0.13}else{-0.03};pitch=if(deck==0){-0.035}else{-0.095};timer=0.0;
     if(reentry_exercise){
         pilot_y=-130000.0;vz=-161.43300;pitch=-0.40;yaw=-0.25;
@@ -3263,12 +3270,25 @@ unit(f64,f64,i32) project_visual=fn(alpha,aspect,avatar){
         f64 fx=sy*cp;f64 fy=sp;f64 fz=-cy0*cp;
         f64 ux=-sy*sp;f64 uy=cp;f64 uz=cy0*sp;
         f64 ax=x-ux*0.23;f64 ay=y-uy*0.23;f64 az=z-uz*0.23;
-        f64 bx=ax+(-fx*2.85+(ux*0.75+cy0*0.39));
-        f64 by=ay+(-fy*2.85+uy*0.75);
-        f64 bz=az+(-fz*2.85+(uz*0.75+sy*0.39));
+        f64 ap=if(entry){0.0}else{ambient_view_progress};
+        f64 mix_look=ap*ap*(3.0-2.0*ap);
+        f64 approach=projection.clamp(ap*1.45,0.0,1.0);
+        f64 mix_depth=approach*approach*(3.0-2.0*approach);
+        f64 body_a=presentation[21];f64 body_p=presentation[22];
+        f64 bas=projection.sin(body_a);f64 bac=projection.cos(body_a);
+        f64 bps=projection.sin(body_p);f64 bpc=projection.cos(body_p);
+        f64 original=1.0-mix_depth;
+        f64 side=ambient_view_side*1.14;
+        f64 bx=ax+(-fx*2.85+(ux*0.75+cy0*0.39))*original+
+         (-bas*bpc*1.05+bac*side)*mix_depth;
+        f64 by=ay+(-fy*2.85+uy*0.75)*original+(-bps*1.05+0.68)*mix_depth;
+        f64 bz=az+(-fz*2.85+(uz*0.75+sy*0.39))*original+
+         (bac*bpc*1.05+bas*side)*mix_depth;
         f64 clip=if(entry){1.0}else{core.float_extend<f64>(camera_clip(core.float_trunc<f32>(ax),core.float_trunc<f32>(ay),core.float_trunc<f32>(az),core.float_trunc<f32>(bx),core.float_trunc<f32>(by),core.float_trunc<f32>(bz)))};
         f64 sx=ax+(bx-ax)*clip;f64 sy0=ay+(by-ay)*clip;f64 sz=az+(bz-az)*clip;
-        f64 qx=fx*5.3+(ax-sx);f64 qy=fy*5.3+(ay-sy0);f64 qz=fz*5.3+(az-sz);
+        f64 qx=fx*5.3*(1.0-mix_look)+ambient_view_focus.x*mix_look+(ax-sx);
+        f64 qy=fy*5.3*(1.0-mix_look)+ambient_view_focus.y*mix_look+(ay-sy0);
+        f64 qz=fz*5.3*(1.0-mix_look)+ambient_view_focus.z*mix_look+(az-sz);
         if(registered&&projection.norm(sx-x,sy0-y,sz-z)<=0.8){fraction=0.0;};
         f64 mx=cx+(sx-cx)*fraction;f64 my=cy+(sy0-cy)*fraction;f64 mz=cz+(sz-cz)*fraction;
         f64 travel=if(!registered||entry||fraction==0.0){1.0}else{
@@ -4172,6 +4192,49 @@ i32(i32) field_ready=fn(id){
 f64(i32,i32) field_grip=fn(side,lane){
  if(side==2&&lane==0){if(field_motion.held()>=0){8001.0+core.sint_to_float<f64>(field_motion.held())}else{0.0}}
  else{field_motion.grip_sample(side,lane)}
+};
+spacebody.V(i32) ambient_hand_world=fn(side){
+ spacebody.v(field_motion.grip_sample(side,1),field_motion.grip_sample(side,2),field_motion.grip_sample(side,3))
+};
+f64(spacebody.V,spacebody.V,f64,f64,f64) ambient_side_score=fn(center,focus,az,pi,side){
+ f64 sy=projection.sin(az);f64 cy=projection.cos(az);f64 cp=projection.cos(pi);
+ spacebody.V camera=spacebody.add(center,spacebody.v(-sy*cp*1.05+cy*side*1.14,0.45-projection.sin(pi)*1.05,cy*cp*1.05+sy*side*1.14));
+ bool clear=field_prop_clear_ray(center,camera);
+ bool l=field_motion.grip_sample(0,0)>0.0;bool right_live=field_motion.grip_sample(1,0)>0.0;
+ spacebody.V le=if(l){ambient_hand_world(0)}else{focus};
+ spacebody.V ri=if(right_live){ambient_hand_world(1)}else{focus};
+ f64 world=if(clear&&field_prop_clear_ray(camera,le)&&field_prop_clear_ray(camera,ri)){4.0}else{0.0};
+ f64 preference=if(l&&right_live){0.0}else{if((l&&side<0.0)||(right_live&&side>0.0)){0.35}else{0.0}};
+ spacebody.V from=spacebody.unit_v(spacebody.sub(camera,focus));
+ f64 separation=if(l&&right_live){projection.abs(spacebody.dot(spacebody.unit_v(spacebody.sub(ri,le)),from))}else{0.0};
+ world+preference-separation
+};
+bool(f64,i32) ambient_view_advance=fn(dt,reduced){
+ i32 key=field_motion.held();
+ f64 desired=if(key>=0&&deck==1&&!atmosphere){1.0}else{0.0};
+ f64 prior=ambient_view_progress;
+ if(desired>0.0){
+  spacebody.V center=spacebody.v(core.float_extend<f64>(pilot_x),core.float_extend<f64>(pilot_y),core.float_extend<f64>(pilot_z));
+  bool left=field_motion.grip_sample(0,0)>0.0;bool right=field_motion.grip_sample(1,0)>0.0;
+  spacebody.V grip_mid=if(left&&right){spacebody.scale(spacebody.add(ambient_hand_world(0),ambient_hand_world(1)),0.5)}
+    else{if(left){ambient_hand_world(0)}else{ambient_hand_world(1)}};
+  if(ambient_view_body!=key&&prior==0.0){
+   f64 az=core.float_extend<f64>(body_yaw);f64 pi=core.float_extend<f64>(body_pitch);
+   f64 left_score=ambient_side_score(center,grip_mid,az,pi,-1.0);
+   f64 right_score=ambient_side_score(center,grip_mid,az,pi,1.0);
+   ambient_view_side=if(left_score>right_score){-1.0}else{1.0};
+  };
+  ambient_view_body=key;
+  spacebody.V v=spacebody.scale(spacebody.sub(grip_mid,center),0.57);
+  ambient_view_focus=spacebody.add(v,spacebody.v(0.0,0.23,0.0));
+ };
+ if(prior!=desired){
+  ambient_view_progress=if(reduced!=0){desired}else{
+   projection.clamp(prior+(if(desired>0.0){dt}else{0.0-dt})/0.50,0.0,1.0)
+  };
+ };
+ if(ambient_view_progress==0.0&&desired==0.0){ambient_view_body=-1;};
+ ambient_view_progress!=prior
 };
 i32(i32,spacebody.V,spacebody.V) field_find_focus=fn(i,eye,aim){
  if(i>=13){0}else{
