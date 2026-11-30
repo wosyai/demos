@@ -21,7 +21,8 @@ import {readRelayPart,relayPartInk} from "./relay-parts-bridge.mjs";
 import {createGameEntry,requestsWosy} from "./game-entry-default-wosy.mjs";
 const gameEntry=createGameEntry(window);
 let entryAwaitingFrame=false,wosyWall=null,apple=null,appleElapsed=0,appleInView=null,appleRadius=0,appleWasVisible=false,appleLastDrawAge=-1;
-import {createFreeTouches,wheelPixels,magnifiedOptics} from "./visor-camera-gesture-wosy.mjs";
+import {createPointerContacts,bindPointerIntent} from "./pointer-intent.mjs";
+import {wheelPixels,magnifiedOptics} from "./visor-camera-gesture-wosy.mjs";
 import {targetSurface,pickFragment,bindEquipment,equipmentPicker} from "./equipment-pick.mjs";
 import {createFlightHud} from "./flight_hud_browser.mjs";
 let flightHud;
@@ -62,12 +63,6 @@ const canPlay=()=>phase()===2;
 function reflectPhase(){
  main.dataset.wosySession=phaseName();worldVersion++;
 }
-function previewLook(dx,dy,touch){
- if(canPlay()){engine.input_pointer(dx,dy,touch);return;}
- if(phase()!==0||!Number.isFinite(dx)||!Number.isFinite(dy))return;
- // Camera presentation only until Start; the Wosy simulation receives no elapsed time.
- engine.tick(0,0,dx*.0033,-dy*.0033);worldVersion++;
-}
 function beginWosyLaunch(){
  if(phase()!==0)return;
  const reduced=!bootRenderer||matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -107,7 +102,7 @@ for(const [kind,button] of Object.entries(plaqueActions)){
   clearTimeout(grace);grace=0;press=null;delete button.dataset.pointerGrip;
  }
  button.addEventListener("pointerdown",event=>{
-  release();suppressed=!event.isPrimary||touchContacts.size>0;
+  release();suppressed=!event.isPrimary||pointerContacts.touchCount()>0;
   if(suppressed||button.hidden)return;
   const guard=wosyWall?.captureGesture(kind);
   if(!guard){suppressed=true;return;}
@@ -990,7 +985,7 @@ function configureShadow(){
 let shadowDirty=true;
 let visual=null,tileRow=null,entryMesh=null,entrySample=null,renderPlan=null,hudRow=null;
 let worldVersion=0;
-let scene,space,skyCopy,depth,shadowFbo,shadowTexture,earthTexture,starTexture,moonTexture,surfaceTexture,earthReady=0,starReady=0,moonReady=0,engine,active=false, frame=null, grabbed=null, last=0;
+let scene,space,skyCopy,depth,shadowFbo,shadowTexture,earthTexture,starTexture,moonTexture,surfaceTexture,earthReady=0,starReady=0,moonReady=0,engine,active=false, frame=null, last=0;
 let apolloBody=null,apolloModelActive=false;
 // Wosy frame: [0..4] eye/aim, [5..7] velocity, [8..20] mission/contact;
 // [21..22] body aim, [23..25] applied acceleration, [26] contact,
@@ -1145,7 +1140,8 @@ function gesture(command,value=0,now=performance.now()){
  }
  return receipt;
 }
-const freeTouches=createFreeTouches(gesture);
+let pointerPolicy=null;
+const pointerContacts=createPointerContacts(()=>pointerPolicy);
 const reducedCameraMotion=matchMedia("(prefers-reduced-motion: reduce)");
 const waypoint=$("waypoint"),forwardMarker=$("reticle");
 let markerPolicy=null, markerOverride=0;
@@ -1684,7 +1680,6 @@ function animate(t){
  updateNetworkHud();updateNetworkVisor();updateNetworkTouch();updateRelayReadiness();
  if(timing)timing(t);
 }
-const touchContacts=new Set();
 const finePointer=matchMedia("(any-pointer: fine) and (any-hover: hover)");
 let capturePending=false,hadDesktopLock=false,lookSuspended=false;
 const canCaptureDesktop=typeof canvas.requestPointerLock==="function";
@@ -1729,12 +1724,11 @@ document.addEventListener("pointerlockchange",()=>{
 });
 window.addEventListener("mousemove",e=>{
  if(!active||!canPlay()||!Number.isFinite(e.movementX)||!Number.isFinite(e.movementY))return;
- if(lockedLook()){previewLook(e.movementX,e.movementY,0);return;}
+ if(lockedLook()){pointerPolicy?.pointer_look(phase(),0,e.movementX,e.movementY);return;}
  // An embedded or managed browser can decline pointer lock. The mouse
  // still steers inside the canvas, with no button or permission required.
  if(!lookSuspended&&e.target===canvas&&!e.buttons&&!e.sourceCapabilities?.firesTouchEvents){
-  const limit=v=>Math.max(-50,Math.min(50,v));
-  previewLook(limit(e.movementX),limit(e.movementY),0);
+  pointerPolicy?.pointer_look(phase(),1,e.movementX,e.movementY);
  }
 });
 function releaseDesktopLook(){
@@ -1756,7 +1750,7 @@ function useNearbyEquipment(){
  receiveFixtureAction(engine.context_action());
 }
 syncDesktopHint();
-function clearPointers(){freeTouches.clear();touchContacts.clear();for(const stick of Object.values(sticks))resetStickVisual(stick);grabbed=null;invalidatePresentedPick();}
+function clearPointers(){pointerContacts.clear();for(const stick of Object.values(sticks))resetStickVisual(stick);invalidatePresentedPick();}
 function tryEquipment(clientX,clientY){
  if(!active||!canPlay()||!lastPickCamera)return;
  const bounds=canvas.getBoundingClientRect();
@@ -1772,23 +1766,12 @@ function tryEquipment(clientX,clientY){
  const selected=pickEquipment(x,y,lastPickCamera,pickFrame);
  if(selected)engine.equipment_activate(selected);
 }
-function suppressMultiContactTap(next){
- if(touchContacts.size>1)next.tapSuppressed=true;
- for(const contact of [grabbed,sticks.move,sticks.elevation]){
-  if(contact&&contact!==next&&contact.id!==null){contact.tapSuppressed=true;next.tapSuppressed=true;}
- }
-}
 main.addEventListener("pointerdown",e=>{
  if(!active||e.pointerType!=="touch"||(e.target!==canvas&&!e.target.closest(".thumb-zone")))return;
- touchContacts.add(e.pointerId);
- if(touchContacts.size>1){
-  freeTouches.suppressTap();
-  for(const contact of [grabbed,sticks.move,sticks.elevation])if(contact&&contact.id!==null)contact.tapSuppressed=true;
- }
+ pointerContacts.touchDown(e.pointerId);
 },true);
-for(const event of ["pointerup","pointercancel"])
- window.addEventListener(event,e=>touchContacts.delete(e.pointerId),true);
-function dragDistance(e,start){return Math.hypot(e.clientX-start.startX,e.clientY-start.startY);}
+for(const type of ["pointerup","pointercancel","lostpointercapture"])
+ window.addEventListener(type,e=>pointerContacts.touchUp(e.pointerId),true);
 function clear(){engine?.input_clear();clearPointers();}
 canvas.addEventListener("wheel",e=>{
  if(!active||!canPlay()||e.metaKey||e.altKey||!Number.isFinite(e.deltaY)||!e.deltaY||!e.cancelable)return;
@@ -1800,65 +1783,56 @@ canvas.addEventListener("wheel",e=>{
 canvas.addEventListener("pointerdown",e=>{
  if(!active||e.button!==0)return;
  if(e.pointerType==="touch"){
-  if(!grabbed&&freeTouches.begin(e.pointerId,e.clientX,e.clientY,touchContacts.size>1))canvas.setPointerCapture(e.pointerId);
+  if(pointerContacts.beginFree(e,active))canvas.setPointerCapture(e.pointerId);
   return;
  }
- if(grabbed!==null||freeTouches.size())return;
+ if(!pointerContacts.canMouse(active))return;
  if(e.pointerType==="mouse"&&canPlay()){
   if(lockedLook()){centerEquipment();return;}
   if(captureDesktopLook())return;
  }
- grabbed={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false,tapSuppressed:false};
- suppressMultiContactTap(grabbed);canvas.setPointerCapture(e.pointerId);
+ pointerContacts.beginMouse(e,Object.values(sticks).some(stick=>stick.id!==null));
+ canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener("pointermove",e=>{
  if(e.pointerType==="touch"){
-  const sample=freeTouches.move(e.pointerId,e.clientX,e.clientY);
-  if(sample?.look)engine.input_pointer(...sample.look,1);
-  if(sample?.gesture&&e.cancelable)e.preventDefault();
+  if(pointerContacts.moveFree(e)===2&&e.cancelable)e.preventDefault();
   return;
  }
- if(grabbed?.id!==e.pointerId)return;
- grabbed.moved||=dragDistance(e,grabbed)>7;
- previewLook(e.clientX-grabbed.x,e.clientY-grabbed.y,0);
- grabbed.x=e.clientX;grabbed.y=e.clientY;
+ pointerContacts.moveMouse(e,phase());
 });
-for(const event of ["pointerup","pointercancel","lostpointercapture"]){
- canvas.addEventListener(event,e=>{
-  if(e.pointerType==="touch"||freeTouches.has(e.pointerId)){
-   if(freeTouches.end(e.pointerId,e.clientX,e.clientY,event==="pointerup"))tryEquipment(e.clientX,e.clientY);
-   return;
-  }
-  if(grabbed?.id!==e.pointerId)return;
-  const contact=grabbed;grabbed=null;
-  if(event==="pointerup"&&!contact.moved&&!contact.tapSuppressed&&dragDistance(e,contact)<=7)tryEquipment(e.clientX,e.clientY);
- });
-}
+for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(event,e=>{
+ const tap=e.pointerType==="touch"||pointerContacts.hasTouch(e.pointerId)?
+  pointerContacts.endFree(e,event==="pointerup"):pointerContacts.endMouse(e,event==="pointerup");
+ if(tap)tryEquipment(e.clientX,e.clientY);
+});
 function resetStickVisual(stick){
  stick.id=null;stick.node?.style.removeProperty("--stick-x");stick.node?.style.removeProperty("--stick-y");
 }
+function applyThumb(zone,width,x,y,cssX,cssY){
+ const node=(zone===0?sticks.move:sticks.elevation).node;
+ node.style.setProperty("--stick-x",`${cssX}px`);
+ node.style.setProperty("--stick-y",`${cssY}px`);
+ engine.input_stick(zone,width,x,y);
+}
 for(const [name,stick] of Object.entries(sticks)){
  const node=stick.node=$(`${name}-stick`);
- const locate=e=>{
-  const x=stick.zone===0?e.clientX-stick.startX:0,y=e.clientY-stick.startY;
-  const radius=Math.max(32,Math.min(innerWidth*.105,48)),scale=Math.min(1,radius/(Math.hypot(x,y)||1));
-  node.style.setProperty("--stick-x",`${x*scale*.55}px`);
-  node.style.setProperty("--stick-y",`${y*scale*.55}px`);
-  engine.input_stick(stick.zone,innerWidth,x,y);
- };
  node.addEventListener("pointerdown",e=>{
-  if(!active||!canPlay()||stick.id!==null||e.pointerType!=="touch")return;
-  stick.id=e.pointerId;stick.startX=e.clientX;stick.startY=e.clientY;stick.moved=false;
+  if(e.pointerType!=="touch"||!pointerPolicy?.pointer_allowed(2,+active,+canPlay(),+(stick.id!==null),0))return;
+  stick.id=e.pointerId;stick.startX=e.clientX;stick.startY=e.clientY;
+  pointerPolicy.pointer_thumb(2,stick.zone,0,0,0,0);
   node.setPointerCapture(e.pointerId);
  });
  node.addEventListener("pointermove",e=>{
   if(stick.id!==e.pointerId)return;
-  const x=stick.zone===0?e.clientX-stick.startX:0;
-  stick.moved||=Math.hypot(x,e.clientY-stick.startY)>9;
-  if(stick.moved)locate(e);
+  const dx=e.clientX-stick.startX,dy=e.clientY-stick.startY;
+  pointerPolicy.pointer_thumb(3,stick.zone,innerWidth,dx,dy,Math.hypot(dx,dy));
  });
  for(const type of ["pointerup","pointercancel","lostpointercapture"])node.addEventListener(type,e=>{
-  if(stick.id===e.pointerId){resetStickVisual(stick);engine.input_release(stick.zone);}
+  if(stick.id===e.pointerId){
+   pointerPolicy.pointer_thumb(4,stick.zone,0,0,0,0);
+   resetStickVisual(stick);engine.input_release(stick.zone);
+  }
  });
 }
 window.addEventListener("blur",()=>{releaseDesktopLook();clear();});
@@ -1868,8 +1842,8 @@ window.addEventListener("keydown",e=>{
  if(e.target instanceof HTMLElement&&e.target.matches("select,input,textarea,[contenteditable]"))return;
  if(e.target===plaqueLink||e.target===plaqueStart||e.target===plaqueControls)return;
  if(!canPlay()){
-  const turn={ArrowLeft:[-.052,0],ArrowRight:[.052,0],ArrowUp:[0,.052],ArrowDown:[0,-.052]}[e.code];
-  if(phase()===0&&turn){e.preventDefault();engine.tick(0,0,...turn);worldVersion++;}
+  const arrow={ArrowLeft:1,ArrowRight:2,ArrowUp:3,ArrowDown:4}[e.code]??0;
+  if(pointerPolicy?.pointer_opener(arrow,phase()))e.preventDefault();
   return;
  }
  if(e.code==="KeyX"){
@@ -2003,7 +1977,7 @@ let soundStorage,soundSwitch,soundFeed;
 try{soundStorage=window.localStorage;}catch{}
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
- const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,warningResponse]=await Promise.all([
+ const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse]=await Promise.all([
   fetch(new URL("../wasm/engine.wasm",import.meta.url)),
   fetch(new URL("../wasm/mission.wasm",import.meta.url)),
   fetch(new URL("../wasm/session.wasm",import.meta.url)),
@@ -2011,6 +1985,7 @@ try{
   fetch(new URL("../wasm/audio.wasm",import.meta.url)),
   fetch(new URL("../wasm/marker.wasm",import.meta.url)),
   fetch(new URL("../wasm/flight_hud.wasm",import.meta.url)),
+  fetch(new URL("../wasm/pointer.wasm",import.meta.url)),
   fetch(new URL("../wasm/warning.wasm",import.meta.url)),
  ]);
  if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
@@ -2084,6 +2059,12 @@ try{
  markerPolicy._start();
  if(!flightHudResponse.ok)throw Error("Flight HUD could not be downloaded.");
  flightHud=await createFlightHud(await flightHudResponse.arrayBuffer());
+ if(!pointerResponse.ok)throw Error("Pointer intent could not be downloaded.");
+ pointerPolicy=await bindPointerIntent(await pointerResponse.arrayBuffer(),gesture,(dx,dy,kind)=>{
+  if(kind===2){engine.tick(0,0,dx,dy);worldVersion++;}
+  else if(kind===1)engine.input_pointer(dx,dy,1);
+  else engine.input_pointer(dx,dy,0);
+ },applyThumb);
  if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
  flightSession=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports.session;
  flightSession(1,0,Number(wosyHome),0);

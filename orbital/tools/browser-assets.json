@@ -1,5 +1,5 @@
 {
-  "entry": "wosy-experience-flight-controls.html",
+  "entry": "wosy-experience-pointer.html",
   "files": {
     "apollo-arm.bin": {
       "baseline_sha256": "70d2aa1609e333d5340dcc7b3dc138d66c4b7182a8180402da694a98bea68f81",
@@ -3243,8 +3243,8 @@
       "size": 2198,
       "source": "web/hologram-interface.css"
     },
-    "host-wosy-flight-controls.0117b255134a0846.mjs": {
-      "baseline_sha256": "0117b255134a0846e77acedd42a5ec28ca1ac5d4ab34f763a484252c4c4998ed",
+    "host-wosy-pointer.4739667cb39e2388.mjs": {
+      "baseline_sha256": "4739667cb39e23889df5aa35d1ddaacc75e8a75c6d488da4da592118b817ef6b",
       "refs": {
         "../assets/apollo-arm.bin": "apollo-arm.bin",
         "../assets/apollo-body.glb": "apollo-body.glb",
@@ -3265,6 +3265,7 @@
         "../wasm/menu.wasm": "menu-presentation.29b452b5cc37bda9.wasm",
         "../wasm/mission.wasm": "mission-hud-metrics.1ae0d4210df7cca5.wasm",
         "../wasm/plaque.wasm": "startup-plaque.4f150a3c4c263dd6.wasm",
+        "../wasm/pointer.wasm": "pointer-intent.2b77c6554179e6d1.wasm",
         "../wasm/session.wasm": "flight-session.40a2d7341d6bd059.wasm",
         "../wasm/warning.wasm": "network-warning.e1605647dd09341e.wasm",
         "./apollo-woven-suit.mjs": "apollo-woven-suit.7cc9ba8ddf17a63a.mjs",
@@ -3286,6 +3287,7 @@
         "./native-raster-boundary.mjs": "native-raster-boundary.5ff8d9f0b184c127.mjs",
         "./network-picker.mjs": "network-picker.mjs",
         "./network-touch-host.mjs": "network-touch-host.b487c9939f7af518.mjs",
+        "./pointer-intent.mjs": "pointer-intent.bf3ace0307da3ddf.mjs",
         "./power-module-drawing.mjs": "power-module-drawing.a3eaa3d946f35b2d.mjs",
         "./reentry-glow.mjs": "reentry-glow.b934ac302e0ea400.mjs",
         "./relay-effects-continuous.mjs": "relay-effects-continuous.13b0c50badbc49c9.mjs",
@@ -3295,11 +3297,11 @@
         "./secondary_action.mjs": "secondary_action.24d6157cd6582cac.mjs",
         "./spacecraft-art.mjs": "spacecraft-art.eab8e54e4690b8c8.mjs",
         "./visor-boot-lidar-wosy.mjs": "visor-boot-lidar-wosy.0523edad31f82259.mjs",
-        "./visor-camera-gesture-wosy.mjs": "visor-camera-gesture-wosy.0dc3f35ceba585c3.mjs",
+        "./visor-camera-gesture-wosy.mjs": "visor-camera-gesture-wosy.fc3de754a80953fb.mjs",
         "./visor-holograph-thin.mjs": "visor-holograph-thin.f5798e8d87bc88cd.mjs",
         "./wosy-wall-plaque-wosy.mjs": "wosy-wall-plaque-wosy.dc432f06dfe04c45.mjs"
       },
-      "size": 130186,
+      "size": 129275,
       "source": "web/host.mjs"
     },
     "hud-marker.fca0a4bbb98a29fe.wasm": {
@@ -3372,6 +3374,19 @@
       "role": "engine",
       "size": 611377,
       "source": "wasm/engine.wasm"
+    },
+    "pointer-intent.2b77c6554179e6d1.wasm": {
+      "baseline_sha256": "2b77c6554179e6d106364e21f34c8d496b7c050ee84eeeea84983bacf0c5579b",
+      "refs": {},
+      "role": "pointer",
+      "size": 2835,
+      "source": "wasm/pointer.wasm"
+    },
+    "pointer-intent.bf3ace0307da3ddf.mjs": {
+      "baseline_sha256": "bf3ace0307da3ddfd318bb3cc2d09c70d6ab956113d83a622978ee52a9139573",
+      "refs": {},
+      "size": 2366,
+      "source": "web/pointer-intent.mjs"
     },
     "power-module-drawing.a3eaa3d946f35b2d.mjs": {
       "baseline_sha256": "a3eaa3d946f35b2d2d73bc6fe01e4436705be146ee94b2c29fa655b346c7af99",
@@ -3476,10 +3491,10 @@
       "size": 5460,
       "source": "web/visor-boot-lidar-wosy.mjs"
     },
-    "visor-camera-gesture-wosy.0dc3f35ceba585c3.mjs": {
-      "baseline_sha256": "0dc3f35ceba585c3dff0666540d0a73fe0bdc867eba9e481c332e495088ab300",
+    "visor-camera-gesture-wosy.fc3de754a80953fb.mjs": {
+      "baseline_sha256": "fc3de754a80953fbc1528974f2f8ee2e0977549cf1d4446b41ff1cd5b0458e04",
       "refs": {},
-      "size": 1696,
+      "size": 231,
       "source": "web/visor-camera-gesture-wosy.mjs"
     },
     "visor-holograph-thin.f5798e8d87bc88cd.mjs": {
@@ -3500,19 +3515,19 @@
       "size": 11352,
       "source": "assets/woby-original-chalk.webp"
     },
-    "wosy-experience-flight-controls.html": {
-      "baseline_sha256": "3bc8b490b9b6657fe48cedf5cf0e8c139e21755baad82c1b1ff6a0fa941c936b",
+    "wosy-experience-pointer.html": {
+      "baseline_sha256": "d59ffb410a1793e3be035cb0cc0dadacd6bc889d9d8a0a9d2ac5668f4b72e341",
       "refs": {
         "./assets/wosy-original-semibold.woff2": "wosy-original-semibold.e99a4258393f7465.woff2",
         "./web/hologram-interface.css": "hologram-interface.1e953a2fbb0b8338.css",
-        "./web/host.mjs": "host-wosy-flight-controls.0117b255134a0846.mjs",
+        "./web/host.mjs": "host-wosy-pointer.4739667cb39e2388.mjs",
         "./web/network-visor.css": "network-visor.4b1380ba85a2801f.css",
         "./web/relay-readiness.css": "relay-readiness.73af168715c3815e.css",
         "./web/style.css": "style.9b0ff61b8d6089dc.css",
         "./web/visor-instrument.css": "visor-instrument.e6570ef4bbb437a0.css",
         "./web/wosy-plaque.css": "wosy-plaque.bdda15b14bff303c.css"
       },
-      "size": 9408,
+      "size": 9400,
       "source": "index.html"
     },
     "wosy-original-annotation.dc603c8b97ea803c.woff2": {
@@ -3544,7 +3559,7 @@
       "source": "web/wosy-wall-plaque-wosy.mjs"
     }
   },
-  "overlay": "2c9b6a868d9284178c7fd5717a9b940f32cb51259ddfcc6f2b537b1664abc72d",
-  "source_pages": "6e744a97042e9d37db166ed0ca7ac0315bd8b5ca",
-  "source_wosy": "e7da223c9162727058701044e5147186357f0f2f"
+  "overlay": "ce64ac49684f5df51a646fd4a1716bff5053e48eca3f7bbc4d6b97b0df6da2e4",
+  "source_pages": "3ad7c8bec168b7fcf532863f5bf8f485093c4a0b",
+  "source_wosy": "db3f04f91e3ab04b269152d0a6d1de457518cf18"
 }

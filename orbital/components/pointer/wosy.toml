@@ -1,0 +1,30 @@
+[package]
+name = "orbital"
+source_root = "src"
+default_target = "pointer"
+[comments]
+categories = []
+[builders.web]
+command = ["sh","./builder"]
+args = []
+toolchain_identity = "pointer-check"
+[runners.test]
+command = ["true"]
+args = []
+[targets.pointer]
+root = "src/pointer.w"
+[targets.pointer.artifacts.main]
+artifact = "Main"
+[targets.pointer.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "web"
+run_runner = "test"
+[targets.pointer.artifacts.main.profiles.dev.exports]
+pointer_event = "pointer_event"
+pointer_opener = "pointer_opener"
+pointer_thumb = "pointer_thumb"
+pointer_allowed = "pointer_allowed"
+pointer_look = "pointer_look"
+[targets.pointer.profiles.dev]
+main_artifact = "main"
