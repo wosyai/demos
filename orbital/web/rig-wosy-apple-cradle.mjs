@@ -1,6 +1,22 @@
 export async function bindApolloHandPolicy(engine,bytes){
- let palm,contact,eye,palette,shift,orientation,held,wire,armResult,plume,shellTarget,tubePoints,tubeRadii;
- const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_shell_view:{
+ let palm,contact,eye,palette,shift,orientation,held,wire,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult;
+ const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_batch_view:{
+  info(i,field){
+   const g=batchGroups[i];
+   if(field===0)return g.first==="close"?0:g.first?1:2;
+   if(field===1)return g.detail==="all"?0:g.detail==="rest"?1:2;
+   return g.buf.length/6;
+  },
+  lane(g,i,k){return batchGroups[g].buf[6*i+k];},
+  vertex(g,index,x,y,z,a,b,c){
+   const {joint,color}=batchGroups[g];
+   batchResult.vertices.push(x,y,z,a,b,c,...color);
+   batchResult.joints[index]=joint;
+  },
+  index(i){batchResult.indices.push(i);},
+  range_source(i,start,count){batchResult.sourceRanges[i].push([start,count]);},
+  counts(len,nearCount,closeCount){Object.assign(batchResult,{len,nearCount,closeCount});},
+ },apollo_shell_view:{
   vertex(x,y,z,a,b,c){shellTarget.push(x,y,z,a,b,c);},
   tube_input(i,lane){return lane===3?tubeRadii[i]:tubePoints[i][lane];},
  },apollo_plume_view:{
@@ -51,6 +67,14 @@ export async function bindApolloHandPolicy(engine,bytes){
   tubeInto(target,points,radii,sides,caps){
    shellTarget=target;tubePoints=points;tubeRadii=radii;
    try{wasm.suit_tube(points.length,sides,caps);}finally{shellTarget=null;tubePoints=null;tubeRadii=null;}
+  },
+  packSuit(groups){
+   batchGroups=groups;
+   batchResult={vertices:[],joints:[],indices:[],sourceRanges:[[],[],[],[]]};
+   try{
+    if(!wasm.suit_batch(groups.length))throw Error("Suit mesh index budget exceeded");
+    return batchResult;
+   }finally{batchGroups=null;batchResult=null;}
   },
   suitPass:{mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,plume:wasm.suit_show_plume},
   arm:{

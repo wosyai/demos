@@ -434,7 +434,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
  const UBO=3, TEX=8, palette=gl.createBuffer();
  gl.uniformBlockBinding(p,gl.getUniformBlockIndex(p,'ApolloJoints'),UBO);
  gl.bindBuffer(gl.UNIFORM_BUFFER,palette);gl.bufferData(gl.UNIFORM_BUFFER,89*64,gl.DYNAMIC_DRAW);
- if(!hasEquipment)meshes.push(...rigidMesh(gl,createEquipment(pose.rig.neutralControls(),pose.rig.handPolicy)));
+ if(!hasEquipment)meshes.push(...rigidMesh(gl,pose.rig.handPolicy,createEquipment(pose.rig.neutralControls(),pose.rig.handPolicy)));
  const pass=pose.rig.handPolicy.suitPass;
  const plume=createPlume(gl,pose.rig.handPolicy.plumeMesh());
  const plumes=[{...plume,joint:87},{...plume,joint:88}];
@@ -523,39 +523,22 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
 }
 
 // Round the load-bearing silhouette; seams and fasteners are physical geometry.
-function rigidMesh(gl,groups){
+function rigidMesh(gl,hand,groups){
  // Draw the near prefix or the full rigid suit as one indexed batch. The
  // original bone palette supplies transforms without CPU vertex uploads.
  const vao=gl.createVertexArray();gl.bindVertexArray(vao);
- const vertices=[],indices=[],joints=[],subsets=[];
- let nearCount=0,closeCount=0;
- for(const {joint,color,buf,first,detail} of [...groups.filter(g=>g.first==='close'),...groups.filter(g=>g.first===true),...groups.filter(g=>!g.first)]){
-  const seen=new Map(),start=indices.length;
-  for(let i=0;i<buf.length;i+=6){
-   const v=buf.slice(i,i+6).map(x=>Math.round(x*100000)/100000), key=v.join(',');
-   let n=seen.get(key);
-   if(n===undefined){
-    n=joints.length;
-    if(n>65535)throw Error("Suit mesh index budget exceeded");
-    seen.set(key,n);vertices.push(...v,...color);joints.push(joint);
-   }
-   indices.push(n);
-  }
-  if(first)nearCount=indices.length;
-  if(first==='close')closeCount=indices.length;
-  subsets.push({first,detail,start,end:indices.length});
- }
+ const {vertices,indices,joints,sourceRanges,nearCount,closeCount}=hand.packSuit(groups);
  let ranges;
- if(subsets.some(g=>g.detail!=='all')){
-  const packed=[];
-  ranges=Array.from({length:4},(_,i)=>{
-   const start=packed.length,detail=i>=2?'grip':'rest',chase=i%2===1;
-   for(const g of subsets)if((g.detail==='all'||g.detail===detail)&&(chase?g.first!=='close':g.first)){
-    for(let k=g.start;k<g.end;k++)packed.push(indices[k]);
-   }
-   return {start,count:packed.length-start};
+ if(groups.some(g=>g.detail!=='all')){
+  const src=Uint16Array.from(indices);
+  const total=sourceRanges.flat().reduce((n,[,count])=>n+count,0),packed=new Uint16Array(total);
+  let offset=0;
+  ranges=sourceRanges.map(rows=>{
+   const start=offset;
+   for(const [at,count] of rows){packed.set(src.subarray(at,at+count),offset);offset+=count;}
+   return {start,count:offset-start};
   });
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(packed),gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,packed,gl.STATIC_DRAW);
  }
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
  for(const [i,n,offset] of [[0,3,0],[1,3,12],[5,4,24]]){
@@ -698,7 +681,7 @@ export function loadProceduralSuit(gl,rig){
    shell(25,[0,0,.016],.013,.012,.021,rubber,true,'grip');
   }
  }
- return renderAvatar(gl,new ProceduralPose(rig),rigidMesh(gl,[...groups,...createEquipment(rig.neutralControls(),rig.handPolicy)]),true);
+ return renderAvatar(gl,new ProceduralPose(rig),rigidMesh(gl,rig.handPolicy,[...groups,...createEquipment(rig.neutralControls(),rig.handPolicy)]),true);
 }
 
 export class ProceduralPose{

@@ -1,4 +1,6 @@
 %%start
+batch=namespace orbital "visor/suit_batch.w";
+i32(i32) suit_batch=fn(n){batch.pack(n)};
 shell=namespace orbital "visor/suit_shell.w";
 unit(i32,i32,i32) suit_tube=fn(c,s,p){shell.tube_surface(c,s,p);};
 unit(f64,f64,f64,f64,f64,f64,f64) suit_box=fn(x,y,z,a,b,c,r){shell.box_surface(x,y,z,a,b,c,r);};
