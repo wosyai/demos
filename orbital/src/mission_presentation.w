@@ -1,6 +1,6 @@
 %%start
 std = namespace std "bootstrap.w";
-bridge=extern wasm "mission_view" { unsafe unit(*?u8,i32) mission_prompt; unsafe unit(*?u8,u32) mission_copy; };
+bridge=extern wasm "mission_view" { unsafe unit(*?u8,i32) mission_prompt; unsafe unit(*?u8,u32) mission_copy; unsafe unit(*?u8,u32) mission_metric_text; unit(i64) mission_metric_integer; };
 struct copy Query {
  i32 code; i32 mounted; i32 job; i32 target; i32 power_phase; i32 power_site; i32 power_ready;
  i32 intercept_phase; i32 fixture; i32 bearing;
@@ -159,6 +159,21 @@ Row[148] row_catalog=[
  {.objective=0;.help=243;.compact=244;.prompt=245;.target=0;}
 ];
 unit(std.utf8) emit_caption=fn(text){unsafe {bridge.mission_copy(text.data,core.int_trunc<u32>(text.length));};};
+std.utf8 caption_77_0="undefined station · ";
+std.utf8 caption_77_1=" m";
+std.utf8 caption_80_0="Cooling station · ";
+std.utf8 caption_80_1=" m";
+std.utf8 caption_81_0="Relay station · ";
+std.utf8 caption_81_1=" m";
+std.utf8 caption_82_0="Power station · ";
+std.utf8 caption_82_1=" m";
+std.utf8 caption_171_1=" cm offset · ";
+std.utf8 caption_171_2=" m/s";
+std.utf8 caption_185_1=" m to glove · ";
+std.utf8 caption_185_2=" m/s relative";
+std.utf8 caption_207_1=" cm to glove · ";
+std.utf8 caption_207_2=" m/s relative";
+
 unit() publish_copy=fn{
  emit_caption("\n");
  emit_caption("EVA / NETWORK SERVICE\n");
@@ -237,12 +252,12 @@ unit() publish_copy=fn{
  emit_caption("Match drift and hold G when close.\n");
  emit_caption("Hold to grab when close\n");
  emit_caption("Match drift and hold “Hold to grab” when close.\n");
- emit_caption("undefined station · {0:0} m\n");
+ emit_caption(caption_77_0); emit_caption("{0:0}"); emit_caption(caption_77_1); emit_caption("\n");
  emit_caption("Follow the visor to the marked station.\n");
  emit_caption("Transfer at 1×\n");
- emit_caption("Cooling station · {0:0} m\n");
- emit_caption("Relay station · {0:0} m\n");
- emit_caption("Power station · {0:0} m\n");
+ emit_caption(caption_80_0); emit_caption("{0:0}"); emit_caption(caption_80_1); emit_caption("\n");
+ emit_caption(caption_81_0); emit_caption("{0:0}"); emit_caption(caption_81_1); emit_caption("\n");
+ emit_caption(caption_82_0); emit_caption("{0:0}"); emit_caption(caption_82_1); emit_caption("\n");
  emit_caption("Slow down before selecting the coupler.\n");
  emit_caption("Slow for docking\n");
  emit_caption("Get close to the front of the coupler and use it to dock.\n");
@@ -331,7 +346,7 @@ unit() publish_copy=fn{
  emit_caption("You’re tethered. Release berth before moving the module.\n");
  emit_caption("Release berth to move the module.\n");
  emit_caption("Move toward the socket.\n");
- emit_caption("{0:0} cm offset · {1:2} m/s\n");
+ emit_caption("{0:0}"); emit_caption(caption_171_1); emit_caption("{1:2}"); emit_caption(caption_171_2); emit_caption("\n");
  emit_caption("Move around the obstruction for a clear view.\n");
  emit_caption("Get a clear view of the socket.\n");
  emit_caption("Bring the module within 6 cm.\n");
@@ -345,7 +360,7 @@ unit() publish_copy=fn{
  emit_caption("Close the gap\n");
  emit_caption("Follow the warning and align your path with the debris.\n");
  emit_caption("Align your path with the incoming debris.\n");
- emit_caption("{0:1} m to glove · {1:2} m/s relative\n");
+ emit_caption("{0:1}"); emit_caption(caption_185_1); emit_caption("{1:2}"); emit_caption(caption_185_2); emit_caption("\n");
  emit_caption("Clear the path\n");
  emit_caption("Move around the structure so your glove has a clear path.\n");
  emit_caption("Move clear of the obstruction.\n");
@@ -367,7 +382,7 @@ unit() publish_copy=fn{
  emit_caption("Oxygen depleted\n");
  emit_caption("The suit cannot grip.\n");
  emit_caption("Follow the debris trail, then match its drift.\n");
- emit_caption("{0:0} cm to glove · {1:2} m/s relative\n");
+ emit_caption("{0:0}"); emit_caption(caption_207_1); emit_caption("{1:2}"); emit_caption(caption_207_2); emit_caption("\n");
  emit_caption("Hold “Hold to grab”.\n");
  emit_caption("Use Let go to release.\n");
  emit_caption("Move within 1.2 m of the coupler.\n");
@@ -608,4 +623,42 @@ i32(Query,i32,f64) present=fn(q,packet,now){
   1
  }
 };
+
+unit(std.utf8) metric_text=fn(text){unsafe {bridge.mission_metric_text(text.data,core.int_trunc<u32>(text.length));};};
+unit(i64) metric_int=fn(n){bridge.mission_metric_integer(n);};
+unit(i32,f64) metric_fixed=fn(digits,value){
+ if(value>= -1000000000000.0&&value<=1000000000000.0){
+   f64 v=if(value<0.0){0.0-value}else{value};
+   if(value<0.0){metric_text("-");};
+   i64 scale=if(digits==2){100}else{if(digits==1){10}else{1}};
+   f64 sf=core.sint_to_float<f64>(scale);
+   f64 product=v*sf;
+   i64 floor=core.float_to_sint_trunc<i64>(product);
+   f64 fraction=product-core.sint_to_float<f64>(floor);
+   f64 divided=v*134217729.0;
+   f64 hi=divided-(divided-v);
+   f64 tail=v-hi;
+   f64 error=(hi*sf-product)+tail*sf;
+   i64 rounded=floor+(if(fraction>0.5||(fraction==0.5&&error>=0.0)){1}else{0});
+   metric_int(rounded/scale);
+   if(digits!=0){
+     metric_text(".");
+     i64 remainder=rounded%scale;
+     if(digits==2&&remainder<10){metric_text("0");};
+     metric_int(remainder);
+   };
+ }else{metric_text("—");};
+};
+i32(i32,f64,f64) render_metric=fn(code,n0,n1){
+ if(code==77){ metric_text(caption_77_0); metric_fixed(0,n0); metric_text(caption_77_1); 1 }else{
+ if(code==80){ metric_text(caption_80_0); metric_fixed(0,n0); metric_text(caption_80_1); 1 }else{
+ if(code==81){ metric_text(caption_81_0); metric_fixed(0,n0); metric_text(caption_81_1); 1 }else{
+ if(code==82){ metric_text(caption_82_0); metric_fixed(0,n0); metric_text(caption_82_1); 1 }else{
+ if(code==171){ metric_fixed(0,n0); metric_text(caption_171_1); metric_fixed(2,n1); metric_text(caption_171_2); 1 }else{
+ if(code==185){ metric_fixed(1,n0); metric_text(caption_185_1); metric_fixed(2,n1); metric_text(caption_185_2); 1 }else{
+ if(code==207){ metric_fixed(0,n0); metric_text(caption_207_1); metric_fixed(2,n1); metric_text(caption_207_2); 1 }else{
+ 0
+ } } } } } } }
+};
+
 %%end

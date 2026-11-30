@@ -2041,6 +2041,8 @@ try{
    missionRows=new Float64Array(missionPolicy.memory.buffer,p,n);
   },
   mission_copy(p,n){copy+=decoder.decode(new Uint8Array(missionPolicy.memory.buffer,p,n),{stream:true});},
+  mission_metric_text(p,n){missionMetricText+=decoder.decode(new Uint8Array(missionPolicy.memory.buffer,p,n));},
+  mission_metric_integer(n){missionMetricText+=String(n);},
   mission_touch_copy(p,n){touchCopy+=decoder.decode(new Uint8Array(missionPolicy.memory.buffer,p,n),{stream:true});}
  }});
  missionPolicy=hintModule.instance.exports;
@@ -2318,6 +2320,7 @@ networkCueLabel.className="visor-warning-label";
 networkCueText.className="visor-ax-only";
 networkCue.append(networkCueIcon,networkCueLabel,networkCueText);
 document.body.append(networkCue);
+let missionMetricText="";
 function updateNetworkHud(){
  warningObjective=0;
  markerOverride=0;
@@ -2326,7 +2329,10 @@ function updateNetworkHud(){
     Number(Boolean(lastPickCamera)),Number(Boolean(cartridgeArt)),visual?.[38]??0,visual?.[39]??0,visual?.[40]??0,performance.now());
  if(!ptr)return;
  const row=missionRows;
- const read=i=>(missionCopy[row[i]]??"").replace(/\{([01]):([012])\}/g,(_,metric,places)=>row[7+Number(metric)].toFixed(Number(places)));
+ const read=i=>{
+   missionMetricText="";
+   return missionPolicy.mission_metrics_render(row[i],row[7],row[8])?missionMetricText:(missionCopy[row[i]]??"");
+ };
  const set=(id,value)=>{
   const node=$(id);if(node.textContent!==value)text(id,value);
  };

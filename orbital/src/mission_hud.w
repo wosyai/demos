@@ -97,4 +97,5 @@ i32(i32,i32,i32) mission_hud_shortcut=fn(intent,active,asset_ready){
     else{if(intent==4){if(scene.debris_pose(22)!=1.0){0}else{if(asset_ready!=0){scene.debris_control(4);1}else{2}}}
     else{if(intent==5){scene.debris_control(5);1}else{0}}}}}}
 };
+i32(i32,f64,f64) mission_metrics_render=fn(code,n0,n1){mission_ui.render_metric(code,n0,n1)};
 %%end

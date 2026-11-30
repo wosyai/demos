@@ -1,0 +1,9 @@
+{
+  "77": "undefined station · {0:0} m",
+  "80": "Cooling station · {0:0} m",
+  "81": "Relay station · {0:0} m",
+  "82": "Power station · {0:0} m",
+  "171": "{0:0} cm offset · {1:2} m/s",
+  "185": "{0:1} m to glove · {1:2} m/s relative",
+  "207": "{0:0} cm to glove · {1:2} m/s relative"
+}

@@ -165,6 +165,7 @@ builder = "mission_web"
 run_runner = "mission_test"
 
 [targets.mission_hud.artifacts.main.profiles.dev.exports]
+mission_metrics_render = "mission_metrics_render"
 mission_hud_view = "mission_hud_view"
 mission_hud_notice = "mission_hud_notice"
 mission_hud_copy = "mission_hud_copy"
