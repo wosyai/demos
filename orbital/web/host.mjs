@@ -55,6 +55,7 @@ const bootAnnouncement=$("wosy-boot-announcement");
 let bootRenderer=null,bootFrame=null,bootInk=1;
 let drawDrift=null,driftUpdateAt=0,driftCache=0,driftSnapshot=null;
 const trackedRow=new Float32Array(8);
+const contactRows=[];
 let contactInk=null,cartridgeArt=null;
 function clearDriftProjection(){driftSnapshot=null;driftCache=0;driftUpdateAt=0;}
 let flightSession=null;
@@ -1363,14 +1364,10 @@ function render(alpha) {
  if(relayPartsPolicy.prepareCargo(stationView,!!cartridgeArt,active&&canPlay(),camera.eye))worldVersion++;
  const cargo=relayPartsPolicy.cargo;
  const tracked=scan?engine.scan_contacts(appleElapsed,(appleVisible?1:0)|(relayDebris&&relayPose?2:0)|0|(relayDebris?8:0),visorZoom):0;
- const scanRows=[];
- if(relayPartsPolicy.packet(!!(stationView&&relayDebris),appleCamera,scan,scanRows))worldVersion++;
+ contactRows.length=0;
+ if(relayPartsPolicy.packet(!!(stationView&&relayDebris),appleCamera,scan,contactRows))worldVersion++;
  const relayParts=relayPartsPolicy.poses;
- if(scan)for(let slot=1;slot<=7+engine.field_debris_count();slot++){
-  const kind=engine.scan_value(slot,4);
-  if(kind===2&&cargo.scan)scanRows.push([engine.scan_value(slot,0),engine.scan_value(slot,1),engine.scan_value(slot,2),engine.scan_value(slot,3),kind,slot,engine.scan_value(slot,12),engine.scan_value(slot,13),true]);
- }
- if(contactInk?.prepare(scanRows,canvas.clientWidth,canvas.clientHeight))worldVersion++;
+ if(contactInk?.prepare(contactRows,canvas.clientWidth,canvas.clientHeight,scan,cargo.scan))worldVersion++;
  const draw=engine.draw_plan(worldVersion,w,h,Number(Boolean(apolloBody)),Number(upgradedSky));
  if(draw===0)return;
  if(hudRow)equipmentRow.set(equipmentSource);
@@ -1985,7 +1982,7 @@ let soundStorage,soundSwitch,soundFeed,relayPartsPolicy;
 try{soundStorage=window.localStorage;}catch{}
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
- const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse]=await Promise.all([
+ const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse]=await Promise.all([
   fetch(new URL("../wasm/engine.wasm",import.meta.url)),
   fetch(new URL("../wasm/mission.wasm",import.meta.url)),
   fetch(new URL("../wasm/session.wasm",import.meta.url)),
@@ -1998,6 +1995,7 @@ try{
   fetch(new URL("../wasm/spacecraft.wasm",import.meta.url)),
   fetch(new URL("../assets/spacecraft-art.mesh",import.meta.url)),
   fetch(new URL("../wasm/relay_parts.wasm",import.meta.url)),
+  fetch(new URL("../wasm/contact_layout.wasm",import.meta.url)),
  ]);
  if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
  if(!response.ok)throw Error("The station engine could not be downloaded.");
@@ -2091,7 +2089,8 @@ try{
  // Standard Canvas2D text into existing WebGL; does not ask Chrome for
  // experimental HTML-in-Canvas. The independent world plaque startup remains exact.
  if(wosyHome)drawDrift=createDriftProjection(gl,program,view);
- contactInk=createContactInk(gl,program);
+ if(!contactResponse.ok)throw Error("Contact presentation could not be downloaded.");
+ contactInk=await createContactInk(gl,program,engine,await contactResponse.arrayBuffer());
  cartridgeArt=initCartridgeArt(gl,program,view);powerArt=createPowerModuleArt(gl,program,view);
  if(wosyHome){try{bootRenderer=createVisorBoot(gl,program);}catch(error){console.warn("Visor ignition unavailable",error);}}
  try{hologramControls=createHologramControls(gl,program);document.documentElement.dataset.wosyHologram="";}catch(error){console.warn("Hologram controls unavailable",error);}

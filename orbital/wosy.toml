@@ -231,3 +231,24 @@ relay_parts_packet = "relay_parts_packet"
 cargo_render_packet = "cargo_render_packet"
 [targets.relay_parts.profiles.dev]
 main_artifact = "main"
+
+[builders.contact_layout_web]
+command = ["sh", "./tools/contact-layout-builder"]
+args = []
+toolchain_identity = "llvm-18.1.8;wosy-contact-layout-v1"
+[runners.contact_layout_test]
+command = ["true"]
+args = []
+[targets.contact_layout]
+root = "src/contact_layout.w"
+[targets.contact_layout.artifacts.main]
+artifact = "Main"
+[targets.contact_layout.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "contact_layout_web"
+run_runner = "contact_layout_test"
+[targets.contact_layout.artifacts.main.profiles.dev.exports]
+contact_layout = "contact_layout"
+[targets.contact_layout.profiles.dev]
+main_artifact = "main"

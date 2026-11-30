@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createContactInk as oldInk,contactPlacements} from './fixtures/contact-layout-before.mjs';
+import {createContactInk as newInk,bindContactLayout} from '../web/contact-ink-cargo-cycle.mjs';
+const bytes=readFileSync(process.env.ORBITAL_CONTACT_WASM??new URL('../.wosy/artifacts/contact_layout/dev/main/main',import.meta.url));
+function fixture(){
+ const info={verts:[],lastCount:0,uploadCount:0,labels:[],currentLabels:[]};
+ const ctx=new Proxy({clearRect(){info.currentLabels=[];},fillText(...args){info.currentLabels.push(args);}}, {get(o,k){return o[k]??(()=>{});}});
+ const gl=new Proxy({bufferSubData(target,offset,ary){info.verts=Array.from(ary);},
+  texImage2D(){info.uploadCount++;info.labels=info.currentLabels;},
+  drawArrays(mode,offset,count){info.lastCount=count;}},
+ {get(o,k){return o[k]??(()=>{});}});
+ return {gl,program:()=>({}),canvasFactory:()=>({getContext:()=>ctx}),info};
+}
+const noEngine={scan_value(){throw Error("unexpected scan input");},field_debris_count(){throw Error("unexpected debris count");}};
+export function collect(engine,relay,scan,cargo){
+ const rows=relay.slice();
+ if(scan&&cargo)for(let slot=1;slot<=7+engine.field_debris_count();slot++){
+  const kind=engine.scan_value(slot,4);
+  if(kind===2)rows.push([engine.scan_value(slot,0),engine.scan_value(slot,1),engine.scan_value(slot,2),engine.scan_value(slot,3),kind,slot,engine.scan_value(slot,12),engine.scan_value(slot,13),true]);
+ }
+ return rows;
+}
+export async function makeComparator(engine=noEngine){
+ const a=fixture(),b=fixture(), old=oldInk(a.gl,a.program,{canvasFactory:a.canvasFactory}), cand=await newInk(b.gl,b.program,engine,bytes,{canvasFactory:b.canvasFactory});
+ return (rows,w,h,scan=false,cargo=false)=>{
+  const oldDirty=old.prepare(collect(engine,rows,scan,cargo),w,h),newDirty=cand.prepare(rows,w,h,scan,cargo);
+  assert.equal(newDirty,oldDirty,'position dirty');
+  a.info.lastCount=0;b.info.lastCount=0;old.render();cand.render();
+  assert.equal(b.info.lastCount,a.info.lastCount);
+  if(a.info.lastCount)assert.deepEqual(b.info.verts,a.info.verts,'native input vertex bytes');
+  assert.equal(b.info.uploadCount,a.info.uploadCount,'texture dirty');
+  assert.deepEqual(b.info.labels,a.info.labels,'Canvas text and placement');
+  return {dirty:newDirty,labels:b.info.labels,vertices:b.info.lastCount};
+ };
+}
+if(process.argv[1]===new URL(import.meta.url).pathname){
+ const compare=await makeComparator();
+ for(const [w,h] of [[320,700],[390,844],[430,932],[450,700],[1920,1080]]){
+  const rows=[[1,-1,1,420.5,2,1,70,1],[2,1,-1,550.49999,2,2,0,0],[3,-.01,0,2399,2,3,71,9],[4,.01,0,18000,2,4,0,0],[12,.7,0,1130,2,6,0,0],[11,-.4,0,1150,2,7],[107,0,-.4,1300,2,8],[101,0,.5,1400,2,9],[111,1,1,1550,1,70],[111,1,1,1550,1,71]];
+  compare(rows,w,h);assert.equal(compare(rows,w,h).dirty,false);
+  rows[0][1]+=.0005;assert.equal(compare(rows,w,h).dirty,true);
+  rows[0][3]+=.05;assert.equal(compare(rows,w,h).dirty,false);
+  rows[0][3]+=1;assert.equal(compare(rows,w,h).dirty,true);
+  compare(rows.slice(0,2),w,h);compare([],w,h);assert.equal(compare([],w,h).vertices,0);compare(rows.slice(0,2),w,h);
+ }
+ for(const d of [0,Math.nextDown?.(.5)??.49999999999999994,.5,999.49,999.5,1000,9999.99999,10000,10500,1e30,1e307]){
+  compare([[10,0,0,d,2,1,0,0,true]],390,844);
+ }
+ for(let i=1000;i<10000;i+=50){
+  for(const d of [i-1e-10,i,i+1e-10])compare([[10,0,0,d,2,1,0,0,true]],390,844);
+ }
+ let random=1234567;
+ const rnd=()=>((random=(Math.imul(1664525,random)+1013904223)>>>0)/2**32);
+ for(let i=0;i<1200;i++){
+  const rows=Array.from({length:Math.floor(rnd()*45)},(_,j)=>[Math.floor(rnd()*120),2.4*rnd()-1.2,2.4*rnd()-1.2,rnd()*12000,Math.floor(rnd()*4),j,Math.floor(rnd()*45),Math.floor(rnd()*7),rnd()<.3]);
+  compare(rows,i%2?390:1920,i%2?844:1080);
+ }
+ // A near-tie with equal correctly rounded hypot must stay in supplied order.
+ for(const y of [.25,.5,.75]){
+  const tie=[[1,.5,y,301,3,1],[2,y,.5,302,3,2],[4,.5,y,303,3,3]];
+  compare(tie,450,1080);compare(tie.reverse(),450,1080);
+ }
+ // Invalid camera contacts are ignored; enormous scans are traversed without a depth or input cap.
+ compare([[1,Infinity,0,50,2,1],[2,1,0,NaN,2,2],[3,NaN,1,10,2,3],[4,.4,0,-1,2,4],[5,-2,0,1,2,5],[6,1,1,10,2,6]],390,844);
+ const deep=Array.from({length:100000},(_,i)=>[1,.9,.9,100,1,i]);
+ deep.at(-1)[4]=3;deep.at(-1)[6]=99970;deep.at(-1)[7]=4;
+ const last=compare(deep,390,844);assert(last.labels.some(a=>a[0]==='POWER DRIFT · 100 m'));
+ const packet=await bindContactLayout(noEngine,bytes,{quad(){},text(){}});
+ assert.equal(packet(deep,390,844),3);
+ assert.equal(packet(deep,0,0),1);assert.equal(packet(deep,NaN,0),0);assert.equal(packet([],390,844),1);
+ console.log('PASS exact R16 Canvas inputs, Float32 WebGL vertices, typed atlas/geometry dirty receipts, stable ties, margins/collision/stale removal, 1200 seeded scans, 540 decimal boundaries, and 100000 contacts without input cap');
+}
