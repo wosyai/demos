@@ -120,6 +120,7 @@ i32(f64,f64,f64,f64,f64,f64,i32,i32) render_view=fn(eva,entry,draw_body,ox,oy,zo
  (if(at_eva){1}else{0})+(if(at_entry){2}else{0})+(if(detached){4}else{0})+
  (if(station){8}else{0})+(if(at_eva&&avatar!=0){16}else{0})+(if(station&&stock_eye!=0&&!detached){32}else{0})
 };
+# OWNERSHIP: DOM reports lock events; the pointer policy owns pending, acquired and suspended state.
 bool lock_pending=false;
 bool lock_acquired=false;
 bool lock_suspended=false;
@@ -133,6 +134,7 @@ i32(i32,i32,i32,i32) desktop_capture=fn(event,l,v,a){
   bool old=lock_acquired;
   if(!locked&&!lock_pending&&!old){0}else{
    lock_pending=false;lock_acquired=locked;
+   # WHY: Escape can unlock without a key event; only the acquired-to-unlocked edge requests pause.
    if(locked&&!active){3}else{if(old&&!locked){lock_suspended=true;4}else{5}}
   }
  }else{if(event==3){lock_suspended=false;0}else{0}}}}

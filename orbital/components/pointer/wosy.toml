@@ -3,7 +3,7 @@ name = "orbital"
 source_root = "src"
 default_target = "pointer"
 [comments]
-categories = []
+categories = ["OWNERSHIP", "WHY"]
 [builders.web]
 command = ["sh","./builder"]
 args = []
