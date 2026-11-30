@@ -6,9 +6,6 @@ const unit=v=>mul(v,1/(length(v)||1));
 const mix=(a,b,k)=>add(a,mul(sub(b,a),k));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const origin=m=>m.slice(12,15);
-function transformBasis(forward,up,right,p=[0,0,0]){
- return [...forward,0,...up,0,...right,0,...p,1];
-}
 const mmuBendOrder=[
  'ThumbProximal','ThumbDistal',
  'IndexProximal','IndexIntermediate','IndexDistal',
@@ -65,11 +62,10 @@ export class ApolloPose {
   const contact=grip>0&&frame[15]===1&&options.contact!==null
    ?this.rig.stationGrip(frame,true):options.contact===undefined?this.rig.stationGrip(frame):options.contact;
   // Apollo faces +X, +Y is up and right is +Z in the exported GLB.
-  const base=transformBasis(body.forward,body.up,body.right,
-      sub(eye,add(mul(body.up,1.623),mul(body.forward,-.095))));
+  const arm=this.rig.handPolicy.arm;
+  const base=arm.worldBasis(true,eye,body);
   const install=(i,m)=>this.hierarchy.install(i,m);
   this.hierarchy.solve(base);
-  const arm=this.rig.handPolicy.arm;
   const neck=index('Neck'), neckPoint=origin(joints[neck]);
   // World-space head delta leaves the body and arms in the slower Wosy frame.
   let look=arm.align(joints[neck],body.forward,head.forward);
@@ -86,7 +82,7 @@ export class ApolloPose {
    install(ankle,arm.align(joints[ankle],sub(origin(joints[ball]),origin(joints[ankle])),sub(toe,heel)));
    debug[side+"Leg"]={hip:origin(joints[upper]),knee:origin(joints[lower]),ankle:origin(joints[ankle]),ball:origin(joints[ball]),mode:row[0]};
   }
-  const gear=transformBasis(body.right,body.up,mul(body.forward,-1),eye);
+  const gear=arm.worldBasis(false,eye,body);
   const {plume,controls}=this.rig.equipment(this.palette,frame,gear);
   const activeGrip=[0,0];
   for(const [side,s] of [['Left',-1],['Right',1]]){
@@ -586,13 +582,13 @@ export class ProceduralPose{
  solve(frame,options={}){
   const eye=Array.from(frame.slice(0,3));
   const {body,head}=this.rig.axes(frame);
-  const gear=transformBasis(body.right,body.up,mul(body.forward,-1),eye);
-  const helmet=transformBasis(head.right,head.up,mul(head.forward,-1),eye);
+  const arm=this.rig.handPolicy.arm;
+  const gear=arm.worldBasis(false,eye,body);
+  const helmet=arm.worldBasis(false,eye,head);
   this.palette.set(gear,0);this.palette.set(helmet,16);
   const {plume,controls}=this.rig.equipment(this.palette,frame,gear);
   const grip=clamp(frame[8],0,1), debug={},contact=options.contact===undefined?this.rig.stationGrip(frame):options.contact;
   let detailedHand=Boolean(contact);
-  const arm=this.rig.handPolicy.arm;
   const wristFrame=options.wrist??arm.authoredWrist(frame.slice(12,15));
   const aim=(a,b)=>arm.aim(a,b,body.up,body.right);
   for(const [i,s] of [-1,1].entries()){

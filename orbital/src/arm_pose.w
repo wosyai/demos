@@ -111,4 +111,13 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) local_trs=fn(tx,ty,tz,x,y,z,w,a,b,
  b*2.0*(x*y-z*w),b*(1.0-2.0*(x*x+z*z)),b*2.0*(y*z+x*w),
  c*2.0*(x*z+y*w),c*2.0*(y*z-x*w),c*(1.0-2.0*(x*x+y*y)),tx,ty,tz);
 };
+unit(i32) world_basis=fn(kind){
+ rig.Vec eye=v(0,0);rig.Vec right=v(1,0);rig.Vec up=v(2,0);rig.Vec forward=v(3,0);
+ if(kind==0){
+  rig.Vec origin=rig.sub(eye,rig.add(rig.mul(up,1.623),rig.mul(forward,-0.095)));
+  emit(packet(forward,up,right,origin));
+ }else{
+  emit(packet(right,up,rig.mul(forward,-1.0),eye));
+ };
+};
 %%end

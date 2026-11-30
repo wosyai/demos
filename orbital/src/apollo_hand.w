@@ -14,6 +14,7 @@ i32(f64) suit_show_plume=fn(a){suit.show_plume(a)};
 plume=namespace orbital "visor/plume_mesh.w";
 unit() plume_mesh=fn{plume.publish();};
 arm=namespace orbital "arm_pose.w";
+unit(i32) avatar_world_basis=fn(k){arm.world_basis(k);};
 unit() arm_wire=fn{arm.arm_wire();};
 unit(i32,f64,f64,f64) arm_matrix=fn(k,p,q,r){arm.arm_matrix(k,p,q,r);};
 unit(i32,f64,f64,f64) arm_vector=fn(k,p,q,r){arm.arm_vector(k,p,q,r);};

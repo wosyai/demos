@@ -33,3 +33,11 @@ for(let i=0;i<1000;i++){
  assert.deepEqual(arm.localTRS(t,q,scale),matrix(t,q,scale));
 }
 console.log('1000 stock asset and MMU transform matrices matched exactly');
+for(let i=0;i<1000;i++){
+ const a=i*.071,eye=[i*.21,.77,-i*.15],up=[0,1,0],right=[Math.cos(a),0,Math.sin(a)],forward=[-Math.sin(a),0,Math.cos(a)];
+ const flatten=(x,y,z,t)=>[...x,0,...y,0,...z,0,...t,1].map(v=>v||0);
+ const origin=eye.map((x,j)=>x-(up[j]*1.623+forward[j]*-.095));
+ assert.deepEqual(arm.worldBasis(true,eye,{right,up,forward}).map(v=>v||0),flatten(forward,up,right,origin));
+ assert.deepEqual(arm.worldBasis(false,eye,{right,up,forward}).map(v=>v||0),flatten(right,up,forward.map(v=>-v),eye));
+}
+console.log('2000 authored suit, MMU and helmet basis transforms matched exactly');
