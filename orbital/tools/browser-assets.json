@@ -1,5 +1,5 @@
 {
-  "entry": "wosy-experience-flight-presentation.html",
+  "entry": "wosy-experience-flight-markers.html",
   "files": {
     "apollo-arm.bin": {
       "baseline_sha256": "70d2aa1609e333d5340dcc7b3dc138d66c4b7182a8180402da694a98bea68f81",
@@ -3206,6 +3206,19 @@
       "size": 1484,
       "source": "wasm/session.wasm"
     },
+    "flight_hud.d8aceeb921d7353b.wasm": {
+      "baseline_sha256": "d8aceeb921d7353be4440d864bc8770ab77d72659360085f50ec0a508c8e9960",
+      "refs": {},
+      "role": "flight_hud",
+      "size": 39976,
+      "source": "wasm/flight_hud.wasm"
+    },
+    "flight_hud_browser.33969d0fd12f950f.mjs": {
+      "baseline_sha256": "33969d0fd12f950f78bee9b3271af88f144d23e63455de03e8e42716a3ff3240",
+      "refs": {},
+      "size": 825,
+      "source": "web/flight_hud_browser.mjs"
+    },
     "game-entry-default-wosy.09426d2c797a1397.mjs": {
       "baseline_sha256": "09426d2c797a13976baf78026149d39ae1a5a97843573f95acc71174aaa10506",
       "refs": {},
@@ -3230,8 +3243,8 @@
       "size": 2198,
       "source": "web/hologram-interface.css"
     },
-    "host-wosy-flight-presentation.70a5fd408a631596.mjs": {
-      "baseline_sha256": "70a5fd408a6315964bee34be98421498a4cef36e685aadb0a83c5a8512c263fb",
+    "host-wosy-flight-markers.ca81d2e6e00818eb.mjs": {
+      "baseline_sha256": "ca81d2e6e00818ebb74e79ae4694fc0acda153a7efd67697210627a399a5b5b5",
       "refs": {
         "../assets/apollo-arm.bin": "apollo-arm.bin",
         "../assets/apollo-body.glb": "apollo-body.glb",
@@ -3246,7 +3259,9 @@
         "../assets/surfaces.jpg": "surfaces.jpg",
         "../assets/thermal-panel.jpg": "thermal-panel.jpg",
         "../wasm/audio.wasm": "audio.071e8601fa8136cf.wasm",
-        "../wasm/engine.wasm": "orbital-wosy-network.6381d95ceb29bce4.wasm",
+        "../wasm/engine.wasm": "orbital-wosy-network.e321d845f40e6150.wasm",
+        "../wasm/flight_hud.wasm": "flight_hud.d8aceeb921d7353b.wasm",
+        "../wasm/marker.wasm": "hud-marker.fca0a4bbb98a29fe.wasm",
         "../wasm/menu.wasm": "menu-presentation.750b51b7519e4c6e.wasm",
         "../wasm/mission.wasm": "mission-hud-input.0306f88329a83cdc.wasm",
         "../wasm/session.wasm": "flight-session.40a2d7341d6bd059.wasm",
@@ -3262,10 +3277,10 @@
         "./equipment-pick.mjs": "equipment-pick.56a3198358e42612.mjs",
         "./exterior-sky-airglow.mjs": "exterior-sky-airglow.780226e65e797932.mjs",
         "./field-debris-drawing.mjs": "field-debris-drawing.ed86f095ce4fcb84.mjs",
+        "./flight_hud_browser.mjs": "flight_hud_browser.33969d0fd12f950f.mjs",
         "./game-entry-default-wosy.mjs": "game-entry-default-wosy.09426d2c797a1397.mjs",
         "./hologram-controls-held.mjs": "hologram-controls-held.baf368832fef3872.mjs",
         "./hologram-interface-layout.mjs": "hologram-interface-layout.5d7c278123327d88.mjs",
-        "./hud-text-cooling-remap.mjs": "hud-text-cooling-remap.2a92eb3be3e64da7.mjs",
         "./native-raster-boundary.mjs": "native-raster-boundary.5ff8d9f0b184c127.mjs",
         "./network-picker.mjs": "network-picker.mjs",
         "./network-touch-host.mjs": "network-touch-host.b487c9939f7af518.mjs",
@@ -3282,14 +3297,15 @@
         "./visor-holograph-held.mjs": "visor-holograph-held.1da44baa084e05e3.mjs",
         "./wosy-plaque-full-mission.mjs": "wosy-plaque-full-mission.c7fc066fa4cdea93.mjs"
       },
-      "size": 128044,
+      "size": 128376,
       "source": "web/host.mjs"
     },
-    "hud-text-cooling-remap.2a92eb3be3e64da7.mjs": {
-      "baseline_sha256": "2a92eb3be3e64da7fc4d931918c1acb8f980458590e1cdce1b93e3ceebbbe7b4",
+    "hud-marker.fca0a4bbb98a29fe.wasm": {
+      "baseline_sha256": "fca0a4bbb98a29fe044fc5a9dcf2932de1f7ff25c9b4120a20dcd9dcad185cc9",
       "refs": {},
-      "size": 9159,
-      "source": "web/hud-text-cooling-remap.mjs"
+      "role": "marker",
+      "size": 1908,
+      "source": "wasm/marker.wasm"
     },
     "hull-coat-wear.e794b130191905a7.webp": {
       "baseline_sha256": "e794b130191905a7d5fef2c8bfb27d6b1ba801535d78a330c7b37b0a72e1f97e",
@@ -3341,11 +3357,11 @@
       "size": 800,
       "source": "web/network-visor.css"
     },
-    "orbital-wosy-network.6381d95ceb29bce4.wasm": {
-      "baseline_sha256": "6381d95ceb29bce47ace47f4e47820d17448f4538a9bef0064b6a04745b85508",
+    "orbital-wosy-network.e321d845f40e6150.wasm": {
+      "baseline_sha256": "e321d845f40e6150cd92def5c6f2a7ef94f53b654876f046f280c06c1441dbb5",
       "refs": {},
       "role": "engine",
-      "size": 610394,
+      "size": 611377,
       "source": "wasm/engine.wasm"
     },
     "power-module-drawing.a3eaa3d946f35b2d.mjs": {
@@ -3468,19 +3484,19 @@
       "size": 11352,
       "source": "assets/woby-original-chalk.webp"
     },
-    "wosy-experience-flight-presentation.html": {
-      "baseline_sha256": "fb7e3a1d76ec533c6fecfc81e4c30fa2a7b82af7e38dcd9a69765050b49149dd",
+    "wosy-experience-flight-markers.html": {
+      "baseline_sha256": "3373be319d4c69cd1e1e8a5d8ff68062dd05306aeeb943bd78c862a0c4482654",
       "refs": {
         "./assets/wosy-original-semibold.woff2": "wosy-original-semibold.e99a4258393f7465.woff2",
         "./web/hologram-interface.css": "hologram-interface.1e953a2fbb0b8338.css",
-        "./web/host.mjs": "host-wosy-flight-presentation.70a5fd408a631596.mjs",
+        "./web/host.mjs": "host-wosy-flight-markers.ca81d2e6e00818eb.mjs",
         "./web/network-visor.css": "network-visor.4b1380ba85a2801f.css",
         "./web/relay-readiness.css": "relay-readiness.73af168715c3815e.css",
         "./web/style.css": "style.9b0ff61b8d6089dc.css",
         "./web/visor-instrument.css": "visor-instrument.e6570ef4bbb437a0.css",
         "./web/wosy-plaque.css": "wosy-plaque.bdda15b14bff303c.css"
       },
-      "size": 9412,
+      "size": 9407,
       "source": "index.html"
     },
     "wosy-original-annotation.dc603c8b97ea803c.woff2": {
@@ -3512,7 +3528,7 @@
       "source": "web/wosy-plaque.css"
     }
   },
-  "overlay": "bf5ecab70df706d96c3f0b8d9e84584c426adad7ab06cd21e175e7e29297cb79",
-  "source_pages": "573fdcf3e28a34e5b4431b544c009c74ceab21ca",
-  "source_wosy": "d5cf4347fce1bb96b731ffd318fdc85256f00acc"
+  "overlay": "c2519a9953003ad0b915647443a448b4bda540a53b5852b990676e2f117678bb",
+  "source_pages": "6ae301fc97aebafcfa2b21eea97db90f58e501d6",
+  "source_wosy": "e316b02e2e8536b8a01f71fb8dfec80e627a0a7e"
 }

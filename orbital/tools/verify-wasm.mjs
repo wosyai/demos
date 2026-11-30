@@ -1,4 +1,4 @@
-import {hudText,flightStatusText} from '../web/hud-text-cooling-remap.mjs';
+import {createFlightHud} from '../web/flight_hud_browser.mjs';
 import {ProceduralPose} from '../web/apollo-woven-suit.mjs';
 import {bindAvatarRig} from '../web/rig-wosy-apple-cradle.mjs';
 import assert from 'node:assert/strict';
@@ -6,6 +6,10 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 const path=process.argv[2] ?? new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url);
 const wasm=new WebAssembly.Module(readFileSync(path));
+const flightHudPath=process.env.ORBITAL_FLIGHT_HUD_WASM??new URL('../components/flight_hud/.wosy/artifacts/menu/dev/main/main',import.meta.url);
+const flightHud=await createFlightHud(readFileSync(flightHudPath));
+// Expected wire statuses, independently pinned by each driving scenario below.
+const STATUS={"FREE FLOAT":0,"DRIFT":1,"ANCHORED":2,"TAKING HOLD":3,"RELEASING":4,"THRUST":5,"HULL CONTACT":6};
 const imports=WebAssembly.Module.imports(wasm);
 const actual=imports.map(({module,name,kind})=>`${module}.${name}:${kind}`).sort();
 const orbitalImports=['orbital.avatar_rig:function','orbital.earth_tiles:function','orbital.entry_shell:function','orbital.entry_visual:function','orbital.frame:function','orbital.hands:function','orbital.hud_view:function','orbital.indexed:function','orbital.material_art:function','orbital.render_budget:function','orbital.sky_art:function','orbital.visual:function'];
@@ -128,7 +132,7 @@ function validateWaypoint(){
  }
 }
 const captureFrames=[];
-const statusIs=(expected)=>{engine.hud_view();assert.equal(flightStatusText(hudView[7]),expected);};
+const statusIs=(expected)=>{engine.hud_view();assert.ok(Object.hasOwn(STATUS,expected));assert.equal(hudView[7],STATUS[expected],expected);};
 function hint(){
  const code=engine.hud_view();assert.equal(code,engine.hud_code());
  // Historical packet is test-only oracle; production host resolves no Wosy game decisions.
@@ -138,7 +142,7 @@ function hint(){
   Boolean(code&4096)*16+Boolean(code&8192)*32+Boolean(code&32768)*64+(message===2||message===35||message===55?128:0);
  assert.deepEqual([...hudView.slice(15)],[message,(code>>>16)&7,route?(aim===4?8:9):aim,
   message===15&&aim>=4?aim-3:0,signed(1,2),signed(4,8),signed(16,32),legacyFlags]);
- return hudText(hudView,state[16]);
+ return flightHud(hudView,state[16],false,engine.kit_status());
 }
 function hudIs(objective,interact,marker="+"){
  const view=hint();

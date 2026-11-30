@@ -1,4 +1,4 @@
-"""Build a pinned Orbital browser closure from canonical source and five Wosy outputs."""
+"""Build a pinned Orbital browser closure from canonical source and seven Wosy outputs."""
 import argparse
 import hashlib
 import json
@@ -9,14 +9,16 @@ import re
 import shutil
 import subprocess
 
-SIGNED = '573fdcf3e28a34e5b4431b544c009c74ceab21ca'
+SIGNED = '6ae301fc97aebafcfa2b21eea97db90f58e501d6'
 LIVE_HOST = 'host-wosy-round-hatch-apple.7dc45c7be5e74d9a.mjs'
 LIVE_READY = 'wosy-ready-round-hatch-apple.4d364d5255a426de.mjs'
-WASM = {'orbital-wosy-network.e41caaaccbb16359.wasm': 'engine',
+WASM = {'orbital-wosy-network.6381d95ceb29bce4.wasm': 'engine',
         'mission-hud-input.0306f88329a83cdc.wasm': 'mission',
         'flight-session.40a2d7341d6bd059.wasm': 'session',
         'menu-presentation.750b51b7519e4c6e.wasm': 'menu',
-        'audio.071e8601fa8136cf.wasm': 'audio'}
+        'audio.071e8601fa8136cf.wasm': 'audio',
+        'hud-marker.fca0a4bbb98a29fe.wasm':'marker',
+        'flight_hud.d8aceeb921d7353b.wasm':'flight_hud'}
 TEXT = {'.mjs', '.css', '.html'}
 HASH = re.compile(r'\.[0-9a-f]{16}(?=\.[^.]+$)')
 TOKEN = re.compile(r'''(["'])([^"'\s<>?#]+)(\?[^"'\s<>]*)?\1''')
@@ -42,8 +44,9 @@ def import_signed(repo,root,manifest,overlay=None):
             overrides[name]=binary
         ready,=[ref.removeprefix('./') for _,ref,_ in TOKEN.findall(overrides[entry].decode()) if ref.removeprefix('./').startswith('wosy-ready-')]
         host,=[ref.removeprefix('./') for _,ref,_ in TOKEN.findall(overrides[ready].decode()) if ref.removeprefix('./').startswith('host-wosy-')]
-        app,=[n for n in overrides if n.startswith('orbital-wosy-network.') and n.endswith('.wasm')]
-        wasm_roles[app]='engine'
+        apps=[n for n in overrides if n.startswith('orbital-wosy-network.') and n.endswith('.wasm')]
+        if len(apps)>1:raise ValueError('Overlay must supply at most one app artifact')
+        if apps:wasm_roles[apps[0]]='engine'
         version.update(source_wosy=delta['source'],overlay=sha((overlay/'manifest.json').read_bytes()))
     files={line.removeprefix('orbital/') for line in git(repo,'ls-tree','-r','--name-only',rev,'orbital/').decode().splitlines()}
     files.update(overrides)
@@ -124,7 +127,7 @@ if __name__=='__main__':
     i.add_argument('--overlay',type=Path)
     for arg in ['repo','root','manifest']:i.add_argument(arg,type=Path)
     b=s.add_parser('build')
-    for arg in ['root','assets','manifest','out','engine','mission','session','menu','audio']:b.add_argument(arg,type=Path)
+    for arg in ['root','assets','manifest','out','engine','mission','session','menu','audio','marker','flight_hud']:b.add_argument(arg,type=Path)
     b.add_argument('--original-assets',action='store_true')
     a=p.parse_args()
     if a.action=='import-signed':import_signed(a.repo,a.root,a.manifest,a.overlay)

@@ -1,0 +1,30 @@
+[package]
+name = "flight_hud"
+source_root = "src"
+default_target = "menu"
+[comments]
+categories = []
+[builders.web]
+command = ["sh","./builder"]
+args = []
+toolchain_identity = "flight-hud-v1"
+[runners.test]
+command = ["true"]
+args = []
+[targets.menu]
+root = "src/hud.w"
+[targets.menu.artifacts.main]
+artifact = "Main"
+[targets.menu.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "web"
+run_runner = "test"
+[targets.menu.artifacts.main.profiles.dev.exports]
+flight_packet = "flight_packet"
+[targets.menu.profiles.dev]
+main_artifact = "main"
+[dependencies]
+[dependencies.std]
+git = "https://github.com/wosyai/lang.git"
+path = "stdlib"

@@ -1,0 +1,30 @@
+[package]
+name = "orbital"
+source_root = "src"
+default_target = "menu"
+[comments]
+categories = []
+[builders.web]
+command = ["sh","./builder"]
+args = []
+toolchain_identity = "menu-check"
+[runners.test]
+command = ["true"]
+args = []
+[targets.menu]
+root = "src/marker.w"
+[targets.menu.artifacts.main]
+artifact = "Main"
+[targets.menu.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "web"
+run_runner = "test"
+[targets.menu.artifacts.main.profiles.dev.exports]
+marker_packet = "marker_packet"
+[targets.menu.profiles.dev]
+main_artifact = "main"
+[dependencies]
+[dependencies.std]
+git = "https://github.com/wosyai/lang.git"
+path = "stdlib"

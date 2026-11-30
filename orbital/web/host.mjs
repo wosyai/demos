@@ -23,7 +23,8 @@ const gameEntry=createGameEntry(window);
 let entryAwaitingFrame=false,wosyWall=null,apple=null,appleElapsed=0,appleInView=null,appleRadius=0,appleWasVisible=false,appleLastDrawAge=-1;
 import {createFreeTouches,wheelPixels,magnifiedOptics} from "./visor-camera-gesture-wosy.mjs";
 import {targetSurface,pickFragment,bindEquipment,equipmentPicker} from "./equipment-pick.mjs";
-import {hudText,equipmentInstruction} from "./hud-text-cooling-remap.mjs";
+import {createFlightHud} from "./flight_hud_browser.mjs";
+let flightHud;
 import {reentryGlow} from "./reentry-glow.mjs";
 import {earthDetail} from "./earth-detail.mjs";
 import {exteriorSky} from "./exterior-sky-airglow.mjs";
@@ -1149,27 +1150,33 @@ function gesture(command,value=0,now=performance.now()){
 }
 const freeTouches=createFreeTouches(gesture);
 const reducedCameraMotion=matchMedia("(prefers-reduced-motion: reduce)");
-const waypoint=$("waypoint"),waypointSymbol=["◇","▸","◂","▴","▾"];
-let lastWaypoint=0,lastWaypointX=0,lastWaypointY=0,lastWaypointEdge=0;
-function updateWaypoint(){
- const route=active&&canPlay()?visual[60]:0;
- if(route!==lastWaypoint){waypoint.hidden=route===0;lastWaypoint=route;}
- if(!route)return;
- const [x,y,edge]=visual.subarray(61,64);
- if(x!==lastWaypointX||y!==lastWaypointY){
-  waypoint.style.left=(50+50*x)+"%";waypoint.style.top=(50-50*y)+"%";
-  lastWaypointX=x;lastWaypointY=y;
+const waypoint=$("waypoint"),forwardMarker=$("reticle");
+let markerPolicy=null, markerOverride=0;
+const markerTarget={on:false,x:0,y:0,edge:0};
+const markerForward={on:false,x:0,y:0,aim:false};
+function syncMarkerFrame(target,x,y,edge,marker,fx,fy,alpha,ink,aim,route){
+ markerTarget.on=Boolean(target);markerTarget.x=x;markerTarget.y=y;markerTarget.edge=edge;
+ markerForward.on=Boolean(ink);markerForward.x=fx;markerForward.y=fy;markerForward.aim=Boolean(aim||route);
+ waypoint.hidden=!target;forwardMarker.hidden=!marker;
+ const place=(node,a,b)=>{
+  const left=(50+50*a)+"%",top=(50-50*b)+"%";
+  if(node.style.left!==left)node.style.left=left;
+  if(node.style.top!==top)node.style.top=top;
+ };
+ if(target)place(waypoint,x,y);
+ if(marker){
+  place(forwardMarker,fx,fy);
+  const opacity=String(alpha);
+  if(forwardMarker.style.opacity!==opacity)forwardMarker.style.opacity=opacity;
  }
- if(edge!==lastWaypointEdge){waypoint.textContent=waypointSymbol[edge];lastWaypointEdge=edge;}
+ forwardMarker.classList.toggle("aim-cue",Boolean(aim));
+ forwardMarker.classList.toggle("route-aim",Boolean(route));
 }
-const forwardMarker=$("reticle");
-let lastMarkerX=0,lastMarkerY=0,lastMarkerOpacity=1;
-function updateForwardMarker(){
- const x=engine.forward_marker(0)*visorZoom, y=engine.forward_marker(1)*visorZoom;
- const opacity=visorZoom!==1&&Math.max(Math.abs(x),Math.abs(y))>1?0:engine.forward_marker(2);
- if(x!==lastMarkerX){forwardMarker.style.left=x===0?"":(50+50*x)+"%";lastMarkerX=x;}
- if(y!==lastMarkerY){forwardMarker.style.top=y===0?"":(50-50*y)+"%";lastMarkerY=y;}
- if(opacity!==lastMarkerOpacity){forwardMarker.style.opacity=opacity===1?"":opacity;lastMarkerOpacity=opacity;}
+function updateFlightMarkers(){
+ if(!markerPolicy)return;
+ markerPolicy.marker_packet(Number(active&&!pauseDialog.open),Number(canPlay()),Number(!document.hidden),
+   visual[60],visual[61],visual[62],visual[63],engine.forward_marker(0),engine.forward_marker(1),
+   engine.forward_marker(2),visorZoom,hudRow?.[17]??0,hudRow?.[22]??0,markerOverride);
 }
 let powerArt=null;
 let glow=null,relayDebris=null,relayPose=null,relaySparks=null,relayFx=null,lastRelayPartKey="";
@@ -1230,9 +1237,7 @@ function prepareVisorInk(show,detached){
    prompt:$("equipment-prompt").hidden?"":label("equipment-prompt"),
    readout:label("flight-speed"),burn:$("flight-instrument").classList.contains("burn"),
    zoom:zoomHud.hidden?"":zoomHud.textContent,alert:warning?.label,
-   target:{on:!waypoint.hidden,x:lastWaypointX,y:lastWaypointY,edge:lastWaypointEdge},
-   marker:{on:!forwardMarker.hidden&&lastMarkerOpacity>.2,x:lastMarkerX,y:lastMarkerY,
-     aim:forwardMarker.classList.contains("aim-cue")||forwardMarker.classList.contains("route-aim")},
+   target:markerTarget,marker:markerForward,
    warning:warning&&{x:warning.x*.88,y:warning.y*.84,angle:warning.angle},
  };
  const visible=show&&width>=260&&height>=250;
@@ -1325,7 +1330,7 @@ function render(alpha) {
  gl.viewport(0,0,w,h);
  // Synchronous Wosy presentation packet; GL consumes the borrowed row before its next write.
  engine.project_visual(alpha,w/h,apolloBody?.stockEyeSeat?2:Number(Boolean(apolloBody)));
- updateWaypoint();updateForwardMarker();
+ updateFlightMarkers();
  const pose=visual.subarray(0,38),camera={eye:visual.subarray(38,41),yaw:visual[41],pitch:visual[42]};
  const [x,y,z]=camera.eye,{yaw:heading,pitch}=camera,drawBody=visual[43]===1;
  const optics=magnifiedOptics(visual.subarray(44,46),visorZoom),roll=visual.subarray(46,48);
@@ -1524,7 +1529,7 @@ function hud(){
  const eva=frame[15]===1;
  engine.hud_view();
  const [speed,driftAngle,showDrift,isEntry,lost,,,flightStatus]=hudRow;
- const view=hudText(hudRow,frame[16],coarseShadow);
+ const view=flightHud(hudRow,frame[16],coarseShadow,engine.kit_status?.()??0);
  if(hudRow[8]!==lastEquipmentId||active!==lastHudActive){
   lastEquipmentId=hudRow[8];lastHudActive=active;worldVersion++;
  }
@@ -1557,14 +1562,13 @@ function hud(){
  const visor=active;
  $("visor-instructions").hidden=!visor;
  $("controls").hidden=!visor;
- $("reticle").hidden=!visor;
  instrument.hidden=!visor;
  instrument.classList.toggle("burn",view.burn);
  instrument.classList.toggle("contact",flightStatus===6);
  const entry=isEntry===1;
  $("flight-keys").hidden=entry;$("entry-keys").hidden=!entry;
  const signalLost=lost===1;
- text("systems",signalLost?"SIGNAL LOST":"SYSTEMS ONLINE");
+ text("systems",view.systems);
  main.classList.toggle("signal-lost",signalLost);
  const readout=menuString("telemetry_packet",Number(active),Number(entry),Number(eva),Number(view.far),
     flightStatus,speed,frame[31],engine.network_status(4),engine.network_status(0),frame[28]/1000,engine.entry_flow(5)/1000,frame[30]);
@@ -1573,15 +1577,11 @@ function hud(){
  vector.style.opacity=String(showDrift);
  vector.style.transform="rotate("+driftAngle+"rad)";
  main.classList.toggle("console-hud",view.console);
- const reticle=$("reticle");
- text("reticle",view.marker);
- reticle.classList.toggle("aim-cue",view.aim);
- reticle.classList.toggle("route-aim",view.route);
  text("objective",view.objective);
  text("help",view.tip);
  text("compact-help",view.short);
  $("compact-help").hidden=!view.short;
- const instruction=engine.kit_status?.()===1?coarseShadow?`Cargo in cradle · Tap “${missionTouchCopy[1]}” to refill.`:"Cargo in cradle · K takes the EVA kit and refills.":view.interact?equipmentInstruction(view.action,hudRow[8],coarseShadow):"";
+ const instruction=view.instruction;
  $("equipment-prompt").hidden=!instruction;
  text("equipment-prompt",instruction);
  text("exercise",view.section);
@@ -1758,6 +1758,7 @@ function tryEquipment(clientX,clientY){
  const ray=screenRay(x,y,lastPickCamera);
  const result=engine.world_use_ray(...lastPickCamera.eye,...ray);
  if(result!==0){receiveFixtureAction(result);return;}
+ if(engine.world_pick_blocked()!==0)return;
  if(!pickFrame?.[8]||!pickEquipment)return;
  const selected=pickEquipment(x,y,lastPickCamera,pickFrame);
  if(selected)engine.equipment_activate(selected);
@@ -1993,12 +1994,14 @@ let soundStorage,soundSwitch,soundFeed;
 try{soundStorage=window.localStorage;}catch{}
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
- const [response,hints,sessionResponse,menuResponse,soundResponse]=await Promise.all([
+ const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse]=await Promise.all([
   fetch(new URL("../wasm/engine.wasm",import.meta.url)),
   fetch(new URL("../wasm/mission.wasm",import.meta.url)),
   fetch(new URL("../wasm/session.wasm",import.meta.url)),
   fetch(new URL("../wasm/menu.wasm",import.meta.url)),
   fetch(new URL("../wasm/audio.wasm",import.meta.url)),
+  fetch(new URL("../wasm/marker.wasm",import.meta.url)),
+  fetch(new URL("../wasm/flight_hud.wasm",import.meta.url)),
  ]);
  if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
  if(!response.ok)throw Error("The station engine could not be downloaded.");
@@ -2048,10 +2051,22 @@ try{
   integer(n){menuText+=String(n);}
  }})).instance.exports;
  menuPolicy._start();
+ if(!markerResponse.ok)throw Error("Flight marker policy could not be downloaded.");
+ markerPolicy=(await WebAssembly.instantiate(await markerResponse.arrayBuffer(),{marker_out:{
+  copy(id,p,n){
+   const node=id===0?waypoint:forwardMarker;
+   const glyph=decoder.decode(new Uint8Array(markerPolicy.memory.buffer,p,n));
+   if(node.textContent!==glyph)node.textContent=glyph;
+  },
+  frame:syncMarkerFrame
+ }})).instance.exports;
+ markerPolicy._start();
+ if(!flightHudResponse.ok)throw Error("Flight HUD could not be downloaded.");
+ flightHud=await createFlightHud(await flightHudResponse.arrayBuffer());
  if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
  flightSession=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports.session;
  flightSession(1,0,Number(wosyHome),0);
- for(const key of ["camera_advance","camera_scrub","interface_command","interface_actions","context_action","interface_lens","mission_message","mission_target","mission_bearing","visor_alert","visor_alert_value","relay_part_descriptor","relay_part_focus","relay_part_take","cooling_latch_action","cooling_fixture_ready","cargo_cycle","cargo_scene","cargo_guidance","cargo_shell","cargo_cycle_action","cargo_compartment","cargo_event","opening_prop","scan_contacts","scan_value","spare_descriptor","world_use_ray","field_debris_count","field_debris","field_prop","field_focus","field_ready","field_grip","field_begin","field_event","field_event_strength","secondary_action","interception_guidance","power_part","power_reseat","power_action","avatar_object_pose","avatar_object_motion"])if(typeof engine[key]!=="function")throw Error("The station engine is missing "+key+".");
+ for(const key of ["camera_advance","camera_scrub","interface_command","interface_actions","context_action","interface_lens","mission_message","mission_target","mission_bearing","visor_alert","visor_alert_value","relay_part_descriptor","relay_part_focus","relay_part_take","cooling_latch_action","cooling_fixture_ready","cargo_cycle","cargo_scene","cargo_guidance","cargo_shell","cargo_cycle_action","cargo_compartment","cargo_event","opening_prop","scan_contacts","scan_value","spare_descriptor","world_use_ray","world_pick_blocked","world_pick_target","field_debris_count","field_debris","field_prop","field_focus","field_ready","field_grip","field_begin","field_event","field_event_strength","secondary_action","interception_guidance","power_part","power_reseat","power_action","avatar_object_pose","avatar_object_motion"])if(typeof engine[key]!=="function")throw Error("The station engine is missing "+key+".");
  avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;});engine._start();engine.celestial_profile();engine.material_profile();
  orbitalSun=skyArt.subarray(0,3);
  const sun=sunShader(skyArt);
@@ -2287,6 +2302,7 @@ networkCueText.className="visor-ax-only";
 networkCue.append(networkCueIcon,networkCueLabel,networkCueText);
 document.body.append(networkCue);
 function updateNetworkHud(){
+ markerOverride=0;
  if(!canPlay()||!active||!frame)return;
  const ptr=missionPolicy?.mission_hud_view(Number(coarseShadow),Number(interceptionPointerCaptured()),
     Number(Boolean(lastPickCamera)),Number(Boolean(cartridgeArt)),visual?.[38]??0,visual?.[39]??0,visual?.[40]??0,performance.now());
@@ -2296,11 +2312,7 @@ function updateNetworkHud(){
  const set=(id,value)=>{
   const node=$(id);if(node.textContent!==value)text(id,value);
  };
- if(row[6]){
-  const reticle=$("reticle");
-  reticle.classList.remove("aim-cue","route-aim");
-  set("reticle","+");
- }
+ markerOverride=Number(Boolean(row[6]));
  set("objective",read(1));set("help",read(2));
  syncVisorWarningReadout();
  const short=read(3),prompt=[read(5),read(4)].filter(Boolean).join(" · ");

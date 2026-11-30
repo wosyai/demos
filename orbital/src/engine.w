@@ -5,6 +5,7 @@ rocks = namespace orbital "debris.w";
 spacebody = namespace orbital "spatial.w";
 compute = namespace orbital "constellation.w";
 ambient = namespace orbital "ambient_field.w";
+world_picker = namespace orbital "world_picker.w";
 field_motion = namespace orbital "field_motion.w";
 object_animation = namespace orbital "eva_object_animation.w";
 eva_contact = namespace orbital "eva_contact.w";
@@ -3597,21 +3598,20 @@ UseHit(i32,i32,spacebody.V,spacebody.V,f64,UseHit) pick_bodies=fn(site,row,eye,r
         pick_bodies(site,row+1,eye,ray,end,found)
     }}
 };
-i32(f32,f32,f32,f32,f32,f32) spare_use_ray=fn(ox,oy,oz,dx,dy,dz){
-    if(visor_phase!=0||!spare_reachable()){0}else{
-        spacebody.V eye=spacebody.v(core.float_extend<f64>(ox),core.float_extend<f64>(oy),core.float_extend<f64>(oz));
-        spacebody.V ray0=spacebody.v(core.float_extend<f64>(dx),core.float_extend<f64>(dy),core.float_extend<f64>(dz));
+UseHit(spacebody.V,spacebody.V,UseHit) spare_ray_hit=fn(eye,ray,best){
+    if(!spare_reachable()){best}else{
         f64 ax=core.float_extend<f64>(cargo_drift_x);f64 ay=core.float_extend<f64>(cargo_drift_y);f64 az=core.float_extend<f64>(cargo_drift_z);
-        f64 length=projection.norm(ray0.x,ray0.y,ray0.z);
-        if(length<=0.000001){0}else{
-            spacebody.V ray=spacebody.scale(ray0,1.0/length);
-            f64 end=projection.norm(eye.x-ax,eye.y-ay,eye.z-az)+1.0;
-            UseHit hit=pick_bounds(eye,ray,spacebody.v(ax-0.12,ay-0.075,az-0.19),spacebody.v(ax+0.12,ay+0.075,az+0.19),end,4001,use_hit(0,end+1.0));
-            if(hit.id!=0){
-                spacebody.V p=spacebody.add(eye,spacebody.scale(ray,hit.time));
-                if(camera_clip(ox,oy,oz,core.float_trunc<f32>(p.x),core.float_trunc<f32>(p.y),core.float_trunc<f32>(p.z))>=0.97){spare_take();1}else{0}
-            }else{0}
-        }
+        f64 end=projection.norm(eye.x-ax,eye.y-ay,eye.z-az)+1.0;
+        UseHit hit=pick_bounds(eye,ray,spacebody.v(ax-0.12,ay-0.075,az-0.19),spacebody.v(ax+0.12,ay+0.075,az+0.19),end,4001,best);
+        if(hit.id==4001&&ray_has_clear_face(eye,ray,hit.time)){hit}else{best}
+    }
+};
+i32(f32,f32,f32,f32,f32,f32) spare_use_ray=fn(ox,oy,oz,dx,dy,dz){
+    spacebody.V eye=spacebody.v(core.float_extend<f64>(ox),core.float_extend<f64>(oy),core.float_extend<f64>(oz));
+    spacebody.V raw=spacebody.v(core.float_extend<f64>(dx),core.float_extend<f64>(dy),core.float_extend<f64>(dz));
+    if(visor_phase!=0||spacebody.dot(raw,raw)<=0.000000000001){0}else{
+        UseHit hit=spare_ray_hit(eye,spacebody.unit_v(raw),use_hit(0,1000000.0));
+        if(hit.id==4001){spare_take();1}else{0}
     }
 };
 UseHit(i32,spacebody.V,spacebody.V,f64,UseHit) pick_relay_part=fn(slot,eye,ray,end,best){
@@ -3623,77 +3623,64 @@ UseHit(i32,spacebody.V,spacebody.V,f64,UseHit) pick_relay_part=fn(slot,eye,ray,e
         pick_bounds(eye,ray,spacebody.sub(at,extent),spacebody.add(at,extent),end,4100+slot,best)
     }
 };
+bool(spacebody.V,spacebody.V,f64) ray_has_clear_face=fn(eye,ray,t){
+    spacebody.V q=spacebody.add(eye,spacebody.scale(ray,if(t>0.001){t-0.001}else{0.0}));
+    field_prop_clear_ray(eye,q)
+};
+UseHit(spacebody.V,spacebody.V,spacebody.V,UseHit) relay_ray_hit=fn(eye,ray,pilot,best){
+    if(!relay_parts_live||relay_carried_part!=0||mounted_site!=0){best}else{
+        f64 end=spacebody.root(spacebody.dot(spacebody.sub(eye,pilot),spacebody.sub(eye,pilot)))+1.25;
+        UseHit hit=pick_relay_part(2,eye,ray,end,pick_relay_part(1,eye,ray,end,best));
+        if((hit.id==4101||hit.id==4102)&&ray_has_clear_face(eye,ray,hit.time)){hit}else{best}
+    }
+};
 i32(f32,f32,f32,f32,f32,f32) relay_part_use_ray=fn(ox,oy,oz,dx,dy,dz){
-    if(!relay_parts_live||relay_carried_part!=0||mounted_site!=0){0}else{
-        spacebody.V eye=spacebody.v(core.float_extend<f64>(ox),core.float_extend<f64>(oy),core.float_extend<f64>(oz));
-        spacebody.V ray0=spacebody.v(core.float_extend<f64>(dx),core.float_extend<f64>(dy),core.float_extend<f64>(dz));
-        f64 length=projection.norm(ray0.x,ray0.y,ray0.z);
-        if(length<=0.000001){0}else{
-            spacebody.V ray=spacebody.scale(ray0,1.0/length);
-            spacebody.V pilot=spacebody.v(core.float_extend<f64>(pilot_x),core.float_extend<f64>(pilot_y),core.float_extend<f64>(pilot_z));
-            spacebody.V gap=spacebody.sub(eye,pilot);
-            f64 end=projection.norm(gap.x,gap.y,gap.z)+1.25;
-            UseHit hit=pick_relay_part(2,eye,ray,end,pick_relay_part(1,eye,ray,end,use_hit(0,end+1.0)));
-            spacebody.V q=spacebody.add(eye,spacebody.scale(ray,hit.time));
-            if(hit.id>0&&camera_clip(ox,oy,oz,core.float_trunc<f32>(q.x),core.float_trunc<f32>(q.y),core.float_trunc<f32>(q.z))>=0.97&&relay_part_take(hit.id-4100)==1){hit.id}else{0}
-        }
+    spacebody.V eye=spacebody.v(core.float_extend<f64>(ox),core.float_extend<f64>(oy),core.float_extend<f64>(oz));
+    spacebody.V raw=spacebody.v(core.float_extend<f64>(dx),core.float_extend<f64>(dy),core.float_extend<f64>(dz));
+    spacebody.V pilot=spacebody.v(core.float_extend<f64>(pilot_x),core.float_extend<f64>(pilot_y),core.float_extend<f64>(pilot_z));
+    if(visor_phase!=0||spacebody.dot(raw,raw)<=0.000000000001){0}else{
+        UseHit hit=relay_ray_hit(eye,spacebody.unit_v(raw),pilot,use_hit(0,1000000.0));
+        if(hit.id>0&&relay_part_take(hit.id-4100)==1){hit.id}else{0}
     }
 };
-i32(f32,f32,f32,f32,f32,f32) cargo_use_ray=fn(ox,oy,oz,dx,dy,dz){
+UseHit(spacebody.V,spacebody.V,UseHit) cargo_ray_hit=fn(eye,ray,best){
     i32 id=if(cargo_control_reachable(4202)){4202}else{if(cargo_control_reachable(4201)){4201}else{0}};
-    if(visor_phase!=0||id==0){0}else{
-        spacebody.V eye=spacebody.v(core.float_extend<f64>(ox),core.float_extend<f64>(oy),core.float_extend<f64>(oz));
-        spacebody.V raw=spacebody.v(core.float_extend<f64>(dx),core.float_extend<f64>(dy),core.float_extend<f64>(dz));
-        f64 length=projection.norm(raw.x,raw.y,raw.z);
-        if(length<=0.000001){0}else{
-            spacebody.V ray=spacebody.scale(raw,1.0/length);
-            spacebody.V lo=if(id==4202){spacebody.v(1.045,-0.385,-4.947)}else{spacebody.v(-0.902,core.float_extend<f64>(hatch_lock_y())-0.105,-2.59)};
-            spacebody.V hi=if(id==4202){spacebody.v(1.47,-0.155,-4.655)}else{spacebody.v(-0.779,core.float_extend<f64>(hatch_lock_y())+0.105,-2.377)};
-            UseHit hit=pick_bounds(eye,ray,lo,hi,3.0,id,use_hit(0,4.0));
-            if(hit.id==0){0}else{
-                spacebody.V at=spacebody.add(eye,spacebody.scale(ray,hit.time));
-                if(camera_clip(ox,oy,oz,core.float_trunc<f32>(at.x),core.float_trunc<f32>(at.y),core.float_trunc<f32>(at.z))>=0.97){cargo_cycle_action(id)}else{0}
-            }
-        }
+    if(id==0){best}else{
+        spacebody.V lo=if(id==4202){spacebody.v(1.045,-0.385,-4.947)}else{spacebody.v(-0.902,core.float_extend<f64>(hatch_lock_y())-0.105,-2.59)};
+        spacebody.V hi=if(id==4202){spacebody.v(1.47,-0.155,-4.655)}else{spacebody.v(-0.779,core.float_extend<f64>(hatch_lock_y())+0.105,-2.377)};
+        UseHit hit=pick_bounds(eye,ray,lo,hi,3.0,id,best);
+        if(hit.id==id&&ray_has_clear_face(eye,ray,hit.time)){hit}else{best}
     }
 };
-i32(f32,f32,f32,f32,f32,f32) mission_use_ray=fn(ox,oy,oz,dx,dy,dz){
-    i32 cargo_hit=cargo_use_ray(ox,oy,oz,dx,dy,dz);
-    if(cargo_hit!=0){cargo_hit}else{
-    i32 relay_hit=relay_part_use_ray(ox,oy,oz,dx,dy,dz);
-    if(relay_hit!=0){relay_hit}else{if(visor_phase!=0||deck!=1||atmosphere){0}else{if(spare_use_ray(ox,oy,oz,dx,dy,dz)==1){4001}else{if(!kit_ready){0}else{
-        spacebody.V eye=spacebody.v(core.float_extend<f64>(ox),core.float_extend<f64>(oy),core.float_extend<f64>(oz));
-        spacebody.V ray0=spacebody.v(core.float_extend<f64>(dx),core.float_extend<f64>(dy),core.float_extend<f64>(dz));
-        spacebody.V pilot=spacebody.v(core.float_extend<f64>(pilot_x),core.float_extend<f64>(pilot_y),core.float_extend<f64>(pilot_z));
-        spacebody.V delta=spacebody.sub(eye,pilot);f64 length=projection.norm(ray0.x,ray0.y,ray0.z);
-        if(length<=0.000001){0}else{
-            spacebody.V ray=spacebody.scale(ray0,1.0/length);
-            f64 end=projection.norm(delta.x,delta.y,delta.z)+1.20002;
-            UseHit hull=pick_bodies(1,0,eye,ray,end,use_hit(0,end+1.0));
-            spacebody.V half=spacebody.v(0.18,0.135,0.15);
-            UseHit hit=if(power_stage==2){pick_bounds(eye,ray,spacebody.sub(power_module.p,half),spacebody.add(power_module.p,half),end,304,hull)}else{hull};
-            
-            UseHit cool_far=if(hit.id==0&&power_stage!=2&&mission_target(1,3)<4.0){
-                f64 offered=projection.norm(delta.x,delta.y,delta.z)+2.4;
-                pick_bodies(1,0,eye,ray,offered,use_hit(0,offered+1.0))
-            }else{use_hit(0,end+1.0)};
-            i32 cool_id=if(hit.id>=101&&hit.id<=103){hit.id}else{if(cool_far.id>=101&&cool_far.id<=103){cool_far.id}else{0}};
-            if(cool_id!=0){
-                f64 t=if(hit.id==cool_id){hit.time}else{cool_far.time};
-                spacebody.V face=spacebody.add(eye,spacebody.scale(ray,if(t>0.001){t-0.001}else{0.0}));
-                spacebody.V p=spacebody.add(eye,spacebody.scale(ray,t+0.00001));
-                if(camera_clip(ox,oy,oz,core.float_trunc<f32>(face.x),core.float_trunc<f32>(face.y),core.float_trunc<f32>(face.z))>=0.97){
-                    fixture_commit(cool_id,core.float_trunc<f32>(p.x),core.float_trunc<f32>(p.y),core.float_trunc<f32>(p.z))
-                }else{cooling_denied(cool_id,9)}
-            }else{if(hit.id==304){power_action(304)}else{if(hit.id==303&&power_stage==3){power_action(303)}else{if(hit.id%100>=1&&hit.id%100<=3){
-                spacebody.V p=spacebody.add(eye,spacebody.scale(ray,hit.time+0.00001));
-                spacebody.V gap=spacebody.sub(p,pilot);
-                if(spacebody.dot(gap,gap)<=1.44){
-                    network_select(hit.id,core.float_trunc<f32>(p.x),core.float_trunc<f32>(p.y),core.float_trunc<f32>(p.z));hit.id
-                }else{0}
-            }else{0}}}}
-        }
-    }}}}}
+UseHit(spacebody.V,spacebody.V,spacebody.V,UseHit) fixture_ray_hit=fn(eye,ray,pilot,best){
+    if(!kit_ready){best}else{
+        spacebody.V delta=spacebody.sub(eye,pilot);
+        f64 eye_gap=spacebody.root(spacebody.dot(delta,delta));
+        f64 end=eye_gap+1.20002;
+        UseHit hull=pick_bodies(1,0,eye,ray,end,best);
+        spacebody.V half=spacebody.v(0.18,0.135,0.15);
+        UseHit hit=if(power_stage==2){pick_bounds(eye,ray,spacebody.sub(power_module.p,half),spacebody.add(power_module.p,half),end,304,hull)}else{hull};
+        if(hit.id==0&&power_stage!=2&&mission_target(1,3)<4.0){
+            UseHit farther=pick_bodies(1,0,eye,ray,eye_gap+2.4,hit);
+            if(farther.id>=101&&farther.id<=103){farther}else{hit}
+        }else{hit}
+    }
+};
+i32(UseHit,spacebody.V,spacebody.V,spacebody.V) apply_ray_hit=fn(hit,eye,ray,pilot){
+    if(hit.id==4201||hit.id==4202){cargo_cycle_action(hit.id)}
+    else{if(hit.id==4101||hit.id==4102){if(relay_part_take(hit.id-4100)==1){hit.id}else{0}}
+    else{if(hit.id==4001){spare_take();4001}
+    else{if(hit.id>=8001&&hit.id<=8013){if(field_motion.take(hit.id-8001,field_grab_candidate(hit.id-8001))){hit.id}else{0}}
+    else{if(hit.id>=101&&hit.id<=103&&!ray_has_clear_face(eye,ray,hit.time)){cooling_denied(hit.id,9)}
+    else{if(!ray_has_clear_face(eye,ray,hit.time)){0}
+    else{if(hit.id==304){power_action(304)}else{if(hit.id==303&&power_stage==3){power_action(303)}else{
+        spacebody.V p=spacebody.add(eye,spacebody.scale(ray,hit.time+0.00001));
+        spacebody.V gap=spacebody.sub(p,pilot);
+        if(hit.id>=101&&hit.id<=103){fixture_commit(hit.id,core.float_trunc<f32>(p.x),core.float_trunc<f32>(p.y),core.float_trunc<f32>(p.z))}
+        else{if(hit.id%100>=1&&hit.id%100<=3&&spacebody.dot(gap,gap)<=1.44){
+            fixture_commit(hit.id,core.float_trunc<f32>(p.x),core.float_trunc<f32>(p.y),core.float_trunc<f32>(p.z))
+        }else{0}}
+    }}}}}}}}
 };
 i32(i32) network_route=fn(nr_field){
     i32[7] nr_data=[kit_status(),alignment_stage,mounted_site,route_seen,if(berth_refilled){1}else{0},site_job[1],site_job[2]];
@@ -4313,20 +4300,37 @@ UseHit(i32,spacebody.V,spacebody.V,UseHit) field_ray_target=fn(i,eye,ray,best){
    spacebody.V delta=spacebody.sub(field_center(i),eye);
    f64 field_radius=field_motion.value(i,10);f64 field_a=spacebody.dot(delta,ray);f64 disc=field_a*field_a-spacebody.dot(delta,delta)+field_radius*field_radius;
    UseHit next=best;
-   if(field_radius>0.0&&field_a>0.0&&disc>=0.0&&field_grab_candidate(i).count>0){
+   if(field_radius>0.0&&field_a>0.0&&disc>=0.0){
       f64 t=field_a-spacebody.root(disc);
-      if(t>=0.0&&t<best.time&&field_prop_clear_ray(eye,spacebody.add(eye,spacebody.scale(ray,t)))){next=use_hit(8001+i,t);};
+      if(t>=0.0&&t<best.time&&ray_has_clear_face(eye,ray,t)){next=use_hit(8001+i,t);};
    };
    field_ray_target(i+1,eye,ray,next)
  }
 };
+i32 ray_blocks_equipment=0;
+i32 ray_visible_target=0;
+i32() world_pick_target=fn{ray_visible_target};
+i32() world_pick_blocked=fn{ray_blocks_equipment};
 i32(f32,f32,f32,f32,f32,f32) world_use_ray=fn(ox,oy,oz,dx,dy,dz){
- i32 original=mission_use_ray(ox,oy,oz,dx,dy,dz);
- if(original!=0||!field_can_grab()){original}else{
-   spacebody.V eye=spacebody.v(core.float_extend<f64>(ox),core.float_extend<f64>(oy),core.float_extend<f64>(oz));
-   spacebody.V ray=spacebody.unit_v(spacebody.v(core.float_extend<f64>(dx),core.float_extend<f64>(dy),core.float_extend<f64>(dz)));
-   UseHit hit=field_ray_target(0,eye,ray,use_hit(0,4.0));
-   if(hit.id>=8001&&field_motion.take(hit.id-8001,field_grab_candidate(hit.id-8001))){hit.id}else{0}
+ ray_blocks_equipment=0;ray_visible_target=0;
+ spacebody.V eye=spacebody.v(core.float_extend<f64>(ox),core.float_extend<f64>(oy),core.float_extend<f64>(oz));
+ spacebody.V raw=spacebody.v(core.float_extend<f64>(dx),core.float_extend<f64>(dy),core.float_extend<f64>(dz));
+ if(visor_phase!=0||deck!=1||atmosphere||spacebody.dot(raw,raw)<=0.000000000001){0}else{
+   spacebody.V pilot=spacebody.v(core.float_extend<f64>(pilot_x),core.float_extend<f64>(pilot_y),core.float_extend<f64>(pilot_z));
+   spacebody.V ray=spacebody.unit_v(raw);
+   UseHit empty_ray=use_hit(0,1000000.0);
+   UseHit mission_hit=fixture_ray_hit(eye,ray,pilot,relay_ray_hit(eye,ray,pilot,spare_ray_hit(eye,ray,cargo_ray_hit(eye,ray,empty_ray))));
+   UseHit field_hit=if(field_started){field_ray_target(0,eye,ray,use_hit(0,4.0))}else{empty_ray};
+   i32 winner=world_picker.front(mission_hit.id,mission_hit.time,field_hit.id,field_hit.time);
+   if(winner==0){0}else{
+      ray_blocks_equipment=1;
+      bool authored_target=(winner>=101&&winner<=303&&winner%100>=1&&winner%100<=3)||winner==304||
+          winner==4001||winner==4101||winner==4102||winner==4201||winner==4202;
+      if(winner==field_hit.id||(authored_target&&ray_has_clear_face(eye,ray,mission_hit.time))){ray_visible_target=winner;};
+      if(winner==field_hit.id){
+          if(field_can_grab()&&field_grab_candidate(winner-8001).count>0){apply_ray_hit(field_hit,eye,ray,pilot)}else{0}
+      }else{apply_ray_hit(mission_hit,eye,ray,pilot)}
+   }
  }
 };
 i32() secondary_ready=fn{
