@@ -3,6 +3,8 @@ browser = extern wasm "pointer_view" {
  i32(i32,f64) camera;
  unit(f64,f64,i32) look;
  unit(i32,f64,f64,f64,f64,f64) stick;
+ i32(f32,f32,f32,f32,f32,f32) use_ray;
+ unit(f64,f64,f64,f64) view;
 };
 i32 free_mode=0;
 bool free_moved=false;
@@ -90,5 +92,32 @@ i32(i32,i32) pointer_opener=fn(arrow,phase){
   if(arrow==3){browser.look(0.0,0.052,2);1}else{
   if(arrow==4){browser.look(0.0,-0.052,2);1}else{0}
  }}}}
+};
+i32(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) presented_ray=fn(x,y,ex,ey,ez,a,b,c,d,ox,oy,r,s){
+ f64 px=x/ox; f64 py=y/oy;
+ f64 xx=r*px-s*py; f64 yy=s*px+r*py;
+ f64 qy=c*yy+d; f64 qz=d*yy-c;
+ browser.use_ray(core.float_trunc<f32>(ex),core.float_trunc<f32>(ey),core.float_trunc<f32>(ez),
+  core.float_trunc<f32>(a*xx-b*qz),core.float_trunc<f32>(qy),core.float_trunc<f32>(b*xx+a*qz))
+};
+bool(f64) finite=fn(value){value-value==0.0};
+f64(f64,f64,f64,f64,f64,f64,f64) viewport_density=fn(w,h,dpr,maxw,maxh,texture,fbo){
+ f64 native=if(dpr>0.0&&finite(dpr)){dpr}else{1.0};
+ f64 limit=min(texture,fbo);
+ min(native,min(min(maxw,limit)/max(1.0,w),min(maxh,limit)/max(1.0,h)))
+};
+f64(f64,i32,f64) scroll_pixels=fn(delta,kind,height){
+ if(finite(delta)){
+  delta*(if(kind==1){16.0}else{if(kind==2){max(1.0,height)}else{1.0}})
+ }else{0.0}
+};
+i32(f64,f64,f64,f64,f64,f64,i32,i32) render_view=fn(eva,entry,draw_body,ox,oy,zoom,avatar,stock_eye){
+ bool at_eva=eva==1.0; bool at_entry=entry==1.0; bool detached=draw_body==1.0;
+ bool station=at_eva&&!at_entry;
+ f64 depth_a=if(station){1.0}else{1.002};
+ f64 depth_b=if(station){if(stock_eye!=0&&!detached){0.02}else{2.0*0.10/2.002}}else{0.10};
+ browser.view(ox*zoom,oy*zoom,depth_a,depth_b);
+ (if(at_eva){1}else{0})+(if(at_entry){2}else{0})+(if(detached){4}else{0})+
+ (if(station){8}else{0})+(if(at_eva&&avatar!=0){16}else{0})+(if(station&&stock_eye!=0&&!detached){32}else{0})
 };
 %%end

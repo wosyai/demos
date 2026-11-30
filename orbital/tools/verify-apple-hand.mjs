@@ -1,0 +1,144 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {openApolloGLB,ApolloPose,ProceduralPose} from './fixtures/apollo-hand-before.mjs';
+import {bindAvatarRig as bindBaseline} from './fixtures/apollo-rig-before.mjs';
+import {bindAvatarRig,bindApolloHandPolicy} from '../web/rig-wosy-apple-cradle.mjs';
+import {ApolloPose as Candidate,ProceduralPose as Procedural} from '../web/apollo-woven-suit.mjs';
+const bin=process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url);
+const M=new WebAssembly.Module(fs.readFileSync(bin));let e,S,V,rigRow;
+const im={};for(const {module,name} of WebAssembly.Module.imports(M))(im[module]??={})[name]=name==='frame'?(p,n)=>S=[...new Float32Array(e.memory.buffer,p,n)]:name==='visual'?(p,n)=>V=[...new Float64Array(e.memory.buffer,p,n)]:name==='avatar_rig'?(p,n)=>rigRow=[...new Float64Array(e.memory.buffer,p,n)]:()=>0;
+e=new WebAssembly.Instance(M,im).exports;e._start();e.select_deck(1);e.input_advance(1000/60,1);
+e.field_begin(Number(process.env.AGE??0));
+const col=(i,a,b)=>Array.from({length:b-a+1},(_,n)=>e.field_prop(i,a+n));
+const point=i=>col(i,1,3),velocity=i=>col(i,11,13),sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),mag=a=>Math.hypot(...a);
+const cl=(x,min,max)=>Math.max(min,Math.min(max,x));
+const step=(k=0,y=0,p=0)=>e.tick(1/60,k,y,p);
+function steer(delta){
+ const cy=Math.cos(S[3]),sy=Math.sin(S[3]),cp=Math.cos(S[4]);
+ e.set_thrust(delta[0]*cy+delta[2]*sy,(delta[0]*sy-delta[2]*cy)/Math.max(.35,cp));
+ return Math.abs(delta[1])>.065?(delta[1]>0?16:32):0;
+}
+function aim(pt){
+ const d=sub(pt,S),y=Math.atan2(d[0],-d[2]),p=Math.atan2(d[1],Math.hypot(d[0],d[2]));
+ return [cl(Math.atan2(Math.sin(y-S[3]),Math.cos(y-S[3])),-.035,.035),cl(p-S[4],-.035,.035)];
+}
+function fly(goal,maximum=1.5,near=.12){
+ for(let i=0;i<12000;i++){
+  const r=sub(goal,S),d=mag(r),v=S.slice(5,8),speed=Math.min(maximum,d*1.25);
+  if(d<near&&mag(v)<.23){e.set_thrust(0,0);return;}
+  const dir=r.map((t,k)=>cl((t/Math.max(.01,d)*speed-v[k])*1.45,-1,1));
+  step(steer(dir));
+ }
+ throw Error('waypoint '+JSON.stringify({goal,state:S.slice(0,8),fuel:e.network_status(1)}));
+}
+const i=Number(process.argv[2]??12),id=8001+i, mass=e.field_prop(i,14),heavy=mass>=12;
+assert.equal(e.field_prop(i,16),id);
+console.log('START',S.slice(0,9),'target',point(i),'mass',mass);
+if(i!==12){fly([.30,.17,.75],.6);fly([4.3,2.75,.73],1.3);if(i<3)fly([4.4,4.2,-8.7],1.5);}
+const begin=e.field_event(2), startCollisions=e.field_event(1);
+const bare=e.field_grip?.(2,0)??0;
+assert.equal(bare,0);
+const buffer=fs.readFileSync(process.env.APOLLO_BODY??new URL('../assets/apollo-body.glb',import.meta.url));
+const asset=openApolloGLB(buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.byteLength));
+const engineRead=p=>{rigRow=null;p();return rigRow;};
+const one=bindBaseline(e,engineRead);
+const two=bindAvatarRig(e,engineRead,await bindApolloHandPolicy(e,fs.readFileSync(process.env.ORBITAL_APOLLO_HAND_WASM??new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url))));
+const poses=[new ApolloPose(asset,one),new Candidate(asset,two)];
+const procedural=[new ProceduralPose(one),new Procedural(two)];
+function parity(old,candidate,frame,opts){
+ const a=old.solve(frame,opts),b=candidate.solve(frame,opts);
+ assert.equal(a.detailedHand,b.detailedHand);
+ assert.deepEqual(a.activeGrip,b.activeGrip);
+ let max=0;
+ for(let row=0;row<a.palette.length;row++){
+  assert(Number.isFinite(a.palette[row])&&Number.isFinite(b.palette[row]));
+  max=Math.max(max,Math.abs(a.palette[row]-b.palette[row]));
+ }
+ assert.ok(max<2e-7,'station gear/rail/neutral pose tolerance: '+max);
+ return max;
+}
+let maxParity=0;
+let actual=false;
+for(let n=0;n<6000;n++){
+ const target=point(i),d=sub(target,S),r=mag(d),pv=velocity(i),v=S.slice(5,8);
+ const [y,p]=aim(target);
+ e.project_visual(1,390/844,2);
+ const eye=V.slice(38,41),ray=sub(target,eye);
+ const nearWithMomentum=r<.90&&mag(sub(pv,v))<.9;
+ if(n%4===0&&S[15]===1){maxParity=Math.max(maxParity,parity(...poses,V.slice(0,38),{contact:null}),parity(...procedural,V.slice(0,38),{contact:null}));}
+ if(n%180===0)console.log('TRACK',n,'pilot',S.slice(0,8),'prop',target,'r',r,'ready',e.field_ready?.(id), 'LOS',e.camera_clip(...eye,...target));
+ if(!process.argv.includes("--bump")&&nearWithMomentum&&e.field_ready(id)>0){
+  assert.equal(e.field_ready(id),heavy?2:1);
+  assert.equal(e.world_use_ray(...eye,...ray.map(x=>-x)),0);
+  assert.equal(e.world_use_ray(...eye,...ray),id);
+  console.log("APPLE-CATCH",JSON.stringify({n,S:S.slice(0,9),V:V.slice(38,46),ray,center:target,propV:pv,ready:e.field_ready(id)}));actual=true;break;
+ }
+ if(process.argv.includes("--bump")&&e.field_event(1)>startCollisions&&r<.55){
+  assert.equal(e.field_grip(2,0),0);
+  console.log('PASS genuine suit contact without a grab',JSON.stringify({id,pilot:S.slice(0,8),prop:point(i),old:velocity(i),impulse:e.field_event_strength(1)}));
+  process.exit(0);
+ }
+ const closing=Math.min(1.55,cl((r-(process.argv.includes("--bump")?0:.56))*1.32,-.43,1.55));
+ const request=d.map((x,k)=>cl((x/r*closing+pv[k]-v[k])*1.48,-1,1));
+ step(steer(request),y,p);
+}
+assert(actual,'must physically catch the normal scene prop without state writes');
+assert.equal(e.field_event(2),begin+1);
+assert.equal(e.field_grip(2,0),id);
+const angle=(a,b)=>Math.acos(cl(dot(a,b)/(mag(a)*mag(b)),-1,1))*180/Math.PI;
+const stats=[{roll:0,gap:0,penetration:0,avgGap:0,tips:0},{roll:0,gap:0,penetration:0,avgGap:0,tips:0}];
+const last=[null,null];
+const byView=[0,0];let held=0,alpha=0;
+for(let n=0;n<240;n++){
+ assert.equal(e.field_grip(2,0),id);
+ const side=e.field_grip(0,0)?0:1,name=side===0?'Left':'Right';
+ const contact=[1,2,3].map(j=>e.field_grip(side,j)),normal=[4,5,6].map(j=>e.field_grip(side,j));
+ const radius=e.field_prop(i,10),center=point(i);
+ assert(Math.abs(mag(sub(contact,center))-radius)<1e-7);
+ e.camera_mode(n%30<15?2:3);e.camera_advance(1/60,0);
+ const w=n%2?390:1920,h=n%2?844:1080;
+ alpha=(n%4)/3;
+ e.project_visual(alpha,w/h,2);
+ const camera=e.camera_mode(0);
+ byView[camera]++;
+ const rendered=V.slice(0,38);
+ // Draw/pick at exactly the same presented pose; the comparator leaves physical
+ // held-state authoritative while visibility sampling changes.
+ for(let k=0;k<2;k++){
+  const p=poses[k],sol=p.solve(rendered,{contact:null}),j=sol.joints[name];
+  const node=(s)=>p.globals[p.names.get(name+'Hand'+s)].slice(12,15);
+  const across=sub(node('LittleMetacarpal'),node('IndexMetacarpal'));
+  const radial=mag(sub(j.palm,center))-radius;
+  const g=mag(sub(j.palm,contact));
+  stats[k].avgGap+=g;stats[k].gap=Math.max(stats[k].gap,g);
+  stats[k].penetration=Math.max(stats[k].penetration,-radial);
+  const tips=['Thumb','Index','Middle','Ring','Little'].map(s=>mag(sub(node(s+'Tip'),center))-radius);
+  stats[k].tips+=tips.reduce((x,y)=>x+y,0)/5;
+  if(last[k])stats[k].roll=Math.max(stats[k].roll,angle(last[k],across));
+  last[k]=across;
+  assert(sol.palette.every(Number.isFinite));
+  assert.equal(sol.activeGrip[side],1);
+  assert.equal(sol.activeGrip[1-side],0);
+ }
+ maxParity=Math.max(maxParity,parity(...procedural,rendered,{contact:null}));
+ held++;
+ step(0,n<80?.07:n<140?-.08:.07,n<32?.035:n<81?-.05:.02);
+}
+for(const q of stats){q.avgGap/=held;q.tips/=held;}
+const drop=e.field_event(3);
+assert.equal(e.secondary_action(0),2);
+assert.equal(e.secondary_action(2),2);
+assert.equal(e.field_event(3),drop+1);
+assert.equal(e.field_grip(2,0),0);
+for(let k=0;k<12;k++){
+ step();
+ e.project_visual((k%4)/3,390/844,2);
+ const r=V.slice(0,38);
+ for(const p of poses)assert.deepEqual(p.solve(r,{contact:null}).activeGrip,[0,0]);
+ maxParity=Math.max(maxParity,parity(...poses,r,{contact:null}));
+}
+console.log("METRICS BEFORE ASSERT", JSON.stringify(stats));
+assert(stats[1].avgGap<stats[0].avgGap*.5);
+assert(stats[1].penetration<stats[0].penetration*.5);
+assert(stats[1].roll<14);
+console.log('APOLLO TRUSTED REPLAY',JSON.stringify({held,byView,stats,maxParity,drop:1}));

@@ -1,0 +1,141 @@
+%%start
+rig = namespace orbital "avatar_kinematics.w";
+math = namespace orbital "presentation.w";
+source = extern wasm "apollo_hand_input" {f64(i32,i32) field;};
+scene = extern wasm "apollo_hand_scene" {f64(i32,i32) field_grip;};
+out = extern wasm "apollo_hand_view" {
+    unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) joint;
+    unit(f64,f64,f64) shift;
+    unit(f64,f64,f64,f64,f64,f64) basis;
+    unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,i32) grip;
+};
+rig.Vec rail_x=rig.v(-1.0,0.0,0.0);
+rig.Vec world_y=rig.v(0.0,1.0,0.0);
+rig.Vec world_x=rig.v(1.0,0.0,0.0);
+rig.Vec zero=rig.v(0.0,0.0,0.0);
+rig.Vec(i32,i32) vector=fn(group,index){rig.v(source.field(group,index),source.field(group,index+1),source.field(group,index+2))};
+rig.Vec(rig.Vec,rig.Vec,f64) blend=fn(a,b,t){rig.mix(a,b,t)};
+rig.Vec(rig.Vec,rig.Vec) tangent=fn(a,n){rig.normalized(rig.sub(a,rig.mul(n,rig.dot(a,n))))};
+rig.Vec(rig.Vec,rig.Vec,f64) radial=fn(center,local,radius){rig.add(center,rig.v(local.x,radius*math.cos(local.z),radius*math.sin(local.z)))};
+f64(f64) asin=fn(x){math.atan2(x,math.root_scaled(math.clamp(1.0-x*x,0.0,1.0),1.0))};
+struct copy Contact {rig.Vec center;rig.Vec wrist;rig.Vec upward;rig.Vec forward;f64 radius;f64 theta;f64 progress;}
+struct copy Matrix {rig.Vec x;rig.Vec y;rig.Vec z;rig.Vec at;}
+struct copy Segment {f64 y;f64 z;f64 dy;f64 dz;f64 start;f64 end;f64 radius;}
+Segment empty={.y=0.0;.z=0.0;.dy=0.0;.dz=0.0;.start=0.0;.end=0.0;.radius=0.0;};
+Segment[14] segments=[empty,empty,empty,empty,empty,empty,empty,empty,empty,empty,empty,empty,empty,empty];
+f64(f64) f32_value=fn(x){core.float_extend<f64>(core.float_trunc<f32>(x))};
+rig.Vec(Matrix,rig.Vec) transform=fn(m,p){rig.add(rig.add(rig.add(rig.mul(m.x,p.x),rig.mul(m.y,p.y)),rig.mul(m.z,p.z)),m.at)};
+rig.Vec(Contact,rig.Vec,rig.Vec) local_fit=fn(c,from,to){
+    rig.Vec delta=rig.sub(to,c.wrist);
+    blend(from,rig.v(rig.dot(delta,rail_x),rig.dot(delta,c.upward),rig.dot(delta,c.forward)),c.progress)
+};
+unit(i32,Matrix,rig.Vec,rig.Vec,f64,f64,f64) assign=fn(j,m,a0,b0,start,end,radius){
+    rig.Vec a=transform(m,a0);rig.Vec b=transform(m,b0);
+    rig.Vec z=rig.normalized(rig.sub(b,a));
+    rig.Vec x=rig.normalized(rig.cross(if(math.abs(z.y)>0.94){world_x}else{world_y},z));
+    rig.Vec y=rig.cross(z,x);
+    out.joint(12+j,x.x,x.y,x.z,y.x,y.y,y.z,z.x,z.y,z.z,a.x,a.y,a.z);
+    segments[core.int_extend<u64>(j)]={.y=f32_value(a.y);.z=f32_value(a.z);.dy=f32_value(z.y);.dz=f32_value(z.z);.start=start;.end=end;.radius=radius;};
+};
+f64[5][4] authored=[[-0.033,0.0,0.047,0.041,0.032],[-0.011,0.035,0.050,0.044,0.034],[0.012,0.025,0.047,0.042,0.033],[0.035,-0.02,0.041,0.038,0.029]];
+unit(i32,i32,Matrix,Contact,rig.Vec,f64,f64) finger=fn(d,j,m,c,local,angle,t){
+    if(j<3){
+        u64 i=core.int_extend<u64>(d);u64 k=core.int_extend<u64>(j);
+        f64 l=authored[i][k+2];f64 splay=authored[i][0];f64 r=c.radius+0.019;
+        rig.Vec next=rig.add(local,rig.v(0.0,-math.sin(angle)*l,math.cos(angle)*l));
+        f64 dt=if(c.progress>0.0){2.0*asin(l/(2.0*r))}else{0.0};
+        rig.Vec a=if(c.progress>0.0){local_fit(c,local,radial(c.center,rig.v(0.023-splay,0.0,t),r))}else{local};
+        rig.Vec b=if(c.progress>0.0){local_fit(c,next,radial(c.center,rig.v(0.023-splay,0.0,t-dt),r))}else{next};
+        assign(d*3+j,m,a,b,-0.05*l,1.05*l,0.0124-core.sint_to_float<f64>(j)*0.0016-core.sint_to_float<f64>(d)*0.0004);
+        finger(d,j+1,m,c,next,angle+0.38,t-dt);
+    };
+};
+unit(i32,Matrix,Contact) fingers=fn(d,m,c){
+    if(d<4){
+        u64 i=core.int_extend<u64>(d);
+        f64 s=authored[i][0];f64 bias=authored[i][1];
+        finger(d,0,m,c,rig.v(s,0.003,0.067),0.19-bias,c.theta+bias);
+        fingers(d+1,m,c);
+    };
+};
+unit(Matrix,Contact) fit_digits=fn(m,c){
+    fingers(0,m,c);
+    rig.Vec a=rig.v(-0.039,-0.018,0.032);rig.Vec b=rig.v(-0.051,-0.031,0.056);rig.Vec d=rig.v(-0.049,-0.069,0.072);
+    if(c.progress>0.0){
+        f64 r=c.radius+0.022;
+        a=local_fit(c,a,radial(c.center,rig.v(0.076,0.0,0.58),r));
+        b=local_fit(c,b,radial(c.center,rig.v(0.076,0.0,0.91),r));
+        d=local_fit(c,d,radial(c.center,rig.v(0.076-0.007,0.0,1.59),r));
+    };
+    assign(12,m,a,b,-0.005,0.041,0.015);
+    assign(13,m,b,d,-0.005,0.037,0.013);
+};
+bool(i32,rig.Vec,rig.Vec,f64,f64) clear=fn(j,center,normal,radius,shift){
+    if(j>=14){true}else{
+        Segment s=segments[core.int_extend<u64>(j)];
+        f64 y=s.y-center.y+normal.y*shift;f64 z=s.z-center.z+normal.z*shift;
+        f64 d=s.dy*s.dy+s.dz*s.dz;
+        f64 t=math.clamp(if(d!=0.0){-(y*s.dy+z*s.dz)/d}else{s.start},s.start,s.end);
+        f64 rr=radius+s.radius+0.0022;
+        f64 cy=y+s.dy*t;f64 cz=z+s.dz*t;
+        if(cy*cy+cz*cz>=rr*rr){clear(j+1,center,normal,radius,shift)}else{false}
+    }
+};
+f64(i32,rig.Vec,rig.Vec,f64,f64,f64) bisect=fn(pass,center,normal,radius,a,b){
+    if(pass>=9){b}else{
+        f64 m=(a+b)*0.5;
+        if(clear(0,center,normal,radius,m)){bisect(pass+1,center,normal,radius,a,m)}else{bisect(pass+1,center,normal,radius,m,b)}
+    }
+};
+unit(i32,i32,i32,f64,f64,f64,f64) rail_hand=fn(known,rail,refit,reach,theta,radius,weight){
+    Matrix m={.x=vector(0,0);.y=vector(0,4);.z=vector(0,8);.at=vector(0,12);};
+    rig.Vec center=if(known!=0){vector(1,0)}else{rig.v(-0.18,-0.57,if(rail==1){-1.59}else{-3.43})};
+    Contact c={.center=center;.wrist=if(known!=0){vector(2,0)}else{zero};.upward=if(known!=0){vector(3,0)}else{zero};.forward=if(known!=0){vector(4,0)}else{zero};.radius=radius;.theta=theta;.progress=if(known!=0){weight}else{0.0};};
+    if(known!=0||refit!=0){fit_digits(m,c);};
+    if(refit==0&&(known!=0||rail==1||rail==2)&&reach<0.70&&math.abs(m.at.x-center.x)<0.55){
+        rig.Vec delta=rig.sub(m.at,center);
+        if(math.norm(0.0,delta.y,delta.z)<0.31){
+            if(known==0){fit_digits(m,c);};
+            rig.Vec near=rig.sub(if(known!=0){c.wrist}else{vector(5,0)},center);
+            rig.Vec normal=rig.normalized(rig.v(0.0,near.y,near.z));
+            f64 r=if(known!=0){radius}else{0.087};
+            if(!clear(0,center,normal,r,0.0)){
+                rig.Vec sh=rig.mul(normal,bisect(0,center,normal,r,0.0,0.245));
+                out.shift(sh.x,sh.y,sh.z);
+            };
+        };
+    };
+};
+i32(f64,f64,i32,f64,f64) rail_valid=fn(eva,entry,apollo,stage,leg){
+    if(eva==1.0&&entry!=1.0){if(apollo==0){1}else{
+        if(leg==0.0&&stage==0.0){2}else{if(leg!=0.0||stage>=5.0){3}else{1}}
+    }}else{0}
+};
+f64(f64,f64,f64,f64,f64,f64,f64) rail_roll=fn(ax,ay,az,fx,fy,fz,swing){
+    rig.Vec forward=rig.v(fx,fy,fz);
+    rig.Vec along=tangent(rig.v(ax,ay,az),forward);rig.Vec normal=tangent(rail_x,forward);
+    if(rig.length(along)>0.1&&rig.length(normal)>0.1){math.atan2(rig.dot(rig.cross(along,normal),forward),rig.dot(along,normal))*swing}else{0.0}
+};
+unit(f64,f64,f64,f64,f64,f64,f64) rail_palm=fn(ox,oy,oz,fx,fy,fz,alignment){
+    rig.Vec hand=rig.v(fx,fy,fz);rig.Vec x=tangent(blend(rig.v(ox,oy,oz),rail_x,alignment),hand);rig.Vec y=rig.cross(hand,x);
+    out.basis(x.x,x.y,x.z,y.x,y.y,y.z);
+};
+i32(i32,f64) ambient_grip=fn(side,palm_depth){
+    if(scene.field_grip(side,0)!=1.0){0}else{
+        f64 id=scene.field_grip(2,0);
+        rig.Vec handle=rig.v(scene.field_grip(side,1),scene.field_grip(side,2),scene.field_grip(side,3));
+        rig.Vec normal=rig.v(scene.field_grip(side,4),scene.field_grip(side,5),scene.field_grip(side,6));
+        f64 depth=if(id==8013.0&&palm_depth>0.0){palm_depth}else{0.052};
+        rig.Vec at=rig.add(handle,rig.mul(normal,depth));
+        rig.Vec inward=rig.mul(normal,-1.0);
+        out.grip(handle.x,handle.y,handle.z,at.x,at.y,at.z,inward.x,inward.y,inward.z,1.0,scene.field_grip(side,7),2);
+        1
+    }
+};
+f64(i32,f64,f64) apple_collar=fn(side,requested,chain){
+    if(scene.field_grip(2,0)==8013.0&&scene.field_grip(side,0)==1.0&&requested>chain-0.0005){
+        math.clamp((requested-chain+0.001)*1.6,0.0,0.028)
+    }else{0.0}
+};
+
+%%end

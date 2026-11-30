@@ -1,4 +1,4 @@
-import {screenRay} from '../web/network-picker.mjs';
+import {screenRay} from './fixtures/presented-ray-before.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const w=new WebAssembly.Module(readFileSync(process.argv[2]??process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url)));let e,S,V;

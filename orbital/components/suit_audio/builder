@@ -1,3 +1,3 @@
 set -e
 clang --target=wasm32-wasi -c -O2 -x ir "$1" -o "$2/main.o"
-wasm-ld --no-entry --allow-undefined --export=__original_main --export=audio_sample --export=audio_mute --export=audio_reset "$2/main.o" -o "$2/main"
+wasm-ld --no-entry --allow-undefined --export=__original_main --export=audio_sample --export=audio_mute --export=audio_reset --export=audio_buffer_length --export=audio_buffer_chunk --export=audio_playback --export=audio_gain --export=audio_arc_gain --export=audio_master_gain "$2/main.o" -o "$2/main"

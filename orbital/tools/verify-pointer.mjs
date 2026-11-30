@@ -76,7 +76,7 @@ function baseline(real){
  };
 }
 async function candidate(real){
- const wasm=await bindPointerIntent(bytes,real.camera,real.look,real.stick);
+ const wasm=await bindPointerIntent(bytes,real.camera,real.look,real.stick,()=>0,()=>{});
  const p=createPointerContacts(()=>wasm),sticks=new Map();
  return {wasm,
   down(id,x,y,kind){

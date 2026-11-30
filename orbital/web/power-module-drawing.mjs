@@ -1,15 +1,7 @@
 // Draw the exact detached module envelope supplied by Wosy, not a second static hull.
-export function createPowerModuleArt(gl,program,view) {
- const data=[];
- const face=(a,b,c,d,n)=>{for(const v of [a,b,c,a,c,d])data.push(...v,...n);};
- const p=(x,y,z)=>[x,y,z];
- for(const s of [-1,1]){
-  face(p(s,-1,-1),p(s,1,-1),p(s,1,1),p(s,-1,1),p(s,0,0));
-  face(p(-1,s,-1),p(-1,s,1),p(1,s,1),p(1,s,-1),p(0,s,0));
-  face(p(-1,-1,s),p(1,-1,s),p(1,1,s),p(-1,1,s),p(0,0,s));
- }
+export function createPowerModuleArt(gl,program,view,mesh) {
  const vao=gl.createVertexArray(),vbo=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+ gl.bufferData(gl.ARRAY_BUFFER,mesh.power,gl.STATIC_DRAW);
  for(const i of [0,1]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12);}
  gl.bindVertexArray(null);
  const box=program(`#version 300 es
@@ -34,7 +26,6 @@ export function createPowerModuleArt(gl,program,view) {
  const u=n=>gl.getUniformLocation(box.p,n);
  const center=u("center"),extent=u("halfExtent"),light=u("sun"),eligible=u("reachable");
  return (bind,clip,sun,p0,half,blue)=>{
-  if(half.some(x=>!(x>0)))return;
   bind(box);gl.uniform2fv(box.depthClip,clip);gl.uniform3fv(center,p0);gl.uniform3fv(extent,half);
   gl.uniform3fv(light,sun);gl.uniform1i(eligible,Number(blue));
   const cull=gl.isEnabled(gl.CULL_FACE);if(cull)gl.disable(gl.CULL_FACE);

@@ -1,7 +1,8 @@
+import {observeTurnedMesh} from './turned-mesh-observer.mjs';
 import {verifyCargo} from './verify-cargo-presentation.mjs';
 import {makeVerifier,targetCamera} from './verify-relay-packet.mjs';
 import {createHash} from "node:crypto";
-import {screenRay} from '../web/network-picker.mjs';
+import {bindPresentedRay} from './verify-presented-ray-wosy.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const w=new WebAssembly.Module(readFileSync(process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url)));let e,S,V;
@@ -25,6 +26,8 @@ function verifyArc(){
  prior=soundGain;
 }
 const raw=e;
+const meshes=process.env.TURNED_MESH_WASM?await observeTurnedMesh(raw,process.env.TURNED_MESH_WASM):null;
+const actualRay=await bindPresentedRay(raw);
 const compare=await makeVerifier(raw), cargo=await verifyCargo(raw);
 const cases={};const counts={};
 function verifyPacket(where){
@@ -65,6 +68,7 @@ const cadence=Number(process.env.VISUAL_HZ??60),skip=Boolean(process.env.CULL);
 const hash=createHash("sha256"); let ticks=0, carried=0, draws=0;
 let maxBrace=0,maxClosure=0,poseRows=0,physicalMassRows=0;
 const sample=()=>{
+ meshes?.sample();
  const p=S.slice(0,3);
  const yaw=S[21],pitch=S[22],right=[Math.cos(yaw),0,Math.sin(yaw)],forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)],up=[-Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),Math.cos(yaw)*Math.sin(pitch)];
  const local=(x,y,z)=>p.map((v,i)=>v+x*right[i]+y*up[i]+z*forward[i]);
@@ -76,6 +80,7 @@ const sample=()=>{
 const summary=()=>{
  const coverage=cargo.summary();assert(coverage.count>100&&coverage.phases.length>=4&&coverage.located>0&&coverage.hiddenScan>0);
  console.log('PASS real cargo rendering decisions from Kestrel through live route:',coverage);
+ if(process.argv.includes('--power'))meshes?.finish();
  console.log('POSEHASH',hash.digest("hex"),JSON.stringify({ticks,carried,draws,maxBrace,maxClosure,poseRows,physicalMassRows}));};
 e=new Proxy({...raw},{get(obj,k){const f=obj[k];return k==='tick'?(...args)=>{
  const out=f(...args);verifyArc();
@@ -597,7 +602,7 @@ if(dim){
  assert.deepEqual(S.slice(0,38),before,'presentation never writes flight/pose state');assert.equal(e.power_reseat(4),gap);assert.equal(e.power_reseat(5),speed);
  const cam={eye:V.slice(38,41).map(Math.fround),basis:V.slice(54,58).map(Math.fround),optics:V.slice(44,46).map(Math.fround),roll:V.slice(46,48).map(Math.fround)};
  if(process.argv.includes('--observe'))assert.equal(e.power_action(303),303);
- else assert.equal(e.world_use_ray(...cam.eye,...screenRay(nx,ny,cam)),303,'same rendered camera ray must really seat id303');
+ else assert.equal(actualRay(nx,ny,cam),303,'same rendered camera ray must really seat id303');
 }else assert.equal(e.power_action(303),303);
 assert.equal(e.power_part(0),4);goal(302);assert.equal(e.power_reseat(0),0);assert.equal(e.network_shape(3,8,0),318);
 use(302);assert.equal(e.power_part(0),5);goal(0,0);assert.equal(e.mission_message()&255,1,"both valid Relay outcomes permit actual mission completion");assert.equal((e.mission_message()>>10)&3,0,"completed mission has no false next target");assert.equal(e.power_part(8),7);

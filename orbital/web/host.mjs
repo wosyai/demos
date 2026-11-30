@@ -1,11 +1,11 @@
+import {bindTurnedMesh} from "./turned_mesh_bridge.mjs";
 import {borrowRow,presentationPair,pickCoordinates} from "./frame-transport.mjs";
 import {embeddedEarthPhoto} from "./earth-photographic-fallback.mjs";
-import {nativeDpr} from "./native-raster-boundary.mjs";
 import {createContactInk} from "./contact-ink-cargo-cycle.mjs";
 import {initCartridgeArt} from "./coolant-cartridge-recessed.mjs";
 import {createHologramControls} from "./hologram-controls-held.mjs";
 import {createHologramLayout} from "./hologram-interface-layout.mjs";
-import {createDriftProjection} from "./drift-projection.mjs";
+import {bindDriftPolicy,createDriftProjection} from "./drift-projection.mjs";
 import {createVisorBoot} from "./visor-boot-lidar-wosy.mjs";
 import {bindSpacecraftArt} from "./spacecraft-art.mjs";
 import {createVisorInstrument} from "./visor-holograph-thin.mjs";
@@ -17,13 +17,11 @@ import {createSecondaryAction} from "./secondary_action.mjs";
 import {bindAudio,bindSwitch} from "./audio_bridge.mjs";
 import {debrisRenderPose,initRelayDebris} from "./field-debris-drawing.mjs";
 import {bindNetworkTouch} from "./network-touch-host.mjs";
-import {screenRay} from "./network-picker.mjs";
 import {bindRelayParts} from "./relay-parts-bridge.mjs";
 import {createGameEntry,requestsWosy} from "./game-entry-default-wosy.mjs";
 const gameEntry=createGameEntry(window);
 let entryAwaitingFrame=false,wosyWall=null,apple=null,appleElapsed=0,appleInView=null,appleRadius=0,appleWasVisible=false,appleLastDrawAge=-1;
 import {createPointerContacts,bindPointerIntent} from "./pointer-intent.mjs";
-import {wheelPixels,magnifiedOptics} from "./visor-camera-gesture-wosy.mjs";
 import {targetSurface,pickFragment,bindEquipment,equipmentPicker} from "./equipment-pick.mjs";
 import {createFlightHud} from "./flight_hud_browser.mjs";
 let flightHud;
@@ -31,7 +29,7 @@ import {reentryGlow} from "./reentry-glow.mjs";
 import {earthDetail} from "./earth-detail.mjs";
 import {exteriorSky} from "./exterior-sky-airglow.mjs";
 import {loadApolloBody,loadProceduralSuit} from "./apollo-woven-suit.mjs";
-import {bindAvatarRig} from "./rig-wosy-apple-cradle.mjs";
+import {bindAvatarRig,bindApolloHandPolicy} from "./rig-wosy-apple-cradle.mjs";
 let avatarRig,rigRow;
 const $ = id => document.getElementById(id);
 const canvas = $("view");
@@ -53,11 +51,10 @@ const plaqueActions={link:plaqueLink,start:plaqueStart,controls:plaqueControls};
 let plaquePolicy=null,describePlaque=null;
 const bootAnnouncement=$("wosy-boot-announcement");
 let bootRenderer=null,bootFrame=null,bootInk=1;
-let drawDrift=null,driftUpdateAt=0,driftCache=0,driftSnapshot=null;
-const trackedRow=new Float32Array(8);
+let driftPolicy=null;
 const contactRows=[];
-let contactInk=null,cartridgeArt=null;
-function clearDriftProjection(){driftSnapshot=null;driftCache=0;driftUpdateAt=0;}
+let contactInk=null,cartridgeArt=null,turnedMesh=null;
+function clearDriftProjection(){driftPolicy?.clear();}
 let flightSession=null;
 const phase=()=>flightSession?.(0,0,0,0)??0;
 const phaseName=()=>["ready","starting","playing"][phase()];
@@ -146,13 +143,14 @@ const finishOption=options.get("stationFinish");
 const stationFinish=finishOption==="legacy"?0:1;
 const gl = canvas.getContext("webgl2", {alpha:false, antialias:false, preserveDrawingBuffer:false});
 const hardDimensions=gl?gl.getParameter(gl.MAX_VIEWPORT_DIMS):[1,1];
-const backingLimit=gl?Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)):1;
+const textureLimit=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):1;
+const framebufferLimit=gl?gl.getParameter(gl.MAX_RENDERBUFFER_SIZE):1;
 const rendererInfo=gl?.getExtension("WEBGL_debug_renderer_info");
 const rendererLabel=rendererInfo?String(gl.getParameter(rendererInfo.UNMASKED_RENDERER_WEBGL)):"";
 const rasterSoftware=/swiftshader|llvmpipe|swrast|software|warp|basic render driver/i.test(rendererLabel);
 const detailHardware=Boolean(rendererLabel&&!rasterSoftware);
 // An infinite far plane preserves the physical station silhouette as it shrinks.
-const stockStationDepth=[1,.02],bodyStationDepth=[1,2*.10/2.002];
+const viewLanes=new Float64Array(4),viewOptics=viewLanes.subarray(0,2),viewClip=viewLanes.subarray(2);
 const view = `
 uniform vec3 eye;
 uniform vec4 basis;
@@ -999,7 +997,7 @@ function invalidatePresentedPick(){if(lastPickCamera||pickFrame)worldVersion++;l
 const equipmentRow=new Float32Array(15);
 const pair=presentationPair(drawFallbackArm),pickNdc=new Float64Array(2);
 const frameBorrow=borrowRow(Float32Array,()=>engine.memory),visualBorrow=borrowRow(Float64Array,()=>engine.memory),hudBorrow=borrowRow(Float64Array,()=>engine.memory);
-const frameRow=new Float32Array(38),coastFrame=new Float32Array(38),visualRow=new Float64Array(64),ownedHud=new Float64Array(23);
+const frameRow=new Float32Array(38),visualRow=new Float64Array(64),ownedHud=new Float64Array(23);
 const renderPose=visualRow.subarray(0,38),renderEye=visualRow.subarray(38,41),renderOptics=visualRow.subarray(44,46),renderRoll=visualRow.subarray(46,48),renderCenter=visualRow.subarray(49,53),renderBasis=visualRow.subarray(54,58);
 const equipmentSource=ownedHud.subarray(0,15);
 const browserKeys=new Map([["KeyA",0],["ArrowLeft",1],["KeyD",2],["ArrowRight",3],["KeyW",4],["ArrowUp",5],["KeyS",6],["ArrowDown",7],["ShiftLeft",10],["ShiftRight",11]]);
@@ -1181,6 +1179,7 @@ function updateFlightMarkers(){
 let powerArt=null;
 let glow=null,relayDebris=null,relayPose=null,relaySparks=null,relayFx=null;
 const relayReadiness=createRelayReadiness({
+ policy:()=>menuPolicy?.relay_asset,
  load:async retry=>{
   const draw=await initRelayDebris(gl,program,view,new URL("../assets/relay-debris.mesh",import.meta.url),{reload:retry});
   if(gl.isContextLost())throw Error("Relay renderer unavailable");
@@ -1189,11 +1188,11 @@ const relayReadiness=createRelayReadiness({
  },
  sync:(state,draw)=>{
   if(draw){relayDebris=draw;worldVersion++;}
-  engine?.relay_render_ready(Number(state==="ready"));
+  engine?.relay_render_ready(Number(state===2));
  },
 });
 function relayLocalEligible(){
- return active&&frame?.[15]===1&&engine?.debris_pose?.(22)===1;
+ return menuPolicy?.relay_local(Number(active),frame?.[15]??0,engine?.debris_pose?.(22)??0)??0;
 }
 function startRelayInterception(){
  return relayReadiness.start(relayLocalEligible(),()=>engine.debris_control(4));
@@ -1328,8 +1327,8 @@ function prepareHologramInterface(){
 function render(alpha) {
  if(!frame)return;
  const cssWidth=canvas.clientWidth,cssHeight=canvas.clientHeight;
- engine.quality_plan(cssWidth,cssHeight,nativeDpr(cssWidth,cssHeight,devicePixelRatio,
-    Math.min(hardDimensions[0],backingLimit),Math.min(hardDimensions[1],backingLimit)),Number(nativeQuality));
+ const density=pointerPolicy.viewport_density(cssWidth,cssHeight,devicePixelRatio,...hardDimensions,textureLimit,framebufferLimit);
+ engine.quality_plan(cssWidth,cssHeight,density,Number(nativeQuality));
  const [w,h,fraction]=renderPlan;
  if(previousShade!==fraction){previousShade=fraction;worldVersion++;}
  if(w!==canvas.width || h!==canvas.height){canvas.width=w;canvas.height=h;invalidatePresentedPick();}
@@ -1338,15 +1337,12 @@ function render(alpha) {
  engine.project_visual(alpha,w/h,apolloBody?.stockEyeSeat?2:Number(Boolean(apolloBody)));
  updateFlightMarkers();
  const pose=renderPose,camera={eye:renderEye,yaw:visual[41],pitch:visual[42]};
- const [x,y,z]=camera.eye,{yaw:heading,pitch}=camera,drawBody=visual[43]===1;
- const optics=magnifiedOptics(renderOptics,visorZoom),roll=renderRoll;
+ const [x,y,z]=camera.eye,{yaw:heading,pitch}=camera;
+ const viewport=pointerPolicy.render_view(pose[15],pose[32],visual[43],...renderOptics,visorZoom,!!apolloBody,!!apolloBody?.stockEyeSeat);
+ const optics=viewOptics,depthClip=viewClip,roll=renderRoll;
  const orbit={spin:visual[48],center:renderCenter};
- const eva=pose[15]===1,body=eva&&apolloBody,entry=pose[32]===1;
- // Share the exact depth mapping between the station and stock suit so that
- // the original visor/near shell occludes naturally from the registered eye.
- const stockDepth=apolloBody?.stockEyeSeat&&eva&&!entry&&!drawBody;
- const stationView=eva&&!entry;
- const depthClip=stationView?(stockDepth?stockStationDepth:bodyStationDepth):[1.002,.10];
+ const eva=!!(viewport&1),entry=!!(viewport&2),drawBody=!!(viewport&4);
+ const stationView=!!(viewport&8),body=(viewport&16)?apolloBody:false,stockDepth=!!(viewport&32);
  const appleCamera={eye:camera.eye,basis:renderBasis,optics,roll};
  const fieldReady=id=>engine.field_ready(id)>0;
  const appleRow=engine.field_prop(12,16)===8013;
@@ -1427,10 +1423,9 @@ function render(alpha) {
   if(pose){pose.reachable=fieldReady(8001+i);relayDebris(bind,depthClip,orbitalSun,pose);}
  }
  if(stationView&&relaySparks&&relayFx)relaySparks(bind,depthClip,relayFx);
- if(stationView&&powerArt){
-  const p=engine.power_part,phase=p(0);
-  if(phase===2||phase===3){powerArt(bind,depthClip,orbitalSun,[p(1),p(2),p(3)],[p(4),p(5),p(6)],p(7)===304);}
- }
+ const powerPart=turnedMesh?.powerPose(stationView);
+ if(powerPart&&powerArt)powerArt(bind,depthClip,orbitalSun,powerPart.position,powerPart.extent,powerPart.reach);
+
 
  if(cargo.located&&cartridgeArt){
   cartridgeArt(bind,depthClip,orbitalSun,cargo.position,cargo.axis,cargo.spin,cargo.glow,cargo.fill);
@@ -1486,24 +1481,8 @@ function render(alpha) {
   engine.reentry_visual();
   glow(entrySample,renderBasis,optics,roll);
  }
- if(drawDrift&&active&&canPlay()&&stationView&&!document.hidden){
-  const now=performance.now(),scale=w/Math.max(1,canvas.clientWidth);
-  if(pose[9]===0&&Math.hypot(frame[5],frame[6],frame[7])>=.08){
-   // This historical horizon owns the matching frame origin until refreshed.
-   const s=driftSnapshot;
-   if(!s||now>=driftUpdateAt||Math.hypot(frame[5]-s[5],frame[6]-s[6],frame[7]-s[7])>.20){
-    driftCache=engine.drift_horizon();coastFrame.set(frame);driftSnapshot=coastFrame;driftUpdateAt=now+72;
-   }
-   drawDrift(bind,depthClip,driftSnapshot,driftCache,scale);
-  }else clearDriftProjection();
-  if(tracked>0){
-   for(let i=0;i<3;i++){
-    trackedRow[i]=engine.scan_value(tracked,5+i);
-    trackedRow[5+i]=engine.scan_value(tracked,8+i);
-   }
-   drawDrift(bind,depthClip,trackedRow,engine.scan_value(tracked,11),scale,true);
-  }
- }else clearDriftProjection();
+ driftPolicy?.step(bind,depthClip,w/Math.max(1,canvas.clientWidth),
+     active,canPlay(),stationView,document.hidden,pose[9],tracked,performance.now(),frame);
  if(!pauseDialog.open){
   if(inkState&&visorInstrument)visorInstrument.render(bootInk);
   contactInk?.render();
@@ -1771,8 +1750,8 @@ function tryEquipment(clientX,clientY){
     shown.left!==bounds.left||shown.top!==bounds.top||shown.width!==bounds.width||shown.height!==bounds.height){invalidatePresentedPick();return;}
  if(!pickCoordinates(lastPickCamera,bounds,clientX,clientY,pickNdc))return;
  const x=pickNdc[0],y=pickNdc[1];
- const ray=screenRay(x,y,lastPickCamera);
- const result=engine.world_use_ray(...lastPickCamera.eye,...ray);
+ const {eye,basis,optics,roll}=lastPickCamera;
+ const result=pointerPolicy.presented_ray(x,y,...eye,...basis,...optics,...roll);
  if(result!==0){receiveFixtureAction(result);return;}
  if(engine.world_pick_blocked()!==0)return;
  if(!pickFrame?.[8]||!pickEquipment)return;
@@ -1789,7 +1768,7 @@ function clear(){engine?.input_clear();clearPointers();}
 canvas.addEventListener("wheel",e=>{
  if(!active||!canPlay()||e.metaKey||e.altKey||!Number.isFinite(e.deltaY)||!e.deltaY||!e.cancelable)return;
  e.preventDefault();
- const pixels=wheelPixels(e.deltaY,e.deltaMode,canvas.clientHeight);
+ const pixels=pointerPolicy.scroll_pixels(e.deltaY,e.deltaMode,canvas.clientHeight);
  if(e.ctrlKey){gesture(6,pixels);return;}
  if(engine.camera_mode(0)===0)applyLens(engine.interface_lens(2,pixels));
 },{passive:false});
@@ -1990,7 +1969,7 @@ let soundStorage,soundSwitch,soundFeed,relayPartsPolicy;
 try{soundStorage=window.localStorage;}catch{}
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
- const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse]=await Promise.all([
+ const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse]=await Promise.all([
   fetch(new URL("../wasm/engine.wasm",import.meta.url)),
   fetch(new URL("../wasm/mission.wasm",import.meta.url)),
   fetch(new URL("../wasm/session.wasm",import.meta.url)),
@@ -2004,6 +1983,9 @@ try{
   fetch(new URL("../assets/spacecraft-art.mesh",import.meta.url)),
   fetch(new URL("../wasm/relay_parts.wasm",import.meta.url)),
   fetch(new URL("../wasm/contact_layout.wasm",import.meta.url)),
+  wosyHome?fetch(new URL("../wasm/drift.wasm",import.meta.url)):null,
+  fetch(new URL("../wasm/apollo_hand.wasm",import.meta.url)),
+  fetch(new URL("../wasm/turned_mesh.wasm",import.meta.url)),
  ]);
  if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
  if(!response.ok)throw Error("The station engine could not be downloaded.");
@@ -2089,21 +2071,28 @@ try{
   if(kind===2){engine.tick(0,0,dx,dy);worldVersion++;}
   else if(kind===1)engine.input_pointer(dx,dy,1);
   else engine.input_pointer(dx,dy,0);
- },applyThumb);
+ },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;});
  if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
  flightSession=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports.session;
  flightSession(1,0,Number(wosyHome),0);
  for(const key of ["camera_advance","camera_scrub","interface_command","interface_actions","context_action","interface_lens","mission_message","mission_target","mission_bearing","visor_alert","visor_alert_value","relay_part_descriptor","relay_part_focus","relay_part_take","cooling_latch_action","cooling_fixture_ready","cargo_cycle","cargo_scene","cargo_guidance","cargo_shell","cargo_cycle_action","cargo_compartment","cargo_event","opening_prop","scan_contacts","scan_value","spare_descriptor","world_use_ray","world_pick_blocked","world_pick_target","field_debris_count","field_debris","field_prop","field_focus","field_ready","field_grip","field_begin","field_event","field_event_strength","secondary_action","interception_guidance","power_part","power_reseat","power_action","avatar_object_pose","avatar_object_motion"])if(typeof engine[key]!=="function")throw Error("The station engine is missing "+key+".");
- avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;});engine._start();engine.celestial_profile();engine.material_profile();
+ if(!apolloHandResponse.ok)throw Error("Apollo hand presentation could not be downloaded.");
+ const handPolicy=await bindApolloHandPolicy(engine,await apolloHandResponse.arrayBuffer());
+ avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;},handPolicy);engine._start();engine.celestial_profile();engine.material_profile();
  orbitalSun=skyArt.subarray(0,3);
  const sun=sunShader(skyArt);
  scene=program(vs(materialArt),fs(sun,materialArt));space=program(svs,sfs(sun,skyArt));skyCopy=program(svs,skyCopyFS);depth=program(depthVS(sun),depthFS);room=batch();hand=batch();hull=batch();networkHull=batch();hatchMesh=batch();
  // Standard Canvas2D text into existing WebGL; does not ask Chrome for
  // experimental HTML-in-Canvas. The independent world plaque startup remains exact.
- if(wosyHome)drawDrift=createDriftProjection(gl,program,view);
+ if(wosyHome){
+  if(!driftResponse?.ok)throw Error("Drift presentation could not be downloaded.");
+  driftPolicy=await bindDriftPolicy(engine,await driftResponse.arrayBuffer(),createDriftProjection(gl,program,view));
+ }
  if(!contactResponse.ok)throw Error("Contact presentation could not be downloaded.");
  contactInk=await createContactInk(gl,program,engine,await contactResponse.arrayBuffer());
- cartridgeArt=initCartridgeArt(gl,program,view);powerArt=createPowerModuleArt(gl,program,view);
+ if(!meshResponse.ok)throw Error("Turned mesh could not be downloaded.");
+ turnedMesh=await bindTurnedMesh(await meshResponse.arrayBuffer(),engine);
+ cartridgeArt=initCartridgeArt(gl,program,view,turnedMesh);powerArt=createPowerModuleArt(gl,program,view,turnedMesh);
  if(wosyHome){try{bootRenderer=createVisorBoot(gl,program);}catch(error){console.warn("Visor ignition unavailable",error);}}
  try{hologramControls=createHologramControls(gl,program);document.documentElement.dataset.wosyHologram="";}catch(error){console.warn("Hologram controls unavailable",error);}
  try{visorInstrument=createVisorInstrument(gl,program,{waypointPlacement:hologramLayout.waypoint});}
@@ -2384,7 +2373,7 @@ function updateNetworkVisor(){
 const missionKeys=new Map([["KeyG",1],["KeyK",3],["KeyB",4],["KeyR",5]]);
 function forwardMissionShortcut(intent){
  const receipt=missionPolicy?.mission_hud_shortcut(intent,Number(active&&canPlay()),Number(relayReadiness.ready()))??0;
- if(receipt===2)relayReadiness.request(relayReadiness.state()==="failed");
+ if(receipt===2)relayReadiness.prepare();
  if(receipt){updateNetworkHud();updateNetworkVisor();updateNetworkTouch();}
  return receipt;
 }
@@ -2404,7 +2393,7 @@ const touchBindings=touchButtons.map((button,i)=>{
  button.type="button";networkTouch.append(button);
  return bindNetworkTouch(button,event=>{
   const result=missionPolicy?.mission_hud_apply_touch(event,Number(active&&canPlay()),frame?.[15]??0,i,touchReceipts[i],Number(relayReadiness.ready()))??0;
-  if(result===2)relayReadiness.request(relayReadiness.state()==="failed");
+  if(result===2)relayReadiness.prepare();
   return result;
  },()=>{updateNetworkHud();updateNetworkVisor();updateNetworkTouch();});
 });
@@ -2437,16 +2426,14 @@ const relayLoadPanel=document.createElement("div");
 relayLoadPanel.className="relay-asset-state";relayLoadPanel.hidden=true;
 const relayLoadText=document.createElement("output"),relayLoadRetry=document.createElement("button");
 relayLoadText.setAttribute("aria-live","polite");
-relayLoadRetry.type="button";relayLoadRetry.textContent="Retry debris load";
+relayLoadRetry.type="button";if(menuPolicy)relayLoadRetry.textContent=menuString("relay_asset_display",1,0,0,0,0,0).text;
 relayLoadPanel.append(relayLoadText,relayLoadRetry);document.body.append(relayLoadPanel);
 function updateRelayReadiness(){
- const status=relayReadiness.state();
- const atCooling=active&&frame?.[15]===1&&engine.kit_status()===2&&engine.network_route(2)===1;
- relayLoadPanel.hidden=(status!=="loading"&&status!=="failed")||(!relayLocalEligible()&&!atCooling);
- relayLoadRetry.hidden=status!=="failed";
- const label=status==="failed"?"Debris unavailable. You can keep flying.":"Loading debris…";
- if(relayLoadText.textContent!==label)relayLoadText.textContent=label;
+ if(!menuPolicy||!engine)return;
+ const next=menuString("relay_asset_display",0,Number(active),frame?.[15]??0,engine.debris_pose(22),engine.kit_status(),engine.network_route(2));
+ relayLoadPanel.hidden=!(next.state&1);relayLoadRetry.hidden=!(next.state&2);
+ if(relayLoadText.textContent!==next.text)relayLoadText.textContent=next.text;
 }
 relayLoadRetry.addEventListener("click",()=>{
- if(!relayLoadPanel.hidden&&relayReadiness.state()==="failed"){relayReadiness.request(true);updateRelayReadiness();}
+ relayReadiness.retry(!relayLoadPanel.hidden);updateRelayReadiness();
 });

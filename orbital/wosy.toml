@@ -252,3 +252,51 @@ run_runner = "contact_layout_test"
 contact_layout = "contact_layout"
 [targets.contact_layout.profiles.dev]
 main_artifact = "main"
+
+[builders.drift_web]
+command = ["sh", "./tools/drift-builder"]
+args = []
+toolchain_identity = "llvm-18.1.8;wosy-drift-v1"
+[runners.drift_test]
+command = ["true"]
+args = []
+[targets.drift]
+root = "src/drift.w"
+[targets.drift.artifacts.main]
+artifact = "Main"
+[targets.drift.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "drift_web"
+run_runner = "drift_test"
+[targets.drift.artifacts.main.profiles.dev.exports]
+drift_packet = "drift_packet"
+drift_clear = "drift_clear"
+[targets.drift.profiles.dev]
+main_artifact = "main"
+
+[builders.apollo_hand_web]
+command = ["sh", "./tools/apollo-hand-builder"]
+args = []
+toolchain_identity = "llvm-18.1.8;wosy-apollo_hand-v1"
+[runners.apollo_hand_test]
+command = ["true"]
+args = []
+[targets.apollo_hand]
+root = "src/apollo_hand.w"
+[targets.apollo_hand.artifacts.main]
+artifact = "Main"
+[targets.apollo_hand.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "apollo_hand_web"
+run_runner = "apollo_hand_test"
+[targets.apollo_hand.artifacts.main.profiles.dev.exports]
+rail_hand = "rail_hand"
+rail_valid = "rail_valid"
+rail_roll = "rail_roll"
+rail_palm = "rail_palm"
+apple_collar = "apple_collar"
+ambient_grip = "ambient_grip"
+[targets.apollo_hand.profiles.dev]
+main_artifact = "main"

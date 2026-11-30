@@ -12,7 +12,7 @@ import subprocess
 SIGNED = '7003cbee1f2a6e41152e410589858a259c69e6f0'
 LIVE_HOST = 'host-wosy-frame-transport.e9e9bad57a1531cf.mjs'
 LIVE_READY = 'wosy-ready-frame-transport.f60041f37d3244b2.mjs'
-WASM = {'orbital-wosy-network.e321d845f40e6150.wasm': 'engine', 'flight-session.40a2d7341d6bd059.wasm': 'session', 'audio.071e8601fa8136cf.wasm': 'audio', 'hud-marker.fca0a4bbb98a29fe.wasm': 'marker', 'flight_hud.d8aceeb921d7353b.wasm': 'flight_hud', 'network-warning.e1605647dd09341e.wasm': 'warning', 'startup-plaque.4f150a3c4c263dd6.wasm': 'plaque', 'mission-hud-metrics.1ae0d4210df7cca5.wasm': 'mission', 'menu-presentation.29b452b5cc37bda9.wasm': 'menu', 'menu-presentation.e10e201328356614.wasm': 'menu', 'menu-presentation.362c5de0e7fddd63.wasm': 'menu', 'menu-presentation.63be71441ece0f5d.wasm': 'menu', 'pointer-intent.2b77c6554179e6d1.wasm': 'pointer', 'spacecraft-assembly.63ec94156ef9bea4.wasm': 'spacecraft', 'relay-parts.4df9246f6a47ab68.wasm': 'relay_parts', 'contact-layout.9c5fec957b39a970.wasm': 'contact_layout'}
+WASM = {'orbital-wosy-network.e321d845f40e6150.wasm': 'engine', 'flight-session.40a2d7341d6bd059.wasm': 'session', 'audio.071e8601fa8136cf.wasm': 'audio', 'audio.a8fa03ffc354ec52.wasm': 'audio', 'hud-marker.fca0a4bbb98a29fe.wasm': 'marker', 'flight_hud.d8aceeb921d7353b.wasm': 'flight_hud', 'network-warning.e1605647dd09341e.wasm': 'warning', 'startup-plaque.4f150a3c4c263dd6.wasm': 'plaque', 'mission-hud-metrics.1ae0d4210df7cca5.wasm': 'mission', 'menu-presentation.29b452b5cc37bda9.wasm': 'menu', 'menu-presentation.e10e201328356614.wasm': 'menu', 'menu-presentation.362c5de0e7fddd63.wasm': 'menu', 'menu-presentation.aed1cd0b2368426b.wasm': 'menu', 'menu-presentation.63be71441ece0f5d.wasm': 'menu', 'menu-presentation.b3ba4bd069ad5065.wasm': 'menu', 'pointer-intent.2b77c6554179e6d1.wasm': 'pointer', 'pointer-intent.839964546bec5923.wasm': 'pointer', 'pointer-intent.06b7e9aa8d66bf78.wasm': 'pointer', 'spacecraft-assembly.63ec94156ef9bea4.wasm': 'spacecraft', 'relay-parts.4df9246f6a47ab68.wasm': 'relay_parts', 'contact-layout.9c5fec957b39a970.wasm': 'contact_layout', 'drift-overlay.2f92c2828b94476a.wasm': 'drift', 'apollo-hand.dae94ff6a07b0fa8.wasm': 'apollo_hand', 'turned-mesh.9ea9efaac1597c50.wasm': 'turned_mesh'}
 TEXT = {'.mjs', '.css', '.html'}
 HASH = re.compile(r'\.[0-9a-f]{16}(?=\.[^.]+$)')
 TOKEN = re.compile(r'''(["'])([^"'\s<>?#]+)(\?[^"'\s<>]*)?\1''')
@@ -121,7 +121,7 @@ if __name__=='__main__':
     i.add_argument('--overlay',type=Path)
     for arg in ['repo','root','manifest']:i.add_argument(arg,type=Path)
     b=s.add_parser('build')
-    for arg in ['root','assets','manifest','out','engine','mission','session','menu','audio','marker','flight_hud','warning','plaque','pointer','spacecraft','relay_parts','contact_layout']:b.add_argument(arg,type=Path)
+    for arg in ['root','assets','manifest','out','engine','mission','session','menu','audio','marker','flight_hud','warning','plaque','pointer','spacecraft','relay_parts','contact_layout','drift','apollo_hand','turned_mesh']:b.add_argument(arg,type=Path)
     b.add_argument('--original-assets',action='store_true')
     a=p.parse_args()
     if a.action=='import-signed':import_signed(a.repo,a.root,a.manifest,a.overlay)

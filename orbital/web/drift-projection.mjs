@@ -1,4 +1,21 @@
-// Presentation only: Wosy supplies velocity, first contact and visible horizon.
+// WebAssembly receives the exact frame lanes and publishes typed draw uniforms.
+export async function bindDriftPolicy(engine,bytes,draw){
+ let currentBind,currentClip,rasterScale;
+ const {instance}=await WebAssembly.instantiate(bytes,{drift_scene:engine,drift_view:{
+  draw(x,y,z,vx,vy,vz,horizon,count,contact,r,g,b){
+   draw(currentBind,currentClip,rasterScale,x,y,z,vx,vy,vz,horizon,count,contact,r,g,b);
+  }
+ }});
+ const policy=instance.exports;policy._start();
+ return {
+  clear:policy.drift_clear,
+  step(bind,clip,raster,active,playing,station,hidden,mode,tracked,now,frame){
+   currentBind=bind;currentClip=clip;rasterScale=raster;
+   policy.drift_packet(active,playing,station,hidden,mode,tracked,now,frame[0],frame[1],frame[2],frame[5],frame[6],frame[7]);
+  }
+ };
+}
+
 export function createDriftProjection(gl,program,view){
  const {p}=program(`#version 300 es
 ${view}
@@ -47,38 +64,16 @@ void main(){
   o[k]=gl.getUniformLocation(p,k);
  const vao=gl.createVertexArray();
  if(!vao)throw Error("Drift projection VAO unavailable");
- return function draw(bind,clip,state,signedHorizon,rasterScale,tracked=false){
-  if(!Number.isFinite(signedHorizon)||signedHorizon===0)return;
-  const horizon=Math.abs(signedHorizon);
-  const distance=Math.hypot(state[5],state[6],state[7])*horizon;
-  const count=distance<.31?0:Math.min(12,Math.max(0,Math.floor((horizon-.075)/.25)));
-  const contact=signedHorizon<0;
-  if(!(count||contact))return;
+ return function draw(bind,clip,rasterScale,x,y,z,vx,vy,vz,horizon,count,contact,r,g,b){
   bind(o);
-  gl.uniform2fv(o.depthClip,clip);gl.uniform3f(o.origin,state[0],state[1],state[2]);
-  gl.uniform3f(o.drift,state[5],state[6],state[7]);
+  gl.uniform2fv(o.depthClip,clip);gl.uniform3f(o.origin,x,y,z);
+  gl.uniform3f(o.drift,vx,vy,vz);
   gl.uniform1f(o.horizon,horizon);gl.uniform1f(o.dotCount,count);gl.uniform1f(o.raster,rasterScale);
-  gl.uniform1i(o.contact,Number(contact));
-  gl.uniform3f(o.tint,tracked?1.:.48,tracked?.74:.90,tracked?.38:1.);
+  gl.uniform1i(o.contact,contact);
+  gl.uniform3f(o.tint,r,g,b);
   gl.bindVertexArray(vao);gl.depthMask(false);gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-  gl.drawArrays(gl.POINTS,0,count+Number(contact));
+  gl.drawArrays(gl.POINTS,0,count+contact);
   gl.disable(gl.BLEND);gl.depthMask(true);gl.bindVertexArray(null);
  };
-}
-
-// Inputs are the existing Wosy view packet and actual rendered object positions.
-export function watchedTrajectory(camera,candidates,visible) {
- let best=null,bestScore=.13;
- for(const item of candidates) {
-  if(!item||Math.hypot(...item.velocity)<.07)continue;
-  const x=item.center[0]-camera.eye[0],y=item.center[1]-camera.eye[1],z=item.center[2]-camera.eye[2];
-  const [a,b,c,d]=camera.basis,[r,s]=camera.roll;
-  const qx=a*x+b*z,qz=-b*x+a*z;
-  const ty=c*y+d*qz,tz=-d*y+c*qz;
-  if(tz>=-.30||tz< -40)continue;
-  const score=Math.hypot((r*qx+s*ty)*camera.optics[0]/tz,(-s*qx+r*ty)*camera.optics[1]/tz);
-  if(score<bestScore&&visible(item.center)){best=item;bestScore=score;}
- }
- return best;
 }

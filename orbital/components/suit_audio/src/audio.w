@@ -1,5 +1,6 @@
 %%start
 std=namespace std "bootstrap.w";
+synth=namespace suit_audio "synth.w";
 world=extern wasm "scene" {
  i32(i32) network_route; i32(i32) cargo_event; i32(i32) field_event; f64(i32) field_event_strength;
  i32(i32) suit_event; f64(i32) power_part; f64(i32) relay_effects;
@@ -49,4 +50,10 @@ unit(i32) audio_sample=fn(continuous_relay){group(0,8);group(8,11);group(11,19);
  f64 gain=0.0;if(continuous_relay==1&&!muted&&world.network_route(2)==2&&world.relay_effects(4)==1.0&&world.relay_effects(3)==1.0){gain=cap(world.relay_effects(12));};
  device.continuous(gain);
 };
+i32(i32,f64,i32) audio_buffer_length=fn(k,r,l){synth.length(k,r,l)};
+unit(i32,i32,f64) audio_buffer_chunk=fn(k,o,r){synth.generate(k,o,r);};
+f64(f64) audio_playback=fn(s){synth.playback(s)};
+f64(f64,f64) audio_gain=fn(s,c){synth.gain(s,c)};
+f64(f64) audio_arc_gain=fn(l){synth.arc_gain(l)};
+f64(i32) audio_master_gain=fn(m){synth.master_gain(m)};
 %%end

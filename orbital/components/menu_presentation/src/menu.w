@@ -172,4 +172,32 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) flight_controls_packet=fn(active,pl
  (if(shown&&entry!=1){8}else{0})|(if(eva!=1||has_suit!=1){16}else{0})|(if(camera==1){32}else{0})|
  (if(allowed){64}else{0})|(if(allowed&&(input&2)!=0){128}else{0})
 };
+i32 relay_load_state=0;
+i32(bool) relay_load_begin=fn(retry){
+ if(relay_load_state==0||(relay_load_state==3&&retry)){
+  relay_load_state=1;
+  if(retry){3}else{1}
+ }else{0}
+};
+i32(i32,i32) relay_asset=fn(event,fact){
+ if(event==0){relay_load_state}
+ else{if(event==1){relay_load_begin(fact!=0)}
+ else{if(event==2){if(fact==0){0}else{if(relay_load_state==2){4}else{relay_load_begin(relay_load_state==3)}}}
+ else{if(event==3){if(relay_load_state==1){relay_load_state=2;};relay_load_state}
+ else{if(event==4){if(relay_load_state==1){relay_load_state=3;};relay_load_state}
+ else{if(event==5&&fact!=0&&relay_load_state==3){relay_load_begin(true)}else{if(event==6){relay_load_begin(relay_load_state==3)}else{0}}}}}}}
+};
+i32(i32,f64,i32) relay_local=fn(active,deck,contact){
+ if(active!=0&&deck==1.0&&contact==1){1}else{0}
+};
+i32(i32,i32,f64,i32,i32,i32) relay_asset_display=fn(command,active,deck,contact,kit,route){
+ i32 local=relay_local(active,deck,contact);
+ bool cooling=active!=0&&deck==1.0&&kit==2&&route==1;
+ if(command==1){slot=0;part=0;emit("Retry debris load");0}else{
+  slot=0;part=0;
+  if(relay_load_state==3){emit("Debris unavailable. You can keep flying.");}else{emit("Loading debris…");};
+  (if((relay_load_state==1||relay_load_state==3)&&(local!=0||cooling)){1}else{0})+
+  (if(relay_load_state==3){2}else{0})
+ }
+};
 %%end

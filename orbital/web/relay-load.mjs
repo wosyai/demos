@@ -1,24 +1,23 @@
-// Loading is presentation state, never a pending gameplay command.
-export function createRelayReadiness({load,sync}) {
- let state="idle",pending=null;
- function request(retry=false){
-  if(state==="ready"||state==="loading"||(state==="failed"&&!retry))return pending;
-  // Defer the loader so exact pending identity exists before external callbacks.
-  state="loading";
-  pending=Promise.resolve().then(()=>load(retry)).then(draw=>{
-   if(typeof draw!=="function")throw Error("Relay renderer unavailable");
-   state="ready";sync(state,draw);return true;
-  }).catch(()=>{
-   state="failed";sync(state);return false;
-  });
-  sync(state);return pending;
+// Handle resource promises only; Wosy owns retries and all permission to launch.
+export function createRelayReadiness({policy,load,sync}) {
+ let pending=null;
+ function invoke(command,facts,launch){
+  const decide=policy(),receipt=decide?.(command,Number(facts))??0;
+  if(receipt&4){launch();return true;}
+  if(receipt&1){
+   pending=Promise.resolve().then(()=>load(Boolean(receipt&2))).then(draw=>{
+    if(typeof draw!=="function")throw Error("Relay renderer unavailable");
+    sync(decide(3,0),draw);return true;
+   }).catch(()=>{sync(decide(4,0));return false;});
+   sync(decide(0,0));
+  }
+  return command===2?false:pending;
  }
- function start(eligible,launch){
-  if(!eligible)return false;
-  if(state==="ready"){launch();return true;}
-  // A B press on a failed asset retries loading, never queues a hidden start.
-  request(state==="failed");
-  return false;
- }
- return {request,start,state:()=>state,ready:()=>state==="ready"};
+ return {
+  request:(retry=false)=>invoke(1,retry),
+  start:(eligible,launch)=>invoke(2,eligible,launch),
+  retry:visible=>invoke(5,visible),
+  prepare:()=>invoke(6,0),
+  ready:()=>policy()?.(0,0)===2
+ };
 }

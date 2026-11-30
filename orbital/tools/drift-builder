@@ -1,0 +1,10 @@
+set -eu
+# Resolve the one target arithmetic primitive by ABI name, not the generated symbol hash.
+sqrt=$(sed -nE '/wasm-import-name"="drift_sqrt"/s/^attributes #([0-9]+).*/\1/p' "$1")
+symbol=$(sed -nE "s/^declare double @([^ (]+)\\(double\\) #${sqrt}$/\1/p" "$1")
+test -n "$symbol"
+sed "s/@drift_sqrt(/@${symbol}(/" ./tools/drift-runtime.ll > "$2/drift-runtime.ll"
+for src in "$1:main" "$2/drift-runtime.ll:start" "$4:runtime"; do
+ clang --target=wasm32-wasi -c -O2 -x ir "${src%:*}" -o "$2/${src##*:}.o"
+done
+wasm-ld --no-entry --allow-undefined --export-memory --export=_start --export=drift_packet --export=drift_clear "$2/main.o" "$2/start.o" "$2/runtime.o" -o "$2/main"

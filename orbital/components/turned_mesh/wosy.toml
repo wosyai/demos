@@ -1,0 +1,28 @@
+[package]
+name = "turned_mesh"
+source_root = "src"
+default_target = "app"
+[comments]
+categories = []
+[targets.app]
+root = "src/mesh.w"
+[targets.app.artifacts.main]
+artifact = "Main"
+[targets.app.artifacts.main.profiles.dev]
+backend = "llvm"
+builder = "web"
+run_runner = "web"
+output = "wasm-wasip1"
+[targets.app.artifacts.main.profiles.dev.exports]
+mesh_model = "mesh_model"
+power_pose = "power_pose"
+cartridge_turn = "cartridge_turn"
+[targets.app.profiles.dev]
+main_artifact = "main"
+[builders.web]
+command = ["sh","./builder"]
+args = []
+toolchain_identity = "llvm-18.1.8;wosy-turned-mesh-v1"
+[runners.web]
+command = ["true"]
+args = []

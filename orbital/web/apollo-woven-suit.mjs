@@ -14,75 +14,6 @@ const matrix=(t=[0,0,0],[x,y,z,w]=[0,0,0,1],[a,b,c]=[1,1,1])=>[
  c*2*(x*z+y*w),c*2*(y*z-x*w),c*(1-2*(x*x+y*y)),0,...t,1
 ];
 const orbitRotation=(axis,r)=>[...mul(unit(axis),Math.sin(r/2)),Math.cos(r/2)];
-const fingers=[[-.033,0,.047,.041,.032],[-.011,.035,.050,.044,.034],[.012,.025,.047,.042,.033],[.035,-.02,.041,.038,.029]];
-const gripWidth=.023;
-const approachBars=[null,{center:[-.18,-.57,-1.59],radius:.087},{center:[-.18,-.57,-3.43],radius:.087}];
-const radial=(center,x,r,t)=>add(center,[x,r*Math.cos(t),r*Math.sin(t)]);
-const inward=t=>[0,Math.sin(t),-Math.cos(t)];
-function fitDigits(palette,palm,contact){
- const weight=contact?.progress??0;
- const localToFit=(from,to)=>{
-  const d=sub(to,contact.wrist),g=contact.basis;
-  return mix(from,[dot(d,g.slice(0,3)),dot(d,g.slice(4,7)),dot(d,g.slice(8,11))],weight);
- };
- const assign=(id,a0,b0)=>{
-  const a=transform(palm,a0),b=transform(palm,b0);
-  const z=unit(sub(b,a)),r=unit(cross(Math.abs(z[1])>.94?[1,0,0]:[0,1,0],z));
-  palette.set(transformBasis(r,cross(z,r),z,a),id*16);
- };
- for(const [f,[splay,bias,...lengths]] of fingers.entries()){
-  let local=[splay,.003,.067], angle=.19-bias;
-  let t=contact?contact.theta+bias:0;
-  const r=contact?contact.radius+.019:0;
-  for(const [j,l] of lengths.entries()){
-   const next=add(local,[0,-Math.sin(angle)*l,Math.cos(angle)*l]);
-   let a=local,b=next;
-   if(weight>0){
-    const dt=2*Math.asin(l/(2*r));
-    a=localToFit(a,radial(contact.center,gripWidth-splay,r,t));
-    b=localToFit(b,radial(contact.center,gripWidth-splay,r,t-dt));t-=dt;
-   }
-   assign(12+f*3+j,a,b);local=next;angle+=.38;
-  }
- }
- let prev=[-.039,-.018,.032];
- for(const [j,nextLocal] of [[0,[-.051,-.031,.056]],[1,[-.049,-.069,.072]]]){
-  let next=nextLocal;
-  if(weight>0){
-   const r=contact.radius+.022;
-   const t=[.58,.91,1.59];
-   if(!j)prev=localToFit(prev,radial(contact.center,.076,r,t[0]));
-   next=localToFit(next,radial(contact.center,.076-.007*j,r,t[j+1]));
-  }
-  assign(24+j,prev,next);prev=next;
- }
-}
-// Near an active bar the open hand also needs space. This preserves the
-// authored cylinder during the last bit of approach and the first retreat.
-function clearanceShift(palette,bar,normal){
- const fit=(joint,from,to,radius,shift)=>{
-  const i=joint*16;
-  const y=palette[i+13]-bar.center[1]+normal[1]*shift;
-  const z=palette[i+14]-bar.center[2]+normal[2]*shift;
-  const dy=palette[i+9],dz=palette[i+10],d=dy*dy+dz*dz;
-  const t=clamp(d?-(y*dy+z*dz)/d:from,from,to);
-  const rr=bar.radius+radius+.0022;
-  return (y+dy*t)**2+(z+dz*t)**2>=rr*rr;
- };
- const clear=shift=>{
-  for(const [digit,[,,...lengths]] of fingers.entries())for(const [k,l] of lengths.entries()){
-   if(!fit(12+digit*3+k,-.05*l,1.05*l,.0124-k*.0016-digit*.0004,shift))return false;
-  }
-  return fit(24,-.005,.041,.015,shift)&&fit(25,-.005,.037,.013,shift);
- };
- if(clear(0))return 0;
- let a=0,b=.245;
- for(let pass=0;pass<9;pass++){
-  const m=(a+b)*.5;
-  if(clear(m))b=m;else a=m;
- }
- return b;
-}
 function transformBasis(forward,up,right,p=[0,0,0]){
  return [...forward,0,...up,0,...right,0,...p,1];
 }
@@ -199,7 +130,8 @@ export class ApolloPose {
    const [lift,slide]=this.rig.apolloHandRoute(reach);
    const clearTarget=add(railTarget,add(mul(body.up,lift),mul(body.right,-slide)));
    const pole=add(mul(body.right,s*.51),mul(body.up,-1));
-   const ambient=!reach&&frame[15]===1?this.rig.ambientGrip?.(i):null;
+   const palm=index(side+'HandPalm');
+   const ambient=!reach&&frame[15]===1?this.rig.ambientGrip(i,length(sub(origin(joints[palm]),c))):null;
    activeGrip[i]=ambient?1:0;
    const objectMotion=ambient??(side==='Left'&&!reach&&!debris&&frame[15]===1?
      this.rig.objectPose?.(a,rest,pole,body.forward):null);
@@ -208,11 +140,12 @@ export class ApolloPose {
      debris?mix(clearTarget,debris.target,debris.weight):clearTarget;
    const spanError=reach?length(sub(target,a))-(length(sub(b,a))+length(sub(c,b))):0;
    const art=this.rig.railArticulation(reach,spanError,Boolean(contact),i,frame[9],frame[16]);
-   if(art.collar>0){
-    const collar=index('LeftShoulder'), anchor=origin(joints[collar]);
-    const push=mul(unit(sub(target,a)),art.collar);
+   const appleCollar=ambient?this.rig.handPolicy.appleCollar(i,length(sub(target,a)),length(sub(b,a))+length(sub(c,b))):0;
+   if(art.collar>0||appleCollar>0){
+    const collar=index(side+'Shoulder'),anchor=origin(joints[collar]);
+    const push=mul(unit(sub(target,a)),art.collar+appleCollar);
     const vector=sub(a,anchor);
-    const offset=mix(vector,sub(add(a,push),anchor),art.collarBlend);
+    const offset=mix(vector,sub(add(a,push),anchor),appleCollar>0?1:art.collarBlend);
     install(collar,align(joints[collar],vector,offset));
     a=origin(joints[upper]);b=origin(joints[lower]);c=origin(joints[wrist]);
    }
@@ -220,7 +153,6 @@ export class ApolloPose {
    install(upper,align(joints[upper],sub(b,a),sub(M.elbow,a)));
    const afterLower=origin(joints[lower]), afterWrist=origin(joints[wrist]);
    install(lower,align(joints[lower],sub(afterWrist,afterLower),sub(M.wrist,M.elbow)));
-   const palm=index(side+'HandPalm');
    const swing=art.palm;
    const forward=objectMotion?unit(mix(controllerForward,objectMotion.palm,objectMotion.weight)):
      reach?unit(mix(controllerForward,contact?.direction??options.gripForward??head.forward,swing)):controllerForward;
@@ -231,12 +163,9 @@ export class ApolloPose {
     const wristRest=joints[wrist], spread=sub(origin(joints[little]),origin(joints[left]));
     const coords=[0,4,8].map(j=>dot(unit(wristRest.slice(j,j+3)),spread));
     const across=sub(transform(m,coords),origin(m));
-    // Untwist the skin across the rail only after the palm travels around it.
-    const along=unit(sub(across,mul(forward,dot(across,forward))));
-    const normal=unit(sub([-1,0,0],mul(forward,dot([-1,0,0],forward))));
-    if(length(along)>.1&&length(normal)>.1){
-     const radians=Math.atan2(dot(cross(along,normal),forward),dot(along,normal));
-     const p=origin(m); m=product(matrix(p,orbitRotation(forward,radians*swing)),[...m.slice(0,12),0,0,0,1]);
+    const roll=this.rig.handPolicy.roll(across,forward,swing);
+    if(roll!==0){
+     const p=origin(m);m=product(matrix(p,orbitRotation(forward,roll)),[...m.slice(0,12),0,0,0,1]);
     }
    }
 
@@ -895,7 +824,7 @@ export class ProceduralPose{
    const rest=sub(handle,mul(controlAxis,.064));
    const reach=i===0?grip:0;
    const objectPole=add(mul(body.right,s*.46),mul(body.up,-1));
-   const ambient=!reach&&frame[15]===1?this.rig.ambientGrip?.(i):null;
+   const ambient=!reach&&frame[15]===1?this.rig.ambientGrip(i,.052):null;
    const objectMotion=ambient??(i===0&&!reach&&frame[15]===1?this.rig.objectPose?.(a,rest,objectPole,body.forward):null);
    const target=objectMotion?mix(rest,objectMotion.wrist,objectMotion.weight):
      i===0&&contact?this.rig.approach(rest,contact,reach,frame[9]===3):mix(rest,wristFrame,reach);
@@ -910,30 +839,17 @@ export class ProceduralPose{
    const palmAt=at=>{
     const open=aim(at,add(at,hand));
     if(i!==0||!contact)return open;
-    const x0=open.slice(0,3),xWorld=mix(x0,[-1,0,0],alignment);
-    const x=unit(sub(xWorld,mul(hand,dot(xWorld,hand))));
-    return transformBasis(x,cross(hand,x),hand,at);
+    const [x,y]=this.rig.handPolicy.palm(open.slice(0,3),hand,alignment);
+    return transformBasis(x,y,hand,at);
    };
    let palm=palmAt(M.wrist);
    if(i===0){
-    if(contact)fitDigits(this.palette,palm,contact);
-    const rail=frame[20];
-    const activeRail=approachBars[rail];
-    const check=contact??activeRail;
-    if(check&&reach<.70&&Math.abs(M.wrist[0]-check.center[0])<.55){
-     const delta=sub(M.wrist,check.center);
-     if(Math.hypot(delta[1],delta[2])<.31){
-      if(!contact)fitDigits(this.palette,palm,null);
-      const near=contact?sub(contact.wrist,check.center):sub(eye,check.center);
-      const normal=unit([0,near[1],near[2]]);
-      const amount=clearanceShift(this.palette,check,normal);
-      if(amount>0){
-       detailedHand=true;
-       M=this.rig.elbow(a,add(M.wrist,mul(normal,amount)),.276,.232,pole);
-       palm=palmAt(M.wrist);
-       fitDigits(this.palette,palm,contact);
-      }
-     }
+    const shift=this.rig.handPolicy.hand(this.palette,palm,contact,eye,frame[20],reach);
+    if(shift){
+     detailedHand=true;
+     M=this.rig.elbow(a,add(M.wrist,shift),.276,.232,pole);
+     palm=palmAt(M.wrist);
+     this.rig.handPolicy.hand(this.palette,palm,contact,eye,frame[20],reach,true);
     }
    }
    this.palette.set(aim(a,M.elbow),j);

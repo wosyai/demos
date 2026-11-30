@@ -17,6 +17,12 @@ output = "wasm-wasip1"
 audio_sample = "audio_sample"
 audio_mute = "audio_mute"
 audio_reset = "audio_reset"
+audio_buffer_length = "audio_buffer_length"
+audio_buffer_chunk = "audio_buffer_chunk"
+audio_playback = "audio_playback"
+audio_gain = "audio_gain"
+audio_arc_gain = "audio_arc_gain"
+audio_master_gain = "audio_master_gain"
 [targets.app.profiles.dev]
 main_artifact = "main"
 [builders.web]

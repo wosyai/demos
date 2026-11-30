@@ -1,7 +1,42 @@
+export async function bindApolloHandPolicy(engine,bytes){
+ let palm,contact,eye,palette,shift,orientation,held;
+ const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_hand_input:{
+  field(group,index){
+   const row=group===0?palm:group===1?contact.center:group===2?contact.wrist:group===3?contact.up:group===4?contact.direction:eye;
+   return row[index];
+  }
+ },wasi_snapshot_preview1:{proc_exit(code){throw Error("Apollo hand presentation exited: "+code);}},apollo_hand_view:{
+  joint(k,ax,ay,az,bx,by,bz,cx,cy,cz,x,y,z){
+   const i=k*16;palette[i]=ax;palette[i+1]=ay;palette[i+2]=az;palette[i+3]=0;
+   palette[i+4]=bx;palette[i+5]=by;palette[i+6]=bz;palette[i+7]=0;
+   palette[i+8]=cx;palette[i+9]=cy;palette[i+10]=cz;palette[i+11]=0;
+   palette[i+12]=x;palette[i+13]=y;palette[i+14]=z;palette[i+15]=1;
+  },
+  shift(x,y,z){shift=[x,y,z];},
+  basis(ax,ay,az,bx,by,bz){orientation=[[ax,ay,az],[bx,by,bz]];},
+  grip(hx,hy,hz,x,y,z,px,py,pz,weight,closure,phase){
+   held={handle:[hx,hy,hz],wrist:[x,y,z],palm:[px,py,pz],weight,closure,phase};
+  }
+ }});
+ const wasm=instance.exports;wasm._start();
+ return {
+  hand(out,m,c,view,rail,reach,refit=false){
+   palette=out;palm=m;contact=c;eye=view;shift=null;
+   wasm.rail_hand(c!==null,rail,refit,reach,c?.theta??0,c?.radius??0,c?.progress??0);
+   return shift;
+  },
+  roll(across,forward,swing){return wasm.rail_roll(...across,...forward,swing);},
+  palm(x,forward,alignment){wasm.rail_palm(...x,...forward,alignment);return orientation;},
+  ambient(side,palmDepth){held=null;wasm.ambient_grip(side,palmDepth);return held;},
+  appleCollar(side,span,chain){return wasm.apple_collar(side,span,chain);},
+  railValid(eva,entry,firstRail,stage,leg){return wasm.rail_valid(eva,entry,firstRail,stage,leg);}
+ };
+}
+
 const vec=(row,i)=>[row[i],row[i+1],row[i+2]];
 const basis=(x,y,z,p)=>[...x,0,...y,0,...z,0,...p,1];
 
-export function bindAvatarRig(instance, read){
+export function bindAvatarRig(instance, read, handPolicy){
  const checked=(method,count,...args)=>{
   const packet=read(()=>instance[method](...args));
   if(!packet||packet.length!==count)throw Error("Invalid Wosy avatar rig packet");
@@ -24,12 +59,10 @@ export function bindAvatarRig(instance, read){
    return {wrist:[sample(0),sample(1),sample(2)],palm:[sample(3),sample(4),sample(5)],
       closure:sample(6),weight,phase:sample(8)};
   },
-  ambientGrip(side){
-   const q=instance.field_grip;
-   if(!q||q(side,0)!==1)return null;
-   const handle=[q(side,1),q(side,2),q(side,3)],normal=[q(side,4),q(side,5),q(side,6)];
-   return {handle,wrist:handle.map((v,j)=>v+.052*normal[j]),palm:normal.map(v=>-v),weight:1,closure:q(side,7),phase:2};
+  ambientGrip(side,palmDepth){
+   return handPolicy.ambient(side,palmDepth);
   },
+  handPolicy,
   debrisReach(){
    const d=instance.debris_status;if(!d)return null;
    const weight=d(11);return weight>0?{weight,target:[d(8),d(10),d(9)]}:null;
@@ -44,10 +77,10 @@ export function bindAvatarRig(instance, read){
    })();
   },
   stationGrip(frame,apolloFirstRail=false){
-   const p=checked("avatar_grip",16,frame[0],frame[1],frame[2],frame[12],frame[13],frame[14],frame[8],frame[19],frame[15]===1&&frame[29]!==1?(apolloFirstRail?(frame[16]===0&&frame[19]===0?2:frame[16]!==0||frame[19]>=5?3:1):1):0);
+   const p=checked("avatar_grip",16,frame[0],frame[1],frame[2],frame[12],frame[13],frame[14],frame[8],frame[19],handPolicy.railValid(frame[15],frame[29],apolloFirstRail,frame[19],frame[16]));
    if(!p[0])return null;
    const wrist=vec(p,6),direction=vec(p,9);
-   return {center:vec(p,1),radius:p[4],theta:p[5],wrist,direction,basis:basis([-1,0,0],vec(p,13),direction,wrist),progress:p[12]};
+   return {center:vec(p,1),radius:p[4],theta:p[5],wrist,direction,up:vec(p,13),progress:p[12]};
   },
   trainingWrist(rest,endpoint,up,weight){
    return vec(checked("avatar_training_wrist",3,...rest,...endpoint,...up,weight),0);
