@@ -1,4 +1,5 @@
 [package]
+source_root = "src"
 name = "orbital"
 default_target = "app"
 
@@ -15,7 +16,7 @@ command = ["node", "./verify-wasm.mjs"]
 args = []
 
 [targets.app]
-root = "engine.w"
+root = "src/engine.w"
 
 [targets.app.artifacts.main]
 artifact = "Main"
