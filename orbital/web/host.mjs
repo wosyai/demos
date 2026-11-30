@@ -1,3 +1,4 @@
+import {browserKeyCode,browserKeyModifiers,isElement} from "./keyboard_transport.mjs";
 import {bindTurnedMesh} from "./turned_mesh_bridge.mjs";
 import {borrowRow,presentationPair,pickCoordinates} from "./frame-transport.mjs";
 import {embeddedEarthPhoto} from "./earth-photographic-fallback.mjs";
@@ -1002,7 +1003,6 @@ const frameBorrow=borrowRow(Float32Array,()=>engine.memory),visualBorrow=borrowR
 const frameRow=new Float32Array(38),visualRow=new Float64Array(64),ownedHud=new Float64Array(23);
 const renderPose=visualRow.subarray(0,38),renderEye=visualRow.subarray(38,41),renderOptics=visualRow.subarray(44,46),renderRoll=visualRow.subarray(46,48),renderCenter=visualRow.subarray(49,53),renderBasis=visualRow.subarray(54,58);
 const equipmentSource=ownedHud.subarray(0,15);
-const browserKeys=new Map([["KeyA",0],["ArrowLeft",1],["KeyD",2],["ArrowRight",3],["KeyW",4],["ArrowUp",5],["KeyS",6],["ArrowDown",7],["ShiftLeft",10],["ShiftRight",11]]);
 function batch() {
  const vao=gl.createVertexArray(), buffer=gl.createBuffer();
  gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -1814,35 +1814,27 @@ for(const [name,stick] of Object.entries(sticks)){
 }
 window.addEventListener("blur",()=>{releaseDesktopLook();clear();});
 document.addEventListener("visibilitychange",()=>{flightSession?.(7,0,0,0);if(document.hidden){releaseDesktopLook();clear();}worldVersion++;});
-window.addEventListener("keydown",e=>{
- if(!active||e.altKey||e.ctrlKey||e.metaKey)return;
- if(e.target instanceof HTMLElement&&e.target.matches("select,input,textarea,[contenteditable]"))return;
- if(e.target===plaqueLink||e.target===plaqueStart||e.target===plaqueControls)return;
- if(!canPlay()){
-  const arrow={ArrowLeft:1,ArrowRight:2,ArrowUp:3,ArrowDown:4}[e.code]??0;
-  if(pointerPolicy?.pointer_opener(arrow,phase()))e.preventDefault();
-  return;
- }
- if(e.code==="KeyX"){
-   dispatchCoast(1,e.repeat);
-   return;
- }
- if(e.code==="KeyE"){
-   if(e.shiftKey&&engine.kit_status?.()===2){e.preventDefault();if(!e.repeat){engine.network_release();updateNetworkHud();updateNetworkTouch();}return;}
-   if(e.target instanceof HTMLElement&&e.target.closest("button,select,input,dialog,[contenteditable]"))return;
-   e.preventDefault();
-   if(!e.repeat)useNearbyEquipment();
-   return;
- }
- if(e.code==="Space"){
-   if(e.target instanceof HTMLElement&&e.target.closest("button,a,select,input,dialog,[contenteditable]"))return;
-   e.preventDefault();
-   if(!e.repeat)useNearbyEquipment();
-   return;
- }
- const slot=browserKeys.get(e.code);if(slot!==undefined){e.preventDefault();engine.input_key(slot,1);}
-});
-window.addEventListener("keyup",e=>{const slot=browserKeys.get(e.code);if(slot!==undefined)engine?.input_key(slot,0);});
+function flightKeyboard(e,down){
+ if(!menuPolicy)return;
+ const node=isElement(e.target)?e.target:null;
+ const editing=Boolean(node?.matches("select,input,textarea,[contenteditable]"));
+ const introControl=node===plaqueLink||node===plaqueStart||node===plaqueControls;
+ const blocked=Number(editing||introControl)
+  |(Number(Boolean(node?.closest("button,select,input,dialog,[contenteditable]")))<<1)
+  |(Number(Boolean(node?.closest("a")))<<2)|(Number(e.shiftKey)<<3);
+ const packet=menuPolicy.keyboard_flight(browserKeyCode(e),Number(down),Number(active),Number(canPlay()),
+   browserKeyModifiers(e),blocked,Number(e.repeat),engine?.kit_status?.()??0);
+ if(packet&256)e.preventDefault();
+ const cmd=packet&255;
+ if(cmd>=1&&cmd<=12)engine?.input_key(cmd-1,1);
+ else if(cmd>=33&&cmd<=44&&!down)engine?.input_key(cmd-33,0);
+ else if(cmd>=40&&cmd<=43){if(pointerPolicy?.pointer_opener(cmd-39,phase()))e.preventDefault();}
+ else if(cmd===44)dispatchCoast(1,e.repeat);
+ else if(cmd===45)useNearbyEquipment();
+ else if(cmd===46){engine.network_release();updateNetworkHud();updateNetworkTouch();}
+}
+window.addEventListener("keydown",e=>flightKeyboard(e,true));
+window.addEventListener("keyup",e=>flightKeyboard(e,false));
 const pauseDialog=$("pause"),menuButton=$("menu");
 const quality=$("render-quality"),qualityLabel=quality.parentElement;
 quality.value=nativeQuality?"full":"auto";
@@ -2363,20 +2355,24 @@ function updateNetworkVisor(){
  networkCue.style.top=bounds.top+bounds.height*warningPose[1]+"px";
  networkCueIcon.style.transform="rotate("+warningPose[4]+"deg)";
 }
-const missionKeys=new Map([["KeyG",1],["KeyK",3],["KeyB",4],["KeyR",5]]);
 function forwardMissionShortcut(intent){
  const receipt=missionPolicy?.mission_hud_shortcut(intent,Number(active&&canPlay()),Number(relayReadiness.ready()))??0;
  if(receipt===2)relayReadiness.prepare();
  if(receipt){updateNetworkHud();updateNetworkVisor();updateNetworkTouch();}
  return receipt;
 }
-window.addEventListener("keydown",e=>{
- if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.("button,input,dialog,textarea,[contenteditable]"))return;
- const intent=missionKeys.get(e.code);
- if(intent&&forwardMissionShortcut(intent))e.preventDefault();
- if(active&&canPlay())secondary.key(e);
-});
-window.addEventListener("keyup",e=>{if(e.code==="KeyG")forwardMissionShortcut(2);});
+function missionKeyboard(e,down){
+ const node=isElement(e.target)?e.target:null;
+ const blocked=Number(Boolean(node?.closest("button,input,dialog,textarea,[contenteditable]")))
+    |(Number(Boolean(node?.closest("select")))<<1);
+ const intent=menuPolicy?.keyboard_mission(browserKeyCode(e),Number(down),browserKeyModifiers(e),
+    blocked,Number(e.repeat),Number(active&&canPlay()))??0;
+ if(intent===6){
+   if(secondary.query()){e.preventDefault();secondary.execute();}
+ }else if(intent&&forwardMissionShortcut(intent)&&down)e.preventDefault();
+}
+window.addEventListener("keydown",e=>missionKeyboard(e,true));
+window.addEventListener("keyup",e=>missionKeyboard(e,false));
 window.addEventListener("blur",()=>forwardMissionShortcut(2));
 const networkTouch=document.createElement("div");
 networkTouch.className="network-touch";networkTouch.hidden=true;

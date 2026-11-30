@@ -8,9 +8,5 @@ export function createSecondaryAction({engine, available, refresh=()=>{}}) {
   if(result)refresh();
   return result;
  };
- const key=(event)=>{
-  if(event.code!=="KeyQ"||event.repeat||event.altKey||event.ctrlKey||event.metaKey||event.target?.closest?.("button,input,select,textarea,dialog,[contenteditable]")||!query())return false;
-  event.preventDefault();return execute()!==0;
- };
- return {query, execute, key, label:()=>secondaryName[query()]??""};
+ return {query, execute, label:()=>secondaryName[query()]??""};
 }

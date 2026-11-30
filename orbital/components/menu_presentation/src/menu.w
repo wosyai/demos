@@ -205,4 +205,12 @@ i32(i32,i32,f64,i32,i32,i32) relay_asset_display=fn(command,active,deck,contact,
   (if(relay_load_state==3){2}else{0})
  }
 };
+
+keyboard=namespace menu_presentation "keyboard_policy.w";
+i32(i32,i32,i32,i32,i32,i32,i32,i32) keyboard_flight=fn(code,down,active,playing,modified,blocked,repeat,kit){
+ keyboard.flight(code,down,active,playing,modified,blocked,repeat,kit)
+};
+i32(i32,i32,i32,i32,i32,i32) keyboard_mission=fn(code,down,modified,blocked,repeat,active){
+ keyboard.mission(code,down,modified,blocked,repeat,active)
+};
 %%end
