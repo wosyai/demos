@@ -2,4 +2,4 @@ set -e
 for src in "$1:main" ./tools/relay-parts-start.ll:start "$4:runtime"; do
  clang --target=wasm32-wasi -c -O2 -x ir "${src%:*}" -o "$2/${src##*:}.o"
 done
-wasm-ld --no-entry --allow-undefined --export-memory --export=_start --export=relay_parts_packet --export=cargo_render_packet --export=relay_live_frame --export=field_render_frame --export=apple_render_frame --export=apple_normalize --export=apple_glb_header --export=apple_glb_view --export=apple_glb_accessor --export=apple_fallback_mesh --export=debris_decode "$2/main.o" "$2/start.o" "$2/runtime.o" -o "$2/main"
+wasm-ld --no-entry --allow-undefined --export-memory --export=_start --export=relay_parts_packet --export=cargo_render_packet --export=relay_live_frame --export=field_render_frame --export=apple_render_frame --export=apple_normalize --export=apple_glb_header --export=apple_glb_view --export=apple_glb_accessor --export=apple_glb_node --export=apple_glb_primitive --export=apple_glb_shape --export=apple_glb_attributes --export=apple_fallback_mesh --export=debris_decode "$2/main.o" "$2/start.o" "$2/runtime.o" -o "$2/main"

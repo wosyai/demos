@@ -12,21 +12,20 @@ export function openApple(bytes,radius,policy) {
  }
  function accessor(i){
   const a=j.accessors[i],v=j.bufferViews[a?.bufferView],Type=C[a?.componentType],n=W[a?.type];
-  if(!Type||!n||a.sparse||a.normalized||!Number.isInteger(a.count))throw Error('Unexpected apple accessor.');
+  if(!policy.appleAccessShape(typeof a?.componentType==='number'?a.componentType:NaN,n,typeof a?.count==='number'?a.count:NaN,!!a?.sparse,!!a?.normalized))throw Error('Unexpected apple accessor.');
   const blob=raw(v),width=n*Type.BYTES_PER_ELEMENT,stride=v.byteStride??width,offset=a.byteOffset??0;
   if(!policy.appleAssetAccessor(blob.byteLength,a.count,width,stride,offset))throw Error('Invalid apple accessor range.');
   const result=new Type(a.count*n);
   for(let k=0;k<a.count;k++)result.set(new Type(bytes,blob.byteOffset+offset+k*stride,n),k*n);
   return result;
  }
- const nodes=(j.scenes?.[j.scene??0]?.nodes??[]).map(i=>j.nodes[i]);
- if(nodes.length!==1||nodes[0].mesh===undefined||nodes[0].children?.length||nodes[0].matrix||nodes[0].rotation?.some((v,i)=>v!==Number(i===3))||nodes[0].scale?.some(v=>v!==1)||nodes[0].translation?.some(v=>v!==0))
-  throw Error('Expected the original static apple mesh.');
- const parts=j.meshes[nodes[0].mesh].primitives.map(p=>{
-  if((p.mode??4)!==4||p.indices===undefined)throw Error('Expected indexed triangles.');
+ const roots=j.scenes?.[j.scene??0]?.nodes??[],node=j.nodes?.[roots[0]];
+ if(!policy.appleNode(roots.length,node))throw Error('Expected the original static apple mesh.');
+ const parts=j.meshes[node.mesh].primitives.map(p=>{
+  if(!policy.applePrimitive(p.mode===undefined?4:typeof p.mode==='number'?p.mode:NaN,typeof p.indices==='number'?p.indices:NaN))throw Error('Expected indexed triangles.');
   const pos=accessor(p.attributes.POSITION),normal=accessor(p.attributes.NORMAL);
   const uv=p.attributes.TEXCOORD_0===undefined?new Float32Array(pos.length/3*2):accessor(p.attributes.TEXCOORD_0),indices=accessor(p.indices);
-  if(!(pos instanceof Float32Array)||!(normal instanceof Float32Array)||!(uv instanceof Float32Array)||pos.length!==normal.length||uv.length*3!==pos.length*2||indices instanceof Float32Array||indices.length%3||indices.some(i=>i>=pos.length/3))
+  if(!policy.appleAttributes(pos,normal,uv,indices))
     throw Error('Unexpected apple attribute data.');
   const material=j.materials?.[p.material]?.pbrMetallicRoughness??{},texture=material.baseColorTexture?.index;
   return {pos,normal,uv,indices,shade:material.baseColorFactor??[1,1,1,1],image:texture===undefined?null:j.textures[texture].source};

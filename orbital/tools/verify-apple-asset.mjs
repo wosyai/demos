@@ -55,4 +55,24 @@ assert.equal(policy.appleAssetAccessor(31,2,12,16,4),0);
 assert.equal(policy.appleAssetAccessor(32,2,12,4,4),0);
 assert.equal(policy.appleAssetAccessor(32,1.5,12,16,0),0);
 assert.equal(policy.appleAssetAccessor(Infinity,1,12,Infinity,0),0);
+const emptyAttrs=new Float32Array(0);
+for(const node of [
+ {mesh:0},{mesh:0,rotation:[0,0,0,1],scale:[1,1,1],translation:[0,0,0],children:[]},
+])assert.equal(policy.appleNode(1,node),true);
+for(const node of [
+ {},{mesh:-2},{mesh:0,rotation:[0,0,0]},{mesh:0,rotation:[]},{mesh:0,scale:[1,2,1]},{mesh:0,translation:[0,1,0]},
+ {mesh:0,children:[1]},{mesh:0,matrix:[]},{mesh:0,translation:"ignored"},{mesh:0,translation:[0,null,0]},{mesh:0,scale:[1,"1",1]},
+])assert.equal(policy.appleNode(1,node),false);
+assert.equal(policy.appleNode(2,{mesh:0}),false);
+assert.equal(policy.applePrimitive(4,0),1);
+assert.equal(policy.applePrimitive(4.5,0),0);
+assert.equal(policy.applePrimitive(4,NaN),0);
+assert.equal(policy.appleAccessShape(5126,3,5,0,0),1);
+assert.equal(policy.appleAccessShape(5126.5,3,5,0,0),0);
+assert.equal(policy.appleAccessShape(5126,3,5,1,0),0);
+assert.equal(policy.appleAccessShape(5126,3,5,0,1),0);
+const p=new Float32Array(9),n=new Float32Array(9),uv=new Float32Array(6);
+for(const Type of [Uint8Array,Uint16Array,Uint32Array])assert.equal(policy.appleAttributes(p,n,uv,new Type([0,1,2])),true);
+for(const k of [new Uint16Array([]),new Uint16Array([0,1]),new Uint16Array([0,1,3]),new Float32Array([0,1,2])])assert.equal(policy.appleAttributes(p,n,uv,k),false);
+assert.equal(policy.appleAttributes(p,n,emptyAttrs,new Uint16Array([0,1,2])),false);
 console.log('PASS actual Apple GLB normalized positions bit-identical and multi-part 43776 vertices; invalid nonfinite/empty inputs are never written');

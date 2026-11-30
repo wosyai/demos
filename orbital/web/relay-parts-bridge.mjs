@@ -6,7 +6,7 @@ export async function bindRelayParts(engine, bytes) {
  const fieldPool=[],fieldRows=[];
  const apple={center:new Float64Array(3),axes:new Float32Array(9),spin:new Float32Array(2)};
  const cargo={position:new Float64Array(3),axis:new Float64Array(3)};
- let ink,appleParts,assetData,assetMeshes,fallbackParts;
+ let ink,appleParts,assetData,assetMeshes,fallbackParts,appleNode,appleIndices;
  const {instance}=await WebAssembly.instantiate(bytes,{relay_parts_scene:engine,relay_parts_view:{
   clear(){poses.length=0;},
   pose(slot,phase,id,x,y,z,radius,c,s,cx,cz,reach){poses.push({slot,phase,id,center:[x,y,z],radius,axes:new Float32Array([c,0,s,0,1,0,cx,0,cz]),reachable:!!reach});},
@@ -44,6 +44,8 @@ export async function bindRelayParts(engine, bytes) {
   triangle(slot,a,b,c){fallbackParts[slot].indices.push(a,b,c);},
   material(slot,r,g,b,a){fallbackParts[slot].shade=[r,g,b,a];},
  },apple_asset_buffer:{
+  node_value(which,index){const n=appleNode[which][index];return typeof n==="number"?n:NaN;},
+  triangle_index(index){return appleIndices[index];},
   vertices(part){return appleParts[part].pos.length/3;},
   read(part,index,axis){return appleParts[part].pos[index*3+axis];},
   write(part,index,x,y,z){
@@ -85,6 +87,20 @@ export async function bindRelayParts(engine, bytes) {
    return length;
   }finally{assetData=null;}
  },appleAssetView:policy.apple_glb_view,appleAssetAccessor:policy.apple_glb_accessor,
+ applePrimitive:policy.apple_glb_primitive,appleAccessShape:policy.apple_glb_shape,
+ appleNode(count,n){
+  appleNode=[n?.rotation,n?.scale,n?.translation];
+  const shape=(v,allowEmpty)=>v===undefined?0:Array.isArray(v)&&(v.length||allowEmpty)?v.length:-1;
+  try{return !!policy.apple_glb_node(count,Number.isInteger(n?.mesh)&&n.mesh>=0,shape(n?.children,true),n?.matrix!==undefined,...appleNode.map(v=>shape(v,false)));}
+  finally{appleNode=null;}
+ },
+ appleAttributes(pos,normal,uv,indices){
+  appleIndices=indices;
+  try{return !!policy.apple_glb_attributes(pos.length,normal.length,uv.length,indices.length,
+   pos instanceof Float32Array&&normal instanceof Float32Array&&uv instanceof Float32Array,
+   indices instanceof Uint8Array||indices instanceof Uint16Array||indices instanceof Uint32Array);}
+  finally{appleIndices=null;}
+ },
  fallbackApple(radius){
   fallbackParts=[];
   try{
