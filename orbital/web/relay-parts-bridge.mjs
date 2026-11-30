@@ -1,5 +1,5 @@
 export async function bindRelayParts(engine, bytes) {
- const poses=[],earthPages=new Int32Array(9).fill(-1);
+ const poses=[],earthPages=new Int32Array(9).fill(-1),waypointRow=new Float64Array(4);
  let earthRequest;
  const rock={id:0,center:new Float64Array(3),axes:new Float32Array(9),radius:0};
  const sparks={visible:true,strength:0,points:new Float32Array(60)};
@@ -15,6 +15,8 @@ export async function bindRelayParts(engine, bytes) {
  },earth_residency_view:{
   launch(layer,id,x,y){earthRequest=[layer,id,x,y];},
   page(layer,id){earthPages[layer]=id;},
+ },relay_guide_view:{
+  waypoint(route,x,y,edge){waypointRow[0]=route;waypointRow[1]=x;waypointRow[2]=y;waypointRow[3]=edge;}
  },relay_parts_view:{
   clear(){poses.length=0;},
   pose(slot,phase,id,x,y,z,radius,c,s,cx,cz,reach){poses.push({slot,phase,id,center:[x,y,z],radius,axes:new Float32Array([c,0,s,0,1,0,cx,0,cz]),reachable:!!reach});},
@@ -92,7 +94,9 @@ export async function bindRelayParts(engine, bytes) {
  const earth={pages:earthPages,update(ids){for(const [i,id] of ids.entries())policy.earth_tile_wanted(i,id);},
   current:policy.earth_tile_current,finish:policy.earth_tile_finish,version:policy.earth_tile_version,
   next(now){earthRequest=null;policy.earth_tile_next(now);return earthRequest;}};
- return {poses,cargo,ephemera,apple,earth,decodeDebris(bytes){
+ return {poses,cargo,ephemera,apple,earth,
+ waypoint(...fields){policy.relay_waypoint(...fields);return waypointRow;},
+ decodeDebris(bytes){
   assetData=new DataView(bytes);assetMeshes=new Map();
   try{
    const status=policy.debris_decode(bytes.byteLength);

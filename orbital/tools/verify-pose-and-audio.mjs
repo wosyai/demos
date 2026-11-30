@@ -6,6 +6,8 @@ const w=new WebAssembly.Module(readFileSync(process.env.ORBITAL_TEST_WASM??new U
 const packets={};const im={};for(const {module,name} of WebAssembly.Module.imports(w)){(im[module]??={})[name]=name==='frame'?(p,n)=>{S=Array.from(new Float32Array(e.memory.buffer,p,n));}:name==='visual'?(p,n)=>{V=Array.from(new Float64Array(e.memory.buffer,p,n));}:()=>0;}
 e=new WebAssembly.Instance(w,im).exports;e._start();e.select_deck(1);if(process.env.SEED_WORLD==="1")e.field_begin(0);
 
+const relayGuidePolicy=process.env.ORBITAL_RELAY_GUIDE_WASM?
+  await (await import('../web/relay-parts-bridge.mjs')).bindRelayParts(e,readFileSync(process.env.ORBITAL_RELAY_GUIDE_WASM)):null;
 const {bindAudio}=await import('../web/audio_bridge.mjs');
 let soundGain=0,mounted=0,visible=0,lateArc=0,cut=0,prior=0,isolated=0;
 const audio=await bindAudio({module:await WebAssembly.compile(readFileSync(process.env.R7_AUDIO_WASM)),engine:()=>e,continuousRelay:true,
@@ -396,6 +398,35 @@ if(attempt==='deflect'){
  const desc=(slot,lane)=>e.relay_part_descriptor(slot,lane);
  const assertStillBroken=()=>{assert.equal(e.debris_status(7),220);assert.equal(e.network_shape(2,10,0),0);};
  const surfaceUse=id=>{const center=fixture(id);let site=Math.floor(id/100),row=0;while(e.network_shape(site,row,0)!==id)row++;const local=center.map((c,i)=>{const r=e.network_shape(site,row,i+4)*.97;return Math.max(c-r,Math.min(c+r,S[i]));});e.network_select(id,...local);};
+ function relayGuide(id){
+   if(!relayGuidePolicy)return;
+   const row=Array.from({length:e.network_shape(2,-1,0)},(_,i)=>i).find(i=>e.network_shape(2,i,0)===id);
+   const front=fixture(id);
+   front[2]+=e.network_shape(2,row,6)+.004;
+   const flight=S.slice();
+   for(const [w,h] of [[390,844],[844,390],[1366,768]])for(const model of [0,2]){
+     e.project_visual(1,w/h,model);
+     const cam={eye:V.slice(38,41),basis:V.slice(54,58),optics:V.slice(44,46),roll:V.slice(46,48)};
+     const [route,x,y,edge]=relayGuidePolicy.waypoint(...cam.eye,...cam.basis,...cam.roll,...cam.optics,1,...V.slice(60,64));
+     assert.equal(route,id,"current physical control, not the berth or prior switch");
+     assert(Math.abs(x)<=1&&Math.abs(y)<=1&&edge>=0&&edge<=4);
+     const toward=front.map((v,i)=>v-cam.eye[i]);
+     if(edge===0){
+       const ray=screenRay(x,y,cam);
+       const unit=a=>a.map(v=>v/Math.hypot(...a));
+       const expected=unit(toward),seen=unit(ray);
+       assert(Math.hypot(...seen.map((v,i)=>v-expected[i]))<1e-5,"visible marker projects the physical face itself");
+     }else assert(Math.abs(Math.max(Math.abs(x),Math.abs(y))-.86)<1e-7,"off-camera marker remains on the viewport edge");
+     assert.deepEqual(S,flight,"guidance does not alter the flight or reachability");
+   }
+   if(id===203){
+     const ey=[-35.961401,-21.255405,-41.410392],yaw=.204655,pitch=.4;
+     const hidden=relayGuidePolicy.waypoint(...ey,Math.cos(yaw),Math.sin(yaw),Math.cos(pitch),Math.sin(pitch),
+          1,0,1.8,1.8*390/844,1,0,0,0,0);
+     assert.equal(hidden[0],203);assert.equal(hidden[3],1);assert.equal(hidden[1],.86);
+   }
+   console.log("PASS Relay physical guide",id);
+ }
  function pick(slot){
    assert.equal(desc(slot,0),1);
    const target=goals&&slot===1?[1,2,3].map(lane=>e.mission_goal(lane)):[2,3,4].map(lane=>desc(slot,lane));
@@ -447,10 +478,10 @@ if(attempt==='deflect'){
  }else{
    pick(1);
    assert.equal(e.mission_message()&255,11);
-   returnDock();goal(202);
+   returnDock();goal(202);relayGuide(202);
    e.debris_control(5);assertStillBroken(); // Correct part still cannot bypass isolation.
    assert.equal(e.interface_actions()&4,0);
-   surfaceUse(202);assert.equal(e.network_route(5),1);goal(203);assert.equal(e.relay_effects(4),0);
+   surfaceUse(202);assert.equal(e.network_route(5),1);goal(203);relayGuide(203);assert.equal(e.relay_effects(4),0);
    e.debris_control(5);assertStillBroken(); // Correct part still cannot bypass lock.
    assert.equal(e.interface_actions()&4,0);
    surfaceUse(203);assert.equal(e.network_route(5),2);

@@ -1174,10 +1174,13 @@ function syncMarkerFrame(target,x,y,edge,marker,fx,fy,alpha,ink,aim,route){
 }
 function updateFlightMarkers(){
  if(!markerPolicy)return;
+ const waypointData=relayPartsPolicy.waypoint(...renderEye,...renderBasis,...renderRoll,...renderOptics,visorZoom,
+   visual[60],visual[61],visual[62],visual[63]);
  markerPolicy.marker_packet(Number(active&&!pauseDialog.open),Number(canPlay()),Number(!document.hidden),
-   visual[60],visual[61],visual[62],visual[63],engine.forward_marker(0),engine.forward_marker(1),
+   ...waypointData,engine.forward_marker(0),engine.forward_marker(1),
    engine.forward_marker(2),visorZoom,hudRow?.[17]??0,hudRow?.[22]??0,markerOverride);
 }
+
 let powerArt=null;
 let glow=null,relayDebris=null,relayPose=null,relaySparks=null,relayFx=null;
 const relayReadiness=createRelayReadiness({

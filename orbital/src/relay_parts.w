@@ -1,4 +1,8 @@
 %%start
+relay_guide=namespace orbital "relay_guide.w";
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) relay_waypoint=fn(ex,ey,ez,a,b,c,d,r,s,ox,oy,z,route,x,y,edge){
+ relay_guide.waypoint(ex,ey,ez,a,b,c,d,r,s,ox,oy,z,route,x,y,edge);
+};
 earth_residency=namespace orbital "earth_residency.w";
 unit(i32,i32) earth_tile_wanted=fn(layer,id){earth_residency.set(layer,id);};
 i32(i32,i32) earth_tile_current=fn(layer,id){if(earth_residency.wants(layer,id)){1}else{0}};
