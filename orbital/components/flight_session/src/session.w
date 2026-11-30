@@ -1,0 +1,54 @@
+%%start
+i32 phase=2;
+bool world_ready=true;
+bool skipped=false;
+bool sampled=false;
+bool submitted=false;
+bool ink_pending=false;
+f64 elapsed=0.0;
+f64 last_time=0.0;
+f64 ink_start=0.0;
+f64 ink=1.0;
+f64(i32,f64,i32,i32) session=fn(cmd,t,a,b){
+    if(cmd==1||cmd==9){
+        phase=if(a==1){0}else{2};
+        if(cmd==1){world_ready=a!=1;};
+        skipped=false;sampled=false;submitted=false;ink_pending=false;elapsed=0.0;ink=1.0;
+    };
+    if(cmd==2){world_ready=true;};
+    if(cmd==3&&phase==0&&world_ready&&a==1){
+        phase=1;skipped=b==1;
+    };
+    if(cmd==4&&phase==1){skipped=true;};
+    if(cmd==5){
+        if(a==0){sampled=false;};
+        if(a==1&&phase==1){
+            if(sampled){
+                f64 dt=t-last_time;
+                if(dt>0.0){f64 step=if(dt>80.0){80.0}else{dt};elapsed=elapsed+step;};
+            };
+            sampled=true;last_time=t;
+            if(elapsed>1120.0){elapsed=1120.0;};
+            if(b==1&&(skipped||submitted)){
+                phase=2;
+                ink_pending=!skipped;
+                ink_start=t;
+                ink=if(ink_pending){0.0}else{1.0};
+            };
+        };
+        if(ink_pending){
+            f64 age=t-ink_start;
+            if(a==0||b==2||age>=170.0){ink_pending=false;ink=1.0;}
+            else{if(age>0.0){ink=age/170.0;};};
+        };
+    };
+    if(cmd==6&&phase==1&&!skipped&&elapsed>=1120.0){submitted=true;};
+    if(cmd==7){sampled=false;};
+    if(cmd==8&&phase==1&&!skipped){elapsed/1120.0}
+    else{if(cmd==8){-1.0}
+    else{if(cmd==10){ink}
+    else{if(cmd==11){
+        if(phase!=2){-1.0}else{if(b==1){2.0}else{if(a==1){1.0}else{0.0}}}
+    }else{core.sint_to_float<f64>(phase)}}}}
+};
+%%end

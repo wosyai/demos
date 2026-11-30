@@ -1,0 +1,17 @@
+from pathlib import Path
+import os
+import subprocess
+import sys
+
+partition, output, _, runtime = map(Path, sys.argv[1:])
+startup = Path(__file__).resolve().parents[2] / "tools" / "start.ll"
+objects = []
+for source, name in ((partition, "main.o"), (startup, "start.o"), (runtime, "runtime.o")):
+    obj = output / name
+    subprocess.run([os.environ.get("CLANG", "clang"), "--target=wasm32-wasi",
+                    "-c", "-O2", "-x", "ir", str(source), "-o", str(obj)], check=True)
+    objects.append(str(obj))
+subprocess.run([os.environ.get("WASM_LD", "wasm-ld"), "--no-entry", "--allow-undefined",
+                "--export-memory", "-z", "stack-size=1048576",
+                "--export=_start", "--export=mission_hud_view", "--export=mission_hud_notice", "--export=mission_hud_copy",
+                *objects, "-o", str(output / "main")], check=True)

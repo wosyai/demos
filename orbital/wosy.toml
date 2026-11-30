@@ -46,6 +46,7 @@ forward_marker = "forward_marker"
 camera_mode = "camera_mode"
 camera_advance = "camera_advance"
 camera_scrub = "camera_scrub"
+camera_gesture = "camera_gesture"
 globe_tiles = "globe_tiles"
 reentry_shell = "reentry_shell"
 reentry_visual = "reentry_visual"
@@ -138,4 +139,33 @@ avatar_grasp_style = "avatar_grasp_style"
 avatar_training_wrist = "avatar_training_wrist"
 
 [targets.app.profiles.dev]
+main_artifact = "main"
+
+[builders.mission_web]
+command = ["python3", "./tools/build-mission-hud.py"]
+args = []
+toolchain_identity = "llvm-18.1.8;wosy-mission-hud-v1"
+
+[runners.mission_test]
+command = ["node", "./tools/verify-mission-hud.mjs"]
+args = []
+
+[targets.mission_hud]
+root = "src/mission_hud.w"
+
+[targets.mission_hud.artifacts.main]
+artifact = "Main"
+
+[targets.mission_hud.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "mission_web"
+run_runner = "mission_test"
+
+[targets.mission_hud.artifacts.main.profiles.dev.exports]
+mission_hud_view = "mission_hud_view"
+mission_hud_notice = "mission_hud_notice"
+mission_hud_copy = "mission_hud_copy"
+
+[targets.mission_hud.profiles.dev]
 main_artifact = "main"

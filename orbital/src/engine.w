@@ -11,6 +11,7 @@ eva_contact = namespace orbital "eva_contact.w";
 hud = namespace orbital "hud.w";
 packing = namespace orbital "indexed_pack.w";
 material_scene = namespace orbital "station_material.w";
+gesture = namespace orbital "camera_gesture.w";
 projection = namespace orbital "presentation.w";
 globe = namespace orbital "globe_tiles.w";
 entry_view = namespace orbital "entry_presentation.w";
@@ -89,6 +90,14 @@ i32(i32,f64) camera_scrub=fn(command,delta){
         };
     };
     if(third_person){1}else{0}
+};
+i32(i32,f64,f64) camera_gesture=fn(command,value,now){
+    i32 receipt=gesture.classify(command,value,now);
+    if(receipt==1||receipt==5){camera_scrub(0,0.0);};
+    if(receipt==2||receipt==5){camera_scrub(1,gesture.delta);};
+    if(receipt==3){camera_scrub(2,0.0);};
+    if(receipt==4){camera_scrub(3,0.0);};
+    receipt
 };
 bool presentation_paused=false;
 i32(i32) camera_mode=fn(command){
