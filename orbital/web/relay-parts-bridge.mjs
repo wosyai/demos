@@ -8,6 +8,7 @@ export async function bindRelayParts(engine, bytes) {
  const apple={center:new Float64Array(3),axes:new Float32Array(9),spin:new Float32Array(2)};
  const cargo={position:new Float64Array(3),axis:new Float64Array(3)};
  let ink,appleParts,assetData,assetMeshes,fallbackParts,appleNode,appleIndices;
+ let name,arms,joints,weights,triangles,covered,kept,keptLength;
  const {instance}=await WebAssembly.instantiate(bytes,{relay_parts_scene:engine,earth_residency_scene:{
   request(mask,inFlight){return engine.globe_request(mask,inFlight);},
   backoff(now){return engine.globe_retry(now);},
@@ -59,6 +60,15 @@ export async function bindRelayParts(engine, bytes) {
    const pos=appleParts[part].pos,at=index*3;
    pos[at]=x;pos[at+1]=y;pos[at+2]=z;
   },
+ },apollo_asset_buffer:{
+  word(i){return assetData.getInt32(i>>>0,true);},
+  latin(i){return name.charCodeAt(i);},
+  joint(i){return arms[joints[i]]??0;},
+  weight(i){return weights[i];},
+  vertex(i,yes){covered[i]=yes;},
+  triangle_index(i){return triangles[i];},
+  covered(i){return covered[i]??0;},
+  keep(a,b,c){kept[keptLength++]=a;kept[keptLength++]=b;kept[keptLength++]=c;},
  },apple_frame_view:{
   opening(x,y,z,c,s){
    apple.center[0]=x;apple.center[1]=y;apple.center[2]=z;
@@ -110,6 +120,26 @@ export async function bindRelayParts(engine, bytes) {
    pos instanceof Float32Array&&normal instanceof Float32Array&&uv instanceof Float32Array,
    indices instanceof Uint8Array||indices instanceof Uint16Array||indices instanceof Uint32Array);}
   finally{appleIndices=null;}
+ },
+ apolloContainer(bytes){
+  assetData=new DataView(bytes);
+  try{
+   const json=policy.apollo_glb_json_length(bytes.byteLength);
+   if(json<0)throw Error("Invalid Apollo GLB.");
+   return {json,bin:assetData.getUint32(json+20,true)};
+  }finally{assetData=null;}
+ },
+ apolloRange:policy.apollo_byte_range,apolloAccess:policy.apollo_access,
+ apolloSleeve(names,j,w,i){
+  joints=j;weights=w;triangles=i;kept=new i.constructor(i.length);keptLength=0;
+  covered=new Uint8Array(Math.floor(j.length/4));
+  try{
+   arms=Uint8Array.from(names,entry=>{
+    name=typeof entry==="string"?entry:"";return policy.apollo_arm_joint(name.length);
+   });
+   if(!policy.apollo_sleeve(j.length,w.length,i.length))throw Error("Invalid Apollo skin weights.");
+   return kept.subarray(0,keptLength);
+  }finally{name=arms=joints=weights=triangles=covered=kept=null;}
  },
  fallbackApple(radius){
   fallbackParts=[];

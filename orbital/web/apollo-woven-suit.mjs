@@ -196,21 +196,24 @@ export class ApolloPose {
 
 const components={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array};
 const arity={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
-export function openApolloGLB(bytes){
- const header=new DataView(bytes);
- const jsonBytes=header.getUint32(12,true);
- if(header.getUint32(0,true)!==0x46546c67||header.getUint32(4,true)!==2||header.getUint32(8,true)!==bytes.byteLength
-    ||header.getUint32(16,true)!==0x4e4f534a||header.getUint32(24+jsonBytes,true)!==0x004e4942)throw Error('Invalid Apollo GLB');
+export function openApolloGLB(bytes,assets){
+ const {json:jsonBytes,bin}=assets.apolloContainer(bytes);
  const json=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,jsonBytes)));
  const base=28+jsonBytes;
  function accessor(i){
   const a=json.accessors[i],v=json.bufferViews[a.bufferView],C=components[a.componentType],size=arity[a.type];
-  if(v.byteStride&&v.byteStride!==size*C.BYTES_PER_ELEMENT)throw Error('Expected packed Apollo GLB');
-  return new C(bytes,base+(v.byteOffset??0)+(a.byteOffset??0),a.count*size);
+  const start=v.byteOffset??0,offset=a.byteOffset??0;
+  if(!C||!size||!assets.apolloAccess(bin,start,v.byteLength,offset,a.count,size*C.BYTES_PER_ELEMENT,v.byteStride??0))
+    throw Error('Invalid Apollo GLB accessor.');
+  return new C(bytes,base+start+offset,a.count*size);
  }
  const ibm=accessor(json.skins[0].inverseBindMatrices);
  const bind=Array.from({length:ibm.length/16},(_,i)=>ibm.subarray(i*16,i*16+16));
- function image(i){const a=json.images[i],v=json.bufferViews[a.bufferView];return new Blob([new Uint8Array(bytes,base+(v.byteOffset??0),v.byteLength)],{type:a.mimeType});}
+ function image(i){
+  const a=json.images[i],v=json.bufferViews[a.bufferView],offset=v.byteOffset??0;
+  if(!assets.apolloRange(bin,offset,v.byteLength))throw Error("Invalid Apollo GLB image.");
+  return new Blob([new Uint8Array(bytes,base+offset,v.byteLength)],{type:a.mimeType});
+ }
  if(bind.length!==84)throw Error('Unexpected Apollo skeleton');
  return {json,bind,image,accessor};
 }
@@ -398,18 +401,7 @@ function program(gl,sunVisibility){
 }
 const opaqueHelmetParts=new Map([['helmet_shell',1],['helmet_neck_ring',2],['helmet_visor_assembly',3]]);
 const sleeveParts=new Set(['forearm_gauge_body','forearm_gauge_face','forearm_gauge_glass','forearm_gauge_ticks','glove_fingertips','gloves','wrist_rings','wristwatch','wristwatch_glass','suit_torso_arms']);
-function firstPersonSleeve(asset,part,indices){
- const j=asset.accessor(part.attributes.JOINTS_0),w=asset.accessor(part.attributes.WEIGHTS_0);
- const arm=asset.json.skins[0].joints.map(i=>/^(Left|Right)(ArmLower|ArmUpper|Hand)/.test(asset.json.nodes[i].name));
- const weights=new Float32Array(j.length/4);
- for(let i=0;i<weights.length;i++)for(let k=0;k<4;k++)if(arm[j[i*4+k]])weights[i]+=w[i*4+k];
- const keep=[];
- for(let i=0;i<indices.length;i+=3){
-  if(weights[indices[i]]>.6&&weights[indices[i+1]]>.6&&weights[indices[i+2]]>.6)keep.push(indices[i],indices[i+1],indices[i+2]);
- }
- return new indices.constructor(keep);
-}
-export async function loadApolloBody(gl,url,rig,sunVisibility){
+export async function loadApolloBody(gl,url,rig,sunVisibility,assets){
  const response=await fetch(url);
  if(!response.ok)throw Error('Apollo mesh: '+response.status);
  const raw=await response.arrayBuffer();
@@ -417,7 +409,7 @@ export async function loadApolloBody(gl,url,rig,sunVisibility){
  const hash=await globalThis.crypto?.subtle?.digest("SHA-256",raw).catch(()=>null);
  const known=hash&&Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,"0")).join("")===
    "eb11bcc9a7c4817035dddc5cb6f85e979e4ea2cce9f283761e03f6a6012c79c1";
- const asset=openApolloGLB(raw), pose=new ApolloPose(asset,rig);
+ const asset=openApolloGLB(raw,assets), pose=new ApolloPose(asset,rig);
  const textures=[];
  const TEX=8;
  for(let i=0;i<asset.json.images.length;i++){
@@ -445,7 +437,9 @@ export async function loadApolloBody(gl,url,rig,sunVisibility){
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
    let nearElements=null,nearCount=0;
    if(node.name==='suit_torso_arms'){
-    const sleeve=firstPersonSleeve(asset,part,indices);
+    const names=asset.json.skins[0].joints.map(i=>asset.json.nodes[i].name);
+    const sleeve=assets.apolloSleeve(names,asset.accessor(part.attributes.JOINTS_0),
+      asset.accessor(part.attributes.WEIGHTS_0),indices);
     nearElements=gl.createBuffer();nearCount=sleeve.length;
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,nearElements);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,sleeve,gl.STATIC_DRAW);
    }

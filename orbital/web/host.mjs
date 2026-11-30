@@ -2238,7 +2238,7 @@ try{
   try{installSuit(loadProceduralSuit(gl,avatarRig));}
   catch(e){console.warn("EVA equipment fallback: "+e.message);loadBakedArm();}
  };
- const bodyAsset=wantsApollo?loadApolloBody(gl,new URL("../assets/apollo-body.glb?v=1",import.meta.url),avatarRig,sun+sunCompare+earthLightingShader(materialArt)):null;
+ const bodyAsset=wantsApollo?loadApolloBody(gl,new URL("../assets/apollo-body.glb?v=1",import.meta.url),avatarRig,sun+sunCompare+earthLightingShader(materialArt),relayPartsPolicy):null;
  if(wosyHome){
   // Defer only the optional product opening. Attach rejection immediately
   // while the HTML texture is painting; no partial camera is ever presented.
