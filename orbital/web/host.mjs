@@ -4,11 +4,11 @@ import {nativeDpr} from "./native-raster-boundary.mjs";
 import {createContactInk} from "./contact-ink-cargo-cycle.mjs";
 import {initCartridgeArt} from "./coolant-cartridge-recessed.mjs";
 import {createHologramControls} from "./hologram-controls-held.mjs";
-import {interfaceLayout} from "./hologram-interface-layout.mjs";
+import {createHologramLayout} from "./hologram-interface-layout.mjs";
 import {createDriftProjection} from "./drift-projection.mjs";
 import {createVisorBoot} from "./visor-boot-lidar-wosy.mjs";
 import {bindSpacecraftArt} from "./spacecraft-art.mjs";
-import {createVisorInstrument,visorLayout} from "./visor-holograph-thin.mjs";
+import {createVisorInstrument} from "./visor-holograph-thin.mjs";
 import {createRelayReadiness} from "./relay-load.mjs";
 import {relaySignals,initRelaySparks} from "./relay-effects-continuous.mjs";
 import {createPowerModuleArt} from "./power-module-drawing.mjs";
@@ -1198,6 +1198,7 @@ function startRelayInterception(){
  return relayReadiness.start(relayLocalEligible(),()=>engine.debris_control(4));
 }
 let menuPolicy=null,menuRows=null,menuText="";
+const hologramLayout=createHologramLayout(()=>menuPolicy);
 let warningPolicy=null,warningObjective=0,warningText=[],warningPose=null;
 let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,missionPolicy=null,missionRows=null,missionCopy=[],missionTouchCopy=[];
 let inkBounds={width:0,height:0,safe:{}};
@@ -1227,7 +1228,8 @@ function prepareVisorInk(show,detached){
  const {width,height,safe}=visorCanvasBounds();
  const statusSlot=heldHudPlacement(width,height)&1;
  const leaveWindow=active&&canPlay()&&[25,26].includes(engine.mission_message()&255);
- placeAccessibleTelemetry(statusSlot?visorLayout(width,height,coarseShadow,safe,leaveWindow,statusSlot):null);
+ const layout=hologramLayout.visor(width,height,coarseShadow,safe,leaveWindow,statusSlot);
+ placeAccessibleTelemetry(statusSlot?layout:null);
  if(!visorInstrument)return;
  const label=id=>$(id).textContent;
  const warning=inkWarning;
@@ -1240,13 +1242,13 @@ function prepareVisorInk(show,detached){
    target:markerTarget,marker:markerForward,
    warning:warning&&{x:warning.x,y:warning.y,angle:warning.angle},
  };
- const visible=show&&width>=260&&height>=250;
+ const visible=show&&layout!==null;
  if(visible!==inkState){
    inkState=visible;
    if(visible)document.documentElement.dataset.orbitalInk="visor";
    else delete document.documentElement.dataset.orbitalInk;
  }
- if(visorInstrument.prepare({width,height,density:canvas.width/Math.max(1,width),safe,coarse:coarseShadow,show:visible,report,detached}))worldVersion++;
+ if(visorInstrument.prepare({layout:visible?layout:null,density:canvas.width/Math.max(1,width),report,detached}))worldVersion++;
 }
 // Maps packet addresses to DOM elements, not copy or panel policy.
 const menuIds=[null,"resume","pause-options","pause-controls","pause-restart","pause-source",
@@ -1299,7 +1301,7 @@ function prepareHologramInterface(){
  let panel=null;
  if(packet.state===2){
   const rows=packet.rows;
-  const layout=interfaceLayout(width,height,safe,rows.length);
+  const layout=hologramLayout.menu(width,height,safe,rows.length);
   panel={rect:layout.panel,tag:packet.title[0],title:packet.title[1],status:packet.title[2]};
   rows.forEach(([slot,[label,value,mark]],i)=>{
    const node=menuNode(slot);position(node,layout.rows[i]);item(node,"row",label,{value,mark,danger:slot===4});
@@ -1307,7 +1309,7 @@ function prepareHologramInterface(){
  }else if(show){
   for(const [slot,[label]] of packet.rows){
    const node=menuNode(slot);
-   if(slot===14){position(node,interfaceLayout(width,height,safe,5).menu);item(node,"menu",label);}
+   if(slot===14){position(node,hologramLayout.menu(width,height,safe,0).menu);item(node,"menu",label);}
    else if(!$("touch-controls").hidden)item(node,"stick",label,{caption:!(held&(slot===15?2:4)),motion:["--stick-x","--stick-y"].map(k=>parseFloat(node.style.getPropertyValue(k))||0)});
   }
   item($("push-off"),"flight",$("push-off").textContent);item($("coast"),"flight",$("coast").textContent);
@@ -1509,7 +1511,7 @@ function render(alpha) {
  hologramControls?.render();
  if(bootFrame!==null&&bootRenderer&&!thirdPerson&&!document.hidden){
   const bounds=visorCanvasBounds();
-  const layout=visorLayout(bounds.width,bounds.height,coarseShadow,bounds.safe);
+  const layout=hologramLayout.visor(bounds.width,bounds.height,coarseShadow,bounds.safe,false,0);
   // A size without visor zones can still leave startup after its timeline.
   bootRenderer(bootFrame,bounds,layout?[layout.route,layout.status]:[]);
   if(!gl.isContextLost())flightSession(6,0,0,0);
@@ -2058,7 +2060,7 @@ try{
    else menuText+=text;
   },
   integer(n){menuText+=String(n);}
- }})).instance.exports;
+ },menu_layout_view:hologramLayout.view})).instance.exports;
  menuPolicy._start();
  if(!markerResponse.ok)throw Error("Flight marker policy could not be downloaded.");
  markerPolicy=(await WebAssembly.instantiate(await markerResponse.arrayBuffer(),{marker_out:{

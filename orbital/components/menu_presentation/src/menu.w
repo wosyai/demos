@@ -1,4 +1,7 @@
 %%start
+layout=namespace menu_presentation "layout.w";
+i32(f64,f64,i32,f64,f64,f64,f64,i32,i32) visor_zones=fn(w,h,coarse,l,r,t,b,leave,placement){layout.visor(w,h,coarse,l,r,t,b,leave,placement)};
+unit(f64,f64,f64,f64,f64,f64,i32) menu_zones=fn(w,h,l,r,t,b,count){layout.interface(w,h,l,r,t,b,count)};
 std = namespace std "bootstrap.w";
 view = extern wasm "menu_view" { unsafe unit(i32,i32,*?u8,u32) text; unit(i32) integer; };
 i32 slot=0;
