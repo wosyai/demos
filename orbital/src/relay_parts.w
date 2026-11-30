@@ -1,0 +1,64 @@
+%%start
+projection = namespace orbital "presentation.w";
+scene = extern wasm "relay_parts_scene" {
+    f64(i32,i32) relay_part_descriptor;
+    f32(f32,f32,f32,f32,f32,f32) camera_clip;
+};
+out = extern wasm "relay_parts_view" {
+    unit() clear;
+    unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,i32) pose;
+    unit(i32,f64,f64,f64,i32,i32,i32,i32,i32) ink;
+};
+struct copy Part {f64 phase;f64 id;f64 x;f64 y;f64 z;f64 radius;f64 yaw;f64 reach;}
+Part empty={.phase=0.0;.id=0.0;.x=0.0;.y=0.0;.z=0.0;.radius=0.0;.yaw=0.0;.reach=0.0;};
+Part before_first=empty;
+Part before_second=empty;
+bool has_snapshot=false;
+bool(Part,Part) same=fn(p,q){p.phase==q.phase&&p.id==q.id&&p.x==q.x&&p.y==q.y&&p.z==q.z&&p.radius==q.radius&&p.yaw==q.yaw&&p.reach==q.reach};
+Part(i32,i32) read_part=fn(slot,visible){
+    if(visible==0){empty}else{
+        f64 phase=scene.relay_part_descriptor(slot,0);
+        if(phase==1.0||phase==2.0){
+            {.phase=phase;.id=scene.relay_part_descriptor(slot,1);.x=scene.relay_part_descriptor(slot,2);.y=scene.relay_part_descriptor(slot,3);.z=scene.relay_part_descriptor(slot,4);.radius=scene.relay_part_descriptor(slot,5);.yaw=scene.relay_part_descriptor(slot,6);.reach=scene.relay_part_descriptor(slot,7);}
+        }else{empty}
+    }
+};
+unit(i32,Part) paint_pose=fn(slot,p){
+    if(p.phase!=0.0){
+        out.pose(slot,p.phase,p.id,p.x,p.y,p.z,p.radius,projection.cos(p.yaw),projection.sin(p.yaw),if(p.reach==1.0){1}else{0});
+    };
+};
+unit(i32,Part,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) emit_ink=fn(slot,p,scan,ex,ey,ez,a,b,c,d,r,s,ox,oy){
+    if(p.phase==1.0&&scan!=0){
+        f64 x=p.x;f64 y=p.y;f64 z=p.z;
+        bool reach=p.reach==1.0;
+            f64 dx=x-ex;f64 dy=y-ey;f64 dz=z-ez;
+            f64 qx=a*dx+b*dz;f64 qz= -b*dx+a*dz;
+            f64 up=c*dy+d*qz;f64 depth=d*dy-c*qz;
+            if(depth>=0.025){
+                f64 px=(r*qx+s*up)*ox/depth;f64 py=(-s*qx+r*up)*oy/depth;
+                if(projection.abs(px)<=1.0&&projection.abs(py)<=1.0&&core.float_extend<f64>(scene.camera_clip(core.float_trunc<f32>(ex),core.float_trunc<f32>(ey),core.float_trunc<f32>(ez),core.float_trunc<f32>(x),core.float_trunc<f32>(y),core.float_trunc<f32>(z)))>=0.97){
+                    if(reach||projection.norm(px,py,0.0)<0.30){
+                        out.ink(11+slot,px,py,projection.norm(dx,dy,dz),2,40+slot,0,0,if(reach){0}else{1});
+                    };
+                };
+            };
+        };
+};
+i32(i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) relay_parts_packet=fn(visible,scan,ex,ey,ez,a,b,c,d,r,s,ox,oy){
+    Part first=read_part(1,visible);
+    Part second=read_part(2,visible);
+    bool changed=!has_snapshot||!same(first,before_first)||!same(second,before_second);
+    if(changed){
+        has_snapshot=true;
+        before_first=first;
+        before_second=second;
+        out.clear();
+        paint_pose(1,first);
+        paint_pose(2,second);
+    };
+    emit_ink(1,first,scan,ex,ey,ez,a,b,c,d,r,s,ox,oy);
+    emit_ink(2,second,scan,ex,ey,ez,a,b,c,d,r,s,ox,oy);
+    if(changed){1}else{0}
+};
+%%end

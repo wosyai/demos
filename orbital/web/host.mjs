@@ -18,7 +18,7 @@ import {bindAudio,bindSwitch} from "./audio_bridge.mjs";
 import {debrisRenderPose,initRelayDebris} from "./field-debris-drawing.mjs";
 import {bindNetworkTouch} from "./network-touch-host.mjs";
 import {screenRay} from "./network-picker.mjs";
-import {readRelayPart,relayPartInk} from "./relay-parts-bridge.mjs";
+import {bindRelayParts} from "./relay-parts-bridge.mjs";
 import {createGameEntry,requestsWosy} from "./game-entry-default-wosy.mjs";
 const gameEntry=createGameEntry(window);
 let entryAwaitingFrame=false,wosyWall=null,apple=null,appleElapsed=0,appleInView=null,appleRadius=0,appleWasVisible=false,appleLastDrawAge=-1;
@@ -460,7 +460,7 @@ vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
  bool ledger=nearSkin&&(abs(material.y-.11)<.00010||abs(material.y-.62)<.00010);
  bool namedPanel=abs(material.y-${n(3)})<.0007||abs(material.y-.718)<.00010;
  bool finishPanel=stationFinish>0&&eva==1&&!suit&&!solar&&!foil&&!emitter&&(hatchPlate||hatchRim||ledger||namedPanel);
-
+ 
  float layer=coatedHull?11.:skin?(armUV.x<.5?6.:7.) :fascia?10.:pressure?9.:stamp?8.:suit||foil?2.:warm?3.:dark?4.:blue?5.:steel?1.:0.;
  vec3 wall=abs(n);
  vec2 tex=wall.x>max(wall.y,wall.z)?world.zy:wall.y>wall.z?world.xz:world.xy;
@@ -1178,7 +1178,7 @@ function updateFlightMarkers(){
    engine.forward_marker(2),visorZoom,hudRow?.[17]??0,hudRow?.[22]??0,markerOverride);
 }
 let powerArt=null;
-let glow=null,relayDebris=null,relayPose=null,relaySparks=null,relayFx=null,lastRelayPartKey="";
+let glow=null,relayDebris=null,relayPose=null,relaySparks=null,relayFx=null;
 const relayReadiness=createRelayReadiness({
  load:async retry=>{
   const draw=await initRelayDebris(gl,program,view,new URL("../assets/relay-debris.mesh",import.meta.url),{reload:retry});
@@ -1370,10 +1370,8 @@ function render(alpha) {
  if(cargoKey!==lastCargoKey){lastCargoKey=cargoKey;worldVersion++;}
  const tracked=scan?engine.scan_contacts(appleElapsed,(appleVisible?1:0)|(relayDebris&&relayPose?2:0)|0|(relayDebris?8:0),visorZoom):0;
  const scanRows=[];
- const relayParts=stationView&&relayDebris?[readRelayPart(engine,1),readRelayPart(engine,2)].filter(Boolean):[];
- const relayPartKey=JSON.stringify(relayParts);
- if(relayPartKey!==lastRelayPartKey){lastRelayPartKey=relayPartKey;worldVersion++;}
- if(scan)for(const part of relayParts){const row=relayPartInk(part,appleCamera,engine);if(row&&row[4]===2)scanRows.push([...row,!part.reach]);}
+ if(relayPartsPolicy.packet(!!(stationView&&relayDebris),appleCamera,scan,scanRows))worldVersion++;
+ const relayParts=relayPartsPolicy.poses;
  if(scan)for(let slot=1;slot<=7+engine.field_debris_count();slot++){
   const kind=engine.scan_value(slot,4);
   if(kind===2&&!(cargoPhase>0&&spare<3))scanRows.push([engine.scan_value(slot,0),engine.scan_value(slot,1),engine.scan_value(slot,2),engine.scan_value(slot,3),kind,slot,engine.scan_value(slot,12),engine.scan_value(slot,13),true]);
@@ -1990,11 +1988,11 @@ function shadowBuffer(size){
 const relayAudio=createSuitAudio({browser:{AudioContext:window.AudioContext,navigator:window.navigator}});
 const relaySound=document.createElement("button");
 relaySound.type="button";$("pause-settings").append(relaySound);
-let soundStorage,soundSwitch,soundFeed;
+let soundStorage,soundSwitch,soundFeed,relayPartsPolicy;
 try{soundStorage=window.localStorage;}catch{}
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
- const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse]=await Promise.all([
+ const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse]=await Promise.all([
   fetch(new URL("../wasm/engine.wasm",import.meta.url)),
   fetch(new URL("../wasm/mission.wasm",import.meta.url)),
   fetch(new URL("../wasm/session.wasm",import.meta.url)),
@@ -2006,6 +2004,7 @@ try{
   fetch(new URL("../wasm/warning.wasm",import.meta.url)),
   fetch(new URL("../wasm/spacecraft.wasm",import.meta.url)),
   fetch(new URL("../assets/spacecraft-art.mesh",import.meta.url)),
+  fetch(new URL("../wasm/relay_parts.wasm",import.meta.url)),
  ]);
  if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
  if(!response.ok)throw Error("The station engine could not be downloaded.");
@@ -2026,6 +2025,8 @@ try{
   wasi_snapshot_preview1:{proc_exit(n){throw Error("Station exited: "+n);}}
  });
  engine=instance.exports;
+ if(!relayPartsResponse.ok)throw Error("Relay parts presentation could not be downloaded.");
+ relayPartsPolicy=await bindRelayParts(engine,await relayPartsResponse.arrayBuffer());
  if(!spacecraftResponse.ok||!spacecraftMeshResponse.ok)throw Error("Spacecraft art could not be downloaded.");
  spacecraftArt=await bindSpacecraftArt(engine,await spacecraftResponse.arrayBuffer(),await spacecraftMeshResponse.arrayBuffer());
  if(!soundResponse.ok)throw Error("Suit audio could not be downloaded.");

@@ -209,3 +209,24 @@ warning_packet = "warning_packet"
 
 [targets.visor_warning.profiles.dev]
 main_artifact = "main"
+
+[builders.relay_parts_web]
+command = ["sh", "./tools/relay-parts-builder"]
+args = []
+toolchain_identity = "llvm-18.1.8;wosy-relay-parts-v1"
+[runners.relay_parts_test]
+command = ["true"]
+args = []
+[targets.relay_parts]
+root = "src/relay_parts.w"
+[targets.relay_parts.artifacts.main]
+artifact = "Main"
+[targets.relay_parts.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "relay_parts_web"
+run_runner = "relay_parts_test"
+[targets.relay_parts.artifacts.main.profiles.dev.exports]
+relay_parts_packet = "relay_parts_packet"
+[targets.relay_parts.profiles.dev]
+main_artifact = "main"
