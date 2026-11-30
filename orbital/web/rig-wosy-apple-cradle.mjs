@@ -1,7 +1,8 @@
 export async function bindApolloHandPolicy(engine,bytes){
- let palm,contact,eye,palette,shift,orientation,held,wire,armResult,plume,shellTarget;
+ let palm,contact,eye,palette,shift,orientation,held,wire,armResult,plume,shellTarget,tubePoints,tubeRadii;
  const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_shell_view:{
   vertex(x,y,z,a,b,c){shellTarget.push(x,y,z,a,b,c);},
+  tube_input(i,lane){return lane===3?tubeRadii[i]:tubePoints[i][lane];},
  },apollo_plume_view:{
   mesh(p,n){plume=new Float32Array(wasm.memory.buffer,p,n);},
  },apollo_arm_view:{
@@ -46,6 +47,10 @@ export async function bindApolloHandPolicy(engine,bytes){
   boxInto(target,center,half,r){
    shellTarget=target;
    try{wasm.suit_box(...center,...half,r);}finally{shellTarget=null;}
+  },
+  tubeInto(target,points,radii,sides,caps){
+   shellTarget=target;tubePoints=points;tubeRadii=radii;
+   try{wasm.suit_tube(points.length,sides,caps);}finally{shellTarget=null;tubePoints=null;tubeRadii=null;}
   },
   suitPass:{mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,plume:wasm.suit_show_plume},
   arm:{

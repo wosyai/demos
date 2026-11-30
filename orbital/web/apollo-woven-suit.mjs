@@ -570,21 +570,9 @@ function metalShop(hand){
  const groups=[];
  const get=(joint,color,first,detail='all')=>{let g=groups.find(g=>g.joint===joint&&g.color===color&&g.first===first&&g.detail===detail);
   if(!g){g={joint,color,first,detail,buf:[]};groups.push(g);}return g.buf;};
- const flat=(buf,...pts)=>{const n=unit(cross(sub(pts[1],pts[0]),sub(pts[2],pts[0])));for(let i=1;i<pts.length-1;i++)buf.push(...pts[0],...n,...pts[i],...n,...pts[i+1],...n);};
  const box=(j,c,h,k,first=true,r=.007)=>hand.boxInto(get(j,k,first),c,h,r);
- const tube=(j,pts,rad,mat,first=true,sides=12,caps=false)=>{
-  const buf=get(j,mat,first),rings=pts.map((p,i)=>{
-   const axis=unit(sub(pts[Math.min(pts.length-1,i+1)],pts[Math.max(0,i-1)])), guide=Math.abs(axis[1])>.92?[1,0,0]:[0,1,0];
-   const u=unit(cross(guide,axis)),v=cross(axis,u);
-   return Array.from({length:sides},(_,k)=>{const a=k*Math.PI*2/sides,n=add(mul(u,Math.cos(a)),mul(v,Math.sin(a)));return [...add(p,mul(n,Array.isArray(rad)?rad[i]:rad)),...n];});
-  });
-  for(let i=1;i<rings.length;i++)for(let k=0;k<sides;k++){
-   const l=(k+1)%sides;buf.push(...rings[i-1][k],...rings[i-1][l],...rings[i][k],...rings[i][k],...rings[i-1][l],...rings[i][l]);
-  }
-  if(caps)for(const end of [0,rings.length-1])if((Array.isArray(rad)?rad[end]:rad)>0){
-   const r=rings[end].map(x=>x.slice(0,3));flat(buf,...(end===0?r.reverse():r));
-  }
- };
+ const tube=(j,pts,rad,mat,first=true,sides=12,caps=false)=>
+  hand.tubeInto(get(j,mat,first),pts,Array.isArray(rad)?rad:Array(pts.length).fill(rad),sides,caps);
  return {groups,get,box,tube};
 }
 function createEquipment(neutralControls,hand){

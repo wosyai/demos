@@ -1,7 +1,7 @@
 %%start
 rig=namespace orbital "avatar_kinematics.w";
 math=namespace orbital "presentation.w";
-out=extern wasm "apollo_shell_view" {unit(f64,f64,f64,f64,f64,f64) vertex;};
+out=extern wasm "apollo_shell_view" {unit(f64,f64,f64,f64,f64,f64) vertex; f64(i32,i32) tube_input;};
 f64[7] lat_sin_6=[
  -1.000000000000000000000000000000000,-0.866025403784438707610604524234077,-0.500000000000000000000000000000000,0.000000000000000000000000000000000,
  0.499999999999999833466546306226519,0.866025403784438707610604524234077,1.000000000000000000000000000000000
@@ -167,5 +167,61 @@ unit(Box,i32,i32) walls=fn(g,z,i){
 unit(f64,f64,f64,f64,f64,f64,f64) box_surface=fn(x,y,z,w,t,d,r){
  Box shape={.c=rig.v(x,y,z);.h=rig.v(w,t,d);.b=small(small(r,w*0.8),small(t*0.8,d*0.8));};
  end(shape,0);end(shape,3);walls(shape,0,0);
+};
+struct copy TubeRing {rig.Vec p;rig.Vec u;rig.Vec v;f64 radius;}
+struct copy TubeVertex {rig.Vec p;rig.Vec n;}
+rig.Vec(i32) tube_point=fn(i){rig.v(out.tube_input(i,0),out.tube_input(i,1),out.tube_input(i,2))};
+TubeRing(i32,i32) tube_ring=fn(i,last){
+ rig.Vec a=tube_point(if(i>0){i-1}else{0});
+ rig.Vec b=tube_point(if(i<last){i+1}else{last});
+ rig.Vec axis=rig.normalized(rig.sub(b,a));
+ rig.Vec guide=if(math.abs(axis.y)>0.92){rig.v(1.0,0.0,0.0)}else{rig.v(0.0,1.0,0.0)};
+ rig.Vec u=rig.normalized(rig.cross(guide,axis));
+ TubeRing r={.p=tube_point(i);.u=u;.v=rig.cross(axis,u);.radius=out.tube_input(i,3);};
+ r
+};
+TubeVertex(TubeRing,i32,i32) tube_vertex=fn(r,k,n){
+ f64 angle=core.sint_to_float<f64>(k)*math.PI*2.0/core.sint_to_float<f64>(n);
+ rig.Vec direction=rig.add(rig.mul(r.u,math.cos(angle)),rig.mul(r.v,math.sin(angle)));
+ TubeVertex o={.p=rig.add(r.p,rig.mul(direction,r.radius));.n=direction;};
+ o
+};
+unit(TubeVertex) tube_emit=fn(v){pv(v.p,v.n);};
+unit(TubeRing,TubeRing,i32,i32) tube_wall=fn(a,b,k,n){
+ if(k<n){
+  i32 l=(k+1)%n;
+  TubeVertex p=tube_vertex(a,k,n);TubeVertex q=tube_vertex(a,l,n);
+  TubeVertex x=tube_vertex(b,k,n);TubeVertex y=tube_vertex(b,l,n);
+  tube_emit(p);tube_emit(q);tube_emit(x);tube_emit(x);tube_emit(q);tube_emit(y);
+  tube_wall(a,b,k+1,n);
+ };
+};
+unit(TubeRing,i32,i32,i32) tube_length=fn(a,i,last,n){
+ if(i<=last){TubeRing b=tube_ring(i,last);tube_wall(a,b,0,n);tube_length(b,i+1,last,n);};
+};
+rig.Vec(TubeRing,i32,i32,bool) tube_cap_point=fn(r,j,n,reverse){
+ TubeVertex tip=tube_vertex(r,if(reverse){n-1-j}else{j},n);tip.p
+};
+unit(TubeRing,i32,i32,bool,rig.Vec,rig.Vec) tube_cap_tri=fn(r,i,n,reverse,a,dir){
+ i32 end_i=n-1;
+ if(i<end_i){
+  tri(dir,a,tube_cap_point(r,i,n,reverse),tube_cap_point(r,i+1,n,reverse));
+  tube_cap_tri(r,i+1,n,reverse,a,dir);
+ };
+};
+unit(TubeRing,i32,bool) tube_cap=fn(r,n,reverse){
+ if(r.radius>0.0){
+  rig.Vec a=tube_cap_point(r,0,n,reverse);
+  rig.Vec dir=normal(a,tube_cap_point(r,1,n,reverse),tube_cap_point(r,2,n,reverse));
+  tube_cap_tri(r,1,n,reverse,a,dir);
+ };
+};
+unit(i32,i32,i32) tube_surface=fn(count,sides,caps){
+ if(count>0&&sides>=3){
+  i32 last=count-1;
+  TubeRing a=tube_ring(0,last);
+  tube_length(a,1,last,sides);
+  if(caps!=0){tube_cap(a,sides,true);tube_cap(tube_ring(last,last),sides,false);};
+ };
 };
 %%end
