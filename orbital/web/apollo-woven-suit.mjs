@@ -6,11 +6,6 @@ const unit=v=>mul(v,1/(length(v)||1));
 const mix=(a,b,k)=>add(a,mul(sub(b,a),k));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const origin=m=>m.slice(12,15);
-const matrix=(t=[0,0,0],[x,y,z,w]=[0,0,0,1],[a,b,c]=[1,1,1])=>[
- a*(1-2*(y*y+z*z)),a*2*(x*y+z*w),a*2*(x*z-y*w),0,
- b*2*(x*y-z*w),b*(1-2*(x*x+z*z)),b*2*(y*z+x*w),0,
- c*2*(x*z+y*w),c*2*(y*z-x*w),c*(1-2*(x*x+y*y)),0,...t,1
-];
 function transformBasis(forward,up,right,p=[0,0,0]){
  return [...forward,0,...up,0,...right,0,...p,1];
 }
@@ -27,9 +22,10 @@ export class ApolloPose {
  constructor(asset,rig,assets){
   this.rig=rig;
   this.asset=asset;
+  const {localTRS}=rig.handPolicy.arm;
   this.skin=assets.apolloSkin(asset.bind);
   this.nodes=asset.json.nodes;
-  this.local=this.nodes.map(n=>n.matrix||matrix(n.translation,n.rotation,n.scale));
+  this.local=this.nodes.map(n=>n.matrix||localTRS(n.translation,n.rotation,n.scale));
   this.names=new Map(this.nodes.map((n,i)=>[n.name,i]));
   this.joints=asset.json.skins[0].joints;
   this.hierarchy=assets.apolloHierarchy(this.nodes,asset.json.scenes[asset.json.scene||0].nodes,this.local,this.joints);
@@ -47,7 +43,7 @@ export class ApolloPose {
    if(!inverse)return [side,null];
    const axis=unit(inverse.slice(4,7));
    if(!Number.isFinite(length(axis))||length(axis)<.5)return [side,null];
-   return [side,{...g,local:matrix(g.translation,g.orientation),thumb:[node,axis]}];
+   return [side,{...g,local:localTRS(g.translation,g.orientation),thumb:[node,axis]}];
   }));
   const heldFingerLanes=new Map(['Index','Middle','Ring'].flatMap((digit,i)=>
    ['Proximal','Intermediate','Distal'].map((joint,k)=>[digit+joint,3*i+k])));

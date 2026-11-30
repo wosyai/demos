@@ -1,4 +1,5 @@
 %%start
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) avatar_local_trs=fn(tx,ty,tz,x,y,z,w,a,b,c){arm.local_trs(tx,ty,tz,x,y,z,w,a,b,c);};
 suit=namespace orbital "visor/suit_pass.w";
 i32(i32,i32,i32,i32) suit_pass_mode=fn(a,b,c,d){suit.mode(a,b,c,d)};
 i32(i32,i32,i32,i32) suit_pass_mesh=fn(a,b,c,d){suit.mesh(a,b,c,d)};

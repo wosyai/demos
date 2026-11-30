@@ -39,6 +39,10 @@ export async function bindApolloHandPolicy(engine,bytes){
   plumeMesh(){wasm.plume_mesh();return plume;},
   suitPass:{mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,plume:wasm.suit_show_plume},
   arm:{
+   localTRS(t=[0,0,0],q=[0,0,0,1],s=[1,1,1]){
+    wasm.avatar_local_trs(...t,...q,...s);
+    return armResult;
+   },
    reach:wasm.arm_reach,
    route:wasm.arm_route,
    finger:wasm.finger_bend,

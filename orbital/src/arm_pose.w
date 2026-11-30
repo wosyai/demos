@@ -106,4 +106,9 @@ unit(i32,f64,f64,f64) arm_vector=fn(kind,p,q,r){
 f64(i32) arm_measure=fn(kind){
  if(kind==0){rig.length(rig.sub(v(0,0),v(1,0)))}else{rig.length(rig.sub(v(0,0),v(1,0)))+rig.length(rig.sub(v(1,0),v(2,0)))}
 };
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) local_trs=fn(tx,ty,tz,x,y,z,w,a,b,c){
+ out.matrix(a*(1.0-2.0*(y*y+z*z)),a*2.0*(x*y+z*w),a*2.0*(x*z-y*w),
+ b*2.0*(x*y-z*w),b*(1.0-2.0*(x*x+z*z)),b*2.0*(y*z+x*w),
+ c*2.0*(x*z+y*w),c*2.0*(y*z-x*w),c*(1.0-2.0*(x*x+y*y)),tx,ty,tz);
+};
 %%end

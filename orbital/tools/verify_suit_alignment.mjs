@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {align} from './fixtures/apollo-hand-before.mjs';
+import {align,matrix} from './fixtures/apollo-hand-before.mjs';
 import {bindApolloHandPolicy} from '../web/rig-wosy-apple-cradle.mjs';
 
 const wasm = readFileSync(process.argv[2] ?? new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url));
@@ -25,3 +25,11 @@ for(let i=0;i<500;i++){
  assert.deepEqual(Float32Array.from(arm.transform(m,anchor)),Float32Array.from(expected));
 }
 console.log('500 stock visor anchor transforms matched exactly at GPU float precision');
+assert.deepEqual(arm.localTRS(),matrix());
+for(let i=0;i<1000;i++){
+ const t=[Math.sin(i*.51),Math.cos(i*.31),10-i%17];
+ const q=[Math.sin(i*.04),0,0,Math.cos(i*.04)];
+ const scale=[1+i%3,1,-.3+i%7];
+ assert.deepEqual(arm.localTRS(t,q,scale),matrix(t,q,scale));
+}
+console.log('1000 stock asset and MMU transform matrices matched exactly');
