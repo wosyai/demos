@@ -24,6 +24,7 @@ i32(i32,i32,i32,f64) earth_tile_finish=fn(layer,id,status,now){earth_residency.f
 i32() earth_tile_version=fn{earth_residency.version()};
 apollo_asset=namespace orbital "apollo_asset.w";
 i32(i32) apollo_arm_joint=fn(length){apollo_asset.arm_joint(length)};
+i32(i32) apollo_glove_joint=fn(length){apollo_asset.glove_joint(length)};
 i32(i32) apollo_mesh_flags=fn(length){apollo_asset.mesh_flags(length)};
 i32(i32) apollo_stock_hash=fn(length){apollo_asset.registered(length)};
 i32(i32,i32,i32) apollo_sleeve=fn(joints,weights,indices){apollo_asset.sleeve(joints,weights,indices)};

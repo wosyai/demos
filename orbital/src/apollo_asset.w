@@ -27,6 +27,29 @@ i32(i32) arm_joint=fn(length){
  i32 offset=if(prefix_at(left,0,length,0)){4}else{if(prefix_at(right,0,length,0)){5}else{0}};
  if(offset!=0&&(prefix_at(lower,offset,length,0)||prefix_at(upper,offset,length,0)||prefix_at(hand,offset,length,0))){1}else{0}
 };
+bool(std.utf8,i32,i32) exact=fn(needle,off,n){core.int_extend<u64>(n-off)==needle.length&&prefix_at(needle,off,n,0)};
+bool(std.utf8,i32) ends=fn(needle,n){
+ i32 off=n-core.int_trunc<i32>(needle.length);
+ off>=0&&prefix_at(needle,off,n,0)
+};
+bool(i32,i32) contains_thumb=fn(i,n){
+ if(i>=n){false}else{prefix_at("Thumb",i,n,0)||contains_thumb(i+1,n)}
+};
+i32(i32,i32) bend_slot=fn(off,n){
+ if(exact("ThumbProximal",off,n)){1}else{if(exact("ThumbDistal",off,n)){2}else{if(exact("IndexProximal",off,n)){3}else{if(exact("IndexIntermediate",off,n)){4}else{if(exact("IndexDistal",off,n)){5}else{if(exact("MiddleProximal",off,n)){6}else{if(exact("MiddleIntermediate",off,n)){7}else{if(exact("MiddleDistal",off,n)){8}else{if(exact("RingProximal",off,n)){9}else{if(exact("RingIntermediate",off,n)){10}else{if(exact("RingDistal",off,n)){11}else{if(exact("LittleProximal",off,n)){12}else{if(exact("LittleIntermediate",off,n)){13}else{if(exact("LittleDistal",off,n)){14}else{0}}}}}}}}}}}}}}
+};
+i32(i32) glove_joint=fn(n){
+ i32 side=if(prefix_at("LeftHand",0,n,0)){1}else{if(prefix_at("RightHand",0,n,0)){2}else{0}};
+ if(side==0){0}else{
+  bool thumb=contains_thumb(0,n);
+  i32 t=if(thumb){if(ends("Proximal",n)){1}else{if(ends("Distal",n)){2}else{0}}}
+   else{if(ends("Proximal",n)){3}else{if(ends("Intermediate",n)){4}else{if(ends("Distal",n)){5}else{0}}}};
+  i32 off=if(side==1){8}else{9};
+  i32 bend=bend_slot(off,n);
+  i32 held=if(bend>=3&&bend<=11){bend-2}else{0};
+  side+t*4+bend*32+held*512
+ }
+};
 f32(i32,f32) add_weight=fn(index,total){if(data.joint(index)!=0){total+data.weight(index)}else{total}};
 unit(i32,i32) vertices=fn(start,end){
  if(end-start>1){

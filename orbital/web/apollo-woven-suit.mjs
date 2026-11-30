@@ -9,7 +9,6 @@ const mmuBendOrder=[
  'RingProximal','RingIntermediate','RingDistal',
  'LittleProximal','LittleIntermediate','LittleDistal'
 ];
-const mmuBendIndex=new Map(mmuBendOrder.map((name,i)=>[name,i]));
 
 export class ApolloPose {
  constructor(asset,rig,assets){
@@ -38,17 +37,17 @@ export class ApolloPose {
    if(!Number.isFinite(length(axis))||length(axis)<.5)return [side,null];
    return [side,{...g,local:localTRS(g.translation,g.orientation),thumb:[node,axis]}];
   }));
-  const heldFingerLanes=new Map(['Index','Middle','Ring'].flatMap((digit,i)=>
-   ['Proximal','Intermediate','Distal'].map((joint,k)=>[digit+joint,3*i+k])));
-  this.knuckles=Object.fromEntries(['Left','Right'].map(side=>[side,this.joints.flatMap((i,ib)=>{
-   const name=this.nodes[i].name;
-   if(!name.startsWith(side+'Hand'))return [];
-   const thumb=name.includes('Thumb');
-   const jointType=thumb?(name.endsWith('Proximal')?0:name.endsWith('Distal')?1:-1):
-      name.endsWith('Proximal')?2:name.endsWith('Intermediate')?3:name.endsWith('Distal')?4:-1;
-   const inv=asset.bind[ib], suffix=name.slice(side.length+4);
-   return jointType>=0?[[i,jointType,unit([inv[0],inv[1],inv[2]]),mmuBendIndex.get(suffix),heldFingerLanes.get(suffix)]]:[];
-  })]));
+  this.gloveMasks=[new Uint32Array(3),new Uint32Array(3)];
+  this.knuckles={Left:[],Right:[]};
+  this.joints.forEach((node,ib)=>{
+   const flags=assets.apolloGloveJoint(this.nodes[node].name),side=(flags&3)-1;
+   if(side<0)return;
+   this.gloveMasks[side][ib>>>5]|=1<<(ib&31);
+   const jointType=(flags>>>2&7)-1,bend=flags>>>5&15,held=flags>>>9&15;
+   if(jointType<0)return;
+   const inv=asset.bind[ib];
+   this.knuckles[side?'Right':'Left'].push([node,jointType,unit([inv[0],inv[1],inv[2]]),bend?bend-1:undefined,held?held-1:undefined]);
+  });
  }
  solve(frame,options={}){
   const joints=this.globals, index=name=>this.names.get(name);
@@ -410,13 +409,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
  const p=program(gl,sunVisibility);
  const U=Object.fromEntries(['eye','basis','optics','roll','depthClip','sunDirection','firstPerson','stockEyeSeat','plume','interiorOptic','helmetInteriorPart','helmetForward','stockVisorCenter','baseColor','baked','mapped','albedo','pressureFabric','activeGrip','leftPressureGlove','rightPressureGlove'].map(n=>[n,gl.getUniformLocation(p,n)]));
  const S=sunVisibility?Object.fromEntries(['stationSun','sunMap','detailedShadow','renderFraction','earthLighting'].map(n=>[n,gl.getUniformLocation(p,n)])):null;
- const gloveMasks=['Left','Right'].map(side=>{
-  const mask=new Uint32Array(3);
-  pose.joints?.forEach((node,joint)=>{
-   if(pose.nodes[node].name.startsWith(side+'Hand'))mask[joint>>>5]|=1<<(joint&31);
-  });
-  return mask;
- });
+ const gloveMasks=pose.gloveMasks??[new Uint32Array(3),new Uint32Array(3)];
  gl.useProgram(p);
  gl.uniform3uiv(U.leftPressureGlove,gloveMasks[0]);gl.uniform3uiv(U.rightPressureGlove,gloveMasks[1]);
  const unlitEarth=new Float32Array(4);

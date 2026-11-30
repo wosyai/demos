@@ -168,6 +168,11 @@ export async function bindRelayParts(engine, bytes) {
   try{return policy.apollo_mesh_flags(name.length);}
   finally{name=null;}
  },
+ apolloGloveJoint(entry){
+  name=typeof entry==="string"?entry:"";
+  try{return policy.apollo_glove_joint(name.length);}
+  finally{name=null;}
+ },
  apolloStock(digest){
   bodyHash=digest?new Uint8Array(digest):null;
   try{return !!policy.apollo_stock_hash(bodyHash?.length??0);}
