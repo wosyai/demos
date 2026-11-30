@@ -110,11 +110,18 @@ unit(u64,Vec) write_vec=fn(i,value){
     packet[i]=value.x;packet[i+1]=value.y;packet[i+2]=value.z;
 };
 unit(f64,f64,f64,f64,f64,f64,f64,f64,i32) publish_grip=fn(ex,ey,ez,ax,ay,az,weight,stage,valid){
-    Grip contact=grip(v(ex,ey,ez),v(ax,ay,az),weight,stage,valid==1||valid==2,valid==2);
+    Grip contact=grip(v(ex,ey,ez),v(ax,ay,az),weight,stage,valid>=1&&valid<=3,valid==2);
     packet[0]=if(contact.active){1.0}else{0.0};
     if(contact.active){
         write_vec(1,contact.center);packet[4]=contact.radius;packet[5]=contact.theta;
-        write_vec(6,contact.wrist);write_vec(9,contact.inward);packet[12]=contact.progress;
+        Vec at=if(valid==3){
+            Vec delta=sub(contact.wrist,contact.center);
+            Vec outward=normalized(v(0.0,delta.y,delta.z));
+            f64 skin_gap=if(stage>=5.0){0.024}else{0.053};
+            f64 along=if(stage>=5.0){0.0}else{-0.112};
+            add(contact.wrist,add(mul(outward,skin_gap),v(along,0.0,0.0)))
+        }else{contact.wrist};
+        write_vec(6,at);write_vec(9,contact.inward);packet[12]=contact.progress;
         write_vec(13,cross(contact.inward,v(-1.0,0.0,0.0)));
     };
     send(16);
@@ -155,6 +162,11 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) publish_training_wrist=fn(rx,ry,rz
     send(3);
 };
 unit(f64,f64,i32,i32,i32,i32) publish_grasp_style=fn(reach,span_error,registered,left,phase,rail){
+    if(left==2){
+        packet[0]=0.12*smooth(reach/0.025)*(1.0-smooth((reach-0.66)/0.32));
+        packet[1]=0.135*smooth(reach/0.07)*(1.0-smooth((reach-0.93)/0.069));
+        send(2);
+    }else{
     f64 palm=math.clamp(reach/0.69,0.0,1.0);
     f64 curl=0.72+0.28*reach;
     f64 side=if(left==1){-1.0}else{1.0};
@@ -176,6 +188,6 @@ unit(f64,f64,i32,i32,i32,i32) publish_grasp_style=fn(reach,span_error,registered
     packet[14]=if(first_hold){-0.16}else{0.0};
     packet[15]=0.0;
     packet[16]=if(first_hold){-0.42}else{0.0};
-    send(17);
+    send(17);};
 };
 %%end

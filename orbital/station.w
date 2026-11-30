@@ -76,7 +76,7 @@ Part(i32) rail_foot_collision=fn(id){
 };
 unit(i32) spine_band=fn(i){if(i<8){
     f32 z= -11.8+core.sint_to_float<f32>(i)*2.36;
-    tube(0,1,-4.69,0.0,z,0.14,1.98,1.0);
+    tube(0,11,-4.69,0.0,z,0.14,1.98,1.0);
     tube(0,4,-4.69,0.0,z+0.14,0.060,1.96,1.0);
     spine_band(i+1);
 };};

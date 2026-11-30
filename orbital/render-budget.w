@@ -23,14 +23,9 @@ unit(f64,bool,bool,bool) adapt=fn(period,full,software,moving){
         }else{if(still<=14){still=still+1;};};};
     };
 };
-unit(f64,f64,f64,bool,bool) plan=fn(w,h,dpr,full,software){
-    f64 cap=if(full){1.65}else{1.55};
-    f64 pixels=if(full){2750000.0}else{if(software){1100000.0}else{2100000.0}};
-    f64 area=w*h;
-    f64 max_fit=if(area>0.0){math.root_scaled(pixels/area,1.0)}else{cap};
-    f64 limit=if(max_fit<cap){max_fit}else{cap};
+unit(f64,f64,f64,bool) plan=fn(w,h,dpr,full){
     f64 current=if(full||still>14){1.0}else{fraction};
-    f64 scale=math.clamp(dpr,0.0,limit)*current;
+    f64 scale=if(dpr>0.0){dpr}else{1.0};
     f64 rw=core.sint_to_float<f64>(core.float_to_sint_trunc<i32>(w*scale+0.5));
     f64 rh=core.sint_to_float<f64>(core.float_to_sint_trunc<i32>(h*scale+0.5));
     raster[0]=if(rw<1.0){1.0}else{rw};raster[1]=if(rh<1.0){1.0}else{rh};

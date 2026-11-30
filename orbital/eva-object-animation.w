@@ -1,0 +1,50 @@
+%%start
+a=namespace orbital "avatar-kinematics.w";
+l=namespace orbital "eva_legs.w";
+m=namespace orbital "presentation.w";
+struct copy Pose {a.Vec elbow;a.Vec wrist;a.Vec palm;f64 closure;f64 legs;i32 phase;}
+struct copy Motion {a.Vec wrist_local;a.Vec palm;f64 close_amount;f64 brace_amount;f64 push;i32 seq;i32 phase;}
+a.Vec zero={.x=0.0;.y=0.0;.z=0.0;};
+Motion initial={.wrist_local=zero;.palm=zero;.close_amount=0.0;.brace_amount=0.0;.push=0.0;.seq=0;.phase=0;};
+f64(f64,f64,f64) follow=fn(current,goal,amount){current+m.clamp(goal-current,-amount,amount)};
+a.Vec(a.Vec,a.Vec,f64) track=fn(current,goal,max_step){
+ a.Vec delta=a.sub(goal,current);f64 n=a.length(delta);
+ if(n<=max_step){goal}else{a.add(current,a.mul(delta,max_step/n))}
+};
+a.Axes(a.Vec,a.Vec) frame=fn(front,pole){
+ a.Vec f=if(a.length(front)>0.00001){a.normalized(front)}else{a.v(0.0,0.0,-1.0)};a.Vec sideways=a.cross(f,pole);a.Vec r=if(a.length(sideways)>0.00001){a.normalized(sideways)}else{a.normalized(a.cross(f,if(m.abs(f.y)<0.9){a.v(0.0,1.0,0.0)}else{a.v(1.0,0.0,0.0)}))};a.Vec u=a.cross(r,f);
+ {.forward=f;.right=r;.up=u;}
+};
+a.Vec(a.Axes,a.Vec) local=fn(axes,d){a.v(a.dot(d,axes.right),a.dot(d,axes.up),a.dot(d,axes.forward))};
+a.Vec(a.Axes,a.Vec) world=fn(axes,d){a.add(a.mul(axes.right,d.x),a.add(a.mul(axes.up,d.y),a.mul(axes.forward,d.z)))};
+Motion(Motion,f64,bool,a.Vec,a.Vec,a.Vec,a.Vec,a.Vec,a.Vec,bool,bool,f64,f64,i32) tick=fn(prev,dt,paused,shoulder,rest,pole,forward,target,normal,visible,held,kg,impact_dv,push_seq){
+ if(paused||dt<=0.0){prev}else{
+ a.Axes basis=frame(forward,pole);
+ a.Vec local_rest=local(basis,a.sub(rest,shoulder));
+ a.Vec before=if(prev.phase==0){local_rest}else{prev.wrist_local};
+ f64 kick=if(push_seq!=prev.seq){0.34}else{prev.push};
+ f64 push=m.clamp(kick-dt,0.0,0.34);
+ f64 load=if(held){m.clamp(kg/95.0,0.0,1.0)}else{0.0};
+ f64 brace=follow(prev.brace_amount,m.clamp(impact_dv/3.0+load*0.62,0.0,1.0),dt*(if(impact_dv>0.0){9.0}else{2.0}));
+ a.Vec delta=a.sub(a.add(target,a.mul(a.normalized(normal),0.06)),shoulder);
+ bool aims=held||(visible&&a.length(delta)<=0.53);
+ f64 thrust=a.smooth(push/0.18)*a.smooth((0.34-push)/0.09);
+ a.Vec desired=if(aims){local(basis,delta)}else{a.add(local_rest,a.v(0.0,0.04*brace,0.17*thrust-0.08*brace))};
+ f64 span=a.length(desired);a.Vec goal=if(span>0.477){a.mul(desired,0.477/span)}else{desired};
+ a.Vec wrist=track(before,goal,dt*(if(held){1.65-load*0.50}else{1.9}));
+ a.Vec palm_target=if(aims){local(basis,a.mul(a.normalized(normal),-1.0))}else{a.v(0.0,0.0,1.0)};
+ f64 grip=follow(prev.close_amount,if(held){1.0}else{0.0},dt*(if(held){7.0}else{9.0}));
+ i32 phase=if(held){2}else{if(prev.phase==2||grip>0.0){3}else{if(aims){1}else{if(thrust>0.0){4}else{if(brace>0.04){5}else{6}}}}};
+ {.wrist_local=wrist;.palm=track(prev.palm,palm_target,dt*6.0);.close_amount=grip;.brace_amount=brace;.push=push;.seq=push_seq;.phase=phase;}
+ }};
+Pose(Motion,a.Vec,a.Vec,a.Vec) pose=fn(state,shoulder,pole,forward){
+ a.Axes b=frame(forward,pole);a.Vec w=a.add(shoulder,world(b,state.wrist_local));a.Arm arm=a.elbow(shoulder,w,0.25,0.23,pole);
+ f64 kick=a.smooth(state.push/0.17)*a.smooth((0.34-state.push)/0.09);
+ {.elbow=arm.elbow;.wrist=arm.wrist;.palm=a.normalized(world(b,state.palm));.closure=state.close_amount;.legs=m.clamp(state.brace_amount+kick*0.55,0.0,1.0);.phase=state.phase;}
+};
+l.V(l.V,l.V,f64) mix=fn(q,b,w){l.v(q.x+(b.x-q.x)*w,q.y+(b.y-q.y)*w,q.z+(b.z-q.z)*w)};
+l.Leg(i32,Pose,f64,f64) leg_pose=fn(side,p,thrust,turn){
+ i32 mode=l.posture(thrust,turn,false,false);l.Leg base=l.leg(mode,side,turn);l.Leg brace=l.leg(3,side,turn);
+ {.hip=base.hip;.knee=mix(base.knee,brace.knee,p.legs);.toe=mix(base.toe,brace.toe,p.legs);.heel=mix(base.heel,brace.heel,p.legs);}
+};
+%%end

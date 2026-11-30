@@ -1,5 +1,6 @@
 %%start
 art = namespace orbital "avatar-kinematics.w";
+legs = namespace orbital "eva_legs.w";
 station = namespace orbital "station.w";
 math = namespace orbital "presentation.w";
 struct copy Probe { art.Vec local; art.Vec half; }
@@ -15,11 +16,15 @@ Probe(i32) register=fn(id){
     else{if(id==2){probe(0.099,-0.643,0.0,0.259,0.101,0.239)}
     else{if(id==3){probe(0.107,-1.061,-0.167,0.181,0.462,0.155)}
     else{if(id==4){probe(0.107,-1.061,0.132,0.181,0.462,0.142)}
-    else{if(id==5){probe(0.143,-1.480,-0.218,0.207,0.145,0.151)}
-    else{if(id==6){probe(0.143,-1.480,0.127,0.207,0.145,0.130)}
+    else{if(id==5||id==6){
+        f64 ft_lo=if(id==5){legs.boot_limit(2)}else{0.0};
+        f64 ft_hi=if(id==5){0.0}else{legs.boot_limit(5)};
+        probe((legs.boot_limit(0)+legs.boot_limit(3))*0.5,(legs.boot_limit(1)+legs.boot_limit(4))*0.5,(ft_lo+ft_hi)*0.5,
+            (legs.boot_limit(3)-legs.boot_limit(0))*0.5,(legs.boot_limit(4)-legs.boot_limit(1))*0.5,(ft_hi-ft_lo)*0.5)
+    }
     else{if(id==7){probe(0.304,-0.253,-0.280,0.365,0.218,0.162)}
     else{if(id==8){probe(0.304,-0.253,0.280,0.365,0.218,0.162)}
-    else{probe(-0.095,0.322,0.0,0.075,0.122,0.230)}}}}}}}}}
+    else{probe(-0.095,0.322,0.0,0.075,0.122,0.230)}}}}}}}}
 };
 art.Vec(art.Axes,art.Vec) rotate=fn(axes,p){
     art.add(art.mul(axes.forward,p.x),art.add(art.mul(axes.up,p.y),art.mul(axes.right,p.z)))
@@ -180,9 +185,11 @@ Hit(i32,i32,i32,art.Axes,art.Vec,art.Vec,art.Vec,art.Vec,f64,Hit) rail_parts=fn(
     }
 };
 Probe(i32) rail_probe=fn(id){
-    if(id==7){probe(0.162,-0.253,-0.280,0.223,0.218,0.162)}
+    if(id==5){probe(0.143,-1.480,-0.218,0.207,0.145,0.151)}
+    else{if(id==6){probe(0.143,-1.480,0.127,0.207,0.145,0.130)}
+    else{if(id==7){probe(0.162,-0.253,-0.280,0.223,0.218,0.162)}
     else{if(id==10){probe(0.527,-0.253,-0.280,0.142,0.218,0.162)}
-    else{register(id)}}
+    else{register(id)}}}}
 };
 Hit(i32,i32,art.Axes,art.Vec,art.Vec,f64,Hit) swept_rails=fn(id,releasing,axes,origin,v,dt,best){
     if(id==11){best}else{
@@ -197,6 +204,14 @@ Hit(i32,i32,art.Axes,art.Vec,art.Vec,f64,Hit) swept_rails=fn(id,releasing,axes,o
 bool(art.Vec,art.Vec) outside_rails=fn(origin,endpoint){
     hi(origin.y,endpoint.y)< -3.20||lo(origin.y,endpoint.y)>1.60||hi(origin.x,endpoint.x)< -3.70
         ||lo(origin.x,endpoint.x)>3.25||hi(origin.z,endpoint.z)< -7.0||lo(origin.z,endpoint.z)>0.60
+};
+f64(f64,f64,f64,f64,f64,f64) camera_rail_time=fn(ax,ay,az,bx,by,bz){
+    art.Vec origin=art.v(ax,ay,az);art.Vec endpoint=art.v(bx,by,bz);
+    if(outside_rails(origin,endpoint)){2.0}else{
+        art.Vec zero=art.v(0.0,0.0,0.0);
+        Hit rail=rail_parts(0,-1,-1,art.facing(0.0,0.0),origin,art.sub(endpoint,origin),zero,zero,1.0,none(1.0));
+        if(rail.active){rail.time}else{2.0}
+    }
 };
 bool(art.Vec,art.Vec) outside_solar=fn(origin,endpoint){
     hi(origin.y,endpoint.y)<0.78||lo(origin.y,endpoint.y)>4.90||hi(origin.x,endpoint.x)< -22.0
@@ -355,6 +370,40 @@ bool(f32,f32,f32,f32,f32,f32,f32) turn_clear=fn(x,y,z,yaw,pitch,dyaw,dpitch){
             else{prism_turn(spine,origin,f64v(yaw),f64v(pitch),f64v(dyaw),f64v(dpitch),4,0.003)};
         wing_safe&&trays_safe&&aft_safe&&spine_safe&&(if(outside_catwalk(origin,origin)){true}
             else{rotation_clear(0,origin,f64v(yaw),f64v(pitch),f64v(dyaw),f64v(dpitch),4)})
+    }
+};
+Hit(station.Part,i32,art.Axes,art.Vec,art.Vec,f64,Hit) sweep_box=fn(box0,i,axes,pos,v,dt,best){
+    if(i==10){best}else{
+        Probe p0=register(i);
+        art.Vec from=art.add(pos,rotate(axes,p0.local));
+        art.Vec half=art.v(extent(axes.forward.x,axes.up.x,axes.right.x,p0.half)+0.003,
+            extent(axes.forward.y,axes.up.y,axes.right.y,p0.half)+0.003,
+            extent(axes.forward.z,axes.up.z,axes.right.z,p0.half)+0.003);
+        Hit found=solid(box0,axes,from,v,half,p0.half,best.time);
+        sweep_box(box0,i+1,axes,pos,v,dt,if(found.active&&(!best.active||found.time<best.time)){found}else{best})
+    }
+};
+bool(station.Part,i32,art.Axes,art.Vec,f64) box_pose_clear=fn(box0,i,axes,origin,angle){
+    if(i==10){true}else{
+        Probe p0=register(i);
+        f64 pad=(art.length(p0.local)+art.length(p0.half))*angle;
+        art.Vec half=art.v(f64v(box0.u),f64v(box0.v),f64v(box0.l)*0.5);
+        art.Vec delta=art.sub(art.add(origin,rotate(axes,p0.local)),
+            art.v(f64v(box0.x),f64v(box0.y),f64v(box0.z)+half.z));
+        bool broad=math.abs(delta.x)<=half.x+extent(axes.forward.x,axes.up.x,axes.right.x,p0.half)+pad
+                &&math.abs(delta.y)<=half.y+extent(axes.forward.y,axes.up.y,axes.right.y,p0.half)+pad
+                &&math.abs(delta.z)<=half.z+extent(axes.forward.z,axes.up.z,axes.right.z,p0.half)+pad;
+        Sweep first={.possible=true;.enter=-100000.0;.leave=0.0;.normal=art.v(0.0,0.0,0.0);};
+        bool overlaps=if(broad){Sweep check=intervals(0,axes,delta,art.v(0.0,0.0,0.0),p0.half,half,0.0,pad,first);check.possible}else{false};
+        !overlaps&&box_pose_clear(box0,i+1,axes,origin,angle)
+    }
+};
+bool(station.Part,art.Vec,f64,f64,f64,f64,i32) box_turn=fn(box0,origin,yaw,pitch,dy,dp,depth){
+    if(outside_prism(box0,origin,origin)){true}else{
+        f64 my=yaw+dy*0.5;f64 mp=pitch+dp*0.5;
+        if(box_pose_clear(box0,0,art.facing(my,mp),origin,(math.abs(dy)+math.abs(dp))*0.5)){true}
+        else{depth>0&&box_turn(box0,origin,yaw,pitch,dy*0.5,dp*0.5,depth-1)
+          &&box_turn(box0,origin,my,mp,dy*0.5,dp*0.5,depth-1)}
     }
 };
 %%end
