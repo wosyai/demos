@@ -144,7 +144,7 @@ function contents(ctx,layout,report,only){
 // One WebGL draw for translucent visor glass plus Wosy-authoritative direction
 // marks. Faces curve in eye space; no DOM or independent sim is rendered over it.
 export function visorInkDensity(density,maxTexture){return Math.min(Math.max(1,Math.ceil(density)),4,Math.floor(maxTexture/Math.max(atlasW,atlasH)));}
-export function createVisorInstrument(gl,program,{canvasFactory=()=>document.createElement('canvas')}={}){
+export function createVisorInstrument(gl,program,{waypointPlacement,canvasFactory=()=>document.createElement('canvas')}={}){
  const layers=[routeTex,statusTex,alertTex].map(rect=>{
   const sheet=canvasFactory(),ctx=sheet.getContext('2d');
   if(!ctx)throw Error('Visor text canvas is unavailable');
@@ -216,6 +216,10 @@ export function createVisorInstrument(gl,program,{canvasFactory=()=>document.cre
     else{
      float tip=abs(v.y)+v.x*.81-.167;
      edge=max(abs(tip),abs(v.x+.04)-.16);
+     float outline=1.-smoothstep(.065,.115,edge);
+     float stroke=1.-smoothstep(.026,.055,edge);
+     color=vec4(mix(vec3(.013,.047,.054),vec3(.75,1.,.97),stroke),max(outline*.91,stroke));
+     return;
     }
   }else{
     edge=max(abs(v.y)-.034,abs(v.x)-.28);
@@ -280,7 +284,7 @@ export function createVisorInstrument(gl,program,{canvasFactory=()=>document.cre
   const point=(q,size)=>[clamp(q.x,-.9,.9)*d.width*.5+d.width*.5-size*.5,
                         -clamp(q.y,-.86,.86)*d.height*.5+d.height*.5-size*.5,size,size];
   if(r.marker&&r.marker.on){put(3,point(r.marker,21));motion[3]=r.marker.aim?2:0;}
-  if(r.target&&r.target.on){put(4,point(r.target,26));motion[4]=[8,0,Math.PI,Math.PI*.5,-Math.PI*.5][r.target.edge]??8;}
+  if(r.target&&r.target.on){put(4,waypointPlacement(d,r.target));motion[4]=[8,0,Math.PI,Math.PI*.5,-Math.PI*.5][r.target.edge]??8;}
   if(r.warning){
    put(5,point(r.warning,27));motion[5]=(r.warning.angle??0)*Math.PI/180;
    const [x,y]=point(r.warning,0);

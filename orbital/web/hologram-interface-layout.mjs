@@ -5,6 +5,13 @@ export function createHologramLayout(getPolicy) {
  const insets=s=>[s.left??0,s.right??0,s.top??0,s.bottom??0];
  return {
   view,
+  waypoint(layout,target){
+   rows=[];
+   getPolicy().waypoint_zone(layout.width,layout.height,target.edge,target.x,target.y,...layout.route,...layout.status);
+   const [rect]=rows;
+   rows=null;
+   return rect;
+  },
   menu(width,height,safe,count){
    rows=[];
    getPolicy().menu_zones(width,height,...insets(safe),count);

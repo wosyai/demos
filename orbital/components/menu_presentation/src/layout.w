@@ -47,4 +47,40 @@ unit(f64,f64,f64,f64,f64,f64,i32) interface=fn(w,h,l,r,t,b,count){
  out.rect(1,x,y,panel_w,panel_h);
  rows(0,count,x,y,panel_w,row_h,gap);
 };
+f64(f64,f64,f64) clamp=fn(v,lo,hi){max(lo,min(hi,v))};
+struct copy R {f64 x;f64 y;f64 w;f64 h;}
+R(f64,f64,f64,f64) rectangle=fn(x,y,w,h){{.x=x;.y=y;.w=w;.h=h;}};
+bool(R,R) overlaps=fn(a,b){a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y};
+bool(R,R,R) clear=fn(c,a,b){!overlaps(c,a)&&!overlaps(c,b)};
+R(R,f64,f64,R,R,f64,f64) prefer=fn(origin,x,y,a,b,w,h){
+ f64 xx=clamp(x,9.0,w-origin.w-9.0);f64 yy=clamp(y,9.0,h-origin.h-9.0);
+ R candidate=rectangle(xx,yy,origin.w,origin.h);
+ if(clear(candidate,a,b)){candidate}else{origin}
+};
+unit(f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) direction_cue=fn(w,h,edge,u,v,ax,ay,aw,ah,bx,by,bw,bh){
+ f64 n=if(edge==0){26.0}else{34.0};
+ f64 px=clamp(u,-0.9,0.9)*w*0.5+w*0.5-n*0.5;
+ f64 py=-clamp(v,-0.86,0.86)*h*0.5+h*0.5-n*0.5;
+ R a=rectangle(ax-5.0,ay-5.0,aw+10.0,ah+10.0);
+ R b=rectangle(bx-5.0,by-5.0,bw+10.0,bh+10.0);
+ R origin=rectangle(px,py,n,n);
+ bool side=edge==1||edge==2;
+ f64 edge_x=if(edge==1){w-n-12.0}else{if(edge==2){12.0}else{px}};
+ f64 edge_y=if(edge==3){12.0}else{if(edge==4){h-n-12.0}else{py}};
+ if(edge!=0){
+  origin=rectangle(clamp(edge_x,9.0,w-n-9.0),clamp(edge_y,9.0,h-n-9.0),n,n);
+  if(!clear(origin,a,b)){
+   if(side){
+    origin=prefer(origin,origin.x,max(a.y+a.h,b.y+b.h)+8.0,a,b,w,h);
+    if(!clear(origin,a,b)){origin=prefer(origin,origin.x,min(a.y,b.y)-n-8.0,a,b,w,h);};
+   }else{
+    origin=prefer(origin,max(a.x+a.w,b.x+b.w)+8.0,origin.y,a,b,w,h);
+    if(!clear(origin,a,b)){origin=prefer(origin,min(a.x,b.x)-n-8.0,origin.y,a,b,w,h);};
+   };
+   if(!clear(origin,a,b)){origin=prefer(origin,origin.x,a.y+a.h+8.0,a,b,w,h);};
+   if(!clear(origin,a,b)){origin=prefer(origin,origin.x,b.y-n-8.0,a,b,w,h);};
+  };
+ };
+ out.rect(0,origin.x,origin.y,origin.w,origin.h);
+};
 %%end

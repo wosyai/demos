@@ -1,5 +1,9 @@
 %%start
 layout=namespace menu_presentation "layout.w";
+unit(f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) waypoint_zone=fn(w,h,edge,u,v,ax,ay,aw,ah,bx,by,bw,bh){
+ layout.direction_cue(w,h,edge,u,v,ax,ay,aw,ah,bx,by,bw,bh)
+};
+
 i32(f64,f64,i32,f64,f64,f64,f64,i32,i32) visor_zones=fn(w,h,coarse,l,r,t,b,leave,placement){layout.visor(w,h,coarse,l,r,t,b,leave,placement)};
 unit(f64,f64,f64,f64,f64,f64,i32) menu_zones=fn(w,h,l,r,t,b,count){layout.interface(w,h,l,r,t,b,count)};
 std = namespace std "bootstrap.w";

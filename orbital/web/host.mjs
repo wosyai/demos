@@ -2106,7 +2106,7 @@ try{
  cartridgeArt=initCartridgeArt(gl,program,view);powerArt=createPowerModuleArt(gl,program,view);
  if(wosyHome){try{bootRenderer=createVisorBoot(gl,program);}catch(error){console.warn("Visor ignition unavailable",error);}}
  try{hologramControls=createHologramControls(gl,program);document.documentElement.dataset.wosyHologram="";}catch(error){console.warn("Hologram controls unavailable",error);}
- try{visorInstrument=createVisorInstrument(gl,program);}
+ try{visorInstrument=createVisorInstrument(gl,program,{waypointPlacement:hologramLayout.waypoint});}
  catch{document.documentElement.dataset.orbitalInkFallback="unavailable";}
  pickEquipment=equipmentPicker(gl,program(vs(materialArt),pickFragment),meshes);
  skyTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,skyTexture);
