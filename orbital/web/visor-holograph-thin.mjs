@@ -60,19 +60,6 @@ function segmented(ctx,x,y,width,ratio,tone){
  }
  ctx.restore();
 }
-const scalar=(s,pattern)=>{const r=s.match(pattern);return r?Number(r[1]):null;};
-export function visorNumbers(value){
- const text=String(value??''),parts=text.split(' · '),first=parts[0]||'';
- const state=/^[0-9.]+\s*m\/s$/u.test(first)?'FLIGHT':first;
- const speed=scalar(text,/(?:^| · )([0-9.]+)\s*m\/s(?= · |$)/u);
- const fuel=text.match(/(?:Propellant|Δv)\s*([0-9.]+)\s*(?:\/\s*([0-9.]+))?/u);
- const air=text.match(/O[₂2]\s*([0-9.]+)\s*(min|%|s|m)?/u);
- const altitude=text.match(/ · ([0-9.]+)\s*km(?: · |$)/u)?.[1]??null;
- return {state,speed,altitude,fuel:fuel?fuel[1]:null,capacity:fuel?.[2]??null,
-  fuelRatio:fuel?.[2]&&Number(fuel[2])>0?clamp(Number(fuel[1])/Number(fuel[2]),0,1):null,
-  oxygen:air?air[1]+(air[2]??''):null,oxygenRatio:air?.[2]==='%'?clamp(Number(air[1])/100,0,1):null,
-  other:speed===null&&!fuel&&!air?parts.slice(1).join(' · '):''};
-}
 function scrim(ctx,w,h,opacity=.86){
  ctx.fillStyle='rgba(3,18,27,'+opacity+')';
  ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(w,0);ctx.lineTo(w,h-9);
@@ -113,17 +100,17 @@ function contents(ctx,layout,report,only){
  });
  tile(statusTex,sW,sH,()=>{
   scrim(ctx,sW,sH);
-  const {state,speed,altitude,fuel,capacity,fuelRatio,oxygen,oxygenRatio,other}=visorNumbers(report.readout);
+  const {state,speed,altitude,fuel,capacity,fuelRatio,oxygen,other}=report.telemetry;
   const x=10,y=15;
   const edge=report.burn?'rgba(163,241,255,.85)':'rgba(117,228,226,.75)';
   hairline(ctx,[[sW-43,sH-2],[sW-8,sH-2],[sW-2,sH-9],[sW-2,sH-25]],edge);
   const status=report.zoom?report.zoom:report.burn?'THRUST':state;
   dotAt(ctx,x+2,y-3,1.6,report.burn?'#cbfaff':'#7ce2da');
   if(fuel!==null&&capacity!==null){
-   const header=speed===null?status:status+' · '+speed.toFixed(1)+' m/s';
+   const header=speed===null?status:status+' · '+speed+' m/s';
    ink(ctx,header,x+9,layout.low?11:15,12,690,minor,sW-20,{mono:true,dim:true});
    ink(ctx,'Propellant '+fuel+' / '+capacity+' m/s',x,layout.low?26:32,14,740,pfill,sW-15);
-   if(oxygen!==null)ink(ctx,'O₂ '+oxygen.replace(/([0-9])(s|min)$/u,'$1 $2'),x,layout.low?40:48,13,700,pfill,sW*.54);
+   if(oxygen!==null)ink(ctx,'O₂ '+oxygen,x,layout.low?40:48,13,700,pfill,sW*.54);
    segmented(ctx,Math.max(x+53,sW*.58),layout.low?37:45,sW*.32,fuelRatio,edge);
    return;
   }
@@ -132,9 +119,9 @@ function contents(ctx,layout,report,only){
   const col=(sW-16)/Math.max(1,cols);
   let index=0;
   for(const metric of [
-    speed!==null?[speed.toFixed(1),'m/s',null]:null,
+    speed!==null?[speed,'m/s',null]:null,
     fuel!==null?[fuel,'Δv',fuelRatio]:null,
-    oxygen!==null?[oxygen,'O₂',oxygenRatio]:null,
+    oxygen!==null?[oxygen,'O₂',null]:null,
     altitude!==null?[altitude,'km',null]:null,
   ]){
    if(!metric)continue;
@@ -270,7 +257,7 @@ export function createVisorInstrument(gl,program,{canvasFactory=()=>document.cre
   const r=report;
   const keys=[
    [layout.route[2],layout.route[3],layout.low,layout.portrait,r.section,r.objective,r.help,r.compact,r.prompt,r.contact],
-   [layout.status[2],layout.status[3],layout.low,r.readout,r.zoom,r.burn],
+   [layout.status[2],layout.status[3],layout.low,r.telemetry,r.zoom,r.burn],
    [layout.alertW,layout.alertH,r.alert,r.contact],
   ];
   const pos=JSON.stringify([layout,r.target,r.marker,r.warning,detached]);

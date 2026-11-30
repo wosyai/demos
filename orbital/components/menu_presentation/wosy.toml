@@ -29,6 +29,7 @@ held_hud_packet = "held_hud_packet"
 flight_controls_packet = "flight_controls_packet"
 coast_command = "coast_command"
 visor_zones = "visor_zones"
+visor_telemetry = "visor_telemetry"
 menu_zones = "menu_zones"
 [targets.menu.profiles.dev]
 main_artifact = "main"

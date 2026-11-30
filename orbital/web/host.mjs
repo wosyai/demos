@@ -1199,6 +1199,9 @@ function startRelayInterception(){
  return relayReadiness.start(relayLocalEligible(),()=>engine.debris_control(4));
 }
 let menuPolicy=null,menuRows=null,menuText="";
+const visualTelemetrySlots=new Array(7).fill("");
+let visualFuelRatio=null;
+let visualTelemetry={state:"",speed:null,altitude:null,fuel:null,capacity:null,oxygen:null,other:"",fuelRatio:null};
 const hologramLayout=createHologramLayout(()=>menuPolicy);
 let warningPolicy=null,warningObjective=0,warningText=[],warningPose=null;
 let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,missionPolicy=null,missionRows=null,missionCopy=[],missionTouchCopy=[];
@@ -1238,7 +1241,7 @@ function prepareVisorInk(show,detached){
    leaveWindow,statusSlot,
    section:label("exercise"),objective:label("objective"),help:label("help"),compact:label("compact-help"),
    prompt:$("equipment-prompt").hidden?"":label("equipment-prompt"),
-   readout:label("flight-speed"),burn:$("flight-instrument").classList.contains("burn"),
+   telemetry:visualTelemetry,burn:$("flight-instrument").classList.contains("burn"),
    zoom:zoomHud.hidden?"":zoomHud.textContent,alert:warning?.label,
    target:markerTarget,marker:markerForward,
    warning:warning&&{x:warning.x,y:warning.y,angle:warning.angle},
@@ -1580,9 +1583,14 @@ function hud(){
  const signalLost=lost===1;
  text("systems",view.systems);
  main.classList.toggle("signal-lost",signalLost);
- const readout=menuString("telemetry_packet",Number(active),Number(entry),Number(eva),Number(view.far),
-    flightStatus,speed,frame[31],engine.network_status(4),engine.network_status(0),frame[28]/1000,engine.entry_flow(5)/1000,frame[30]);
- text("flight-speed",readout.text);
+ const facts=[Number(active),Number(entry),Number(eva),Number(view.far),
+    flightStatus,speed,frame[31],engine.network_status(4),engine.network_status(0),frame[28]/1000,engine.entry_flow(5)/1000,frame[30]];
+ text("flight-speed",menuString("telemetry_packet",...facts).text);
+ visualTelemetrySlots.fill("");visualFuelRatio=null;
+ menuPolicy.visor_telemetry(...facts);
+ const [state,speedLabel,altitude,fuel,capacity,oxygen,other]=visualTelemetrySlots;
+ visualTelemetry={state,speed:speedLabel||null,altitude:altitude||null,fuel:fuel||null,capacity:capacity||null,
+   oxygen:oxygen||null,other,fuelRatio:visualFuelRatio};
  const vector=$("drift-vector");
  vector.style.opacity=String(showDrift);
  vector.style.transform="rotate("+driftAngle+"rad)";
@@ -2058,7 +2066,11 @@ try{
    else menuText+=text;
   },
   integer(n){menuText+=String(n);}
- },menu_layout_view:hologramLayout.view})).instance.exports;
+ },menu_layout_view:hologramLayout.view,telemetry_view:{
+  text(slot,p,n){visualTelemetrySlots[slot]+=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));},
+  integer(slot,n){visualTelemetrySlots[slot]+=String(n);},
+  fuel_ratio(value){visualFuelRatio=value;}
+ }})).instance.exports;
  menuPolicy._start();
  if(!markerResponse.ok)throw Error("Flight marker policy could not be downloaded.");
  markerPolicy=(await WebAssembly.instantiate(await markerResponse.arrayBuffer(),{marker_out:{

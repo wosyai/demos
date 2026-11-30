@@ -45,10 +45,17 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32) interface_packet=fn(phase,foreground,playin
   }else{0}}}
  }}
 };
-unit(i32,f64) fixed=fn(decimals,value){
- i32 scale=if(decimals==2){100}else{if(decimals==1){10}else{1}};
+i32(i32) decimal_scale=fn(d){if(d==2){100}else{if(d==1){10}else{1}}};
+i32(i32,f64) decimal_round=fn(d,value){
  f64 clipped=if(value>21474830.0){21474830.0}else{if(value>0.0){value}else{0.0}};
- i32 n=core.float_to_sint_trunc<i32>(clipped*core.sint_to_float<f64>(scale)+0.5);
+ core.float_to_sint_trunc<i32>(clipped*core.sint_to_float<f64>(decimal_scale(d))+0.5)
+};
+i32(f64) oxygen_ceiling=fn(oxygen){
+ i32 n=core.float_to_sint_trunc<i32>(oxygen);
+ if(oxygen>core.sint_to_float<f64>(n)){n+1}else{n}
+};
+unit(i32,f64) fixed=fn(decimals,value){
+ i32 scale=decimal_scale(decimals);i32 n=decimal_round(decimals,value);
  slot=0;part=0;view.integer(n/scale);
  if(decimals!=0){
   slot=0;part=0;emit(".");
@@ -62,24 +69,72 @@ i32(i32,f64,i32,i32) zoom_packet=fn(event,zoom,active,first){
   slot=0;part=0;emit("VISOR ");fixed(1,zoom);slot=0;part=0;emit("×");1200
  }
 };
+std.utf8 state_drift="DRIFT";
+std.utf8 state_anchored="ANCHORED";
+std.utf8 state_grip="TAKING HOLD";
+std.utf8 state_release="RELEASING";
+std.utf8 state_burn="THRUST";
+std.utf8 state_hit="HULL CONTACT";
+std.utf8 state_idle="FREE FLOAT";
+std.utf8(i32) telemetry_state=fn(code){
+ if(code==1){state_drift}else{if(code==2){state_anchored}else{if(code==3){state_grip}
+ else{if(code==4){state_release}else{if(code==5){state_burn}else{if(code==6){state_hit}else{state_idle}}}}}}
+};
 unit(i32,i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64) telemetry_packet=fn(active,entry,eva,far,status,speed,propellant,capacity,oxygen,altitude,rate,warp){
  if(active==1){
   if(warp>1.0){slot=0;part=0;emit("×");slot=0;part=0;fixed(0,warp);slot=0;part=0;emit(" · ");};
   if(entry==1){fixed(1,altitude);slot=0;part=0;emit(" km · ");fixed(2,rate);slot=0;part=0;emit(" km/s");}
   else{
-   if(status==1){slot=0;part=0;emit("DRIFT");}
-   else{if(status==2){slot=0;part=0;emit("ANCHORED");}
-   else{if(status==3){slot=0;part=0;emit("TAKING HOLD");}
-   else{if(status==4){slot=0;part=0;emit("RELEASING");}
-   else{if(status==5){slot=0;part=0;emit("THRUST");}
-   else{if(status==6){slot=0;part=0;emit("HULL CONTACT");}else{slot=0;part=0;emit("FREE FLOAT");}}}}}};
+   slot=0;part=0;emit(telemetry_state(status));
    slot=0;part=0;emit(" · ");fixed(1,speed);slot=0;part=0;emit(" m/s");
    if(eva==1){
     slot=0;part=0;emit(" · Propellant ");fixed(1,propellant);slot=0;part=0;emit(" / ");fixed(0,capacity);
-    slot=0;part=0;emit(" m/s · O₂ ");i32 n=core.float_to_sint_trunc<i32>(oxygen);
-    slot=0;part=0;view.integer(if(oxygen>core.sint_to_float<f64>(n)){n+1}else{n});slot=0;part=0;emit(" s");
+    slot=0;part=0;emit(" m/s · O₂ ");slot=0;part=0;view.integer(oxygen_ceiling(oxygen));slot=0;part=0;emit(" s");
    };
    if(far==1){slot=0;part=0;emit(" · ");fixed(0,altitude);slot=0;part=0;emit(" km");};
+  };
+ };
+};
+telemetry = extern wasm "telemetry_view" {
+ unsafe unit(i32,*?u8,u32) text;
+ unit(i32,i32) integer;
+ unit(f64) fuel_ratio;
+};
+unit(i32,std.utf8) datum=fn(destination,txt){
+ unsafe{telemetry.text(destination,txt.data,core.int_trunc<u32>(txt.length));};
+};
+unit(i32,i32,f64) number=fn(destination,decimals,value){
+ i32 scale=decimal_scale(decimals);i32 n=decimal_round(decimals,value);
+ telemetry.integer(destination,n/scale);
+ if(decimals!=0){
+  datum(destination,".");i32 frac=n%scale;
+  if(decimals==2&&frac<10){datum(destination,"0");};
+  telemetry.integer(destination,frac);
+ };
+};
+unit(i32,i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64) visor_telemetry=fn(active,entry,eva,far,status,speed,propellant,capacity,oxygen,altitude,rate,warp){
+ if(active==1){
+  bool coasting=warp>1.0;
+  if(coasting){datum(0,"×");number(0,0,warp);};
+  if(entry==1){
+   if(coasting){
+    number(2,1,altitude);number(6,1,altitude);datum(6," km · ");
+   }else{number(0,1,altitude);datum(0," km");};
+   number(6,2,rate);datum(6," km/s");
+  }else{
+   if(!coasting){datum(0,telemetry_state(status));};
+   number(1,1,speed);
+   if(eva==1){
+    number(3,1,propellant);number(4,0,capacity);
+    i32 air=oxygen_ceiling(oxygen);
+    if(air>=0){telemetry.integer(5,air);datum(5," s");};
+    i32 cap=decimal_round(0,capacity);
+    if(cap>0){
+     f64 ratio=core.sint_to_float<f64>(decimal_round(1,propellant))/10.0/core.sint_to_float<f64>(cap);
+     telemetry.fuel_ratio(if(ratio>1.0){1.0}else{ratio});
+    };
+   };
+   if(far==1){number(2,0,altitude);};
   };
  };
 };
