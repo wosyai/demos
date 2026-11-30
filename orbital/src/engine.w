@@ -3445,7 +3445,7 @@ unit(i32,f32,f32,f32) suit_net_apply=fn(nt_target,nt_hx,nt_hy,nt_hz){
     };
 };
 i32(i32,i32) cooling_denied=fn(id,reason){-(id*16+reason)};
-i32(i32,f32,f32,f32) cooling_apply=fn(id,x,y,z){
+i32(i32,f32,f32,f32) cooling_geometry=fn(id,x,y,z){
  if(visor_phase!=0||id<101||id>103||!kit_ready||deck!=1||atmosphere){0}else{
   compute.Hull f=part(1,compute.fixture_start(1)+id-101);
   f32 cx=metres(f.x);f32 cy=metres(f.y);f32 cz=metres(f.z);
@@ -3454,7 +3454,24 @@ i32(i32,f32,f32,f32) cooling_apply=fn(id,x,y,z){
   if(f.id!=id||abs_cell(x-cx)>metres(f.hx)||abs_cell(y-cy)>metres(f.hy)||abs_cell(z-cz)>metres(f.hz)){0}else{
    if(dz<0.0){cooling_denied(id,3)}else{
    if(dx*dx+dy*dy+dz*dz>1.44){cooling_denied(id,1)}else{
-   if(camera_clip(pilot_x,pilot_y,pilot_z,x,y,if(face>pilot_z){pilot_z}else{face})<0.97){cooling_denied(id,9)}else{
+   if(camera_clip(pilot_x,pilot_y,pilot_z,x,y,if(face>pilot_z){pilot_z}else{face})<0.97){cooling_denied(id,9)}else{id}}}}
+ }
+};
+
+i32() cooling_fixture_ready=fn{
+ if(visor_phase!=0||deck!=1||atmosphere||!kit_ready||mounted_site!=1||!berth_refilled||(cooling_spare!=2&&cooling_spare!=3)){0}else{
+  i32 id=if(cooling_spare==2){102}else{103};
+  compute.Hull f=part(1,compute.fixture_start(1)+id-101);
+  f32 x=metres(f.x);f32 y=metres(f.y);f32 z=metres(f.z);
+  f32 px=limit(pilot_x,x-metres(f.hx)+0.00005,x+metres(f.hx)-0.00005);
+  f32 py=limit(pilot_y,y-metres(f.hy)+0.00005,y+metres(f.hy)-0.00005);
+  f32 pz=if(pilot_z<z+metres(f.hz)-0.00005){pilot_z}else{z+metres(f.hz)-0.00005};
+  if(cooling_geometry(id,px,py,pz)==id){id}else{-id}
+ }
+};
+i32(i32,f32,f32,f32) cooling_apply=fn(id,x,y,z){
+ i32 geometry=cooling_geometry(id,x,y,z);
+ if(geometry!=id||geometry==0){geometry}else{
    if(id==101){
     if(mounted_site==1){
      if(berth_refilled){cooling_denied(id,8)}else{
@@ -3475,8 +3492,7 @@ i32(i32,f32,f32,f32) cooling_apply=fn(id,x,y,z){
       site_job[0]=next;compute_job=next;cooling_spare=if(next==1){3}else{4};count=0;compute_mesh(1,0);indexed_full(7);id
      }
     }}}}
-   }}}}
-  }
+   }
  }
 };
 f32(i32,i32,i32) network_shape=fn(ns_node,ns_row,ns_col){
