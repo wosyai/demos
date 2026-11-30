@@ -1,4 +1,6 @@
 %%start
+cargo_draw = namespace orbital "cargo_presentation.w";
+i32(i32,i32,i32,f64,f64,f64) cargo_render_packet=fn(station,asset,playing,x,y,z){cargo_draw.prepare(station,asset,playing,x,y,z)};
 projection = namespace orbital "presentation.w";
 scene = extern wasm "relay_parts_scene" {
     f64(i32,i32) relay_part_descriptor;

@@ -1,3 +1,4 @@
+import {verifyCargo} from './verify-cargo-presentation.mjs';
 import {makeVerifier,targetCamera} from './verify-relay-packet.mjs';
 import {createHash} from "node:crypto";
 import {screenRay} from '../web/network-picker.mjs';
@@ -24,7 +25,7 @@ function verifyArc(){
  prior=soundGain;
 }
 const raw=e;
-const compare=await makeVerifier(raw);
+const compare=await makeVerifier(raw), cargo=await verifyCargo(raw);
 const cases={};const counts={};
 function verifyPacket(where){
  for(const aspect of [320/700,390/844,430/932,16/9]) {
@@ -72,11 +73,15 @@ const sample=()=>{
  const row=Array.from({length:11},(_,i)=>e.avatar_object_motion(i));
  assert(row.every(Number.isFinite));return row;
 };
-const summary=()=>console.log('POSEHASH',hash.digest("hex"),JSON.stringify({ticks,carried,draws,maxBrace,maxClosure,poseRows,physicalMassRows}));
+const summary=()=>{
+ const coverage=cargo.summary();assert(coverage.count>100&&coverage.phases.length>=4&&coverage.located>0&&coverage.hiddenScan>0);
+ console.log('PASS real cargo rendering decisions from Kestrel through live route:',coverage);
+ console.log('POSEHASH',hash.digest("hex"),JSON.stringify({ticks,carried,draws,maxBrace,maxClosure,poseRows,physicalMassRows}));};
 e=new Proxy({...raw},{get(obj,k){const f=obj[k];return k==='tick'?(...args)=>{
  const out=f(...args);verifyArc();
  if(args[0]===0)return out;
  ticks++;
+ if(V&&ticks%3===0)cargo(true,true,true,V.slice(38,41));
  const held=raw.power_part(0)===3;
  if(held)carried++;
  if(cadence>0&&ticks%(60/cadence)===0&&(!skip||ticks%173<77)&&ticks%60!==0){

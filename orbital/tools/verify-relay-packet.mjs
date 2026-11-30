@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {bindRelayParts} from '../web/relay-parts-bridge.mjs';
 import {readRelayPart,relayPartInk} from './fixtures/relay-parts-before.mjs';
+const cargoFixture={cargo_cycle:()=>0,cargo_scene:()=>0,cargo_compartment:()=>0,spare_descriptor:()=>0,cargo_guidance:()=>0};
 export async function makeVerifier(engine){
- const packet=await bindRelayParts(engine,readFileSync(process.env.RELAY_PARTS_WASM??new URL('../.wosy/artifacts/relay_parts/dev/main/main',import.meta.url)));
+ const packet=await bindRelayParts({...cargoFixture,...engine},readFileSync(process.env.RELAY_PARTS_WASM??new URL('../.wosy/artifacts/relay_parts/dev/main/main',import.meta.url)));
  return function compare(visible,cam,scan){
   const expected=visible?[readRelayPart(engine,1),readRelayPart(engine,2)].filter(Boolean):[], ink=[], reference=[];
   if(scan)for(const item of expected){const row=relayPartInk(item,cam,engine);if(row&&row[4]===2)reference.push([...row,!item.reach]);}
@@ -50,7 +51,7 @@ if(process.argv[1]===new URL(import.meta.url).pathname){
  for(let i=-512;i<=512;i++){p[6]=Math.PI*i/512;check(true,simple(),true);}
  {
   const rows=[[1,5,0,0,-1,.34,0,0],[1,3,0,0,-2,.25,0,0]];
-  const adapter=await bindRelayParts({relay_part_descriptor:(slot,f)=>rows[slot-1][f],camera_clip:()=>1},readFileSync(process.env.RELAY_PARTS_WASM??new URL('../.wosy/artifacts/relay_parts/dev/main/main',import.meta.url)));
+  const adapter=await bindRelayParts({...cargoFixture,relay_part_descriptor:(slot,f)=>rows[slot-1][f],camera_clip:()=>1},readFileSync(process.env.RELAY_PARTS_WASM??new URL('../.wosy/artifacts/relay_parts/dev/main/main',import.meta.url)));
   const cam=simple(), receipt=(visible=true,camera=cam,scan=true)=>adapter.packet(visible,camera,scan,[]);
   const poseStorage=adapter.poses;
   assert.equal(receipt(),1);

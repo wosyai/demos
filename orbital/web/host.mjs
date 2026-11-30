@@ -55,7 +55,7 @@ const bootAnnouncement=$("wosy-boot-announcement");
 let bootRenderer=null,bootFrame=null,bootInk=1;
 let drawDrift=null,driftUpdateAt=0,driftCache=0,driftSnapshot=null;
 const trackedRow=new Float32Array(8);
-let contactInk=null,cartridgeArt=null,lastCargoKey="";
+let contactInk=null,cartridgeArt=null;
 function clearDriftProjection(){driftSnapshot=null;driftCache=0;driftUpdateAt=0;}
 let flightSession=null;
 const phase=()=>flightSession?.(0,0,0,0)??0;
@@ -1358,23 +1358,15 @@ function render(alpha) {
  prepareVisorInk(active&&stationView&&!document.hidden&&canPlay()&&!main.hasAttribute("data-wosy-intro"),thirdPerson);
  prepareHologramInterface();
  const scan=active&&canPlay()&&stationView&&!document.hidden;
- const spare=stationView&&cartridgeArt?engine.spare_descriptor(0):0;
- const cargoPhase=engine.cargo_cycle(0),cargoReady=active&&canPlay()?engine.cargo_guidance(4):0,cargoVisible=stationView&&engine.cargo_cycle(3)===1;
- const cargoSeat=[0,1,2].map(engine.cargo_compartment);
- const cargoPort=[0,1,2].map(engine.cargo_scene);
- const cargoNear=cargoVisible&&Math.min(Math.hypot(x-cargoSeat[0],y-cargoSeat[1],z-cargoSeat[2]),Math.hypot(x-cargoPort[0],y-cargoPort[1],z-cargoPort[2]))<16;
- const cargoFill=engine.cargo_cycle(1),cargoDoor=engine.cargo_cycle(2);
- const cargoPos=engine.cargo_cycle(8)===1&&(spare||cargoNear)?[2,3,4].map(engine.spare_descriptor):null;
- const cargoGlow=spare===1&&engine.spare_descriptor(8)===1&&cargoPos&&engine.camera_clip(x,y,z,...cargoPos)>=.97;
- const cargoKey=JSON.stringify([cargoNear,cargoPhase,cargoDoor,cargoFill,spare,cargoPos,cargoGlow,cargoReady]);
- if(cargoKey!==lastCargoKey){lastCargoKey=cargoKey;worldVersion++;}
+ if(relayPartsPolicy.prepareCargo(stationView,!!cartridgeArt,active&&canPlay(),camera.eye))worldVersion++;
+ const cargo=relayPartsPolicy.cargo;
  const tracked=scan?engine.scan_contacts(appleElapsed,(appleVisible?1:0)|(relayDebris&&relayPose?2:0)|0|(relayDebris?8:0),visorZoom):0;
  const scanRows=[];
  if(relayPartsPolicy.packet(!!(stationView&&relayDebris),appleCamera,scan,scanRows))worldVersion++;
  const relayParts=relayPartsPolicy.poses;
  if(scan)for(let slot=1;slot<=7+engine.field_debris_count();slot++){
   const kind=engine.scan_value(slot,4);
-  if(kind===2&&!(cargoPhase>0&&spare<3))scanRows.push([engine.scan_value(slot,0),engine.scan_value(slot,1),engine.scan_value(slot,2),engine.scan_value(slot,3),kind,slot,engine.scan_value(slot,12),engine.scan_value(slot,13),true]);
+  if(kind===2&&cargo.scan)scanRows.push([engine.scan_value(slot,0),engine.scan_value(slot,1),engine.scan_value(slot,2),engine.scan_value(slot,3),kind,slot,engine.scan_value(slot,12),engine.scan_value(slot,13),true]);
  }
  if(contactInk?.prepare(scanRows,canvas.clientWidth,canvas.clientHeight))worldVersion++;
  const draw=engine.draw_plan(worldVersion,w,h,Number(Boolean(apolloBody)),Number(upgradedSky));
@@ -1405,7 +1397,7 @@ function render(alpha) {
  const contact=(!apolloModelActive||upgradedPractical)?grip:null;
  if(contact){gl.uniform4f(scene.gripContact,...contact.center,contact.progress);gl.uniform1f(scene.gripRadius,contact.radius);}
  else gl.uniform4f(scene.gripContact,0,0,0,0);
- gl.uniform1i(scene.routeLens,!canPlay()?0:pose[20]);gl.uniform1i(scene.cargoReady,cargoReady);gl.uniform1i(scene.routeReach,pose[10]);
+ gl.uniform1i(scene.routeLens,!canPlay()?0:pose[20]);gl.uniform1i(scene.cargoReady,cargo.ready);gl.uniform1i(scene.routeReach,pose[10]);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(scene.sunMap,2);gl.uniform1i(scene.detailedShadow,Number(detailed));
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,Number(armSurfaceReady));gl.uniform1i(scene.panelStampReady,Number(panelStampReady));gl.uniform1i(scene.pressureStampReady,Number(pressureStampReady));gl.uniform1i(scene.fasciaStampReady,Number(fasciaStampReady));gl.uniform1i(scene.hullCoatReady,Number(hullCoatReady));gl.uniform1i(scene.stationFinish,Number(stationFinish));
  meshes(scene,eva,pose,Boolean(body),{eye:[x,y,z],basis:renderBasis,roll,optics});
@@ -1438,9 +1430,8 @@ function render(alpha) {
   if(phase===2||phase===3){powerArt(bind,depthClip,orbitalSun,[p(1),p(2),p(3)],[p(4),p(5),p(6)],p(7)===304);}
  }
 
- if(cargoPos){
-  const q=engine.spare_descriptor;
-  cartridgeArt(bind,depthClip,orbitalSun,cargoPos,[q(5),q(6),q(7)],q(9),cargoGlow,cargoFill);
+ if(cargo.located&&cartridgeArt){
+  cartridgeArt(bind,depthClip,orbitalSun,cargo.position,cargo.axis,cargo.spin,cargo.glow,cargo.fill);
  }
 
  if(openingDebug&&(frameReports.length<6||appleElapsed>=1.0&&appleElapsed<1.05||[3,4.95,5.05,6,10].some(age=>appleElapsed>=age&&appleElapsed<age+.065))){

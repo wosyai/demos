@@ -228,5 +228,6 @@ builder = "relay_parts_web"
 run_runner = "relay_parts_test"
 [targets.relay_parts.artifacts.main.profiles.dev.exports]
 relay_parts_packet = "relay_parts_packet"
+cargo_render_packet = "cargo_render_packet"
 [targets.relay_parts.profiles.dev]
 main_artifact = "main"
