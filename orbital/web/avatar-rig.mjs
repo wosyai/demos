@@ -15,6 +15,27 @@ export function bindAvatarRig(instance, read){
  let neutral,grasps;
  const openArticulation=[];
  return {
+  objectPose(shoulder,rest,pole,forward){
+   const sample=instance.avatar_object_motion;
+   if(!sample||!instance.avatar_object_pose)return null;
+   instance.avatar_object_pose(...shoulder,...rest,...pole,...forward);
+   const weight=sample(7);
+   if(!(weight>0.002))return null;
+   return {wrist:[sample(0),sample(1),sample(2)],palm:[sample(3),sample(4),sample(5)],
+      closure:sample(6),weight,phase:sample(8)};
+  },
+  ambientGrip(side){
+   const q=instance.field_grip;
+   if(!q||q(side,0)!==1)return null;
+   const handle=[q(side,1),q(side,2),q(side,3)],normal=[q(side,4),q(side,5),q(side,6)];
+   return {handle,wrist:handle.map((v,j)=>v+.052*normal[j]),palm:normal.map(v=>-v),weight:1,closure:q(side,7),phase:2};
+  },
+  debrisReach(){
+   const d=instance.debris_status;if(!d)return null;
+   const weight=d(11);return weight>0?{weight,target:[d(8),d(10),d(9)]}:null;
+  },
+  legSamples(){return instance.eva_leg_sample?[0,1].map(side=>Array.from({length:13},(_,field)=>instance.eva_leg_sample(side,field))):null;},
+  apolloHandRoute(reach){return reach>0?checked("avatar_grasp_style",2,reach,0,0,2,0,0):[0,0];},
   neutralControls(){return neutral??=controlRow(0,0,0,0,0);},
   mmuGrasps(){
    return grasps??=(()=>{
@@ -23,7 +44,7 @@ export function bindAvatarRig(instance, read){
    })();
   },
   stationGrip(frame,apolloFirstRail=false){
-   const p=checked("avatar_grip",16,frame[0],frame[1],frame[2],frame[12],frame[13],frame[14],frame[8],frame[19],frame[15]===1&&frame[29]!==1?(apolloFirstRail&&frame[16]===0&&frame[19]===0?2:1):0);
+   const p=checked("avatar_grip",16,frame[0],frame[1],frame[2],frame[12],frame[13],frame[14],frame[8],frame[19],frame[15]===1&&frame[29]!==1?(apolloFirstRail?(frame[16]===0&&frame[19]===0?2:frame[16]!==0||frame[19]>=5?3:1):1):0);
    if(!p[0])return null;
    const wrist=vec(p,6),direction=vec(p,9);
    return {center:vec(p,1),radius:p[4],theta:p[5],wrist,direction,basis:basis([-1,0,0],vec(p,13),direction,wrist),progress:p[12]};

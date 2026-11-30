@@ -54,11 +54,19 @@ s.V(s.B,s.V) local=fn(body,v){
  s.V w=s.sub(v,body.p);s.v(s.dot(w,body.x),s.dot(w,body.y),s.dot(w,s.cross(body.x,body.y)))
 };
 s.V(Prop,i32) hand_point=fn(p,side){if(side==0){s.add(p.body.p,s.offset(p.body,anchor))}else{s.add(p.body.p,s.offset(p.body,second_anchor))}};
+s.V(Prop,Hands,f64) apple_cradle_anchor=fn(apple,arms,side){
+ s.V lateral=s.unit_v(s.sub(arms.right_shoulder,arms.left_shoulder));
+ s.V forward=s.sub(s.add(arms.right_aim,arms.left_aim),s.add(arms.right_shoulder,arms.left_shoulder));
+ s.V upward=s.unit_v(s.cross(lateral,forward));
+ s.V cradle_normal=s.unit_v(s.add(s.scale(lateral,side*0.68),s.scale(upward,-0.73)));
+ s.add(apple.body.p,s.scale(cradle_normal,apple.r))
+};
 Grip(i32,s.B,Hands) candidate=fn(i,suit,h){
  if(i<0||i>=13||grip>=0){no_grip}else{
   Prop p=rows[core.int_extend<u64>(i)];bool heavy=p.mass>=12.0;
   if(p.r<=0.0){no_grip}else{
-   s.V l=surface(p,s.add(suit.p,h.left_aim));s.V r=surface(p,s.add(suit.p,h.right_aim));
+   s.V l=if(p.mesh==8){apple_cradle_anchor(p,h,-1.0)}else{surface(p,s.add(suit.p,h.left_aim))};
+   s.V r=if(p.mesh==8){apple_cradle_anchor(p,h,1.0)}else{surface(p,s.add(suit.p,h.right_aim))};
    f64 ld=magnitude(s.sub(l,s.add(suit.p,h.left_shoulder)));f64 rd=magnitude(s.sub(r,s.add(suit.p,h.right_shoulder)));
    f64 rv=magnitude(s.sub(s.point_speed(p.body,s.sub(r,p.body.p)),suit.u));
    f64 lv=magnitude(s.sub(s.point_speed(p.body,s.sub(l,p.body.p)),suit.u));
@@ -80,7 +88,7 @@ f64(i32,i32) grip_sample=fn(side,lane){
  bool active=grip>=0&&((side==0&&grip_hands!=1)||(side==1&&grip_hands!=3));
  if(!active||side<0||side>1){0.0}else{
   Prop p=rows[core.int_extend<u64>(grip)];s.V q=hand_point(p,side);
-  if(lane==0){1.0}else{if(lane<=3&&lane>0){axis(q,lane-1)}else{if(lane>=4&&lane<=6){axis(s.unit_v(s.sub(q,p.body.p)),lane-4)}else{0.0}}}
+  if(lane==0){1.0}else{if(lane<=3&&lane>0){axis(q,lane-1)}else{if(lane>=4&&lane<=6){axis(s.unit_v(s.sub(q,p.body.p)),lane-4)}else{if(lane==7){if(p.mesh==8){0.08}else{0.96}}else{0.0}}}}
  }
 };
 s.B(s.B,s.V,i32,f64) pull=fn(a,hand,side,dt){

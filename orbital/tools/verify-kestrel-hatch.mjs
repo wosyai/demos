@@ -1,0 +1,158 @@
+import {screenRay} from '../web/network-picker.mjs';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const w=new WebAssembly.Module(readFileSync(process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url)));let e,S,V;
+const im={};for(const {module,name} of WebAssembly.Module.imports(w)){(im[module]??={})[name]=name==='frame'?(p,n)=>{S=Array.from(new Float32Array(e.memory.buffer,p,n));}:name==='visual'?(p,n)=>{V=Array.from(new Float64Array(e.memory.buffer,p,n));}:()=>0;}
+e=new WebAssembly.Instance(w,im).exports;e._start();e.select_deck(1);
+const step=(k=0,x=0,y=0)=>e.tick(1/60,k,x,y),until=(f,k=0,n=750)=>{for(let j=0;j<n&&!f();++j)step(k);assert.ok(f(),'did not arrive: '+JSON.stringify(S.slice(0,20)));};
+const guided=typeof e.cargo_guidance==='function';
+const seen=[];
+function guide(route,abi){
+ if(!guided)return;
+ assert.equal(e.cargo_guidance(0),route);
+ if(abi!==undefined)assert.equal(e.cargo_guidance(4),abi);
+ for(const model of [0,2]){
+  e.project_visual(1,390/844,model);assert.equal(V[60],route);
+  if(route!==0){
+   const p=[1,2,3].map(i=>e.cargo_guidance(i));
+   assert(p.every(Number.isFinite)&&p.some(v=>v!==0));
+   assert(Math.abs(V[61])<=1&&Math.abs(V[62])<=1);assert(V[63]>=0&&V[63]<=4);
+   if(model===2)seen.push([route,V[63],p]);
+  }
+ }
+}
+const goals=typeof e.mission_goal==='function', verifiedGoals=[];
+function goal(id, ready){
+ if(!goals)return;
+ assert.equal(e.mission_goal(0),id,'correct real objective identity');
+ if(ready!==undefined)assert.equal(e.mission_goal(4),ready);
+ const q=[1,2,3].map(j=>e.mission_goal(j));
+ if(id===0)assert.deepEqual(q,[0,0,0]);else assert(q.some(x=>x!==0)&&q.every(Number.isFinite));
+ if([101,102,103,201,202,203,301,302,303].includes(id)){
+  const site=Math.floor(id/100),row=Array.from({length:e.network_shape(site,-1,0)},(_,j)=>j).find(j=>e.network_shape(site,j,0)===id);
+  assert(row!==undefined);
+  const physical=[1,2,3].map(j=>e.network_shape(site,row,j));
+  physical[2]+=e.network_shape(site,row,6);
+  assert(Math.hypot(...physical.map((p,i)=>p-q[i]))<=.011,'exact real fixture front');
+ }
+ if(id===4101)assert.deepEqual(q,[2,3,4].map(i=>e.relay_part_descriptor(1,i)));
+ if(id===304)assert.deepEqual(q,[1,2,3].map(i=>e.power_part(i)));
+ if(id===318)assert.deepEqual(q,[12,13,14].map(i=>e.power_part(i)));
+ for(const desired of [0,1]){
+  if(e.camera_mode(0)!==desired)assert.equal(e.camera_mode(1),desired);
+  e.project_visual(1,390/844,2);
+  assert.equal(e.mission_goal(0),id);
+  if(id!==0){assert(V[60]!==0);assert(Math.abs(V[61])<=1&&Math.abs(V[62])<=1);}
+  else assert.equal(V[60],0);
+ }
+ assert.equal(e.camera_mode(1),0);
+ e.project_visual(1,390/844,2);
+ verifiedGoals.push([id,q]);
+}
+const late=process.argv.includes("--late-kit");
+const empty=process.argv.includes("--empty");
+const stage=()=>e.spare_descriptor(0);
+step();assert.equal(stage(),0);e.spare_take();assert.equal(stage(),0);
+for(let i=0;i<3;i++){until(()=>S[10]===1,260);step(64);until(()=>S[9]===2,64);console.log("grip", i, S[16],S[2]);for(let j=0;j<30;j++)step();step(64);if(i<2){until(()=>S[16]===i+1);step();} }
+until(()=>S[17]===1);step();step(64);until(()=>S[19]===1);until(()=>S[0]>.77);
+function fly(x,y,z,max=1.1,near=.12){
+ const goal=[x,y,z];for(let j=0;j<12000;j++){
+  let d=goal.map((n,i)=>n-S[i]),r=Math.hypot(...d),v=S.slice(5,8);
+  if(r<near&&Math.hypot(...v)<.22){e.set_thrust(0,0);console.log("WAY",goal,e.network_status(1));return;}
+  let cruise=Math.min(max,Math.sqrt(r)*.94,r*1.1),a=d.map((n,i)=>(n/r*cruise-v[i])*2/1.52);
+  let cy=Math.cos(S[3]),sy=Math.sin(S[3]);e.set_thrust(a[0]*cy+a[2]*sy,a[0]*sy-a[2]*cy);
+  step(Math.abs(a[1])>.09?(a[1]>0?16:32):0);
+ }
+ throw Error('flight missed '+goal+' from '+S.slice(0,8)+' fuel '+e.network_status(1));
+}
+guide(4,e.interface_actions()&512?4202:0);
+fly(1.63,-.04,-4.19,.68,.11);
+guide(4,4202);
+console.log('CONSOLE',S.slice(0,8),e.interface_actions(),e.camera_clip(...S.slice(0,3),1.255,-.27,-4.83));
+until(()=>Boolean(e.interface_actions()&512),0,750); // No alignment/velocity counterforce needed; existing initial push takes us into physical reach.
+assert.equal(e.cargo_cycle(0),0);assert.equal(stage(),0);assert.equal(e.cargo_event(1),1);assert.equal(e.cargo_cycle_action(4201),0); // premature hatch
+const center=()=>[2,3,4].map(i=>e.spare_descriptor(i));
+const initial=center();
+const port=[0,1,2].map(e.cargo_scene);
+const worldV=()=>[4,5,6].map(e.cargo_cycle);
+const state3Ray=()=>[1.255,-.27,-4.657].map((x,i)=>x-S[i]);
+const room=()=>Array.from({length:e.cargo_scene(4)},(_,i)=>[0,1,2,3,4,5].map(k=>e.cargo_shell(i,k)));
+const assertTubeClear=(cart)=>{
+ const half=[.119,.074,.189];
+ const hit=room().findIndex(b=>half.every((r,i)=>Math.abs(b[i]-cart[i])+0.0001<r+b[i+3]));
+ assert.equal(hit,-1,'cartridge intersects physical conduit '+JSON.stringify({hit,cart}));
+};
+e.set_thrust(1,0);until(()=>Math.hypot(...S.slice(5,8))>.34,0,45);e.set_thrust(0,0);
+assert.equal(e.interface_actions()&512,512);
+const consoleEye=S.slice(0,3),consoleRay=state3Ray();
+assert.equal(e.world_use_ray(...consoleEye,...consoleRay.map(v=>-v)),0);
+assert.equal(e.world_use_ray(...consoleEye,...consoleRay),4202);
+assert.equal(e.cargo_cycle_action(4202),0);
+guide(10,0);assert.equal(e.cargo_cycle(0),1);assert.equal(stage(),0);assert.equal(e.cargo_event(2),2);
+const fills=new Set([e.cargo_cycle(1)]);
+while(e.cargo_cycle(0)===1){step();fills.add(e.cargo_cycle(1));assert.equal(stage(),0);assert.deepEqual(center(),initial);}
+assert.ok(fills.size>=8);assert.equal(e.cargo_cycle(0),2);assert.equal(e.cargo_cycle(1),1);
+assert.equal(e.mission_message()&255,29);assert.equal(e.cargo_cycle_action(4201),0);
+assert.equal(e.cargo_scene(4),5);
+assert.ok(room().every(r=>r[1]-r[4]>-.40),'no exposed conduit below endpoint assemblies');
+let prev=0;
+while(e.cargo_scene(3)<.9999999){
+ step();const progress=e.cargo_scene(3);
+ assert.ok(progress>=prev);prev=progress;
+ assert.equal(e.cargo_cycle(8),0,'hidden inside the hull during coolant transfer');
+ assert.equal(stage(),0);assert.equal(e.spare_descriptor(8),0);
+}
+assert.equal(e.mission_message()&255,27);
+assert.equal(stage(),0);assert.ok(Math.hypot(...center().map((v,i)=>v-[port[0]-.16,port[1],port[2]][i]))<.0001);
+assert.equal(e.cargo_guidance(0),6);
+assert.equal(e.world_use_ray(...port.map((v,i)=>v+(i===0?.6:0)),-1,0,0),0,'no pickup through shutter');
+assert(e.camera_clip(port[0]+.6,port[1],port[2],port[0]-.06,port[1],port[2])<.97,'closed shutter actually occludes');
+step(0,-S[3],-S[4]);
+fly(1.62,-.22,-2.18,.65,.10);
+for(const [xx, yy, zz] of [[.22,-.14,-2.05],[.17,.02,-1.99],[.12,-.30,-2.05]]){
+ fly(xx,yy,zz,.45,.025);
+ assert.equal(e.interface_actions()&1024,1024,'front approach sees blue from multiple headings/heights');
+ guide(6,4201);
+}
+fly(.12,-.14,-2.16,.48,.025);
+assert.equal(e.interface_actions()&1024,1024);guide(6,4201);
+e.interface_command(1);assert.equal(e.cargo_cycle_action(4201),0);e.interface_command(2);
+const lever=[1,2,3].map(e.cargo_guidance),eye=S.slice(0,3),aim=lever.map((x,i)=>x-eye[i]);
+assert.equal(e.world_use_ray(...eye,...aim.map(x=>-x)),0);
+assert.equal(e.world_use_ray(...eye,...aim),4201);
+assert.equal(e.cargo_cycle_action(4201),0);assert.equal(e.cargo_event(4),4);guide(11,0);
+const start=center(),doors=new Set();let crossed=false;
+while(e.cargo_cycle(0)===3){
+ doors.add(e.cargo_cycle(2));assert.equal(stage(),0);assert.equal(e.spare_descriptor(8),0);step();
+ const p=center();
+ assert(Math.abs(p[2]-port[2])<1e-5&&Math.abs(p[1]-port[1])<1e-5);if(e.cargo_cycle(8)===1)assertTubeClear(p);
+ if(p[0]>port[0])crossed=true;
+}
+assert.ok(doors.has(0)&&doors.has(.5)&&doors.has(1));assert(crossed);guide(7,0);
+assert.equal(e.cargo_event(5),5);assert.ok(center()[0]>=port[0]+.18999);
+assert.deepEqual(worldV().slice(1,3),[0,0]);assert.ok(Math.abs(worldV()[0]-.09)<1e-6);
+console.log('PORT',port,'at release',center(),worldV());
+const launch=center();
+for(let k=0;k<60;k++){step();assertEqualHorizontal();}
+function assertEqualHorizontal(){assert.deepEqual(center().slice(1,3),launch.slice(1,3));}
+assert.ok(center()[0]>launch[0]+.085,'straight normal free drift');
+console.log("REACH-AT-LEVER",S.slice(0,3),center(),e.spare_descriptor(8),e.camera_clip(...S.slice(0,3),...center()));
+if(!empty){
+ let k=0;
+ while(!e.spare_descriptor(8)&&k<1600){
+  k++;
+  const p=center(),dir=p.map((n,i)=>n-S[i]),v=S.slice(5,8),r=Math.hypot(...dir),speed=.85;
+  const desired=dir.map((n,i)=>(n*speed/Math.max(r,.15)-v[i])*2/1.52);
+  const cs=Math.cos(S[3]),sn=Math.sin(S[3]);e.set_thrust(desired[0]*cs+desired[2]*sn,desired[0]*sn-desired[2]*cs);
+  step(Math.abs(desired[1])>.09?(desired[1]>0?16:32):0);
+ }
+ e.set_thrust(0,0);
+ const pos=S.slice(0,3),vector=center().map((x,i)=>x-pos[i]);
+ console.log('PICK',pos,center(),e.spare_descriptor(8),k);
+ assert.equal(e.spare_use_ray(...pos,...vector.map(v=>-v)),0);
+ assert.equal(e.world_use_ray(...pos,...vector),4001);
+ assert.equal(stage(),2);guide(14,0);assert.ok(e.cargo_event(6)>=6);
+ assert.notEqual(e.world_use_ray(...pos,...vector),4001,'same cartridge cannot be acquired twice');
+
+}
+console.log("Kestrel internal liquid path → release → physical catch passed.");

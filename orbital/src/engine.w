@@ -169,7 +169,7 @@ unit(i32) indexed_full=fn(kind){
     packing.start();
     if(count<0||count%3!=0||count/3>=6680||(kind==1&&!ordered_room_spans(0,0))){packing.reject();};
     packing.partition(0,20480);
-    if(kind==0||kind==7){index_range(0,count);packing.transmit(kind,0,packing.end(),0,count);}
+    if(kind==0||kind==7||kind==8){index_range(0,count);packing.transmit(kind,0,packing.end(),0,count);}
     else{
         static_partition(0,0);
         i32 total=pack_moving(0,packing.end());
@@ -187,20 +187,26 @@ f32 g = 0.0;
 f32 b = 0.0;
 f32 lit = 0.0;
 unit(f32,f32,f32,f32) paint = fn(red,green,blue,glow) { r=red; g=green; b=blue; lit=glow; };
+bool hatch_turn=false;
+f32 hatch_turn_c=1.0; f32 hatch_turn_s=0.0;
 bool robot_turn=false;
 f32 robot_px=0.0; f32 robot_py=0.0;
 f32 robot_c=1.0; f32 robot_s=0.0;
 f32(f32,f32) robot_x=fn(x,y){robot_px+robot_c*(x-robot_px)-robot_s*(y-robot_py)};
 f32(f32,f32) robot_y=fn(x,y){robot_py+robot_s*(x-robot_px)+robot_c*(y-robot_py)};
 unit(f32,f32,f32,f32) pt = fn(x,y,z,shade) {
-    f32 mx=x;f32 my=y;
+    f32 mx=x;f32 my=y;f32 mz=z;
+    if(hatch_turn){
+        mx=-1.266+hatch_turn_c*(x+1.266)+hatch_turn_s*(z+3.239);
+        mz=-3.239-hatch_turn_s*(x+1.266)+hatch_turn_c*(z+3.239);
+    };
     if(robot_turn){
         mx=robot_x(x,y);
         my=robot_y(x,y);
     };
     if (count<20480) {
         u64 hi=core.int_extend<u64>(count/4096); u64 a=core.int_extend<u64>((count/256)%16); u64 j=core.int_extend<u64>((count/16)%16); u64 k=core.int_extend<u64>(count%16);
-        mesh[hi][a][j][k][0]=mx;mesh[hi][a][j][k][1]=my;mesh[hi][a][j][k][2]=z;mesh[hi][a][j][k][3]=r;mesh[hi][a][j][k][4]=g;mesh[hi][a][j][k][5]=b;mesh[hi][a][j][k][6]=shade;mesh[hi][a][j][k][7]=lit;
+        mesh[hi][a][j][k][0]=mx;mesh[hi][a][j][k][1]=my;mesh[hi][a][j][k][2]=mz;mesh[hi][a][j][k][3]=r;mesh[hi][a][j][k][4]=g;mesh[hi][a][j][k][5]=b;mesh[hi][a][j][k][6]=shade;mesh[hi][a][j][k][7]=lit;
         count=count+1;
     };
 };
@@ -998,8 +1004,10 @@ unit() fixed_airlock_flange = fn {
     paint(0.12,0.15,0.17,0.26);
     airlock_gasket(0,0);
 };
-unit() airlock_pressure_face=fn {
-    fixed_airlock_flange();
+unit() airlock_pressure_lid=fn {
+    f32 swing=hatch_swing();
+    hatch_turn_c=cw(swing);hatch_turn_s=wave(swing);
+    hatch_turn=swing>0.0;
     paint(0.235,0.285,0.31,0.62);
     round_shell(-1.265,0.27,-2.60,-1.260,0.27,-2.60,0.639,0.606,0,0,40);
     paint(0.69,0.65,0.53,0.62);
@@ -1008,6 +1016,16 @@ unit() airlock_pressure_face=fn {
     round_shell(-1.243,0.27,-2.60,-1.278,0.27,-2.60,0.568,0.526,0,0,40);
     paint(0.57,0.61,0.60,0.754);
     sweep(-1.278,0.27,-2.60,-1.266,0.27,-2.60,0.526,0.0,0,0,40);
+    hatch_turn=false;
+};
+f32 published_lid_angle=-1.0;
+unit() publish_hatch_lid=fn{
+    f32 angle=hatch_swing();
+    if(published_lid_angle!=angle){
+        i32 previous=count;
+        count=0;airlock_pressure_lid();indexed_full(8);
+        count=previous;published_lid_angle=angle;
+    };
 };
 unit() airlock = fn {
     airlock_bolts(0);
@@ -1488,7 +1506,7 @@ unit(i32,i32) compute_mesh=fn(nt_n,nt_i){
 bool hull_uploaded=false;
 unit() hull_upload=fn{
     if(!hull_uploaded){
-        station.build();count=0;hull_mesh(0);pressure_skin();airlock_pressure_face();
+        station.build();count=0;hull_mesh(0);pressure_skin();fixed_airlock_flange();
         indexed_full(0);count=0;compute_mesh(1,0);indexed_full(7);
         hull_uploaded=true;
     };
@@ -1551,7 +1569,7 @@ unit() eva_room = fn {
     measure_actuator(1);measure_actuator(2);
     lock_support();
     traversal_rail(0);traversal_rail(1);traversal_rail(2);measure_actuator(3);measure_actuator(4);
-    indexed_full(1);
+    indexed_full(1);publish_hatch_lid();
 };
 bool(i32,i32) prepare_actuators=fn(mask,id){
     bool exact=true;
@@ -1580,6 +1598,7 @@ unit(i32) publish_actuators=fn(mask){
     if(prepare_actuators(mask,0)){
         packing.start();pack_prepared(mask,0);
         upload_actuators(mask,0);room_partial=0;
+        if((mask&HATCH_GEOMETRY)!=0){publish_hatch_lid();};
     }
     else{eva_room();};
     count=previous;
@@ -1624,9 +1643,9 @@ i32 cargo_fill_stage=0;
 f32 cargo_door_clock=0.0;
 f32 cargo_transfer_clock=0.0;
 f32 cargo_transfer_seconds=5.2;
-f32 cargo_port_x=-0.74;f32 cargo_port_y=-0.31;f32 cargo_port_z=-2.53;
+f32 cargo_port_x=-1.266;f32 cargo_port_y=0.27;f32 cargo_port_z=-2.60;
+f32() hatch_swing=fn{f32 u=limit(cargo_door_clock/0.70,0.0,1.0);1.57079633*u*u*(3.0-2.0*u)};
 bool cargo_eject_played=false;
-f32 cargo_duct_y=-3.35;f32 cargo_elbow_z=-3.4;
 f32 cargo_launch_speed=0.09;
 f32 cargo_backlight_wait=0.0;
 f32 cargo_drift_x=1.34;f32 cargo_drift_y=0.010;f32 cargo_drift_z=-5.18;
@@ -1642,7 +1661,7 @@ i32(i32) cargo_event=fn(id){
 };
 f32(i32,i32) cargo_point=fn(id,lane_xyz){
     if(id==4202){if(lane_xyz==0){1.255}else{if(lane_xyz==1){-0.270}else{-4.655}}}
-    else{if(lane_xyz==0){-0.815}else{if(lane_xyz==1){-0.140}else{-2.40}}}
+    else{if(lane_xyz==0){-0.842}else{if(lane_xyz==1){hatch_lock_y()}else{-2.385}}}
 };
 bool(i32) cargo_control_reachable=fn(id){
     bool fill=id==4202&&cargo_locked&&alignment_stage==1&&cargo_fill_stage==0;
@@ -1650,7 +1669,8 @@ bool(i32) cargo_control_reachable=fn(id){
     if(deck!=1||atmosphere||mode!=0||(!fill&&!open)){false}else{
         f32 x=cargo_point(id,0);f32 y=cargo_point(id,1);f32 z=cargo_point(id,2);
         f32 dx=pilot_x-x;f32 dy=pilot_y-y;f32 dz=pilot_z-z;
-        dx*dx+dy*dy+dz*dz<=1.0&&dz>=0.0&&camera_clip(pilot_x,pilot_y,pilot_z,x,y,z)>=0.97
+        f32 reach_sq=if(id==4201){1.69}else{1.0};
+        dx*dx+dy*dy+dz*dz<=reach_sq&&dz>=0.0&&camera_clip(pilot_x,pilot_y,pilot_z,x,y,z)>=0.97
     }
 };
 f32(i32) cargo_compartment=fn(lane){
@@ -1675,49 +1695,17 @@ f32(i32) cargo_cycle=fn(lane){
         if(cargo_fill_stage>=2){1.0}else{core.sint_to_float<f32>(transfer_pose)/15.0}
     }else{if(lane==2){
         if(cargo_fill_stage==3){if(cargo_door_clock<0.27){0.0}else{if(cargo_door_clock<0.54){0.5}else{1.0}}}else{if(cargo_fill_stage>=4){1.0}else{0.0}}
-    }else{if(lane==3){if(deck==1&&!atmosphere){1.0}else{0.0}}else{if(lane==4){cargo_drift_vx}else{if(lane==5){cargo_drift_vy}else{if(lane==6){cargo_drift_vz}else{if(lane==7){core.sint_to_float<f32>(cargo_hits)}else{0.0}}}}}}}}
+    }else{if(lane==3){if(deck==1&&!atmosphere){1.0}else{0.0}}else{if(lane==4){cargo_drift_vx}else{if(lane==5){cargo_drift_vy}else{if(lane==6){cargo_drift_vz}else{if(lane==7){core.sint_to_float<f32>(cargo_hits)}else{if(lane==8&&deck==1&&!atmosphere&&(cooling_spare>0||(cargo_fill_stage==3&&cargo_door_clock>=0.70))){1.0}else{0.0}}}}}}}}}
 };
 struct copy CargoShell {f32 x;f32 y;f32 z;f32 hx;f32 hy;f32 hz;}
 CargoShell(f32,f32,f32,f32,f32,f32) cargo_box=fn(x,y,z,hx,hy,hz){{.x=x;.y=y;.z=z;.hx=hx;.hy=hy;.hz=hz;}};
-i32 cargo_shell_count=31;
-CargoShell[31] cargo_housing=[
- cargo_box(1.340000,0.010000,-5.420000,0.213000,0.151000,0.025000),
- cargo_box(1.135000,0.010000,-5.215000,0.018000,0.144000,0.207000),
- cargo_box(1.545000,0.010000,-5.215000,0.018000,0.144000,0.207000),
- cargo_box(1.340000,0.145000,-5.220000,0.206000,0.016000,0.207000),
- cargo_box(1.340000,0.010000,-4.960000,0.180000,0.117000,0.006000),
- cargo_box(1.135000,0.010000,-4.968000,0.016000,0.133000,0.016000),
- cargo_box(1.545000,0.010000,-4.968000,0.016000,0.133000,0.016000),
- cargo_box(1.168000,-1.670000,-5.180000,0.014000,1.680000,0.225000),
- cargo_box(1.512000,-1.670000,-5.180000,0.014000,1.680000,0.225000),
- cargo_box(1.340000,-1.670000,-5.405000,0.170000,1.680000,0.014000),
- cargo_box(1.340000,-1.600000,-4.955000,0.170000,1.610000,0.006000),
- cargo_box(1.340000,-3.474000,-4.290000,0.174000,0.016000,0.890000),
- cargo_box(1.340000,-3.226000,-4.184000,0.174000,0.016000,0.784000),
- cargo_box(1.164000,-3.350000,-4.440000,0.015000,0.108000,0.740000),
- cargo_box(1.516000,-3.350000,-4.290000,0.006000,0.108000,0.890000),
- cargo_box(0.300000,-3.474000,-3.400000,1.040000,0.016000,0.239000),
- cargo_box(0.375000,-3.226000,-3.400000,0.965000,0.016000,0.239000),
- cargo_box(0.225000,-3.350000,-3.638000,0.965000,0.110000,0.014000),
- cargo_box(0.375000,-3.350000,-3.162000,0.965000,0.110000,0.006000),
- cargo_box(-0.917000,-1.830000,-3.400000,0.016000,1.520000,0.231000),
- cargo_box(-0.563000,-1.772500,-3.400000,0.016000,1.462500,0.231000),
- cargo_box(-0.740000,-1.830000,-3.631000,0.176000,1.520000,0.014000),
- cargo_box(-0.740000,-1.892500,-3.169000,0.176000,1.457500,0.006000),
- cargo_box(-0.740000,-0.463000,-2.847500,0.204000,0.025000,0.337500),
- cargo_box(-0.740000,-0.157000,-2.965000,0.204000,0.025000,0.455000),
- cargo_box(-0.938000,-0.310000,-2.965000,0.025000,0.128000,0.455000),
- cargo_box(-0.542000,-0.310000,-2.965000,0.025000,0.128000,0.455000),
- cargo_box(-0.826000,-0.310000,-2.530000,0.086000,0.130000,0.017000),
- cargo_box(-0.654000,-0.310000,-2.530000,0.086000,0.130000,0.017000),
- cargo_box(-0.740000,-0.136000,-2.526000,0.235000,0.018000,0.030000),
- cargo_box(-0.740000,-0.484000,-2.526000,0.235000,0.018000,0.030000)
-];
+i32 cargo_shell_count=5;
 CargoShell(i32) cargo_shell_box=fn(slot){
- CargoShell surface=cargo_housing[core.int_extend<u64>(slot)];
- if(slot==27||slot==28){
-  surface.x=surface.x+(if(slot==27){-0.175}else{0.175})*cargo_cycle(2);
- };
+ f32 lane=core.sint_to_float<f32>(slot)-2.0;
+ f32 offset=0.25*lane;
+ f32 w=if(lane==0.0){0.639}else{if(lane==1.0||lane== -1.0){0.627}else{0.518}};
+ f32 a=hatch_swing();f32 c=cw(a);f32 sn=wave(a);
+ CargoShell surface=cargo_box(-1.266+0.639*sn,0.27+offset,-3.239+0.639*c,0.018*c+w*sn,0.125,0.018*sn+w*c);
  surface
 };
 f32(i32) cargo_scene=fn(lane){
@@ -1727,20 +1715,17 @@ f32(i32) cargo_scene=fn(lane){
 };
 unit(f32) cargo_transfer=fn(dt){
  cargo_transfer_clock=limit(cargo_transfer_clock+dt,0.0,cargo_transfer_seconds);
- f32 u=cargo_transfer_clock/cargo_transfer_seconds;
- f32 span=if(u<0.28){u/0.28}else{if(u<0.40){(u-0.28)/0.12}else{if(u<0.68){(u-0.40)/0.28}else{if(u<0.93){(u-0.68)/0.25}else{(u-0.93)/0.07}}}};
- f32 ease=span*span*(3.0-2.0*span);
- cargo_drift_x=if(u<0.40){spare_tray_x}else{if(u<0.68){spare_tray_x+(cargo_port_x-spare_tray_x)*ease}else{cargo_port_x}};
- cargo_drift_y=if(u<0.28){spare_tray_y+(cargo_duct_y-spare_tray_y)*ease}else{if(u<0.68){cargo_duct_y}else{if(u<0.93){cargo_duct_y+(cargo_port_y-cargo_duct_y)*ease}else{cargo_port_y}}};
- cargo_drift_z=if(u<0.28){spare_tray_z}else{if(u<0.40){spare_tray_z+(cargo_elbow_z-spare_tray_z)*ease}else{
-  if(u<0.93){cargo_elbow_z}else{cargo_elbow_z+(cargo_port_z-0.25-cargo_elbow_z)*ease}
- }};
+ if(cargo_transfer_clock>=cargo_transfer_seconds){
+    cargo_drift_y=cargo_port_y;
+    cargo_drift_x=cargo_port_x-0.16;
+    cargo_drift_z=cargo_port_z;
+ };
 };
 f32(i32,i32) cargo_shell=fn(slot,field){
     if(slot<0||slot>=cargo_shell_count){0.0}else{
         CargoShell box0=cargo_shell_box(slot);
         if(field==0){box0.x}else{if(field==1){box0.y}else{if(field==2){box0.z}else{
-        if(field==3){box0.hx}else{if(field==4){box0.hy}else{if(field==5){box0.hz}else{if(field==6){if(slot==4||slot==10||slot==14||slot==18||slot==22){1.0}else{if(slot>=27){2.0}else{0.0}}}else{0.0}}}}}}}
+        if(field==3){box0.hx}else{if(field==4){box0.hy}else{if(field==5){box0.hz}else{if(field==6){if(slot==4){1.0}else{if(slot>=11){2.0}else{0.0}}}else{0.0}}}}}}}
     }
 };
 bool() spare_reachable=fn{
@@ -2994,15 +2979,16 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
     if(cargo_fill_stage==2&&cargo_transfer_clock<cargo_transfer_seconds){cargo_transfer(d);};
     if(cargo_fill_stage==3){
         cargo_door_clock=cargo_door_clock+d;
-        if(cargo_door_clock>=0.62){
+        if(cargo_door_clock<=0.70+d){publish_actuators(HATCH_GEOMETRY);};
+        if(cargo_door_clock>=0.70){
             if(!cargo_eject_played){cargo_eject_played=true;cargo_signal(5);};
-            f32 travel=cargo_drift_z-cargo_port_z+0.25;
+            f32 travel=cargo_drift_x-cargo_port_x+0.16;
             f32 brake=limit((travel-0.27)/0.175,0.0,1.0);
             f32 settle=brake*brake*(3.0-2.0*brake);
-            cargo_drift_vz=cargo_launch_speed+0.18*(1.0-settle);
-            cargo_drift_z=cargo_drift_z+cargo_drift_vz*d;
-            if(cargo_drift_z>=cargo_port_z+0.195){
-                cargo_fill_stage=4;cooling_spare=1;cargo_drift_vx=0.0;cargo_drift_vy=0.0;cargo_drift_vz=cargo_launch_speed;
+            cargo_drift_vx=cargo_launch_speed+0.18*(1.0-settle);
+            cargo_drift_x=cargo_drift_x+cargo_drift_vx*d;
+            if(cargo_drift_x>=cargo_port_x+0.19){
+                cargo_fill_stage=4;cooling_spare=1;cargo_drift_vx=cargo_launch_speed;cargo_drift_vy=0.0;cargo_drift_vz=0.0;
             };
         };
     }else{if(cooling_spare==1&&d>0.0){cargo_move(d);};};
@@ -3180,7 +3166,7 @@ i32() cargo_guide_route=fn{
 spacebody.V(i32) cargo_guide_center=fn(k){
  if(k==14){spacebody.v(1.62,-0.22,-2.18)}else{if(k==15){spacebody.v(2.45,-0.22,-2.18)}else{if(k==16){spacebody.v(3.15,-0.11,-0.95)}else{
  if(k==4){spacebody.v(1.29,-0.34,-4.880)}else{if(k==6){
-  spacebody.v(-0.842,core.float_extend<f64>(hatch_lock_y()),-2.389)
+  spacebody.v(core.float_extend<f64>(cargo_point(4201,0)),core.float_extend<f64>(cargo_point(4201,1)),core.float_extend<f64>(cargo_point(4201,2)))
  }else{if(k==7){
   spacebody.v(core.float_extend<f64>(cargo_drift_x),core.float_extend<f64>(cargo_drift_y),core.float_extend<f64>(cargo_drift_z))
  }else{if(k==10||k==11){
@@ -3629,8 +3615,8 @@ i32(f32,f32,f32,f32,f32,f32) cargo_use_ray=fn(ox,oy,oz,dx,dy,dz){
         f64 length=projection.norm(raw.x,raw.y,raw.z);
         if(length<=0.000001){0}else{
             spacebody.V ray=spacebody.scale(raw,1.0/length);
-            spacebody.V lo=if(id==4202){spacebody.v(1.045,-0.385,-4.947)}else{spacebody.v(-0.995,-0.255,-2.61)};
-            spacebody.V hi=if(id==4202){spacebody.v(1.47,-0.155,-4.655)}else{spacebody.v(-0.80,0.025,-2.39)};
+            spacebody.V lo=if(id==4202){spacebody.v(1.045,-0.385,-4.947)}else{spacebody.v(-0.902,core.float_extend<f64>(hatch_lock_y())-0.105,-2.59)};
+            spacebody.V hi=if(id==4202){spacebody.v(1.47,-0.155,-4.655)}else{spacebody.v(-0.779,core.float_extend<f64>(hatch_lock_y())+0.105,-2.377)};
             UseHit hit=pick_bounds(eye,ray,lo,hi,3.0,id,use_hit(0,4.0));
             if(hit.id==0){0}else{
                 spacebody.V at=spacebody.add(eye,spacebody.scale(ray,hit.time));
@@ -4142,16 +4128,32 @@ unit(f64) field_begin=fn(age){
  };
 };
 spacebody.V() field_suit_center=fn{spacebody.v(core.float_extend<f64>(pilot_x),core.float_extend<f64>(pilot_y)-0.12,core.float_extend<f64>(pilot_z))};
+spacebody.V(spacebody.V,spacebody.V) apple_arm_reach=fn(shoulder,goal){
+ spacebody.V arm=spacebody.sub(goal,shoulder);
+ f64 apple_extension=spacebody.root(spacebody.dot(arm,arm));
+ if(apple_extension>0.447){spacebody.add(shoulder,spacebody.scale(arm,0.447/apple_extension))}else{goal}
+};
 field_motion.Hands() field_hands=fn{
  f64 az=core.float_extend<f64>(body_yaw);f64 el=core.float_extend<f64>(body_pitch);
  spacebody.V front=spacebody.v(projection.sin(az)*projection.cos(el),projection.sin(el),-projection.cos(az)*projection.cos(el));
  spacebody.V right=spacebody.v(projection.cos(az),0.0,projection.sin(az));
  spacebody.V shoulders=spacebody.add(spacebody.scale(front,0.085),spacebody.v(0.0,-0.047,0.0));
  spacebody.V aim=spacebody.add(spacebody.scale(front,0.36),spacebody.v(0.0,-0.10,0.0));
- {.left_shoulder=spacebody.sub(shoulders,spacebody.scale(right,0.255));
-  .right_shoulder=spacebody.add(shoulders,spacebody.scale(right,0.255));
-  .left_aim=spacebody.sub(aim,spacebody.scale(right,0.16));
-  .right_aim=spacebody.add(aim,spacebody.scale(right,0.16));}
+ spacebody.V ls=spacebody.sub(shoulders,spacebody.scale(right,0.255));
+ spacebody.V rs=spacebody.add(shoulders,spacebody.scale(right,0.255));
+ spacebody.V la=spacebody.sub(aim,spacebody.scale(right,0.16));
+ spacebody.V ra=spacebody.add(aim,spacebody.scale(right,0.16));
+ if(field_motion.held()==12){
+  f64 ya=core.float_extend<f64>(yaw);f64 pe=core.float_extend<f64>(pitch);
+  f64 sy=projection.sin(ya);f64 cy=projection.cos(ya);f64 sp=projection.sin(pe);f64 cp=projection.cos(pe);
+  spacebody.V eye_front=spacebody.v(sy*cp,sp,-cy*cp);
+  spacebody.V eye_right=spacebody.v(cy,0.0,sy);
+  spacebody.V eye_up=spacebody.v(-sy*sp,cp,cy*sp);
+  spacebody.V apple_carry_aim=spacebody.sub(spacebody.scale(eye_front,0.50),spacebody.scale(eye_up,0.060));
+  la=apple_arm_reach(ls,spacebody.sub(apple_carry_aim,spacebody.scale(eye_right,0.10)));
+  ra=apple_arm_reach(rs,spacebody.add(apple_carry_aim,spacebody.scale(eye_right,0.10)));
+ };
+ {.left_shoulder=ls;.right_shoulder=rs;.left_aim=la;.right_aim=ra;}
 };
 spacebody.B(bool) field_suit=fn(free){
  {.p=field_suit_center();.u=if(free){spacebody.v(core.float_extend<f64>(vx),core.float_extend<f64>(vy),core.float_extend<f64>(vz))}else{spacebody.v(0.0,0.0,0.0)};
