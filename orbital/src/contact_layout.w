@@ -11,7 +11,7 @@ engine = extern wasm "contact_engine" {
 view = extern wasm "contact_view" {
     unsafe unit(i32,i32,*?u8,u32) copy;
     unit(i32,f64) number;
-    unit(i32,i32,i32,i32,f64,f64,f64,f64,f64,f64) quad;
+    unsafe unit(*?u8,i32) vertices;
 };
 f64(f64) abs=fn(x){if(x<0.0){-x}else{x}};
 f64(f64,f64) min=fn(x,y){if(x<y){x}else{y}};
@@ -166,11 +166,33 @@ unit(i32,i32) compare=fn(i,count){
         compare(i+1,count);
     };
 };
+f32[4] zero_vertex=[0.0,0.0,0.0,0.0];
+f32[4][6] corners=[zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex];
+unit(u64,f64,f64,f64,f64) corner=fn(i,x,y,u,v){
+    corners[i]=[core.float_trunc<f32>(x),core.float_trunc<f32>(y),core.float_trunc<f32>(u/256.0),core.float_trunc<f32>(v/512.0)];
+};
+unit(f64,f64,f64,f64,f64,f64,f64,f64) quad=fn(x,y,w,h,u,v,uw,vh){
+    corner(0,x,y,u,v);
+    corner(1,x+w,y,u+uw,v);
+    corner(2,x+w,y+h,u+uw,v+vh);
+    corner(3,x,y,u,v);
+    corner(4,x+w,y+h,u+uw,v+vh);
+    corner(5,x,y+h,u,v+vh);
+    unsafe{view.vertices(core.pointer_cast<*?u8>(&?corners[0][0]),6);};
+};
+unit(i32,Item) emit_item=fn(i,p){
+    if(!p.hide){
+        f64 size=if(p.focus){24.0}else{18.0};
+        f64 u=if(p.focus){25.0}else{0.0};
+        quad(p.x-size*0.5,p.y-size*0.5,size,size,u,0.0,24.0,24.0);
+    };
+    if(p.label){quad(p.bx,p.by,p.bw,34.0,0.0,29.0+core.sint_to_float<f64>(i)*55.0,256.0,54.0);};
+};
 unit(i32,i32) send=fn(i,count){
     if(i<count){
         u64 idx=core.int_extend<u64>(i);
         Item p=chosen[idx];
-        if(dirty){view.quad(i,if(p.focus){1}else{0},if(p.hide){1}else{0},if(p.label){1}else{0},p.x,p.y,p.bx,p.by,p.bw,34.0);};
+        if(dirty){emit_item(i,p);};
         if(texture){
             if(p.label){write_title(i,p);write_detail(i,p);};
             texture_items[idx]=p;

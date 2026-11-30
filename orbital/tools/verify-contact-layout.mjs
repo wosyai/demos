@@ -66,7 +66,7 @@ if(process.argv[1]===new URL(import.meta.url).pathname){
  const deep=Array.from({length:100000},(_,i)=>[1,.9,.9,100,1,i]);
  deep.at(-1)[4]=3;deep.at(-1)[6]=99970;deep.at(-1)[7]=4;
  const last=compare(deep,390,844);assert(last.labels.some(a=>a[0]==='POWER DRIFT · 100 m'));
- const packet=await bindContactLayout(noEngine,bytes,{quad(){},text(){}});
+ const packet=await bindContactLayout(noEngine,bytes,{vertices(){},text(){}});
  assert.equal(packet(deep,390,844),3);
  assert.equal(packet(deep,0,0),1);assert.equal(packet(deep,NaN,0),0);assert.equal(packet([],390,844),1);
  console.log('PASS exact R16 Canvas inputs, Float32 WebGL vertices, typed atlas/geometry dirty receipts, stable ties, margins/collision/stale removal, 1200 seeded scans, 540 decimal boundaries, and 100000 contacts without input cap');

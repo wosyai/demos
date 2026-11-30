@@ -4,7 +4,7 @@ export async function bindContactLayout(engine,bytes,sink){
  const {instance}=await WebAssembly.instantiate(bytes,{contact_engine:engine,contact_scene:{
   field(i,lane){return Number(rows[i]?.[lane]??0);},
  },wasi_snapshot_preview1:{proc_exit(code){throw Error("Contact presentation exited: "+code);}},contact_view:{
-  quad:sink.quad,
+  vertices(pointer,count){sink.vertices(new Float32Array(policy.memory.buffer,pointer,count*4));},
   copy(i,lane,pointer,length){
    sink.text(i,lane,decode.decode(new Uint8Array(policy.memory.buffer,pointer,length)));
   },
@@ -68,18 +68,8 @@ export async function createContactInk(gl,program,engine,bytes,{canvasFactory=()
   line.fill("");detail.fill("");
   gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet);
  }
- function quad(rect,rectUv){
-  const [x,y,w,h]=rect,[u,v,uw,vh]=rectUv;
-  for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
-   verts.set([x+w*a,y+h*b,(u+uw*a)/width,(v+vh*b)/height],cursor*4);cursor++;
-  }
- }
  const contactPacket=await bindContactLayout(engine,bytes,{
-  quad(i,focus,hide,label,x,y,bx,by,bw,bh){
-   const n=focus?24:18;
-   if(!hide)quad([x-n*.5,y-n*.5,n,n],[focus?25:0,0,24,24]);
-   if(label)quad([bx,by,bw,bh],[0,29+i*rowHeight,256,54]);
-  },
+  vertices(data){verts.set(data,cursor*4);cursor+=data.length/4;},
   text(i,lane,value){if(lane===0)line[i]+=value;else detail[i]+=value;},
  });
  return {
