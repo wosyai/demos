@@ -62,4 +62,4 @@ for layer in range(6):
         rgb[k, :] = (1-a)*edge+a*rgb[-k-1, :]
         rgb[-k-1, :] = (1-a)*rgb[-k-1, :]+a*edge
     atlas.paste(Image.fromarray(np.rint(rgb).astype(np.uint8)), (x0,y0))
-atlas.save(Path(__file__).resolve().parents[1]/"surfaces.jpg", quality=91, subsampling=0, optimize=True)
+atlas.save(Path(__file__).resolve().parents[1]/"assets"/"surfaces.jpg", quality=91, subsampling=0, optimize=True)

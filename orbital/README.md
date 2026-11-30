@@ -24,6 +24,15 @@ asset is present.
 A source checkout without it uses the original procedural suit. Use
 `?suit=procedural` to force the fallback.
 
+## Directory map
+
+- `src/`: Wosy simulation and gameplay. Start at `src/engine.w`.
+- `web/`: browser host, WebGL renderers, input and styles.
+- `assets/`: shipped models, textures and Earth detail tiles.
+- `art/`: source credits, licenses and asset generation scripts.
+- `tools/`: build and verification commands used by `wosy.toml`.
+- `index.html` and `orbital.wasm`: browser entry and packaged engine.
+
 ## Run / build
 
 From the repository root, start a static HTTP server and open `/orbital/`.
@@ -33,9 +42,9 @@ From `orbital/`, use Wosy with LLVM/Clang/LLD 18:
 
 ```sh
 wosy build app
-node verify-wasm.mjs .wosy/artifacts/app/dev/main/main
+node tools/verify-wasm.mjs .wosy/artifacts/app/dev/main/main
 cp .wosy/artifacts/app/dev/main/main orbital.wasm
-node verify-wasm.mjs
+node tools/verify-wasm.mjs
 ```
 
 The behavior check launches the exact WASM, verifies the room and hand meshes

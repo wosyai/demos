@@ -1,10 +1,10 @@
-import {hudText,flightStatusText} from './hud-text.mjs';
-import {ProceduralPose} from './apollo-body.mjs';
-import {bindAvatarRig} from './avatar-rig.mjs';
+import {hudText,flightStatusText} from '../web/hud-text.mjs';
+import {ProceduralPose} from '../web/apollo-body.mjs';
+import {bindAvatarRig} from '../web/avatar-rig.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-const path=process.argv[2] ?? new URL('./orbital.wasm',import.meta.url);
+const path=process.argv[2] ?? new URL('../orbital.wasm',import.meta.url);
 const wasm=new WebAssembly.Module(readFileSync(path));
 const imports=WebAssembly.Module.imports(wasm);
 const actual=imports.map(({module,name,kind})=>`${module}.${name}:${kind}`).sort();
@@ -680,7 +680,7 @@ assert.deepEqual(capture(),initial,'indoor mode round-trips without exterior sta
 assert.equal(roomLoads,33,'only deck changes, locks, authored alignment poses and reset republish geometry');
 console.log('EVA WASM: geometry, distinct grip, eligibility and release, exterior bulkhead, reset and indoor round-trip passed.');
 
-const raw=readFileSync(new URL('./apollo-arm.bin',import.meta.url));
+const raw=readFileSync(new URL('../assets/apollo-arm.bin',import.meta.url));
 assert.equal(raw.toString('ascii',0,4),'KAV3');
 const vn=raw.readUInt32LE(4), ni=raw.readUInt32LE(8);
 assert.ok(vn<=40000 && ni%3===0 && ni>=24000 && ni<=32000 && raw.length<200000);

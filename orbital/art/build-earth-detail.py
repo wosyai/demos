@@ -6,7 +6,7 @@ import numpy as np
 SOURCE = 'https://svs.gsfc.nasa.gov/vis/a030000/a030700/a030763/global_vir_2015287_mosaic_750m_scale.75.tif'
 W,H=40031,20015
 NX,NY,T=32,16,1024
-ROOT=pathlib.Path(__file__).resolve().parents[1]
+ROOT=pathlib.Path(__file__).resolve().parents[1]/"assets"
 
 def read(start,stop):
     # Query separates cache entries on transparent proxies which discard Range from cache keys.

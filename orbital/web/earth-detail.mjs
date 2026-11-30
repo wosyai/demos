@@ -33,7 +33,7 @@ export function earthDetail(gl,program,invalidate,query,request,backoff) {
      }catch{failed();}finally{for(const bmp of mips)bmp.close();tasks.delete(id);pump();}
    };
    image.onerror=()=>{tasks.delete(id);failed();pump();};
-   image.src=new URL('./earth-detail/'+String(y).padStart(2,'0')+'-'+String(x).padStart(2,'0')+'.avif',import.meta.url).href;
+   image.src=new URL('../assets/earth-detail/'+String(y).padStart(2,'0')+'-'+String(x).padStart(2,'0')+'.avif',import.meta.url).href;
  }
  function pump(){
    const now=performance.now();

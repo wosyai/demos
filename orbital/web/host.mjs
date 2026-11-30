@@ -1053,7 +1053,7 @@ function shadowBuffer(size){
  }
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
- const response=await fetch(new URL("./orbital.wasm?v=72",import.meta.url));
+ const response=await fetch(new URL("../orbital.wasm?v=72",import.meta.url));
  if(!response.ok)throw Error("The station engine could not be downloaded.");
  const {instance}=await WebAssembly.instantiate(await response.arrayBuffer(),{
   orbital:{
@@ -1161,16 +1161,16 @@ try{
   hullCoatReady=true;worldVersion++;
  }
  coat.onload=uploadCoat;
- coat.src=new URL("./hull-coat-wear.e794b130191905a7.webp",import.meta.url).href;
+ coat.src=new URL("../assets/hull-coat-wear.e794b130191905a7.webp",import.meta.url).href;
  fasciaStamp.onload=uploadFascia;
  pressureStamp.onload=uploadPressure;
  panelStamp.onload=uploadStamp;
  skinMap.onload=uploadSkin;
- surfaces.src=new URL("./surfaces.jpg?v=2",import.meta.url).href;
- skinMap.src=new URL("./apollo-material.png?v=2",import.meta.url).href;
- panelStamp.src=new URL("./thermal-panel.jpg?v=2",import.meta.url).href;
- pressureStamp.src=new URL("./pressure-skin.jpg",import.meta.url).href;
- fasciaStamp.src=new URL("./cargo-fascia.jpg?v=1",import.meta.url).href;
+ surfaces.src=new URL("../assets/surfaces.jpg?v=2",import.meta.url).href;
+ skinMap.src=new URL("../assets/apollo-material.png?v=2",import.meta.url).href;
+ panelStamp.src=new URL("../assets/thermal-panel.jpg?v=2",import.meta.url).href;
+ pressureStamp.src=new URL("../assets/pressure-skin.jpg",import.meta.url).href;
+ fasciaStamp.src=new URL("../assets/cargo-fascia.jpg?v=1",import.meta.url).href;
  fineEarth=earthDetail(gl,space.p,()=>{worldVersion++;skyDetailEpoch++;},(now,height)=>{
   const scanned=engine.globe_tiles(now,height)===1;
   return {row:tileRow,scanned};
@@ -1193,7 +1193,7 @@ try{
   gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);earthReady=1;worldVersion++;
  };
- earth.src=new URL("./earth.jpg?v=2",import.meta.url).href;
+ earth.src=new URL("../assets/earth.jpg?v=2",import.meta.url).href;
  starTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,starTexture);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0]));
  moonTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);
@@ -1211,17 +1211,17 @@ try{
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);
    starReady=1;worldVersion++;
   };
-  stars.src=new URL("./starfield.jpg?v=2",import.meta.url).href;
+  stars.src=new URL("../assets/starfield.jpg?v=2",import.meta.url).href;
   const moon=new Image();
   moon.onload=()=>{
    gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,moon);
    moonReady=1;worldVersion++;
   };
-  moon.src=new URL("./moon-relief.webp?v=1",import.meta.url).href;
+  moon.src=new URL("../assets/moon-relief.webp?v=1",import.meta.url).href;
  }
  configureShadow();engine.select_deck(1);engine.tick(0,0,0,0);
- const loadBakedArm=()=>fetch(new URL("./apollo-arm.bin?v=4",import.meta.url)).then(async r=>{
+ const loadBakedArm=()=>fetch(new URL("../assets/apollo-arm.bin?v=4",import.meta.url)).then(async r=>{
   if(!r.ok)throw Error("Apollo arm unavailable.");
   uploadArm(await r.arrayBuffer());
  }).catch(e=>console.warn(e.message));
@@ -1232,7 +1232,7 @@ try{
   try{installSuit(loadProceduralSuit(gl,avatarRig));}
   catch(e){console.warn("EVA equipment fallback: "+e.message);loadBakedArm();}
  };
- if(wantsApollo)loadApolloBody(gl,new URL("./apollo-body.glb?v=1",import.meta.url),avatarRig,sun+sunCompare+earthLightingShader(materialArt)).then(body=>installSuit(body,true)).catch(e=>{console.warn("Apollo body fallback: "+e.message);useDefaultSuit();});
+ if(wantsApollo)loadApolloBody(gl,new URL("../apollo-body.glb?v=1",import.meta.url),avatarRig,sun+sunCompare+earthLightingShader(materialArt)).then(body=>installSuit(body,true)).catch(e=>{console.warn("Apollo body fallback: "+e.message);useDefaultSuit();});
  else useDefaultSuit();
  $("start").disabled=false;$("training").disabled=false;$("reentry").disabled=false;requestAnimationFrame(animate);
 }catch(e){$("error").textContent=String(e.message);console.error(e);}

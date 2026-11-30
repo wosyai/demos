@@ -30,8 +30,8 @@ newer with auto-execution disabled:
 APOLLO_OUT=/tmp/apollo-arm.f32 APOLLO_MAP_RAW=/tmp/apollo-map.raw \
   blender -b -Y /path/to/astronaut.blend \
   -P art/bake-apollo-arm.py
-python3 art/pack-apollo-arm.py /tmp/apollo-arm.f32 apollo-arm.bin
-python3 art/build-apollo-map.py /tmp/apollo-map.raw /tmp/apollo-arm.f32 apollo-material.png
+python3 art/pack-apollo-arm.py /tmp/apollo-arm.f32 assets/apollo-arm.bin
+python3 art/build-apollo-map.py /tmp/apollo-map.raw /tmp/apollo-arm.f32 assets/apollo-material.png
 ```
 
 The binary starts with `KAV3` followed by two little-endian uint32 counts.
