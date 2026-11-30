@@ -1,7 +1,7 @@
 import {createVisorArtTransport} from "./visor_art_bridge.mjs";
 import {browserKeyCode,browserKeyModifiers,isElement} from "./keyboard_transport.mjs";
 import {bindTurnedMesh} from "./turned_mesh_bridge.mjs";
-import {borrowRow,presentationPair,pickCoordinates} from "./frame-transport.mjs";
+import {borrowRow,presentationPair} from "./frame-transport.mjs";
 import {embeddedEarthPhoto} from "./earth-photographic-fallback.mjs";
 import {createContactInk} from "./contact-ink-cargo-cycle.mjs";
 import {initCartridgeArt} from "./coolant-cartridge-recessed.mjs";
@@ -1708,9 +1708,10 @@ function clearPointers(){pointerContacts.clear();for(const stick of Object.value
 function tryEquipment(clientX,clientY){
  if(!active||!canPlay()||!lastPickCamera)return;
  const bounds=canvas.getBoundingClientRect(),shown=lastPickCamera.rect;
- if(gl.isContextLost()||lastPickCamera.w!==canvas.width||lastPickCamera.h!==canvas.height||
-    shown.left!==bounds.left||shown.top!==bounds.top||shown.width!==bounds.width||shown.height!==bounds.height){invalidatePresentedPick();return;}
- if(!pickCoordinates(lastPickCamera,bounds,clientX,clientY,pickNdc))return;
+ const pick=pointerPolicy.pick_from_presented(gl.isContextLost(),lastPickCamera.w,lastPickCamera.h,canvas.width,canvas.height,
+    shown.left,shown.top,shown.width,shown.height,bounds.left,bounds.top,bounds.width,bounds.height,clientX,clientY);
+ if(pick<0){invalidatePresentedPick();return;}
+ if(!pick)return;
  const x=pickNdc[0],y=pickNdc[1];
  const {eye,basis,optics,roll}=lastPickCamera;
  const result=pointerPolicy.presented_ray(x,y,...eye,...basis,...optics,...roll);
@@ -2033,7 +2034,7 @@ try{
   if(kind===2){engine.tick(0,0,dx,dy);worldVersion++;}
   else if(kind===1)engine.input_pointer(dx,dy,1);
   else engine.input_pointer(dx,dy,0);
- },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;});
+ },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;});
  for(const key of ["camera_advance","camera_scrub","interface_command","interface_actions","context_action","interface_lens","mission_message","mission_target","mission_bearing","visor_alert","visor_alert_value","relay_part_descriptor","relay_part_focus","relay_part_take","cooling_latch_action","cooling_fixture_ready","cargo_cycle","cargo_scene","cargo_guidance","cargo_shell","cargo_cycle_action","cargo_compartment","cargo_event","opening_prop","scan_contacts","scan_value","spare_descriptor","world_use_ray","world_pick_blocked","world_pick_target","field_debris_count","field_debris","field_prop","field_focus","field_ready","field_grip","field_begin","field_event","field_event_strength","secondary_action","interception_guidance","power_part","power_reseat","power_action","avatar_object_pose","avatar_object_motion"])if(typeof engine[key]!=="function")throw Error("The station engine is missing "+key+".");
  if(!apolloHandResponse.ok)throw Error("Apollo hand presentation could not be downloaded.");
  const handPolicy=await bindApolloHandPolicy(engine,await apolloHandResponse.arrayBuffer());

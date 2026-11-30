@@ -5,6 +5,7 @@ browser = extern wasm "pointer_view" {
  unit(i32,f64,f64,f64,f64,f64) stick;
  i32(f32,f32,f32,f32,f32,f32) use_ray;
  unit(f64,f64,f64,f64) view;
+ unit(f64,f64) pick_point;
 };
 i32 free_mode=0;
 bool free_moved=false;
@@ -153,5 +154,14 @@ i32(i32,i32,i32,i32) camera_gesture_effect=fn(receipt,before,after,command){
  if(receipt<=0){0}else{
   if(before!=after){1}else{if(command==3||command==6){2}else{3}}
  }
+};
+# WHY: Touches address the last presented image. A resized canvas invalidates that image instead of aiming through it.
+i32(i32,i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) pick_from_presented=fn(lost,pw,ph,w,h,left,top,width,height,now_left,now_top,now_w,now_h,x,y){
+    if(lost!=0||pw!=w||ph!=h||left!=now_left||top!=now_top||width!=now_w||height!=now_h){-1}else{
+        if(width<=0.0||height<=0.0||!finite(x)||!finite(y)||x<left||x>=left+width||y<top||y>=top+height){0}else{
+            browser.pick_point(2.0*(x-left)/width-1.0,1.0-2.0*(y-top)/height);
+            1
+        }
+    }
 };
 %%end

@@ -22,9 +22,3 @@ export function presentationPair(drawFallback) {
  const slots=[make(),make()];let front=0;
  return { write(){return slots[front^1];},commit(){front^=1;return slots[front];} };
 }
-export function pickCoordinates(s,bounds,x,y,out) {
- const r=s.rect;
- if(!r.width||!r.height||r.left!==bounds.left||r.top!==bounds.top||r.width!==bounds.width||r.height!==bounds.height||
-    x<r.left||x>=r.left+r.width||y<r.top||y>=r.top+r.height)return false;
- out[0]=2*(x-r.left)/r.width-1;out[1]=1-2*(y-r.top)/r.height;return true;
-}

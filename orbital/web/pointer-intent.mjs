@@ -1,5 +1,5 @@
-export async function bindPointerIntent(bytes,camera,look,stick,useRay,view){
- const wasm=(await WebAssembly.instantiate(bytes,{pointer_view:{camera,look,stick,use_ray:useRay,view}})).instance.exports;
+export async function bindPointerIntent(bytes,camera,look,stick,useRay,view,pickPoint){
+ const wasm=(await WebAssembly.instantiate(bytes,{pointer_view:{camera,look,stick,use_ray:useRay,view,pick_point:pickPoint??(()=>{})}})).instance.exports;
  wasm._start();
  return wasm;
 }

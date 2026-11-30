@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const bytes=readFileSync(process.argv[2]);
 const browser=Object.fromEntries(['look','camera','stick','use_ray','view'].map(name=>[name,()=>0]));
+let xy;browser.pick_point=(x,y)=>{xy=[x,y]};
 const {instance}=await WebAssembly.instantiate(bytes,{pointer_view:browser});instance.exports._start();
 const capture=instance.exports.desktop_capture, look=instance.exports.desktop_look_source;
 for (const [fn,args,expected] of [
@@ -24,3 +25,13 @@ for(const receipt of [-1,0,1,2])for(const before of [0,1])for(const after of [0,
  assert.equal(instance.exports.camera_gesture_effect(receipt,before,after,cmd),expected);cases++;
 }
 console.log(cases+' camera selection/gesture cases passed');
+
+const pick=instance.exports.pick_from_presented;
+const frame=[0,800,600,800,600,10,20,400,300,10,20,400,300];
+for(const [x,y,expected] of [[210,170,[0,0]],[10,20,[-1,1]],[410,170,null],[210,320,null],[NaN,170,null],[210,Infinity,null]]){
+ xy=null;assert.equal(pick(...frame,x,y),expected?1:0);assert.deepEqual(xy,expected);
+}
+for(const index of [0,1,2,3,4,5,6,7,8,9,10,11,12]){
+ const changed=frame.slice();changed[index]++;xy=null;assert.equal(pick(...changed,210,170),-1);assert.equal(xy,null);
+}
+console.log('19 presented-frame pointer cases passed');
