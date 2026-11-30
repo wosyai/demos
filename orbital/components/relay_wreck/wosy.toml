@@ -1,0 +1,26 @@
+[package]
+name = "relay_wreck"
+source_root = "src"
+default_target = "app"
+[comments]
+categories = []
+[targets.app]
+root = "src/mesh.w"
+[targets.app.artifacts.main]
+artifact = "Main"
+[targets.app.artifacts.main.profiles.dev]
+backend = "llvm"
+builder = "web"
+run_runner = "web"
+output = "wasm-wasip1"
+[targets.app.artifacts.main.profiles.dev.exports]
+mesh_model = "mesh_model"
+[targets.app.profiles.dev]
+main_artifact = "main"
+[builders.web]
+command = ["sh","./builder"]
+args = []
+toolchain_identity = "audio-v1"
+[runners.web]
+command = ["true"]
+args = []

@@ -1,0 +1,21 @@
+import fs from 'node:fs';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+if(process.argv.length!==5) throw Error('Usage: node pack-relay-wreck.mjs R54_BASE_ARCHIVE MODEL_WASM OUTPUT_ARCHIVE');
+const [, , baseline, generator, output]=process.argv;
+const raw=fs.readFileSync(baseline);
+assert.equal(createHash('sha256').update(raw).digest('hex'),'54c98ae1f0fa324d7ff24aad6f98e1e23fd816141496ed3ed53a2570c520fbcd','Expected exact R54 mesh archive');
+const n=raw.readInt32LE(8);assert.equal(n,7);
+const counts=[raw.readInt32LE(16),raw.readInt32LE(20)];
+const rest=(12+16+counts[0]*36+counts[1]*2+3)&~3;
+let verts=[];
+const api=(await WebAssembly.instantiate(fs.readFileSync(generator),{mesh:{vertex:(...row)=>verts.push(...row)}})).instance.exports;
+api.__original_main();const count=api.mesh_model(1);assert.equal(count*9,verts.length);
+let r=0;for(let i=0;i<verts.length;i+=9){r=Math.max(r,Math.hypot(...verts.slice(i,i+3)));assert.equal(Math.hypot(...verts.slice(i+3,i+6)),1);}
+assert(r<=1);
+const header=Buffer.alloc(16);header.writeInt32LE(1);header.writeInt32LE(count,4);header.writeInt32LE(count,8);header.writeInt32LE(raw.readInt32LE(24),12);
+const mesh=Buffer.alloc(count*38+((count*38)%4?2:0));for(let i=0;i<verts.length;i++)mesh.writeFloatLE(verts[i],i*4);
+for(let i=0;i<count;i++)mesh.writeUInt16LE(i,count*36+i*2);
+const archive=Buffer.concat([raw.subarray(0,12),header,mesh,raw.subarray(rest)]);
+fs.writeFileSync(output,archive);assert.equal(Buffer.compare(archive.subarray(28+mesh.length),raw.subarray(rest)),0);
+console.log({count,radialMaximum:r,archiveBytes:archive.length,otherModels:'byte-identical'});

@@ -1,0 +1,3 @@
+set -e
+clang --target=wasm32-wasi -c -O2 -x ir "$1" -o "$2/main.o"
+wasm-ld --no-entry --allow-undefined --export=__original_main --export=mesh_model "$2/main.o" -o "$2/main"
