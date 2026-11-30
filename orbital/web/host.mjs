@@ -1130,9 +1130,10 @@ function applyLens(next,notify=true){
  }
 }
 function selectView(view,fromPause=false){
- if(!apolloBody||frame?.[15]!==1||(fromPause?!pauseDialog.open:(!active||!canPlay())))return;
+ const request=pointerPolicy?.camera_select_request(view,fromPause,!!apolloBody,frame?.[15]===1,pauseDialog.open,active,canPlay());
+ if(!request)return;
  const before=engine.camera_mode(0);
- if(engine.camera_mode(view===1?3:2)===before)return;
+ if(engine.camera_mode(request)===before)return;
  hideZoom();applyLens(engine.interface_lens(0,0),false);
  clearDriftProjection();invalidatePresentedPick();worldVersion++;skyDetailEpoch++;hud();
 }
@@ -1140,9 +1141,10 @@ function gesture(command,value=0,now=performance.now()){
  if(!engine?.camera_gesture)return 0;
  const before=engine.camera_mode(0);
  const receipt=engine.camera_gesture(command,value,now);
- if(receipt>0){
-  if(engine.camera_mode(0)!==before){hideZoom();applyLens(engine.interface_lens(0,0),false);hud();}
-  else applyLens(engine.interface_lens(0,0),command===3||command===6);
+ const effect=pointerPolicy?.camera_gesture_effect(receipt,before,engine.camera_mode(0),command);
+ if(effect){
+  if(effect===1){hideZoom();applyLens(engine.interface_lens(0,0),false);hud();}
+  else applyLens(engine.interface_lens(0,0),effect===2);
   clearDriftProjection();invalidatePresentedPick();worldVersion++;
  }
  return receipt;
@@ -1196,12 +1198,6 @@ const relayReadiness=createRelayReadiness({
   engine?.relay_render_ready(Number(state===2));
  },
 });
-function relayLocalEligible(){
- return menuPolicy?.relay_local(Number(active),frame?.[15]??0,engine?.debris_pose?.(22)??0)??0;
-}
-function startRelayInterception(){
- return relayReadiness.start(relayLocalEligible(),()=>engine.debris_control(4));
-}
 let menuPolicy=null,menuRows=null,menuText="";
 const visualTelemetrySlots=new Array(7).fill("");
 let visualFuelRatio=null;

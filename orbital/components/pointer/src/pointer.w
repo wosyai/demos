@@ -141,4 +141,15 @@ i32(i32,i32,i32,i32,i32) desktop_look_source=fn(en,l,t,b,h){
  bool enabled=en!=0;bool locked=l!=0;bool target=t!=0;bool buttons=b!=0;bool touch=h!=0;
  if(!enabled){0}else{if(locked){1}else{if(!lock_suspended&&target&&!buttons&&!touch){2}else{0}}}
 };
+i32(i32,i32,i32,i32,i32,i32,i32) camera_select_request=fn(view,from_pause,avatar,eva,paused,active,playing){
+ if(avatar==0||eva==0){0}else{
+  bool allowed=if(from_pause!=0){paused!=0}else{active!=0&&playing!=0};
+  if(!allowed){0}else{if(view==1){3}else{2}}
+ }
+};
+i32(i32,i32,i32,i32) camera_gesture_effect=fn(receipt,before,after,command){
+ if(receipt<=0){0}else{
+  if(before!=after){1}else{if(command==3||command==6){2}else{3}}
+ }
+};
 %%end
