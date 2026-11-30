@@ -1880,7 +1880,7 @@ function closePause(event){
  engine.interface_command(2);
  pauseDialog.close();$("launch-settings").append(qualityLabel);
  worldVersion++;
- active=true;lookSuspended=false;last=performance.now();menuButton.focus();hud();
+ active=true;lookSuspended=false;last=performance.now();canvas.focus({preventScroll:true});hud();
  if(event?.isTrusted&&event.pointerType!=="touch"&&finePointer.matches)captureDesktopLook();
 }
 function pauseExercise(){
