@@ -1,10 +1,17 @@
 %%start
+arm=namespace orbital "arm_pose.w";
+unit() arm_wire=fn{arm.arm_wire();};
+unit(i32,f64,f64,f64) arm_matrix=fn(k,p,q,r){arm.arm_matrix(k,p,q,r);};
+unit(i32,f64,f64,f64) arm_vector=fn(k,p,q,r){arm.arm_vector(k,p,q,r);};
+f64(i32) arm_measure=fn(kind){arm.arm_measure(kind)};
 rig = namespace orbital "avatar_kinematics.w";
 math = namespace orbital "presentation.w";
 source = extern wasm "apollo_hand_input" {f64(i32,i32) field;};
-scene = extern wasm "apollo_hand_scene" {f64(i32,i32) field_grip;};
+scene = extern wasm "apollo_hand_scene" {f64(i32,i32) field_grip;f64(i32) avatar_object_motion;f64(i32) debris_status;};
 out = extern wasm "apollo_hand_view" {
     unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) joint;
+    unit(f64,f64,f64,f64,f64,f64,f64,f64,f64) motion;
+    unit(f64,f64,f64,f64) debris;
     unit(f64,f64,f64) shift;
     unit(f64,f64,f64,f64,f64,f64) basis;
     unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,i32) grip;
@@ -146,5 +153,24 @@ f64(i32,f64,f64) apple_collar=fn(side,requested,chain){
         math.clamp((requested-chain+0.001)*1.6,0.0,0.028)
     }else{0.0}
 };
+
+f64(i32,f64) arm_reach=fn(side,value){if(side==0){math.clamp(value,0.0,1.0)}else{0.0}};
+i32(i32,i32,i32,f64,f64) arm_route=fn(stock,side,contact,reach,deck){
+ i32 rail=if(contact!=0&&((stock==1&&reach>0.0)||(stock==0&&side==0))){1}else{
+  if(stock==1&&reach>0.0&&deck==0.0){2}else{0}
+ };
+ rail+(if(side==0&&reach==0.0&&stock==1){4}else{0})+(if(reach==0.0&&deck==1.0){8}else{0})
+     +(if(side==0&&reach==0.0&&deck==1.0){16}else{0})
+};
+unit() object_grip=fn{
+ f64 w=scene.avatar_object_motion(7);
+ if(w>0.002){out.motion(scene.avatar_object_motion(0),scene.avatar_object_motion(1),scene.avatar_object_motion(2),
+   scene.avatar_object_motion(3),scene.avatar_object_motion(4),scene.avatar_object_motion(5),scene.avatar_object_motion(6),w,scene.avatar_object_motion(8));};
+};
+unit() debris_reach=fn{
+ f64 w=scene.debris_status(11);
+ if(w>0.0){out.debris(scene.debris_status(8),scene.debris_status(10),scene.debris_status(9),w);};
+};
+f64(f64,f64,f64,f64,f64) finger_bend=fn(open,rail,closure,controller,fit){open+rail+0.58*closure+controller*fit};
 
 %%end

@@ -1,6 +1,10 @@
 export async function bindApolloHandPolicy(engine,bytes){
- let palm,contact,eye,palette,shift,orientation,held;
- const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_hand_input:{
+ let palm,contact,eye,palette,shift,orientation,held,wire,armResult;
+ const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_arm_view:{
+  wire(p,n){if(n!==64)throw Error("Invalid Apollo arm packet");wire=new Float64Array(wasm.memory.buffer,p,n);},
+  vector(x,y,z){armResult=[x,y,z];},
+  matrix(x,y,z,a,b,c,d,e,f,g,h,i){armResult=[x,y,z,0,a,b,c,0,d,e,f,0,g,h,i,1];},
+ },apollo_hand_input:{
   field(group,index){
    const row=group===0?palm:group===1?contact.center:group===2?contact.wrist:group===3?contact.up:group===4?contact.direction:eye;
    return row[index];
@@ -14,12 +18,47 @@ export async function bindApolloHandPolicy(engine,bytes){
   },
   shift(x,y,z){shift=[x,y,z];},
   basis(ax,ay,az,bx,by,bz){orientation=[[ax,ay,az],[bx,by,bz]];},
+  motion(x,y,z,a,b,c,closure,weight,phase){held={wrist:[x,y,z],palm:[a,b,c],closure,weight,phase};},
+  debris(x,y,z,weight){held={target:[x,y,z],weight};},
   grip(hx,hy,hz,x,y,z,px,py,pz,weight,closure,phase){
    held={handle:[hx,hy,hz],wrist:[x,y,z],palm:[px,py,pz],weight,closure,phase};
   }
  }});
- const wasm=instance.exports;wasm._start();
+ const wasm=instance.exports;wasm._start();wasm.arm_wire();
+ function call(fn,id,a,b,c,d,p=0,q=0,r=0){
+  if(a)wire.set(a,0);if(b)wire.set(b,16);if(c)wire.set(c,32);if(d)wire.set(d,48);
+  fn(id,p,q,r);
+  return armResult;
+ }
+ const vec=(...args)=>call(wasm.arm_vector,...args),mat=(...args)=>call(wasm.arm_matrix,...args);
+ const v=(id,a,b,p)=>vec(id,a,b,null,null,p);
+ const measure=(id,a,b,c)=>{wire.set(a,0);wire.set(b,16);if(c)wire.set(c,32);return wasm.arm_measure(id);};
  return {
+  arm:{
+   reach:wasm.arm_reach,
+   route:wasm.arm_route,
+   finger:wasm.finger_bend,
+   object(){held=null;wasm.object_grip();return held;},
+   debris(){held=null;wasm.debris_reach();return held;},
+   transform:(m,p)=>vec(0,m,p),
+   control:(m,handle,stem)=>vec(1,m,handle,stem),
+   offset:(a,b,p)=>v(2,a,b,p), mix:(a,b,p)=>v(3,a,b,p), aimMix:(a,b,p)=>v(4,a,b,p),
+   offsetPair:(a,b,c,p,q)=>vec(5,a,b,c,null,p,q),
+   extend:(a,b,reach,contact,stage)=>vec(6,a,b,null,null,reach,Number(contact),stage),
+   delta:(a,b)=>vec(8,a,b),
+   rest:(a,b,stock)=>v(9,a,b,stock),
+   shoulder:(gear,side)=>vec(10,gear,null,null,null,side),
+   pole:(right,up,side,stock)=>vec(11,right,up,null,null,side,stock),
+   authoredWrist:(point)=>vec(12,point),
+   across:(rest,rotated,spread)=>vec(7,rest,rotated,spread),
+   distance:(a,b)=>measure(0,a,b),chain:(a,b,c)=>measure(1,a,b,c),
+   align:(m,a,b)=>mat(0,m,a,b),twist:(m,a,angle)=>mat(1,m,a,null,null,angle),
+   bend:(m,a,p,q=0,r=0)=>mat(2,m,a,null,null,p,q,r),
+   aim:(a,b,up,right)=>mat(3,a,b,up,right),
+   mount:(m,p,weight)=>mat(4,m,p,null,null,weight),multiply:(a,b)=>mat(5,a,b),
+   collar:(m,a,target,p,q)=>mat(6,m,a,target,null,p,q),
+   palm:(at,hand,up,right,alignment,rail)=>mat(7,at,hand,up,right,alignment,Number(rail)),
+  },
   hand(out,m,c,view,rail,reach,refit=false){
    palette=out;palm=m;contact=c;eye=view;shift=null;
    wasm.rail_hand(c!==null,rail,refit,reach,c?.theta??0,c?.radius??0,c?.progress??0);
@@ -57,22 +96,14 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
    return scenePolicy.apolloEquipment(palette,frame,gear,this.controls(frame));
   },
   objectPose(shoulder,rest,pole,forward){
-   const sample=instance.avatar_object_motion;
-   if(!sample||!instance.avatar_object_pose)return null;
    instance.avatar_object_pose(...shoulder,...rest,...pole,...forward);
-   const weight=sample(7);
-   if(!(weight>0.002))return null;
-   return {wrist:[sample(0),sample(1),sample(2)],palm:[sample(3),sample(4),sample(5)],
-      closure:sample(6),weight,phase:sample(8)};
+   return handPolicy.arm.object();
   },
   ambientGrip(side,palmDepth){
    return handPolicy.ambient(side,palmDepth);
   },
   handPolicy,
-  debrisReach(){
-   const d=instance.debris_status;if(!d)return null;
-   const weight=d(11);return weight>0?{weight,target:[d(8),d(10),d(9)]}:null;
-  },
+  debrisReach(){return handPolicy.arm.debris();},
   legSamples(){return instance.eva_leg_sample?[0,1].map(side=>Array.from({length:13},(_,field)=>instance.eva_leg_sample(side,field))):null;},
   apolloHandRoute(reach){return reach>0?checked("avatar_grasp_style",2,reach,0,0,2,0,0):[0,0];},
   neutralControls(){return neutral??=controlRow(0,0,0,0,0);},
