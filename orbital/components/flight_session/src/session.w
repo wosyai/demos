@@ -83,4 +83,21 @@ f64(i32,f64,i32,i32) session=fn(cmd,t,a,b){
     }else{core.sint_to_float<f64>(phase)}}}}}}
     }
 };
+f64 frame_last=0.0;
+f64(i32,f64) frame_clock=fn(operation,time){
+ if(operation==1){frame_last=time;0.0}else{
+  if(frame_last==0.0||frame_last!=frame_last){frame_last=time;};
+  f64 delta=time-frame_last;
+  if(time>frame_last){frame_last=time;};
+  if(delta<=0.0){0.0}else{delta}
+ }
+};
+i32(i32,i32,i32) frame_gate=fn(active,playing,visible){
+ if(active!=0&&playing!=0){if(visible!=0){3}else{1}}else{0}
+};
+f64(i32,i32,i32,i32,f64,f64) exercise_request=fn(reset,engine,branded,playing,entry,deck){
+ if(reset!=0&&engine==0){-1.0}
+ else{if(reset!=0&&branded!=0&&playing==0){-2.0}
+ else{if(entry==1.0){2.0}else{deck}}}
+};
 %%end

@@ -56,7 +56,7 @@ let driftPolicy=null;
 const contactRows=[];
 let contactInk=null,cartridgeArt=null,turnedMesh=null;
 function clearDriftProjection(){driftPolicy?.clear();}
-let flightSession=null;
+let flightSession=null,frameClock=null,frameGate=null,exerciseRequest=null;
 function reportOpeningFailure(reason){
  if(flightSession?flightSession(18,0,0,0):wosyHome)publishEntry(window,"error",reason);
 }
@@ -89,7 +89,7 @@ function updateWosyLaunch(t){
  if(p>=0||ink!==bootInk)worldVersion++;
  bootFrame=p>=0?p:null;bootInk=ink;
  if(was===1&&next===2){
-  clear();engine.input_advance(0,0);last=t;reflectPhase();dismissWosyIntro();
+  clear();engine.input_advance(0,0);frameClock(1,t);reflectPhase();dismissWosyIntro();
   bootAnnouncement.textContent="Flight systems online.";
   relayReadiness.request();hud();
  }
@@ -989,7 +989,7 @@ function configureShadow(){
 let shadowDirty=true;
 let visual=null,tileRow=null,entryMesh=null,entrySample=null,renderPlan=null,hudRow=null;
 let worldVersion=0;
-let scene,space,skyCopy,depth,shadowFbo,shadowTexture,earthTexture,starTexture,moonTexture,surfaceTexture,earthReady=0,starReady=0,moonReady=0,engine,active=false, frame=null, last=0;
+let scene,space,skyCopy,depth,shadowFbo,shadowTexture,earthTexture,starTexture,moonTexture,surfaceTexture,earthReady=0,starReady=0,moonReady=0,engine,active=false, frame=null;
 let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
 // Wosy frame: [0..4] eye/aim, [5..7] velocity, [8..20] mission/contact;
 // [21..22] body aim, [23..25] applied acceleration, [26] contact,
@@ -1625,18 +1625,16 @@ function setupTiming(){
 }
 function animate(t){
  requestAnimationFrame(animate);
- if(!last)last=t;
- const period=Math.max(0,t-last);
- if(t>last)last=t;
+ const period=frameClock(0,t);
  appleElapsed=flightSession(12,t,Number(active&&!document.hidden),0);
  engine.quality_adapt(period,Number(active),Number(nativeQuality),Number(rasterSoftware));
- relayAudio.setActive(active&&canPlay()&&!document.hidden);
+ relayAudio.setActive(Boolean(frameGate(Number(active),Number(canPlay()),Number(!document.hidden))&2));
  if(flightSession(14,0,0,0)===1)engine.field_begin(appleElapsed);
  const ticks=flightSession(11,0,Number(active),Number(pauseDialog.open));
  const alpha=ticks<0?1:engine.input_advance(period,ticks);
- if(active&&canPlay())gesture(7,0,t);
+ if(frameGate(Number(active),Number(canPlay()),0)&1)gesture(7,0,t);
  updateWosyLaunch(t);
- if(active&&canPlay()&&!document.hidden&&engine.camera_advance(period/1000,Number(reducedCameraMotion.matches)))worldVersion++;
+ if((frameGate(Number(active),Number(canPlay()),Number(!document.hidden))&2)&&engine.camera_advance(period/1000,Number(reducedCameraMotion.matches)))worldVersion++;
  if(engine.input_status()&8)hud();
  if(relayPartsPolicy.updateEphemera(active,canPlay(),frame?.[15]??0,engine.kit_status()))worldVersion++;
  const effects=relayPartsPolicy.ephemera;relayPose=effects.rock;relayFx=effects.sparks;
@@ -1853,24 +1851,25 @@ function enter(which,preview=false){
  if(wallView)dismissWosyIntro();
  hideZoom();applyLens(engine.interface_lens(3,0),false);
  clear();engine.input_advance(0,0);if(which===2)engine.select_reentry();else engine.select_deck(which);engine.tick(0,0,0,0);
- active=true;last=performance.now();$("intro").hidden=true;hud();
+ active=true;frameClock(1,performance.now());$("intro").hidden=true;hud();
  if(which===1&&!preview)relayReadiness.request();
 }
 $("camera").onclick=()=>{if(pauseDialog.open)selectView(1-engine.camera_mode(0),true);};
 $("push-off").onclick=()=>{if(!$("push-off").hidden)secondary.execute(Number($("push-off").dataset.secondary));};
 $("coast").onclick=()=>dispatchCoast(1);
 $("reset").onclick=()=>{
- if(!engine)return;
- if(wosyHome&&!canPlay()){
+ const intent=exerciseRequest?.(1,Number(Boolean(engine)),Number(wosyHome),Number(canPlay()),frame?.[32]??0,frame?.[15]??0)??-1;
+ if(intent===-1)return;
+ if(intent===-2){
   cancelWosyBoot();enter(1,true);
   engine.opening_attitude(Number(canvas.clientWidth/canvas.clientHeight<1.12));
   wallView=Array.from(frame.subarray(0,5));
   main.setAttribute("data-wosy-intro","");
   return;
  }
- enter(frame[32]===1?2:frame[15]);
+ enter(intent);
 };
-function restartExercise(){enter(frame[32]===1?2:frame[15]);}
+function restartExercise(){enter(exerciseRequest(0,1,0,0,frame[32],frame[15]));}
 function syncPausePanel(preferred){
  if(menuPolicy)bindMenu(readMenu());
  preferred?.focus();worldVersion++;
@@ -1879,7 +1878,7 @@ function closePause(event){
  engine.interface_command(2);
  pauseDialog.close();$("launch-settings").append(qualityLabel);
  worldVersion++;
- active=true;lookSuspended=false;last=performance.now();canvas.focus({preventScroll:true});hud();
+ active=true;lookSuspended=false;frameClock(1,performance.now());canvas.focus({preventScroll:true});hud();
  if(event?.isTrusted&&event.pointerType!=="touch"&&finePointer.matches)captureDesktopLook();
 }
 function pauseExercise(){
@@ -1964,7 +1963,8 @@ try{
  if(!sceneRenderResponse.ok)throw Error("Scene render policy could not be downloaded.");
  sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer());
  if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
- flightSession=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports.session;
+ const sessionExports=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports;
+ ({session:flightSession,frame_clock:frameClock,frame_gate:frameGate,exercise_request:exerciseRequest}=sessionExports);
  flightSession(1,0,Number(wosyHome),0);
  flightSession(15,0,Number(wosyHome),0);
  if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
