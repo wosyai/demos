@@ -439,6 +439,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
  gl.uniformBlockBinding(p,gl.getUniformBlockIndex(p,'ApolloJoints'),UBO);
  gl.bindBuffer(gl.UNIFORM_BUFFER,palette);gl.bufferData(gl.UNIFORM_BUFFER,89*64,gl.DYNAMIC_DRAW);
  if(!hasEquipment)meshes.push(...rigidMesh(gl,createEquipment(pose.rig.neutralControls())));
+ const pass=pose.rig.handPolicy.suitPass;
  const plume=createPlume(gl,pose.rig.handPolicy.plumeMesh());
  const plumes=[{...plume,joint:87},{...plume,joint:88}];
  gl.bindVertexArray(null);
@@ -462,8 +463,9 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
    gl.uniform1i(U.albedo,TEX);gl.uniform1f(U.plume,0);gl.uniform1i(U.firstPerson,!thirdPerson);
    gl.bindBuffer(gl.UNIFORM_BUFFER,palette);gl.bufferSubData(gl.UNIFORM_BUFFER,0,last.palette);
    gl.bindBufferBase(gl.UNIFORM_BUFFER,UBO,palette);gl.activeTexture(gl.TEXTURE0+TEX);
-   const fullInterior=!thirdPerson&&!opts.cameraTransfer&&stock&&frame[32]!==1;
-   gl.uniform1i(U.stockEyeSeat,Number(Boolean(fullInterior)&&frame[32]!==1));
+   const mode=pass.mode(thirdPerson,Boolean(opts.cameraTransfer),stock,frame[32]===1);
+   const fullInterior=mode===1;
+   gl.uniform1i(U.stockEyeSeat,Number(fullInterior));
    gl.uniform1i(U.interiorOptic,0);gl.uniform1i(U.helmetInteriorPart,0);
    if(fullInterior){
     gl.uniform3fv(U.helmetForward,last.helmetForward);
@@ -474,12 +476,12 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
    let lining=0, fabric=false;
    gl.uniform1i(U.pressureFabric,0);
    for(const m of meshes){
-    if(fullInterior){
-     if(m.flags&8){visor=m;continue;}
-    }else if(!thirdPerson&&!m.first)continue;
-    const inside=fullInterior?m.flags>>>4:0;
+    const command=pass.mesh(mode,Boolean(m.first),m.flags,Boolean(m.nearElements));
+    if(command===1){visor=m;continue;}
+    if(command===0)continue;
+    const inside=command>>>4;
     if(inside!==lining){gl.uniform1i(U.helmetInteriorPart,inside);lining=inside;}
-    const useFabric=(m.flags&4)!==0;
+    const useFabric=(command&4)!==0;
     if(useFabric!==fabric){gl.uniform1i(U.pressureFabric,useFabric);fabric=useFabric;}
     gl.bindVertexArray(m.vao);
     if(m.tex)gl.bindTexture(gl.TEXTURE_2D,m.tex);
@@ -489,18 +491,18 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
      const skip=thirdPerson?m.closeCount:0;
      const cull=thirdPerson&&!gl.isEnabled(gl.CULL_FACE);
      if(cull)gl.enable(gl.CULL_FACE);
-     const range=m.ranges?.[(thirdPerson?1:0)+(last.detailedHand?2:0)];
+     const range=m.ranges?.[pass.range(mode,Boolean(last.detailedHand))];
      gl.drawElements(gl.TRIANGLES,range?.count??(thirdPerson?m.len-skip:m.nearCount),gl.UNSIGNED_SHORT,(range?.start??skip)*2);
      if(cull)gl.disable(gl.CULL_FACE);
     }else{
      gl.uniform4fv(U.baseColor,m.color);
-     const near=!thirdPerson&&!fullInterior&&m.nearElements;
+     const near=(command&8)!==0;
      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,near?m.nearElements:m.elements);
      gl.drawElements(gl.TRIANGLES,near?m.nearCount:m.len,m.kind,0);
     }
    }
    if(lining)gl.uniform1i(U.helmetInteriorPart,0);
-   if(last.plume>.03){
+   if(pass.plume(last.plume)){
     gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
     gl.uniform1f(U.plume,last.plume);gl.uniform1i(U.baked,0);gl.vertexAttrib4f(4,1,0,0,0);
     for(const m of plumes){

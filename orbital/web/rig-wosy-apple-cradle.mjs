@@ -37,6 +37,7 @@ export async function bindApolloHandPolicy(engine,bytes){
  const measure=(id,a,b,c)=>{wire.set(a,0);wire.set(b,16);if(c)wire.set(c,32);return wasm.arm_measure(id);};
  return {
   plumeMesh(){wasm.plume_mesh();return plume;},
+  suitPass:{mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,plume:wasm.suit_show_plume},
   arm:{
    reach:wasm.arm_reach,
    route:wasm.arm_route,
