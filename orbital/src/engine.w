@@ -56,6 +56,7 @@ bool ambient_cinematic=false;
 spacebody.V ambient_view_focus={.x=0.0;.y=0.0;.z=0.0;};
 bool chase_scrubbing=false;
 f64 chase_grab=0.0;
+f64 chase_grab_lens=1.0;
 i32(f64,i32) camera_advance=fn(seconds,reduced){
     f64 target=if(third_person){1.0}else{0.0};
     f64 dt=if(seconds-seconds==0.0){projection.clamp(seconds,0.0,0.05)}else{0.0};
@@ -69,9 +70,15 @@ i32(f64,i32) camera_advance=fn(seconds,reduced){
 };
 i32(i32,f64) camera_scrub=fn(command,delta){
     if(deck==1){
-        if(command==0){chase_grab=chase_progress;chase_scrubbing=true;};
+        if(command==0){chase_grab=chase_progress;chase_grab_lens=visor_lens;chase_scrubbing=true;};
         if(chase_scrubbing&&command==1&&delta-delta==0.0){
-            chase_progress=projection.clamp(chase_grab+delta,0.0,1.0);
+            if(third_person){
+                chase_progress=projection.clamp(chase_grab-delta,0.0,1.0);
+            }else{
+                f64 lens=chase_grab_lens+delta;
+                visor_lens=lens_bound(lens);
+                chase_progress=if(lens<1.0){projection.clamp(chase_grab+1.0-lens,0.0,1.0)}else{0.0};
+            };
         };
         if(chase_scrubbing&&(command==2||command==3)){
             chase_scrubbing=false;
@@ -2124,7 +2131,7 @@ unit() reset = fn {
     anchored_head_offset=0.0;prior_head_offset=0.0;anchored_head_pitch=0.0;
     forward_marker_handoff=false;
     if(deck==0){third_person=false;};
-    chase_scrubbing=false;chase_grab=0.0;
+    chase_scrubbing=false;chase_grab=0.0;chase_grab_lens=1.0;
     chase_progress=if(third_person){1.0}else{0.0};
     ambient_view_progress=0.0;ambient_view_side=1.0;ambient_view_body=-1;ambient_cinematic=false;
     ambient_view_focus=spacebody.v(0.0,0.0,0.0);

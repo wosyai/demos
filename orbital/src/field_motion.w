@@ -94,6 +94,12 @@ s.B(s.B,s.V,i32,f64) pull=fn(a,hand,side,dt){
  s.V j=s.scale(n,if(den>0.0){dt*limited/den}else{0.0});
  rows[k]=replace(b,s.apply(b.body,j,r));s.apply(a,s.scale(j,-1.0),hand)
 };
+unit(s.B) lock_grip_twist=fn(suit){
+ if(grip_hands==1||grip_hands==3){
+   u64 k=core.int_extend<u64>(grip);Prop p=rows[k];s.B b=p.body;
+   rows[k]=replace(p,{.p=b.p;.u=b.u;.w=suit.w;.x=b.x;.y=b.y;.im=b.im;.ii=b.ii;});
+ };
+};
 s.B(s.B,Hands,f64) tow=fn(a,h,dt){if(grip<0){a}else{
  Prop b=rows[core.int_extend<u64>(grip)];
  bool left=grip_hands!=1;bool right=grip_hands!=3;
@@ -102,7 +108,9 @@ s.B(s.B,Hands,f64) tow=fn(a,h,dt){if(grip<0){a}else{
   drop();a
  }else{
   s.B p=if(left){pull(a,h.left_aim,0,dt)}else{a};
-  if(right){pull(p,h.right_aim,1,dt)}else{p}
+  s.B result=if(right){pull(p,h.right_aim,1,dt)}else{p};
+  lock_grip_twist(result);
+  result
  }
 }};
 struct copy Box {s.V lo;s.V hi;bool live;}
