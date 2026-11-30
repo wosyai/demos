@@ -1,6 +1,8 @@
 export async function bindApolloHandPolicy(engine,bytes){
- let palm,contact,eye,palette,shift,orientation,held,wire,armResult,plume;
- const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_plume_view:{
+ let palm,contact,eye,palette,shift,orientation,held,wire,armResult,plume,shellTarget;
+ const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_shell_view:{
+  vertex(x,y,z,a,b,c){shellTarget.push(x,y,z,a,b,c);},
+ },apollo_plume_view:{
   mesh(p,n){plume=new Float32Array(wasm.memory.buffer,p,n);},
  },apollo_arm_view:{
   wire(p,n){if(n!==64)throw Error("Invalid Apollo arm packet");wire=new Float64Array(wasm.memory.buffer,p,n);},
@@ -37,6 +39,10 @@ export async function bindApolloHandPolicy(engine,bytes){
  const measure=(id,a,b,c)=>{wire.set(a,0);wire.set(b,16);if(c)wire.set(c,32);return wasm.arm_measure(id);};
  return {
   plumeMesh(){wasm.plume_mesh();return plume;},
+  shellInto(target,joint,center,rx,ry,rz){
+   shellTarget=target;
+   try{wasm.suit_shell(joint,...center,rx,ry,rz);}finally{shellTarget=null;}
+  },
   suitPass:{mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,plume:wasm.suit_show_plume},
   arm:{
    localTRS(t=[0,0,0],q=[0,0,0,1],s=[1,1,1]){

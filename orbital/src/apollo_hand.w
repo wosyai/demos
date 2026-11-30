@@ -1,4 +1,6 @@
 %%start
+shell=namespace orbital "visor/suit_shell.w";
+unit(i32,f64,f64,f64,f64,f64,f64) suit_shell=fn(j,x,y,z,a,b,c){shell.surface(j,x,y,z,a,b,c);};
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) avatar_local_trs=fn(tx,ty,tz,x,y,z,w,a,b,c){arm.local_trs(tx,ty,tz,x,y,z,w,a,b,c);};
 suit=namespace orbital "visor/suit_pass.w";
 i32(i32,i32,i32,i32) suit_pass_mode=fn(a,b,c,d){suit.mode(a,b,c,d)};

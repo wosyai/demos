@@ -652,17 +652,7 @@ export function loadProceduralSuit(gl,rig){
  const {groups,get,box,tube}=metalShop();
  const shell=(joint,center,rx,ry,rz,color,visibility=joint>=4,detail='all')=>{
   const buf=get(joint,color,visibility,detail);
-  const L=joint===1?24:joint===0?14:rx>=.070?20:12,S=joint===1?12:joint===0?7:rx>=.070?9:6;
-  const p=(i,j)=>{
-   const theta=j*2*Math.PI/L, phi=(i/S-.5)*Math.PI, c=Math.cos(phi);
-   const [x,y,z]=[c*Math.cos(theta),c*Math.sin(theta),Math.sin(phi)];
-   return [...add(center,[x*rx,y*ry,z*rz]),...unit([x/rx,y/ry,z/rz])];
-  };
-  for(let i=0;i<S;i++)for(let j=0;j<L;j++){
-   const a=p(i,j),b=p(i,j+1),c=p(i+1,j),d=p(i+1,j+1);
-   if(i)buf.push(...a,...b,...c);
-   if(i!==S-1)buf.push(...b,...d,...c);
-  }
+  rig.handPolicy.shellInto(buf,joint,center,rx,ry,rz);
  };
  shell(0,[0,-.38,0],.26,.325,.16,white);
  shell(0,[0,-.39,.102],.205,.21,.126,panel);
