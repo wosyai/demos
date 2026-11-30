@@ -6,7 +6,6 @@ const unit=v=>mul(v,1/(length(v)||1));
 const mix=(a,b,k)=>add(a,mul(sub(b,a),k));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const origin=m=>m.slice(12,15);
-const transform=(m,[x,y,z])=>[m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]];
 const matrix=(t=[0,0,0],[x,y,z,w]=[0,0,0,1],[a,b,c]=[1,1,1])=>[
  a*(1-2*(y*y+z*z)),a*2*(x*y+z*w),a*2*(x*z-y*w),0,
  b*2*(x*y-z*w),b*(1-2*(x*x+z*z)),b*2*(y*z+x*w),0,
@@ -470,7 +469,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
     gl.uniform3fv(U.helmetForward,last.helmetForward);
     // The original, hash-registered visor and lining share rigid Chest slot 5.
     // +X is outward; coordinates are within the clear stock visor bounds.
-    gl.uniform3fv(U.stockVisorCenter,transform(last.palette.subarray(5*16,6*16),[.215,1.675,0.]));
+    gl.uniform3fv(U.stockVisorCenter,pose.rig.handPolicy.arm.transform(last.palette.subarray(5*16,6*16),[.215,1.675,0.]));
    }
    let lining=0, fabric=false;
    gl.uniform1i(U.pressureFabric,0);

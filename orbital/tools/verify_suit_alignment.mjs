@@ -18,3 +18,10 @@ for(let i=0;i<1000;i++){
 }
 assert.ok(worst<1e-6,'Joint matrix diverged: '+worst);
 console.log('1000 joint alignments passed; max absolute difference: '+worst);
+const anchor=[.215,1.675,0];
+for(let i=0;i<500;i++){
+ const m=Float32Array.from(joint, (n,k)=>n+Math.sin(i*.017+k)*.2);
+ const expected=[0,1,2].map(j=>m[j]*anchor[0]+m[j+4]*anchor[1]+m[j+8]*anchor[2]+m[j+12]);
+ assert.deepEqual(Float32Array.from(arm.transform(m,anchor)),Float32Array.from(expected));
+}
+console.log('500 stock visor anchor transforms matched exactly at GPU float precision');
