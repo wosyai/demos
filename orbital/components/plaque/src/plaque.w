@@ -4,6 +4,8 @@ browser = extern wasm "plaque_view" {
  unsafe unit(i32,*?u8,u32) copy;
  unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) profile;
  unit(f64,f64,f64,f64) rect;
+ unit(f64,f64,f64,f64,f64,f64) vertex;
+ unit(i32,i32,i32,i32,i32) draw_layout;
  unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) projection;
 };
 unit(i32,std.utf8) text=fn(slot,value){unsafe {browser.copy(slot,value.data,core.int_trunc<u32>(value.length));};};
@@ -30,6 +32,7 @@ unit(i32) plaque_copy=fn(coarse){
 };
 struct copy Form {f64 width;f64 height;f64 world_w;f64 world_h;f64 x;f64 y;f64 z;}
 struct copy Rect {f64 x;f64 y;f64 w;f64 h;}
+struct copy UV {f64 l;f64 t;f64 r;f64 b;}
 struct copy Point {f64 x;f64 y;f64 z;}
 struct copy Lens {f64 x;f64 y;f64 z;f64 cy;f64 sy;f64 cp;f64 sp;f64 rc;f64 rs;f64 ox;f64 oy;f64 left;f64 top;f64 width;f64 height;}
 f64 plane_x=0.61;
@@ -61,10 +64,51 @@ Rect(i32,i32) action_rect=fn(id,kind){
  }
 };
 unit(i32,i32) plaque_rect=fn(id,kind){Rect a=action_rect(id,kind);browser.rect(a.x,a.y,a.w,a.h);};
+UV(Form,i32,i32) normalized_rect=fn(face,id,kind){
+ Rect a=action_rect(id,kind);
+ {.l=a.x/face.width;.t=a.y/face.height;.r=(a.x+a.w)/face.width;.b=(a.y+a.h)/face.height;}
+};
+Point(Form,f64,f64) point=fn(face,u,v){
+ {.x=face.x+(u-0.5)*face.world_w*plane_x;.y=face.y+(0.5-v)*face.world_h;.z=face.z-(u-0.5)*face.world_w*plane_z;}
+};
+Point(Point) rear=fn(p){{.x=p.x-0.0317;.y=p.y;.z=p.z-0.0244;}};
+Point(Point) lower_mount=fn(p){{.x=p.x;.y=p.y-0.053*2.0;.z=p.z;}};
+unit(Point,f64,f64,f64) vertex=fn(p,u,v,role){browser.vertex(p.x,p.y,p.z,u,v,role);};
+unit(Point,Point,Point,Point,f64) quad=fn(a,b,c,d,role){
+ vertex(a,0.0,0.0,role);vertex(b,1.0,0.0,role);vertex(c,1.0,1.0,role);
+ vertex(a,0.0,0.0,role);vertex(c,1.0,1.0,role);vertex(d,0.0,1.0,role);
+};
+unit(Form,f64) mount=fn(face,u){
+ Point p=rear(point(face,u,0.51));
+ Point a={.x=-1.618;.y=p.y+0.053;.z=p.z-0.047;};
+ Point b={.x=p.x;.y=a.y;.z=a.z;};
+ Point c={.x=p.x;.y=a.y;.z=p.z+0.047;};
+ Point d={.x=a.x;.y=a.y;.z=c.z;};
+ Point al=lower_mount(a);Point bl=lower_mount(b);Point cl=lower_mount(c);Point dl=lower_mount(d);
+ quad(a,b,c,d,0.0);quad(dl,cl,bl,al,0.0);quad(a,al,bl,b,0.0);quad(c,cl,dl,d,0.0);
+};
+unit(Form,UV,f64) probe=fn(face,uv,fraction){
+ Point q=point(face,uv.l+(uv.r-uv.l)*fraction,uv.t+(uv.b-uv.t)*0.50);
+ browser.vertex(q.x+0.010*plane_z,q.y,q.z+0.010*plane_x,0.0,0.0,0.0);
+};
+unit(Form,UV) probe_row=fn(face,uv){probe(face,uv,0.30);probe(face,uv,0.50);probe(face,uv,0.70);};
+unit(i32) plaque_mesh=fn(id){
+ Form face=form(id);
+ i32 count=6*(6+2*4);
+ browser.draw_layout(count,count+9,count,count+3,count+6);
+ Point a=point(face,0.0,0.0);Point b=point(face,1.0,0.0);Point c=point(face,1.0,1.0);Point d=point(face,0.0,1.0);
+ Point ar=rear(a);Point br=rear(b);Point cr=rear(c);Point dr=rear(d);
+ quad(a,b,c,d,1.0);quad(ar,br,b,a,0.0);quad(dr,d,c,cr,0.0);quad(b,br,cr,c,0.0);quad(ar,a,d,dr,0.0);quad(br,ar,dr,cr,0.0);
+ mount(face,0.22);mount(face,0.78);
+ probe_row(face,normalized_rect(face,id,0));probe_row(face,normalized_rect(face,id,1));probe_row(face,normalized_rect(face,id,2));
+};
+unit(i32,i32) plaque_uv=fn(id,kind){
+ UV uv=normalized_rect(form(id),id,kind);
+ browser.rect(uv.l,uv.t,uv.r,uv.b);
+};
 Point(Form,Lens,f64,f64) project=fn(face,camera,u,v){
- f64 x=face.x+(u-0.5)*face.world_w*plane_x-camera.x;
- f64 y=face.y+(0.5-v)*face.world_h-camera.y;
- f64 z=face.z-(u-0.5)*face.world_w*plane_z-camera.z;
+ Point q=point(face,u,v);
+ f64 x=q.x-camera.x;f64 y=q.y-camera.y;f64 z=q.z-camera.z;
  f64 qx=camera.cy*x+camera.sy*z;
  f64 qz=-camera.sy*x+camera.cy*z;
  f64 ay=camera.cp*y+camera.sp*qz;
@@ -81,9 +125,8 @@ i32(i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) plaque_
  Form face=form(id);
  if((x-face.x)*plane_z+(z-face.z)*plane_x<=0.015){0}else{
  Lens camera={.x=x;.y=y;.z=z;.cy=cy;.sy=sy;.cp=cp;.sp=sp;.rc=rc;.rs=rs;.ox=ox;.oy=oy;.left=left;.top=top;.width=width;.height=height;};
- Rect action=action_rect(id,kind);
- f64 l=action.x/face.width;f64 t=action.y/face.height;
- f64 r=(action.x+action.w)/face.width;f64 b=(action.y+action.h)/face.height;
+ UV uv=normalized_rect(face,id,kind);
+ f64 l=uv.l;f64 t=uv.t;f64 r=uv.r;f64 b=uv.b;
  Point a=project(face,camera,l,t);Point b1=project(face,camera,r,t);Point c=project(face,camera,r,b);Point d=project(face,camera,l,b);
  if(!in_bounds(a,camera)||!in_bounds(b1,camera)||!in_bounds(c,camera)||!in_bounds(d,camera)){0}else{
  f64 lx=min(min(a.x,b1.x),min(c.x,d.x));f64 ly=min(min(a.y,b1.y),min(c.y,d.y));

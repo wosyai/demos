@@ -2,11 +2,15 @@
 const actionKinds=["link","start","controls"];
 export async function bindPlaquePolicy(bytes,coarse){
  const decoder=new TextDecoder(),words=[];
- let wasm,profile,rect,projected;
+ let wasm,profile,rect,projected,wire,drawLayout,write;
  wasm=(await WebAssembly.instantiate(bytes,{plaque_view:{
   copy(slot,p,n){words[slot]=decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));},
   profile(...values){profile=values;},
   rect(...values){rect=values;},
+  vertex(x,y,z,u,v,role){
+   wire[write++]=x;wire[write++]=y;wire[write++]=z;wire[write++]=u;wire[write++]=v;wire[write++]=role;
+  },
+  draw_layout(count,total,...probeOffsets){drawLayout={count,probeOffsets};wire=new Float32Array(total*6);write=0;},
   projection(x,y,w,h,...corners){
    const positions=[];
    for(let i=0;i<corners.length;i+=2)positions.push(corners[i].toFixed(3)+"% "+corners[i+1].toFixed(3)+"%");
@@ -18,36 +22,21 @@ export async function bindPlaquePolicy(bytes,coarse){
   wasm.plaque_profile(id);
   const [w,h,W,H,cx,cy,cz,planeX,planeZ,depthX,depthZ]=profile;
   const form={id,w,h,W,H,cx,cy,cz,planeX,planeZ,depthX,depthZ};
-  actionKinds.forEach((kind,index)=>{wasm.plaque_rect(id,index);form[kind]=rect;});
+  form.uv=Object.create(null);
+  actionKinds.forEach((kind,index)=>{wasm.plaque_rect(id,index);form[kind]=rect;wasm.plaque_uv(id,index);form.uv[kind]=rect;});
   return form;
  });
- return {words,forms,wasm,project(form,camera,box,kind){
+ return {words,forms,wasm,mesh(form){
+  wasm.plaque_mesh(form.id);
+  if(write!==wire.length)throw Error("The Wosy plaque mesh wire is incomplete.");
+  const mesh={wire,...drawLayout};wire=null;return mesh;
+ },project(form,camera,box,kind){
   projected=null;
   wasm.plaque_project(form.id,actionKinds.indexOf(kind),...camera.eye,...camera.basis,...camera.roll,...camera.optics,
     box.left,box.top,box.width,box.height);
   return projected;
  }};
 }
-const pt=(form,u,v)=>[form.cx+(u-.5)*form.W*form.planeX,form.cy+(.5-v)*form.H,form.cz-(u-.5)*form.W*form.planeZ];
-const back=(form,p)=>[p[0]-form.depthX,p[1],p[2]-form.depthZ];
-const makeMesh=form=>{
- const a=pt(form,0,0),b=pt(form,1,0),c=pt(form,1,1),d=pt(form,0,1),m=[];
- const emit=(x,y,z,t,k=0)=>{
-  for(const [p,u,v] of [[x,0,0],[y,1,0],[z,1,1],[x,0,0],[z,1,1],[t,0,1]])m.push(...p,u,v,k);
- };
- emit(a,b,c,d,1);emit(back(form,a),back(form,b),b,a);emit(back(form,d),d,c,back(form,c));emit(b,back(form,b),back(form,c),c);emit(back(form,a),a,d,back(form,d));emit(back(form,b),back(form,a),back(form,d),back(form,c));
- // Two narrow box-section mounts register the thin plate to the original wall.
- for(const u of [.22,.78]){
-  const [px,py,pz]=back(form,pt(form,u,.51)),rail=-1.618,halfZ=.047,halfY=.053;
-  const A=[rail,py+halfY,pz-halfZ],B=[px,py+halfY,pz-halfZ],C=[px,py+halfY,pz+halfZ],D=[rail,py+halfY,pz+halfZ];
-  const low=p=>[p[0],p[1]-halfY*2,p[2]];
-  emit(A,B,C,D);emit(low(D),low(C),low(B),low(A));emit(A,low(A),low(B),B);emit(C,low(C),low(D),D);
- }
- return new Float32Array(m);
-};
-const linkUV=(form,kind="link")=>{
- const [x,y,w,h]=form[kind];return [x/form.w,y/form.h,(x+w)/form.w,(y+h)/form.h];
-};
 export function positionPlaqueLink(link,projected){
  if(link.dataset.pointerGrip==="1")return;
  if(!projected){link.hidden=true;return;}
@@ -176,23 +165,11 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  }`);
  const artUniform=gl.getUniformLocation(p.p,"art"),sunUniform=gl.getUniformLocation(p.p,"sunDirection"),focusUniform=gl.getUniformLocation(p.p,"linkFocus"),linkUniform=gl.getUniformLocation(p.p,"linkBounds");
  const makeGpuMesh=form=>{
-  const mesh=makeMesh(form),vao=gl.createVertexArray(),vbo=gl.createBuffer();
-  const m=(a,b,v)=>a+(b-a)*v;
-  const probes=actionKinds.flatMap(kind=>{
-   const [l,t,r,b]=linkUV(form,kind);
-   return [.30,.50,.70].map(x=>[m(l,r,x),m(t,b,.50)]);
-  });
-  const wire=new Float32Array(mesh.length+probes.length*6);wire.set(mesh);
-  probes.forEach(([x,y],i)=>{
-   const q=pt(form,x,y);
-   // Subpixel depth tolerance for rounding of the point's raster centre.
-   q[0]+=.010*form.planeZ;q[2]+=.010*form.planeX;
-   wire.set([...q,0,0,0],mesh.length+6*i);
-  });
+  const {wire,count,probeOffsets}=policy.mesh(form),vao=gl.createVertexArray(),vbo=gl.createBuffer();
   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,wire,gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);
   gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
-  return {form,vao,count:mesh.length/6};
+  return {form,vao,count,probeOffsets};
  };
  const meshes=forms.map(makeGpuMesh);
  for(const item of arts){item.tex=gl.createTexture();}
@@ -251,7 +228,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   poll();
   const focus=focused();
   bind(p);gl.uniform2fv(p.depthClip,clip);gl.uniform3fv(sunUniform,sun);gl.uniform1f(focusUniform,Number(Boolean(focus)));
-  gl.uniform4fv(linkUniform,linkUV(gpu.form,focus||"link"));
+  gl.uniform4fv(linkUniform,gpu.form.uv[focus||"link"]);
   gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,selected.tex);gl.uniform1i(artUniform,5);
   gl.bindVertexArray(gpu.vao);gl.drawArrays(gl.TRIANGLES,0,gpu.count);
  };
@@ -265,7 +242,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
     const {gpu}=a.request;gl.bindVertexArray(gpu.vao);
     for(let i=0;i<a.queries.length;i++){
      gl.beginQuery(gl.ANY_SAMPLES_PASSED,a.queries[i]);
-     gl.drawArrays(gl.POINTS,gpu.count+3*actionKinds.indexOf(a.kind)+i,1);
+     gl.drawArrays(gl.POINTS,gpu.probeOffsets[actionKinds.indexOf(a.kind)]+i,1);
      gl.endQuery(gl.ANY_SAMPLES_PASSED);
     }
     a.pending=a.request;
