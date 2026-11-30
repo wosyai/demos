@@ -366,3 +366,39 @@ run_runner = "visor_text_test"
 visor_text = "visor_text"
 [targets.visor_text.profiles.dev]
 main_artifact = "main"
+
+[builders.render_scene_web]
+command = ["sh","./tools/render-scene-builder"]
+toolchain_identity = "llvm-18.1.8;wosy-render-scene-v1"
+
+[runners.render_scene_test]
+command = ["true"]
+
+[targets.render_scene]
+root = "src/render_scene.w"
+
+[targets.render_scene.artifacts.main]
+artifact = "Main"
+
+[targets.render_scene.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "render_scene_web"
+run_runner = "render_scene_test"
+
+[targets.render_scene.artifacts.main.profiles.dev.exports]
+scene_plan = "scene_plan"
+scene_shade = "scene_shade"
+scene_apple_dirty = "scene_apple_dirty"
+scene_apple_drawn = "scene_apple_drawn"
+scene_suit_packet = "scene_suit_packet"
+scene_suit_wire = "scene_suit_wire"
+scene_mesh = "scene_mesh"
+scene_suit_rebase = "scene_suit_rebase"
+scene_presented = "scene_presented"
+scene_pick = "scene_pick"
+scene_sky = "scene_sky"
+scene_sky_drawn = "scene_sky_drawn"
+
+[targets.render_scene.profiles.dev]
+main_artifact = "main"

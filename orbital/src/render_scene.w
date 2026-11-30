@@ -1,0 +1,75 @@
+%%start
+browser=extern wasm "render_scene_browser" {
+ unsafe unit(*?u8,i32,*?u8,i32) suit_wire;
+};
+f64 previous_shade=-1.0;
+i32(f64) scene_shade=fn(fraction){
+ if(!(fraction==previous_shade)){previous_shade=fraction;1}else{0}
+};
+bool apple_was_visible=false;
+f64 apple_last_draw_age=-1.0;
+i32(i32,f64) scene_apple_dirty=fn(visible,age){
+ if((visible!=0)!=apple_was_visible||(visible!=0&&!(age==apple_last_draw_age))){1}else{0}
+};
+unit(i32,f64) scene_apple_drawn=fn(visible,age){
+ apple_was_visible=visible!=0;
+ apple_last_draw_age=age;
+};
+i32(i32,i32,f64,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) scene_plan=fn(viewport,shadow,heat,model,practical,sky,wall,relay,relay_pose,sparks,fx,power,cargo_art,cargo_located){
+ bool eva=(viewport&1)!=0;
+ bool entry=(viewport&2)!=0;
+ bool station=(viewport&8)!=0;
+ bool body=(viewport&16)!=0;
+ (if(eva&&shadow!=0){1}else{0})+
+ (if(heat>0.01){2}else{0})+
+ (if(body&&(model==0||practical!=0)){4}else{0})+
+ (if(station&&wall!=0){8}else{0})+
+ (if(station&&relay!=0&&relay_pose!=0){16}else{0})+
+ (if(station&&relay!=0){32}else{0})+
+ (if(station&&sparks!=0&&fx!=0){64}else{0})+
+ (if(power!=0){128}else{0})+
+ (if(cargo_art!=0&&cargo_located!=0){256}else{0})+
+ (if(body&&model!=0&&!entry){512}else{0})+
+ (if(body&&sky!=0){1024}else{0})
+};
+f64[38] suit=[
+ 0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,
+ 0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+];
+f64[3] eye=[0.0,0.0,0.0];
+unit() scene_suit_wire=fn{
+ unsafe{browser.suit_wire(core.pointer_cast<*?u8>(&?suit[0]),38,core.pointer_cast<*?u8>(&?eye[0]),3);};
+};
+i32(i32,f64) scene_suit_packet=fn(viewport,transfer){
+ bool body=(viewport&16)!=0;
+ bool chase=(viewport&4)!=0;
+ bool rebase=body&&(viewport&2)!=0;
+ (if(rebase){1}else{0})+(if(chase){2}else{0})+(if(transfer==1.0&&!chase){4}else{0})
+};
+unit() scene_suit_rebase=fn{
+ eye[0]=eye[0]-suit[0];eye[1]=eye[1]-suit[1];eye[2]=eye[2]-suit[2];
+ suit[0]=0.0;suit[1]=0.0;suit[2]=0.0;
+};
+i32(i32,i32) scene_pick=fn(active,destination){if(active!=0&&destination!=0){1}else{0}};
+i32(i32,i32,i32) scene_presented=fn(width,height,lost){
+ if(width>0&&height>0&&lost==0){1}else{0}
+};
+i32(i32,i32,i32,i32,i32,i32,i32) scene_mesh=fn(eva,hull,hatch,network,view,static_only,imported_arm){
+ (if(eva!=0&&hull!=0){1}else{0})+
+ (if(eva!=0&&hatch!=0){2}else{0})+
+ (if(eva!=0&&network!=0){if(view!=0){4}else{8}}else{0})+
+ (if(static_only==0){if(eva!=0&&imported_arm!=0){16}else{32}}else{0})
+};
+i32 sky_width=0;i32 sky_height=0;
+bool backdrop_valid=false;
+i32(i32,i32,i32) scene_sky=fn(plan,width,height){
+ if(plan<0){backdrop_valid=false;0}else{
+  if(plan==0){if(backdrop_valid){1}else{0}}else{
+   bool allocate=sky_width!=width||sky_height!=height;
+   if(allocate){sky_width=width;sky_height=height;};
+   if(allocate){3}else{2}
+  }
+ }
+};
+unit() scene_sky_drawn=fn{backdrop_valid=true;};
+%%end

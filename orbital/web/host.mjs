@@ -7,6 +7,7 @@ import {initCartridgeArt} from "./coolant-cartridge-recessed.mjs";
 import {createHologramControls,createControlInkTransport} from "./hologram-controls-held.mjs";
 import {createHologramLayout} from "./hologram-interface-layout.mjs";
 import {bindDriftPolicy,createDriftProjection} from "./drift-projection.mjs";
+import {bindSceneRenderPolicy} from "./scene-render-policy.mjs";
 import {createVisorBoot} from "./visor-boot-lidar-wosy.mjs";
 import {bindSpacecraftArt} from "./spacecraft-art.mjs";
 import {bindVisorText,createVisorInstrument} from "./visor-holograph-thin.mjs";
@@ -20,7 +21,7 @@ import {initRelayDebris} from "./field-debris-drawing.mjs";
 import {bindNetworkTouch} from "./network-touch-host.mjs";
 import {bindRelayParts} from "./relay-parts-bridge.mjs";
 import {publishEntry,requestsWosy} from "./game-entry-default-wosy.mjs";
-let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0,appleWasVisible=false,appleLastDrawAge=-1;
+let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;
 import {createPointerContacts,bindPointerIntent} from "./pointer-intent.mjs";
 import {targetSurface,pickFragment,bindEquipment,equipmentPicker} from "./equipment-pick.mjs";
 import {createFlightHud} from "./flight_hud_browser.mjs";
@@ -1067,20 +1068,21 @@ function meshes(program,eva,pose,onlyStatic=false,viewCamera=null){
  gl.bindVertexArray(room.vao);
  if(room.indices)gl.drawElements(gl.TRIANGLES,room.num,gl.UNSIGNED_SHORT,0);
  else gl.drawArrays(gl.TRIANGLES,0,room.num);
- if(eva && hull.num){gl.bindVertexArray(hull.vao);gl.drawElements(gl.TRIANGLES,hull.num,gl.UNSIGNED_SHORT,0);}
- if(eva && hatchMesh.num){gl.bindVertexArray(hatchMesh.vao);gl.drawElements(gl.TRIANGLES,hatchMesh.num,gl.UNSIGNED_SHORT,0);}
- if(eva && networkHull.num){
+ const mask=sceneRender.mesh(eva,!!hull.num,!!hatchMesh.num,!!networkHull.num,!!(viewCamera&&networkHull.art),onlyStatic,!!importedArm);
+ if(mask&1){gl.bindVertexArray(hull.vao);gl.drawElements(gl.TRIANGLES,hull.num,gl.UNSIGNED_SHORT,0);}
+ if(mask&2){gl.bindVertexArray(hatchMesh.vao);gl.drawElements(gl.TRIANGLES,hatchMesh.num,gl.UNSIGNED_SHORT,0);}
+ if(mask&12){
   gl.bindVertexArray(networkHull.vao);
-  if(viewCamera&&networkHull.art){
+  if(mask&4){
    for(const p of spacecraftArt.visible(networkHull.art,viewCamera))
     gl.drawElements(gl.TRIANGLES,p.count,gl.UNSIGNED_SHORT,p.start*2);
   }else gl.drawElements(gl.TRIANGLES,networkHull.num,gl.UNSIGNED_SHORT,0);
  }
- if(!onlyStatic)drawFallbackArm(program,eva,pose);
+ if(mask&48)drawFallbackArm(program,eva,pose,mask);
 }
-function drawFallbackArm(program,eva,pose){
+function drawFallbackArm(program,eva,pose,mask=sceneRender.mesh(eva,0,0,0,0,0,!!importedArm)){
  gl.vertexAttrib4f(3,0,0,0,1);
- if(eva&&importedArm){
+ if(mask&16){
    gl.uniform4f(program.armPose,pose[12],pose[13],pose[14],pose[8]);
    gl.bindVertexArray(importedArm.vao);gl.drawElements(gl.TRIANGLES,importedArm.elements,gl.UNSIGNED_SHORT,0);
  }else{
@@ -1088,7 +1090,7 @@ function drawFallbackArm(program,eva,pose){
    gl.bindVertexArray(hand.vao);gl.drawArrays(gl.TRIANGLES,0,hand.num);
  }
 }
-let skyFbo,skyTexture,skyW=0,skyH=0,skyDetailEpoch=0,backdropValid=false,previousShade=-1;
+let skyFbo,skyTexture,skyDetailEpoch=0,sceneRender;
 let fineEarth;
 function bindOrbit(frame){
  fineEarth.bind();
@@ -1098,20 +1100,17 @@ function bindOrbit(frame){
  gl.uniform1i(space.upgradedSky,Number(upgradedSky));gl.uniform1f(space.earthAngle,frame.spin);gl.uniform4fv(space.orbitCenter,frame.center);
 }
 function bakeBackdrop(bind,w,h,orbit){
- const plan=engine.sky_plan(w,h,Number(upgradedSky),earthReady,starReady,moonReady,skyDetailEpoch);
- if(plan<0){backdropValid=false;return false;} // camera/sky changed: draw fresh directly without bake+copy
- if(plan===0)return backdropValid;
- const wide=skyW!==w || skyH!==h;
- if(wide){skyW=w;skyH=h;}
+ const plan=sceneRender.sky(engine.sky_plan(w,h,Number(upgradedSky),earthReady,starReady,moonReady,skyDetailEpoch),w,h);
+ if(plan<2)return plan===1;
  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,skyTexture);
- if(wide)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ if(plan===3)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
  gl.bindFramebuffer(gl.FRAMEBUFFER,skyFbo);
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){gl.bindFramebuffer(gl.FRAMEBUFFER,null);return false;}
  gl.disable(gl.DEPTH_TEST);bind(space);
  bindOrbit(orbit);
  gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
- backdropValid=true;return true;
+ sceneRender.skyDrawn();return true;
 }
 const zoomHud=$("visor-zoom");
 let visorZoom=1,zoomTimer;
@@ -1336,24 +1335,23 @@ function render(alpha) {
  const density=pointerPolicy.viewport_density(cssWidth,cssHeight,devicePixelRatio,...hardDimensions,textureLimit,framebufferLimit);
  engine.quality_plan(cssWidth,cssHeight,density,Number(nativeQuality));
  const [w,h,fraction]=renderPlan;
- if(previousShade!==fraction){previousShade=fraction;worldVersion++;}
+ if(sceneRender.shade(fraction))worldVersion++;
  if(w!==canvas.width || h!==canvas.height){canvas.width=w;canvas.height=h;invalidatePresentedPick();}
  gl.viewport(0,0,w,h);
  // One owned presentation row; Wasm can grow or republish independently of WebGL.
  engine.project_visual(alpha,w/h,apolloBody?.stockEyeSeat?2:Number(Boolean(apolloBody)));
  updateFlightMarkers();
  const pose=renderPose,camera={eye:renderEye,yaw:visual[41],pitch:visual[42]};
- const [x,y,z]=camera.eye,{yaw:heading,pitch}=camera;
+ const [x,y,z]=camera.eye;
  const viewport=pointerPolicy.render_view(pose[15],pose[32],visual[43],...renderOptics,visorZoom,!!apolloBody,!!apolloBody?.stockEyeSeat);
  const optics=viewOptics,depthClip=viewClip,roll=renderRoll;
  const orbit={spin:visual[48],center:renderCenter};
- const eva=!!(viewport&1),entry=!!(viewport&2),drawBody=!!(viewport&4);
+ const eva=!!(viewport&1);
  const stationView=!!(viewport&8),body=(viewport&16)?apolloBody:false,stockDepth=!!(viewport&32);
  const appleCamera={eye:camera.eye,basis:renderBasis,optics,roll};
  const appleVisible=relayPartsPolicy.appleFrame(!!apple,appleElapsed,appleRadius,appleCamera);
  const applePose=apple?relayPartsPolicy.apple:null;
- if(appleVisible!==appleWasVisible||(appleVisible&&appleElapsed!==appleLastDrawAge))worldVersion++;
- const heated=visual[58]>.01;
+ if(sceneRender.appleDirty(appleVisible,appleElapsed))worldVersion++;
  const show=relayPartsPolicy.sceneVisibility(active,canPlay(),stationView,!document.hidden,
    main.hasAttribute("data-wosy-intro"),eva,upgradedSky,earthReady,engine.camera_mode(0));
  const scan=!!(show&1),thirdPerson=!!(show&8);
@@ -1362,15 +1360,17 @@ function render(alpha) {
  prepareHologramInterface();
  if(relayPartsPolicy.prepareCargo(stationView,!!cartridgeArt,active&&canPlay(),camera.eye))worldVersion++;
  const cargo=relayPartsPolicy.cargo;
+ const passes=sceneRender.plan(viewport,shadowDirty,visual[58],apolloModelActive,upgradedPractical,upgradedSky,!!wosyWall,
+   !!relayDebris,!!relayPose,!!relaySparks,!!relayFx,!!powerArt,!!cartridgeArt,!!cargo.located);
  const tracked=scan?engine.scan_contacts(appleElapsed,relayPartsPolicy.sceneContactMask(appleVisible,!!relayDebris,!!relayPose),visorZoom):0;
  contactRows.length=0;
- if(relayPartsPolicy.packet(!!(stationView&&relayDebris),appleCamera,scan,contactRows))worldVersion++;
+ if(relayPartsPolicy.packet(!!(passes&32),appleCamera,scan,contactRows))worldVersion++;
  const relayParts=relayPartsPolicy.poses;
  if(contactInk?.prepare(contactRows,canvas.clientWidth,canvas.clientHeight,scan,cargo.scan))worldVersion++;
  const draw=engine.draw_plan(worldVersion,w,h,Number(Boolean(apolloBody)),Number(upgradedSky));
  if(draw===0)return;
  if(hudRow)equipmentRow.set(equipmentSource);
- if(eva&&shadowDirty){
+ if(passes&1){
    shadowDirty=false;
    gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFbo);
    gl.viewport(0,0,shadowSize,shadowSize);gl.enable(gl.DEPTH_TEST);
@@ -1392,15 +1392,14 @@ function render(alpha) {
  gl.uniform1i(scene.practicalLighting,Number(upgradedPractical));gl.uniform1i(scene.lightingUpgrade,Number(upgradedSky));gl.uniform4fv(scene.earthLighting,orbit.center);
  // Both suit solvers use this same Wosy-derived rail anchor; shade only in contact.
  const grip=body?avatarRig.stationGrip(pose):null;
- const contact=(!apolloModelActive||upgradedPractical)?grip:null;
+ const contact=(passes&4)?grip:null;
  if(contact){gl.uniform4f(scene.gripContact,...contact.center,contact.progress);gl.uniform1f(scene.gripRadius,contact.radius);}
  else gl.uniform4f(scene.gripContact,0,0,0,0);
  gl.uniform1i(scene.routeLens,!canPlay()?0:pose[20]);gl.uniform1i(scene.cargoReady,cargo.ready);gl.uniform1i(scene.routeReach,pose[10]);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(scene.sunMap,2);gl.uniform1i(scene.detailedShadow,Number(detailed));
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,Number(armSurfaceReady));gl.uniform1i(scene.panelStampReady,Number(panelStampReady));gl.uniform1i(scene.pressureStampReady,Number(pressureStampReady));gl.uniform1i(scene.fasciaStampReady,Number(fasciaStampReady));gl.uniform1i(scene.hullCoatReady,Number(hullCoatReady));gl.uniform1i(scene.stationFinish,Number(stationFinish));
  meshes(scene,eva,pose,Boolean(body),{eye:[x,y,z],basis:renderBasis,roll,optics});
- if(stationView&&wosyWall){
-
+ if(passes&8){
   if(wallView){
    const [px,py,pz,yaw0,pitch0]=wallView;
    if(relayPartsPolicy.plaqueDismissal(thirdPerson,pose[0]-px,pose[1]-py,pose[2]-pz,pose[3]-yaw0,pose[4]-pitch0)){
@@ -1411,18 +1410,18 @@ function render(alpha) {
     plaqueActions,active,phase());
  }
  if(appleVisible)apple(bind,depthClip,orbitalSun,applePose);
- appleWasVisible=appleVisible;appleLastDrawAge=appleElapsed;
- if(stationView&&relayDebris&&relayPose)relayDebris(bind,depthClip,orbitalSun,relayPose);
+ sceneRender.appleDrawn(appleVisible,appleElapsed);
+ if(passes&16)relayDebris(bind,depthClip,orbitalSun,relayPose);
  for(const part of relayParts)relayDebris(bind,depthClip,orbitalSun,part);
  // Wosy publishes the persistent physical roster and visibility. Drawing
  // these instances never creates, teleports, or expires a body.
- for(const prop of relayPartsPolicy.fieldFrame(!!(stationView&&relayDebris),active&&canPlay()))relayDebris(bind,depthClip,orbitalSun,prop);
- if(stationView&&relaySparks&&relayFx)relaySparks(bind,depthClip,relayFx);
+ for(const prop of relayPartsPolicy.fieldFrame(!!(passes&32),active&&canPlay()))relayDebris(bind,depthClip,orbitalSun,prop);
+ if(passes&64)relaySparks(bind,depthClip,relayFx);
  const powerPart=turnedMesh?.powerPose(stationView);
- if(powerPart&&powerArt)powerArt(bind,depthClip,orbitalSun,powerPart.position,powerPart.extent,powerPart.reach);
+ if((passes&128)&&powerPart)powerArt(bind,depthClip,orbitalSun,powerPart.position,powerPart.extent,powerPart.reach);
 
 
- if(cargo.located&&cartridgeArt){
+ if(passes&256){
   cartridgeArt(bind,depthClip,orbitalSun,cargo.position,cargo.axis,cargo.spin,cargo.glow,cargo.fill);
  }
 
@@ -1434,15 +1433,14 @@ function render(alpha) {
  }
  let suitPose=pose,suitOptions=null;
  if(body){
-  // Keep meter-scale suit vertices precise millions of meters from Kestrel.
-  const relative=entry?{...camera,eye:camera.eye.map((n,i)=>n-pose[i])}:camera;
-  if(entry){suitPose=pose.slice();suitPose[0]=0;suitPose[1]=0;suitPose[2]=0;}
-  suitOptions={camera:relative,optics,thirdPerson:drawBody,cameraTransfer:visual[53]===1&&!drawBody,roll,sunDirection:orbitalSun,contact:grip,stationSun:apolloModelActive&&!entry,earthLighting:upgradedSky?orbit.center:null,shadowDetail:detailed,renderFraction:fraction,depthClip};
+  const suit=sceneRender.suit(viewport,visual[53],pose,camera.eye);
+  suitPose=suit.pose;
+  suitOptions={camera:(suit.flags&1)?{eye:suit.eye,yaw:camera.yaw,pitch:camera.pitch}:camera,optics,thirdPerson:!!(suit.flags&2),cameraTransfer:!!(suit.flags&4),roll,sunDirection:orbitalSun,contact:grip,stationSun:!!(passes&512),earthLighting:(passes&1024)?orbit.center:null,shadowDetail:detailed,renderFraction:fraction,depthClip};
   body.draw(suitPose,suitOptions);
  }
- if(stationView&&wosyWall)wosyWall.observe(bind,depthClip);else wosyWall?.suppress(plaqueActions);
+ if(passes&8)wosyWall.observe(bind,depthClip);else wosyWall?.suppress(plaqueActions);
  let pendingPick=null;
- if(active&&(equipmentRow[8]||engine.network_shape)){
+ if(sceneRender.pick(active,!!(equipmentRow[8]||engine.network_shape))){
   const q=pair.write();pendingPick=q;
   q.w=w;q.h=h;q.eva=eva;q.body=body;q.pose.set(pose);q.depthClip.set(depthClip);
   q.eye.set(camera.eye);q.optics.set(optics);q.roll.set(roll);q.equipment.set(equipmentRow);q.basis.set(renderBasis);
@@ -1471,7 +1469,7 @@ function render(alpha) {
  gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true);
  if(stationView){gl.depthRange(0,1);gl.depthFunc(gl.LESS);}
  if(body)apolloBody.drawInteriorVisor();
- if(heated){
+ if(passes&2){
   if(!glow){engine.reentry_shell();glow=reentryGlow(gl,entryMesh);}
   engine.reentry_visual();
   glow(entrySample,renderBasis,optics,roll);
@@ -1490,7 +1488,7 @@ function render(alpha) {
   bootRenderer(bootFrame,bounds,layout?[layout.route,layout.status]:[]);
   if(!gl.isContextLost())flightSession(6,0,0,0);
  }
- if(pendingPick&&w>0&&h>0&&!gl.isContextLost()){
+ if(pendingPick&&sceneRender.presented(w,h,gl.isContextLost())){
   const rect=canvas.getBoundingClientRect();
   pendingPick.rect.left=rect.left;pendingPick.rect.top=rect.top;
   pendingPick.rect.width=rect.width;pendingPick.rect.height=rect.height;
@@ -1943,7 +1941,7 @@ let soundStorage,soundSwitch,soundFeed,relayPartsPolicy;
 try{soundStorage=window.localStorage;}catch{}
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
- const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse]=await Promise.all([
+ const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse,sceneRenderResponse]=await Promise.all([
   fetch(new URL("../wasm/engine.wasm",import.meta.url)),
   fetch(new URL("../wasm/mission.wasm",import.meta.url)),
   fetch(new URL("../wasm/session.wasm",import.meta.url)),
@@ -1961,7 +1959,10 @@ try{
   fetch(new URL("../wasm/apollo_hand.wasm",import.meta.url)),
   fetch(new URL("../wasm/turned_mesh.wasm",import.meta.url)),
   fetch(new URL("../wasm/visor_text.wasm",import.meta.url)),
+  fetch(new URL("../wasm/render_scene.wasm",import.meta.url)),
  ]);
+ if(!sceneRenderResponse.ok)throw Error("Scene render policy could not be downloaded.");
+ sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer());
  if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
  flightSession=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports.session;
  flightSession(1,0,Number(wosyHome),0);
