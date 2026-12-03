@@ -172,6 +172,9 @@ unit(i32) chapter=fn(kind){
  if(kind==6){say("Δv");};
  if(kind==7){say("O₂");};
  if(kind==8){say("km");};
+ if(kind==9){say(" · ");};
+ if(kind==10){say(" / ");};
+ if(kind==11){say(" ");};
 };
 unit(i32,f64,f64,f64,i32) typography=fn(kind,w,n,i,low){
  f64 index=i;

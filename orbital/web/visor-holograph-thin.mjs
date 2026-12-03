@@ -80,7 +80,7 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   const lines=fitText(ctx,help,art.textWidth(1,w),2,H,start,Boolean(showPrompt));
   lines.forEach((value,i)=>{const [x,y,size,range,weight]=art.type(1,w,titles.length,i,layout.low);ink(ctx,fitText,value,x,y,size,weight,minor,range);});
   const promptY=art.type(1,w,titles.length,lines.length,layout.low)[1];
-  if(showPrompt&&promptY<=art.layoutRule(6,false,H))ink(ctx,fitText,prompt,x,promptY,12,710,pfill,art.textWidth(1,w));
+  if(art.promptFits(showPrompt,promptY,H))ink(ctx,fitText,prompt,x,promptY,12,710,pfill,art.textWidth(1,w));
  });
  tile(statusTex,sW,sH,()=>{
   scrim(ctx,art,sW,sH);
@@ -92,11 +92,13 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   const statusChoice=art.choice(4,Boolean(report.zoom),report.burn,0,0);
   const status=statusChoice===1?report.zoom:statusChoice===2?art.label(2):state;
   dotAt(ctx,x+2,y-3,1.6,report.burn?'#cbfaff':'#7ce2da');
-  if(fuel!==null&&capacity!==null){
-   const header=speed===null?status:status+' · '+speed+' m/s';
+  const rows=art.telemetryRows(fuel!==null,capacity!==null,speed!==null,oxygen!==null);
+  if(rows&1){
+   const unit=art.label(11)+art.label(5);
+   const header=rows&2?status+art.label(9)+speed+unit:status;
    ink(ctx,fitText,header,hx,art.layoutRule(0,layout.low),headSize,headWeight,minor,art.textWidth(2,sW),{mono:true,dim:true});
-   ink(ctx,fitText,art.label(3)+fuel+' / '+capacity+' m/s',x,art.layoutRule(1,layout.low),fuelSize,fuelWeight,pfill,art.textWidth(3,sW));
-   if(oxygen!==null)ink(ctx,fitText,art.label(4)+oxygen,ox,art.layoutRule(2,layout.low),oxygenSize,oxygenWeight,pfill,art.textWidth(4,sW));
+   ink(ctx,fitText,art.label(3)+fuel+art.label(10)+capacity+unit,x,art.layoutRule(1,layout.low),fuelSize,fuelWeight,pfill,art.textWidth(3,sW));
+   if(rows&4)ink(ctx,fitText,art.label(4)+oxygen,ox,art.layoutRule(2,layout.low),oxygenSize,oxygenWeight,pfill,art.textWidth(4,sW));
    const [bx,by,bw]=art.type(3,sW,0,0,layout.low);segmented(ctx,art,bx,by,bw,fuelRatio,edge);
    return;
   }

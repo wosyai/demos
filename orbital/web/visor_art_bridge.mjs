@@ -21,6 +21,8 @@ export function createVisorArtTransport(getPolicy){
   inkMetrics:id=>[0,1,2,3].map(lane=>getPolicy().hud_ink_token(id,lane)),
   metricOrder:flags=>[0,1,2,3,4].map(order=>getPolicy().hud_metric(order,...flags)),
   textWidth:(lane,width)=>getPolicy().hud_text_width(lane,width),
+  promptFits:(...a)=>getPolicy().hud_prompt_fits(...a),
+  telemetryRows:(...a)=>getPolicy().hud_telemetry_rows(...a),
   layoutRule:(id,flag=false,width=0)=>getPolicy().hud_layout(id,flag,width),
   choice:(...a)=>getPolicy().hud_choice(...a),
   cache:(...a)=>getPolicy().visor_cache(...a),

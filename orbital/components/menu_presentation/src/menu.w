@@ -30,6 +30,10 @@ f64[7] hud_margin=[24.0,25.0,20.0,15.0,0.54,16.0,17.0];
 f64(i32,f64) hud_text_width=fn(lane,width){
  f64 margin=hud_margin[core.int_extend<u64>(lane)];if(lane==4){width*margin}else{width-margin}
 };
+i32(i32,f64,f64) hud_prompt_fits=fn(eligible,y,height){if(eligible!=0&&y<=height-6.0){1}else{0}};
+i32(i32,i32,i32,i32) hud_telemetry_rows=fn(fuel,capacity,speed,oxygen){
+ if(fuel!=0&&capacity!=0){1+2*speed+4*oxygen}else{0}
+};
 f64(i32,i32,f64) hud_layout=fn(id,flag,width){
  if(id==0){if(flag!=0){11.0}else{15.0}}
  else{if(id==1){if(flag!=0){26.0}else{32.0}}
