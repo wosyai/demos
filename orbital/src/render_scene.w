@@ -138,7 +138,7 @@ i32(i32) lowercase=fn(c){if(c>=65&&c<=90){c+32}else{c}};
 bool(std.utf8,i32,i32,i32) renderer_prefix=fn(token,n,at,lane){
  if(core.int_extend<u64>(lane)==token.length){true}else{
   if(at+lane>=n){false}else{
-   i32 c=unsafe{core.int_extend<i32>(token.data[core.int_extend<u64>(lane)])};
+   i32 c=core.int_extend<i32>(unsafe{core.load<u8>(core.offset<u8>(token.data,core.int_extend<i64>(lane)))});
    if(c==lowercase(browser.renderer_char(at+lane))){renderer_prefix(token,n,at,lane+1)}else{false}
   }
  }

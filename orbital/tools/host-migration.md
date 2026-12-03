@@ -57,3 +57,15 @@ These are scoped checks, not exemptions for every line of the listed files. The 
 | Apollo procedural mesh draw ranges | apollo-woven-suit, rig-wosy-apple-cradle | 84 stock groups, 14,342 unique vertices, 54,996 indices, four packed ranges, 18 canonical/edge fixtures and 12 draw selections match legacy exactly; present shaders unchanged. |
 
 The complete Wasm mission replay is `--deflect --power` (18,619 ticks). It is not a browser smoke test or permission to replace the frozen candidate.
+
+## Review remaining authority, not just file count
+| Scope | Source locations to inspect | Native boundary |
+| --- | --- | --- |
+| Input/camera | host event routing, pointer-intent free contacts, pointer component | DOM coordinates, event capture, pointer lock. Free-contact storage remains an explicit compiler-dependent hold, not a waiver. |
+| User-facing HUD and plaque | hologram-controls-held, visor-holograph-thin, wosy-wall-plaque-wosy, menu and plaque components | Canvas drawing calls, DOM projection, focus/hover facts. Look specifically for local paint/cache/visibility rules and string composition. |
+| Pose and rendered scene | apollo-woven-suit, rig-wosy-apple-cradle, render_scene, host | Mesh/asset ingestion, callbacks, typed snapshots, GPU draw/copy. Look for the remaining pose sequencing, joint fallback and render orders; shader backend is outside this CPU port. |
+| Resources | earth-detail, apple-physical, turned_mesh_bridge, relay-parts-bridge, host | Fetch/bitmap/promise effects and WebGL uploads. Look for authored readiness, fallback, texture layout and cache thresholds. |
+| Audio | audio_device, audio_bridge, suit_audio | Web Audio resource handles, browser user activation and promise settlement. Look for any remaining independent UI or playback authority in JS. |
+| Boot shell | index.html, host, flight_session | The pre-Wasm screen is still a special boundary: do not claim removed if an authored route choice remains in inline script. |
+
+The source-only checks above do not qualify as integrated validation. Package closure, the original end-to-end mission trace and browser smoke are separate from the independent source fidelity pass.
