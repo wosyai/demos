@@ -237,10 +237,12 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
    [layout.alertW,layout.alertH,r.alert,r.contact],
   ];
   const pos=JSON.stringify([layout,r.target,r.marker,r.warning,detached]);
-  let changed=0;
-  for(const [i,l] of layers.entries()){
-   const key=JSON.stringify(keys[i]);if(l.key!==key){l.key=key;changed|=1<<i;}
-  }
+  const dirty=layers.map((l,i)=>{
+   const key=JSON.stringify(keys[i]),different=l.key!==key;
+   if(different)l.key=key;
+   return different;
+  });
+  const changed=art.dirtyLayers(...dirty,0);
   const plan=art.cache(0,1,density,hardware,changed,pos!==positionMemo,!!r.alert),raster=plan>>>8;
   for(const [i,l] of layers.entries()){
    if(plan&16){
