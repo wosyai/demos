@@ -174,10 +174,10 @@ i32(i32,i32,i32,i32,i32) plaque_state=fn(command,active,phase,admitted,suppresse
  }
 };
 i32(i32,i32,i32) plaque_clear=fn(left,center,right){if(center!=0&&(left!=0||right!=0)){1}else{0}};
-i32(i32,i32,i32) plaque_page_recipe=fn(page,op,lane){
- if(op==0){if(lane==0){4000}else{8000}}else{if(op==1){if(page==0){lane}else{if(lane==0){3}else{6}}}
- else{if(op==2){if(page==0){3}else{4}}
- else{if(op==3){if(page==0){0}else{1}}
+i32(i32,i32,i32) plaque_page_recipe=fn(page_index,op,lane){
+ if(op==0){if(lane==0){4000}else{8000}}else{if(op==1){if(page_index==0){lane}else{if(lane==0){3}else{6}}}
+ else{if(op==2){if(page_index==0){3}else{4}}
+ else{if(op==3){if(page_index==0){0}else{1}}
  else{if(op==4){150}else{if(op==5){11+2*lane}else{if(op==6){2}else{if(op==8){if(lane==0){2}else{1}}else{5}}}}}}}}
 };
 unit(std.utf8) summary_join=fn(s){unsafe{browser.summary_separator(s.data,core.int_trunc<u32>(s.length));};};
@@ -187,14 +187,14 @@ unit(i32) summary_control_row=fn(word){
   summary_control_row(word+2);
  };
 };
-i32(i32) plaque_description=fn(page){
- if(page==0){
+i32(i32) plaque_description=fn(page_index){
+ if(page_index==0){
   browser.summary_word(10);summary_join(" ");browser.summary_word(0);
   summary_join(" ");browser.summary_word(1);summary_join(" ");browser.summary_word(2);
  }else{
   browser.summary_word(3);summary_control_row(11);summary_join(" ");browser.summary_word(6);
  };
- plaque_page_recipe(page,2,0)
+ plaque_page_recipe(page_index,2,0)
 };
 i32(i32,i32) plaque_art_index=fn(layout,page_index){(if(layout==0){0}else{2})+page_index};
 i32(f64,f64) plaque_art_admitted=fn(width,height){if(width<300.0||height<180.0){0}else{1}};
