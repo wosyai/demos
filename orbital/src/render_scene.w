@@ -6,6 +6,11 @@ browser=extern wasm "render_scene_browser" {
 unit(i32) scene_shadow_bias=fn(detailed){
  if(detailed!=0){browser.shadow_bias(1.1,1.3);}else{browser.shadow_bias(1.25,1.8);};
 };
+f64(i32,f64,f64) scene_spark=fn(edge,pixels,css){
+ f64 width=if(css==0.0||css!=css){pixels}else{css};
+ f64 density=pixels/(if(width<1.0){1.0}else{width});
+ (if(edge!=0){1.55}else{0.65})*density
+};
 f64 previous_shade=-1.0;
 i32(f64) scene_shade=fn(fraction){
  if(!(fraction==previous_shade)){previous_shade=fraction;1}else{0}

@@ -1191,7 +1191,7 @@ const relayReadiness=createRelayReadiness({
  load:async retry=>{
   const draw=await initRelayDebris(gl,program,view,new URL("../assets/relay-debris.mesh",import.meta.url),relayPartsPolicy.decodeDebris,{reload:retry});
   if(gl.isContextLost())throw Error("Relay renderer unavailable");
-  try {relaySparks=initRelaySparks(gl,program,view);}catch(e){console.warn(e.message);}
+  try {relaySparks=initRelaySparks(gl,program,view,sceneRender.spark);}catch(e){console.warn(e.message);}
   return draw;
  },
  sync:(state,draw)=>{
@@ -1358,7 +1358,7 @@ function render(alpha) {
  if(relayPartsPolicy.prepareCargo(stationView,!!cartridgeArt,active&&canPlay(),camera.eye))worldVersion++;
  const cargo=relayPartsPolicy.cargo;
  const passes=sceneRender.plan(viewport,shadowDirty,visual[58],apolloModelActive,upgradedPractical,upgradedSky,!!wosyWall,
-   !!relayDebris,!!relayPose,!!relaySparks,!!relayFx,!!powerArt,!!cartridgeArt,!!cargo.located);
+   !!relayDebris,!!relayPose,!!relaySparks,!!relayFx?.visible,!!powerArt,!!cartridgeArt,!!cargo.located);
  const tracked=scan?engine.scan_contacts(appleElapsed,relayPartsPolicy.sceneContactMask(appleVisible,!!relayDebris,!!relayPose),visorZoom):0;
  contactRows.length=0;
  if(relayPartsPolicy.packet(!!(passes&32),appleCamera,scan,contactRows))worldVersion++;
