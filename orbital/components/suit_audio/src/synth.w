@@ -73,5 +73,5 @@ f64(f64,f64) sqrt_normal=fn(s,scale){if(s<0.25){sqrt_normal(s*4.0,scale*0.5)}els
 f64(f64,f64) gain=fn(strength,contact){if(strength<=0.0){0.0}else{0.25*sqrt_normal(strength,1.0)*contact}};
 f64(f64) playback=fn(strength){0.89+0.18*strength};
 f64(f64) arc_gain=fn(level){min(0.22,level)};
-f64(i32) master_gain=fn(mute){if(mute==1){0.0}else{0.65}};
+f64(i32) master_gain=fn(mute_flag){f64 result=0.65;if(mute_flag==1){result=0.0;};result};
 %%end
