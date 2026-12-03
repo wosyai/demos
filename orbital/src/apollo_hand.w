@@ -15,8 +15,7 @@ i32(i32,i32,i32,f64) suit_wrist_route=fn(stock,route,object,reach){
  if(stock==0&&object!=0){0}else{if(route==1){1}else{if(stock==0){3}else{if(route==2){2}else{if(reach!=0.0){3}else{0}}}}}
 };
 f64(i32) suit_arm_extent=fn(lane){if(lane==0){0.276}else{if(lane==1){0.232}else{0.052}}};
-// Apollo joints are solved parent first; the procedural palette uses the same
-// order for upper/fore/palm records. This is also the order for rig writes.
+# OWNERSHIP: Apollo joints and procedural palette records are solved parent first.
 i32(i32,i32,i32,i32) suit_pose_step=fn(stage,slot,rail,mmu){
  if(stage==0){if(slot==0){1}else{if(slot==1){2}else{0}}}
  else{if(slot==0){1}else{if(slot==1&&rail!=0){2}else{
