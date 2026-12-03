@@ -3303,7 +3303,6 @@
         "./relay-load.mjs": "relay-load.3ea3c616e2029448.mjs",
         "./relay-parts-bridge.mjs": "relay-parts-bridge.40af3bfc0594c1f2.mjs",
         "./rig-wosy-apple-cradle.mjs": "rig-wosy-apple-cradle.fe05bf90e7cc06d0.mjs",
-        "./secondary_action.mjs": "secondary_action.24d6157cd6582cac.mjs",
         "./spacecraft-art.mjs": "spacecraft-art.838ed79120e36288.mjs",
         "./visor-boot-lidar-wosy.mjs": "visor-boot-lidar-wosy.0523edad31f82259.mjs",
         "./visor-camera-gesture-wosy.mjs": "visor-camera-gesture-wosy.fc3de754a80953fb.mjs",
@@ -3450,12 +3449,6 @@
       "refs": {},
       "size": 3755,
       "source": "web/rig-wosy-apple-cradle.mjs"
-    },
-    "secondary_action.24d6157cd6582cac.mjs": {
-      "baseline_sha256": "24d6157cd6582cacb83d799dc47c63a778a819acff1cb7d7404951b8e4c9829a",
-      "refs": {},
-      "size": 796,
-      "source": "web/secondary_action.mjs"
     },
     "spacecraft-art.838ed79120e36288.mjs": {
       "baseline_sha256": "838ed79120e3628866d1f28054f7f23740c6bac67e55cda3bc5e3ff155ec33db",

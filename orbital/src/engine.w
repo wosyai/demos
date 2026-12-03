@@ -4356,6 +4356,16 @@ i32(i32) secondary_action=fn(receipt){
  }}
 };
 
+i32(i32,i32,i32,i32,i32) secondary_input=fn(kind,active,playing,paused,receipt){
+ if(active==0||playing==0||paused!=0){0}else{
+  if(kind==0){secondary_ready()}else{
+   if(kind==1&&receipt>0){secondary_action(receipt)}else{
+    if(kind==2&&secondary_ready()!=0){8|secondary_action(-1)}else{0}
+   }
+  }
+ }
+};
+
 unit(f64) advance_field_pose=fn(elapsed){
  avatar_kinematics.Vec origin=avatar_kinematics.v(core.float_extend<f64>(pilot_x),core.float_extend<f64>(pilot_y),core.float_extend<f64>(pilot_z));
  avatar_kinematics.Axes suit_axes=avatar_kinematics.facing(core.float_extend<f64>(body_yaw),core.float_extend<f64>(body_pitch));

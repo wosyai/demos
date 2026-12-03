@@ -1,11 +1,11 @@
 # Orbital host migration
-Baseline for the next ports: runtime `web/*.mjs` contains 36 files. Each appears once below. These are working classifications, not exemptions. `host-inventory.json` separately counts 39 files including the HTML entry and two component verifiers.
+Baseline for the next ports: runtime `web/*.mjs` contains 35 files. Each appears once below. These are working classifications, not exemptions. `host-inventory.json` separately counts 38 files including the HTML entry and two component verifiers.
 
 | Count | Next ownership question | Modules (suffix .mjs) |
 | ---: | --- | --- |
 | 12 | Authored rendering or scene math: recover typed WOSY inputs, separate actual GPU programs, and move CPU decisions. | apollo-woven-suit, apple-physical, cargo-interaction-mix, coolant-cartridge-recessed, drift-projection, earth-detail, equipment-pick, exterior-sky-airglow, field-debris-drawing, power-module-drawing, reentry-glow, relay-effects-continuous |
 | 10 | Mixed behavior and native API calls: split rule/state from effect. | audio_device, contact-ink-cargo-cycle, game-entry-default-wosy, hologram-controls-held, host, network-touch-host, pointer-intent, rig-wosy-apple-cradle, visor-holograph-thin, wosy-wall-plaque-wosy |
-| 13 | Candidate ABI adapters: inspect each conditional, cache and default before calling it a pure adapter. | audio_bridge, flight_hud_browser, frame-transport, hologram-interface-layout, keyboard_transport, relay-load, relay-parts-bridge, scene-render-policy, secondary_action, spacecraft-art, turned_mesh_bridge, visor-boot-lidar-wosy, visor_art_bridge |
+| 12 | Candidate ABI adapters: inspect each conditional, cache and default before calling it a pure adapter. | audio_bridge, flight_hud_browser, frame-transport, hologram-interface-layout, keyboard_transport, relay-load, relay-parts-bridge, scene-render-policy, spacecraft-art, turned_mesh_bridge, visor-boot-lidar-wosy, visor_art_bridge |
 | 1 | Asset bytes, not code policy. Replace JS wrapper with a canonical packaged asset and preserve the offline fallback behavior. | earth-photographic-fallback |
 
 ## Browser boundary
@@ -28,7 +28,7 @@ Pinned stock compiler: fdb9c219e292d961ae3efa8349e5116eb6c0a28e. The browser bui
 The demo ships GLSL ES 3.00 programs through WebGL. The pinned WOSY outputs are native/WASI and do not include GLSL or WGSL. GPU loops, interpolation, samplers and precision rules are distinct from the CPU scheduling, topology, visibility and parameter calculation that can already move to WOSY. A shader target must prove equivalent shader semantics and actual browser compilation separately; keep the original working shader code meanwhile.
 
 ## Verified coverage by port
-These are scoped checks, not exemptions for every line of the listed files. The module partition above still accounts for all 36 runtime JS modules, and the separate guard for 39 surfaces.
+These are scoped checks, not exemptions for every line of the listed files. The module partition above still accounts for all 35 runtime JS modules, and the separate guard for 38 surfaces.
 
 | Port | JS surfaces changed | Verified evidence on stock Wasm |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ These are scoped checks, not exemptions for every line of the listed files. The 
 | Visor display and hologram control recipes | host, hologram-controls-held | 403,200 display receipts, 28 density cases, 8,832 control recipes, 686 raster pairs; separate fixture comparisons: 5,880 menus, 6,720 visor layouts, 10,976 direction cues. |
 | Visor atlas and six-zone composition | host, visor_art_bridge, visor-holograph-thin | 2,688 combinations across desktop/mobile widths, safe insets, directions and visibility; three atlas UV rectangles. Hidden zones reset phase and are excluded by off-screen geometry. |
 | Visor texture/cache lifecycle | visor-holograph-thin, visor_art_bridge | 8,192 deterministic operations: 4,044 plans, 3,287 acknowledged uploads, 501 retirements, 940 allocations, 1,550 unacknowledged transfers retried; separate Canvas/WebGL command simulation. |
-| Secondary action | host-facing secondary_action | 49 displayed/current pairs; stock mission action rejects a stale visual receipt and keyboard drops a caught apple. |
+| Secondary action | host; standalone secondary_action.mjs deleted | Stock availability truth table, stale and hidden receipt rejection, exact keyboard consume/drop once. The older synthetic 49-pair adapter test is superseded by actual Wasm engine checks. |
 | Shadow and Relay stroke preparation | host, scene-render-policy, relay-effects-continuous | Two shadow profiles, 48 stroke widths, eight visibility combinations and four depth/cull restoration combinations. GPU shader text unchanged. |
 | Earth photo upload | host | 80 dimension/capacity pairs, five source arrival sequences, residency regression and complete mission replay. |
 | Apollo glove profiles | apollo-woven-suit, rig-wosy-apple-cradle, relay-parts-bridge | 462 name comparisons; ordered/reordered, missing, duplicate, near-match and per-side isolation; 240 held poses using the real asset. |

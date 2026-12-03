@@ -16,7 +16,6 @@ import {createRelayReadiness} from "./relay-load.mjs";
 import {initRelaySparks} from "./relay-effects-continuous.mjs";
 import {createPowerModuleArt} from "./power-module-drawing.mjs";
 import {createSuitAudio} from "./audio_device.mjs";
-import {createSecondaryAction} from "./secondary_action.mjs";
 import {bindAudio,bindSwitch} from "./audio_bridge.mjs";
 import {initRelayDebris} from "./field-debris-drawing.mjs";
 import {bindNetworkTouch} from "./network-touch-host.mjs";
@@ -1511,7 +1510,7 @@ function hud(){
  const buttons=controls.state;
  $("touch-controls").hidden=!(buttons&2);
  const coastButton=$("coast");
- const queriedSecondary=secondary.query();
+ const queriedSecondary=secondaryInput(0);
  const secondaryView=menuString("secondary_packet",queriedSecondary,Number(interceptionPointerCaptured()),Number(active&&canPlay()));
  const nextSecondary=secondaryView.state;
  const secondButton=$("push-off");
@@ -1820,7 +1819,7 @@ function enter(which,preview=false){
  if(which===1&&!preview)relayReadiness.request();
 }
 $("camera").onclick=()=>{if(pauseDialog.open)selectView(1-engine.camera_mode(0),true);};
-$("push-off").onclick=()=>{if(!$("push-off").hidden)secondary.execute(Number($("push-off").dataset.secondary));};
+$("push-off").onclick=({currentTarget:b})=>secondaryInput(1,b.hidden?0:Number(b.dataset.secondary));
 $("coast").onclick=()=>dispatchCoast(1);
 $("reset").onclick=()=>{
  const intent=exerciseRequest?.(1,Number(Boolean(engine)),Number(wosyHome),Number(canPlay()),frame?.[32]??0,frame?.[15]??0)??-1;
@@ -2019,7 +2018,7 @@ try{
   else if(kind===1)engine.input_pointer(dx,dy,1);
   else engine.input_pointer(dx,dy,0);
  },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;});
- for(const key of ["camera_advance","camera_scrub","interface_command","interface_actions","context_action","interface_lens","mission_message","mission_target","mission_bearing","visor_alert","visor_alert_value","relay_part_descriptor","relay_part_focus","relay_part_take","cooling_latch_action","cooling_fixture_ready","cargo_cycle","cargo_scene","cargo_guidance","cargo_shell","cargo_cycle_action","cargo_compartment","cargo_event","opening_prop","scan_contacts","scan_value","spare_descriptor","world_use_ray","world_pick_blocked","world_pick_target","field_debris_count","field_debris","field_prop","field_focus","field_ready","field_grip","field_begin","field_event","field_event_strength","secondary_action","interception_guidance","power_part","power_reseat","power_action","avatar_object_pose","avatar_object_motion"])if(typeof engine[key]!=="function")throw Error("The station engine is missing "+key+".");
+ for(const key of ["camera_advance","camera_scrub","interface_command","interface_actions","context_action","interface_lens","mission_message","mission_target","mission_bearing","visor_alert","visor_alert_value","relay_part_descriptor","relay_part_focus","relay_part_take","cooling_latch_action","cooling_fixture_ready","cargo_cycle","cargo_scene","cargo_guidance","cargo_shell","cargo_cycle_action","cargo_compartment","cargo_event","opening_prop","scan_contacts","scan_value","spare_descriptor","world_use_ray","world_pick_blocked","world_pick_target","field_debris_count","field_debris","field_prop","field_focus","field_ready","field_grip","field_begin","field_event","field_event_strength","secondary_input","interception_guidance","power_part","power_reseat","power_action","avatar_object_pose","avatar_object_motion"])if(typeof engine[key]!=="function")throw Error("The station engine is missing "+key+".");
  if(!apolloHandResponse.ok)throw Error("Apollo hand presentation could not be downloaded.");
  const handPolicy=await bindApolloHandPolicy(engine,await apolloHandResponse.arrayBuffer());
  avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;},handPolicy,relayPartsPolicy);engine._start();engine.celestial_profile();engine.material_profile();
@@ -2331,7 +2330,7 @@ function missionKeyboard(e,down){
  const intent=menuPolicy?.keyboard_mission(browserKeyCode(e),Number(down),browserKeyModifiers(e),
     blocked,Number(e.repeat),Number(active&&canPlay()))??0;
  if(intent===6){
-   if(secondary.query()){e.preventDefault();secondary.execute();}
+   secondaryInput(2,0,e);
  }else if(intent&&forwardMissionShortcut(intent)&&down)e.preventDefault();
 }
 window.addEventListener("keydown",e=>missionKeyboard(e,true));
@@ -2368,8 +2367,12 @@ function updateNetworkTouch(){
 }
 
 
-const secondary=createSecondaryAction({engine:()=>engine,available:()=>active&&canPlay()&&!pauseDialog.open,
- refresh:()=>{worldVersion++;hud();updateNetworkHud();updateNetworkTouch();}});
+function secondaryInput(kind,receipt=0,event){
+ const result=engine?.secondary_input(kind,active,canPlay(),pauseDialog.open,receipt)??0;
+ if(result&8)event?.preventDefault();
+ if(kind&&(result&7)){worldVersion++;hud();updateNetworkHud();updateNetworkTouch();}
+ return result&7;
+}
 for(const id of ["start","training","reentry"])$(id)?.addEventListener("click",soundSwitch.activate,{capture:true});
 canvas.addEventListener("pointerdown",event=>{if(active&&canPlay()&&!pauseDialog.open)soundSwitch.activate(event);},{capture:true});
 window.addEventListener("blur",()=>relayAudio.setActive(false));
