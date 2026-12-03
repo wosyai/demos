@@ -1,7 +1,6 @@
 import {createVisorArtTransport} from "./visor_art_bridge.mjs";
 import {bindTurnedMesh} from "./turned_mesh_bridge.mjs";
 import {borrowRow,presentationPair} from "./frame-transport.mjs";
-import {embeddedEarthPhoto} from "./earth-photographic-fallback.mjs";
 import {createContactInk} from "./contact-ink-cargo-cycle.mjs";
 import {initCartridgeArt} from "./coolant-cartridge-recessed.mjs";
 import {createHologramControls,createControlInkTransport} from "./hologram-controls-held.mjs";
@@ -2161,8 +2160,9 @@ try{
   };
   earth.src=source;
  }
- loadEarth(embeddedEarthPhoto,1);
- loadEarth(new URL("../assets/earth.jpg?v=2",import.meta.url).href,2);
+ const fallback=getComputedStyle(main).getPropertyValue("--earth-fallback").slice(5,-2),photos=sceneRender.photo(!!fallback,upgradedSky);
+ if(photos&1)loadEarth(fallback,1);
+ if(photos&2)loadEarth(new URL("../assets/earth.jpg?v=2",import.meta.url).href,2);
  starTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,starTexture);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0]));
  moonTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);
@@ -2171,7 +2171,7 @@ try{
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
- if(upgradedSky){
+ if(photos&4){
   const stars=new Image();
   stars.onload=()=>{
    gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,starTexture);

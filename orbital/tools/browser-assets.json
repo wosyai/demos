@@ -3169,12 +3169,6 @@
       "size": 5553,
       "source": "assets/earth-detail/15-31.avif"
     },
-    "earth-photographic-fallback.fac0a86b1ebab20c.mjs": {
-      "baseline_sha256": "fac0a86b1ebab20cd4cade48bd04a78c0db4462bbe0af965359c1825f09edcfc",
-      "refs": {},
-      "size": 111584,
-      "source": "web/earth-photographic-fallback.mjs"
-    },
     "earth.jpg": {
       "baseline_sha256": "2450cc1a2815d084da8458b49c7f29b37f8a1a1dc9af0459d80c5bdc22c3e0fc",
       "refs": {},
@@ -3272,7 +3266,6 @@
         "./coolant-cartridge-recessed.mjs": "coolant-cartridge-recessed.dbd48b23b772c7e0.mjs",
         "./drift-projection.mjs": "drift-projection.6445b55859a0f1a8.mjs",
         "./earth-detail.mjs": "earth-detail.ec4d1dc5aee98554.mjs",
-        "./earth-photographic-fallback.mjs": "earth-photographic-fallback.fac0a86b1ebab20c.mjs",
         "./equipment-pick.mjs": "equipment-pick.56a3198358e42612.mjs",
         "./exterior-sky-airglow.mjs": "exterior-sky-airglow.780226e65e797932.mjs",
         "./field-debris-drawing.mjs": "field-debris-drawing.ed86f095ce4fcb84.mjs",
