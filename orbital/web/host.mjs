@@ -2205,12 +2205,13 @@ try{
  const bodyAsset=wantsApollo?loadApolloBody(gl,new URL("../assets/apollo-body.glb?v=1",import.meta.url),avatarRig,sun+sunCompare+earthLightingShader(materialArt),relayPartsPolicy):null;
  const suitMode=suit(0,wosyHome,!!bodyAsset);
  if(suitMode===1)bodyAsset?.catch(()=>{});
- if(suitMode===2)bodyAsset.then(body=>installSuit(body,true)).catch(e=>{
+ else if(suitMode===2)bodyAsset.then(body=>installSuit(body,true)).catch(e=>{
   console.warn("Apollo body fallback: "+e.message);defaultSuit();
  });
- if(suitMode===3)defaultSuit();
+ else defaultSuit();
  if(wosyHome){
   const {initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,waitForPlaqueSuit}=await import("./wosy-wall-plaque-wosy.mjs");
+  const fail=(reason,error)=>{$("wosy-opening-fallback").hidden=false;reportOpeningFailure(reason);throw error;};
   if(!supportsWosyWall(canvas,gl)){
    reportOpeningFailure("html-in-canvas");
    throw Error(HTML_IN_CANVAS_ERROR);
@@ -2220,7 +2221,7 @@ try{
    if(!response.ok)throw Error("Plaque policy could not be downloaded.");
    plaquePolicy=await bindPlaquePolicy(await response.arrayBuffer(),coarseShadow);
    wosyWall=await initWosyWall(canvas,gl,program,view,()=>worldVersion++,{policy:plaquePolicy,focused:()=>Object.keys(plaqueActions).find(kind=>{const node=plaqueActions[kind];return !node.hidden&&(document.activeElement===node||node.matches(":hover"));})});}
-  catch(error){$("wosy-opening-fallback").hidden=false;reportOpeningFailure("plaque-art");throw error;}
+  catch(error){fail("plaque-art",error);}
   const words=plaquePolicy.words;
   describePlaque=()=>{
    const page=plaquePolicy.wasm.plaque_state(0,0,0,0,0);
@@ -2234,11 +2235,7 @@ try{
    if(!suit(1,!!body?.stockEyeSeat,0))throw Error("The EVA helmet view could not be prepared.");
    installSuit(body,true);
   }
-  catch(error){
-   $("wosy-opening-fallback").hidden=false;
-   reportOpeningFailure("apollo");
-   throw error;
-  }
+  catch(error){fail("apollo",error);}
   try{
    const prop=await import("./apple-physical.mjs");
    appleRadius=engine.opening_prop(0,7);
