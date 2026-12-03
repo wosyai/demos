@@ -70,7 +70,7 @@ const chalkAssets=Object.freeze({
   sans:new URL("../assets/wosy-original-semibold.woff2",import.meta.url),
   annotation:new URL("../assets/wosy-original-annotation.woff2",import.meta.url)
 });
-export async function prepareChalkAssets({loadFont,loadImage,timeout=8000}){
+export async function prepareChalkAssets({loadFont,loadImage,timeout}){
  let timer;
  try {
   const all=Promise.all([loadFont('Plaque Wosy Sans',chalkAssets.sans),loadFont('Plaque Wosy Annotation',chalkAssets.annotation),loadImage(chalkAssets.woby)]);
@@ -88,6 +88,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  canvas.height=Math.max(1,canvas.clientHeight);
  canvas.setAttribute('content','drawable');
  const mascot=await prepareChalkAssets({
+  timeout:policy.wasm.plaque_page_recipe(0,0,1),
   async loadFont(name,src){
    const font=new FontFace(name,`url("${src.href}") format("woff2")`,{weight:name.endsWith("Sans")?"600":"400"});
    await font.load();document.fonts.add(font);
