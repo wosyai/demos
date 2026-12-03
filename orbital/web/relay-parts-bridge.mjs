@@ -1,6 +1,7 @@
 export async function bindRelayParts(engine, bytes) {
  function named(s,fn,mmu){name=typeof s==="string"?s:"";try{return fn(mmu?-name.length:name.length);}finally{name=null;}}
- const poses=[],earthPages=new Int32Array(9).fill(-1),waypointRow=new Float64Array(4);
+ let earthPages;
+ const poses=[],waypointRow=new Float64Array(4);
  let earthRequest;
  const rock={id:0,center:new Float64Array(3),axes:new Float32Array(9),radius:0};
  const sparks={visible:true,strength:0,points:new Float32Array(60)};
@@ -128,7 +129,8 @@ export async function bindRelayParts(engine, bytes) {
  }});
  const policy=instance.exports;
  policy._start();
- const earth={pages:earthPages,update(ids){for(const [i,id] of ids.entries())policy.earth_tile_wanted(i,id);},
+ earthPages=new Int32Array(policy.earth_tile_raster(1,1)).fill(-1);
+ const earth={raster:policy.earth_tile_raster,pages:earthPages,update(ids){for(const [i,id] of ids.entries())policy.earth_tile_wanted(i,id);},
   current:policy.earth_tile_current,finish:policy.earth_tile_finish,version:policy.earth_tile_version,
   next(now){earthRequest=null;policy.earth_tile_next(now);return earthRequest;}};
  return {poses,cargo,ephemera,apple,earth,
