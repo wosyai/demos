@@ -10,6 +10,7 @@ suit=namespace orbital "visor/suit_pass.w";
 i32(i32,i32,i32,i32) suit_pass_mode=fn(a,b,c,d){suit.mode(a,b,c,d)};
 i32(i32,i32,i32,i32) suit_pass_mesh=fn(a,b,c,d){suit.mesh(a,b,c,d)};
 i32(i32,i32) suit_detail_range=fn(a,b){suit.detail_range(a,b)};
+i32(i32,i32,i32,i32,i32,i32,i32) suit_baked_span=fn(l,t,n,a,b,s,c){suit.baked_span(l,t,n,a,b,s,c)};
 i32(f64) suit_show_plume=fn(a){suit.show_plume(a)};
 plume=namespace orbital "visor/plume_mesh.w";
 unit() plume_mesh=fn{plume.publish();};

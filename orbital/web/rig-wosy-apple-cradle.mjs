@@ -22,8 +22,8 @@ export async function bindApolloHandPolicy(engine,bytes){
    batchResult.joints[index]=joint;
   },
   index(i){batchResult.indices.push(i);},
-  range_source(i,start,count){batchResult.sourceRanges[i].push([start,count]);},
-  counts(len,nearCount,closeCount){Object.assign(batchResult,{len,nearCount,closeCount});},
+  range_source(i,...r){(i===4?batchResult.copies:batchResult.ranges).push(r);},
+  counts(len,nearCount,closeCount,packed){Object.assign(batchResult,{len,nearCount,closeCount,packed});},
  },apollo_shell_view:{
   vertex(x,y,z,a,b,c){shellTarget.push(x,y,z,a,b,c);},
   tube_input(i,lane){return lane===3?tubeRadii[i]:tubePoints[i][lane];},
@@ -53,8 +53,7 @@ export async function bindApolloHandPolicy(engine,bytes){
  const visibility=["close",true,false],detail=["all","rest","grip"];
  const wasm=instance.exports;wasm._start();wasm.arm_wire();
  function receiveCatalog(emit,sink,controls){
-  const rows=[];
-  catalogRows=rows;catalogMaterials=[];catalogControls=controls;
+  const rows=catalogRows=[];catalogMaterials=[];catalogControls=controls;
   try{emit();}finally{catalogRows=null;catalogMaterials=null;catalogTube=null;catalogControls=null;}
   for(const [kind,...args] of rows)sink[kind](...args);
  }
@@ -82,7 +81,7 @@ export async function bindApolloHandPolicy(engine,bytes){
   },
   packSuit(groups){
    batchGroups=groups;
-   batchResult={vertices:[],joints:[],indices:[],sourceRanges:[[],[],[],[]]};
+   batchResult={vertices:[],joints:[],indices:[],copies:[],ranges:[]};
    try{
     if(!wasm.suit_batch(groups.length))throw Error("Suit mesh index budget exceeded");
     return batchResult;
@@ -90,7 +89,7 @@ export async function bindApolloHandPolicy(engine,bytes){
   },
   bodyCatalog:sink=>receiveCatalog(wasm.suit_body_catalog,sink),
   equipmentCatalog:(sink,controls)=>receiveCatalog(wasm.suit_equipment_catalog,sink,controls),
-  suitPass:{mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,plume:wasm.suit_show_plume},
+  suitPass:{mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,baked:wasm.suit_baked_span,plume:wasm.suit_show_plume},
   arm:{
    carryTarget(rest,object,debris){
     wire.set(rest,0);

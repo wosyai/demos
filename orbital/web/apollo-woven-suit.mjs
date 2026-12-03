@@ -451,11 +451,11 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
     gl.uniform1i(U.mapped,Boolean(m.tex));gl.uniform1i(U.baked,Boolean(m.baked));
     if(m.baked){
      gl.vertexAttrib4f(4,1,0,0,0);
-     const skip=thirdPerson?m.closeCount:0;
      const cull=thirdPerson&&!gl.isEnabled(gl.CULL_FACE);
      if(cull)gl.enable(gl.CULL_FACE);
      const range=m.ranges?.[pass.range(mode,Boolean(last.detailedHand))];
-     gl.drawElements(gl.TRIANGLES,range?.count??(thirdPerson?m.len-skip:m.nearCount),gl.UNSIGNED_SHORT,(range?.start??skip)*2);
+     const args=[thirdPerson,m.len,m.nearCount,m.closeCount,range?.[0]??-1,range?.[1]??0];
+     gl.drawElements(gl.TRIANGLES,pass.baked(0,...args),gl.UNSIGNED_SHORT,pass.baked(1,...args)*2);
      if(cull)gl.disable(gl.CULL_FACE);
     }else{
      gl.uniform4fv(U.baseColor,m.color);
@@ -494,26 +494,16 @@ function rigidMesh(gl,hand,groups){
  // Draw the near prefix or the full rigid suit as one indexed batch. The
  // original bone palette supplies transforms without CPU vertex uploads.
  const vao=gl.createVertexArray();gl.bindVertexArray(vao);
- const {vertices,indices,joints,sourceRanges,nearCount,closeCount}=hand.packSuit(groups);
- let ranges;
- if(groups.some(g=>g.detail!=='all')){
-  const src=Uint16Array.from(indices);
-  const total=sourceRanges.flat().reduce((n,[,count])=>n+count,0),packed=new Uint16Array(total);
-  let offset=0;
-  ranges=sourceRanges.map(rows=>{
-   const start=offset;
-   for(const [at,count] of rows){packed.set(src.subarray(at,at+count),offset);offset+=count;}
-   return {start,count:offset-start};
-  });
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,packed,gl.STATIC_DRAW);
- }
+ const {vertices,indices,joints,copies,ranges,packed,nearCount,closeCount}=hand.packSuit(groups);
+ const src=Uint16Array.from(indices),data=packed<0?src:new Uint16Array(packed);
+ for(const [start,count,dest] of copies)data.set(src.subarray(start,start+count),dest);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,data,gl.STATIC_DRAW);
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
  for(const [i,n,offset] of [[0,3,0],[1,3,12],[5,4,24]]){
   gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,offset);
  }
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(joints),gl.STATIC_DRAW);
  gl.enableVertexAttribArray(3);gl.vertexAttribIPointer(3,1,gl.UNSIGNED_BYTE,1,0);
- if(!ranges){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);}
  return [{vao,len:indices.length,nearCount,closeCount,first:true,baked:true,ranges}];
 }
 function metalShop(hand){

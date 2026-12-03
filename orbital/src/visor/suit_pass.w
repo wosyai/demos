@@ -11,5 +11,10 @@ i32(i32,i32,i32,i32) mesh=fn(pass_kind,first,flags,near_elements){
  }
 };
 i32(i32,i32) detail_range=fn(pass_kind,hand){(if(pass_kind==2){1}else{0})+(if(hand!=0){2}else{0})};
+i32(i32,i32,i32,i32,i32,i32,i32) baked_span=fn(lane,third,len,near,close,start,count){
+ if(start>=0){if(lane==0){count}else{start}}else{
+  if(third!=0){if(lane==0){len-close}else{close}}else{if(lane==0){near}else{0}}
+ }
+};
 i32(f64) show_plume=fn(strength){if(strength>0.03){1}else{0}};
 %%end

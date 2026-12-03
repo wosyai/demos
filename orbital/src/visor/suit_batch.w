@@ -4,8 +4,8 @@ out=extern wasm "apollo_batch_view" {
  f64(i32,i32,i32) lane;
  unit(i32,i32,f64,f64,f64,f64,f64,f64) vertex;
  unit(i32) index;
- unit(i32,i32,i32) range_source;
- unit(i32,i32,i32) counts;
+ unit(i32,i32,i32,i32) range_source;
+ unit(i32,i32,i32,i32) counts;
 };
 struct copy Key {i32 a;i32 b;i32 c;i32 d;i32 e;i32 f;}
 i32[16] z=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
@@ -20,6 +20,8 @@ i32 element_count=0;
 i32 close_count=0;
 i32 near_count=0;
 bool failed=false;
+bool variant_required=false;
+i32 packed_offset=0;
 i32(f64) quantize=fn(x){
  f64 q=x*100000.0;
  i32 base=core.float_to_sint_trunc<i32>(q);
@@ -57,10 +59,26 @@ bool(i32,i32,i32) includes=fn(first,detail,variant){
  i32 want=if(variant>=2){2}else{1};
  (detail==0||detail==want)&&(if(variant%2==1){first!=0}else{first!=2})
 };
-unit(i32,i32,i32,i32,i32) emit_ranges=fn(variant,first,detail,start,count){
+i32(i32,i32,i32,i32,i32) variant_groups=fn(g,total,first,variant,source){
+ if(g>=total){source}else{
+  if(out.info(g,0)!=first){variant_groups(g+1,total,first,variant,source)}else{
+   i32 count=out.info(g,2);
+   if(includes(first,out.info(g,1),variant)){
+    out.range_source(4,source,count,packed_offset);
+    packed_offset=packed_offset+count;
+   };
+   variant_groups(g+1,total,first,variant,source+count)
+  }
+ }
+};
+unit(i32,i32) variants=fn(variant,total){
  if(variant<4){
-  if(includes(first,detail,variant)){out.range_source(variant,start,count);};
-  emit_ranges(variant+1,first,detail,start,count);
+  i32 begin=packed_offset;
+  i32 a=variant_groups(0,total,0,variant,0);
+  i32 b=variant_groups(0,total,1,variant,a);
+  variant_groups(0,total,2,variant,b);
+  out.range_source(variant,begin,packed_offset-begin,0);
+  variants(variant+1,total);
  };
 };
 unit(i32,i32,i32) groups=fn(g,total,first){
@@ -68,8 +86,8 @@ unit(i32,i32,i32) groups=fn(g,total,first){
   if(out.info(g,0)==first){
    if(generation==2147483647){failed=true;}else{
     generation=generation+1;
-    i32 start=element_count;rows(g,0,out.info(g,2));
-    emit_ranges(0,first,out.info(g,1),start,element_count-start);
+    rows(g,0,out.info(g,2));
+    variant_required=variant_required||out.info(g,1)!=0;
     if(first!=2){near_count=element_count;};
     if(first==0){close_count=element_count;};
    };
@@ -78,8 +96,12 @@ unit(i32,i32,i32) groups=fn(g,total,first){
  };
 };
 i32(i32) pack=fn(total){
- vertex_count=0;element_count=0;near_count=0;close_count=0;failed=false;
+ vertex_count=0;element_count=0;near_count=0;close_count=0;failed=false;variant_required=false;packed_offset=0;
  groups(0,total,0);groups(0,total,1);groups(0,total,2);
- if(failed){0}else{out.counts(element_count,near_count,close_count);1}
+ if(failed){0}else{
+  if(variant_required){variants(0,total);};
+  out.counts(element_count,near_count,close_count,if(variant_required){packed_offset}else{-1});
+  1
+ }
 };
 %%end
