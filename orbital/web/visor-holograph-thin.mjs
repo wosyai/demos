@@ -90,8 +90,7 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   const propulsion=art.choice(6,report.burn);
   const edge=['rgba(117,228,226,.75)','rgba(163,241,255,.85)'][propulsion];
   hairline(ctx,art.path(3,sW,sH),edge);
-  const statusChoice=art.choice(4,Boolean(report.zoom),report.burn,0,0);
-  const status=[state,report.zoom,art.label(2)][statusChoice];
+  const status=[state,report.zoom,art.label(2)][art.choice(4,!!report.zoom,report.burn)];
   dotAt(ctx,x+2,y-3,1.6,['#7ce2da','#cbfaff'][propulsion]);
   const rows=art.telemetryRows(fuel!==null,capacity!==null,speed!==null,oxygen!==null);
   if(rows&1){
@@ -130,9 +129,9 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
 // One WebGL draw for translucent visor glass plus Wosy-authoritative direction
 // marks. Faces curve in eye space; no DOM or independent sim is rendered over it.
 export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>document.createElement('canvas')}={}){
- const atlasZones=[art.atlas(0),art.atlas(1),art.atlas(2)], [routeTex,statusTex,alertTex]=atlasZones;
+ const atlasZones=[0,1,2].map(art.atlas);
  const [atlasW,atlasH]=art.atlas(3);
- const layers=[routeTex,statusTex,alertTex].map(rect=>{
+ const layers=atlasZones.map(rect=>{
   const sheet=canvasFactory(),ctx=sheet.getContext('2d');
   if(!ctx)throw Error('Visor text canvas is unavailable');
   return {rect,sheet,ctx,key:null};
