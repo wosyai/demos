@@ -11,7 +11,7 @@ export function createPointerContacts(policy) {
  const raw=(e)=>({id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});
  const span=()=>{
   if(fingers.size!==2)return 0;
-  const [a,b]=fingers.values();return Math.hypot(a.x-b.x,a.y-b.y);
+  const [a,b]=fingers.values();return policy().pointer_span(a.x-b.x,a.y-b.y);
  };
  return {
   touchDown(id){touches.add(id);policy().pointer_event(1,0,touches.size,0,0,0,0);},

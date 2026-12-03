@@ -1,4 +1,5 @@
 %%start
+math = extern wasm "pointer_math" { f64(f64) pointer_sqrt; };
 browser = extern wasm "pointer_view" {
  i32(i32,f64) camera;
  unit(f64,f64,i32) look;
@@ -16,6 +17,10 @@ bool thumb_left=false;
 bool thumb_right=false;
 f64(f64,f64) min=fn(a,b){if(a<b){a}else{b}};
 f64(f64,f64) max=fn(a,b){if(a>b){a}else{b}};
+f64(f64,f64) pointer_span=fn(x,y){
+ f64 a=max(x,-x);f64 b=max(y,-y);f64 m=max(a,b);
+ if(m==0.0){0.0}else{f64 r=min(a,b)/m;math.pointer_sqrt(1.0+r*r)*m}
+};
 unit(i32,i32,f64,f64) pointer_look=fn(phase,source,dx,dy){
  f64 x=if(source==1){max(-50.0,min(dx,50.0))}else{dx};
  f64 y=if(source==1){max(-50.0,min(dy,50.0))}else{dy};
@@ -69,14 +74,14 @@ i32(i32,i32,i32,i32,i32) pointer_allowed=fn(kind,active,playing,occupied,others)
   else{if(others==0){1}else{0}}
  }
 };
-i32(i32,i32,f64,f64,f64,f64) pointer_thumb=fn(event,zone,width,raw_x,y,distance){
+i32(i32,i32,f64,f64,f64) pointer_thumb=fn(event,zone,width,raw_x,y){
  if(event!=3){
   if(zone==0){thumb_left=false;}else{thumb_right=false;};
   0
  }else{
   f64 x=if(zone==0){raw_x}else{0.0};
   bool moved=if(zone==0){thumb_left}else{thumb_right};
-  f64 span=if(zone==0){distance}else{max(y,-y)};
+  f64 span=if(zone==0){pointer_span(raw_x,y)}else{max(y,-y)};
   if(moved||span>9.0){
    if(zone==0){thumb_left=true;}else{thumb_right=true;};
    f64 radius=max(32.0,min(width*0.105,48.0));

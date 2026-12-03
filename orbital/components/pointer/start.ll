@@ -7,3 +7,9 @@ entry:
   %result = call i32 @__original_main()
   ret void
 }
+
+declare double @llvm.sqrt.f64(double)
+define double @pointer_sqrt(double %x) {
+  %y = call double @llvm.sqrt.f64(double %x)
+  ret double %y
+}

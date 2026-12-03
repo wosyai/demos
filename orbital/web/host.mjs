@@ -1775,17 +1775,17 @@ for(const [name,stick] of Object.entries(sticks)){
  node.addEventListener("pointerdown",e=>{
   if(e.pointerType!=="touch"||!pointerPolicy?.pointer_allowed(2,+active,+canPlay(),+(stick.id!==null),0))return;
   stick.id=e.pointerId;stick.startX=e.clientX;stick.startY=e.clientY;
-  pointerPolicy.pointer_thumb(2,stick.zone,0,0,0,0);
+  pointerPolicy.pointer_thumb(2,stick.zone,0,0,0);
   node.setPointerCapture(e.pointerId);
  });
  node.addEventListener("pointermove",e=>{
   if(stick.id!==e.pointerId)return;
   const dx=e.clientX-stick.startX,dy=e.clientY-stick.startY;
-  pointerPolicy.pointer_thumb(3,stick.zone,innerWidth,dx,dy,Math.hypot(dx,dy));
+  pointerPolicy.pointer_thumb(3,stick.zone,innerWidth,dx,dy);
  });
  for(const type of ["pointerup","pointercancel","lostpointercapture"])node.addEventListener(type,e=>{
   if(stick.id===e.pointerId){
-   pointerPolicy.pointer_thumb(4,stick.zone,0,0,0,0);
+   pointerPolicy.pointer_thumb(4,stick.zone,0,0,0);
    resetStickVisual(stick);engine.input_release(stick.zone);
   }
  });

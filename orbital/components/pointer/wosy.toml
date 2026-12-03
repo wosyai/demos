@@ -23,6 +23,7 @@ run_runner = "test"
 [targets.pointer.artifacts.main.profiles.dev.exports]
 pointer_event = "pointer_event"
 pointer_opener = "pointer_opener"
+pointer_span = "pointer_span"
 pointer_thumb = "pointer_thumb"
 pointer_allowed = "pointer_allowed"
 pointer_look = "pointer_look"

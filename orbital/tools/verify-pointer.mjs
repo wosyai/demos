@@ -88,21 +88,21 @@ async function candidate(real){
     p.beginMouse(e,sticks.size>0);return true;
    }
    if(!wasm.pointer_allowed(2,1,1,+sticks.has(kind),0))return false;
-   sticks.set(kind,{id,x,y});wasm.pointer_thumb(2,kind,0,0,0,0);return true;
+   sticks.set(kind,{id,x,y});wasm.pointer_thumb(2,kind,0,0,0);return true;
   },
   move(id,x,y,kind,width){
    const e=raw(id,x,y);
    if(kind==='free'){p.moveFree(e);return;}
    if(kind==='mouse'){p.moveMouse(e,2);return;}
    const s=sticks.get(kind);if(s?.id!==id)return;
-   const dx=x-s.x,dy=y-s.y;wasm.pointer_thumb(3,kind,width,dx,dy,Math.hypot(dx,dy));
+   const dx=x-s.x,dy=y-s.y;wasm.pointer_thumb(3,kind,width,dx,dy);
   },
   end(id,x,y,kind,termination){
    const e=raw(id,x,y),up=termination==='up';
    if(kind!=='mouse')p.touchUp(id);
    if(kind==='free'){if(p.endFree(e,up))real.tap(x,y);return;}
    if(kind==='mouse'){if(p.endMouse(e,up))real.tap(x,y);return;}
-   if(sticks.get(kind)?.id===id){sticks.delete(kind);wasm.pointer_thumb(4,kind,0,0,0,0);real.release(kind);}
+   if(sticks.get(kind)?.id===id){sticks.delete(kind);wasm.pointer_thumb(4,kind,0,0,0);real.release(kind);}
   },
   clear(){real.inputClear();p.clear();sticks.clear();}
  };
