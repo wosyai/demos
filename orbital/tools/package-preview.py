@@ -14,6 +14,26 @@ TILES = 'earth-detail/'
 def sha(b): return hashlib.sha256(b).hexdigest()
 def write(root,rel,data):
     f=root/rel; f.parent.mkdir(exist_ok=True,parents=True); f.write_bytes(data)
+TARGETS={
+    'engine':('.','app'),'mission':('.','mission_hud'),'warning':('.','visor_warning'),
+    'relay_parts':('.','relay_parts'),'contact_layout':('.','contact_layout'),'drift':('.','drift'),
+    'apollo_hand':('.','apollo_hand'),'visor_text':('.','visor_text'),'render_scene':('.','render_scene'),
+    'menu':('components/menu_presentation','menu'),'marker':('components/marker','menu'),
+    'flight_hud':('components/flight_hud','menu'),'session':('components/flight_session','app'),
+    'opening_shell':('components/flight_session','shell'),'audio':('components/suit_audio','app'),
+    'pointer':('components/pointer','pointer'),'spacecraft':('components/spacecraft','menu'),
+    'plaque':('components/plaque','plaque'),'turned_mesh':('components/turned_mesh','app'),
+}
+def build(root,assets,manifest,out,compiler):
+    root=root.resolve()
+    compiler=compiler.resolve(strict=True)
+    subprocess.run(['git','-C',str(root),'diff','--quiet','HEAD','--','.'],check=True)
+    wasm={}
+    for role,(subpath,target) in TARGETS.items():
+        project=root/subpath
+        subprocess.run([str(compiler),'build',target],cwd=project,check=True)
+        wasm[role]=project/'.wosy'/'artifacts'/target/'dev'/'main'/'main'
+    create(root,assets,manifest,out,wasm)
 def create(root,assets,manifest,out,wasm):
     catalog=json.loads(manifest.read_text())
     if catalog['schema']!='orbital-binary-asset-catalog-v1':
@@ -82,8 +102,6 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     s=p.add_subparsers(dest='action',required=True)
     b=s.add_parser('build')
-    roles=['engine','mission','session','menu','audio','marker','flight_hud','warning','plaque','pointer','spacecraft',
-           'relay_parts','contact_layout','drift','apollo_hand','turned_mesh','visor_text','render_scene','opening_shell']
-    for arg in ['root','assets','manifest','out',*roles]:b.add_argument(arg,type=Path)
+    for arg in ['root','assets','manifest','out','compiler']:b.add_argument(arg,type=Path)
     a=p.parse_args()
-    create(a.root,a.assets,a.manifest,a.out,{k:getattr(a,k) for k in roles})
+    build(a.root,a.assets,a.manifest,a.out,a.compiler)

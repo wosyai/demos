@@ -66,6 +66,9 @@ The complete Wasm mission replay is `--deflect --power` (18,619 ticks). It is no
 | Pose and rendered scene | apollo-woven-suit, rig-wosy-apple-cradle, render_scene, host | Mesh/asset ingestion, callbacks, typed snapshots, GPU draw/copy. Look for the remaining pose sequencing, joint fallback and render orders; shader backend is outside this CPU port. |
 | Resources | earth-detail, apple-physical, turned_mesh_bridge, relay-parts-bridge, host | Fetch/bitmap/promise effects and WebGL uploads. Look for authored readiness, fallback, texture layout and cache thresholds. |
 | Audio | audio_device, audio_bridge, suit_audio | Web Audio resource handles, browser user activation and promise settlement. Look for any remaining independent UI or playback authority in JS. |
-| Boot shell | index.html, host, flight_session | The pre-Wasm screen is still a special boundary: do not claim removed if an authored route choice remains in inline script. |
+| Boot shell | index.html, host, flight_session | Canonical packaging inlines the narrow compiled WOSY opening selector before browser first paint; the runtime session imports that same source function. Review exact entry and suit route parity; static HTML only calls the selector and projects the result. |
 
 The source-only checks above do not qualify as integrated validation. Package closure, the original end-to-end mission trace and browser smoke are separate from the independent source fidelity pass.
+
+### Canonical package
+Run python3 tools/package-preview.py build ROOT PINNED_ASSETS tools/browser-assets.json OUT WOSY_BINARY from the frozen source commit. The packager builds the declared targets, reads browser dependencies directly from the source imports, checks pinned binary asset digests, and emits one receipt including the source revision and the embedded entry selector's digest. The browser source tree is not a separate runnable release before this step.

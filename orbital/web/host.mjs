@@ -34,7 +34,7 @@ let openingDebug,openingDiagnostic,nativeQuality,wantsApollo,upgradedSky,upgrade
 function publishEntry(phase,reason){
  const kind="wosy.orbital.entry.v1";
  if(window.parent!==window)window.parent.postMessage({kind,phase,...(reason?{reason}:{})},location.origin);
- dispatchEvent(new CustomEvent(kind,{detail:phase}));
+ window.dispatchEvent(new CustomEvent(kind,{detail:phase}));
 }
 let frameReports=[],wallView=null;
 const plaqueLink=$("wosy-plaque-link"),plaqueSummary=$("wosy-plaque-summary"),plaqueStart=$("wosy-start-action");
