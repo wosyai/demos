@@ -89,6 +89,7 @@ export async function bindApolloHandPolicy(engine,bytes){
   },
   bodyCatalog:sink=>receiveCatalog(wasm.suit_body_catalog,sink),
   equipmentCatalog:(sink,controls)=>receiveCatalog(wasm.suit_equipment_catalog,sink,controls),
+  wristRoute:wasm.suit_wrist_route, armExtent:wasm.suit_arm_extent,
   suitPass:{mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,baked:wasm.suit_baked_span,plume:wasm.suit_show_plume},
   arm:{
    carryTarget(rest,object,debris){
