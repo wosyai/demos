@@ -1,4 +1,3 @@
-const pfill='#d9fff7', minor='#b2f1ec', ember='#ffd0a1';
 export async function bindVisorText(bytes){
  let policy,ctx,encoded,lines;
  const encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});
@@ -38,7 +37,7 @@ function dotAt(ctx,x,y,r,tone){
 function segmented(ctx,art,x,y,width,ratio,tone){
  ctx.save();ctx.shadowColor=tone;
  art.segments(x,y,width,ratio,(pos,top,cell,height,active)=>{
-  ctx.fillStyle='rgba(121,221,229,.19)';ctx.fillRect(pos,top,cell,height);
+  ctx.fillStyle=art.color(10,0);ctx.fillRect(pos,top,cell,height);
   if(active>0){ctx.shadowBlur=3;ctx.fillStyle=tone;ctx.fillRect(pos,top,active,height);ctx.shadowBlur=0;}
  });
  ctx.restore();
@@ -52,7 +51,8 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
  const [,,w,H]=layout.route,[,,sW,sH]=layout.status;
  const contact=art.choice(5,['','held','recoil'].indexOf(report.contact));
  const {section,alert}=report,t=report.telemetry??{},ratio=t.fuelRatio;
- const tone=[pfill,pfill,ember][contact],blocks=art.blocks(!!section,!!t.other,!!alert,2,ratio!==null);
+ const pfill=art.color(0,0),minor=art.color(1,0),ember=art.color(2,0);
+ const tone=art.color(3,contact),blocks=art.blocks(!!section,!!t.other,!!alert,2,ratio!==null);
  function tile(rect,width,height,fn){
   if(rect!==only)return;
   const [,,tw,th]=rect;
@@ -62,9 +62,9 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
  tile(routeTex,w,H,()=>{
   scrim(ctx,art,w,H);
   const [x,header,sectionSize,sectionWeight]=art.inkMetrics(0);
-  stroke(ctx,art.path(1,sW,sH),'rgba(39,114,132,.53)');
-  hairline(ctx,art.path(2,sW,sH),'rgba(129,242,241,.80)');
-  dotAt(ctx,7,header-2,1.2,['#72e1df',pfill,ember][contact]);
+  stroke(ctx,art.path(1,sW,sH),art.color(7,0));
+  hairline(ctx,art.path(2,sW,sH),art.color(8,0));
+  dotAt(ctx,7,header-2,1.2,art.color(4,contact));
   if(blocks&1)ink(ctx,fitText,section,x,header,sectionSize,sectionWeight,minor,art.textWidth(0,w),true);
   const [,,headline,,headlineWeight]=art.type(0,w,0,0,layout.low);
   ctx.font=headlineWeight+' '+headline+'px system-ui, sans-serif';
@@ -88,10 +88,10 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   const [hx,y,statusSize,statusWeight]=art.inkMetrics(4),[x,,fuelSize,fuelWeight]=art.inkMetrics(2);
   const [,,headSize,headWeight]=art.inkMetrics(1),[ox,,oxygenSize,oxygenWeight]=art.inkMetrics(3);
   const propulsion=art.choice(6,report.burn);
-  const edge=['rgba(117,228,226,.75)','rgba(163,241,255,.85)'][propulsion];
+  const edge=art.color(5,propulsion);
   hairline(ctx,art.path(3,sW,sH),edge);
   const status=[state,report.zoom,art.label(2)][art.choice(4,!!report.zoom,report.burn)];
-  dotAt(ctx,x+2,y-3,1.6,['#7ce2da','#cbfaff'][propulsion]);
+  dotAt(ctx,x+2,y-3,1.6,art.color(6,propulsion));
   const rows=art.telemetryRows(fuel!==null,capacity!==null,speed!==null,oxygen!==null);
   if(rows&1){
    const unit=art.label(11)+art.label(5);
@@ -121,7 +121,7 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
  if(blocks&4)tile(alertTex,layout.alertW,layout.alertH,()=>{
   const width=layout.alertW,[x,alertY]=art.inkMetrics(8);
   scrim(ctx,art,width,layout.alertH,.94);
-  hairline(ctx,art.path(4,sW,sH),'rgba(255,180,106,.88)');
+  hairline(ctx,art.path(4,sW,sH),art.color(9,0));
   ink(ctx,fitText,alert,x,alertY,art.layoutRule(3,contact),art.layoutRule(4,contact),ember,art.textWidth(6,width));
  });
 }

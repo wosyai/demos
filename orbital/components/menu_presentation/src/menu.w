@@ -101,6 +101,22 @@ i32 part=0;
 unit(std.utf8) emit=fn(s){
  unsafe {view.text(slot,part,s.data,core.int_trunc<u32>(s.length));};
 };
+std.utf8 bright_ink="#d9fff7";
+std.utf8 caution_ink="#ffd0a1";
+i32(i32,i32) hud_color=fn(layer,mode){
+ if(layer==0){emit(bright_ink);}
+ else{if(layer==1){emit("#b2f1ec");}
+ else{if(layer==2){emit(caution_ink);}
+ else{if(layer==3){if(mode==2){emit(caution_ink);}else{emit(bright_ink);};}
+ else{if(layer==4){if(mode==0){emit("#72e1df");}else{if(mode==2){emit(caution_ink);}else{emit(bright_ink);};};}
+ else{if(layer==5){if(mode==0){emit("rgba(117,228,226,.75)");}else{emit("rgba(163,241,255,.85)");};}
+ else{if(layer==6){if(mode==0){emit("#7ce2da");}else{emit("#cbfaff");};}
+ else{if(layer==7){emit("rgba(39,114,132,.53)");}
+ else{if(layer==8){emit("rgba(129,242,241,.80)");}
+ else{if(layer==9){emit("rgba(255,180,106,.88)");}
+ else{emit("rgba(121,221,229,.19)");}}}}}}}}}};
+ 1
+};
 i32(i32,i32) interface_copy=fn(value_length,long_length){
  if(long_length!=0){2}else{if(value_length!=0){emit(": ");1}else{0}}
 };
