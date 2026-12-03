@@ -7,7 +7,7 @@ categories = ["OWNERSHIP", "WHY"]
 [builders.web]
 command = ["sh","./builder"]
 args = []
-toolchain_identity = "pointer-check"
+toolchain_identity = "pointer-wasm-sqrt-v2"
 [runners.test]
 command = ["true"]
 args = []
