@@ -64,12 +64,13 @@ unit() scene_suit_rebase=fn{
 i32(i32,i32) scene_pick=fn(active,destination){if(active!=0&&destination!=0){1}else{0}};
 i32 shown_slot=0;
 i32 pending_slot=0;
+bool frame_visible=false;
 i32(i32,i32,i32,i32) scene_frame=fn(op,w,h,lost){
  if(op==0){pending_slot=if(shown_slot==2){1}else{2};pending_slot}
  else{if(op==1){
-  if(pending_slot!=0&&w>0&&h>0&&lost==0){shown_slot=pending_slot;pending_slot=0;shown_slot}
+  if(pending_slot!=0&&w>0&&h>0&&lost==0){shown_slot=pending_slot;pending_slot=0;frame_visible=true;shown_slot}
   else{pending_slot=0;0}
- }else{0}}
+ }else{if(op==2){bool was=frame_visible;frame_visible=false;if(was){1}else{0}}else{0}}}
 };
 i32(i32,i32,i32,i32,i32,i32,i32) scene_mesh=fn(eva,hull,hatch,network,view,static_only,imported_arm){
  (if(eva!=0&&hull!=0){1}else{0})+
@@ -152,4 +153,11 @@ bool(i32,i32) software_renderer=fn(n,at){
  }
 };
 i32(i32) scene_renderer=fn(n){if(n==0){0}else{if(software_renderer(n,0)){1}else{2}}};
+bool ink_visible=false;
+i32(i32,i32) scene_ink=fn(display,layout){
+ bool next=(display&16)!=0&&layout!=0;
+ bool changed=next!=ink_visible;
+ ink_visible=next;
+ (if(next){1}else{0})+(if(changed){2}else{0})
+};
 %%end

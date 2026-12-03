@@ -980,7 +980,7 @@ let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
 // [33..36] translational and rotational controller commands, [37] simulated orbital seconds.
 const stickNodes=[$("move-stick"),$("elevation-stick")];
 let lastPickCamera=null,pickEquipment=null,pickFrame=null;
-function invalidatePresentedPick(){if(lastPickCamera||pickFrame)invalidate();lastPickCamera=null;pickFrame=null;}
+function invalidatePresentedPick(){if(sceneRender?.frame(2))invalidate();lastPickCamera=null;pickFrame=null;}
 const equipmentRow=new Float32Array(15);
 function borrow(Type){
  let row;
@@ -1234,13 +1234,13 @@ function prepareVisorInk(show,detached){
    target:markerTarget,marker:markerForward,
    warning:warning&&{x:warning.x,y:warning.y,angle:warning.angle},
  };
- const visible=Boolean(display&16)&&layout!==null;
- if(visible!==inkState){
-   inkState=visible;
-   if(visible)document.documentElement.dataset.orbitalInk="visor";
+ const ink=sceneRender.ink(display,layout!==null);
+ inkState=!!(ink&1);
+ if(ink&2){
+   if(inkState)document.documentElement.dataset.orbitalInk="visor";
    else delete document.documentElement.dataset.orbitalInk;
  }
- if(visorInstrument.prepare({layout:visible?layout:null,density:menuPolicy.visor_canvas_density(canvas.width,width),report,detached}))invalidate();
+ if(visorInstrument.prepare({layout:inkState?layout:null,density:menuPolicy.visor_canvas_density(canvas.width,width),report,detached}))invalidate();
 }
 // Maps packet addresses to DOM elements, not copy or panel policy.
 const menuIds=[null,"resume","pause-options","pause-controls","pause-restart","pause-source",

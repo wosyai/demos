@@ -36,5 +36,6 @@ assert.equal(slots[scene.frame(0)],shown);
 assert.equal(scene.frame(17,390,844,0),0);
 assert.equal(slots[scene.frame(1,390,844,0)],shown);
 assert.equal(scene.frame(1,390,844,0),0);
+assert.equal(scene.frame(2),1);assert.equal(scene.frame(2),0);
 const plan=[780000,390,844,0,0];assert(engine.draw_plan(...plan)>0);assert.equal(engine.draw_plan(...plan),0);
 console.log("PASS",n,"real frame callbacks, stable borrowed views, memory rebind, last-drawn rect, staged isolation and unchanged idle draw");
