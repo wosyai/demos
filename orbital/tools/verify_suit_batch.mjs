@@ -19,7 +19,17 @@ const legacy=groups=>{
   if(first==='close')closeCount=indices.length;
   for(let i=0;i<4;i++)if((detail==='all'||detail===(i>=2?'grip':'rest'))&&(i%2?first!=='close':first))sourceRanges[i].push([start,indices.length-start]);
  }
- return {vertices,indices,joints,sourceRanges,nearCount,closeCount,len:indices.length};
+ const ranges=[],copies=[];
+ let packed=-1;
+ if(groups.some(g=>g.detail!=='all')){
+  packed=0;
+  for(const row of sourceRanges){
+   const begin=packed;
+   for(const [start,count] of row){copies.push([start,count,packed]);packed+=count;}
+   ranges.push([begin,packed-begin,0]);
+  }
+ }
+ return {vertices,indices,joints,copies,ranges,nearCount,closeCount,len:indices.length,packed};
 };
 let groups;
 const stop=Symbol();
@@ -42,4 +52,19 @@ for(let i=0;i<16;i++){
  assert.deepEqual(hand.packSuit(input),legacy(input));
 }
 assert.deepEqual(hand.packSuit([]),legacy([]));
-console.log('17 repeated/empty and quantization-edge cases matched JS exactly');
+assert.deepEqual(hand.packSuit(groups.map(g=>({...g, detail:'all'}))),legacy(groups.map(g=>({...g,detail:'all'}))));
+const packed=new Uint16Array(result.packed),source=Uint16Array.from(result.indices);
+for(const [offset,count,dest] of result.copies)packed.set(source.subarray(offset,offset+count),dest);
+assert.equal(result.ranges.length,4);
+let n=0;
+for(const [third,mode] of [[0,0],[0,1],[1,2]])for(const held of [0,1]){
+ const v=hand.suitPass.range(mode,held),range=result.ranges[v];
+ for(const selected of [undefined,range]){
+  const args=[third,result.len,result.nearCount,result.closeCount,selected?.[0]??-1,selected?.[1]??0];
+  const count=hand.suitPass.baked(0,...args),start=hand.suitPass.baked(1,...args);
+  assert.deepEqual([start,count],selected?.slice(0,2)??(third?[result.closeCount,result.len-result.closeCount]:[0,result.nearCount]));
+  if(selected)assert(start+count<=packed.length);
+  n++;
+ }
+}
+console.log('PASS 18 repeated/empty/canonical cases, four packed offsets and',n,'exact draw ranges');
