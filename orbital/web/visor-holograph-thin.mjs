@@ -51,7 +51,8 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
  const [routeTex,statusTex,alertTex]=atlas;
  const [,,w,H]=layout.route,[,,sW,sH]=layout.status;
  const contact=art.choice(5,['','held','recoil'].indexOf(report.contact));
- const tone=[pfill,pfill,ember][contact],blocks=art.blocks(!!report.section,!!report.telemetry.other,!!report.alert,2,report.telemetry.fuelRatio!==null);
+ const {section,alert}=report,t=report.telemetry??{},ratio=t.fuelRatio;
+ const tone=[pfill,pfill,ember][contact],blocks=art.blocks(!!section,!!t.other,!!alert,2,ratio!==null);
  function tile(rect,width,height,fn){
   if(rect!==only)return;
   const [,,tw,th]=rect;
@@ -64,7 +65,7 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   stroke(ctx,art.path(1,sW,sH),'rgba(39,114,132,.53)');
   hairline(ctx,art.path(2,sW,sH),'rgba(129,242,241,.80)');
   dotAt(ctx,7,header-2,1.2,['#72e1df',pfill,ember][contact]);
-  if(blocks&1)ink(ctx,fitText,report.section,x,header,sectionSize,sectionWeight,minor,art.textWidth(0,w),true);
+  if(blocks&1)ink(ctx,fitText,section,x,header,sectionSize,sectionWeight,minor,art.textWidth(0,w),true);
   const [,,headline,,headlineWeight]=art.type(0,w,0,0,layout.low);
   ctx.font=headlineWeight+' '+headline+'px system-ui, sans-serif';
   const titles=fitText(ctx,report.objective,art.textWidth(1,w),1,H);
@@ -83,7 +84,7 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
  });
  tile(statusTex,sW,sH,()=>{
   scrim(ctx,art,sW,sH);
-  const {state,speed,altitude,fuel,capacity,fuelRatio,oxygen,other}=report.telemetry;
+  const {state,speed,altitude,fuel,capacity,oxygen,other}=t;
   const [hx,y,statusSize,statusWeight]=art.inkMetrics(4),[x,,fuelSize,fuelWeight]=art.inkMetrics(2);
   const [,,headSize,headWeight]=art.inkMetrics(1),[ox,,oxygenSize,oxygenWeight]=art.inkMetrics(3);
   const propulsion=art.choice(6,report.burn);
@@ -98,7 +99,7 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
    ink(ctx,fitText,header,hx,art.layoutRule(0,layout.low),headSize,headWeight,minor,art.textWidth(2,sW),true);
    ink(ctx,fitText,art.label(3)+fuel+art.label(10)+capacity+unit,x,art.layoutRule(1,layout.low),fuelSize,fuelWeight,pfill,art.textWidth(3,sW));
    if(rows&4)ink(ctx,fitText,art.label(4)+oxygen,ox,art.layoutRule(2,layout.low),oxygenSize,oxygenWeight,pfill,art.textWidth(4,sW));
-   if(blocks&8){const [x,y,w]=art.type(3,sW,0,0,layout.low);segmented(ctx,art,x,y,w,fuelRatio,edge);}
+   if(blocks&8){const [x,y,w]=art.type(3,sW,0,0,layout.low);segmented(ctx,art,x,y,w,ratio,edge);}
    return;
   }
   ink(ctx,fitText,status,hx,y,statusSize,statusWeight,minor,art.textWidth(2,sW),true);
@@ -111,7 +112,7 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
    const [xx,metricY,metricSize,indexWidth,barY]=art.type(2,sW,cols,index,layout.low);
    ink(ctx,fitText,art.label(id+4),xx,captionY,captionSize,captionWeight,minor,indexWidth,true);
    ink(ctx,fitText,values[id],xx,metricY,metricSize,metricWeight,pfill,indexWidth,true);
-   if(art.blocks(0,0,0,id,fuelRatio!==null)&8)segmented(ctx,art,xx,barY,art.layoutRule(5,0,indexWidth),fuelRatio,edge);
+   if(art.blocks(0,0,0,id,ratio!==null)&8)segmented(ctx,art,xx,barY,art.layoutRule(5,0,indexWidth),ratio,edge);
    index++;
   }
   const [otherX,otherY,otherSize,otherWeight]=art.inkMetrics(7);
@@ -121,12 +122,11 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   const width=layout.alertW,[x,alertY]=art.inkMetrics(8);
   scrim(ctx,art,width,layout.alertH,.94);
   hairline(ctx,art.path(4,sW,sH),'rgba(255,180,106,.88)');
-  ink(ctx,fitText,report.alert,x,alertY,art.layoutRule(3,contact),art.layoutRule(4,contact),ember,art.textWidth(6,width));
+  ink(ctx,fitText,alert,x,alertY,art.layoutRule(3,contact),art.layoutRule(4,contact),ember,art.textWidth(6,width));
  });
 }
 
-// One WebGL draw for translucent visor glass plus Wosy-authoritative direction
-// marks. Faces curve in eye space; no DOM or independent sim is rendered over it.
+// One WebGL draw for curved visor glass and WOSY direction marks.
 export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>document.createElement('canvas')}={}){
  const atlasZones=[0,1,2].map(art.atlas);
  const [atlasW,atlasH]=art.atlas(3);

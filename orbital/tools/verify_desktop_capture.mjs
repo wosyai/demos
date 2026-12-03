@@ -93,3 +93,8 @@ for(let red=0;red<256;red++)for(const id of [0,1,3,7,302,550]){
  assert.equal(instance.exports.equipment_hit(red,id),red===255?id:0);
 }
 console.log({pixelCases,equipmentReceiptCases:256*6});
+
+for(let mask=0;mask<16;mask++){
+ const [active,touch,canvas,thumb]=Array.from({length:4},(_,i)=>mask>>i&1);
+ assert.equal(instance.exports.touch_roster_admit(active,touch,canvas,thumb),Number(active&&touch&&(canvas||thumb)));
+}

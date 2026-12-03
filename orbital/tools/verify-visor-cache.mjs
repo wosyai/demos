@@ -58,6 +58,10 @@ for(const [a,b] of [['coolING','Cooling'],['Σ','σ'],['ΟΣ','ος'],['İ','i̇
  assert.equal(Boolean(live.art.same(a,b)),a.toLowerCase()===b.toLowerCase());
 for(let i=-1;i<=3;i++)assert.equal(live.art.choice(5,i),i===1||i===2?i:0);
 for(const burn of [0,1])assert.equal(live.art.choice(6,burn),burn);
+for(let mask=0;mask<16;mask++)for(const id of [0,1,2,3,4]){
+ const [section,other,alert,ratio]=Array.from({length:4},(_,i)=>mask>>i&1);
+ assert.equal(live.art.blocks(section,other,alert,id,ratio),section+2*other+4*alert+8*(id===2&&ratio));
+}
 const glCalls=[],sheetCalls=[];
 const ctx=new Proxy({setTransform(...v){sheetCalls.push(v);}}, {get:(o,k)=>o[k]??(()=>{})});
 const gl=new Proxy({getParameter(){return 2048;},texImage2D(...a){glCalls.push(['allocate',a[3],a[4]]);},
