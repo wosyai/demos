@@ -81,6 +81,9 @@ unit() arm_wire=fn{arm.arm_wire();};
 unit(i32,f64,f64,f64) arm_matrix=fn(k,p,q,r){arm.arm_matrix(k,p,q,r);};
 unit(i32,f64,f64,f64) arm_vector=fn(k,p,q,r){arm.arm_vector(k,p,q,r);};
 f64(i32) arm_measure=fn(kind){arm.arm_measure(kind)};
+f64(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) arm_span_error=fn(enabled,a,b,c,d,e,f,g,h,i,j,k,l){
+ arm.span_error(enabled,a,b,c,d,e,f,g,h,i,j,k,l)
+};
 rig = namespace orbital "avatar_kinematics.w";
 math = namespace orbital "presentation.w";
 source = extern wasm "apollo_hand_input" {f64(i32,i32) field;};

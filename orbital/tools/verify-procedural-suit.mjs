@@ -24,6 +24,9 @@ for(const side of [0,1]){
  assert.equal(hand.poseBinding(2,0,side),side*16);
  for(const op of [1,2,3])assert.equal(hand.poseBinding(3,side,op),(4+3*side+op-1)*16);
 }
+const target=[.42,-.18,1.42],shoulder=[.11,.14,.57],elbow=[.16,.18,.68],wrist=[.24,.11,.84];
+assert.equal(hand.arm.spanError(false,target,shoulder,elbow,wrist),0);
+assert.equal(hand.arm.spanError(true,target,shoulder,elbow,wrist),hand.arm.distance(target,shoulder)-hand.arm.chain(shoulder,elbow,wrist));
 for(const explicit of [false,true])assert.equal(hand.poseBinding(0,0,explicit),Number(explicit));
 for(const contact of [false,true])for(const custom of [false,true])assert.equal(hand.poseBinding(4,contact,custom),contact?0:custom?1:2);
 let cases=0;

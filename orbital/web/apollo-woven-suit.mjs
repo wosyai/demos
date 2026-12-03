@@ -95,7 +95,7 @@ export class ApolloPose {
    const objectMotion=objectRoute===1?ambient:objectRoute===2?this.rig.objectPose?.(a,rest,pole,body.forward):null;
    const mmu=poseChoice(1,use&2,Boolean(objectMotion))?mountedPose:null;
    const target=arm.carryTarget(clearTarget,objectMotion,debris);
-   const spanError=reach?arm.distance(target,a)-arm.chain(a,b,c):0;
+   const spanError=arm.spanError(Boolean(reach),target,a,b,c);
    const art=this.rig.railArticulation(reach,spanError,Boolean(contact),i,frame[9],frame[16]);
    const appleCollar=ambient?this.rig.handPolicy.appleCollar(i,arm.distance(target,a),arm.chain(a,b,c)):0;
    if(poseChoice(3,art.collar>0,appleCollar>0)){

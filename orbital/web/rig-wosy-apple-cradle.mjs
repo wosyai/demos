@@ -152,6 +152,7 @@ export async function bindApolloHandPolicy(engine,bytes){
    authoredWrist:p=>vec(12,p),axis:p=>vec(13,p),
    across:(rest,rotated,spread)=>vec(7,rest,rotated,spread),
    distance:(a,b)=>measure(0,a,b),chain:(a,b,c)=>measure(1,a,b,c),
+   spanError:(enabled,target,a,b,c)=>wasm.arm_span_error(enabled,...target,...a,...b,...c),
    align:(m,a,b)=>mat(0,m,a,b),twist:(m,a,angle)=>mat(1,m,a,null,null,angle),
    bend:(m,a,p,q=0,r=0)=>mat(2,m,a,null,null,p,q,r),
    aim:(a,b,up,right)=>mat(3,a,b,up,right),

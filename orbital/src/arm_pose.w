@@ -111,6 +111,14 @@ unit(i32,f64,f64,f64) arm_vector=fn(kind,p,q,r){
 f64(i32) arm_measure=fn(kind){
  if(kind==0){rig.length(rig.sub(v(0,0),v(1,0)))}else{rig.length(rig.sub(v(0,0),v(1,0)))+rig.length(rig.sub(v(1,0),v(2,0)))}
 };
+f64(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) span_error=fn(enabled,tx,ty,tz,ax,ay,az,bx,by,bz,cx,cy,cz){
+ if(enabled==0){0.0}else{
+  rig.Vec a=rig.v(ax,ay,az);rig.Vec b=rig.v(bx,by,bz);rig.Vec c=rig.v(cx,cy,cz);
+  f64 reach_distance=rig.length(rig.sub(rig.v(tx,ty,tz),a));
+  f64 chain_length=rig.length(rig.sub(a,b))+rig.length(rig.sub(b,c));
+  reach_distance-chain_length
+ }
+};
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) local_trs=fn(tx,ty,tz,x,y,z,w,a,b,c){
  out.matrix(a*(1.0-2.0*(y*y+z*z)),a*2.0*(x*y+z*w),a*2.0*(x*z-y*w),
  b*2.0*(x*y-z*w),b*(1.0-2.0*(x*x+z*z)),b*2.0*(y*z+x*w),
