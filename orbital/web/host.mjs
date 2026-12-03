@@ -1524,16 +1524,16 @@ function hud(){
    instrument.setAttribute("aria-live","off");
  }
 
- const visor=Boolean(buttons&1);
+ const visor=!!(buttons&1);
  $("visor-instructions").hidden=!visor;
  $("controls").hidden=!visor;
  instrument.hidden=!visor;
  instrument.classList.toggle("burn",!!(flags&64));
- instrument.classList.toggle("contact",Boolean(display&2));
+ instrument.classList.toggle("contact",!!(display&2));
 
  $("flight-keys").hidden=!(buttons&8);$("entry-keys").hidden=!(buttons&4);
  text("systems",labels[7]);
- main.classList.toggle("signal-lost",Boolean(display&4));
+ main.classList.toggle("signal-lost",!!(display&4));
  const facts=[+active,+(isEntry===1),+eva,flags>>5&1,
     flightStatus,speed,frame[31],engine.network_status(4),engine.network_status(0),frame[28]/1000,engine.entry_flow(5)/1000,frame[30]];
  text("flight-speed",menuString("telemetry_packet",...facts).text);
