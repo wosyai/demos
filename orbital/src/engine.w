@@ -3470,6 +3470,8 @@ f64(f64,i32) input_advance=fn(period,requested){
     };
     projection.clamp(pending_time*60.0,0.0,1.0)
 };
+f64(f64,i32) frame_input_alpha=fn(period,lease){if(lease<0){1.0}else{input_advance(period,lease)}};
+i32(i32,f64,i32) frame_camera_step=fn(gate,period,reduced){if((gate&2)!=0){camera_advance(period/1000.0,reduced)}else{0}};
 unit(f64,i32,i32,i32) quality_adapt=fn(period,live,full,software){
     if(live==1&&state[15]==1.0){
         f64 vx0=core.float_extend<f64>(state[5]);f64 vy0=core.float_extend<f64>(state[6]);f64 vz0=core.float_extend<f64>(state[7]);

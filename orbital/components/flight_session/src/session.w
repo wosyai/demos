@@ -29,7 +29,8 @@ f64(i32,i32) boot_event=fn(cmd,a){
     }}}}
 };
 f64(i32,f64,i32,i32) session=fn(cmd,t,a,b){
-    if(cmd>=15&&cmd<=19){boot_event(cmd,a)}else{
+    if(cmd==20){if(boot==2){if(a!=0){2.0}else{0.0}}else{1.0}}
+    else{if(cmd>=15&&cmd<=19){boot_event(cmd,a)}else{
     if(cmd==1||cmd==9){
         phase=if(a==1){0}else{2};
         if(cmd==1){world_ready=a!=1;world_home=a==1;};
@@ -82,7 +83,7 @@ f64(i32,f64,i32,i32) session=fn(cmd,t,a,b){
     else{if(cmd==11){
         if(phase!=2){-1.0}else{if(b==1){2.0}else{if(a==1){1.0}else{0.0}}}
     }else{core.sint_to_float<f64>(phase)}}}}}}
-    }
+    }}
 };
 f64 frame_last=0.0;
 f64(i32,f64) frame_clock=fn(operation,time){

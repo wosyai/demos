@@ -73,12 +73,10 @@ export async function bindRelayParts(engine, bytes) {
    pos[at]=x;pos[at+1]=y;pos[at+2]=z;
   },
  },apollo_equipment_view:{
-  source(id,p){matrixLane(p).set(id<0?equipment.gear:equipment.controls[id].pivot);},
-  effect(slot,p){
-   const matrix=matrixLane(p);
-   equipment.palette.set(matrix,slot*16);
-   if(slot===85||slot===86)equipment.controls[slot-85].mount=Array.from(matrix);
-  },
+  gear_source(p){matrixLane(p).set(equipment.gear);},
+  pivot_source(id,p){matrixLane(p).set(equipment.controls[id].pivot);},
+  effect(slot,p){equipment.palette.set(matrixLane(p),slot*16);},
+  mount_effect(id,p){equipment.controls[id].mount=Array.from(matrixLane(p));},
  },apollo_hierarchy_input:{
   root(i){return index(hierarchy.roots[i]);},
   required_at(i){return index(hierarchy.required[i]);},

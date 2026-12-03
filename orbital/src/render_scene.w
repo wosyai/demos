@@ -171,4 +171,5 @@ unit(i32,i32,i32,i32) scene_motion=fn(camera,ephemera,active,probe){
  if(active!=0&&probe!=0){scene_epoch(1);};
 };
 f64(i32,f64) scene_lens=fn(playing,lens){if(playing!=0){lens}else{0.0}};
+i32(f64,f64) scene_lens_update=fn(previous_zoom,next_zoom){if(previous_zoom==next_zoom){0}else{1}};
 %%end

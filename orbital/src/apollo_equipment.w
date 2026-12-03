@@ -1,7 +1,9 @@
 %%start
 spatial=namespace orbital "spatial.w";
 bridge=extern wasm "apollo_equipment_view" {
- unsafe unit(i32,*?u8) source;
+ unsafe unit(*?u8) gear_source;
+ unsafe unit(i32,*?u8) pivot_source;
+ unsafe unit(i32,*?u8) mount_effect;
  unsafe unit(i32,*?u8) effect;
 };
 f64[16] gear=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
@@ -28,13 +30,14 @@ unit(u64) product=fn(lane){
  };
 };
 unit(i32) mount=fn(slot){
- unsafe{bridge.source(slot,core.pointer_cast<*?u8>(&?pivot[0]));};
+ unsafe{bridge.pivot_source(slot,core.pointer_cast<*?u8>(&?pivot[0]));};
  product(0);
  publish(slot+85);
+ unsafe{bridge.mount_effect(slot,core.pointer_cast<*?u8>(&?row[0]));};
 };
 f64(f64,f64,f64) project=fn(ax,ay,az){
  unsafe{
-  bridge.source(-1,core.pointer_cast<*?u8>(&?gear[0]));
+  bridge.gear_source(core.pointer_cast<*?u8>(&?gear[0]));
   bridge.effect(84,core.pointer_cast<*?u8>(&?gear[0]));
  };
  spatial.V acceleration=spatial.v(ax,ay,az);

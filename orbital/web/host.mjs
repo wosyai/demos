@@ -1109,7 +1109,7 @@ const zoomHud=$("visor-zoom");
 let visorZoom=1,zoomTimer;
 function hideZoom(){clearTimeout(zoomTimer);zoomHud.hidden=true;}
 function applyLens(next,notify=true){
- if(next===visorZoom)return;
+ if(!sceneRender.lensUpdate(visorZoom,next))return;
  visorZoom=next;invalidate(3);invalidatePresentedPick();
  const badge=menuString("zoom_packet",Number(notify),visorZoom,Number(active&&canPlay()),Number(engine.camera_mode(0)===0));
  if(badge.state){
@@ -1643,20 +1643,21 @@ function animate(t){
  relayAudio.setActive(Boolean(frameGate(Number(active),Number(canPlay()),Number(!document.hidden))&2));
  if(flightSession(14,0,0,0)===1)engine.field_begin(appleElapsed);
  const ticks=flightSession(11,0,Number(active),Number(pauseDialog.open));
- const alpha=ticks<0?1:engine.input_advance(period,ticks);
+ const alpha=engine.frame_input_alpha(period,ticks);
  if(frameGate(Number(active),Number(canPlay()),0)&1)gesture(7,0,t);
  updateWosyLaunch(t);
- const moving=(frameGate(active,canPlay(),!document.hidden)&2)?engine.camera_advance(period/1000,reducedCameraMotion.matches):0;
+ const moving=engine.frame_camera_step(frameGate(active,canPlay(),!document.hidden),period,reducedCameraMotion.matches);
  if(engine.input_status()&8)hud();
  const changed=relayPartsPolicy.updateEphemera(active,canPlay(),frame?.[15]??0,engine.kit_status());
  const effects=relayPartsPolicy.ephemera;relayPose=effects.rock;relayFx=effects.sparks;
  soundFeed.sample();
  wosyWall?.poll();
  sceneRender.motion(moving,changed,active,!!wosyWall?.needsProbe());
- if(!flightSession(19,0,0,0))render(alpha);
- else {
+ const frameOutput=flightSession(20,0,Number(active),0);
+ if(frameOutput===1)render(alpha);
+ if(frameOutput===2){
   try{
-   if(active&&render(alpha)){
+   if(render(alpha)){
     if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Could not submit the first world frame.");
     if(flightSession(17,0,0,0)){clearOpening();publishEntry("running");}
    }
