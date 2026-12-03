@@ -45,6 +45,10 @@ i32(f64) apple_fallback_mesh=fn(radius){apple_fallback.mesh(radius)};
 debris_mesh=namespace orbital "debris_mesh.w";
 i32(f64) debris_decode=fn(size){debris_mesh.decode(size)};
 apple_asset=namespace orbital "apple_asset.w";
+i32(i32,i32) apple_asset_policy=fn(op,flag){
+ if(op==0){2200}else{if(op==1){if(flag!=0){0}else{1}}
+ else{if(op==2){if(flag!=0){1}else{0}}else{4}}}
+};
 i32(i32,f64) apple_normalize=fn(count,radius){apple_asset.normalize(count,radius)};
 apple_frame=namespace orbital "apple_frame.w";
 i32(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) apple_render_frame=fn(asset,age,radius,ex,ey,ez,c,s,cp,sp,rc,rs,ox,oy){

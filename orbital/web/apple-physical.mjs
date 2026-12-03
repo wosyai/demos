@@ -22,9 +22,9 @@ export function openApple(bytes,radius,policy) {
  const roots=j.scenes?.[j.scene??0]?.nodes??[],node=j.nodes?.[roots[0]];
  if(!policy.appleNode(roots.length,node))throw Error('Expected the original static apple mesh.');
  const parts=j.meshes[node.mesh].primitives.map(p=>{
-  if(!policy.applePrimitive(p.mode===undefined?4:typeof p.mode==='number'?p.mode:NaN,typeof p.indices==='number'?p.indices:NaN))throw Error('Expected indexed triangles.');
+  if(!policy.applePrimitive(p.mode===undefined?policy.applePolicy(3,0):typeof p.mode==='number'?p.mode:NaN,typeof p.indices==='number'?p.indices:NaN))throw Error('Expected indexed triangles.');
   const pos=accessor(p.attributes.POSITION),normal=accessor(p.attributes.NORMAL);
-  const uv=p.attributes.TEXCOORD_0===undefined?new Float32Array(pos.length/3*2):accessor(p.attributes.TEXCOORD_0),indices=accessor(p.indices);
+  const uv=policy.applePolicy(2,p.attributes.TEXCOORD_0!==undefined)?accessor(p.attributes.TEXCOORD_0):new Float32Array(pos.length/3*2),indices=accessor(p.indices);
   if(!policy.appleAttributes(pos,normal,uv,indices))
     throw Error('Unexpected apple attribute data.');
   const material=j.materials?.[p.material]?.pbrMetallicRoughness??{},texture=material.baseColorTexture?.index;
@@ -38,7 +38,7 @@ export async function initApple(gl,program,view,radius,policy) {
  let renderer;
  const pending=new Map();
  try {
-  const response=await fetch(new URL('../assets/art/kenney-apple.glb',import.meta.url),{signal:AbortSignal.timeout(2200)});
+  const response=await fetch(new URL('../assets/art/kenney-apple.glb',import.meta.url),{signal:AbortSignal.timeout(policy.applePolicy(0,0))});
   if(!response.ok)throw Error('Apple asset was not available.');
   const model=openApple(await response.arrayBuffer(),radius,policy);
   for(const {image} of model.parts)if(image!==null&&!pending.has(image))
@@ -46,7 +46,7 @@ export async function initApple(gl,program,view,radius,policy) {
   renderer=uploadApple(gl,program,view,model,pending);
   renderer.appearance='asset';
  }catch(error){
-  if(gl.isContextLost())throw error;
+  if(!policy.applePolicy(1,gl.isContextLost()))throw error;
   console.warn('Apple art unavailable; rendering the same Wosy object with reserve art.',error.message);
   renderer=uploadApple(gl,program,view,policy.fallbackApple(radius),new Map());
   renderer.appearance='fallback';
