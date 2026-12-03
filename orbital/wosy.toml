@@ -335,6 +335,8 @@ output = "wasm-wasip1"
 builder = "apollo_hand_web"
 run_runner = "apollo_hand_test"
 [targets.apollo_hand.artifacts.main.profiles.dev.exports]
+suit_rig_control = "suit_rig_control"
+suit_rig_default = "suit_rig_default"
 suit_pose_choice = "suit_pose_choice"
 suit_pose_blend = "suit_pose_blend"
 suit_wrist_route = "suit_wrist_route"

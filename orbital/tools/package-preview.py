@@ -1,5 +1,6 @@
 """Build a pinned Orbital browser closure from canonical source and nine Wosy outputs."""
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -95,6 +96,13 @@ def create(root,assets,manifest,out,wasm,original_assets=False):
                 dep=row['refs'][m[2]]
                 return m[1]+'./'+emit(dep)+(m[3] or '')+m[1]
             src=TOKEN.sub(replace,source)
+            if key == data['entry']:
+                shell=wasm['opening_shell'].read_bytes()
+                if not shell.startswith(b'\x00asm\x01\x00\x00\x00'):
+                    raise ValueError('Invalid WOSY opening selector')
+                if src.count('__WOSY_OPENING_SHELL__') != 1:
+                    raise ValueError('Expected a single opening selector slot in the canonical HTML')
+                src=src.replace('__WOSY_OPENING_SHELL__',base64.b64encode(shell).decode('ascii'))
             if 'tile_ref' in row:
                 src=src.replace(row['tile_ref'],'./'+tile_prefix)
                 for tile in sorted(tiles):emit(tile)
@@ -116,7 +124,7 @@ def create(root,assets,manifest,out,wasm,original_assets=False):
     if modules:
         check=Path(__file__).resolve().with_name('verify-browser-bindings.cjs')
         subprocess.run([os.environ.get('NODE','node'),'--expose-internals',str(check),*modules],check=True)
-    index={**{k:v for k,v in data.items() if k not in {'files','entry'}},'files':done}
+    index={**{k:v for k,v in data.items() if k not in {'files','entry'}},'files':done,'opening_shell_sha256':sha(wasm['opening_shell'].read_bytes())}
     write(out,'preview-receipt.json',(json.dumps(index,sort_keys=True,indent=2)+'\n').encode())
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
@@ -125,8 +133,8 @@ if __name__=='__main__':
     i.add_argument('--overlay',type=Path)
     for arg in ['repo','root','manifest']:i.add_argument(arg,type=Path)
     b=s.add_parser('build')
-    for arg in ['root','assets','manifest','out','engine','mission','session','menu','audio','marker','flight_hud','warning','plaque','pointer','spacecraft','relay_parts','contact_layout','drift','apollo_hand','turned_mesh','visor_text']:b.add_argument(arg,type=Path)
+    for arg in ['root','assets','manifest','out','engine','mission','session','menu','audio','marker','flight_hud','warning','plaque','pointer','spacecraft','relay_parts','contact_layout','drift','apollo_hand','turned_mesh','visor_text','render_scene','opening_shell']:b.add_argument(arg,type=Path)
     b.add_argument('--original-assets',action='store_true')
     a=p.parse_args()
     if a.action=='import-signed':import_signed(a.repo,a.root,a.manifest,a.overlay)
-    else:create(a.root,a.assets,a.manifest,a.out,{k:getattr(a,k) for k in WASM.values()},a.original_assets)
+    else:create(a.root,a.assets,a.manifest,a.out,{k:getattr(a,k) for k in set(WASM.values())|{"opening_shell"}},a.original_assets)

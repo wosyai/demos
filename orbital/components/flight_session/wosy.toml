@@ -38,3 +38,21 @@ toolchain_identity = "session-check"
 [runners.web]
 command = ["true"]
 args = []
+
+[builders.shell]
+command = ["sh","./shell-builder"]
+args = []
+toolchain_identity = "session-shell"
+[targets.shell]
+root = "src/opening_shell.w"
+[targets.shell.artifacts.main]
+artifact = "Main"
+[targets.shell.artifacts.main.profiles.dev]
+backend = "llvm"
+builder = "shell"
+run_runner = "web"
+output = "wasm-wasip1"
+[targets.shell.artifacts.main.profiles.dev.exports]
+opening_shell = "opening_shell"
+[targets.shell.profiles.dev]
+main_artifact = "main"
