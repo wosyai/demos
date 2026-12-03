@@ -89,6 +89,7 @@ export async function bindApolloHandPolicy(engine,bytes){
   },
   bodyCatalog:sink=>receiveCatalog(wasm.suit_body_catalog,sink),
   equipmentCatalog:(sink,controls)=>receiveCatalog(wasm.suit_equipment_catalog,sink,controls),
+  rigControl:wasm.suit_rig_control, rigDefault:wasm.suit_rig_default,
   poseChoice:wasm.suit_pose_choice, poseBlend:wasm.suit_pose_blend,
   wristRoute:wasm.suit_wrist_route, armExtent:wasm.suit_arm_extent,
   suitPass:{mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,baked:wasm.suit_baked_span,plume:wasm.suit_show_plume},
@@ -180,6 +181,8 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
  };
  let neutral,grasps;
  const openArticulation=[];
+ const {rigControl,rigDefault}=handPolicy;
+ const readDefault=(v,d)=>rigDefault(v!=null,v,d);
  return {
   equipment(palette,frame,gear){
    return scenePolicy.apolloEquipment(palette,frame,gear,this.controls(frame));
@@ -194,7 +197,7 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
   handPolicy,
   debrisReach(){return handPolicy.arm.debris();},
   legSamples(){return instance.eva_leg_sample?[0,1].map(side=>Array.from({length:13},(_,field)=>instance.eva_leg_sample(side,field))):null;},
-  apolloHandRoute(reach){return reach>0?checked("avatar_grasp_style",2,reach,0,0,2,0,0):[0,0];},
+  apolloHandRoute(reach){return rigControl(0,reach)?checked("avatar_grasp_style",2,reach,0,0,2,0,0):[0,0];},
   neutralControls(){return neutral??=controlRow(0,0,0,0,0);},
   mmuGrasps(){
    return grasps??=(()=>{
@@ -215,19 +218,19 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
    return vec(checked("avatar_approach",3,...rest,...c.center,...c.wrist,c.progress,weight,c.radius,Number(releasing)),0);
   },
   axes(frame){
-   const p=checked("avatar_facing",18,frame[21]??frame[3],frame[22]??frame[4],frame[3],frame[4]);
+   const p=checked("avatar_facing",18,readDefault(frame[21],frame[3]),readDefault(frame[22],frame[4]),frame[3],frame[4]);
    const at=i=>({forward:vec(p,i),up:vec(p,i+3),right:vec(p,i+6)});
    return {body:at(0),head:at(9)};
   },
   controls(frame){
-   return controlRow(frame[33]||0,frame[34]||0,frame[35]||0,frame[36]||0,frame[8]||0);
+   return controlRow(rigDefault(Boolean(frame[33]),frame[33],0),rigDefault(Boolean(frame[34]),frame[34],0),rigDefault(Boolean(frame[35]),frame[35],0),rigDefault(Boolean(frame[36]),frame[36],0),rigDefault(Boolean(frame[8]),frame[8],0));
   },
   railArticulation(reach,spanError,registered,side,phase=0,rail=0){
    const authored=()=>{
-    const p=checked("avatar_grasp_style",17,reach,spanError,Number(registered),Number(side===0),phase,rail);
+    const p=checked("avatar_grasp_style",17,reach,spanError,Number(registered),rigControl(2,side),phase,rail);
     return {collar:p[0],collarBlend:p[1],palm:p[2],flex:[...p.slice(3,8)],heldFingerFlex:[...p.slice(8)]};
    };
-   return reach===0?(openArticulation[side]??=authored()):authored();
+   return rigControl(1,reach)?(openArticulation[side]??=authored()):authored();
   },
   elbow(shoulder,wrist,upper,fore,pole){
    const p=checked("avatar_elbow",7,...shoulder,...wrist,upper,fore,...pole);
