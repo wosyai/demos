@@ -52,6 +52,15 @@ unit(i32) audio_sample=fn(continuous_relay){group(0,8);group(8,11);group(11,19);
 };
 i32(i32,f64,i32) audio_buffer_length=fn(k,r,l){synth.length(k,r,l)};
 unit(i32,i32,f64) audio_buffer_chunk=fn(k,o,r){synth.generate(k,o,r);};
+unit(i32,i32,i32,f64) fill_pcm=fn(kind,offset,end,rate){if(offset<end){synth.generate(kind,offset,rate);fill_pcm(kind,offset+64,end,rate);};};
+unit(i32,f64) audio_render=fn(kind,rate){fill_pcm(kind,0,synth.length(kind,rate,0),rate);};
+bool switch_ready=false;
+bool switch_pending=false;
+i32(i32,i32,i32) audio_switch=fn(op,trusted,repeat){
+ if(op==0){if(!muted&&!switch_ready&&!switch_pending&&trusted!=0&&repeat==0){switch_pending=true;1}else{0}}
+ else{if(op==1){switch_pending=false;switch_ready=trusted!=0;};
+ if(op==2){if(trusted!=0){1}else{0}}else{if(switch_ready){1}else{0}}}
+};
 f64(f64) audio_playback=fn(s){synth.playback(s)};
 f64(f64,f64) audio_gain=fn(s,c){synth.gain(s,c)};
 f64(f64) audio_arc_gain=fn(l){synth.arc_gain(l)};
