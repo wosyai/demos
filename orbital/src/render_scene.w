@@ -128,7 +128,7 @@ i32(i32,i32,i32,i32,i32) scene_material=fn(op,asset,complete,w,h){
   else{if(h!=512||(if(asset==0){w!=1024}else{w!=512})){ -1 }
   else{if((atlas_ready&(1<<asset))!=0||(asset==0&&skin_loading)){-2}
   else{if(atlas_side!=512){0}
-  else{if(asset==0){skin_loading=true;1}else{if(asset>=3){3}else{2}}}}}}
+  else{if(asset==0){skin_loading=true;1}else{if(asset>=3){3}else{2}}}}}}}
  }else{if(op==2){
   if(asset>=0&&asset<5){atlas_ready=atlas_ready|(1<<asset);};
   atlas_ready
