@@ -29,7 +29,7 @@ export function bindEquipment(gl,locations,row,visible){
  }
  return id;
 }
-export function equipmentPicker(gl,program,drawWorld){
+export function equipmentPicker(gl,program,drawWorld,pick){
  const fbo=gl.createFramebuffer(),color=gl.createRenderbuffer(),depth=gl.createRenderbuffer(),sample=new Uint8Array(4);
  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
  gl.bindRenderbuffer(gl.RENDERBUFFER,color);
@@ -41,12 +41,10 @@ export function equipmentPicker(gl,program,drawWorld){
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error("Equipment selection buffer is unavailable");
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  return (x,y,camera,row)=>{
-  const {w,h,eye,basis,optics,roll,depthClip,pose,drawOccluder}=camera;
+  const {w,h,eye,basis,optics,roll,depthClip,pose,eva,drawOccluder}=camera;
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
   try{
-   const px=Math.min(w-1,Math.max(0,Math.floor((x+1)*w*.5)));
-   const py=Math.min(h-1,Math.max(0,Math.floor((y+1)*h*.5)));
-   gl.viewport(-px,-py,w,h);
+   gl.viewport(-pick.equipment_pixel(x,w),-pick.equipment_pixel(y,h),w,h);
    gl.depthMask(true);gl.enable(gl.DEPTH_TEST);
    gl.clearBufferfv(gl.COLOR,0,[0,0,0,0]);gl.clearBufferfv(gl.DEPTH,0,[1]);
    gl.useProgram(program.p);
@@ -56,9 +54,9 @@ export function equipmentPicker(gl,program,drawWorld){
    bindEquipment(gl,program,row,false);drawOccluder(program);
    gl.colorMask(true,true,true,true);gl.useProgram(program.p);
    const id=bindEquipment(gl,program,row,true);
-   drawWorld(program,pose[15]===1,pose,true);
+   drawWorld(program,eva,pose,true);
    gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,sample);
-   return sample[0]===255?id:0;
+   return pick.equipment_hit(sample[0],id);
   }finally{
    gl.colorMask(true,true,true,true);
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);

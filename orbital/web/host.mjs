@@ -2051,7 +2051,7 @@ try{
   visorInstrument=createVisorInstrument(gl,program,{waypointPlacement:hologramLayout.waypoint,fitText,art:visorArt});
  }
  catch{document.documentElement.dataset.orbitalInkFallback="unavailable";}
- pickEquipment=equipmentPicker(gl,program(vs(materialArt),pickFragment),meshes);
+ pickEquipment=equipmentPicker(gl,program(vs(materialArt),pickFragment),meshes,pointerPolicy);
  skyTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,skyTexture);
  for(const mode of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,mode,gl.LINEAR);
  for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE);

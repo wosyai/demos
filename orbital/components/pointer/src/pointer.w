@@ -171,6 +171,15 @@ i32(i32,i32,i32,i32) camera_gesture_effect=fn(receipt,before,after,command){
   if(before!=after){1}else{if(command==3||command==6){2}else{3}}
  }
 };
+# OWNERSHIP: GPU supplies one sample; the pointer policy quantizes and accepts it.
+i32(f64,i32) equipment_pixel=fn(ndc,size){
+  f64 coord=(ndc+1.0)*core.sint_to_float<f64>(size)*0.5;
+  i32 last=size-1;
+  if(size<=1||!(coord>0.0)){0}else{
+    if(coord>=core.sint_to_float<f64>(last)){last}else{core.float_to_sint_trunc<i32>(coord)}
+  }
+};
+i32(i32,i32) equipment_hit=fn(red,id){if(red==255){id}else{0}};
 # WHY: Touches address the last presented image. A resized canvas invalidates that image instead of aiming through it.
 i32(i32,i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) pick_from_presented=fn(lost,pw,ph,w,h,left,top,width,height,now_left,now_top,now_w,now_h,x,y){
     if(lost!=0||pw!=w||ph!=h||left!=now_left||top!=now_top||width!=now_w||height!=now_h){-1}else{
