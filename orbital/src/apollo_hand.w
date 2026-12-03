@@ -190,6 +190,19 @@ i32(i32,i32,i32,f64,f64) arm_route=fn(stock,side,contact,reach,deck){
  rail+(if(side==0&&reach==0.0&&stock==1){4}else{0})+(if(reach==0.0&&deck==1.0){8}else{0})
      +(if(side==0&&reach==0.0&&deck==1.0){16}else{0})
 };
+i32(i32,i32,f64,f64) pose_contact=fn(stock,option,grip,deck){
+ if(stock!=0&&grip>0.0&&deck==1.0&&option!=1){2}else{if(option==0){1}else{0}}
+};
+i32(i32,i32,i32,i32,f64) pose_grip=fn(route,ambient,debris,mounted,fit){
+ (if((route&16)!=0&&ambient==0&&debris==0){1}else{0})+
+ (if(mounted!=0&&fit>0.0){2}else{0})+
+ (if(ambient!=0){4}else{0})
+};
+i32(i32,i32,f64,f64) pose_rail=fn(contact,side,reach,stage){
+ (if(contact!=0&&reach!=0.0){1}else{0})+
+ (if(contact!=0&&side==0){2}else{0})+
+ (if(stage==3.0){4}else{0})
+};
 i32(i32,i32,i32,i32,i32) mmu_thumb_find=fn(i,count,wanted,seen,thumb){
  if(i>=count){if(seen==16383){thumb}else{-1}}else{
   i32 flags=core.float_to_sint_trunc<i32>(source.field(0,i));

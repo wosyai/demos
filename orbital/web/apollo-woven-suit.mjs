@@ -40,9 +40,8 @@ export class ApolloPose {
   const {body,head}=this.rig.axes(frame);
   const arm=this.rig.handPolicy.arm;
   const grip=arm.gripStrength(frame[8]);
-  const contact=grip>0&&frame[15]===1&&options.contact!==null
-   ?this.rig.stationGrip(frame,true):options.contact===undefined?this.rig.stationGrip(frame):options.contact;
-  // Apollo faces +X, +Y is up and right is +Z in the exported GLB.
+  const pick=arm.contact(1,options.contact===undefined?0:options.contact===null?1:2,grip,frame[15]);
+  const contact=pick?this.rig.stationGrip(frame,pick===2):options.contact;
   const base=arm.worldBasis(true,eye,body);
   const install=(i,m)=>this.hierarchy.install(i,m);
   this.hierarchy.solve(base);
@@ -72,12 +71,11 @@ export class ApolloPose {
    const controllerForward=arm.control(gear,control.handle,control.stem);
    const originalRest=arm.rest(hand,controllerForward,1);
    const authored=this.mmuGrip[side], mountedPose=authored?arm.multiply(control.mount,authored.local):null;
-   let mmu=fit>0?mountedPose:null;
    const rest=mountedPose?origin(mountedPose):originalRest;
    const reach=arm.reach(i,grip),route=arm.route(1,i,Number(Boolean(contact)),reach,frame[15]);
-   const authoredWrist=Array.from(frame.slice(12,15));
-   const published=options.wrist??arm.authoredWrist(authoredWrist);
-   const railTarget=(route&3)===1?this.rig.approach(rest,contact,reach,frame[9]===3):
+   const published=options.wrist??arm.authoredWrist(frame.slice(12,15));
+   const rail=arm.rail(!!contact,i,reach,frame[9]);
+   const railTarget=(route&3)===1?this.rig.approach(rest,contact,reach,!!(rail&4)):
     (route&3)===2?this.rig.trainingWrist(rest,published,body.up,reach):reach?arm.mix(rest,published,reach):rest;
    const debris=route&4?this.rig.debrisReach?.():null;
    const [lift,slide]=this.rig.apolloHandRoute(reach);
@@ -85,10 +83,10 @@ export class ApolloPose {
    const pole=arm.pole(body.right,body.up,s,1);
    const palm=index(side+'HandPalm');
    const ambient=route&8?this.rig.ambientGrip(i,arm.distance(origin(joints[palm]),c)):null;
-   activeGrip[i]=ambient?1:0;
-   const objectMotion=ambient??((route&16)&&!debris?
-     this.rig.objectPose?.(a,rest,pole,body.forward):null);
-   if(objectMotion)mmu=null;
+   const use=arm.grip(route,!!ambient,!!debris,!!mountedPose,fit);
+   activeGrip[i]=use>>2&1;
+   const objectMotion=ambient??(use&1?this.rig.objectPose?.(a,rest,pole,body.forward):null);
+   const mmu=(use&2)&&!objectMotion?mountedPose:null;
    const target=arm.carryTarget(clearTarget,objectMotion,debris);
    const spanError=reach?arm.distance(target,a)-arm.chain(a,b,c):0;
    const art=this.rig.railArticulation(reach,spanError,Boolean(contact),i,frame[9],frame[16]);
@@ -106,7 +104,7 @@ export class ApolloPose {
    const forward=arm.carryDirection(controllerForward,objectMotion,contact?.direction??options.gripForward??head.forward,Boolean(reach),swing);
 
    let m=arm.align(joints[wrist],arm.delta(origin(joints[palm]),origin(joints[wrist])),forward);
-   if(reach&&contact){
+   if(rail&1){
     const left=index('LeftHandIndexMetacarpal'), little=index('LeftHandLittleMetacarpal');
     const wristRest=joints[wrist], spread=arm.delta(origin(joints[little]),origin(joints[left]));
     const across=arm.across(wristRest,m,spread);
@@ -548,7 +546,7 @@ export class ProceduralPose{
   const helmet=arm.worldBasis(false,eye,head);
   this.palette.set(gear,0);this.palette.set(helmet,16);
   const {plume,controls}=this.rig.equipment(this.palette,frame,gear);
-  const grip=arm.gripStrength(frame[8]), debug={},contact=options.contact===undefined?this.rig.stationGrip(frame):options.contact;
+  const grip=arm.gripStrength(frame[8]),debug={},contact=arm.contact(0,options.contact===undefined?0:1,grip,frame[15])?this.rig.stationGrip(frame):options.contact;
   let detailedHand=Boolean(contact);
   const wristFrame=options.wrist??arm.authoredWrist(frame.slice(12,15));
   const aim=(a,b)=>arm.aim(a,b,body.up,body.right);
@@ -559,16 +557,17 @@ export class ProceduralPose{
    const reach=arm.reach(i,grip),route=arm.route(0,i,Number(Boolean(contact)),reach,frame[15]);
    const objectPole=arm.pole(body.right,body.up,s,0);
    const ambient=route&8?this.rig.ambientGrip(i,.052):null;
-   const objectMotion=ambient??(route&16?this.rig.objectPose?.(a,rest,objectPole,body.forward):null);
-   const reachTarget=objectMotion?rest:(route&3)===1?this.rig.approach(rest,contact,reach,frame[9]===3):arm.mix(rest,wristFrame,reach);
+   const rail=arm.rail(!!contact,i,reach,frame[9]),use=arm.grip(route,!!ambient,0,0,0);
+   const objectMotion=ambient??(use&1?this.rig.objectPose?.(a,rest,objectPole,body.forward):null);
+   const reachTarget=objectMotion?rest:(route&3)===1?this.rig.approach(rest,contact,reach,!!(rail&4)):arm.mix(rest,wristFrame,reach);
    const target=arm.carryTarget(reachTarget,objectMotion,null);
    a=arm.extend(a,target,reach,Boolean(contact),frame[19]);
    const pole=objectPole;
    let M=this.rig.elbow(a,target,.276,.232,pole);
-   const alignment=this.rig.railArticulation(reach,0,Boolean(contact)&&i===0,i).palm;
-   const hand=arm.carryDirection(controlAxis,objectMotion,contact&&i===0?contact.direction:(options.gripForward??head.forward),true,alignment);
+   const alignment=this.rig.railArticulation(reach,0,!!(rail&2),i).palm;
+   const hand=arm.carryDirection(controlAxis,objectMotion,rail&2?contact.direction:(options.gripForward??head.forward),true,alignment);
    const j=(4+3*i)*16;
-   const palmAt=at=>arm.palm(at,hand,body.up,body.right,alignment,i===0&&Boolean(contact));
+   const palmAt=at=>arm.palm(at,hand,body.up,body.right,alignment,!!(rail&2));
    let palm=palmAt(M.wrist);
    if(i===0){
     const shift=this.rig.handPolicy.hand(this.palette,palm,contact,eye,frame[20],reach);

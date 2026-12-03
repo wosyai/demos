@@ -123,7 +123,7 @@ export async function bindApolloHandPolicy(engine,bytes){
     return armResult;
    },
    reach:wasm.arm_reach,
-   route:wasm.arm_route,
+   route:wasm.arm_route, contact:wasm.pose_contact,grip:wasm.pose_grip,rail:wasm.pose_rail,
    finger:wasm.finger_bend,
    object(){held=null;wasm.object_grip();return held;},
    debris(){held=null;wasm.debris_reach();return held;},
