@@ -4,7 +4,8 @@ out=extern wasm "apollo_batch_view" {
  f64(i32,i32,i32) lane;
  unit(i32,i32,f64,f64,f64,f64,f64,f64) vertex;
  unit(i32) index;
- unit(i32,i32,i32,i32) range_source;
+ unit(i32,i32,i32) copy_span;
+ unit(i32,i32,i32) range_span;
  unit(i32,i32,i32,i32) counts;
 };
 struct copy Key {i32 a;i32 b;i32 c;i32 d;i32 e;i32 f;}
@@ -64,7 +65,7 @@ i32(i32,i32,i32,i32,i32) variant_groups=fn(g,total,first,variant,source){
   if(out.info(g,0)!=first){variant_groups(g+1,total,first,variant,source)}else{
    i32 count=out.info(g,2);
    if(includes(first,out.info(g,1),variant)){
-    out.range_source(4,source,count,packed_offset);
+    out.copy_span(source,count,packed_offset);
     packed_offset=packed_offset+count;
    };
    variant_groups(g+1,total,first,variant,source+count)
@@ -77,7 +78,7 @@ unit(i32,i32) variants=fn(variant,total){
   i32 a=variant_groups(0,total,0,variant,0);
   i32 b=variant_groups(0,total,1,variant,a);
   variant_groups(0,total,2,variant,b);
-  out.range_source(variant,begin,packed_offset-begin,0);
+  out.range_span(begin,packed_offset-begin,0);
   variants(variant+1,total);
  };
 };

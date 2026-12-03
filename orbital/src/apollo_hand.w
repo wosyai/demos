@@ -44,7 +44,7 @@ i32(i32,i32,i32) suit_refit_step=fn(slot,side,shift){
  }}
 };
 i32(i32,i32) suit_arm_step=fn(path,step){
- if(step==0){1}else{if(step==1){2}else{if(path==0&&step==2){3}else{0}}}
+ if(step<0){if(path==0){3}else{2}}else{if(step==0){1}else{if(step==1){2}else{if(path==0&&step==2){3}else{0}}}}
 };
 i32(i32,i32,i32) suit_pose_choice=fn(op,a,b){
  if(op==0){if(a!=0){1}else{if(b!=0){2}else{0}}}
