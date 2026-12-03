@@ -69,3 +69,38 @@ local=0;shortcut(4,1,1,0,"");
 shortcut(5,1,1,1,"debris:5");
 shortcut(99,1,1,0,"");
 console.log("PASS 10 shortcut routes including blur release, readiness, and inactive veto");
+
+const touch=(op,i,id,shown=0,ready=1,enabled=1,d=1)=>wasm.mission_hud_capture(op,i,id,enabled,d,shown,ready);
+for(const id of [0,1,-1,2147483647,-2147483648]){
+ mask=16;events=[];
+ const shown=wasm.mission_hud_touch(1,1,0,0);
+ assert.equal(touch(0,0,id,shown,1,0),0);
+ assert.equal(touch(0,0,id,shown,1,1,2),0);
+ assert.equal(touch(0,0,id,0),0);
+ assert.equal(touch(0,0,id,shown),29);
+ assert.equal(touch(0,0,id,shown),0);
+ assert.equal(touch(4,0,0),1);assert.equal(touch(5),1);
+ assert.equal(touch(1,0,id^1),0);assert.equal(touch(4,0,0),1);
+ assert.equal(touch(1,0,id),5);
+ assert.equal(touch(1,0,id),0);assert.equal(touch(3,0),0);
+ assert.equal(touch(5),0);assert.deepEqual(events,['debris:1','debris:2']);
+}
+mask=16;events=[];
+assert.equal(touch(0,0,11,wasm.mission_hud_touch(1,1,0,0)),29);
+mask=17;
+assert.equal(touch(0,1,12,wasm.mission_hud_touch(1,1,1,0)),29);
+assert.equal(touch(1,0,12),0);assert.equal(touch(1,1,11),0);
+assert.equal(touch(3,0),1);assert.equal(touch(4,0,0),0);assert.equal(touch(5),1);
+assert.equal(touch(3,0),0);assert.equal(touch(3,1),1);assert.equal(touch(5),0);
+assert.deepEqual(events,['debris:1','debris:1','debris:2','debris:2']);
+
+mask=8;local=1;events=[];
+const shown=wasm.mission_hud_touch(1,1,0,0);
+assert.equal(touch(2,0,0,shown,0),7); // native click stops propagation, requests asset and refresh
+assert.deepEqual(events,[]);
+assert.equal(touch(2,0,0,shown,1),5);assert.deepEqual(events,['debris:4']);
+mask=1;events=[];
+assert.equal(touch(2,0,0,shown),4); // stale receipt consumes no game action
+assert.deepEqual(events,[]);
+assert.equal(touch(0,-1,0,shown),0);assert.equal(touch(0,2,0,shown),0);
+console.log('PASS five native pointer ID boundaries, two-slot isolation, repeated capture/release, hidden/blur clearing, and load-only/stale click receipts');
