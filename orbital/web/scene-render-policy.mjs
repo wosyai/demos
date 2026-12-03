@@ -13,7 +13,7 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias){
  return {
   spark:wasm.scene_spark,bias:wasm.scene_shadow_bias,shade:wasm.scene_shade,appleDirty:wasm.scene_apple_dirty,appleDrawn:wasm.scene_apple_drawn,
   plan:wasm.scene_plan,photo:wasm.scene_photo,mesh:wasm.scene_mesh,sky:wasm.scene_sky,skyDrawn:wasm.scene_sky_drawn,
-  pick:wasm.scene_pick,frame:wasm.scene_frame,
+  epoch:wasm.scene_epoch,selection:wasm.scene_selection,pick:wasm.scene_pick,frame:wasm.scene_frame,
   suit(viewport,transfer,pose,eye){
    const flags=wasm.scene_suit_packet(viewport,transfer);
    if(flags&1){

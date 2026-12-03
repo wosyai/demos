@@ -55,7 +55,7 @@ const phase=()=>flightSession?.(0,0,0,0)??0;
 const phaseName=()=>["ready","starting","playing"][phase()];
 const canPlay=()=>phase()===2;
 function reflectPhase(){
- main.dataset.wosySession=phaseName();worldVersion++;
+ main.dataset.wosySession=phaseName();invalidate();
 }
 function beginWosyLaunch(){
  if(!startup.opening_begin(active,!!bootRenderer,reducedCameraMotion.matches))return;
@@ -74,7 +74,7 @@ function updateWosyLaunch(t){
    visual?.length,visual?.[42],hudRow?.length,frame?.[15],hudRow?.[15],bootInk);
  const p=flightSession(8,0,0,0);
  bootFrame=p>=0?p:null;bootInk=flightSession(10,0,0,0);
- if(effects&2)worldVersion++;
+ if(effects&2)invalidate();
  if(effects&1){
   clear();engine.input_advance(0,0);frameClock(1,t);reflectPhase();dismissWosyIntro();
   bootAnnouncement.textContent="Flight systems online.";
@@ -86,7 +86,7 @@ function dismissWosyIntro(){
  wallView=null;main.removeAttribute("data-wosy-intro");
 }
 for(const [kind,button] of Object.entries(plaqueActions)){
- for(const type of ["focus","blur","pointerenter","pointerleave"])button.addEventListener(type,()=>worldVersion++);
+ for(const type of ["focus","blur","pointerenter","pointerleave"])button.addEventListener(type,()=>invalidate());
  let press=null,grace=0;
  const slot=Object.keys(plaqueActions).indexOf(kind);
  const point=(event,primary=0,touches=0,hidden=0,guard=0,dx=0,dy=0)=>plaquePolicy?.wasm.plaque_pointer(slot,event,primary,touches,hidden,guard,dx,dy)??0;
@@ -114,7 +114,7 @@ for(const [kind,button] of Object.entries(plaqueActions)){
   const action=plaquePolicy?.wasm.plaque_state(2+slot,Number(active),phase(),Number(admitted),Number(event.detail>0&&point(4)));
   if(!action)event.preventDefault();
   else if(action===2){soundSwitch.activate(event);beginWosyLaunch();if(startup.opening_capture(1,0,(press?.type??event.pointerType)==="touch",finePointer.matches,phase()))captureDesktopLook();}
-  else if(action===3){describePlaque?.();worldVersion++;}
+  else if(action===3){describePlaque?.();invalidate();}
   release();point(5);
  });
 }
@@ -966,11 +966,10 @@ function configureShadow(){
  [shadowTexture,shadowFbo]=shadowBuffer(desired);
  if(oldTexture)gl.deleteTexture(oldTexture);
  if(oldFbo)gl.deleteFramebuffer(oldFbo);
- shadowSize=desired;detailed=chooseDetail;shadowDirty=true;worldVersion++;
+ shadowSize=desired;detailed=chooseDetail;invalidate(4);
 }
-let shadowDirty=true;
 let visual=null,tileRow=null,entryMesh=null,entrySample=null,renderPlan=null,hudRow=null;
-let worldVersion=0;
+const invalidate=(event=1)=>sceneRender?.epoch(event);
 let scene,space,skyCopy,depth,shadowFbo,shadowTexture,earthTexture,starTexture,moonTexture,surfaceTexture,earthReady=0,starReady=0,moonReady=0,engine,active=false, frame=null;
 let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
 // Wosy frame: [0..4] eye/aim, [5..7] velocity, [8..20] mission/contact;
@@ -979,7 +978,7 @@ let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
 // [33..36] translational and rotational controller commands, [37] simulated orbital seconds.
 const stickNodes=[$("move-stick"),$("elevation-stick")];
 let lastPickCamera=null,pickEquipment=null,pickFrame=null;
-function invalidatePresentedPick(){if(lastPickCamera||pickFrame)worldVersion++;lastPickCamera=null;pickFrame=null;}
+function invalidatePresentedPick(){if(lastPickCamera||pickFrame)invalidate();lastPickCamera=null;pickFrame=null;}
 const equipmentRow=new Float32Array(15);
 function borrow(Type){
  let row;
@@ -1031,13 +1030,13 @@ function uploadIndexed(p,n,e,ne,kind,base,start){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,batch.indices);
   gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,start*2,elements);
  }
- shadowDirty=true;worldVersion++;
+ invalidate(4);
 }
 function uploadHands(p,n){
  if(n<0||n%24||n/24>=6680)throw Error("Invalid fallback hand mesh");
  gl.bindVertexArray(hand.vao);gl.bindBuffer(gl.ARRAY_BUFFER,hand.buffer);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(engine.memory.buffer,p,n),gl.DYNAMIC_DRAW);
- hand.num=n/8;worldVersion++;
+ hand.num=n/8;invalidate();
 }
 let importedArm=null,armSurfaceReady=false,panelStampReady=false,pressureStampReady=false,fasciaStampReady=false,hullCoatReady=false;
 function uploadArm(bytes){
@@ -1051,7 +1050,7 @@ function uploadArm(bytes){
  }
  const indices=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);
  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint8Array(bytes,12+n*24),gl.STATIC_DRAW);
- importedArm={vao,elements};engine.select_arm(1);worldVersion++;
+ importedArm={vao,elements};engine.select_arm(1);invalidate();
 }
 function meshes(program,eva,pose,onlyStatic=false,viewCamera=null){
  // The body uses an integer joint default in generic slot 3. Station
@@ -1083,7 +1082,7 @@ function drawFallbackArm(program,eva,pose,mask=sceneRender.mesh(eva,0,0,0,0,0,!!
    gl.bindVertexArray(hand.vao);gl.drawArrays(gl.TRIANGLES,0,hand.num);
  }
 }
-let skyFbo,skyTexture,skyDetailEpoch=0,sceneRender;
+let skyFbo,skyTexture,sceneRender;
 let fineEarth;
 function bindOrbit(frame){
  fineEarth.bind();
@@ -1093,7 +1092,7 @@ function bindOrbit(frame){
  gl.uniform1i(space.upgradedSky,Number(upgradedSky));gl.uniform1f(space.earthAngle,frame.spin);gl.uniform4fv(space.orbitCenter,frame.center);
 }
 function bakeBackdrop(bind,w,h,orbit){
- const plan=sceneRender.sky(engine.sky_plan(w,h,Number(upgradedSky),earthReady,starReady,moonReady,skyDetailEpoch),w,h);
+ const plan=sceneRender.sky(engine.sky_plan(w,h,Number(upgradedSky),earthReady,starReady,moonReady,sceneRender.epoch(2)),w,h);
  if(plan<2)return plan===1;
  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,skyTexture);
  if(plan===3)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
@@ -1110,7 +1109,7 @@ let visorZoom=1,zoomTimer;
 function hideZoom(){clearTimeout(zoomTimer);zoomHud.hidden=true;}
 function applyLens(next,notify=true){
  if(next===visorZoom)return;
- visorZoom=next;worldVersion++;skyDetailEpoch++;invalidatePresentedPick();
+ visorZoom=next;invalidate(3);invalidatePresentedPick();
  const badge=menuString("zoom_packet",Number(notify),visorZoom,Number(active&&canPlay()),Number(engine.camera_mode(0)===0));
  if(badge.state){
   zoomHud.textContent=badge.text;zoomHud.hidden=false;
@@ -1124,7 +1123,7 @@ function applyLens(next,notify=true){
 function togglePausedView(){
  if(!engine?.camera_pause_toggle(!!apolloBody,frame?.[15]===1,pauseDialog.open))return;
  hideZoom();applyLens(engine.interface_lens(0,0),false);
- clearDriftProjection();invalidatePresentedPick();worldVersion++;skyDetailEpoch++;hud();
+ clearDriftProjection();invalidatePresentedPick();invalidate(3);hud();
 }
 function gesture(command,value=0,now=performance.now()){
  const packet=engine?.camera_gesture_packet(command,value,now)??0;
@@ -1132,7 +1131,7 @@ function gesture(command,value=0,now=performance.now()){
  if(effect){
   if(effect===1){hideZoom();applyLens(engine.interface_lens(0,0),false);hud();}
   else applyLens(engine.interface_lens(0,0),effect===2);
-  clearDriftProjection();invalidatePresentedPick();worldVersion++;
+  clearDriftProjection();invalidatePresentedPick();invalidate();
  }
  return receipt;
 }
@@ -1181,7 +1180,7 @@ function requestRelayAsset(event=1,fact=0){
   const draw=await initRelayDebris(gl,program,view,new URL("../assets/relay-debris.mesh",import.meta.url),relayPartsPolicy.decodeDebris,{reload:!!(packet&2)});
   if(typeof draw!=="function"||gl.isContextLost())throw Error("Relay renderer unavailable");
   try{relaySparks=initRelaySparks(gl,program,view,sceneRender.spark);}catch(e){console.warn(e.message);}
-  relayDebris=draw;worldVersion++;
+  relayDebris=draw;invalidate();
   menuPolicy.relay_asset(3,0);engine?.relay_render_ready(relayAssetReady());
  }).catch(()=>{menuPolicy.relay_asset(4,0);engine?.relay_render_ready(relayAssetReady());});
 }
@@ -1239,7 +1238,7 @@ function prepareVisorInk(show,detached){
    if(visible)document.documentElement.dataset.orbitalInk="visor";
    else delete document.documentElement.dataset.orbitalInk;
  }
- if(visorInstrument.prepare({layout:visible?layout:null,density:menuPolicy.visor_canvas_density(canvas.width,width),report,detached}))worldVersion++;
+ if(visorInstrument.prepare({layout:visible?layout:null,density:menuPolicy.visor_canvas_density(canvas.width,width),report,detached}))invalidate();
 }
 // Maps packet addresses to DOM elements, not copy or panel policy.
 const menuIds=[null,"resume","pause-options","pause-controls","pause-restart","pause-source",
@@ -1304,7 +1303,7 @@ function prepareHologramInterface(){
   const kind=recipe(18+i);
   if(kind)item(node,kind,i===4?relayLoadText.textContent:node.textContent);
  });
- if(hologramControls.prepare({width,height,density:menuPolicy.visor_canvas_density(canvas.width,width),visible:show,panel,items}))worldVersion++;
+ if(hologramControls.prepare({width,height,density:menuPolicy.visor_canvas_density(canvas.width,width),visible:show,panel,items}))invalidate();
 }
 function render(alpha) {
  if(!frame)return;
@@ -1312,7 +1311,7 @@ function render(alpha) {
  const density=pointerPolicy.viewport_density(cssWidth,cssHeight,devicePixelRatio,...hardDimensions,textureLimit,framebufferLimit);
  engine.quality_plan(cssWidth,cssHeight,density,Number(nativeQuality));
  const [w,h,fraction]=renderPlan;
- if(sceneRender.shade(fraction))worldVersion++;
+ if(sceneRender.shade(fraction))invalidate();
  if(w!==canvas.width || h!==canvas.height){canvas.width=w;canvas.height=h;invalidatePresentedPick();}
  gl.viewport(0,0,w,h);
  // One owned presentation row; Wasm can grow or republish independently of WebGL.
@@ -1328,27 +1327,27 @@ function render(alpha) {
  const appleCamera={eye:camera.eye,basis:renderBasis,optics,roll};
  const appleVisible=relayPartsPolicy.appleFrame(!!apple,appleElapsed,appleRadius,appleCamera);
  const applePose=apple?relayPartsPolicy.apple:null;
- if(sceneRender.appleDirty(appleVisible,appleElapsed))worldVersion++;
+ if(sceneRender.appleDirty(appleVisible,appleElapsed))invalidate();
  const show=relayPartsPolicy.sceneVisibility(active,canPlay(),stationView,!document.hidden,
    main.hasAttribute("data-wosy-intro"),eva,upgradedSky,earthReady,engine.camera_mode(0));
  const scan=!!(show&1),thirdPerson=!!(show&8);
  if(show&4)fineEarth.update(h);
  prepareVisorInk(!!(show&2),thirdPerson);
  prepareHologramInterface();
- if(relayPartsPolicy.prepareCargo(stationView,!!cartridgeArt,active&&canPlay(),camera.eye))worldVersion++;
+ if(relayPartsPolicy.prepareCargo(stationView,!!cartridgeArt,active&&canPlay(),camera.eye))invalidate();
  const cargo=relayPartsPolicy.cargo;
- const passes=sceneRender.plan(viewport,shadowDirty,visual[58],apolloModelActive,upgradedPractical,upgradedSky,!!wosyWall,
+ const passes=sceneRender.plan(viewport,sceneRender.epoch(6),visual[58],apolloModelActive,upgradedPractical,upgradedSky,!!wosyWall,
    !!relayDebris,!!relayPose,!!relaySparks,!!relayFx?.visible,!!powerArt,!!cartridgeArt,!!cargo.located);
  const tracked=scan?engine.scan_contacts(appleElapsed,relayPartsPolicy.sceneContactMask(appleVisible,!!relayDebris,!!relayPose),visorZoom):0;
  contactRows.length=0;
- if(relayPartsPolicy.packet(!!(passes&32),appleCamera,scan,contactRows))worldVersion++;
+ if(relayPartsPolicy.packet(!!(passes&32),appleCamera,scan,contactRows))invalidate();
  const relayParts=relayPartsPolicy.poses;
- if(contactInk?.prepare(contactRows,canvas.clientWidth,canvas.clientHeight,scan,cargo.scan))worldVersion++;
- const draw=engine.draw_plan(worldVersion,w,h,Number(Boolean(apolloBody)),Number(upgradedSky));
+ if(contactInk?.prepare(contactRows,canvas.clientWidth,canvas.clientHeight,scan,cargo.scan))invalidate();
+ const draw=engine.draw_plan(sceneRender.epoch(0),w,h,Number(Boolean(apolloBody)),Number(upgradedSky));
  if(draw===0)return;
  if(hudRow)equipmentRow.set(equipmentSource);
  if(passes&1){
-   shadowDirty=false;
+   sceneRender.epoch(5);
    gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFbo);
    gl.viewport(0,0,shadowSize,shadowSize);gl.enable(gl.DEPTH_TEST);
    gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(depth.p);
@@ -1492,7 +1491,7 @@ function hud(){
  labels.fill("");
  const flags=w.flight_packet(r[15],frame[16],r[16],r[17],r[18],r[19],r[20],r[21],r[22],r[6],r[5],+coarseShadow,r[8],kit,r[4]);
  const display=w.flight_display(r[8],active,flightStatus,lost);
- if(display&1)worldVersion++;
+ if(display&1)invalidate();
 
  const controls=menuString("flight_controls_packet",+active,play,isEntry,frame[29],
    +eva,+Boolean(apolloBody),engine.camera_mode(0),r[22],kit,engine.input_status());
@@ -1605,13 +1604,13 @@ function animate(t){
  const alpha=ticks<0?1:engine.input_advance(period,ticks);
  if(frameGate(Number(active),Number(canPlay()),0)&1)gesture(7,0,t);
  updateWosyLaunch(t);
- if((frameGate(Number(active),Number(canPlay()),Number(!document.hidden))&2)&&engine.camera_advance(period/1000,Number(reducedCameraMotion.matches)))worldVersion++;
+ if((frameGate(Number(active),Number(canPlay()),Number(!document.hidden))&2)&&engine.camera_advance(period/1000,Number(reducedCameraMotion.matches)))invalidate();
  if(engine.input_status()&8)hud();
- if(relayPartsPolicy.updateEphemera(active,canPlay(),frame?.[15]??0,engine.kit_status()))worldVersion++;
+ if(relayPartsPolicy.updateEphemera(active,canPlay(),frame?.[15]??0,engine.kit_status()))invalidate();
  const effects=relayPartsPolicy.ephemera;relayPose=effects.rock;relayFx=effects.sparks;
  soundFeed.sample();
  wosyWall?.poll();
- if(active&&wosyWall?.needsProbe())worldVersion++;
+ if(active&&wosyWall?.needsProbe())invalidate();
  if(!flightSession(19,0,0,0))render(alpha);
  else {
   try{
@@ -1663,7 +1662,7 @@ function releaseDesktopLook(){
 function receiveFixtureAction(result){
  if(result===0)return false;
  const accepted=missionPolicy?.mission_hud_notice(result,performance.now());
- if(accepted){worldVersion++;updateNetworkHud();}
+ if(accepted){invalidate();updateNetworkHud();}
  if(accepted===2)updateNetworkTouch();
  return accepted===1;
 }
@@ -1674,7 +1673,7 @@ function useNearbyEquipment(){
 syncDesktopHint();
 function clearPointers(){pointerContacts.clear();stickNodes.forEach(resetStickVisual);invalidatePresentedPick();}
 function tryEquipment(clientX,clientY){
- if(!active||!canPlay()||!lastPickCamera)return;
+ if(!sceneRender.selection(0,active,canPlay(),!!lastPickCamera))return;
  const bounds=canvas.getBoundingClientRect(),shown=lastPickCamera.rect;
  const pick=pointerPolicy.pick_from_presented(gl.isContextLost(),lastPickCamera.w,lastPickCamera.h,canvas.width,canvas.height,
     shown.left,shown.top,shown.width,shown.height,bounds.left,bounds.top,bounds.width,bounds.height,clientX,clientY);
@@ -1683,11 +1682,12 @@ function tryEquipment(clientX,clientY){
  const x=pickNdc[0],y=pickNdc[1];
  const {eye,basis,optics,roll}=lastPickCamera;
  const result=pointerPolicy.presented_ray(x,y,...eye,...basis,...optics,...roll);
- if(result!==0){receiveFixtureAction(result);return;}
- if(engine.world_pick_blocked()!==0)return;
- if(!pickFrame?.[8]||!pickEquipment)return;
- const selected=pickEquipment(x,y,lastPickCamera,pickFrame);
- if(selected)engine.equipment_activate(selected);
+ const effect=sceneRender.selection(1,result,result?0:engine.world_pick_blocked(),!!(pickFrame?.[8]&&pickEquipment));
+ if(effect===1)receiveFixtureAction(result);
+ if(effect===2){
+  const selected=pickEquipment(x,y,lastPickCamera,pickFrame);
+  if(sceneRender.selection(2,selected))engine.equipment_activate(selected);
+ }
 }
 main.addEventListener("pointerdown",e=>{
  if(!active||e.pointerType!=="touch"||(e.target!==canvas&&!e.target.closest(".thumb-zone")))return;
@@ -1743,7 +1743,7 @@ stickNodes.forEach((node,zone)=>{
  });
 });
 window.addEventListener("blur",()=>{releaseDesktopLook();clear();});
-document.addEventListener("visibilitychange",()=>{flightSession?.(7,0,0,0);if(document.hidden){releaseDesktopLook();clear();}worldVersion++;});
+document.addEventListener("visibilitychange",()=>{flightSession?.(7,0,0,0);if(document.hidden){releaseDesktopLook();clear();}invalidate();});
 function keyCode({code}){
  const word=i=>(code.charCodeAt(i)||0)+(code.charCodeAt(i+1)||0)*65536+(code.charCodeAt(i+2)||0)*4294967296;
  return menuPolicy.keyboard_code(code.length,word(0),word(3),word(6),word(9));
@@ -1778,7 +1778,7 @@ quality.addEventListener("change",()=>{
  if(nativeQuality)url.searchParams.set("quality","full");else url.searchParams.delete("quality");
  history.replaceState(null,"",url);
  if(engine)configureShadow();
- worldVersion++;
+ invalidate();
 });
 function enter(which,preview=false){
  soundFeed.reset();
@@ -1810,12 +1810,12 @@ $("reset").onclick=()=>{
 function restartExercise(){enter(exerciseRequest(0,1,0,0,frame[32],frame[15]));}
 function syncPausePanel(preferred){
  if(menuPolicy)bindMenu(readMenu());
- preferred?.focus();worldVersion++;
+ preferred?.focus();invalidate();
 }
 function closePause(event){
  engine.interface_command(2);
  pauseDialog.close();$("launch-settings").append(qualityLabel);
- worldVersion++;
+ invalidate();
  active=true;captureEvent(3);frameClock(1,performance.now());canvas.focus({preventScroll:true});hud();
  if(startup.opening_capture(0,event?.isTrusted,event?.pointerType==="touch",finePointer.matches,0))captureDesktopLook();
 }
@@ -1850,7 +1850,7 @@ $("pause-controls").onclick=()=>{if(engine.interface_command(5)===3)syncPausePan
 $("pause-back").onclick=()=>{const was=engine.interface_command(0);if(engine.interface_command(4)===1)syncPausePanel($(was===3?"pause-controls":"pause-options"));};
 $("quality-toggle").onclick=()=>{
  quality.value=nativeQuality?"auto":"full";
- quality.dispatchEvent(new Event("change"));worldVersion++;
+ quality.dispatchEvent(new Event("change"));invalidate();
 };
 $("pause-restart").onclick=()=>{closePause();restartExercise();};
 for(const [name,scenario] of [["start",1],["training",0],["reentry",2]]){
@@ -1944,7 +1944,7 @@ try{
  spacecraftArt=await bindSpacecraftArt(engine,await spacecraftResponse.arrayBuffer(),await spacecraftMeshResponse.arrayBuffer());
  if(!soundResponse.ok)throw Error("Suit audio could not be downloaded.");
  soundFeed=await bindAudio({module:await soundResponse.arrayBuffer(),engine:()=>engine,device:relayAudio,continuousRelay:true,present:s=>{relaySound.textContent=s;}});
- soundSwitch=bindSwitch({policy:soundFeed,audio:relayAudio,button:relaySound,storage:soundStorage,invalidate:()=>{worldVersion++;}});
+ soundSwitch=bindSwitch({policy:soundFeed,audio:relayAudio,button:relaySound,storage:soundStorage,invalidate:()=>{invalidate();}});
  const decoder=new TextDecoder();
  if(!warningResponse.ok)throw Error("Network warning policy could not be downloaded.");
  warningPolicy=(await WebAssembly.instantiate(await warningResponse.arrayBuffer(),{
@@ -2002,7 +2002,7 @@ try{
  flightHud=await createFlightHud(await flightHudResponse.arrayBuffer());
  if(!pointerResponse.ok)throw Error("Pointer intent could not be downloaded.");
  pointerPolicy=await bindPointerIntent(await pointerResponse.arrayBuffer(),gesture,(dx,dy,kind)=>{
-  if(kind===2){engine.tick(0,0,dx,dy);worldVersion++;}
+  if(kind===2){engine.tick(0,0,dx,dy);invalidate();}
   else if(kind===1)engine.input_pointer(dx,dy,1);
   else engine.input_pointer(dx,dy,0);
  },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;});
@@ -2071,7 +2071,7 @@ try{
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,6+i,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,maps[i]);
     maps[i].close();
    }
-   gl.generateMipmap(gl.TEXTURE_2D_ARRAY);armSurfaceReady=true;worldVersion++;
+   gl.generateMipmap(gl.TEXTURE_2D_ARRAY);armSurfaceReady=true;invalidate();
   }catch(e){loadingSkin=false;console.warn("Apollo material could not be loaded",e);}
  }
  surfaces.onload=()=>{
@@ -2081,19 +2081,19 @@ try{
   gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,side,side,12,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   putLayers(surfaces,0,2,3,side);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  stationTextureSide=side;worldVersion++;uploadSkin();uploadStamp();uploadPressure();uploadFascia();uploadCoat();
+  stationTextureSide=side;invalidate();uploadSkin();uploadStamp();uploadPressure();uploadFascia();uploadCoat();
  };
  function uploadStamp(){
   if(panelStampReady||stationTextureSide!==512||!panelStamp.complete||panelStamp.naturalWidth!==512||panelStamp.naturalHeight!==512)return;
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
   putLayers(panelStamp,8,1,1,512);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-  panelStampReady=true;worldVersion++;
+  panelStampReady=true;invalidate();
  }
  function uploadPressure(){
   if(pressureStampReady||stationTextureSide!==512||!pressureStamp.complete||pressureStamp.naturalWidth!==512||pressureStamp.naturalHeight!==512)return;
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
   putLayers(pressureStamp,9,1,1,512);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-  pressureStampReady=true;worldVersion++;
+  pressureStampReady=true;invalidate();
  }
  function uploadFascia(){
   if(fasciaStampReady||stationTextureSide!==512||!fasciaStamp.complete||fasciaStamp.naturalWidth!==512||fasciaStamp.naturalHeight!==512)return;
@@ -2105,7 +2105,7 @@ try{
     ctx.drawImage(fasciaStamp,0,0,side,side);
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,mip,0,0,10,side,side,1,gl.RGBA,gl.UNSIGNED_BYTE,tile);
   }
-  fasciaStampReady=true;worldVersion++;
+  fasciaStampReady=true;invalidate();
  }
  function uploadCoat(){
   if(hullCoatReady||stationTextureSide!==512||!coat.complete||coat.naturalWidth!==512||coat.naturalHeight!==512)return;
@@ -2116,7 +2116,7 @@ try{
     ctx.drawImage(coat,0,0,side,side);
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,mip,0,0,11,side,side,1,gl.RGBA,gl.UNSIGNED_BYTE,tile);
   }
-  hullCoatReady=true;worldVersion++;
+  hullCoatReady=true;invalidate();
  }
  coat.onload=uploadCoat;
  coat.src=new URL("../assets/hull-coat-wear.webp",import.meta.url).href;
@@ -2129,7 +2129,7 @@ try{
  panelStamp.src=new URL("../assets/thermal-panel.jpg?v=2",import.meta.url).href;
  pressureStamp.src=new URL("../assets/pressure-skin.jpg",import.meta.url).href;
  fasciaStamp.src=new URL("../assets/cargo-fascia.jpg?v=1",import.meta.url).href;
- fineEarth=earthDetail(gl,space.p,()=>{worldVersion++;skyDetailEpoch++;},(now,height)=>{
+ fineEarth=earthDetail(gl,space.p,()=>{invalidate(3);},(now,height)=>{
   const scanned=engine.globe_tiles(now,height)===1;
   return {row:tileRow,scanned};
  },relayPartsPolicy.earth);
@@ -2152,7 +2152,7 @@ try{
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src);
   gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-   engine.globe_photo(3,...facts);earthReady=1;worldVersion++;skyDetailEpoch++;
+   engine.globe_photo(3,...facts);earthReady=1;invalidate(3);
   };
   earth.src=url;
  }
@@ -2174,14 +2174,14 @@ try{
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,stars);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);
-   starReady=1;worldVersion++;
+   starReady=1;invalidate();
   };
   stars.src=new URL("../assets/starfield.jpg?v=2",import.meta.url).href;
   const moon=new Image();
   moon.onload=()=>{
    gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,moon);
-   moonReady=1;worldVersion++;
+   moonReady=1;invalidate();
   };
   moon.src=new URL("../assets/moon-relief.webp?v=1",import.meta.url).href;
  }
@@ -2192,7 +2192,7 @@ try{
  }).catch(e=>console.warn(e.message));
  const suit=sessionExports.opening_suit;
  const installSuit=(body,stock=false)=>{
-  apolloModelActive=stock;apolloBody=body;engine.select_arm(1);worldVersion++;hud();
+  apolloModelActive=stock;apolloBody=body;engine.select_arm(1);invalidate();hud();
  };
  const defaultSuit=()=>{
   try{installSuit(loadProceduralSuit(gl,avatarRig));}
@@ -2216,7 +2216,7 @@ try{
    const response=await fetch(new URL("../wasm/plaque.wasm",import.meta.url));
    if(!response.ok)throw Error("Plaque policy could not be downloaded.");
    plaquePolicy=await bindPlaquePolicy(await response.arrayBuffer(),coarseShadow);
-   wosyWall=await initWosyWall(canvas,gl,program,view,()=>worldVersion++,{policy:plaquePolicy,focused:()=>Object.keys(plaqueActions).find(kind=>{const node=plaqueActions[kind];return !node.hidden&&(document.activeElement===node||node.matches(":hover"));})});}
+   wosyWall=await initWosyWall(canvas,gl,program,view,()=>invalidate(),{policy:plaquePolicy,focused:()=>Object.keys(plaqueActions).find(kind=>{const node=plaqueActions[kind];return !node.hidden&&(document.activeElement===node||node.matches(":hover"));})});}
   catch(error){fail("plaque-art",error);}
   const words=plaquePolicy.words;
   describePlaque=()=>{
@@ -2366,7 +2366,7 @@ function updateNetworkTouch(){
 function secondaryInput(kind,receipt=0,event){
  const result=engine?.secondary_input(kind,active,canPlay(),pauseDialog.open,receipt)??0;
  if(result&8)event?.preventDefault();
- if(kind&&(result&7)){worldVersion++;hud();updateNetworkHud();updateNetworkTouch();}
+ if(kind&&(result&7)){invalidate();hud();updateNetworkHud();updateNetworkTouch();}
  return result&7;
 }
 for(const id of ["start","training","reentry"])$(id)?.addEventListener("click",soundSwitch.activate,{capture:true});

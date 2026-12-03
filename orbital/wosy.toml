@@ -232,6 +232,7 @@ output = "wasm-wasip1"
 builder = "relay_parts_web"
 run_runner = "relay_parts_test"
 [targets.relay_parts.artifacts.main.profiles.dev.exports]
+earth_tile_raster = "earth_tile_raster"
 relay_parts_packet = "relay_parts_packet"
 cargo_render_packet = "cargo_render_packet"
 relay_live_frame = "relay_live_frame"
@@ -417,6 +418,8 @@ run_runner = "render_scene_test"
 
 [targets.render_scene.artifacts.main.profiles.dev.exports]
 scene_plan = "scene_plan"
+scene_epoch = "scene_epoch"
+scene_selection = "scene_selection"
 scene_photo = "scene_photo"
 scene_shade = "scene_shade"
 scene_shadow_bias = "scene_shadow_bias"

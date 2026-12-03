@@ -90,4 +90,21 @@ unit() scene_sky_drawn=fn{backdrop_valid=true;};
 i32(i32,i32) scene_photo=fn(fallback,sky){
  (if(fallback!=0){1}else{0})+(if(sky!=0){2}else{0})
 };
+i32 world_epoch=0;
+i32 sky_epoch=0;
+bool shadow_pending=true;
+i32(i32) scene_epoch=fn(op){
+ if(op==1||op==3||op==4){
+  world_epoch=if(world_epoch==2147483647){-2147483647-1}else{world_epoch+1};
+ };
+ if(op==3){sky_epoch=if(sky_epoch==2147483647){-2147483647-1}else{sky_epoch+1};};
+ if(op==4){shadow_pending=true;};
+ if(op==5){shadow_pending=false;};
+ if(op==2){sky_epoch}else{if(op==6){if(shadow_pending){1}else{0}}else{world_epoch}}
+};
+i32(i32,i32,i32,i32) scene_selection=fn(op,a,b,c){
+ if(op==0){if(a!=0&&b!=0&&c!=0){1}else{0}}else{
+ if(op==1){if(a!=0){1}else{if(b!=0){0}else{if(c!=0){2}else{0}}}}
+ else{if(op==2){if(a!=0){1}else{0}}else{0}}}
+};
 %%end
