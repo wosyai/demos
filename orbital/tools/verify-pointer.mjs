@@ -77,7 +77,7 @@ function baseline(real){
 }
 async function candidate(real){
  const wasm=await bindPointerIntent(bytes,real.camera,real.look,real.stick,()=>0,()=>{});
- const p=createPointerContacts(()=>wasm),sticks=new Map();
+ const p=createPointerContacts(()=>wasm);
  return {wasm,
   down(id,x,y,kind){
    if(kind!=='mouse')p.touchDown(id);
@@ -85,26 +85,24 @@ async function candidate(real){
    if(kind==='free')return p.beginFree(e,true);
    if(kind==='mouse'){
     if(!p.canMouse(true))return false;
-    p.beginMouse(e,sticks.size>0);return true;
+    return p.beginMouse(e)===1;
    }
-   if(!wasm.pointer_allowed(2,1,1,+sticks.has(kind),0))return false;
-   sticks.set(kind,{id,x,y});wasm.pointer_thumb(2,kind,0,0,0);return true;
+   return wasm.thumb_input(2,kind,id,1,1,1,0,x,y)===1;
   },
   move(id,x,y,kind,width){
    const e=raw(id,x,y);
    if(kind==='free'){p.moveFree(e);return;}
    if(kind==='mouse'){p.moveMouse(e,2);return;}
-   const s=sticks.get(kind);if(s?.id!==id)return;
-   const dx=x-s.x,dy=y-s.y;wasm.pointer_thumb(3,kind,width,dx,dy);
+   wasm.thumb_input(3,kind,id,1,1,1,width,x,y);
   },
   end(id,x,y,kind,termination){
    const e=raw(id,x,y),up=termination==='up';
    if(kind!=='mouse')p.touchUp(id);
    if(kind==='free'){if(p.endFree(e,up))real.tap(x,y);return;}
    if(kind==='mouse'){if(p.endMouse(e,up))real.tap(x,y);return;}
-   if(sticks.get(kind)?.id===id){sticks.delete(kind);wasm.pointer_thumb(4,kind,0,0,0);real.release(kind);}
+   if(wasm.thumb_input(4,kind,id,1,1,1,0,x,y))real.release(kind);
   },
-  clear(){real.inputClear();p.clear();sticks.clear();}
+  clear(){real.inputClear();p.clear();}
  };
 }
 const trace=[
@@ -152,3 +150,29 @@ for(const [w,h] of [[320,568],[390,844],[844,390],[1280,720]]){
 assert.deepEqual(Array.from(states).sort(),[0,1]);
 assert.equal(taps,12);
 console.log(JSON.stringify({ticks,cameraStates:[...states],taps,layouts:[320,390,844,1280],exact:true}));
+
+
+const extra=real(),native=await candidate(extra),wasm=native.wasm;
+for(const id of [0,1,-1,-2147483648,2147483647]){
+ native.clear();extra.events.length=0;
+ const stick=(op,zone,k,touch=1,active=1,playing=1)=>wasm.thumb_input(op,zone,k,touch,active,playing,390,100,200);
+ assert.equal(stick(2,0,id,0),0);
+ assert.equal(stick(2,0,id,1,0),0);
+ assert.equal(stick(2,0,id,1,1,0),0);
+ assert.equal(stick(2,2,id),0);
+ assert.equal(stick(2,0,id),1);assert.equal(stick(2,0,id^1),0);
+ assert.equal(stick(2,1,id^1),1);assert.equal(stick(4,1,id),0);assert.equal(stick(4,0,id^1),0);
+ assert.equal(native.down(id^1,200,200,'mouse'),true);
+ native.end(id^1,200,200,'mouse','up');
+ assert(!extra.events.some(([event])=>event==='presented-frame-pick'),'held joystick suppresses mouse tap');
+ assert.equal(stick(4,0,id),1);assert.equal(stick(4,0,id),0);assert.equal(stick(4,1,id^1),1);
+ assert.equal(native.down(id,200,200,'mouse'),true);
+ assert.equal(native.down(id^1,200,200,'mouse'),false);
+ native.move(id^1,300,300,'mouse',390);native.end(id^1,200,200,'mouse','up');
+ assert.equal(wasm.mouse_input(0),1);
+ native.end(id,200,200,'mouse','up');
+ assert.equal(wasm.mouse_input(0),0);
+ assert.equal(extra.events.filter(([event])=>event==='presented-frame-pick').length,1);
+ assert.equal(stick(2,0,id),1);native.clear();assert.equal(stick(4,0,id),0);
+}
+console.log('PASS five native pointer-ID ranges, two fixed sticks remain independent, wrong ID and clear are exact');

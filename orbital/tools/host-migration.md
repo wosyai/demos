@@ -12,7 +12,7 @@ Baseline for the next ports: runtime `web/*.mjs` contains 34 files. Each appears
 The pinned WOSY compiler emits Wasm/WASI and explicit `extern wasm` imports, not DOM or WebGL bindings from WebIDL. Wasm cannot call browser APIs without a host binding. A binding may create handles, borrow typed views, translate native events and submit decoded commands. It may not decide which game command to execute, choose a render path based on gameplay state or manufacture replacement state. The current handwritten adapters are not automatically acceptable. Any proposed generator needs declarative ABI inputs and must not conceal authored JS policies in templates. Moving GLSL text into a WOSY string is also not a port.
 
 ## Completed on this branch
-- Pointer and wheel gesture classification live in pointer WOSY. DOM ids and the contacts map are still in host code. The growable WOSY contact table is incompatible with the pinned runtime and remains out of the shipped path pending a defensive upstream repair. Do not add fixed contact limits or substitute another JS rule.
+- Pointer and wheel gesture classification live in pointer WOSY. WOSY owns native mouse and fixed joystick identifiers/origins. Only the unbounded free-touch contacts map remains in host code. The growable WOSY contact table is incompatible with the pinned runtime and remains out of the shipped path pending a defensive upstream repair. Do not add fixed contact limits or substitute another JS rule.
 - Visor departure state, held telemetry placement and physical pixel scale are WOSY receipts. DOM application remains in the host.
 - WOSY resolves the current secondary action for keyboard or compares the exact displayed receipt for pointer activation. The browser applies refresh only to a successful receipt.
 
@@ -32,7 +32,7 @@ These are scoped checks, not exemptions for every line of the listed files. The 
 
 | Port | JS surfaces changed | Verified evidence on stock Wasm |
 | --- | --- | --- |
-| Input routing and pick receipt | host, pointer-intent, equipment-pick | 960 wheel cases, 192 press cases, 1,600 motion cases, 77 pixel coordinates, 1,536 pick receipts, plus 309 desktop/camera/presented-frame checks. Growable contact ownership remains held. |
+| Input routing and pick receipt | host, pointer-intent, equipment-pick | 960 wheel cases, 192 press cases, 1,600 motion cases, 77 pixel coordinates, 1,536 pick receipts, plus 309 desktop/camera/presented-frame checks. 236 full ticks across four layouts, 12 taps, five ID boundaries, two fixed stick controls and mouse displacement/cancellation; unbounded free-touch ownership remains held. |
 | Visor display and hologram control recipes | host, hologram-controls-held | 403,200 display receipts, 28 density cases, 8,832 control recipes, 686 raster pairs; separate fixture comparisons: 5,880 menus, 6,720 visor layouts, 10,976 direction cues. |
 | Visor atlas and six-zone composition | host, visor_art_bridge, visor-holograph-thin | 2,688 combinations across desktop/mobile widths, safe insets, directions and visibility; three atlas UV rectangles. Hidden zones reset phase and are excluded by off-screen geometry. |
 | Visor texture/cache lifecycle | visor-holograph-thin, visor_art_bridge | 8,192 deterministic operations: 4,044 plans, 3,287 acknowledged uploads, 501 retirements, 940 allocations, 1,550 unacknowledged transfers retried; separate Canvas/WebGL command simulation. |
