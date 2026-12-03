@@ -13,18 +13,44 @@ for (const [fn,args,expected] of [
  [look,[0,1,1,0,0],0],[capture,[2,1,1,0],3],
 ]) assert.equal(fn(...args),expected);
 console.log('18 desktop capture/escape/fallback checks passed');
+for(let mask=0;mask<8;mask++){
+ const [fine,locked,available]=Array.from({length:3},(_,i)=>mask>>i&1);
+ assert.equal(instance.exports.desktop_hint(fine,locked,available),Number(fine&&!locked&&available));
+}
+console.log('8 desktop hint cases passed');
+
+const app=new WebAssembly.Module(readFileSync(process.argv[3]??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url)));
+const imports={};
+for(const {module,name} of WebAssembly.Module.imports(app))(imports[module]??={})[name]=()=>0;
+function launch(deck){
+ const engine=new WebAssembly.Instance(app,imports).exports;
+ engine._start();engine.select_deck(deck);return engine;
+}
 let cases=0;
-for(let flags=0;flags<128;flags++){
- const a=Array.from({length:7},(_,i)=>flags>>i&1);
- const [view,fromPause,avatar,eva,paused,active,playing]=a;
- const expected=avatar&&eva&&(fromPause?paused:active&&playing)?(view?3:2):0;
- assert.equal(instance.exports.camera_select_request(...a),expected);cases++;
+for(const deck of [0,1])for(const start of [0,1]){
+ const ref=launch(deck),port=launch(deck);
+ for(const e of [ref,port])e.camera_mode(start?3:2);
+ for(const mask of [0,1,2,3,4,5,6,7,7,0,7]){
+  const [avatar,eva,paused]=Array.from({length:3},(_,i)=>mask>>i&1);
+  const before=ref.camera_mode(0);
+  const changed=avatar&&eva&&paused?ref.camera_mode(before?2:3)!==before:false;
+  assert.equal(port.camera_pause_toggle(avatar,eva,paused),Number(changed));
+  assert.equal(port.camera_mode(0),ref.camera_mode(0));
+  cases++;
+ }
+ const commands=[[0,0,0],[1,50,1],[2,49,2],[3,20,5],[3,120,6],[4,0,10],
+  [6,100,20],[6,50,30],[7,0,149],[7,0,150],[6,-180,200],[7,0,320],
+  [6,NaN,400],[3,6,410],[3,20,420],[3,80,430],[5,0,440],[8,0,450]];
+ for(const [cmd,value,time] of commands){
+  const before=ref.camera_mode(0),receipt=ref.camera_gesture(cmd,value,time),after=ref.camera_mode(0);
+  const effect=receipt<=0?0:before!==after?1:cmd===3||cmd===6?2:3;
+  const packet=port.camera_gesture_packet(cmd,value,time);
+  assert.equal(packet>>2,receipt);assert.equal(packet&3,effect);
+  assert.equal(port.camera_mode(0),after);assert.equal(port.interface_lens(0,0),ref.interface_lens(0,0));
+  cases++;
+ }
 }
-for(const receipt of [-1,0,1,2])for(const before of [0,1])for(const after of [0,1])for(let cmd=0;cmd<9;cmd++){
- const expected=receipt<=0?0:before!==after?1:cmd===3||cmd===6?2:3;
- assert.equal(instance.exports.camera_gesture_effect(receipt,before,after,cmd),expected);cases++;
-}
-console.log(cases+' camera selection/gesture cases passed');
+console.log(cases+' camera transitions and gesture packet parity cases passed');
 
 const pick=instance.exports.pick_from_presented;
 const frame=[0,800,600,800,600,10,20,400,300,10,20,400,300];
