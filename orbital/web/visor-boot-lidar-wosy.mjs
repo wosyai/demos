@@ -46,10 +46,10 @@ export function createVisorBoot(gl,program,art){
   gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,sz,gl.FLOAT,false,28,offset);
  }
  gl.bindVertexArray(null);
- let shape='',count=0;
+ let shape=null,count=0;
  return (phase,{width,height,safe},panels)=>{
   const key=JSON.stringify([width,height,safe,panels]);
-  if(shape!==key){
+  if(!art.bootReuse(shape===key,shape!==null)){
    const mesh=art.boot(width,height,safe,panels);
    gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);
    count=mesh.length/7;shape=key;

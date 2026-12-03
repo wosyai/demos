@@ -350,6 +350,7 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32,f64) keyboard_escape=fn(event,modified,repea
 };
 art=namespace menu_presentation "visor_art.w";
 unit(f64,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64) visor_boot_mesh=fn(w,h,a,b,c,d,count,x1,y1,w1,h1,x2,y2,w2,h2){art.boot(w,h,a,b,c,d,count,x1,y1,w1,h1,x2,y2,w2,h2);};
+i32(i32,i32) visor_boot_reuse=fn(same_geometry,has_mesh){if(same_geometry!=0&&has_mesh!=0){1}else{0}};
 f64(f64) visor_boot_progress=fn(t){art.unit_phase(t)};
 i32(f64,f64) visor_atlas_density=fn(d,m){art.density(d,m)};
 i32(i32,i32,f64,f64,i32,i32,i32) visor_cache=fn(o,v,d,h,c,m,w){art.cache(o,v,d,h,c,m,w)};

@@ -21,12 +21,12 @@ export function earthDetail(gl,program,invalidate,query,residency) {
      try{
        if(!residency.current(layer,id))return;
        // Resize away from the GL path; never rebuild the other eight layers' mips.
-       for(let m=1;m<levels;m++){const w=S>>m;
+       for(let m=1;m<levels;m++){const w=residency.side(m);
          mips.push(await createImageBitmap(image,{resizeWidth:w,resizeHeight:w,resizeQuality:"medium"}));}
        if(!residency.current(layer,id))return;
        if(!large){gl.deleteTexture(gpu);gpu=gl.createTexture();allocate(S,slots,levels);large=true;}
        bind();gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer,S,S,1,gl.RED,gl.UNSIGNED_BYTE,image);
-       for(let m=1;m<levels;m++){const w=S>>m;gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,m,0,0,layer,w,w,1,gl.RED,gl.UNSIGNED_BYTE,mips[m-1]);}
+       for(let m=1;m<levels;m++){const w=residency.side(m);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,m,0,0,layer,w,w,1,gl.RED,gl.UNSIGNED_BYTE,mips[m-1]);}
        status=1;
      }catch{status=-1;}finally{for(const bmp of mips)bmp.close();finish(status);}
    };

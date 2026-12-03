@@ -1499,6 +1499,7 @@ function createVisorArtTransport(getPolicy){
    const out=new Float32Array(vertices);vertices=null;return out;
   },
   progress:v=>getPolicy().visor_boot_progress(v),
+  bootReuse:(...facts)=>getPolicy().visor_boot_reuse(...facts),
   inkMetrics:id=>[0,1,2,3].map(lane=>getPolicy().hud_ink_token(id,lane)),
   metricOrder:flags=>[0,1,2,3,4].map(order=>getPolicy().hud_metric(order,...flags)),
   textWidth:(lane,width)=>getPolicy().hud_text_width(lane,width),
