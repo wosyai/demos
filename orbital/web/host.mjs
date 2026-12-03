@@ -2140,27 +2140,27 @@ try{
  earthTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,earthTexture);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0]));
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
- function loadEarth(source,quality){
+ function loadEarth(url,quality){
   const earth=new Image();
   earth.onload=()=>{
    const facts=[quality,earth.width,earth.height,maxShadow],plan=engine.globe_photo(0,...facts);
    if(!plan)return;
    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,earthTexture);
-   let earthSource=earth;
+   let src=earth;
    if(plan===2){
-    earthSource=document.createElement("canvas");
-    earthSource.width=engine.globe_photo(1,...facts);earthSource.height=engine.globe_photo(2,...facts);
-    const ctx=earthSource.getContext("2d");
-    ctx.imageSmoothingQuality="high";ctx.drawImage(earth,0,0,earthSource.width,earthSource.height);
+    src=document.createElement("canvas");
+    src.width=engine.globe_photo(1,...facts);src.height=engine.globe_photo(2,...facts);
+    const ctx=src.getContext("2d");
+    ctx.imageSmoothingQuality="high";ctx.drawImage(earth,0,0,src.width,src.height);
    }
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,earthSource);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src);
   gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
    engine.globe_photo(3,...facts);earthReady=1;worldVersion++;skyDetailEpoch++;
   };
-  earth.src=source;
+  earth.src=url;
  }
- const low=getComputedStyle(main).getPropertyValue("--earth-fallback").slice(5,-2),photos=sceneRender.photo(low.length,upgradedSky);
+ const low=getComputedStyle(main).getPropertyValue("--earth-fallback").trim().slice(5,-2),photos=sceneRender.photo(low.length,upgradedSky);
  if(photos&1)loadEarth(low,1);
  loadEarth(new URL("../assets/earth.jpg?v=2",import.meta.url).href,2);
  starTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,starTexture);
