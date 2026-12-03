@@ -56,4 +56,19 @@ f64(f64) audio_playback=fn(s){synth.playback(s)};
 f64(f64,f64) audio_gain=fn(s,c){synth.gain(s,c)};
 f64(f64) audio_arc_gain=fn(l){synth.arc_gain(l)};
 f64(i32) audio_master_gain=fn(m){synth.master_gain(m)};
+bool output_muted=false;
+bool output_active=true;
+bool output_disposed=false;
+bool() output_open=fn{output_active&&!output_muted&&!output_disposed};
+# Arguments are browser facts. The returned instruction controls the native effect.
+i32(i32,i32,i32,i32,f64) audio_output=fn(op,x,y,z,level){
+ if(op==0){output_muted=x!=0;if(output_muted){1}else{0}}
+ else{if(op==1){output_active=x!=0;if(output_active){0}else{1}}
+ else{if(op==2){if(output_disposed){0}else{output_disposed=true;1}}
+ else{if(op==3){if(output_active&&!output_disposed&&x>=1&&x<=5&&y!=0&&z!=0){1}else{0}}
+ else{if(op==4){
+   if(output_open()&&x!=0&&level>0.0){if(y!=0){1}else{if(z!=0){2}else{3}}}else{0}
+ }else{if(op==5){if(output_open()&&x!=0){if(y!=0){2}else{1}}else{0}}
+ else{if(op==6){if(x!=0&&!output_disposed){1}else{0}}else{if(op==7&&output_muted){1}else{0}}}}}}}}
+};
 %%end

@@ -3,9 +3,12 @@ const preference = "wosy.arcade.audioMuted";
 export function createSuitAudio(options = {}) {
   const browser = options.browser ?? globalThis;
   const createContext = options.createContext ?? (() => new browser.AudioContext());
-  let synthesis, ctx, master, muted = false, active = true, disposed = false;
+  let synthesis, ctx, master, initialMute = false;
   const buffers = new Map(), voices = new Set();
-  try { muted = browser.localStorage?.getItem(preference) === "1"; } catch {}
+  try { initialMute = browser.localStorage?.getItem(preference) === "1"; } catch {}
+  const unlockEvents=["","pointerdown","pointerup","touchend","click","keydown"];
+  const command=(op,x=0,y=0,z=0,level=0)=>synthesis?.output(op,+x,+y,+z,level)??0;
+  const running=()=>ctx?.state==="running";
   let liveArc,liveArcGain,arcLoop;
   function bufferFor(kind,looping=false) {
     const plan=synthesis.renderPlan(kind,ctx.sampleRate,looping);
@@ -21,13 +24,10 @@ export function createSuitAudio(options = {}) {
     try { src.stop(); } catch {}
   }
   function setArc(level) {
-    if (!(level > 0) || !active || muted || disposed || ctx?.state !== "running") {
-      stopArc(); return;
-    }
-    if (!liveArc) {
-      if (!arcLoop) {
-        arcLoop=bufferFor("arc",true);
-      }
+    const effect=command(4,running(),!!liveArc,!!arcLoop,level);
+    if(!effect){stopArc();return;}
+    if(effect!==1){
+      if(effect===3)arcLoop=bufferFor("arc",true);
       const src=ctx.createBufferSource(),gain=ctx.createGain();
       src.buffer=arcLoop;src.loop=true;gain.gain.value=0;
       src.connect(gain).connect(master);
@@ -41,32 +41,31 @@ export function createSuitAudio(options = {}) {
     for (const s of [...voices]) { try { s.stop(); } catch {} }
   }
   function setMuted(value) {
-    muted = !!value;
+    const muted=!!value,silent=command(0,muted);
     try { browser.localStorage?.setItem(preference, muted ? "1" : "0"); } catch {}
     if (master) master.gain.value = synthesis.masterGain(muted);
-    if (muted) silence();
+    if (silent) silence();
   }
   function setActive(value) {
-    active = !!value;
-    if (!active) silence();
+    if(command(1,value))silence();
   }
   async function unlock(evt) {
-    if (!active || disposed || !evt?.isTrusted ||
-        !["pointerdown","pointerup","touchend","click","keydown"].includes(evt.type) ||
-        evt.repeat || browser.navigator?.userActivation?.isActive === false) return false;
+    if(!command(3,unlockEvents.indexOf(evt?.type),!!evt?.isTrusted,
+      !evt?.repeat&&browser.navigator?.userActivation?.isActive!==false))return false;
     try {
       if (!ctx) {
         ctx = createContext(); master = ctx.createGain();
-        master.gain.value = synthesis.masterGain(muted); master.connect(ctx.destination);
+        master.gain.value = synthesis.masterGain(command(7)); master.connect(ctx.destination);
       }
       if (ctx.state !== "running") await ctx.resume();
-      return ctx.state === "running" && !disposed;
+      return Boolean(command(6,running()));
     } catch { return false; }
   }
   // Call once on a new authoritative world epoch, never on each update.
   function reset() { silence();  }
   function emit(kind,contact,strength,serial,haptic) {
-    if(!active||muted||disposed||ctx?.state!=="running")return 0;
+    const effect=command(5,running(),haptic);
+    if(!effect)return 0;
     const src = ctx.createBufferSource(), gain = ctx.createGain();
     if (!buffers.has(kind)) buffers.set(kind, bufferFor(kind));
     src.buffer = buffers.get(kind);
@@ -75,15 +74,14 @@ export function createSuitAudio(options = {}) {
     src.connect(gain).connect(master);
     src.onended = () => { voices.delete(src); src.disconnect(); gain.disconnect(); };
     voices.add(src);  src.start();
-    if (haptic) {
+    if (effect===2) {
       options.onHapticHint?.({ kind: "contact", strength, serial });
     }
     return true;
   }
   async function dispose() {
-    if (disposed) return;
-    disposed = true; silence(); buffers.clear(); master?.disconnect();
+    if (!command(2)) return; silence(); buffers.clear(); master?.disconnect();
     if (ctx && ctx.state !== "closed") await ctx.close();
   }
-  return { setSynthesis:api=>{synthesis=api;}, clock:()=>ctx?.state==="running"?ctx.currentTime:-1, voices:()=>voices.size, unlock, emit, setArc, setMuted, setActive, reset, dispose };
+  return { setSynthesis:api=>{synthesis=api;command(0,initialMute);}, clock:()=>ctx?.state==="running"?ctx.currentTime:-1, voices:()=>voices.size, unlock, emit, setArc, setMuted, setActive, reset, dispose };
 }

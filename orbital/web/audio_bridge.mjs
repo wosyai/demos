@@ -20,7 +20,7 @@ export async function bindAudio({module,engine,device,continuousRelay=false,pres
     try{while(written<pulse){policy.audio_buffer_chunk(id,written,rate);}}finally{target=null;}
    }};
   },
-  gain:policy.audio_gain,playback:policy.audio_playback,arcGain:policy.audio_arc_gain,masterGain:policy.audio_master_gain
+  output:policy.audio_output,gain:policy.audio_gain,playback:policy.audio_playback,arcGain:policy.audio_arc_gain,masterGain:policy.audio_master_gain
  });
  return {sample:()=>policy.audio_sample(Number(continuousRelay)),reset:()=>{policy.audio_reset();device.reset();},
    mute:op=>Boolean(policy.audio_mute(op))};
