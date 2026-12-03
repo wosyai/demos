@@ -27,5 +27,27 @@ for(const rate of [44100,48000]){
  p.sample();assert.equal(played.length,0);mount=2;p.sample();p.sample();assert.equal(played.length,1);assert.equal(played[0].loop,true);assert.equal(gains[1].gain.value,.12);
  live=0;p.sample();assert.equal(played[0].stops,1);assert.equal(gains[1].gain.value,0);cargo++;ctx.currentTime++;p.sample();assert.equal(played.length,2);assert.equal(played[1].playbackRate.value,.89+.18*.68);
  device.setMuted(true);assert.equal(gains[0].gain.value,0);assert.equal(played[1].stops,1);
+ device.setMuted(false);assert.equal(gains[0].gain.value,.65);
+ for(const type of ['pointerdown','pointerup','touchend','click','keydown']){
+  assert.equal(await device.unlock({type,isTrusted:true}),true);
+  assert.equal(await device.unlock({type,isTrusted:true,repeat:true}),false);
+ }
+ assert.equal(await device.unlock({type:'mousemove',isTrusted:true}),false);
+ assert.equal(contexts,1);
+ device.setArc(.18);const arc=played.at(-1);assert(arc.loop);
+ device.setArc(.25);assert.equal(played.at(-1),arc);
+ device.setActive(false);assert.equal(arc.stops,1);
+ assert.equal(await device.unlock({type:'pointerdown',isTrusted:true}),false);
+ const n=played.length;assert.equal(device.emit('impact',1,.5,7,1),0);
+ device.setArc(.20);assert.equal(played.length,n);
+ device.setActive(true);device.setArc(.18);
+ assert.notEqual(played.at(-1),arc);assert.equal(played.at(-1).buffer,arc.buffer);
+ ctx.state='suspended';device.setArc(.22);
+ assert.equal(played.at(-1).stops,1);assert.equal(device.emit('impact',1,.5,7,1),0);
+ ctx.state='running';assert.equal(device.emit('impact',1,.5,7,1),true);
+ await device.dispose();const disposedCount=played.length;
+ await device.dispose();device.setArc(.22);
+ assert.equal(played.length,disposedCount);assert.equal(device.emit('impact',1,.5,7,1),0);
+ assert.equal(await device.unlock({type:'pointerdown',isTrusted:true}),false);
  console.log({rate,samples,nonExact,max,scheduling:'PASS'});
 }
