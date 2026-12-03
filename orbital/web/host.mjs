@@ -1,5 +1,4 @@
 import {createVisorArtTransport} from "./visor_art_bridge.mjs";
-import {browserKeyCode,browserKeyModifiers,isElement} from "./keyboard_transport.mjs";
 import {bindTurnedMesh} from "./turned_mesh_bridge.mjs";
 import {borrowRow,presentationPair} from "./frame-transport.mjs";
 import {embeddedEarthPhoto} from "./earth-photographic-fallback.mjs";
@@ -1757,16 +1756,21 @@ stickNodes.forEach((node,zone)=>{
 });
 window.addEventListener("blur",()=>{releaseDesktopLook();clear();});
 document.addEventListener("visibilitychange",()=>{flightSession?.(7,0,0,0);if(document.hidden){releaseDesktopLook();clear();}worldVersion++;});
+function keyCode({code}){
+ const word=i=>(code.charCodeAt(i)||0)+(code.charCodeAt(i+1)||0)*65536+(code.charCodeAt(i+2)||0)*4294967296;
+ return menuPolicy.keyboard_code(code.length,word(0),word(3),word(6),word(9));
+}
+const keyMods=e=>menuPolicy.keyboard_modifiers(e.altKey,e.ctrlKey,e.metaKey);
 function flightKeyboard(e,down){
  if(!menuPolicy)return;
- const node=isElement(e.target)?e.target:null;
+ const node=e.target instanceof HTMLElement?e.target:null;
  const editing=Boolean(node?.matches("select,input,textarea,[contenteditable]"));
  const introControl=node===plaqueLink||node===plaqueStart||node===plaqueControls;
  const blocked=Number(editing||introControl)
   |(Number(Boolean(node?.closest("button,select,input,dialog,[contenteditable]")))<<1)
   |(Number(Boolean(node?.closest("a")))<<2)|(Number(e.shiftKey)<<3);
- const packet=menuPolicy.keyboard_flight(browserKeyCode(e),Number(down),Number(active),Number(canPlay()),
-   browserKeyModifiers(e),blocked,Number(e.repeat),engine?.kit_status?.()??0);
+ const packet=menuPolicy.keyboard_flight(keyCode(e),Number(down),Number(active),Number(canPlay()),
+   keyMods(e),blocked,Number(e.repeat),engine?.kit_status?.()??0);
  if(packet&256)e.preventDefault();
  const cmd=packet&255;
  if(cmd>=1&&cmd<=12)engine?.input_key(cmd-1,1);
@@ -1838,7 +1842,7 @@ function pauseExercise(){
  pauseDialog.showModal();syncPausePanel($("resume"));
 }
 function sendEscape(kind,e){
- const packet=menuPolicy?.keyboard_escape(kind,e?browserKeyModifiers(e):0,Number(Boolean(e?.repeat)),
+ const packet=menuPolicy?.keyboard_escape(kind,e?keyMods(e):0,Number(Boolean(e?.repeat)),
    Number(canPlay()),phase(),Number(active),Number(pauseDialog.open),engine?.interface_command(0)??0,performance.now())??0;
  if(packet&256)e?.preventDefault();
  const action=packet&255;
@@ -2307,10 +2311,10 @@ function forwardMissionShortcut(intent){
  return receipt;
 }
 function missionKeyboard(e,down){
- const node=isElement(e.target)?e.target:null;
+ const node=e.target instanceof HTMLElement?e.target:null;
  const blocked=Number(Boolean(node?.closest("button,input,dialog,textarea,[contenteditable]")))
     |(Number(Boolean(node?.closest("select")))<<1);
- const intent=menuPolicy?.keyboard_mission(browserKeyCode(e),Number(down),browserKeyModifiers(e),
+ const intent=menuPolicy?.keyboard_mission(keyCode(e),Number(down),keyMods(e),
     blocked,Number(e.repeat),Number(active&&canPlay()))??0;
  if(intent===6){
    secondaryInput(2,0,e);

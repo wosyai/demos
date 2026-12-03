@@ -236,6 +236,28 @@ i32(i32,i32,f64,i32,i32,i32) relay_asset_display=fn(command,active,deck,contact,
 };
 
 keyboard=namespace menu_presentation "keyboard_policy.w";
+# OWNERSHIP: Browser gives four exact UTF-16 word groups and the original length.
+i32(i32,f64,f64,f64,f64) keyboard_code=fn(n,a,b,c,d){
+ if(n==4&&a==519697662027.0&&b==65.0&&c==0.0&&d==0.0){1}else{
+ if(n==9&&a==489633742913.0&&b==326425313391.0&&c==498222891109.0&&d==0.0){2}else{
+ if(n==4&&a==519697662027.0&&b==68.0&&c==0.0&&d==0.0){3}else{
+ if(n==10&&a==489633742913.0&&b==352195117167.0&&c==446683349097.0&&d==116.0){4}else{
+ if(n==4&&a==519697662027.0&&b==87.0&&c==0.0&&d==0.0){5}else{
+ if(n==7&&a==489633742913.0&&b==365080019055.0&&c==112.0&&d==0.0){6}else{
+ if(n==4&&a==519697662027.0&&b==83.0&&c==0.0&&d==0.0){7}else{
+ if(n==9&&a==489633742913.0&&b==292065575023.0&&c==472454201455.0&&d==0.0){8}else{
+ if(n==9&&a==450978381907.0&&b==326425116774.0&&c==498222891109.0&&d==0.0){9}else{
+ if(n==10&&a==450978381907.0&&b==352194920550.0&&c==446683349097.0&&d==116.0){10}else{
+ if(n==4&&a==519697662027.0&&b==88.0&&c==0.0&&d==0.0){11}else{
+ if(n==4&&a==519697662027.0&&b==69.0&&c==0.0&&d==0.0){12}else{
+ if(n==5&&a==416619167827.0&&b==6619235.0&&c==0.0&&d==0.0){13}else{
+ if(n==4&&a==519697662027.0&&b==71.0&&c==0.0&&d==0.0){14}else{
+ if(n==4&&a==519697662027.0&&b==75.0&&c==0.0&&d==0.0){15}else{
+ if(n==4&&a==519697662027.0&&b==66.0&&c==0.0&&d==0.0){16}else{
+ if(n==4&&a==519697662027.0&&b==82.0&&c==0.0&&d==0.0){17}else{
+ if(n==4&&a==519697662027.0&&b==81.0&&c==0.0&&d==0.0){18}else{0}}}}}}}}}}}}}}}}}}
+};
+i32(i32,i32,i32) keyboard_modifiers=fn(alt,control,meta){if(alt!=0||control!=0||meta!=0){1}else{0}};
 i32(i32,i32,i32,i32,i32,i32,i32,i32) keyboard_flight=fn(code,down,active,playing,modified,blocked,repeat,kit){
  keyboard.flight(code,down,active,playing,modified,blocked,repeat,kit)
 };
