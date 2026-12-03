@@ -1324,7 +1324,7 @@ function prepareHologramInterface(){
    else item(relayLoadRetry,"flight",relayLoadRetry.textContent);
   }
  }
- if(hologramControls.prepare({width,height,density:canvas.width/Math.max(1,width),visible:show,panel,items}))worldVersion++;
+ if(hologramControls.prepare({width,height,density:menuPolicy.visor_canvas_density(canvas.width,width),visible:show,panel,items}))worldVersion++;
 }
 function render(alpha) {
  if(!frame)return;
@@ -1680,8 +1680,7 @@ document.addEventListener("pointerlockchange",()=>{
  if(effect)syncDesktopHint();
 });
 window.addEventListener("mousemove",e=>{
- const enabled=active&&canPlay()&&Number.isFinite(e.movementX)&&Number.isFinite(e.movementY);
- const source=pointerPolicy?.desktop_look_source(enabled,lockedLook(),e.target===canvas,!!e.buttons,!!e.sourceCapabilities?.firesTouchEvents);
+ const source=pointerPolicy?.desktop_motion(active,canPlay(),lockedLook(),e.target===canvas,e.buttons,e.sourceCapabilities?.firesTouchEvents,e.movementX,e.movementY);
  if(source)pointerPolicy.pointer_look(phase(),source-1,e.movementX,e.movementY);
 });
 function releaseDesktopLook(){
@@ -1732,16 +1731,11 @@ canvas.addEventListener("wheel",e=>{
  if(action===3)applyLens(engine.interface_lens(2,pixels));
 },{passive:false});
 canvas.addEventListener("pointerdown",e=>{
- if(!active||e.button!==0)return;
- if(e.pointerType==="touch"){
-  if(pointerContacts.beginFree(e,active))canvas.setPointerCapture(e.pointerId);
-  return;
- }
- if(!pointerContacts.canMouse(active))return;
- if(e.pointerType==="mouse"&&canPlay()){
-  if(lockedLook()){const r=canvas.getBoundingClientRect();tryEquipment(r.left+r.width/2,r.top+r.height/2);return;}
-  if(captureDesktopLook())return;
- }
+ const press=pointerPolicy?.pointer_press(active,e.button,e.pointerType==="touch",e.pointerType==="mouse",pointerContacts.canMouse(active),canPlay(),lockedLook());
+ if(!press)return;
+ if(press===1){if(pointerContacts.beginFree(e,active))canvas.setPointerCapture(e.pointerId);return;}
+ if(press===3){const r=canvas.getBoundingClientRect();tryEquipment(r.left+r.width/2,r.top+r.height/2);return;}
+ if(press===4&&captureDesktopLook())return;
  pointerContacts.beginMouse(e,Object.values(sticks).some(stick=>stick.id!==null));
  canvas.setPointerCapture(e.pointerId);
 });

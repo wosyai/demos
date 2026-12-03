@@ -149,6 +149,17 @@ i32(i32,i32,i32,i32,i32) desktop_look_source=fn(en,l,t,b,h){
  bool enabled=en!=0;bool locked=l!=0;bool target=t!=0;bool buttons=b!=0;bool touch=h!=0;
  if(!enabled){0}else{if(locked){1}else{if(!lock_suspended&&target&&!buttons&&!touch){2}else{0}}}
 };
+# OWNERSHIP: Host performs pointer capture and picking; WOSY classifies the DOM facts.
+i32(i32,i32,i32,i32,i32,i32,i32) pointer_press=fn(active,button,touch,mouse,room,playing,locked){
+ if(active==0||button!=0){0}else{
+  if(touch!=0){1}else{if(room==0){0}else{
+   if(mouse!=0&&playing!=0){if(locked!=0){3}else{4}}else{2}
+  }}
+ }
+};
+i32(i32,i32,i32,i32,i32,i32,f64,f64) desktop_motion=fn(active,playing,locked,target,buttons,touch,x,y){
+ desktop_look_source(if(active!=0&&playing!=0&&finite(x)&&finite(y)){1}else{0},locked,target,buttons,touch)
+};
 i32(i32,i32,i32,i32,i32,i32,i32) camera_select_request=fn(view,from_pause,avatar,eva,paused,active,playing){
  if(avatar==0||eva==0){0}else{
   bool allowed=if(from_pause!=0){paused!=0}else{active!=0&&playing!=0};
