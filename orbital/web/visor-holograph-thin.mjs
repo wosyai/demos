@@ -61,19 +61,19 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
  }
  tile(routeTex,w,H,()=>{
   scrim(ctx,art,w,H);
-  const x=14,header=16,y=39;
+  const [x,header,sectionSize,sectionWeight]=art.inkMetrics(0);
   stroke(ctx,art.path(1,sW,sH),'rgba(39,114,132,.53)');
   hairline(ctx,art.path(2,sW,sH),'rgba(129,242,241,.80)');
   dotAt(ctx,7,header-2,1.2,contact?tone:'#72e1df');
-  if(report.section)ink(ctx,fitText,report.section,x,header,12,690,minor,w-24,{mono:true,dim:true});
+  if(report.section)ink(ctx,fitText,report.section,x,header,sectionSize,sectionWeight,minor,w-24,{mono:true,dim:true});
   const headline=art.type(0,w,0,0,layout.low)[2];
   ctx.font='750 '+headline+'px system-ui, sans-serif';
   const titles=fitText(ctx,report.objective,w-25,1,H);
   titles.forEach((value,i)=>{const [x,y,size,range,weight]=art.type(0,w,0,i,layout.low);ink(ctx,fitText,value,x,y,size,weight,tone,range);});
   const lead=art.choice(2,report.contact==='recoil'?2:report.contact==='held'?1:0,layout.portrait,Boolean(report.compact),Boolean(report.help));
   const line1=lead===1?art.label(0):lead===2?art.label(1):lead===3?report.help:report.compact;
-  const body=13;
-  ctx.font='630 '+body+'px system-ui, sans-serif';
+  const [,,body,bodyWeight]=art.inkMetrics(9);
+  ctx.font=bodyWeight+' '+body+'px system-ui, sans-serif';
   const start=art.type(1,w,titles.length,0,layout.low)[1];
   const help=String(line1??'').trim(),prompt=String(report.prompt??'').trim();
   const showPrompt=art.choice(3,contact,Boolean(prompt),help.toLowerCase()!==prompt.toLowerCase(),0);
@@ -85,7 +85,8 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
  tile(statusTex,sW,sH,()=>{
   scrim(ctx,art,sW,sH);
   const {state,speed,altitude,fuel,capacity,fuelRatio,oxygen,other}=report.telemetry;
-  const x=10,y=15;
+  const [hx,y,statusSize,statusWeight]=art.inkMetrics(4),[x,,fuelSize,fuelWeight]=art.inkMetrics(2);
+  const [,,headSize,headWeight]=art.inkMetrics(1),[ox,,oxygenSize,oxygenWeight]=art.inkMetrics(3);
   const edge=report.burn?'rgba(163,241,255,.85)':'rgba(117,228,226,.75)';
   hairline(ctx,art.path(3,sW,sH),edge);
   const statusChoice=art.choice(4,Boolean(report.zoom),report.burn,0,0);
@@ -93,35 +94,33 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   dotAt(ctx,x+2,y-3,1.6,report.burn?'#cbfaff':'#7ce2da');
   if(fuel!==null&&capacity!==null){
    const header=speed===null?status:status+' · '+speed+' m/s';
-   ink(ctx,fitText,header,x+9,art.layoutRule(0,layout.low),12,690,minor,sW-20,{mono:true,dim:true});
-   ink(ctx,fitText,art.label(3)+fuel+' / '+capacity+' m/s',x,art.layoutRule(1,layout.low),14,740,pfill,sW-15);
-   if(oxygen!==null)ink(ctx,fitText,art.label(4)+oxygen,x,art.layoutRule(2,layout.low),13,700,pfill,sW*.54);
+   ink(ctx,fitText,header,hx,art.layoutRule(0,layout.low),headSize,headWeight,minor,sW-20,{mono:true,dim:true});
+   ink(ctx,fitText,art.label(3)+fuel+' / '+capacity+' m/s',x,art.layoutRule(1,layout.low),fuelSize,fuelWeight,pfill,sW-15);
+   if(oxygen!==null)ink(ctx,fitText,art.label(4)+oxygen,ox,art.layoutRule(2,layout.low),oxygenSize,oxygenWeight,pfill,sW*.54);
    const [bx,by,bw]=art.type(3,sW,0,0,layout.low);segmented(ctx,art,bx,by,bw,fuelRatio,edge);
    return;
   }
-  ink(ctx,fitText,status,x+9,y,12,700,minor,sW-20,{mono:true,dim:true});
-  const cols=(speed!==null?1:0)+(fuel!==null?1:0)+(oxygen!==null?1:0)+(altitude!==null?1:0);
+  ink(ctx,fitText,status,hx,y,statusSize,statusWeight,minor,sW-20,{mono:true,dim:true});
+  const [cols,...metricIds]=art.metricOrder([speed!==null,fuel!==null,oxygen!==null,altitude!==null]);
+  const values=[null,speed,fuel,oxygen,altitude];
+  const [,, ,metricWeight]=art.inkMetrics(6),[,captionY,captionSize,captionWeight]=art.inkMetrics(5);
   let index=0;
-  for(const metric of [
-    speed!==null?[speed,art.label(5),null]:null,
-    fuel!==null?[fuel,art.label(6),fuelRatio]:null,
-    oxygen!==null?[oxygen,art.label(7),null]:null,
-    altitude!==null?[altitude,art.label(8),null]:null,
-  ]){
-   if(!metric)continue;
+  for(const id of metricIds){
+   if(!id)continue;
    const [xx,metricY,metricSize,indexWidth,barY]=art.type(2,sW,cols,index,layout.low);
-   ink(ctx,fitText,metric[1],xx,y+13,12,670,minor,indexWidth,{mono:true,dim:true});
-   ink(ctx,fitText,metric[0],xx,metricY,metricSize,745,pfill,indexWidth,{mono:true});
-   segmented(ctx,art,xx,barY,art.layoutRule(5,false,indexWidth),metric[2],edge);
+   ink(ctx,fitText,art.label(id+4),xx,captionY,captionSize,captionWeight,minor,indexWidth,{mono:true,dim:true});
+   ink(ctx,fitText,values[id],xx,metricY,metricSize,metricWeight,pfill,indexWidth,{mono:true});
+   segmented(ctx,art,xx,barY,art.layoutRule(5,false,indexWidth),id===2?fuelRatio:null,edge);
    index++;
   }
-  if(other)ink(ctx,fitText,other,x,y+22,12,650,pfill,sW-16);
+  const [otherX,otherY,otherSize,otherWeight]=art.inkMetrics(7);
+  if(other)ink(ctx,fitText,other,otherX,otherY,otherSize,otherWeight,pfill,sW-16);
  });
  if(report.alert)tile(alertTex,layout.alertW,layout.alertH,()=>{
-  const width=layout.alertW,x=10;
+  const width=layout.alertW,[x,alertY]=art.inkMetrics(8);
   scrim(ctx,art,width,layout.alertH,.94);
   hairline(ctx,art.path(4,sW,sH),'rgba(255,180,106,.88)');
-  ink(ctx,fitText,report.alert,x,23,art.layoutRule(3,contact),art.layoutRule(4,contact),ember,width-17);
+  ink(ctx,fitText,report.alert,x,alertY,art.layoutRule(3,contact),art.layoutRule(4,contact),ember,width-17);
  });
 }
 
