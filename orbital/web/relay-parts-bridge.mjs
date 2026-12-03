@@ -151,7 +151,7 @@ export async function bindRelayParts(engine, bytes) {
    if(length<0)throw Error("Invalid apple GLB.");
    return length;
   }finally{assetData=null;}
- },appleAssetView:policy.apple_glb_view,appleAssetAccessor:policy.apple_glb_accessor,
+ },applePolicy:policy.apple_asset_policy,appleAssetView:policy.apple_glb_view,appleAssetAccessor:policy.apple_glb_accessor,
  applePrimitive:policy.apple_glb_primitive,appleAccessShape:policy.apple_glb_shape,
  appleNode(count,n){
   appleNode=[n?.rotation,n?.scale,n?.translation];
