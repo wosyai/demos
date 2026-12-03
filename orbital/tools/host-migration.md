@@ -1,11 +1,11 @@
 # Orbital host migration
-Baseline for the next ports: runtime `web/*.mjs` contains 29 files. Each appears once below. These are working classifications, not exemptions. `host-inventory.json` separately counts 32 files including the HTML entry and two component verifiers.
+Baseline for the next ports: runtime `web/*.mjs` contains 28 files. Each appears once below. These are working classifications, not exemptions. `host-inventory.json` separately counts 31 files including the HTML entry and two component verifiers.
 
 | Count | Next ownership question | Modules (suffix .mjs) |
 | ---: | --- | --- |
 | 12 | Authored rendering or scene math: recover typed WOSY inputs, separate actual GPU programs, and move CPU decisions. | apollo-woven-suit, apple-physical, cargo-interaction-mix, coolant-cartridge-recessed, drift-projection, earth-detail, equipment-pick, exterior-sky-airglow, field-debris-drawing, power-module-drawing, reentry-glow, relay-effects-continuous |
 | 8 | Mixed behavior and native API calls: split rule/state from effect. | audio_device, contact-ink-cargo-cycle, hologram-controls-held, host, pointer-intent, rig-wosy-apple-cradle, visor-holograph-thin, wosy-wall-plaque-wosy |
-| 9 | Candidate ABI adapters: inspect each conditional, cache and default before calling it a pure adapter. | audio_bridge, frame-transport, hologram-interface-layout, relay-parts-bridge, scene-render-policy, spacecraft-art, turned_mesh_bridge, visor-boot-lidar-wosy, visor_art_bridge |
+| 8 | Candidate ABI adapters: inspect each conditional, cache and default before calling it a pure adapter. | audio_bridge, hologram-interface-layout, relay-parts-bridge, scene-render-policy, spacecraft-art, turned_mesh_bridge, visor-boot-lidar-wosy, visor_art_bridge |
 
 ## Browser boundary
 The pinned WOSY compiler emits Wasm/WASI and explicit `extern wasm` imports, not DOM or WebGL bindings from WebIDL. Wasm cannot call browser APIs without a host binding. A binding may create handles, borrow typed views, translate native events and submit decoded commands. It may not decide which game command to execute, choose a render path based on gameplay state or manufacture replacement state. The current handwritten adapters are not automatically acceptable. Any proposed generator needs declarative ABI inputs and must not conceal authored JS policies in templates. Moving GLSL text into a WOSY string is also not a port.
@@ -27,10 +27,11 @@ Pinned stock compiler: fdb9c219e292d961ae3efa8349e5116eb6c0a28e. The browser bui
 The demo ships GLSL ES 3.00 programs through WebGL. The pinned WOSY outputs are native/WASI and do not include GLSL or WGSL. GPU loops, interpolation, samplers and precision rules are distinct from the CPU scheduling, topology, visibility and parameter calculation that can already move to WOSY. A shader target must prove equivalent shader semantics and actual browser compilation separately; keep the original working shader code meanwhile.
 
 ## Verified coverage by port
-These are scoped checks, not exemptions for every line of the listed files. The module partition above still accounts for all 29 runtime JS modules, and the separate guard for 32 surfaces.
+These are scoped checks, not exemptions for every line of the listed files. The module partition above still accounts for all 28 runtime JS modules, and the separate guard for 31 surfaces.
 
 | Port | JS surfaces changed | Verified evidence on stock Wasm |
 | --- | --- | --- |
+| Presented frame publication | host, scene-render-policy; frame-transport.mjs deleted | WOSY selects the staging slot and only publishes a completed drawable frame. Native buffers carry snapshots without mutating the displayed frame; tests cover memory growth, rejected captures and slot reuse. |
 | Flight HUD publication | host; standalone flight_hud_browser.mjs removed | WOSY decides redraw invalidation and the contact/signal presentation flags. Browser decodes text and applies visibility/classes only. |
 | Relay asset readiness | host; standalone relay-load.mjs removed | WOSY owns readiness, retry deduplication and the permission queried by mission inputs. Browser adapter performs the load/commit and reports failure; the unused browser launch/pending facade is gone. |
 | Startup options and diagnostics | host; standalone game-entry-default-wosy.mjs deleted | WOSY combines URL facts with the initial shell state and owns the diagnostic sampling windows. WOSY also chooses background vs normal suit load, requires the stock helmet for the branded scene, and owns its wait budget. Native promise and procedural-to-baked effects remain browser work. Inline HTML still paints the loading shell before Wasm can load; its presentation decision is not exempt. |

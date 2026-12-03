@@ -63,11 +63,11 @@ i32(i32,i32) scene_pick=fn(active,destination){if(active!=0&&destination!=0){1}e
 i32 shown_slot=0;
 i32 pending_slot=0;
 i32(i32,i32,i32,i32) scene_frame=fn(op,w,h,lost){
- if(op==0){pending_slot=3-shown_slot;if(shown_slot==0){pending_slot=2;};pending_slot}
- else{
+ if(op==0){pending_slot=if(shown_slot==2){1}else{2};pending_slot}
+ else{if(op==1){
   if(pending_slot!=0&&w>0&&h>0&&lost==0){shown_slot=pending_slot;pending_slot=0;shown_slot}
   else{pending_slot=0;0}
- }
+ }else{0}}
 };
 i32(i32,i32,i32,i32,i32,i32,i32) scene_mesh=fn(eva,hull,hatch,network,view,static_only,imported_arm){
  (if(eva!=0&&hull!=0){1}else{0})+
