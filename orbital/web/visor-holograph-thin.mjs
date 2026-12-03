@@ -51,8 +51,8 @@ function scrim(ctx,art,w,h,opacity=.86){
 function contents(ctx,fitText,layout,report,only,atlas,art){
  const [routeTex,statusTex,alertTex]=atlas;
  const [,,w,H]=layout.route,[,,sW,sH]=layout.status;
- const contact=report.contact==='held'||report.contact==='recoil';
- const tone=report.contact==='recoil'?ember:pfill;
+ const contact=art.choice(5,['','held','recoil'].indexOf(report.contact));
+ const tone=[pfill,pfill,ember][contact];
  function tile(rect,width,height,fn){
   if(rect!==only)return;
   const [,,tw,th]=rect;
@@ -64,19 +64,19 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   const [x,header,sectionSize,sectionWeight]=art.inkMetrics(0);
   stroke(ctx,art.path(1,sW,sH),'rgba(39,114,132,.53)');
   hairline(ctx,art.path(2,sW,sH),'rgba(129,242,241,.80)');
-  dotAt(ctx,7,header-2,1.2,contact?tone:'#72e1df');
+  dotAt(ctx,7,header-2,1.2,['#72e1df',pfill,ember][contact]);
   if(report.section)ink(ctx,fitText,report.section,x,header,sectionSize,sectionWeight,minor,art.textWidth(0,w),{mono:true,dim:true});
   const [,,headline,,headlineWeight]=art.type(0,w,0,0,layout.low);
   ctx.font=headlineWeight+' '+headline+'px system-ui, sans-serif';
   const titles=fitText(ctx,report.objective,art.textWidth(1,w),1,H);
   titles.forEach((value,i)=>{const [x,y,size,range,weight]=art.type(0,w,0,i,layout.low);ink(ctx,fitText,value,x,y,size,weight,tone,range);});
-  const lead=art.choice(2,report.contact==='recoil'?2:report.contact==='held'?1:0,layout.portrait,Boolean(report.compact),Boolean(report.help));
+  const lead=art.choice(2,contact,layout.portrait,Boolean(report.compact),Boolean(report.help));
   const line1=lead===1?art.label(0):lead===2?art.label(1):lead===3?report.help:report.compact;
   const [,,body,bodyWeight]=art.inkMetrics(9);
   ctx.font=bodyWeight+' '+body+'px system-ui, sans-serif';
   const start=art.type(1,w,titles.length,0,layout.low)[1];
-  const help=String(line1??'').trim(),prompt=String(report.prompt??'').trim();
-  const showPrompt=art.choice(3,contact,Boolean(prompt),help.toLowerCase()!==prompt.toLowerCase(),0);
+  const help=art.text(line1),prompt=art.text(report.prompt);
+  const showPrompt=art.choice(3,contact,Boolean(prompt),!art.same(help,prompt),0);
   const lines=fitText(ctx,help,art.textWidth(1,w),2,H,start,Boolean(showPrompt));
   lines.forEach((value,i)=>{const [x,y,size,range,weight]=art.type(1,w,titles.length,i,layout.low);ink(ctx,fitText,value,x,y,size,weight,minor,range);});
   const promptY=art.type(1,w,titles.length,lines.length,layout.low)[1];
@@ -87,11 +87,12 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   const {state,speed,altitude,fuel,capacity,fuelRatio,oxygen,other}=report.telemetry;
   const [hx,y,statusSize,statusWeight]=art.inkMetrics(4),[x,,fuelSize,fuelWeight]=art.inkMetrics(2);
   const [,,headSize,headWeight]=art.inkMetrics(1),[ox,,oxygenSize,oxygenWeight]=art.inkMetrics(3);
-  const edge=report.burn?'rgba(163,241,255,.85)':'rgba(117,228,226,.75)';
+  const propulsion=art.choice(6,report.burn);
+  const edge=['rgba(117,228,226,.75)','rgba(163,241,255,.85)'][propulsion];
   hairline(ctx,art.path(3,sW,sH),edge);
   const statusChoice=art.choice(4,Boolean(report.zoom),report.burn,0,0);
-  const status=statusChoice===1?report.zoom:statusChoice===2?art.label(2):state;
-  dotAt(ctx,x+2,y-3,1.6,report.burn?'#cbfaff':'#7ce2da');
+  const status=[state,report.zoom,art.label(2)][statusChoice];
+  dotAt(ctx,x+2,y-3,1.6,['#7ce2da','#cbfaff'][propulsion]);
   const rows=art.telemetryRows(fuel!==null,capacity!==null,speed!==null,oxygen!==null);
   if(rows&1){
    const unit=art.label(11)+art.label(5);

@@ -48,7 +48,26 @@ i32(i32,i32,i32,i32,i32) hud_choice=fn(op,a,b,c,d){
  else{if(op==1){if(a!=0&&b!=0){if(c!=0){1}else{0}}else{2}}
  else{if(op==2){if(a!=0){a}else{if((b!=0&&c!=0)||d==0){4}else{3}}}
  else{if(op==3){if(a==0&&b!=0&&c!=0){1}else{0}}
- else{if(a!=0){1}else{if(b!=0){2}else{0}}}}}}
+ else{if(op==4){if(a!=0){1}else{if(b!=0){2}else{0}}}
+ else{if(op==5){if(a==1||a==2){a}else{0}}else{if(a!=0){1}else{0}}}}}}}
+};
+bool(i32) hud_space=fn(c){
+ (c>=9&&c<=13)||c==32||c==160||c==5760||(c>=8192&&c<=8202)||c==8232||
+ c==8233||c==8239||c==8287||c==12288||c==65279
+};
+i32 copy_from=0;
+i32 copy_until=0;
+bool copy_seen=false;
+bool copy_equal=false;
+i32(i32,i32,i32) hud_copy=fn(op,a,b){
+ if(op==0){copy_from=0;copy_until=0;copy_seen=false;0}
+ else{if(op==1){
+  if(!hud_space(a)){if(!copy_seen){copy_from=b;copy_seen=true;};copy_until=b+1;};0
+ }else{if(op==2){copy_from}
+ else{if(op==3){copy_until}
+ else{if(op==4){copy_equal=a==b;0}
+ else{if(op==5){copy_equal=copy_equal&&a==b;0}
+ else{if(copy_equal){1}else{0}}}}}}}
 };
 i32(i32,f64,f64) menu_ink_visible=fn(enabled,w,h){if(enabled!=0&&w>=1.0&&h>=1.0){1}else{0}};
 i32(f64,f64) menu_ink_pixels=fn(dimension,scale){

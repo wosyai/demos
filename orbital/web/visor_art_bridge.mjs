@@ -8,7 +8,17 @@ export function createVisorArtTransport(getPolicy){
  function label(i){readLabel="";getPolicy().visor_art_chapter(i);return readLabel;}
  function receive(fn,args,sink){numeric=sink;try{getPolicy()[fn](...args);}finally{numeric=null;}}
  function row(fn,...args){let out;receive(fn,args,(a,b,c,d,e)=>{out=[a,b,c,d,e];});return out;}
- return {imports,label,
+ function text(raw){
+  const s=String(raw??""),w=getPolicy().hud_copy;w(0);
+  for(let i=0;i<s.length;i++)w(1,s.charCodeAt(i),i);
+  return s.slice(w(2),w(3));
+ }
+ function same(a,b){
+  const w=getPolicy().hud_copy;a=a.toLowerCase();b=b.toLowerCase();
+  w(4,a.length,b.length);for(let i=0;i<a.length;i++)w(5,a.charCodeAt(i),b.charCodeAt(i));
+  return w(6);
+ }
+ return {imports,label,text,same,
   atlas:i=>row("visor_atlas_size",i).slice(0,4),
   uv:i=>row("visor_atlas_uv",i).slice(0,4),
   type:(i,w,n,k,low)=>row("visor_art_typography",i,w,n,k,low),
