@@ -29,7 +29,7 @@ The demo ships GLSL ES 3.00 programs through WebGL. The pinned WOSY outputs are 
 ## Implementation pass to review
 - Session boot, exercise entry, trusted pointer capture, diagnostic sampling and trace rank are selected in WOSY. Browser events, DOM copy and Blob output remain native.
 - Render epoch and dirty-shadow state, click precedence, frame publication, and station texture admission/layout are selected in WOSY. Typed snapshots, GPU calls and shader sources are separate from those rules.
-- Earth array texture layout and audio activation/mute/PCM sequence come from the independent patches. Browser promises report completion rather than decide the effect.
+- Earth array texture layout, Apple admission and fallback, suit pose ordering, visor typography, and audio activation/mute/PCM sequence come from the independent patches. Browser promises report completion rather than decide the effect.
 - Whole integrated candidate has not been built or validated yet. Independent source fidelity review precedes the single consolidated validation.
 
 ## Verified coverage by port
