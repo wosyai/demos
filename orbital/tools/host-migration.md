@@ -1,0 +1,21 @@
+# Orbital host migration
+Baseline for the next ports: runtime `web/*.mjs` contains 36 files. Each appears once below. These are working classifications, not exemptions. `host-inventory.json` separately counts 39 files including the HTML entry and two component verifiers.
+
+| Count | Next ownership question | Modules (suffix .mjs) |
+| ---: | --- | --- |
+| 12 | Authored rendering or scene math: recover typed WOSY inputs, separate actual GPU programs, and move CPU decisions. | apollo-woven-suit, apple-physical, cargo-interaction-mix, coolant-cartridge-recessed, drift-projection, earth-detail, equipment-pick, exterior-sky-airglow, field-debris-drawing, power-module-drawing, reentry-glow, relay-effects-continuous |
+| 10 | Mixed behavior and native API calls: split rule/state from effect. | audio_device, contact-ink-cargo-cycle, game-entry-default-wosy, hologram-controls-held, host, network-touch-host, pointer-intent, rig-wosy-apple-cradle, visor-holograph-thin, wosy-wall-plaque-wosy |
+| 13 | Candidate ABI adapters: inspect each conditional, cache and default before calling it a pure adapter. | audio_bridge, flight_hud_browser, frame-transport, hologram-interface-layout, keyboard_transport, relay-load, relay-parts-bridge, scene-render-policy, secondary_action, spacecraft-art, turned_mesh_bridge, visor-boot-lidar-wosy, visor_art_bridge |
+| 1 | Asset bytes, not code policy. Replace JS wrapper with a canonical packaged asset and preserve the offline fallback behavior. | earth-photographic-fallback |
+
+## Browser boundary
+The pinned WOSY compiler emits Wasm/WASI and explicit `extern wasm` imports, not DOM or WebGL bindings from WebIDL. Wasm cannot call browser APIs without a host binding. A binding may create handles, borrow typed views, translate native events and submit decoded commands. It may not decide which game command to execute, choose a render path based on gameplay state or manufacture replacement state. The current handwritten adapters are not automatically acceptable. Any proposed generator needs declarative ABI inputs and must not conceal authored JS policies in templates. Moving GLSL text into a WOSY string is also not a port.
+
+## Completed on this branch
+- Pointer and wheel gesture classification live in pointer WOSY. DOM ids and the contacts map are still in host code.
+- Visor departure state, held telemetry placement and physical pixel scale are WOSY receipts. DOM application remains in the host.
+- WOSY resolves the current secondary action for keyboard or compares the exact displayed receipt for pointer activation. The browser applies refresh only to a successful receipt.
+
+## Independent work after baseline closure
+- Animation and input: `avatar_kinematics.w`, `camera_gesture.w`, pointer component. Sky: `sky_art.w` and `globe_tiles.w`. Materials and LOD: `station_material.w` and `render_budget.w`.
+- One integration owner for `render_scene.w`, `host.mjs` and the asset graph. Move ownership without visual redesign first. Validate the exact package through Kestrel, Cooling, Relay and Power before treating it as playable.
