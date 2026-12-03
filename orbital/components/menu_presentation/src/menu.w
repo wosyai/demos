@@ -14,6 +14,18 @@ i32(i32,i32,i32,i32,i32,i32,i32) menu_ink_recipe=fn(state,address,held,touch,net
    (if(flight){3}else{0})+(if(message){4}else{0})
  }}
 };
+f64[4][10] hud_ink=[
+ [14.0,16.0,12.0,690.0],[19.0,15.0,12.0,690.0],[10.0,32.0,14.0,740.0],
+ [10.0,48.0,13.0,700.0],[19.0,15.0,12.0,700.0],[0.0,28.0,12.0,670.0],
+ [0.0,0.0,0.0,745.0],[10.0,37.0,12.0,650.0],[10.0,23.0,13.4,710.0],
+ [14.0,39.0,13.0,630.0]
+];
+f64(i32,i32) hud_ink_token=fn(row,lane){hud_ink[core.int_extend<u64>(row)][core.int_extend<u64>(lane)]};
+i32(i32,i32,i32,i32,i32) hud_metric=fn(order,speed,fuel,oxygen,altitude){
+ if(order==0){speed+fuel+oxygen+altitude}else{
+ if(order==1&&speed!=0){1}else{if(order==2&&fuel!=0){2}else{
+ if(order==3&&oxygen!=0){3}else{if(order==4&&altitude!=0){4}else{0}}}}}
+};
 f64(i32,i32,f64) hud_layout=fn(id,flag,width){
  if(id==0){if(flag!=0){11.0}else{15.0}}
  else{if(id==1){if(flag!=0){26.0}else{32.0}}
