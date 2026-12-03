@@ -38,7 +38,7 @@ export class ApolloPose {
   const joints=this.globals, index=name=>this.names.get(name);
   const eye=Array.from(frame.slice(0,3));
   const {body,head}=this.rig.axes(frame);
-  const {arm,poseChoice,poseBlend}=this.rig.handPolicy;
+  const {arm,poseChoice,poseBlend,poseBinding}=this.rig.handPolicy;
   const grip=arm.gripStrength(frame[8]);
   const pick=arm.contact(1,options.contact===undefined?0:options.contact===null?1:2,grip,frame[15]);
   const contact=pick?this.rig.stationGrip(frame,pick===2):options.contact;
@@ -68,7 +68,7 @@ export class ApolloPose {
   const {plume,controls}=this.rig.equipment(this.palette,frame,gear);
   const activeGrip=[0,0];
   for(let lane=0;lane<2;lane++){
-   const i=this.rig.handPolicy.rigControl(3,lane),side=i===0?'Left':'Right',s=i===0?-1:1;
+   const i=this.rig.handPolicy.rigControl(3,lane),side=i===0?'Left':'Right',s=poseBinding(1,i,0);
    const upper=index(side+'ArmUpper'),lower=index(side+'ArmLower'), wrist=index(side+'HandWrist');
    let a=origin(joints[upper]),b=origin(joints[lower]),c=origin(joints[wrist]);
    const control=controls[i],fit=control.fit;
@@ -78,7 +78,7 @@ export class ApolloPose {
    const authored=this.mmuGrip[side], mountedPose=authored?arm.multiply(control.mount,authored.local):null;
    const rest=mountedPose?origin(mountedPose):originalRest;
    const reach=arm.reach(i,grip),route=arm.route(1,i,Number(Boolean(contact)),reach,frame[15]);
-   const published=options.wrist??arm.authoredWrist(frame.slice(12,15));
+   const published=poseBinding(0,0,options.wrist!=null)?options.wrist:arm.authoredWrist(frame.slice(12,15));
    const rail=arm.rail(!!contact,i,reach,frame[9]);
    const wristRoute=this.rig.handPolicy.wristRoute(1,route&3,0,reach);
    const railTarget=wristRoute===1?this.rig.approach(rest,contact,reach,!!(rail&4)):
@@ -558,18 +558,18 @@ export class ProceduralPose{
  solve(frame,options={}){
   const eye=Array.from(frame.slice(0,3));
   const {body,head}=this.rig.axes(frame);
-  const {arm,poseChoice,wristRoute,armExtent}=this.rig.handPolicy;
+  const {arm,poseChoice,wristRoute,armExtent,poseBinding}=this.rig.handPolicy;
   const gear=arm.worldBasis(false,eye,body);
   const helmet=arm.worldBasis(false,eye,head);
-  this.palette.set(gear,0);this.palette.set(helmet,16);
+  this.palette.set(gear,poseBinding(2,0,0));this.palette.set(helmet,poseBinding(2,0,1));
   const {plume,controls}=this.rig.equipment(this.palette,frame,gear);
   const grip=arm.gripStrength(frame[8]),debug={},contact=arm.contact(0,options.contact===undefined?0:1,grip,frame[15])?this.rig.stationGrip(frame):options.contact;
   let detailedHand=Boolean(contact);
-  const wristFrame=options.wrist??arm.authoredWrist(frame.slice(12,15));
+  const wristFrame=poseBinding(0,0,options.wrist!=null)?options.wrist:arm.authoredWrist(frame.slice(12,15));
   const upperLength=armExtent(0),foreLength=armExtent(1),palmDepth=armExtent(2);
   const aim=(a,b)=>arm.aim(a,b,body.up,body.right);
   for(let lane=0;lane<2;lane++){
-   const i=this.rig.handPolicy.rigControl(3,lane),s=i===0?-1:1;
+   const i=this.rig.handPolicy.rigControl(3,lane),s=poseBinding(1,i,0);
    let a=arm.shoulder(gear,s);
    const control=controls[i];
    let controlAxis,rest,reach,route,objectPole,ambient,rail,objectMotion,reachTarget,target;
@@ -586,7 +586,6 @@ export class ProceduralPose{
    for(let slot=0,op;(op=this.rig.handPolicy.reachStep(slot));slot++)reachOps[op]();
    const pole=objectPole;
    let M,alignment,hand,palm,shift;
-   const j=(4+3*i)*16;
    const palmAt=at=>arm.palm(at,hand,body.up,body.right,alignment,!!(rail&2));
    const fitOps={
     1:()=>{M=this.rig.elbow(a,target,upperLength,foreLength,pole);},
@@ -604,7 +603,7 @@ export class ProceduralPose{
    };
    for(let slot=0,op;(op=this.rig.handPolicy.refitStep(slot,i,Boolean(shift)));slot++)fitOps[op]();
    const poseRecord={1:()=>aim(a,M.elbow),2:()=>aim(M.elbow,M.wrist),3:()=>palm};
-   for(const op of this.rig.handPolicy.armSteps(0))this.palette.set(poseRecord[op](),j+(op-1)*16);
+   for(const op of this.rig.handPolicy.armSteps(0))this.palette.set(poseRecord[op](),poseBinding(3,i,op));
    debug[i?'Right':'Left']={shoulder:a,elbow:M.elbow,wrist:M.wrist,palm:arm.offset(M.wrist,hand,palmDepth),requested:target,error:M.wristError};
   }
   return {palette:this.palette,joints:debug,detailedHand,plume};

@@ -102,7 +102,7 @@ export async function bindApolloHandPolicy(engine,bytes){
   poseSteps:(stage,rail=0,mmu=false)=>Array.from({length:wasm.suit_pose_step(stage,-1,rail,mmu)},(_,slot)=>wasm.suit_pose_step(stage,slot,rail,mmu)).filter(Boolean),
   armSteps:path=>Array.from({length:wasm.suit_arm_step(path,-1)},(_,step)=>wasm.suit_arm_step(path,step)),
   poseChoice:wasm.suit_pose_choice, poseBlend:wasm.suit_pose_blend,
-  wristRoute:wasm.suit_wrist_route, armExtent:wasm.suit_arm_extent,
+  wristRoute:wasm.suit_wrist_route, armExtent:wasm.suit_arm_extent, poseBinding:wasm.suit_pose_binding,
   suitPass:{mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,baked:wasm.suit_baked_span,plume:wasm.suit_show_plume},
   arm:{
    carryTarget(rest,object,debris){

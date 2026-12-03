@@ -124,6 +124,7 @@ i32(i32,i32,i32) mission_hud_shortcut=fn(intent,active,asset_ready){
     else{if(intent==5){scene.debris_control(5);1}else{0}}}}}}
 };
 i32(i32,f64,f64) mission_metrics_render=fn(code,n0,n1){mission_ui.render_metric(code,n0,n1)};
+i32(i32) mission_touch_host=fn(packet){if(packet==0){2}else{1}};
 i32(i32,i32) mission_touch_group=fn(first_visible,second_visible){if(first_visible!=0||second_visible!=0){1}else{0}};
 i32(i32,i32,i32) mission_prompt_recipe=fn(lane,first_length,second_length){mission_ui.prompt_recipe(lane,first_length,second_length)};
 %%end

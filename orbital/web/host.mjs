@@ -2384,8 +2384,9 @@ function updateNetworkTouch(){
  for(let i=0;i<touchButtons.length;i++){
   const button=touchButtons[i];
   const packet=missionPolicy.mission_hud_touch(Number(active),frame?.[15]??0,i,missionPolicy.mission_hud_capture(4,i));
-  present[i]=packet;touchReceipts[i]=packet;button.hidden=packet===0;
-  if(packet===0){networkInput(i,3);continue;}
+  const effects=missionPolicy.mission_touch_host(packet);
+  present[i]=packet;touchReceipts[i]=packet;button.hidden=!(effects&1);
+  if(effects&2){networkInput(i,3);continue;}
   const label=missionTouchCopy[packet>>>8&255]??"";
   if(button.textContent!==label)button.textContent=label;
  }
