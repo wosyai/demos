@@ -119,4 +119,24 @@ i32(i32,i32,i32) opening_suit=fn(event,first,second){
  else{if(event==1){if(first!=0){1}else{0}}
  else{if(event==2){12000}else{0}}}
 };
+i32(i32,i32,i32) opening_begin=fn(active,renderer,reduced){
+ if(phase!=0){0}else{if(session(3,0.0,active,if(renderer==0||reduced!=0){1}else{0})==1.0){1}else{0}}
+};
+i32(f64,i32,i32,i32,i32,i32,f64,i32,f64,f64,f64) opening_tick=
+fn(time,active,hidden,paused,stock,visual_count,pitch,hud_count,deck,sample,previous_ink){
+ i32 before=phase;
+ bool valid=stock!=0&&visual_count==64&&pitch-pitch==0.0&&hud_count==23&&deck==1.0&&sample-sample==0.0;
+ session(5,time,if(active!=0&&hidden==0){1}else{0},if(paused!=0){2}else{if(valid){1}else{0}});
+ (if(before==1&&phase==2){1}else{0})+
+ (if(phase==1&&!skipped||ink!=previous_ink){2}else{0})
+};
+i32(i32,i32,i32,i32) opening_overlay=fn(has_frame,renderer,chase,hidden){
+ if(has_frame!=0&&renderer!=0&&chase==0&&hidden==0){1}else{0}
+};
+i32(i32,i32,i32,i32,i32) opening_capture=fn(require_boot,trusted,touch,fine,passed){
+ if(fine!=0&&touch==0&&(if(require_boot!=0){passed==1}else{trusted!=0})){1}else{0}
+};
+i32(i32,i32) exercise_entry=fn(which,preview){
+ (if(which==2){1}else{0})+(if(which==1&&preview==0){2}else{0})
+};
 %%end

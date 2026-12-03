@@ -47,7 +47,7 @@ let driftPolicy=null;
 const contactRows=[];
 let contactInk=null,cartridgeArt=null,turnedMesh=null;
 function clearDriftProjection(){driftPolicy?.clear();}
-let flightSession=null,frameClock=null,frameGate=null,exerciseRequest=null;
+let startup,flightSession=null,frameClock=null,frameGate=null,exerciseRequest=null;
 function reportOpeningFailure(reason){
  if(flightSession?flightSession(18,0,0,0):wosyHome)publishEntry("error",reason);
 }
@@ -58,9 +58,7 @@ function reflectPhase(){
  main.dataset.wosySession=phaseName();worldVersion++;
 }
 function beginWosyLaunch(){
- if(phase()!==0)return;
- const reduced=!bootRenderer||matchMedia("(prefers-reduced-motion: reduce)").matches;
- if(flightSession(3,0,Number(active),Number(reduced))!==1)return;
+ if(!startup.opening_begin(active,!!bootRenderer,reducedCameraMotion.matches))return;
  clear();reflectPhase();
  bootAnnouncement.textContent="Helmet systems starting.";
  engine.hud_view();
@@ -72,14 +70,12 @@ function cancelWosyBoot(){
  reflectPhase();
 }
 function updateWosyLaunch(t){
- const was=phase();
- const helmet=Boolean(apolloBody?.stockEyeSeat&&visual?.length===64&&Number.isFinite(visual[42]));
- const telemetry=Boolean(hudRow?.length===23&&frame?.[15]===1&&Number.isFinite(hudRow[15]));
- const next=flightSession(5,t,Number(active&&!document.hidden),pauseDialog.open?2:Number(helmet&&telemetry));
- const p=flightSession(8,0,0,0), ink=flightSession(10,0,0,0);
- if(p>=0||ink!==bootInk)worldVersion++;
- bootFrame=p>=0?p:null;bootInk=ink;
- if(was===1&&next===2){
+ const effects=startup.opening_tick(t,active,document.hidden,pauseDialog.open,!!apolloBody?.stockEyeSeat,
+   visual?.length,visual?.[42],hudRow?.length,frame?.[15],hudRow?.[15],bootInk);
+ const p=flightSession(8,0,0,0);
+ bootFrame=p>=0?p:null;bootInk=flightSession(10,0,0,0);
+ if(effects&2)worldVersion++;
+ if(effects&1){
   clear();engine.input_advance(0,0);frameClock(1,t);reflectPhase();dismissWosyIntro();
   bootAnnouncement.textContent="Flight systems online.";
   requestRelayAsset();hud();
@@ -117,7 +113,7 @@ for(const [kind,button] of Object.entries(plaqueActions)){
   const admitted=!button.hidden&&(press?wosyWall?.stillAligned(kind,press.guard):wosyWall?.hasAdmittedFace(kind));
   const action=plaquePolicy?.wasm.plaque_state(2+slot,Number(active),phase(),Number(admitted),Number(event.detail>0&&point(4)));
   if(!action)event.preventDefault();
-  else if(action===2){soundSwitch.activate(event);beginWosyLaunch();if(phase()===1&&finePointer.matches&&(press?.type??event.pointerType)!=="touch")captureDesktopLook();}
+  else if(action===2){soundSwitch.activate(event);beginWosyLaunch();if(startup.opening_capture(1,0,(press?.type??event.pointerType)==="touch",finePointer.matches,phase()))captureDesktopLook();}
   else if(action===3){describePlaque?.();worldVersion++;}
   release();point(5);
  });
@@ -1457,7 +1453,7 @@ function render(alpha) {
   contactInk?.render();
  }
  hologramControls?.render();
- if(bootFrame!==null&&bootRenderer&&!thirdPerson&&!document.hidden){
+ if(startup.opening_overlay(bootFrame!==null,!!bootRenderer,thirdPerson,document.hidden)){
   const bounds=visorCanvasBounds();
   const layout=hologramLayout.visor(bounds.width,bounds.height,coarseShadow,bounds.safe,false,0);
   // A size without visor zones can still leave startup after its timeline.
@@ -1797,9 +1793,10 @@ function enter(which,preview=false){
  appleElapsed=flightSession(13,0,0,0);
  if(wallView)dismissWosyIntro();
  hideZoom();applyLens(engine.interface_lens(3,0),false);
- clear();engine.input_advance(0,0);if(which===2)engine.select_reentry();else engine.select_deck(which);engine.tick(0,0,0,0);
+ const entry=startup.exercise_entry(which,preview);
+ clear();engine.input_advance(0,0);if(entry&1)engine.select_reentry();else engine.select_deck(which);engine.tick(0,0,0,0);
  active=true;frameClock(1,performance.now());$("intro").hidden=true;hud();
- if(which===1&&!preview)requestRelayAsset();
+ if(entry&2)requestRelayAsset();
 }
 $("camera").onclick=togglePausedView;
 $("push-off").onclick=({currentTarget:b})=>secondaryInput(1,b.hidden?0:Number(b.dataset.secondary));
@@ -1826,7 +1823,7 @@ function closePause(event){
  pauseDialog.close();$("launch-settings").append(qualityLabel);
  worldVersion++;
  active=true;captureEvent(3);frameClock(1,performance.now());canvas.focus({preventScroll:true});hud();
- if(event?.isTrusted&&event.pointerType!=="touch"&&finePointer.matches)captureDesktopLook();
+ if(startup.opening_capture(0,event?.isTrusted,event?.pointerType==="touch",finePointer.matches,0))captureDesktopLook();
 }
 function pauseExercise(){
  missionPolicy?.mission_hud_notice(0,performance.now());
@@ -1863,7 +1860,7 @@ $("quality-toggle").onclick=()=>{
 };
 $("pause-restart").onclick=()=>{closePause();restartExercise();};
 for(const [name,scenario] of [["start",1],["training",0],["reentry",2]]){
- $(name).onclick=e=>{enter(scenario);if(e.isTrusted&&e.pointerType!=="touch"&&finePointer.matches)captureDesktopLook();};
+ $(name).onclick=e=>{enter(scenario);if(startup.opening_capture(0,e.isTrusted,e.pointerType==="touch",finePointer.matches,0))captureDesktopLook();};
 }
 let room,hand,hull,networkHull,hatchMesh;
 function shadowBuffer(size){
@@ -1908,7 +1905,7 @@ try{
   fetch(new URL("../wasm/render_scene.wasm",import.meta.url)),
  ]);
  if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
- const sessionExports=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports;
+ const sessionExports=startup=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports;
  ({session:flightSession,frame_clock:frameClock,frame_gate:frameGate,exercise_request:exerciseRequest,opening_diagnostic:openingDiagnostic}=sessionExports);
  const flags=sessionExports.opening_options(wosyHome,options.get("entry")==="orbital",options.get("suit")==="procedural",
     options.get("entryDebug")==="1",options.get("quality")==="full",options.get("sky")==="legacy",options.get("practical")==="legacy",options.get("stationFinish")==="legacy");
