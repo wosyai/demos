@@ -1,5 +1,7 @@
 %%start
+std=namespace std "bootstrap.w";
 browser=extern wasm "render_scene_browser" {
+ i32(i32) renderer_char;
  unsafe unit(*?u8,i32,*?u8,i32) suit_wire;
  unit(f64,f64) shadow_bias;
 };
@@ -132,4 +134,22 @@ i32(i32,i32,i32,i32,i32) scene_material=fn(op,asset,complete,w,h){
  else{if(op==7){if(w<=0){0}else{if(h==0){(asset%w)*complete}else{(asset/w)*complete}}}
  else{0}}}}}}}}
 };
+i32(i32) lowercase=fn(c){if(c>=65&&c<=90){c+32}else{c}};
+bool(std.utf8,i32,i32,i32) renderer_prefix=fn(token,n,at,lane){
+ if(core.int_extend<u64>(lane)==token.length){true}else{
+  if(at+lane>=n){false}else{
+   i32 c=unsafe{core.int_extend<i32>(token.data[core.int_extend<u64>(lane)])};
+   if(c==lowercase(browser.renderer_char(at+lane))){renderer_prefix(token,n,at,lane+1)}else{false}
+  }
+ }
+};
+bool(i32,i32) software_renderer=fn(n,at){
+ if(at>=n){false}else{
+  if(renderer_prefix("swiftshader",n,at,0)||renderer_prefix("llvmpipe",n,at,0)||
+   renderer_prefix("swrast",n,at,0)||renderer_prefix("software",n,at,0)||
+   renderer_prefix("warp",n,at,0)||renderer_prefix("basic render driver",n,at,0)){true}
+  else{software_renderer(n,at+1)}
+ }
+};
+i32(i32) scene_renderer=fn(n){if(n==0){0}else{if(software_renderer(n,0)){1}else{2}}};
 %%end

@@ -1,7 +1,7 @@
-export async function bindSceneRenderPolicy(bytes,shadow_bias){
+export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
  let wire,eyeRow,wasm,packet={};
  const {instance}=await WebAssembly.instantiate(bytes,{render_scene_browser:{
-  shadow_bias,
+  shadow_bias,renderer_char:i=>label.charCodeAt(i),
   suit_wire(p,n,e,m){
    if(n!==38||m!==3)throw Error("Bad suit packet");
    wire=new Float64Array(wasm.memory.buffer,p,n);

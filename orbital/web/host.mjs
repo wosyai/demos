@@ -133,8 +133,7 @@ const textureLimit=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):1;
 const framebufferLimit=gl?gl.getParameter(gl.MAX_RENDERBUFFER_SIZE):1;
 const rendererInfo=gl?.getExtension("WEBGL_debug_renderer_info");
 const rendererLabel=rendererInfo?String(gl.getParameter(rendererInfo.UNMASKED_RENDERER_WEBGL)):"";
-const rasterSoftware=/swiftshader|llvmpipe|swrast|software|warp|basic render driver/i.test(rendererLabel);
-const detailHardware=Boolean(rendererLabel&&!rasterSoftware);
+let rasterSoftware,detailHardware;
 // An infinite far plane preserves the physical station silhouette as it shrinks.
 const viewLanes=new Float64Array(4),viewOptics=viewLanes.subarray(0,2),viewClip=viewLanes.subarray(2);
 const view = `
@@ -1564,13 +1563,7 @@ function setupTiming(){
  start.type=save.type="button";start.textContent="Record trace";save.textContent="Save trace";save.disabled=true;
  panel.append(readout,start,save);document.querySelector("main").append(panel);
  let samples=[];
- const device=()=>{
-  const ext=gl?.getExtension("WEBGL_debug_renderer_info");
-  if(!ext)return "renderer not reported";
-  const r=String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
-  return /swiftshader|llvmpipe|swrast|software|warp|basic render driver/i.test(r)?"software rasterizer":"renderer not identified as software";
- };
- const kind=device();
+ const kind=!rendererInfo?"renderer not reported":rasterSoftware?"software rasterizer":"renderer not identified as software";
  start.onclick=()=>{
    const state=startup.timing_toggle(samples.length);
    if(state===1)samples=[];
@@ -1908,7 +1901,6 @@ try{
  wantsApollo=!!(flags&8);upgradedSky=!!(flags&16);upgradedPractical=!!(flags&32);
  stationFinish=flags>>6&1;
  quality.value=nativeQuality?"full":"auto";
- if(options.get("debug")==="timing")timing=setupTiming();
  if(wosyHome){
   main.setAttribute("aria-label","Wosy station simulation");
   const fallback=$("intro");
@@ -1919,7 +1911,9 @@ try{
  flightSession(1,0,Number(wosyHome),0);
  flightSession(15,0,Number(wosyHome),0);
  if(!sceneRenderResponse.ok)throw Error("Scene render policy could not be downloaded.");
- sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),gl.polygonOffset.bind(gl));
+ sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),gl.polygonOffset.bind(gl),rendererLabel);
+ const hardware=sceneRender.renderer(rendererLabel.length);rasterSoftware=hardware&1;detailHardware=hardware&2;
+ if(options.get("debug")==="timing")timing=setupTiming();
  if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
  if(!response.ok)throw Error("The station engine could not be downloaded.");
  const {instance}=await WebAssembly.instantiate(await response.arrayBuffer(),{

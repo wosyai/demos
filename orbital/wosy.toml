@@ -335,6 +335,8 @@ output = "wasm-wasip1"
 builder = "apollo_hand_web"
 run_runner = "apollo_hand_test"
 [targets.apollo_hand.artifacts.main.profiles.dev.exports]
+suit_wrist_route = "suit_wrist_route"
+suit_arm_extent = "suit_arm_extent"
 rail_hand = "rail_hand"
 rail_valid = "rail_valid"
 rail_roll = "rail_roll"
@@ -418,6 +420,7 @@ run_runner = "render_scene_test"
 
 [targets.render_scene.artifacts.main.profiles.dev.exports]
 scene_plan = "scene_plan"
+scene_renderer = "scene_renderer"
 scene_material = "scene_material"
 scene_epoch = "scene_epoch"
 scene_selection = "scene_selection"
