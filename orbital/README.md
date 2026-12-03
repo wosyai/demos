@@ -22,7 +22,7 @@ not render-triangle collision for the entire station. The same proxies stop
 the chase-camera boom without changing the astronaut path. The preview uses the full Apollo suit in both camera views when its gameplay
 asset is present.
 A source checkout without it uses the original procedural suit. Use
-`?suit=procedural` to force the fallback.
+`?suit=procedural` explicitly selects the low-poly suit. Orbital does not switch suits if the requested suit fails to load.
 
 ## Directory map
 

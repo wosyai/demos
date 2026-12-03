@@ -353,12 +353,17 @@ function program(gl,sunVisibility){
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
  return p;
 }
+function requireApolloGraphics(gl,body){
+ const code=gl.getError();
+ if(gl.isContextLost()||code!==gl.NO_ERROR)throw Error("Apollo WebGL initialization failed ("+code+").");
+ return body;
+}
 export async function loadApolloBody(gl,url,rig,sunVisibility,assets){
  const response=await fetch(url);
  if(!response.ok)throw Error('Apollo mesh: '+response.status);
  const raw=await response.arrayBuffer();
  // The Wosy eye registration belongs only to this exact original skin.
- const hash=await globalThis.crypto?.subtle?.digest("SHA-256",raw).catch(()=>null);
+ const hash=await globalThis.crypto.subtle.digest("SHA-256",raw);
  const known=assets.apolloStock(hash);
  const asset=openApolloGLB(raw,assets), pose=new ApolloPose(asset,rig,assets);
  const textures=[];
@@ -401,7 +406,8 @@ export async function loadApolloBody(gl,url,rig,sunVisibility,assets){
    meshes.push(mesh);
   }
  }
- return renderAvatar(gl,pose,meshes,false,sunVisibility,Boolean(known));
+ if(!meshes.length)throw Error("Missing Apollo suit meshes.");
+ return requireApolloGraphics(gl,renderAvatar(gl,pose,meshes,false,sunVisibility,Boolean(known)));
 }
 
 function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=false){
