@@ -51,16 +51,6 @@ export function positionPlaqueLink(link,projected){
  }
  link.hidden=false;
 }
-// A real Apollo head/eye rig is required by the opening composition. Keep the
-// existing loading screen visible until that resource and the plaque both exist.
-export async function waitForPlaqueSuit(bodyPromise,timeout){
- let timer;
- try {
-  return await Promise.race([bodyPromise,new Promise((_,reject)=>{
-   timer=setTimeout(()=>reject(Error("The EVA suit did not finish loading.")),timeout);
-  })]);
- } finally {clearTimeout(timer);}
-}
 export const HTML_IN_CANVAS_ERROR='The Wosy spacewalk requires HTML-in-Canvas (Chrome 157 or another browser exposing the feature).';
 export function supportsWosyWall(canvas,gl){
  return typeof gl.texElementSubImage2D==='function' &&

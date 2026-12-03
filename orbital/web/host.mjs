@@ -989,7 +989,7 @@ function pickSlot(){
  const f=n=>new Float32Array(n),d=n=>new Float64Array(n);
  const q={eye:f(3),basis:f(4),optics:f(2),roll:f(2),pose:d(38),suitPose:d(38),depthClip:d(2),equipment:f(15),earth:d(4),
   camera:{eye:d(3)},rect:{},options:{}};
- q.drawOccluder=p=>q.body?q.body.draw(q.suitPose,q.options):drawFallbackArm(p,q.eva,q.pose);
+ q.drawOccluder=p=>q.body.draw(q.suitPose,q.options);
  return q;
 }
 const pickSlots=[null,pickSlot(),pickSlot()],pickNdc=new Float64Array(2);
@@ -1033,27 +1033,7 @@ function uploadIndexed(p,n,e,ne,kind,base,start){
  }
  invalidate(4);
 }
-function uploadHands(p,n){
- if(n<0||n%24||n/24>=6680)throw Error("Invalid fallback hand mesh");
- gl.bindVertexArray(hand.vao);gl.bindBuffer(gl.ARRAY_BUFFER,hand.buffer);
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(engine.memory.buffer,p,n),gl.DYNAMIC_DRAW);
- hand.num=n/8;invalidate();
-}
-let importedArm=null;
-function uploadArm(bytes){
- const dv=new DataView(bytes);const n=dv.getUint32(4,true),elements=dv.getUint32(8,true);
- if(dv.getUint32(0,true)!==0x3356414b || n>40000 || elements>90000 || elements%3 || 12+n*24+elements*2!==bytes.byteLength)throw Error("Unexpected Apollo arm mesh");
- const vao=gl.createVertexArray();gl.bindVertexArray(vao);
- const verts=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,verts);
- gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(bytes,12,n*24),gl.STATIC_DRAW);
- for(const [location,size,type,offset,normalized] of [[0,3,gl.SHORT,0,false],[3,3,gl.SHORT,6,false],[1,4,gl.UNSIGNED_BYTE,12,true],[4,3,gl.BYTE,16,true],[5,3,gl.BYTE,19,true],[6,2,gl.UNSIGNED_BYTE,22,false]]){
-   gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,size,type,normalized,24,offset);
- }
- const indices=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);
- gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint8Array(bytes,12+n*24),gl.STATIC_DRAW);
- importedArm={vao,elements};engine.select_arm(1);invalidate();
-}
-function meshes(program,eva,pose,onlyStatic=false,viewCamera=null){
+function meshes(program,eva,viewCamera=null){
  // The body uses an integer joint default in generic slot 3. Station
  // VAOs disable that slot, but their shared float shader still reads it.
  gl.vertexAttrib4f(3,0,0,0,1);
@@ -1061,7 +1041,7 @@ function meshes(program,eva,pose,onlyStatic=false,viewCamera=null){
  gl.bindVertexArray(room.vao);
  if(room.indices)gl.drawElements(gl.TRIANGLES,room.num,gl.UNSIGNED_SHORT,0);
  else gl.drawArrays(gl.TRIANGLES,0,room.num);
- const mask=sceneRender.mesh(eva,!!hull.num,!!hatchMesh.num,!!networkHull.num,!!(viewCamera&&networkHull.art),onlyStatic,!!importedArm);
+ const mask=sceneRender.mesh(eva,!!hull.num,!!hatchMesh.num,!!networkHull.num,!!(viewCamera&&networkHull.art),1,0);
  if(mask&1){gl.bindVertexArray(hull.vao);gl.drawElements(gl.TRIANGLES,hull.num,gl.UNSIGNED_SHORT,0);}
  if(mask&2){gl.bindVertexArray(hatchMesh.vao);gl.drawElements(gl.TRIANGLES,hatchMesh.num,gl.UNSIGNED_SHORT,0);}
  if(mask&12){
@@ -1070,17 +1050,6 @@ function meshes(program,eva,pose,onlyStatic=false,viewCamera=null){
    for(const p of spacecraftArt.visible(networkHull.art,viewCamera))
     gl.drawElements(gl.TRIANGLES,p.count,gl.UNSIGNED_SHORT,p.start*2);
   }else gl.drawElements(gl.TRIANGLES,networkHull.num,gl.UNSIGNED_SHORT,0);
- }
- if(mask&48)drawFallbackArm(program,eva,pose,mask);
-}
-function drawFallbackArm(program,eva,pose,mask=sceneRender.mesh(eva,0,0,0,0,0,!!importedArm)){
- gl.vertexAttrib4f(3,0,0,0,1);
- if(mask&16){
-   gl.uniform4f(program.armPose,pose[12],pose[13],pose[14],pose[8]);
-   gl.bindVertexArray(importedArm.vao);gl.drawElements(gl.TRIANGLES,importedArm.elements,gl.UNSIGNED_SHORT,0);
- }else{
-   gl.uniform4f(program.armPose,0,0,0,-1);
-   gl.bindVertexArray(hand.vao);gl.drawArrays(gl.TRIANGLES,0,hand.num);
  }
 }
 let skyFbo,skyTexture,sceneRender;
@@ -1360,7 +1329,7 @@ function render(alpha) {
    gl.viewport(0,0,shadowSize,shadowSize);gl.enable(gl.DEPTH_TEST);
    gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(depth.p);
    gl.enable(gl.POLYGON_OFFSET_FILL);sceneRender.bias(detailed);
-   meshes(depth,eva,pose,true);
+   meshes(depth,eva);
    gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
  }
  function bind(o){
@@ -1383,7 +1352,7 @@ function render(alpha) {
  gl.uniform1i(scene.routeLens,sceneRender.lens(canPlay(),pose[20]));gl.uniform1i(scene.cargoReady,cargo.ready);gl.uniform1i(scene.routeReach,pose[10]);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(scene.sunMap,2);gl.uniform1i(scene.detailedShadow,Number(detailed));
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,(atlas>>0&1));gl.uniform1i(scene.panelStampReady,(atlas>>1&1));gl.uniform1i(scene.pressureStampReady,(atlas>>2&1));gl.uniform1i(scene.fasciaStampReady,(atlas>>3&1));gl.uniform1i(scene.hullCoatReady,(atlas>>4&1));gl.uniform1i(scene.stationFinish,Number(stationFinish));
- meshes(scene,eva,pose,Boolean(body),{eye:[x,y,z],basis:renderBasis,roll,optics});
+ meshes(scene,eva,{eye:[x,y,z],basis:renderBasis,roll,optics});
  if(passes&8){
   if(wallView){
    if(relayPartsPolicy.plaqueDismissal(thirdPerson,...pose.subarray(0,5),...wallView)){
@@ -1906,7 +1875,7 @@ $("pause-restart").onclick=()=>{closePause();restartExercise();};
 for(const [name,scenario] of [["start",1],["training",0],["reentry",2]]){
  $(name).onclick=e=>{enter(scenario);if(startup.opening_capture(0,e.isTrusted,e.pointerType==="touch",finePointer.matches,0))captureDesktopLook();};
 }
-let room,hand,hull,networkHull,hatchMesh;
+let room,hull,networkHull,hatchMesh;
 function shadowBuffer(size){
    const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
    gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,size,size);
@@ -1974,7 +1943,7 @@ try{
  if(!response.ok)throw Error("The station engine could not be downloaded.");
  const {instance}=await WebAssembly.instantiate(await response.arrayBuffer(),{
   orbital:{
-   indexed:uploadIndexed,hands:uploadHands,
+   indexed:uploadIndexed,hands:()=>{},
    avatar_rig(p,n){rigRow=new Float64Array(engine.memory.buffer,p,n);},
    material_art(p,n){if(n!==120)throw Error("Unexpected station material profile");materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
    sky_art(p,n){if(n!==37)throw Error("Unexpected celestial profile");skyArt=new Float64Array(engine.memory.buffer,p,n);},
@@ -2064,7 +2033,7 @@ try{
  avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;},handPolicy,relayPartsPolicy);engine._start();engine.celestial_profile();engine.material_profile();
  orbitalSun=skyArt.subarray(0,3);
  const sun=sunShader(skyArt);
- scene=program(vs(materialArt),fs(sun,materialArt));space=program(svs,sfs(sun,skyArt));skyCopy=program(svs,skyCopyFS);depth=program(depthVS(sun),depthFS);room=batch();hand=batch();hull=batch();networkHull=batch();hatchMesh=batch();
+ scene=program(vs(materialArt),fs(sun,materialArt));space=program(svs,sfs(sun,skyArt));skyCopy=program(svs,skyCopyFS);depth=program(depthVS(sun),depthFS);room=batch();hull=batch();networkHull=batch();hatchMesh=batch();
  // Standard Canvas2D text into existing WebGL; does not ask Chrome for
  // experimental HTML-in-Canvas. The independent world plaque startup remains exact.
  if(wosyHome){
@@ -2212,28 +2181,23 @@ try{
   moon.src=new URL("../assets/moon-relief.webp?v=1",import.meta.url).href;
  }
  configureShadow();engine.select_deck(1);engine.tick(0,0,0,0);
- const loadBakedArm=()=>fetch(new URL("../assets/apollo-arm.bin?v=4",import.meta.url)).then(async r=>{
-  if(!r.ok)throw Error("Apollo arm unavailable.");
-  uploadArm(await r.arrayBuffer());
- }).catch(e=>console.warn(e.message));
+ const {waitForSuit}=await import("./suit-loading.mjs");
  const suit=sessionExports.opening_suit;
- const installSuit=(body,stock=false)=>{
+ const mode=suit(0,wosyHome,wantsApollo);
+ const stock=mode!==3;
+ try{
+  const body=stock
+   ?await waitForSuit(loadApolloBody(gl,new URL("../assets/apollo-body.glb?v=1",import.meta.url),avatarRig,sun+sunCompare+earthLightingShader(materialArt),relayPartsPolicy),suit(2,0,0))
+   :loadProceduralSuit(gl,avatarRig);
+  if(!body||(mode===1&&!suit(1,!!body.stockEyeSeat,0)))throw Error("Missing required suit geometry.");
   apolloModelActive=stock;apolloBody=body;engine.select_arm(1);invalidate();hud();
- };
- const defaultSuit=()=>{
-  try{installSuit(loadProceduralSuit(gl,avatarRig));}
-  catch(e){console.warn("EVA equipment fallback: "+e.message);loadBakedArm();}
- };
- const asset=wantsApollo?loadApolloBody(gl,new URL("../assets/apollo-body.glb?v=1",import.meta.url),avatarRig,sun+sunCompare+earthLightingShader(materialArt),relayPartsPolicy):null;
- const mode=suit(0,wosyHome,!!asset);
- if(mode===1)asset?.catch(()=>{});
- else if(mode===2)asset.then(body=>installSuit(body,true)).catch(e=>{
-  console.warn("Apollo body fallback: "+e.message);defaultSuit();
- });
- else defaultSuit();
+ }catch(cause){
+  reportOpeningFailure("apollo");
+  throw Error("The EVA suit could not load. Reload to try again.",{cause});
+ }
  if(wosyHome){
-  const {initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,waitForPlaqueSuit}=await import("./wosy-wall-plaque-wosy.mjs");
-  const fail=(reason,error)=>{$("wosy-opening-fallback").hidden=false;reportOpeningFailure(reason);throw error;};
+  const {initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy}=await import("./wosy-wall-plaque-wosy.mjs");
+  const fail=(reason,error)=>{reportOpeningFailure(reason);throw error;};
   if(!supportsWosyWall(canvas,gl)){
    reportOpeningFailure("html-in-canvas");
    throw Error(HTML_IN_CANVAS_ERROR);
@@ -2252,16 +2216,10 @@ try{
   };
   describePlaque();plaqueLink.textContent=words[8];plaqueLink.href=words[9];plaqueStart.textContent=words[5];
   try{
-   const body=await waitForPlaqueSuit(asset,suit(2,0,0));
-   if(!suit(1,!!body?.stockEyeSeat,0))throw Error("The EVA helmet view could not be prepared.");
-   installSuit(body,true);
-  }
-  catch(error){fail("apollo",error);}
-  try{
    const prop=await import("./apple-physical.mjs");
    appleRadius=engine.opening_prop(0,7);
    apple=await prop.initApple(gl,program,view,appleRadius,relayPartsPolicy);
-  }catch(error){console.warn("Opening apple unavailable: "+error.message);}
+  }catch(cause){throw Error("The opening apple could not load. Reload to try again.",{cause});}
  }
  $("start").disabled=false;$("training").disabled=false;$("reentry").disabled=false;
  const which=flightSession(16,0,0,0);

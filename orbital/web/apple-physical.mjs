@@ -45,11 +45,6 @@ export async function initApple(gl,program,view,radius,policy) {
    pending.set(image,await createImageBitmap(model.image(image),{colorSpaceConversion:'none'}));
   renderer=uploadApple(gl,program,view,model,pending);
   renderer.appearance='asset';
- }catch(error){
-  if(!policy.applePolicy(1,gl.isContextLost()))throw error;
-  console.warn('Apple art unavailable; rendering the same Wosy object with reserve art.',error.message);
-  renderer=uploadApple(gl,program,view,policy.fallbackApple(radius),new Map());
-  renderer.appearance='fallback';
  }finally{
   for(const bitmap of pending.values())bitmap.close();
  }
