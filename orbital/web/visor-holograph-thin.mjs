@@ -131,7 +131,7 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
  const layers=[routeTex,statusTex,alertTex].map(rect=>{
   const sheet=canvasFactory(),ctx=sheet.getContext('2d');
   if(!ctx)throw Error('Visor text canvas is unavailable');
-  return {rect,sheet,ctx,key:null,dirty:false};
+  return {rect,sheet,ctx,key:null};
  });
  const pipeline=program(`#version 300 es
  uniform bool detached;
@@ -224,20 +224,10 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  const coords=new Float32Array(24),zones=new Float32Array(24),motion=new Float32Array(6);
  for(let i=0;i<3;i++)coords.set(art.uv(i),i*4);
- let raster=0;const hardware=gl.getParameter(gl.MAX_TEXTURE_SIZE)||2048;
- let positionMemo='',message=null,drawLayout=null,active=false,textureAllocation=0;
+ const hardware=gl.getParameter(gl.MAX_TEXTURE_SIZE)||2048;
+ let positionMemo='',drawLayout=null;
  function prepare({layout,report,detached=false,density=1}){
-  if(!layout){
-   const before=active;active=false;return before;
-  }
-  const nextRaster=art.density(density,hardware);
-  if(nextRaster!==raster){
-   raster=nextRaster;
-   for(const l of layers){
-    l.sheet.width=l.rect[2]*raster;l.sheet.height=l.rect[3]*raster;
-    l.ctx.setTransform(raster,0,0,raster,0,0);l.key=null;l.dirty=true;
-   }
-  }
+  if(!layout)return Boolean(art.cache(0)&8);
   const r=report;
   const keys=[
    [layout.route[2],layout.route[3],layout.low,layout.portrait,r.section,r.objective,r.help,r.compact,r.prompt,r.contact],
@@ -245,31 +235,37 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
    [layout.alertW,layout.alertH,r.alert,r.contact],
   ];
   const pos=JSON.stringify([layout,r.target,r.marker,r.warning,detached]);
-  let dirty=!active||pos!==positionMemo;
-  for(let i=0;i<layers.length;i++){
-   const l=layers[i],key=JSON.stringify(keys[i]);
-   if(key===l.key)continue;
-   l.key=key;l.dirty=true;dirty=true;
-   if(i!==2||r.alert)contents(l.ctx,fitText,layout,r,l.rect,atlasZones,art);
+  let changed=0;
+  for(const [i,l] of layers.entries()){
+   const key=JSON.stringify(keys[i]);if(l.key!==key){l.key=key;changed|=1<<i;}
   }
-  if(dirty){message=r;positionMemo=pos;drawLayout={...layout,detached};art.compose(drawLayout,r,putProjected);}
-  active=true;return dirty;
+  const plan=art.cache(0,1,density,hardware,changed,pos!==positionMemo,!!r.alert),raster=plan>>>8;
+  for(const [i,l] of layers.entries()){
+   if(plan&16){
+    l.sheet.width=l.rect[2]*raster;l.sheet.height=l.rect[3]*raster;
+    l.ctx.setTransform(raster,0,0,raster,0,0);
+   }
+   if(plan&(1<<i))contents(l.ctx,fitText,layout,r,l.rect,atlasZones,art);
+  }
+  if(plan&8){positionMemo=pos;drawLayout={...layout,detached};art.compose(drawLayout,r,putProjected);}
+  return Boolean(plan&8);
  }
  function putProjected(x,y,w,h,angle,i){
   const o=i*4;zones[o]=x;zones[o+1]=y;zones[o+2]=w;zones[o+3]=h;motion[i]=angle;
  }
  function render(reveal=1){
-  if(!active)return false;
-  const d=drawLayout,r=message;
+  const plan=art.cache(1),raster=plan>>>8;
+  if(!(plan&8))return false;
+  const d=drawLayout;
   gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,atlas);
-  if(textureAllocation!==raster){
+  if(plan&16){
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,atlasW*raster,atlasH*raster,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-   textureAllocation=raster;
+   art.cache(2,0,0,0,16);
   }
   for(const [i,l] of layers.entries()){
-   if(!l.dirty||i===2&&!r.alert)continue;
+   if(!(plan&(1<<i)))continue;
    gl.texSubImage2D(gl.TEXTURE_2D,0,l.rect[0]*raster,l.rect[1]*raster,gl.RGBA,gl.UNSIGNED_BYTE,l.sheet);
-   l.dirty=false;
+   art.cache(2,0,0,0,1<<i);
   }
   gl.useProgram(prog);gl.uniform1i(inkLoc,6);gl.uniform1f(revealLoc,reveal);gl.uniform1i(surfaceLoc,Number(d.detached));gl.uniform2f(v,d.width,d.height);
   gl.uniform4fv(z,zones);gl.uniform4fv(tc,coords);gl.uniform1fv(mt,motion);gl.bindVertexArray(vao);

@@ -73,6 +73,37 @@ i32(f64,f64) density=fn(d,maxtex){
  i32 i=core.float_to_sint_trunc<i32>(d);f64 next=if(core.sint_to_float<f64>(i)<d){core.sint_to_float<f64>(i+1)}else{core.sint_to_float<f64>(i)};
  core.float_to_sint_trunc<i32>(min(min(max(1.0,next),4.0),maxtex/512.0))
 };
+bool cache_visible=false;
+bool cache_alert=false;
+i32 cache_raster=0;
+i32 texture_raster=0;
+i32 cache_pending=0;
+i32(i32,i32,f64,f64,i32,i32,i32) cache=fn(op,visible,dpr,hardware,changed,moved,warning){
+ if(op==0){
+  if(visible==0){
+   i32 retired=if(cache_visible){8}else{0};
+   cache_visible=false;retired
+  }else{
+   i32 raster=density(dpr,hardware);
+   bool resize=raster!=cache_raster;
+   i32 repaint=if(resize){7}else{changed&7};
+   bool compose=!cache_visible||moved!=0||repaint!=0;
+   cache_raster=raster;cache_visible=true;cache_alert=warning!=0;
+   cache_pending=cache_pending|repaint;
+   (repaint&(if(cache_alert){7}else{3}))|(if(compose){8}else{0})|
+    (if(resize){16}else{0})|(cache_raster<<8)
+  }
+ }else{if(op==1){
+  if(cache_visible){
+   (cache_pending&(if(cache_alert){7}else{3}))|8|
+    (if(texture_raster!=cache_raster){16}else{0})|(cache_raster<<8)
+  }else{0}
+ }else{
+  if((changed&16)!=0){texture_raster=cache_raster;};
+  cache_pending=cache_pending&((changed&7)^7);
+  0
+ }}
+};
 layout=namespace menu_presentation "layout.w";
 layout.R(i32) atlas_rect=fn(which){
  if(which==0){layout.rectangle(0.0,0.0,512.0,224.0)}else{

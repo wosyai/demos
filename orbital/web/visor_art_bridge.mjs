@@ -18,7 +18,7 @@ export function createVisorArtTransport(getPolicy){
    const out=new Float32Array(vertices);vertices=null;return out;
   },
   progress:v=>getPolicy().visor_boot_progress(v),
-  density:(d,m)=>getPolicy().visor_atlas_density(d,m),
+  cache:(...a)=>getPolicy().visor_cache(...a),
   path(k,w,h){const out=[];receive("visor_art_path",[k,w,h],(x,y)=>out.push([x,y]));return out;},
   compose(d,{marker:m,target:t,warning:a},emit){
    receive("visor_art_compose",[d.width,d.height,d.alertW,d.alertH,...d.route,...d.status,
