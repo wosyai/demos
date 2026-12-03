@@ -1,10 +1,11 @@
 // Freestanding face closes back to the ledger in station meters.
 const actionKinds=["link","start","controls"];
 export async function bindPlaquePolicy(bytes,coarse){
- const decoder=new TextDecoder(),words=[];
+ const decoder=new TextDecoder(),words=[],palette=[];
  let wasm,profile,rect,projected,wire,drawLayout,write;
  wasm=(await WebAssembly.instantiate(bytes,{plaque_view:{
   copy(slot,p,n){words[slot]=decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));},
+  color(slot,p,n){palette[slot]=decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));},
   profile(...values){profile=values;},
   rect(...values){rect=values;},
   vertex(x,y,z,u,v,role){
@@ -17,7 +18,7 @@ export async function bindPlaquePolicy(bytes,coarse){
    projected=[x,y,w,h,"polygon("+positions.join(",")+")"];
   }
  }})).instance.exports;
- wasm._start();wasm.plaque_copy(Number(coarse));
+ wasm._start();wasm.plaque_copy(Number(coarse));wasm.plaque_palette();
  const forms=[0,1,2].map(id=>{
   wasm.plaque_profile(id);
   const [w,h,W,H,cx,cy,cz,planeX,planeZ,depthX,depthZ]=profile;
@@ -26,7 +27,7 @@ export async function bindPlaquePolicy(bytes,coarse){
   actionKinds.forEach((kind,index)=>{wasm.plaque_rect(id,index);form[kind]=rect;wasm.plaque_uv(id,index);form.uv[kind]=rect;});
   return form;
  });
- return {words,forms,wasm,mesh(form){
+ return {words,forms,wasm,palette,mesh(form){
   wasm.plaque_mesh(form.id);
   if(write!==wire.length)throw Error("The Wosy plaque mesh wire is incomplete.");
   const mesh={wire,...drawLayout};wire=null;return mesh;
@@ -64,7 +65,6 @@ export function supportsWosyWall(canvas,gl){
    typeof canvas.requestPaint==='function' &&
    typeof canvas.getElementImageDefaultSize==='function';
 }
-export const chalkPalette=Object.freeze({board:'#101010',white:'#f2f2eb',yellow:'#f5d34a',frame:'#515151',dim:'#c9c8c0'});
 const chalkAssets=Object.freeze({
   woby:new URL("../assets/woby-original-chalk.webp",import.meta.url),
   sans:new URL("../assets/wosy-original-semibold.woff2",import.meta.url),
@@ -99,8 +99,8 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
    await sprite.decode();return sprite;
   }
  });
- const {board,white,yellow,frame,dim}=chalkPalette;
- const {forms,words,wasm}=policy;
+ const {forms,words,wasm,palette}=policy;
+ const [board,white,yellow,frame,dim]=palette;
  const makeArt=(form,page)=>{
   const measure=key=>wasm.plaque_measure(form.id,key),art=document.createElement("div");
   art.setAttribute("drawable","");art.setAttribute("aria-hidden","true");
@@ -132,9 +132,9 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   }
   const divider=form.start[1];
   add("div","",pin(side,divider,form.w-side*2,`height:2px;background:repeating-linear-gradient(90deg,${frame} 0 24px,#343434 24px 29px)`));
-  for(const [kind,label] of [["start",words[wasm.plaque_page_recipe(page,7,0)]],["controls",words[wasm.plaque_page_recipe(page,2,0)]]]){
+  for(const [lane,[kind,label]] of [["start",words[wasm.plaque_page_recipe(page,7,0)]],["controls",words[wasm.plaque_page_recipe(page,2,0)]]].entries()){
    const [x,y,w,h]=form[kind];
-   add("span",label,pin(x,y,w,`height:${h}px;display:grid;place-items:center;font-size:${measure(16)}px;letter-spacing:-.046em;color:${kind==="start"?yellow:white};text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px`));
+   add("span",label,pin(x,y,w,`height:${h}px;display:grid;place-items:center;font-size:${measure(16)}px;letter-spacing:-.046em;color:${palette[wasm.plaque_page_recipe(page,8,lane)]};text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px`));
   }
   canvas.append(art);return art;
  };

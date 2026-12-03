@@ -4,6 +4,7 @@ i32(i32,i32) plaque_measure=fn(profile_id,key){face_art.measure(profile_id,key)}
 std = namespace std "bootstrap.w";
 browser = extern wasm "plaque_view" {
  unsafe unit(i32,*?u8,u32) copy;
+ unsafe unit(i32,*?u8,u32) color;
  unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) profile;
  unit(f64,f64,f64,f64) rect;
  unit(f64,f64,f64,f64,f64,f64) vertex;
@@ -11,6 +12,10 @@ browser = extern wasm "plaque_view" {
  unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) projection;
 };
 unit(i32,std.utf8) text=fn(slot,value){unsafe {browser.copy(slot,value.data,core.int_trunc<u32>(value.length));};};
+unit(i32,std.utf8) tint=fn(slot,value){unsafe {browser.color(slot,value.data,core.int_trunc<u32>(value.length));};};
+unit() plaque_palette=fn{
+ tint(0,"#101010");tint(1,"#f2f2eb");tint(2,"#f5d34a");tint(3,"#515151");tint(4,"#c9c8c0");
+};
 unit(i32) plaque_copy=fn(coarse){
  text(0,"is a systems programming language for agents. Its new approach to a simple but powerful integrated proof system, memory safety, and the right abstractions may be the future of software.");
  text(1,"Anyway, while we find out if it is, let’s prepare ourselves for the only job that will remain in the future:");
@@ -171,7 +176,7 @@ i32(i32,i32,i32) plaque_page_recipe=fn(page,op,lane){
  if(op==0){if(lane==0){4000}else{8000}}else{if(op==1){if(page==0){lane}else{if(lane==0){3}else{6}}}
  else{if(op==2){if(page==0){3}else{4}}
  else{if(op==3){if(page==0){0}else{1}}
- else{if(op==4){150}else{if(op==5){11+2*lane}else{if(op==6){2}else{5}}}}}}}
+ else{if(op==4){150}else{if(op==5){11+2*lane}else{if(op==6){2}else{if(op==8){if(lane==0){2}else{1}}else{5}}}}}}}}
 };
 i32(i32,i32) plaque_art_index=fn(layout,page_index){(if(layout==0){0}else{2})+page_index};
 i32(f64,f64) plaque_art_admitted=fn(width,height){if(width<300.0||height<180.0){0}else{1}};
