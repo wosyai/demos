@@ -80,7 +80,7 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   const lines=fitText(ctx,help,w-25,2,H,start,Boolean(showPrompt));
   lines.forEach((value,i)=>{const [x,y,size,range,weight]=art.type(1,w,titles.length,i,layout.low);ink(ctx,fitText,value,x,y,size,weight,minor,range);});
   const promptY=art.type(1,w,titles.length,lines.length,layout.low)[1];
-  if(showPrompt&&promptY<=H-6)ink(ctx,fitText,prompt,x,promptY,12,710,pfill,w-25);
+  if(showPrompt&&promptY<=art.layoutRule(6,false,H))ink(ctx,fitText,prompt,x,promptY,12,710,pfill,w-25);
  });
  tile(statusTex,sW,sH,()=>{
   scrim(ctx,art,sW,sH);
@@ -93,9 +93,9 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   dotAt(ctx,x+2,y-3,1.6,report.burn?'#cbfaff':'#7ce2da');
   if(fuel!==null&&capacity!==null){
    const header=speed===null?status:status+' · '+speed+' m/s';
-   ink(ctx,fitText,header,x+9,layout.low?11:15,12,690,minor,sW-20,{mono:true,dim:true});
-   ink(ctx,fitText,art.label(3)+fuel+' / '+capacity+' m/s',x,layout.low?26:32,14,740,pfill,sW-15);
-   if(oxygen!==null)ink(ctx,fitText,art.label(4)+oxygen,x,layout.low?40:48,13,700,pfill,sW*.54);
+   ink(ctx,fitText,header,x+9,art.layoutRule(0,layout.low),12,690,minor,sW-20,{mono:true,dim:true});
+   ink(ctx,fitText,art.label(3)+fuel+' / '+capacity+' m/s',x,art.layoutRule(1,layout.low),14,740,pfill,sW-15);
+   if(oxygen!==null)ink(ctx,fitText,art.label(4)+oxygen,x,art.layoutRule(2,layout.low),13,700,pfill,sW*.54);
    const [bx,by,bw]=art.type(3,sW,0,0,layout.low);segmented(ctx,art,bx,by,bw,fuelRatio,edge);
    return;
   }
@@ -112,7 +112,7 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
    const [xx,metricY,metricSize,indexWidth,barY]=art.type(2,sW,cols,index,layout.low);
    ink(ctx,fitText,metric[1],xx,y+13,12,670,minor,indexWidth,{mono:true,dim:true});
    ink(ctx,fitText,metric[0],xx,metricY,metricSize,745,pfill,indexWidth,{mono:true});
-   segmented(ctx,art,xx,barY,Math.min(indexWidth,58),metric[2],edge);
+   segmented(ctx,art,xx,barY,art.layoutRule(5,false,indexWidth),metric[2],edge);
    index++;
   }
   if(other)ink(ctx,fitText,other,x,y+22,12,650,pfill,sW-16);
@@ -121,7 +121,7 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   const width=layout.alertW,x=10;
   scrim(ctx,art,width,layout.alertH,.94);
   hairline(ctx,art.path(4,sW,sH),'rgba(255,180,106,.88)');
-  ink(ctx,fitText,report.alert,x,23,contact?16.25:13.4,contact?800:710,ember,width-17);
+  ink(ctx,fitText,report.alert,x,23,art.layoutRule(3,contact),art.layoutRule(4,contact),ember,width-17);
  });
 }
 

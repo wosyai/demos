@@ -14,6 +14,15 @@ i32(i32,i32,i32,i32,i32,i32,i32) menu_ink_recipe=fn(state,address,held,touch,net
    (if(flight){3}else{0})+(if(message){4}else{0})
  }}
 };
+f64(i32,i32,f64) hud_layout=fn(id,flag,width){
+ if(id==0){if(flag!=0){11.0}else{15.0}}
+ else{if(id==1){if(flag!=0){26.0}else{32.0}}
+ else{if(id==2){if(flag!=0){40.0}else{48.0}}
+ else{if(id==3){if(flag!=0){16.25}else{13.4}}
+ else{if(id==4){if(flag!=0){800.0}else{710.0}}
+ else{if(id==5){if(width<58.0){width}else{58.0}}
+ else{width-6.0}}}}}}
+};
 i32(i32,i32,i32,i32,i32) hud_choice=fn(op,a,b,c,d){
  if(op==0){if(a==2&&b<2){1}else{0}}
  else{if(op==1){if(a!=0&&b!=0){if(c!=0){1}else{0}}else{2}}
