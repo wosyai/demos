@@ -212,16 +212,8 @@ i32(i32,i32,i32,i32,i32,i32,i32) pointer_press=fn(active,button,touch,mouse,room
 i32(i32,i32,i32,i32,i32,i32,f64,f64) desktop_motion=fn(active,playing,locked,target,buttons,touch,x,y){
  desktop_look_source(if(active!=0&&playing!=0&&finite(x)&&finite(y)){1}else{0},locked,target,buttons,touch)
 };
-i32(i32,i32,i32,i32,i32,i32,i32) camera_select_request=fn(view,from_pause,avatar,eva,paused,active,playing){
- if(avatar==0||eva==0){0}else{
-  bool allowed=if(from_pause!=0){paused!=0}else{active!=0&&playing!=0};
-  if(!allowed){0}else{if(view==1){3}else{2}}
- }
-};
-i32(i32,i32,i32,i32) camera_gesture_effect=fn(receipt,before,after,command){
- if(receipt<=0){0}else{
-  if(before!=after){1}else{if(command==3||command==6){2}else{3}}
- }
+i32(i32,i32,i32) desktop_hint=fn(fine,locked,available){
+ if(fine!=0&&locked==0&&available!=0){1}else{0}
 };
 # OWNERSHIP: GPU supplies one sample; the pointer policy quantizes and accepts it.
 i32(f64,i32) equipment_pixel=fn(ndc,size){

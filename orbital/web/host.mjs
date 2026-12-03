@@ -1128,19 +1128,14 @@ function applyLens(next,notify=true){
   clearTimeout(zoomTimer);zoomTimer=setTimeout(hideZoom,badge.state);
  }
 }
-function selectView(view,fromPause=false){
- const request=pointerPolicy?.camera_select_request(view,fromPause,!!apolloBody,frame?.[15]===1,pauseDialog.open,active,canPlay());
- if(!request)return;
- const before=engine.camera_mode(0);
- if(engine.camera_mode(request)===before)return;
+function togglePausedView(){
+ if(!engine?.camera_pause_toggle(!!apolloBody,frame?.[15]===1,pauseDialog.open))return;
  hideZoom();applyLens(engine.interface_lens(0,0),false);
  clearDriftProjection();invalidatePresentedPick();worldVersion++;skyDetailEpoch++;hud();
 }
 function gesture(command,value=0,now=performance.now()){
- if(!engine?.camera_gesture)return 0;
- const before=engine.camera_mode(0);
- const receipt=engine.camera_gesture(command,value,now);
- const effect=pointerPolicy?.camera_gesture_effect(receipt,before,engine.camera_mode(0),command);
+ const packet=engine?.camera_gesture_packet(command,value,now)??0;
+ const receipt=packet>>2,effect=packet&3;
  if(effect){
   if(effect===1){hideZoom();applyLens(engine.interface_lens(0,0),false);hud();}
   else applyLens(engine.interface_lens(0,0),effect===2);
@@ -1652,7 +1647,7 @@ const canCaptureDesktop=typeof canvas.requestPointerLock==="function";
 const lockedLook=()=>document.pointerLockElement===canvas;
 const desktopHint=$("desktop-mouse-hint");
 function syncDesktopHint(){
- desktopHint.hidden=!finePointer.matches||lockedLook()||!canCaptureDesktop;
+ desktopHint.hidden=!pointerPolicy?.desktop_hint(finePointer.matches,lockedLook(),canCaptureDesktop);
 }
 finePointer.addEventListener("change",syncDesktopHint);
 const captureEvent=kind=>pointerPolicy?.desktop_capture(kind,lockedLook(),canCaptureDesktop,active)??0;
@@ -1805,7 +1800,7 @@ function enter(which,preview=false){
  active=true;frameClock(1,performance.now());$("intro").hidden=true;hud();
  if(which===1&&!preview)relayReadiness.request();
 }
-$("camera").onclick=()=>{if(pauseDialog.open)selectView(1-engine.camera_mode(0),true);};
+$("camera").onclick=togglePausedView;
 $("push-off").onclick=({currentTarget:b})=>secondaryInput(1,b.hidden?0:Number(b.dataset.secondary));
 $("coast").onclick=()=>dispatchCoast(1);
 $("reset").onclick=()=>{
@@ -2005,6 +2000,7 @@ try{
   else if(kind===1)engine.input_pointer(dx,dy,1);
   else engine.input_pointer(dx,dy,0);
  },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;});
+ syncDesktopHint();
  for(const key of ["camera_advance","camera_scrub","interface_command","interface_actions","context_action","interface_lens","mission_message","mission_target","mission_bearing","visor_alert","visor_alert_value","relay_part_descriptor","relay_part_focus","relay_part_take","cooling_latch_action","cooling_fixture_ready","cargo_cycle","cargo_scene","cargo_guidance","cargo_shell","cargo_cycle_action","cargo_compartment","cargo_event","opening_prop","scan_contacts","scan_value","spare_descriptor","world_use_ray","world_pick_blocked","world_pick_target","field_debris_count","field_debris","field_prop","field_focus","field_ready","field_grip","field_begin","field_event","field_event_strength","secondary_input","interception_guidance","power_part","power_reseat","power_action","avatar_object_pose","avatar_object_motion"])if(typeof engine[key]!=="function")throw Error("The station engine is missing "+key+".");
  if(!apolloHandResponse.ok)throw Error("Apollo hand presentation could not be downloaded.");
  const handPolicy=await bindApolloHandPolicy(engine,await apolloHandResponse.arrayBuffer());

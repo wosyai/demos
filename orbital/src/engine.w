@@ -109,6 +109,21 @@ i32(i32) camera_mode=fn(command){
     };
     if(third_person){1}else{0}
 };
+# OWNERSHIP: Camera transition and follow-up decisions form one engine receipt.
+i32(i32,i32,i32) camera_pause_toggle=fn(avatar,eva,paused){
+    if(avatar==0||eva==0||paused==0){0}else{
+        i32 before=camera_mode(0);
+        if(camera_mode(1)==before){0}else{1}
+    }
+};
+i32(i32,f64,f64) camera_gesture_packet=fn(command,value,now){
+    i32 before=camera_mode(0);
+    i32 receipt=camera_gesture(command,value,now);
+    i32 effect=if(receipt<=0){0}else{
+        if(camera_mode(0)!=before){1}else{if(command==3||command==6){2}else{3}}
+    };
+    receipt*4+effect
+};
 i32 count = 0;
 i32[5] motion_first=[0,0,0,0,0];
 i32[5] motion_size=[0,0,0,0,0];
