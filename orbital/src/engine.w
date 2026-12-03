@@ -124,6 +124,12 @@ i32(i32,f64,f64) camera_gesture_packet=fn(command,value,now){
     };
     receipt*4+effect
 };
+i32(i32,f64,f64) camera_gesture_effects=fn(command,value,now){
+    i32 result=camera_gesture_packet(command,value,now);
+    i32 effect=result&3;
+    i32 actions=if(effect==1){11}else{if(effect==2){5}else{if(effect==3){1}else{0}}};
+    (result>>2)*16+actions
+};
 i32 count = 0;
 i32[5] motion_first=[0,0,0,0,0];
 i32[5] motion_size=[0,0,0,0,0];

@@ -1127,14 +1127,14 @@ function togglePausedView(){
  clearDriftProjection();invalidatePresentedPick();invalidate(3);hud();
 }
 function gesture(command,value=0,now=performance.now()){
- const packet=engine?.camera_gesture_packet(command,value,now)??0;
- const receipt=packet>>2,effect=packet&3;
- if(effect){
-  if(effect===1){hideZoom();applyLens(engine.interface_lens(0,0),false);hud();}
-  else applyLens(engine.interface_lens(0,0),effect===2);
+ const packet=engine?.camera_gesture_effects(command,value,now)??0;
+ if(packet&1){
+  if(packet&2)hideZoom();
+  applyLens(engine.interface_lens(0,0),!!(packet&4));
+  if(packet&8)hud();
   clearDriftProjection();invalidatePresentedPick();invalidate();
  }
- return receipt;
+ return packet>>4;
 }
 let pointerPolicy=null;
 const pointerContacts=createPointerContacts(()=>pointerPolicy);
@@ -2057,7 +2057,7 @@ try{
   else engine.input_pointer(dx,dy,0);
  },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;});
  syncDesktopHint();
- for(const key of ["camera_advance","camera_scrub","camera_pause_toggle","camera_gesture_packet","interface_command","interface_actions","context_action","interface_lens","mission_message","mission_target","mission_bearing","visor_alert","visor_alert_value","relay_part_descriptor","relay_part_focus","relay_part_take","cooling_latch_action","cooling_fixture_ready","cargo_cycle","cargo_scene","cargo_guidance","cargo_shell","cargo_cycle_action","cargo_compartment","cargo_event","opening_prop","scan_contacts","scan_value","spare_descriptor","world_use_ray","world_pick_blocked","world_pick_target","field_debris_count","field_debris","field_prop","field_focus","field_ready","field_grip","field_begin","field_event","field_event_strength","secondary_input","interception_guidance","power_part","power_reseat","power_action","avatar_object_pose","avatar_object_motion"])if(typeof engine[key]!=="function")throw Error("The station engine is missing "+key+".");
+ for(const key of ["camera_advance","camera_scrub","camera_pause_toggle","camera_gesture_effects","interface_command","interface_actions","context_action","interface_lens","mission_message","mission_target","mission_bearing","visor_alert","visor_alert_value","relay_part_descriptor","relay_part_focus","relay_part_take","cooling_latch_action","cooling_fixture_ready","cargo_cycle","cargo_scene","cargo_guidance","cargo_shell","cargo_cycle_action","cargo_compartment","cargo_event","opening_prop","scan_contacts","scan_value","spare_descriptor","world_use_ray","world_pick_blocked","world_pick_target","field_debris_count","field_debris","field_prop","field_focus","field_ready","field_grip","field_begin","field_event","field_event_strength","secondary_input","interception_guidance","power_part","power_reseat","power_action","avatar_object_pose","avatar_object_motion"])if(typeof engine[key]!=="function")throw Error("The station engine is missing "+key+".");
  if(!apolloHandResponse.ok)throw Error("Apollo hand presentation could not be downloaded.");
  const handPolicy=await bindApolloHandPolicy(engine,await apolloHandResponse.arrayBuffer());
  avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;},handPolicy,relayPartsPolicy);engine._start();engine.celestial_profile();engine.material_profile();
