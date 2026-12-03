@@ -206,6 +206,7 @@ i32(i32,i32,i32,f64,f64) contact_layout=fn(relays,scan_visible,cargo_visible,wid
 unit(i32,i32,std.utf8) ink_token=fn(slot,property,value){
  unsafe{view.theme(slot,property,value.data,core.int_trunc<u32>(value.length));};
 };
+i32(i32) contact_atlas=fn(lane){art.atlas(lane)};
 unit() contact_theme=fn{
  ink_token(0,0,"rgba(142,255,222,.72)");ink_token(1,1,"#d8fff2");ink_token(2,1,"#7acbbd");
  ink_token(3,2,"#a0ffe1");ink_token(4,2,"rgba(2,32,40,.86)");ink_token(5,1,"rgba(133,246,220,.74)");

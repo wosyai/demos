@@ -302,6 +302,7 @@ run_runner = "contact_layout_test"
 contact_layout = "contact_layout"
 contact_ink = "contact_ink"
 contact_theme = "contact_theme"
+contact_atlas = "contact_atlas"
 [targets.contact_layout.profiles.dev]
 main_artifact = "main"
 

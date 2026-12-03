@@ -99,7 +99,7 @@ The table lists the live entry points and the highest remaining risk, not an exe
 | audio_bridge | `bindAudio` transfers PCM and adapter IDs. `bindSwitch` owns native Promise and storage effects; WOSY supplies both mute state and after-unmute activation receipt. |
 | audio_device | `unlock`, `emit`, `setArc` use WOSY output receipts; context/node lifetimes and cache handles are Web Audio. Verify external event admission facts and duplicated mute preference. |
 | cargo-interaction-mix | Only a shared GLSL lighting expression; no CPU game logic. |
-| contact-ink-cargo-cycle | `bindContactLayout` transfers receipt rows; `createContactInk` issues Canvas text/WebGL draws. Audit font tokens and dirty restatement, not just call locations. |
+| contact-ink-cargo-cycle | `bindContactLayout` transfers receipt rows; `createContactInk` issues Canvas text/WebGL draws. WOSY publishes font tokens, palette, atlas dimensions and paint commands. |
 | coolant-cartridge-recessed | `initCartridgeArt` binds WOSY mesh pose/fill and WebGL; authored shader remains for metal/glass. |
 | drift-projection | `bindDriftPolicy` supplies a WOSY trajectory packet; `createDriftProjection` submits point shaders. GPU trail/impact drawing math remains explicit. |
 | earth-detail | `load`, `pump`, `update` are bitmap/queue/GL effects from WOSY admission, freshness and residency. Mip target sizing is WOSY; resize quality is a static ImageBitmap option. |

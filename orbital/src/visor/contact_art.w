@@ -10,10 +10,13 @@ ink = extern wasm "contact_ink" {
     unit(i32,i32,f64,f64,f64) text;
 };
 # OWNERSHIP: Contact coordinates and the visual atlas live here; the browser only uploads vertices and paints commands.
+i32 atlas_width=256;
+i32 atlas_height=512;
+i32(i32) atlas=fn(lane){if(lane==0){atlas_width}else{if(lane==1){atlas_height}else{7}}};
 f32[4] zero_vertex=[0.0,0.0,0.0,0.0];
 f32[4][6] corners=[zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex];
 unit(u64,f64,f64,f64,f64) corner=fn(i,x,y,u,v){
-    corners[i]=[core.float_trunc<f32>(x),core.float_trunc<f32>(y),core.float_trunc<f32>(u/256.0),core.float_trunc<f32>(v/512.0)];
+    corners[i]=[core.float_trunc<f32>(x),core.float_trunc<f32>(y),core.float_trunc<f32>(u/core.sint_to_float<f64>(atlas_width)),core.float_trunc<f32>(v/core.sint_to_float<f64>(atlas_height))];
 };
 unit(f64,f64,f64,f64,f64,f64,f64,f64) quad=fn(x,y,w,h,u,v,uw,vh){
     corner(0,x,y,u,v);

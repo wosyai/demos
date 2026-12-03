@@ -16,14 +16,13 @@ export async function bindContactLayout(engine,bytes,sink){
   rows=source;
   return policy.contact_layout(rows.length,scan,cargoScan,w,h);
  };
- packet.paint=policy.contact_ink;return packet;
+ packet.paint=policy.contact_ink;packet.atlas=policy.contact_atlas;return packet;
 }
 
 export async function createContactInk(gl,program,engine,bytes,{canvasFactory=()=>document.createElement("canvas")}={}){
  const sheet=canvasFactory(),ctx=sheet.getContext("2d");
  if(!ctx)throw Error("Contact text surface unavailable");
- const width=256,height=512,rowHeight=55,maxSlots=7;
- sheet.width=width;sheet.height=height;
+
  const p=program(`#version 300 es
  layout(location=0) in vec4 xyuv;
  uniform vec2 surface;
@@ -38,15 +37,15 @@ export async function createContactInk(gl,program,engine,bytes,{canvasFactory=()
  out vec4 color;
  void main(){color=texture(sheet,st);}
  `);
- const vao=gl.createVertexArray(),vbo=gl.createBuffer(),tex=gl.createTexture(),verts=new Float32Array(maxSlots*2*6*4);
+ const vao=gl.createVertexArray(),vbo=gl.createBuffer(),tex=gl.createTexture();
  const uSurface=gl.getUniformLocation(p.p,"surface"),uSheet=gl.getUniformLocation(p.p,"sheet");
- gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,verts.byteLength,gl.DYNAMIC_DRAW);
+ gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
  gl.vertexAttribPointer(0,4,gl.FLOAT,false,16,0);gl.enableVertexAttribArray(0);gl.bindVertexArray(null);
  gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,tex);
  for(const name of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,name,gl.LINEAR);
  for(const name of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,name,gl.CLAMP_TO_EDGE);
  let size=[1,1],count=0,cursor=0;
- const line=new Array(maxSlots).fill(""),detail=new Array(maxSlots).fill("");
+
  const path=["beginPath","closePath","stroke","fill",null,"save","restore"];
  const point=["moveTo","lineTo","translate"];
  const styles=[],fonts=[],properties=["shadowColor","strokeStyle","fillStyle"];
@@ -66,6 +65,10 @@ export async function createContactInk(gl,program,engine,bytes,{canvasFactory=()
   vertices(data){verts.set(data,cursor*4);cursor+=data.length/4;},
   text(i,lane,value){if(lane===0)line[i]+=value;else detail[i]+=value;},
  });
+ const [width,height,maxSlots]=[0,1,2].map(contactPacket.atlas);
+ const verts=new Float32Array(maxSlots*2*6*4),line=new Array(maxSlots).fill(""),detail=new Array(maxSlots).fill("");
+ sheet.width=width;sheet.height=height;
+ gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,verts.byteLength,gl.DYNAMIC_DRAW);
  return {
   prepare(rows,w,h,scan,cargoScan){
    cursor=0;
