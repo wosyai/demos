@@ -59,9 +59,9 @@ export class ApolloPose {
    const upper=index(side+"UpperLeg"),lower=index(side+"LowerLeg"),ankle=index(side+"FootAnkle"),ball=index(side+"FootBall");
    if([upper,lower,ankle,ball].some(i=>i===undefined))throw Error("Incomplete Apollo lower-body skeleton");
    const aimLeg=(joint,child,a,b)=>arm.legAim(joints[joint],origin(joints[child]),body,row.slice(a,a+3),row.slice(b,b+3));
-   install(upper,aimLeg(upper,lower,1,4));
-   install(lower,aimLeg(lower,ankle,4,7));
-   install(ankle,aimLeg(ankle,ball,7,10));
+   const segment=[upper,lower,ankle,ball];
+   for(const [joint,child,source,destination] of this.rig.handPolicy.legSteps())
+    install(segment[joint],aimLeg(segment[joint],segment[child],source,destination));
    debug[side+"Leg"]={hip:origin(joints[upper]),knee:origin(joints[lower]),ankle:origin(joints[ankle]),ball:origin(joints[ball]),mode:row[0]};
   }
   const gear=arm.worldBasis(false,eye,body);
@@ -448,7 +448,8 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
     gl.uniform3fv(U.helmetForward,last.helmetForward);
     // The original, hash-registered visor and lining share rigid Chest slot 5.
     // +X is outward; coordinates are within the clear stock visor bounds.
-    gl.uniform3fv(U.stockVisorCenter,pose.rig.handPolicy.arm.transform(last.palette.subarray(5*16,6*16),[.215,1.675,0.]));
+     const [joint,...point]=pose.rig.handPolicy.helmetAnchor();
+    gl.uniform3fv(U.stockVisorCenter,pose.rig.handPolicy.arm.transform(last.palette.subarray(joint*16,(joint+1)*16),point));
    }
    let lining=0, fabric=false;
    gl.uniform1i(U.pressureFabric,0);

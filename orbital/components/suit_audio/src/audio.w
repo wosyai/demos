@@ -59,7 +59,8 @@ bool switch_pending=false;
 i32(i32,i32,i32) audio_switch=fn(op,trusted,repeat){
  if(op==0){if(!muted&&!switch_ready&&!switch_pending&&trusted!=0&&repeat==0){switch_pending=true;1}else{0}}
  else{if(op==1){switch_pending=false;switch_ready=trusted!=0;};
- if(op==2){if(trusted!=0){1}else{0}}else{if(switch_ready){1}else{0}}}
+ if(op==2){if(trusted!=0){i32 next_mute=audio_mute(2);if(next_mute!=0){3}else{5}}else{0}}
+ else{if(switch_ready){1}else{0}}}
 };
 f64(f64) audio_playback=fn(s){synth.playback(s)};
 f64(f64,f64) audio_gain=fn(s,c){synth.gain(s,c)};

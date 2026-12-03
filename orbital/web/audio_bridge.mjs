@@ -33,7 +33,11 @@ export function bindSwitch({policy,audio,button,storage,invalidate=()=>{}}) {
   if(!policy.switch(0,+!!e?.isTrusted,+!!e?.repeat))return pending??Promise.resolve(!!policy.switch(3,0,0));
   audio.setActive(true);pending=Promise.resolve(audio.unlock(e)).then(ok=>!!policy.switch(1,+(ok===true),0),()=>!!policy.switch(1,0,0)).finally(()=>{pending=null;});return pending;
  };
- button.addEventListener("click",e=>{if(!policy.switch(2,+!!e.isTrusted,0))return;const muted=policy.mute(2);apply(muted);
-  try{storage?.setItem(key,muted?"1":"0");}catch{}if(!muted)activate(e);});
+ button.addEventListener("click",e=>{
+  const outcome=policy.switch(2,+!!e.isTrusted,0);if(!(outcome&1))return;
+  const muted=!!(outcome&2);apply(muted);
+  try{storage?.setItem(key,muted?"1":"0");}catch{}
+  if(outcome&4)activate(e);
+ });
  return {activate,ready:()=>!!policy.switch(3,0,0),enabled:()=>!policy.mute(-1)};
 }

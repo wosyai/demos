@@ -70,6 +70,8 @@ export async function bindApolloHandPolicy(engine,bytes){
  const measure=(id,a,b,c)=>{wire.set(a,0);wire.set(b,16);if(c)wire.set(c,32);return wasm.arm_measure(id);};
  return {
   cameraBasis(heading,tilt){wasm.suit_camera_basis(heading,tilt);return viewBasis;},
+  legSteps(){return Array.from({length:wasm.suit_leg_step(-1,0)},(_,step)=>[0,1,2,3].map(lane=>wasm.suit_leg_step(step,lane)));},
+  helmetAnchor(){return [0,1,2,3].map(wasm.suit_helmet_anchor);},
   plumeMesh(){wasm.plume_mesh();return plume;},
   shellInto(target,joint,center,rx,ry,rz){
    shellTarget=target;

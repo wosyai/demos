@@ -4,6 +4,13 @@ view_math=extern wasm "apollo_camera_math" {f64(f64) cos; f64(f64) sin; unit(f64
 unit(f64,f64) suit_camera_basis=fn(heading,tilt){
  view_math.result(view_math.cos(heading),view_math.sin(heading),view_math.cos(tilt),view_math.sin(tilt));
 };
+i32(i32,i32) suit_leg_step=fn(stage,lane){
+ if(stage<0){3}else{if(lane==0){stage}else{if(lane==1){stage+1}
+ else{if(lane==2){stage*3+1}else{stage*3+4}}}}
+};
+f64(i32) suit_helmet_anchor=fn(lane){
+ if(lane==0){5.0}else{if(lane==1){0.215}else{if(lane==2){1.675}else{0.0}}}
+};
 batch=namespace orbital "visor/suit_batch.w";
 i32(i32) suit_batch=fn(n){batch.pack(n)};
 shell=namespace orbital "visor/suit_shell.w";
