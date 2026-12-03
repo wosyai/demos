@@ -12,7 +12,7 @@ e=new WebAssembly.Instance(w,im).exports;e._start();e.select_deck(1);if(process.
 
 const {bindAudio}=await import('../web/audio_bridge.mjs');
 let soundGain=0,mounted=0,visible=0,lateArc=0,cut=0,prior=0,isolated=0;
-const audio=await bindAudio({module:await WebAssembly.compile(readFileSync(process.env.ORBITAL_AUDIO_WASM??new URL('../components/suit_audio/.wosy/artifacts/audio/dev/main/main',import.meta.url))),engine:()=>e,continuousRelay:true,
+const audio=await bindAudio({module:await WebAssembly.compile(readFileSync(process.env.ORBITAL_AUDIO_WASM??new URL('../components/suit_audio/.wosy/artifacts/app/dev/main/main',import.meta.url))),engine:()=>e,continuousRelay:true,
  device:{clock:()=>0,voices:()=>0,emit:()=>1,reset(){},setArc:g=>{soundGain=g;}}});
 function verifyArc(){
  audio.sample();

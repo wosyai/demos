@@ -27,7 +27,10 @@ const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>16)/65536;
 for(let i=0;i<20000;i++){
  const [x,y,z,a,b]=Array.from({length:5},()=>values[Math.floor(rnd()*values.length)]);
  const third=i%2;
- assert.equal(app.scene_plaque_dismissal(third,x,y,z,a,b),+(third||Math.hypot(x,y,z)>.08||Math.hypot(a,b)>.15));
+ assert.equal(app.scene_plaque_dismissal(third,x,y,z,a,b,0,0,0,0,0),+(third||Math.hypot(x,y,z)>.08||Math.hypot(a,b)>.15));
+ const base=[1.125,-3.25,0.063,-0.34,0.22], now=[x,y,z,a,b].map((v,j)=>v+base[j]);
+ const [dx,dy,dz,da,db]=now.map((v,j)=>v-base[j]);
+ assert.equal(app.scene_plaque_dismissal(third,...now,...base),+(third||Math.hypot(dx,dy,dz)>.08||Math.hypot(da,db)>.15));
  checks++;
 }
 console.log('PASS complete scene visibility/scan masks and plaque exit boundary',checks);
