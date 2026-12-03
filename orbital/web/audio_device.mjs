@@ -1,10 +1,8 @@
-const preference = "wosy.arcade.audioMuted";
 export function createSuitAudio(options = {}) {
   const browser = options.browser ?? globalThis;
   const createContext = options.createContext ?? (() => new browser.AudioContext());
-  let synthesis, ctx, master, initialMute = false;
+  let synthesis, ctx, master;
   const buffers = new Map(), voices = new Set();
-  try { initialMute = browser.localStorage?.getItem(preference) === "1"; } catch {}
   const unlockEvents=["","pointerdown","pointerup","touchend","click","keydown"];
   const command=(op,x=0,y=0,z=0,level=0)=>synthesis?.output(op,+x,+y,+z,level)??0;
   const running=()=>ctx?.state==="running";
@@ -41,7 +39,6 @@ export function createSuitAudio(options = {}) {
   }
   function setMuted(value) {
     const muted=!!value,silent=command(0,muted);
-    try { browser.localStorage?.setItem(preference, muted ? "1" : "0"); } catch {}
     if (master) master.gain.value = synthesis.masterGain(muted);
     if (silent) silence();
   }
@@ -81,5 +78,5 @@ export function createSuitAudio(options = {}) {
     if (!command(2)) return; silence(); buffers.clear(); master?.disconnect();
     if (ctx && ctx.state !== "closed") await ctx.close();
   }
-  return { setSynthesis:api=>{synthesis=api;command(0,initialMute);}, clock:()=>ctx?.state==="running"?ctx.currentTime:-1, voices:()=>voices.size, unlock, emit, setArc, setMuted, setActive, reset, dispose };
+  return { setSynthesis:api=>{synthesis=api;command(0,false);}, clock:()=>ctx?.state==="running"?ctx.currentTime:-1, voices:()=>voices.size, unlock, emit, setArc, setMuted, setActive, reset, dispose };
 }
