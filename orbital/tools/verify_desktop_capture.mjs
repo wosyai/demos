@@ -35,3 +35,22 @@ for(const index of [0,1,2,3,4,5,6,7,8,9,10,11,12]){
  const changed=frame.slice();changed[index]++;xy=null;assert.equal(pick(...changed,210,170),-1);assert.equal(xy,null);
 }
 console.log('19 presented-frame pointer cases passed');
+
+let pressCases=0;
+for(const active of [0,1])for(const button of [-1,0,1,2])
+ for(const [touch,mouse] of [[0,0],[1,0],[0,1]])for(const room of [0,1])
+  for(const playing of [0,1])for(const locked of [0,1]){
+   const expected=!active||button!==0?0:touch?1:!room?0:mouse&&playing?(locked?3:4):2;
+   assert.equal(instance.exports.pointer_press(active,button,touch,mouse,room,playing,locked),expected);
+   pressCases++;
+  }
+capture(3,0,1,1);
+let moveCases=0;
+for(let mask=0;mask<64;mask++)for(const x of [-20,0,20,Infinity,NaN])for(const y of [-20,0,20,-Infinity,NaN]){
+ const [active,playing,locked,target,buttons,touch]=Array.from({length:6},(_,i)=>mask>>i&1);
+ const enabled=active&&playing&&Number.isFinite(x)&&Number.isFinite(y);
+ const expected=!enabled?0:locked?1:target&&!buttons&&!touch?2:0;
+ assert.equal(instance.exports.desktop_motion(active,playing,locked,target,buttons,touch,x,y),expected);
+ moveCases++;
+}
+console.log({pressCases,moveCases});
