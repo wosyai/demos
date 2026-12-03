@@ -48,6 +48,9 @@ const contactRows=[];
 let contactInk=null,cartridgeArt=null,turnedMesh=null;
 function clearDriftProjection(){driftPolicy?.clear();}
 let startup,flightSession=null,frameClock=null,frameGate=null,exerciseRequest=null;
+function activity(command){
+ const effect=startup.flight_activity(command);active=!!(effect&1);return effect&2;
+}
 function reportOpeningFailure(reason){
  if(flightSession?flightSession(18,0,0,0):wosyHome)publishEntry("error",reason);
 }
@@ -1613,7 +1616,7 @@ function animate(t){
     if(flightSession(17,0,0,0)){clearOpening();publishEntry("running");}
    }
   }catch(error){
-   active=false;
+   activity(3);
    $("intro").hidden=false;$("error").textContent=String(error.message);
    setOpeningFailure("Wosy could not prepare the station view. Reload to try again.");reportOpeningFailure();console.error(error);
   }
@@ -1785,7 +1788,7 @@ function enter(which,preview=false){
  hideZoom();applyLens(engine.interface_lens(3,0),false);
  const entry=startup.exercise_entry(which,preview);
  clear();engine.input_advance(0,0);if(entry&1)engine.select_reentry();else engine.select_deck(which);engine.tick(0,0,0,0);
- active=true;frameClock(1,performance.now());$("intro").hidden=true;hud();
+ activity(1);frameClock(1,performance.now());$("intro").hidden=true;hud();
  if(entry&2)requestRelayAsset();
 }
 $("camera").onclick=togglePausedView;
@@ -1796,7 +1799,7 @@ $("reset").onclick=()=>{
  if(intent===-1)return;
  if(intent===-2){
   cancelWosyBoot();enter(1,true);
-  engine.opening_attitude(Number(canvas.clientWidth/canvas.clientHeight<1.12));
+  engine.opening_attitude(startup.opening_portrait(canvas.clientWidth,canvas.clientHeight));
   wallView=Array.from(frame.subarray(0,5));
   main.setAttribute("data-wosy-intro","");
   return;
@@ -1812,14 +1815,13 @@ function closePause(event){
  engine.interface_command(2);
  pauseDialog.close();$("launch-settings").append(qualityLabel);
  invalidate();
- active=true;captureEvent(3);frameClock(1,performance.now());canvas.focus({preventScroll:true});hud();
+ activity(2);captureEvent(3);frameClock(1,performance.now());canvas.focus({preventScroll:true});hud();
  if(startup.opening_capture(0,event?.isTrusted,event?.pointerType==="touch",finePointer.matches,0))captureDesktopLook();
 }
 function pauseExercise(){
  missionPolicy?.mission_hud_notice(0,performance.now());
- if(!active||!canPlay())return;
- hideZoom();
- active=false;releaseDesktopLook();
+ if(!activity(4))return;
+ hideZoom();releaseDesktopLook();
  clearPointers();engine.input_advance(0,2);hud();
  $("pause-settings").append(qualityLabel);
  engine.interface_command(1);
@@ -2215,7 +2217,7 @@ try{
   flightSession(9,0,Number(wosyHome),0);reflectPhase();enter(which,true);
   // Turn the astronaut's real initial view toward the near-spawn wall.
   // Zero simulation time and no thrust: position and momentum are unchanged.
-  engine.opening_attitude(Number(canvas.clientWidth/canvas.clientHeight<1.12));
+  engine.opening_attitude(startup.opening_portrait(canvas.clientWidth,canvas.clientHeight));
   wallView=Array.from(frame.subarray(0,5));
   main.setAttribute("data-wosy-intro","");
   plaqueSummary.hidden=false;

@@ -185,4 +185,11 @@ f64(i32) timing_value=fn(lane){
   if(timing_count==0){-1.0}else{timing_select(((timing_count-1)*9)/10,0,1000.0)}
  }}
 };
+bool flight_active=false;
+i32(i32) flight_activity=fn(op){
+ if(op==1||op==2){flight_active=true;1}else{
+ if(op==3){flight_active=false;0}else{
+ if(op==4&&flight_active&&phase==2){flight_active=false;2}else{if(flight_active){1}else{0}}}}
+};
+i32(f64,f64) opening_portrait=fn(w,h){if(w/h<1.12){1}else{0}};
 %%end

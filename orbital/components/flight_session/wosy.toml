@@ -15,6 +15,8 @@ run_runner = "web"
 output = "wasm-wasip1"
 [targets.app.artifacts.main.profiles.dev.exports]
 session = "session"
+flight_activity = "flight_activity"
+opening_portrait = "opening_portrait"
 timing_toggle = "timing_toggle"
 timing_frame = "timing_frame"
 timing_value = "timing_value"
