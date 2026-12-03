@@ -26,6 +26,12 @@ Pinned stock compiler: fdb9c219e292d961ae3efa8349e5116eb6c0a28e. The browser bui
 
 The demo ships GLSL ES 3.00 programs through WebGL. The pinned WOSY outputs are native/WASI and do not include GLSL or WGSL. GPU loops, interpolation, samplers and precision rules are distinct from the CPU scheduling, topology, visibility and parameter calculation that can already move to WOSY. A shader target must prove equivalent shader semantics and actual browser compilation separately; keep the original working shader code meanwhile.
 
+## Implementation pass to review
+- Session boot, exercise entry, trusted pointer capture, diagnostic sampling and trace rank are selected in WOSY. Browser events, DOM copy and Blob output remain native.
+- Render epoch and dirty-shadow state, click precedence, frame publication, and station texture admission/layout are selected in WOSY. Typed snapshots, GPU calls and shader sources are separate from those rules.
+- Earth array texture layout and audio activation/mute/PCM sequence come from the independent patches. Browser promises report completion rather than decide the effect.
+- Whole integrated candidate has not been built or validated yet. Independent source fidelity review precedes the single consolidated validation.
+
 ## Verified coverage by port
 These are scoped checks, not exemptions for every line of the listed files. The module partition above still accounts for all 28 runtime JS modules, and the separate guard for 31 surfaces.
 
