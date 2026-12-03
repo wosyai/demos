@@ -16,6 +16,9 @@ for(const {module,name} of WebAssembly.Module.imports(mod)){
 engine=new WebAssembly.Instance(mod,imports).exports;
 engine._start();engine.select_deck(1);engine.tick(0,0,0,0);
 const hand=await bindApolloHandPolicy(engine,readFileSync(handWasm));
+for(const a of [-Math.PI,-Math.PI/2,-.31,-0,0,.17,Math.PI/2,Math.PI])for(const b of [-1.5,-0,0,1.5]){
+ assert.deepEqual(Array.from(hand.cameraBasis(a,b)),[Math.cos(a),Math.sin(a),Math.cos(b),Math.sin(b)]);
+}
 let cases=0;
 for(const stock of [0,1])for(const option of [0,1,2])for(const grip of [0,.1,1,NaN])for(const deck of [0,1]){
  const expected=stock&&grip>0&&deck===1&&option!==1?2:option===0?1:0;
@@ -54,7 +57,7 @@ assert.equal(body.stockEyeSeat,false);
 assert(uploads.some(a=>a instanceof Uint8Array&&Array.from({length:12},(_,i)=>i+12).every(j=>a.includes(j))),'all articulated Wosy digits are uploaded');
 assert(uploads.some(a=>a instanceof Uint16Array&&a.length>1000));
 engine.project_visual(1,1,1);
-body.draw(frame,{camera:{eye:view.subarray(38,41),basis:view.subarray(54,58)},optics:[1,1],thirdPerson:true});
+body.draw(frame,{camera:{eye:view.subarray(38,41),yaw:view[41],pitch:view[42]},optics:[1,1],thirdPerson:true});
 assert(draws.length>0,'procedural body rendered rather than backing off to a baked arm');
 assert(poses.length>0&&poses[0].every(Number.isFinite));
 console.log('PASS actual Wosy rig builds and draws the full fallback EVA suit, including all 12 articulated digit joints');

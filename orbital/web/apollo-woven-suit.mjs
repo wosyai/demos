@@ -434,7 +434,8 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
      gl.uniform1f(S.renderFraction,renderFraction);gl.uniform4fv(S.earthLighting,earthLighting??unlitEarth);
     }
    }
-   gl.uniform4fv(U.basis,camera.basis);
+   const basis=pose.rig.handPolicy.cameraBasis(camera.yaw,camera.pitch);
+   gl.uniform4f(U.basis,basis[0],basis[1],basis[2],basis[3]);
    gl.uniform2fv(U.depthClip,depthClip);gl.uniform2fv(U.optics,optics);gl.uniform2fv(U.roll,roll);gl.uniform3fv(U.sunDirection,sunDirection);
    gl.uniform1i(U.albedo,TEX);gl.uniform1f(U.plume,0);gl.uniform1i(U.firstPerson,!thirdPerson);
    gl.bindBuffer(gl.UNIFORM_BUFFER,palette);gl.bufferSubData(gl.UNIFORM_BUFFER,0,last.palette);

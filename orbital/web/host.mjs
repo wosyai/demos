@@ -988,7 +988,7 @@ function borrow(Type){
 function pickSlot(){
  const f=n=>new Float32Array(n),d=n=>new Float64Array(n);
  const q={eye:f(3),basis:f(4),optics:f(2),roll:f(2),pose:d(38),suitPose:d(38),depthClip:d(2),equipment:f(15),earth:d(4),
-  camera:{eye:d(3),basis:d(4)},rect:{},options:{}};
+  camera:{eye:d(3)},rect:{},options:{}};
  q.drawOccluder=p=>q.body?q.body.draw(q.suitPose,q.options):drawFallbackArm(p,q.eva,q.pose);
  return q;
 }
@@ -1319,7 +1319,7 @@ function render(alpha) {
  // One owned presentation row; Wasm can grow or republish independently of WebGL.
  engine.project_visual(alpha,w/h,apolloBody?.stockEyeSeat?2:Number(Boolean(apolloBody)));
  updateFlightMarkers();
- const pose=renderPose,camera={eye:renderEye,basis:renderBasis};
+ const pose=renderPose,camera={eye:renderEye,yaw:visual[41],pitch:visual[42]};
  const [x,y,z]=camera.eye;
  const viewport=pointerPolicy.render_view(pose[15],pose[32],visual[43],...renderOptics,visorZoom,!!apolloBody,!!apolloBody?.stockEyeSeat);
  const optics=viewOptics,depthClip=viewClip,roll=renderRoll;
@@ -1414,7 +1414,7 @@ function render(alpha) {
  if(body){
   const suit=sceneRender.suit(viewport,visual[53],pose,camera.eye);
   suitPose=suit.pose;
-  suitOptions={camera:(suit.flags&1)?{eye:suit.eye,basis:camera.basis}:camera,optics,thirdPerson:!!(suit.flags&2),cameraTransfer:!!(suit.flags&4),roll,sunDirection:orbitalSun,contact:grip,stationSun:!!(passes&512),earthLighting:(passes&1024)?orbit.center:null,shadowDetail:detailed,renderFraction:fraction,depthClip};
+  suitOptions={camera:(suit.flags&1)?{eye:suit.eye,yaw:camera.yaw,pitch:camera.pitch}:camera,optics,thirdPerson:!!(suit.flags&2),cameraTransfer:!!(suit.flags&4),roll,sunDirection:orbitalSun,contact:grip,stationSun:!!(passes&512),earthLighting:(passes&1024)?orbit.center:null,shadowDetail:detailed,renderFraction:fraction,depthClip};
   body.draw(suitPose,suitOptions);
  }
  if(passes&8)wosyWall.observe(bind,depthClip);else wosyWall?.suppress(plaqueActions);
@@ -1424,7 +1424,7 @@ function render(alpha) {
   q.pose.set(pose);q.depthClip.set(depthClip);q.eye.set(camera.eye);q.optics.set(optics);q.roll.set(roll);q.equipment.set(equipmentRow);q.basis.set(renderBasis);
   if(body){
    const {camera:c,earthLighting}=suitOptions;
-   q.suitPose.set(suitPose);q.camera.eye.set(c.eye);q.camera.basis.set(c.basis);
+   q.suitPose.set(suitPose);q.camera.eye.set(c.eye);q.camera.yaw=c.yaw;q.camera.pitch=c.pitch;
    if(earthLighting)q.earth.set(earthLighting);
    const o=Object.assign(q.options,suitOptions);
    o.camera=q.camera;o.optics=q.optics;o.roll=q.roll;o.depthClip=q.depthClip;o.earthLighting=earthLighting?q.earth:null;

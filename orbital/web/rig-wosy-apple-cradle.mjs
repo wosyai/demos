@@ -1,6 +1,9 @@
 export async function bindApolloHandPolicy(engine,bytes){
  let handInput,palette,shift,orientation,held,wire,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls;
- const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_body_catalog:{
+ const viewBasis=new Float64Array(4);
+ const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,
+ apollo_camera_math:{cos:Math.cos,sin:Math.sin,result(a,b,c,d){viewBasis[0]=a;viewBasis[1]=b;viewBasis[2]=c;viewBasis[3]=d;}},
+ apollo_body_catalog:{
   control(i,lane){const c=catalogControls[i>>1];return (i&1?c.handle:c.stem)[lane];},
   material(i,a,b,c,d){catalogMaterials[i]=[a,b,c,d];},
   ellipsoid(j,m,f,d,x,y,z,a,b,c){catalogRows.push(["shell",j,[x,y,z],a,b,c,catalogMaterials[m],visibility[f],detail[d]]);},
@@ -66,6 +69,7 @@ export async function bindApolloHandPolicy(engine,bytes){
  const v=(id,a,b,p)=>vec(id,a,b,null,null,p);
  const measure=(id,a,b,c)=>{wire.set(a,0);wire.set(b,16);if(c)wire.set(c,32);return wasm.arm_measure(id);};
  return {
+  cameraBasis(heading,tilt){wasm.suit_camera_basis(heading,tilt);return viewBasis;},
   plumeMesh(){wasm.plume_mesh();return plume;},
   shellInto(target,joint,center,rx,ry,rz){
    shellTarget=target;
