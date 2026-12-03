@@ -50,14 +50,12 @@ export function positionPlaqueLink(link,projected){
 }
 // A real Apollo head/eye rig is required by the opening composition. Keep the
 // existing loading screen visible until that resource and the plaque both exist.
-export async function waitForPlaqueSuit(bodyPromise,timeout=12000){
+export async function waitForPlaqueSuit(bodyPromise,timeout){
  let timer;
  try {
-  const body=await Promise.race([bodyPromise,new Promise((_,reject)=>{
+  return await Promise.race([bodyPromise,new Promise((_,reject)=>{
    timer=setTimeout(()=>reject(Error("The EVA suit did not finish loading.")),timeout);
   })]);
-  if(!body?.stockEyeSeat)throw Error("The EVA helmet view could not be prepared.");
-  return body;
  } finally {clearTimeout(timer);}
 }
 export const HTML_IN_CANVAS_ERROR='The Wosy spacewalk requires HTML-in-Canvas (Chrome 157 or another browser exposing the feature).';
