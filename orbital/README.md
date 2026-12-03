@@ -19,10 +19,9 @@ The browser owns WebGL 2 projection, materials, planet backdrop, and input
 transport. The simulation uses finite expanded collision proxies for the
 primary shell, hatch assembly, major catwalk courses, console and cargo,
 not render-triangle collision for the entire station. The same proxies stop
-the chase-camera boom without changing the astronaut path. The preview uses the full Apollo suit in both camera views when its gameplay
-asset is present.
-A source checkout without it uses the original procedural suit. Use
-`?suit=procedural` explicitly selects the low-poly suit. Orbital does not switch suits if the requested suit fails to load.
+the chase-camera boom without changing the astronaut path. The preview uses the full Apollo suit in both camera views. The optional
+`?suit=procedural` URL explicitly selects the low-poly suit. If the requested
+suit is unavailable, Orbital stops with an error and never switches suits.
 
 ## Directory map
 

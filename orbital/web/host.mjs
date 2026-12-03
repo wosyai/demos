@@ -53,6 +53,27 @@ function activity(command){
 function reportOpeningFailure(reason){
  if(flightSession?flightSession(18,0,0,0):wosyHome)publishEntry("error",reason);
 }
+let requiredAssetFailure=null;
+function failRequiredAsset(asset,cause){
+ if(requiredAssetFailure)return;
+ requiredAssetFailure=Error(asset+" could not load. Reload to try again.",{cause});
+ activity(3);
+ $("intro").hidden=false;
+ $("error").textContent=requiredAssetFailure.message;
+ for(const id of ["start","training","reentry"])$(id).disabled=true;
+ setOpeningFailure(requiredAssetFailure.message);reportOpeningFailure();
+ console.error(requiredAssetFailure);
+}
+function uploadRequiredAsset(asset,upload){
+ try{
+  upload();
+  if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("WebGL upload failed.");
+ }catch(cause){failRequiredAsset(asset,cause);}
+}
+function watchRequiredImage(image,asset,upload){
+ image.onload=()=>uploadRequiredAsset(asset,()=>upload(image));
+ image.onerror=error=>failRequiredAsset(asset,error);
+}
 const phase=()=>flightSession?.(0,0,0,0)??0;
 const phaseName=()=>["ready","starting","playing"][phase()];
 const canPlay=()=>phase()===2;
@@ -1149,10 +1170,11 @@ function requestRelayAsset(event=1,fact=0){
  void Promise.resolve().then(async()=>{
   const draw=await initRelayDebris(gl,program,view,new URL("../assets/relay-debris.mesh",import.meta.url),relayPartsPolicy.decodeDebris,{reload:!!(packet&2),deadline:menuPolicy.relay_asset_deadline()});
   if(typeof draw!=="function"||gl.isContextLost())throw Error("Relay renderer unavailable");
-  try{relaySparks=initRelaySparks(gl,program,view,sceneRender.spark);}catch(e){console.warn(e.message);}
+  relaySparks=initRelaySparks(gl,program,view,sceneRender.spark);
+  if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Relay WebGL initialization failed.");
   relayDebris=draw;invalidate();
   menuPolicy.relay_asset(3,0);engine?.relay_render_ready(relayAssetReady());
- }).catch(()=>{menuPolicy.relay_asset(4,0);engine?.relay_render_ready(relayAssetReady());});
+ }).catch(error=>{menuPolicy.relay_asset(4,0);engine?.relay_render_ready(relayAssetReady());failRequiredAsset("The Relay renderer",error);});
 }
 let menuPolicy=null,menuRows=null,menuText="";
 const visualTelemetrySlots=new Array(7).fill("");
@@ -2087,8 +2109,10 @@ try{
    for(let i=0;i<maps.length;i++){
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer+i,mapside,mapside,1,gl.RGBA,gl.UNSIGNED_BYTE,maps[i]);maps[i].close();
    }
-   gl.generateMipmap(gl.TEXTURE_2D_ARRAY);uploaded(0);
-  }catch(e){mat(3);console.warn("Apollo material could not be loaded",e);}
+   gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+   if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Apollo material upload failed.");
+   uploaded(0);
+  }catch(error){failRequiredAsset("The Apollo material",error);}
  }
  function uploadMap(image,id){
   const plan=mat(1,id,image.complete,image.naturalWidth,image.naturalHeight);
@@ -2106,16 +2130,17 @@ try{
   }
   uploaded(id);
  }
- surfaces.onload=()=>{
+ watchRequiredImage(surfaces,"The station surface atlas",()=>{
   const side=mat(0,0,0,surfaces.width,surfaces.height);
-  if(!side)return;
+  if(!side)throw Error("Invalid station surface atlas dimensions.");
   bindMaterials();
   gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,side,side,materialShape(1,0),0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   putLayers(surfaces,0,materialShape(2,0),materialShape(3,0),side);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   invalidate();maps.forEach(uploadMap);
- };
- maps.forEach((image,id)=>image.onload=()=>uploadMap(image,id));
+ });
+ const materials=["The Apollo material","The thermal panel","The pressure skin","The cargo fascia","The hull coating"];
+ maps.forEach((image,id)=>watchRequiredImage(image,materials[id],()=>uploadMap(image,id)));
  maps[4].src=new URL("../assets/hull-coat-wear.webp",import.meta.url).href;
  surfaces.src=new URL("../assets/surfaces.jpg?v=2",import.meta.url).href;
  maps[0].src=new URL("../assets/apollo-material.png?v=2",import.meta.url).href;
@@ -2131,7 +2156,7 @@ try{
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
  function loadEarth(url,quality){
   const earth=new Image();
-  earth.onload=()=>{
+  watchRequiredImage(earth,"The Earth texture",()=>{
    const facts=[quality,earth.width,earth.height,maxShadow],plan=engine.globe_photo(0,...facts);
    if(!plan)return;
    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,earthTexture);
@@ -2146,7 +2171,7 @@ try{
   gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
    engine.globe_photo(3,...facts);earthReady=1;invalidate(3);
-  };
+  });
   earth.src=url;
  }
  const low=getComputedStyle(main).getPropertyValue("--earth-fallback").trim().slice(5,-2),photos=sceneRender.photo(low.length,upgradedSky);
@@ -2162,20 +2187,20 @@ try{
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  if(photos&2){
   const stars=new Image();
-  stars.onload=()=>{
+  watchRequiredImage(stars,"The starfield",()=>{
    gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,starTexture);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,stars);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);
    starReady=1;invalidate();
-  };
+  });
   stars.src=new URL("../assets/starfield.jpg?v=2",import.meta.url).href;
   const moon=new Image();
-  moon.onload=()=>{
+  watchRequiredImage(moon,"The Moon texture",()=>{
    gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,moon);
    moonReady=1;invalidate();
-  };
+  });
   moon.src=new URL("../assets/moon-relief.webp?v=1",import.meta.url).href;
  }
  configureShadow();engine.select_deck(1);engine.tick(0,0,0,0);
@@ -2219,6 +2244,7 @@ try{
    apple=await prop.initApple(gl,program,view,appleRadius,relayPartsPolicy);
   }catch(cause){throw Error("The opening apple could not load. Reload to try again.",{cause});}
  }
+ if(requiredAssetFailure)throw requiredAssetFailure;
  $("start").disabled=false;$("training").disabled=false;$("reentry").disabled=false;
  const which=flightSession(16,0,0,0);
  if(which){

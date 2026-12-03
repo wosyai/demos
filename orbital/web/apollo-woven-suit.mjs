@@ -364,7 +364,7 @@ export async function loadApolloBody(gl,url,rig,sunVisibility,assets){
  const raw=await response.arrayBuffer();
  // The Wosy eye registration belongs only to this exact original skin.
  const hash=await globalThis.crypto.subtle.digest("SHA-256",raw);
- const known=assets.apolloStock(hash);
+ if(!assets.apolloStock(hash))throw Error("Unexpected Apollo suit asset.");
  const asset=openApolloGLB(raw,assets), pose=new ApolloPose(asset,rig,assets);
  const textures=[];
  const TEX=8;
@@ -407,7 +407,7 @@ export async function loadApolloBody(gl,url,rig,sunVisibility,assets){
   }
  }
  if(!meshes.length)throw Error("Missing Apollo suit meshes.");
- return requireApolloGraphics(gl,renderAvatar(gl,pose,meshes,false,sunVisibility,Boolean(known)));
+ return requireApolloGraphics(gl,renderAvatar(gl,pose,meshes,false,sunVisibility,true));
 }
 
 function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=false){
