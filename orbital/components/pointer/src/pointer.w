@@ -261,4 +261,7 @@ i32(i32,f64,f64,f64,f64,f64,f64,f64,f64) free_move=fn(count,x,y,last_x,last_y,st
 i32(i32,i32,f64,f64,f64,f64) free_end=fn(up,count,x,y,start_x,start_y){
  pointer_event(if(up!=0){4}else{5},0,count,0.0,0.0,x-start_x,y-start_y)
 };
+i32(i32,i32,i32,i32) touch_roster_admit=fn(active,touch,canvas,thumb){
+ if(active!=0&&touch!=0&&(canvas!=0||thumb!=0)){1}else{0}
+};
 %%end

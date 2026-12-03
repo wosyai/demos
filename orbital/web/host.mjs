@@ -1504,7 +1504,7 @@ function createVisorArtTransport(getPolicy){
   promptFits:(...a)=>getPolicy().hud_prompt_fits(...a),
   telemetryRows:(...a)=>getPolicy().hud_telemetry_rows(...a),
   layoutRule:(id,flag=false,width=0)=>getPolicy().hud_layout(id,flag,width),
-  choice:(...a)=>getPolicy().hud_choice(...a),
+  choice:(...a)=>getPolicy().hud_choice(...a),blocks:(...a)=>getPolicy().hud_blocks(...a),
   cache:(...a)=>getPolicy().visor_cache(...a),
   path(k,w,h){const out=[];receive("visor_art_path",[k,w,h],(x,y)=>out.push([x,y]));return out;},
   compose(d,{marker:m,target:t,warning:a},emit){
@@ -1732,8 +1732,7 @@ function tryEquipment(clientX,clientY){
  }
 }
 main.addEventListener("pointerdown",e=>{
- if(!active||e.pointerType!=="touch"||(e.target!==canvas&&!e.target.closest(".thumb-zone")))return;
- pointerContacts.touchDown(e.pointerId);
+ if(pointerPolicy?.touch_roster_admit(active,e.pointerType==="touch",e.target===canvas,!!e.target?.closest?.(".thumb-zone")))pointerContacts.touchDown(e.pointerId);
 },true);
 for(const type of ["pointerup","pointercancel","lostpointercapture"])
  window.addEventListener(type,e=>pointerContacts.touchUp(e.pointerId),true);
@@ -2268,6 +2267,9 @@ try{
   plaqueSummary.hidden=false;
   hud();
  }
+ for(const id of ["start","training","reentry"])$(id)?.addEventListener("click",soundSwitch.activate,{capture:true});
+ canvas.addEventListener("pointerdown",event=>{if(startup.audio_contact(pauseDialog.open))soundSwitch.activate(event);},{capture:true});
+ window.addEventListener("blur",()=>relayAudio.setActive(false));
  requestAnimationFrame(animate);
 }catch(e){$("error").textContent=String(e.message);setOpeningFailure(String(e.message));reportOpeningFailure();console.error(e);}
 
@@ -2387,9 +2389,7 @@ function secondaryInput(kind,receipt=0,event){
  if(kind&&(result&7)){invalidate();hud();updateNetworkHud();updateNetworkTouch();}
  return result&7;
 }
-for(const id of ["start","training","reentry"])$(id)?.addEventListener("click",soundSwitch.activate,{capture:true});
-canvas.addEventListener("pointerdown",event=>{if(startup.audio_contact(pauseDialog.open))soundSwitch.activate(event);},{capture:true});
-window.addEventListener("blur",()=>relayAudio.setActive(false));
+
 
 const relayLoadPanel=document.createElement("div");
 relayLoadPanel.className="relay-asset-state";relayLoadPanel.hidden=true;

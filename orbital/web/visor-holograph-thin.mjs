@@ -36,7 +36,6 @@ function dotAt(ctx,x,y,r,tone){
  ctx.save();ctx.fillStyle=tone;ctx.shadowColor=tone;ctx.shadowBlur=4;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore();
 }
 function segmented(ctx,art,x,y,width,ratio,tone){
- if(ratio===null)return;
  ctx.save();ctx.shadowColor=tone;
  art.segments(x,y,width,ratio,(pos,top,cell,height,active)=>{
   ctx.fillStyle='rgba(121,221,229,.19)';ctx.fillRect(pos,top,cell,height);
@@ -52,7 +51,7 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
  const [routeTex,statusTex,alertTex]=atlas;
  const [,,w,H]=layout.route,[,,sW,sH]=layout.status;
  const contact=art.choice(5,['','held','recoil'].indexOf(report.contact));
- const tone=[pfill,pfill,ember][contact];
+ const tone=[pfill,pfill,ember][contact],blocks=art.blocks(!!report.section,!!report.telemetry.other,!!report.alert,2,report.telemetry.fuelRatio!==null);
  function tile(rect,width,height,fn){
   if(rect!==only)return;
   const [,,tw,th]=rect;
@@ -65,7 +64,7 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   stroke(ctx,art.path(1,sW,sH),'rgba(39,114,132,.53)');
   hairline(ctx,art.path(2,sW,sH),'rgba(129,242,241,.80)');
   dotAt(ctx,7,header-2,1.2,['#72e1df',pfill,ember][contact]);
-  if(report.section)ink(ctx,fitText,report.section,x,header,sectionSize,sectionWeight,minor,art.textWidth(0,w),true);
+  if(blocks&1)ink(ctx,fitText,report.section,x,header,sectionSize,sectionWeight,minor,art.textWidth(0,w),true);
   const [,,headline,,headlineWeight]=art.type(0,w,0,0,layout.low);
   ctx.font=headlineWeight+' '+headline+'px system-ui, sans-serif';
   const titles=fitText(ctx,report.objective,art.textWidth(1,w),1,H);
@@ -99,7 +98,7 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
    ink(ctx,fitText,header,hx,art.layoutRule(0,layout.low),headSize,headWeight,minor,art.textWidth(2,sW),true);
    ink(ctx,fitText,art.label(3)+fuel+art.label(10)+capacity+unit,x,art.layoutRule(1,layout.low),fuelSize,fuelWeight,pfill,art.textWidth(3,sW));
    if(rows&4)ink(ctx,fitText,art.label(4)+oxygen,ox,art.layoutRule(2,layout.low),oxygenSize,oxygenWeight,pfill,art.textWidth(4,sW));
-   const [bx,by,bw]=art.type(3,sW,0,0,layout.low);segmented(ctx,art,bx,by,bw,fuelRatio,edge);
+   if(blocks&8){const [x,y,w]=art.type(3,sW,0,0,layout.low);segmented(ctx,art,x,y,w,fuelRatio,edge);}
    return;
   }
   ink(ctx,fitText,status,hx,y,statusSize,statusWeight,minor,art.textWidth(2,sW),true);
@@ -112,13 +111,13 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
    const [xx,metricY,metricSize,indexWidth,barY]=art.type(2,sW,cols,index,layout.low);
    ink(ctx,fitText,art.label(id+4),xx,captionY,captionSize,captionWeight,minor,indexWidth,true);
    ink(ctx,fitText,values[id],xx,metricY,metricSize,metricWeight,pfill,indexWidth,true);
-   segmented(ctx,art,xx,barY,art.layoutRule(5,false,indexWidth),id===2?fuelRatio:null,edge);
+   if(art.blocks(0,0,0,id,fuelRatio!==null)&8)segmented(ctx,art,xx,barY,art.layoutRule(5,0,indexWidth),fuelRatio,edge);
    index++;
   }
   const [otherX,otherY,otherSize,otherWeight]=art.inkMetrics(7);
-  if(other)ink(ctx,fitText,other,otherX,otherY,otherSize,otherWeight,pfill,art.textWidth(5,sW));
+  if(blocks&2)ink(ctx,fitText,other,otherX,otherY,otherSize,otherWeight,pfill,art.textWidth(5,sW));
  });
- if(report.alert)tile(alertTex,layout.alertW,layout.alertH,()=>{
+ if(blocks&4)tile(alertTex,layout.alertW,layout.alertH,()=>{
   const width=layout.alertW,[x,alertY]=art.inkMetrics(8);
   scrim(ctx,art,width,layout.alertH,.94);
   hairline(ctx,art.path(4,sW,sH),'rgba(255,180,106,.88)');

@@ -51,6 +51,10 @@ i32(i32,i32,i32,i32,i32) hud_choice=fn(op,a,b,c,d){
  else{if(op==4){if(a!=0){1}else{if(b!=0){2}else{0}}}
  else{if(op==5){if(a==1||a==2){a}else{0}}else{if(a!=0){1}else{0}}}}}}}
 };
+i32(i32,i32,i32,i32,i32) hud_blocks=fn(section,other,alert,metric,ratio){
+ (if(section!=0){1}else{0})+(if(other!=0){2}else{0})+(if(alert!=0){4}else{0})+
+ (if(metric==2&&ratio!=0){8}else{0})
+};
 bool(i32) hud_space=fn(c){
  (c>=9&&c<=13)||c==32||c==160||c==5760||(c>=8192&&c<=8202)||c==8232||
  c==8233||c==8239||c==8287||c==12288||c==65279
