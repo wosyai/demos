@@ -159,7 +159,7 @@ export async function bindApolloHandPolicy(engine,bytes){
    return Array.from({length:wasm.procedural_digit(-1,0)},(_,i)=>[wasm.procedural_digit(i,0),wasm.procedural_digit(i,1)]);
   },
   appleCollar(side,span,chain){return wasm.apple_collar(side,span,chain);},
-  railValid(eva,entry,firstRail,stage,leg){return wasm.rail_valid(eva,entry,firstRail,stage,leg);}
+  railValid:wasm.rail_valid
  };
 }
 
