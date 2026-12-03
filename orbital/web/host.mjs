@@ -1468,18 +1468,13 @@ function render(alpha) {
  }else{invalidatePresentedPick();}
  return w>0&&h>0;
 }
-async function createFlightHud(bytes) {
- let policy;const values=new Array(8).fill(""),decoder=new TextDecoder();
- const {instance}=await WebAssembly.instantiate(bytes,{flight_view:{
-  text(slot,pointer,length){values[slot]+=decoder.decode(new Uint8Array(policy.memory.buffer,pointer,length));}
- }});
- policy=instance.exports;policy._start();
- return Object.assign((row,leg,coarse,kit)=>{
-  values.fill("");
-  const f=policy.flight_packet(row[15],leg,row[16],row[17],row[18],row[19],row[20],row[21],row[22],row[6],row[5],+coarse,row[8],kit,row[4]);
-  return {objective:values[0],tip:values[1],action:values[2],short:values[3],section:values[4],marker:values[5],instruction:values[6],systems:values[7],
-   aim:!!(f&1),route:!!(f&2),interact:!!(f&4),console:!!(f&8),coast:!!(f&16),far:!!(f&32),burn:!!(f&64),canPush:!!(f&128)};
- },{display:policy.flight_display});
+async function createFlightHud(bytes){
+ let w;
+ const labels=Array(8).fill(""),decode=new TextDecoder();
+ w=(await WebAssembly.instantiate(bytes,{flight_view:{text(i,p,n){
+  labels[i]+=decode.decode(new Uint8Array(w.memory.buffer,p,n));
+ }}})).instance.exports;
+ w._start();return {w,labels};
 }
 function dispatchCoast(request,repeated=false){
  if(!menuPolicy||!engine)return;
@@ -1494,17 +1489,19 @@ function hud(){
  const eva=frame[15]===1;
  engine.hud_view();
  const [speed,driftAngle,showDrift,isEntry,lost,,,flightStatus]=hudRow;
- const view=flightHud(hudRow,frame[16],coarseShadow,engine.kit_status?.()??0);
- const display=flightHud.display(hudRow[8],active,flightStatus,lost);
+ const {w,labels}=flightHud, r=hudRow, kit=engine.kit_status(), play=+!pauseDialog.open;
+ labels.fill("");
+ const flags=w.flight_packet(r[15],frame[16],r[16],r[17],r[18],r[19],r[20],r[21],r[22],r[6],r[5],+coarseShadow,r[8],kit,r[4]);
+ const display=w.flight_display(r[8],active,flightStatus,lost);
  if(display&1)worldVersion++;
 
- const controls=menuString("flight_controls_packet",+active,+(canPlay()&&!pauseDialog.open),isEntry,frame[29],
-   +eva,+Boolean(apolloBody),engine.camera_mode(0),hudRow[22],engine.kit_status(),engine.input_status());
+ const controls=menuString("flight_controls_packet",+active,play,isEntry,frame[29],
+   +eva,+Boolean(apolloBody),engine.camera_mode(0),r[22],kit,engine.input_status());
  const buttons=controls.state;
  $("touch-controls").hidden=!(buttons&2);
  const coastButton=$("coast");
  const queriedSecondary=secondaryInput(0);
- const secondaryView=menuString("secondary_packet",queriedSecondary,Number(interceptionPointerCaptured()),Number(active&&canPlay()));
+ const secondaryView=menuString("secondary_packet",queriedSecondary,Number(interceptionPointerCaptured()),+active);
  const nextSecondary=secondaryView.state;
  const secondButton=$("push-off");
  secondButton.hidden=!nextSecondary;
@@ -1512,7 +1509,7 @@ function hud(){
   secondButton.dataset.secondary=String(nextSecondary);secondButton.setAttribute("aria-keyshortcuts","Q");}
 
  coastButton.hidden=!(buttons&64);
- const coastReset=menuPolicy.coast_command(0,+active,+(canPlay()&&!pauseDialog.open),hudRow[22],engine.kit_status(),engine.input_status(),0);
+ const coastReset=menuPolicy.coast_command(0,+active,play,r[22],kit,engine.input_status(),0);
  if(coastReset)engine.input_action(coastReset);
  coastButton.setAttribute("aria-pressed",String(Boolean(buttons&128)));
  const cameraButton=$("camera");
@@ -1531,13 +1528,13 @@ function hud(){
  $("visor-instructions").hidden=!visor;
  $("controls").hidden=!visor;
  instrument.hidden=!visor;
- instrument.classList.toggle("burn",view.burn);
+ instrument.classList.toggle("burn",!!(flags&64));
  instrument.classList.toggle("contact",Boolean(display&2));
  const entry=isEntry===1;
  $("flight-keys").hidden=!(buttons&8);$("entry-keys").hidden=!(buttons&4);
- text("systems",view.systems);
+ text("systems",labels[7]);
  main.classList.toggle("signal-lost",Boolean(display&4));
- const facts=[Number(active),Number(entry),Number(eva),Number(view.far),
+ const facts=[Number(active),Number(entry),Number(eva),+(!!(flags&32)),
     flightStatus,speed,frame[31],engine.network_status(4),engine.network_status(0),frame[28]/1000,engine.entry_flow(5)/1000,frame[30]];
  text("flight-speed",menuString("telemetry_packet",...facts).text);
  visualTelemetrySlots.fill("");visualFuelRatio=null;
@@ -1548,15 +1545,14 @@ function hud(){
  const vector=$("drift-vector");
  vector.style.opacity=String(showDrift);
  vector.style.transform="rotate("+driftAngle+"rad)";
- main.classList.toggle("console-hud",view.console);
- text("objective",view.objective);
- text("help",view.tip);
- text("compact-help",view.short);
- $("compact-help").hidden=!view.short;
- const instruction=view.instruction;
- $("equipment-prompt").hidden=!instruction;
- text("equipment-prompt",instruction);
- text("exercise",view.section);
+ main.classList.toggle("console-hud",!!(flags&8));
+ text("objective",labels[0]);
+ text("help",labels[1]);
+ text("compact-help",labels[3]);
+ $("compact-help").hidden=!labels[3];
+ $("equipment-prompt").hidden=!labels[6];
+ text("equipment-prompt",labels[6]);
+ text("exercise",labels[4]);
  updateNetworkHud();
 }
 function text(id,value){const node=$(id);if(node.textContent!==value)node.textContent=value;}

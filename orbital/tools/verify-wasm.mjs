@@ -1,4 +1,4 @@
-import {createFlightHud} from '../web/flight_hud_browser.mjs';
+import vm from 'node:vm';
 import {ProceduralPose} from '../web/apollo-woven-suit.mjs';
 import {bindAvatarRig} from '../web/rig-wosy-apple-cradle.mjs';
 import assert from 'node:assert/strict';
@@ -7,7 +7,28 @@ import {createHash} from 'node:crypto';
 const path=process.argv[2] ?? new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url);
 const wasm=new WebAssembly.Module(readFileSync(path));
 const flightHudPath=process.env.ORBITAL_FLIGHT_HUD_WASM??new URL('../components/flight_hud/.wosy/artifacts/menu/dev/main/main',import.meta.url);
-const flightHud=await createFlightHud(readFileSync(flightHudPath));
+const host=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
+const adapter=host.slice(host.indexOf('async function createFlightHud('),host.indexOf('function dispatchCoast('));
+const createFlightHud=vm.runInNewContext(adapter+'\ncreateFlightHud',{TextDecoder,WebAssembly});
+const {w:flight,labels}=await createFlightHud(readFileSync(flightHudPath));
+function flightHud(r,leg,coarse,kit){
+ labels.fill("");
+ const f=flight.flight_packet(r[15],leg,r[16],r[17],r[18],r[19],r[20],r[21],r[22],r[6],r[5],+coarse,r[8],kit,r[4]);
+ const [objective,tip,action,short,section,marker,instruction,systems]=labels;
+ return {objective,tip,action,short,section,marker,instruction,systems,
+   aim:!!(f&1),route:!!(f&2),interact:!!(f&4),console:!!(f&8),coast:!!(f&16),far:!!(f&32),burn:!!(f&64),canPush:!!(f&128)};
+}
+let lastId=0,lastActive=false,displayCases=0;
+for(let repeat=0;repeat<3;repeat++)
+ for(const id of [0,-0,1,4,6,7,8,NaN])for(const active of [false,true,true,false])
+ for(const status of [0,1,6,6.25,NaN])for(const lost of [0,1,2,NaN]){
+  const changed=id!==lastId||active!==lastActive;
+  assert.equal(flight.flight_display(id,active,status,lost),+changed+2*(status===6)+4*(lost===1));
+  if(changed){lastId=id;lastActive=active;}
+  displayCases++;
+ }
+console.log(displayCases+' HUD invalidation/contact/signal cases');
+
 // Expected wire statuses, independently pinned by each driving scenario below.
 const STATUS={"FREE FLOAT":0,"DRIFT":1,"ANCHORED":2,"TAKING HOLD":3,"RELEASING":4,"THRUST":5,"HULL CONTACT":6};
 const imports=WebAssembly.Module.imports(wasm);
