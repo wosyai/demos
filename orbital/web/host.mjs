@@ -1916,10 +1916,10 @@ try{
   fallback.querySelector("h1").textContent="Wosy";
   fallback.querySelector("p").textContent="A language for agents. Explore the station and its flight systems.";
  }
- if(!sceneRenderResponse.ok)throw Error("Scene render policy could not be downloaded.");
- sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),gl.polygonOffset.bind(gl));
  flightSession(1,0,Number(wosyHome),0);
  flightSession(15,0,Number(wosyHome),0);
+ if(!sceneRenderResponse.ok)throw Error("Scene render policy could not be downloaded.");
+ sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),gl.polygonOffset.bind(gl));
  if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
  if(!response.ok)throw Error("The station engine could not be downloaded.");
  const {instance}=await WebAssembly.instantiate(await response.arrayBuffer(),{
