@@ -100,9 +100,14 @@ export class ApolloPose {
     a=origin(joints[upper]);b=origin(joints[lower]);c=origin(joints[wrist]);
    }
    const M=this.rig.elbow(a,target,arm.distance(b,a),arm.distance(c,b),pole);
-   install(upper,arm.align(joints[upper],arm.delta(b,a),arm.delta(M.elbow,a)));
-   const afterLower=origin(joints[lower]), afterWrist=origin(joints[wrist]);
-   install(lower,arm.align(joints[lower],arm.delta(afterWrist,afterLower),arm.delta(M.wrist,M.elbow)));
+   const segments={
+    1:()=>install(upper,arm.align(joints[upper],arm.delta(b,a),arm.delta(M.elbow,a))),
+    2:()=>{
+     const afterLower=origin(joints[lower]),afterWrist=origin(joints[wrist]);
+     install(lower,arm.align(joints[lower],arm.delta(afterWrist,afterLower),arm.delta(M.wrist,M.elbow)));
+    }
+   };
+   for(const op of this.rig.handPolicy.armSteps(1))segments[op]();
    const swing=art.palm;
    const forward=arm.carryDirection(controllerForward,objectMotion,contact?.direction??options.gripForward??head.forward,Boolean(reach),swing);
 
@@ -586,9 +591,8 @@ export class ProceduralPose{
      this.rig.handPolicy.hand(this.palette,palm,contact,eye,frame[20],reach,true);
     }
    }
-   this.palette.set(aim(a,M.elbow),j);
-   this.palette.set(aim(M.elbow,M.wrist),j+16);
-   this.palette.set(palm,j+32);
+   const poseRecord={1:()=>aim(a,M.elbow),2:()=>aim(M.elbow,M.wrist),3:()=>palm};
+   for(const op of this.rig.handPolicy.armSteps(0))this.palette.set(poseRecord[op](),j+(op-1)*16);
    debug[i?'Right':'Left']={shoulder:a,elbow:M.elbow,wrist:M.wrist,palm:arm.offset(M.wrist,hand,palmDepth),requested:target,error:M.wristError};
   }
   return {palette:this.palette,joints:debug,detailedHand,plume};
