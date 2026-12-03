@@ -21,3 +21,8 @@ The pinned WOSY compiler emits Wasm/WASI and explicit `extern wasm` imports, not
 ## Independent work after baseline closure
 - Animation and input: `avatar_kinematics.w`, `camera_gesture.w`, pointer component. Sky: `sky_art.w` and `globe_tiles.w`. Materials and LOD: `station_material.w` and `render_budget.w`.
 - One integration owner for `render_scene.w`, `host.mjs` and the asset graph. Move ownership without visual redesign first. Validate the exact package through Kestrel, Cooling, Relay and Power before treating it as playable.
+
+## Toolchain boundaries
+Pinned stock compiler: fdb9c219e292d961ae3efa8349e5116eb6c0a28e. The browser builders currently link LLVM Wasm artifacts with explicit exported function names, and the browser supplies explicit import functions. A generated adapter could use the artifact import/export names and a declared ABI schema for callback argument meanings, typed array element types, ownership and view lifetime. A Wasm function signature alone does not tell a generator which i32 is a DOM handle, byte offset or count. First prove one generated binding has identical typed calls and does not take over game policy. Do not assume this generator exists in the pinned CLI.
+
+The demo ships GLSL ES 3.00 programs through WebGL. The pinned WOSY outputs are native/WASI and do not include GLSL or WGSL. GPU loops, interpolation, samplers and precision rules are distinct from the CPU scheduling, topology, visibility and parameter calculation that can already move to WOSY. A shader target must prove equivalent shader semantics and actual browser compilation separately; keep the original working shader code meanwhile.
