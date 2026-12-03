@@ -15,6 +15,21 @@ for(const {module,name} of WebAssembly.Module.imports(mod)){
 engine=new WebAssembly.Instance(mod,imports).exports;
 engine._start();engine.select_deck(1);engine.tick(0,0,0,0);
 const hand=await bindApolloHandPolicy(engine,readFileSync(handWasm));
+let cases=0;
+for(const stock of [0,1])for(const option of [0,1,2])for(const grip of [0,.1,1,NaN])for(const deck of [0,1]){
+ const expected=stock&&grip>0&&deck===1&&option!==1?2:option===0?1:0;
+ assert.equal(hand.arm.contact(stock,option,grip,deck),expected);cases++;
+}
+for(const route of [0,1,2,4,8,16,24])for(let m=0;m<8;m++)for(const fit of [-1,0,.5,1,NaN]){
+ const ambient=m&1,debris=m>>1&1,mounted=m>>2&1;
+ const obj=!!(route&16)&&!ambient&&!debris;
+ assert.equal(hand.arm.grip(route,ambient,debris,mounted,fit),+obj+2*(mounted&&fit>0)+4*ambient);
+ cases++;
+}
+for(const contact of [0,1])for(const side of [0,1])for(const reach of [0,.5,1,NaN])for(const stage of [0,3,5]){
+ assert.equal(hand.arm.rail(contact,side,reach,stage),+(!!(contact&&reach))+2*(contact&&side===0)+4*(stage===3));cases++;
+}
+console.log(cases+' exact Apollo/procedural contact, carrying, controller and rail routing cases');
 const {bindRelayParts}=await import('../web/relay-parts-bridge.mjs');
 const scene=await bindRelayParts(engine,readFileSync(process.env.RELAY_PARTS_WASM??new URL('../.wosy/artifacts/relay_parts/dev/main/main',import.meta.url)));
 const rig=bindAvatarRig(engine,produce=>{packet=null;produce();return packet;},hand,scene);
