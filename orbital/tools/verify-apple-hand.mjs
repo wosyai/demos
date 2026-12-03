@@ -129,7 +129,9 @@ for(let n=0;n<240;n++){
 for(const q of stats){q.avgGap/=held;q.tips/=held;}
 const drop=e.field_event(3);
 assert.equal(e.secondary_action(0),2);
-assert.equal(e.secondary_action(2),2);
+assert.equal(e.secondary_action(3),0); // an old visual receipt may not drop a different object
+assert.equal(e.field_event(3),drop);
+assert.equal(e.secondary_action(-1),2); // keyboard requests the current command, picked by WOSY
 assert.equal(e.field_event(3),drop+1);
 assert.equal(e.field_grip(2,0),0);
 for(let k=0;k<12;k++){

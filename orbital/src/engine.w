@@ -4341,9 +4341,10 @@ i32() secondary_ready=fn{
  else{if(cooling_spare==2&&mounted_site==0&&mode==0){5}
  else{if(power_part(0)==3.0){6}else{if(rail_push_ready()){1}else{0}}}}}}}
 };
-i32(i32) secondary_action=fn(id){
+i32(i32) secondary_action=fn(receipt){
  i32 expected=secondary_ready();
- if(id==0){expected}else{if(id!=expected){0}else{
+ i32 id=if(receipt == -1){expected}else{receipt};
+ if(receipt==0){expected}else{if(id==0||id!=expected){0}else{
   if(id==1){control.action(3);};
   if(id==2){if(!field_motion.drop()){expected=0;};};
   if(id==3){if(relay_part_take(0)==0){expected=0;};};
