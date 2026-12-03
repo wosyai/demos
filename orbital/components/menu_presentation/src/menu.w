@@ -30,8 +30,6 @@ f64[7] hud_margin=[24.0,25.0,20.0,15.0,0.54,16.0,17.0];
 f64(i32,f64) hud_text_width=fn(lane,width){
  f64 margin=hud_margin[core.int_extend<u64>(lane)];if(lane==4){width*margin}else{width-margin}
 };
-// Field IDs at the browser boundary are the flattened layout/report values.
-// The mask determines which layer observes each value.
 i32(i32) hud_observer_mask=fn(field){
  if(field==2){3}else{if(field==9){5}else{
  if(field<10){1}else{if(field<15){2}else{if(field<18){4}else{if(field<23){8}else{0}}}}
