@@ -35,11 +35,12 @@ def build(root,assets,manifest,out,compiler):
         if project not in synced:
             if (project/'wosy.lock').exists():subprocess.run([str(compiler),'dep','sync'],cwd=project,check=True)
             synced.add(project)
+        print(f'WOSY {role}: {subpath}/{target}',flush=True)
         subprocess.run([str(compiler),'build',target],cwd=project,check=True)
         wasm[role]=project/'.wosy'/'artifacts'/target/'dev'/'main'/'main'
     subprocess.run(['git','-C',str(root),'diff','--quiet','HEAD','--','.'],check=True)
-    create(root,assets,manifest,out,wasm)
-def create(root,assets,manifest,out,wasm):
+    create(root,assets,manifest,out,wasm,sha(compiler.read_bytes()))
+def create(root,assets,manifest,out,wasm,compiler_digest):
     catalog=json.loads(manifest.read_text())
     if catalog['schema']!='orbital-binary-asset-catalog-v1':
         raise ValueError('Expected the canonical binary asset catalog')
@@ -101,7 +102,7 @@ def create(root,assets,manifest,out,wasm):
         check=Path(__file__).resolve().with_name('verify-browser-bindings.cjs')
         subprocess.run([os.environ.get('NODE','node'),'--expose-internals',str(check),*modules],check=True)
     rev=subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],text=True).strip()
-    index={'source_wosy':rev,'binary_assets_source':catalog['source'],'opening_shell_sha256':sha(shell),'files':done}
+    index={'source_wosy':rev,'binary_assets_source':catalog['source'],'opening_shell_sha256':sha(shell),'compiler_sha256':compiler_digest,'files':done}
     write(out,'preview-receipt.json',(json.dumps(index,sort_keys=True,indent=2)+'\n').encode())
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
