@@ -1,3 +1,4 @@
+import {createVisorArtTransport} from '../web/visor_art_bridge.mjs';
 import {createControlInkTransport} from '../web/hologram-controls-held.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -8,7 +9,7 @@ import {visorLayout} from './fixtures/visor-layout-before.mjs';
 let w;
 const adapter=createHologramLayout(()=>w);
 w=(await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{
- ...createControlInkTransport().imports,menu_view:{text(){},integer(){}},menu_layout_view:adapter.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}})).instance.exports;
+ ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,menu_view:{text(){},integer(){}},menu_layout_view:adapter.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}})).instance.exports;
 w._start();
 const edges=[{left:0,right:0,top:0,bottom:0},{left:24,right:12,top:38,bottom:34},{left:11,right:43,top:27,bottom:8},{left:4.25,right:13.125,top:8.5,bottom:9.125}];
 let menus=0,views=0;
@@ -34,7 +35,7 @@ if(process.env.ORBITAL_BASE_MENU_WASM){
   let runtime,events=[];
   const decoder=new TextDecoder('utf-8',{fatal:true});
   runtime=(await WebAssembly.instantiate(bytes,{
-   ...createControlInkTransport().imports,menu_view:{text:(s,p,ptr,len)=>events.push([s,p,decoder.decode(new Uint8Array(runtime.memory.buffer,ptr,len))]),integer:i=>events.push(i)},
+   ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,menu_view:{text:(s,p,ptr,len)=>events.push([s,p,decoder.decode(new Uint8Array(runtime.memory.buffer,ptr,len))]),integer:i=>events.push(i)},
    menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
   })).instance.exports;
   runtime._start();
@@ -56,3 +57,19 @@ if(process.env.ORBITAL_BASE_MENU_WASM){
  for(let code=0;code<20;code++)for(let mask=0;mask<4;mask++)match('secondary_packet',code,...bits(mask,2));
  console.log('PASS unchanged text/actions UTF-8 menu ABI',checks);
 }
+
+let displayCases=0;
+for(const active of [0,1])for(const playing of [0,1])for(const show of [0,1])
+ for(const code of [0,24,25,26,27,281,282])for(const coarse of [0,1])for(const camera of [0,1])
+  for(const held of [0,8000,8001,8013,8014])for(const left of [0,1])for(const right of [0,1])
+   for(const width of [259,260,449,649,650])for(const height of [549,550,844])
+    for(const phase of [0,7])for(const model of [0,1,6]){
+     const placement=w.held_telemetry_packet(coarse,+(camera===0),+(active&&playing),held,left,right,width,height,phase,model);
+     const expected=placement|((active&&playing&&[25,26].includes(code&255))?8:0)|(show?16:0);
+     assert.equal(w.visor_display(active,playing,show,code,coarse,camera,held,left,right,width,height,phase,model),expected);
+     displayCases++;
+    }
+for(const pixels of [0,1,800,1920])for(const css of [-1,0,.5,1,375,Infinity,NaN]){
+ assert.equal(w.visor_canvas_density(pixels,css),pixels/Math.max(1,css));
+}
+console.log('PASS',displayCases,'display receipts and 28 pixel densities agree with the pre-port rules');
