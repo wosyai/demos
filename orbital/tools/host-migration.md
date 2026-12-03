@@ -83,4 +83,7 @@ The public 9307b94 reviewer established sampled fidelity, not zero residual poli
 - WOSY owns atlas allocation, raster progression and gear/pivot/mount addressing. The browser still executes Canvas/ImageBitmap/WebGL calls and transfers rows to typed buffers.
 - The visor observer mask, dirty-layer policy, plaque page/action layout and procedural pose sequence are owned by WOSY in the integrated source.
 
-Not yet certified: mission HUD combines two independent receipt fields in JS; opening and pause still contain authored higher-level effects and timings; host shader programs and browser control orchestration remain separate from the WOSY toolchain. Review these explicitly, together with all the other runtime modules above. Do not treat authored JS declarations packaged in a browser-native string or table as migrated.
+- WOSY owns mission prompt column order and optional separator, pause-return focus target, reset/normal exercise start, and the gesture consequences for lens update, badge, and HUD. The interface also receives title/copy mode, panel draw admission, control geometry admission and Relay asset load deadline from WOSY.
+- Relay pose outputs its complete matrix axes, plus separate ownership for suit gear, pivot and mount. The WOSY mesh supplies the vertex counts and stride for Power and the coolant cartridge.
+
+Not yet certified: read through boot/pause events, audio activation and all remaining host/standalone rendering code for any authored policy not described here. Shader sources and browser orchestration need separate ownership classifications. Do not treat authored JS packaged in a browser-native string or table as migrated.
