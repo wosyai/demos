@@ -114,6 +114,11 @@ i32 atlas_side=0;
 i32 atlas_ready=0;
 bool skin_loading=false;
 i32[44] atlas_seed=[211,204,193,255,143,142,139,255,216,207,189,255,207,150,82,255,84,83,83,255,117,136,150,255,128,128,128,200,128,128,128,200,217,216,212,255,213,212,209,255,207,211,210,255];
+i32(i32,i32) scene_material_shape=fn(lane,mip){
+ if(lane==0){11}else{if(lane==1){12}else{if(lane==2){2}else{if(lane==3){3}
+ else{if(lane==4){2}else{if(lane==5){512}
+ else{if(lane==6){if(mip>=0&&mip<10){512>>mip}else{0}}else{0}}}}}}}
+};
 i32(i32,i32,i32,i32,i32) scene_material=fn(op,asset,complete,w,h){
  if(op==0){
   if(w%3==0&&h==(w/3)*2){atlas_side=w/3;atlas_side}else{0}

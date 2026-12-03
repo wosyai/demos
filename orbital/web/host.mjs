@@ -2088,8 +2088,9 @@ try{
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  surfaceTexture=gl.createTexture();
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
- const mat=sceneRender.material;
- gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,1,1,11,0,gl.RGBA,gl.UNSIGNED_BYTE,Uint8Array.from({length:44},(_,i)=>mat(5,i)));
+ const mat=sceneRender.material,materialShape=sceneRender.materialShape;
+ const placeholderLayers=materialShape(0,0), mapside=materialShape(5,0);
+ gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,1,1,placeholderLayers,0,gl.RGBA,gl.UNSIGNED_BYTE,Uint8Array.from({length:placeholderLayers*4},(_,i)=>mat(5,i)));
  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
  const surfaces=new Image(),maps=Array.from({length:5},()=>new Image());
  function bindMaterials(){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);}
@@ -2107,10 +2108,10 @@ try{
   try{
    await image.decode();
    const options={premultiplyAlpha:"none",colorSpaceConversion:"none"};
-   const maps=await Promise.all([0,512].map(x=>createImageBitmap(image,x,0,512,512,options)));
+   const maps=await Promise.all(Array.from({length:materialShape(4,0)},(_,i)=>createImageBitmap(image,mat(7,i,mapside,materialShape(4,0),0),0,mapside,mapside,options)));
    bindMaterials();
    for(let i=0;i<maps.length;i++){
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer+i,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,maps[i]);maps[i].close();
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer+i,mapside,mapside,1,gl.RGBA,gl.UNSIGNED_BYTE,maps[i]);maps[i].close();
    }
    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);uploaded(0);
   }catch(e){mat(3);console.warn("Apollo material could not be loaded",e);}
@@ -2121,10 +2122,10 @@ try{
   const layer=mat(6,id);
   if(plan===1){void uploadSkin(image,layer);return;}
   bindMaterials();
-  if(plan===2){putLayers(image,layer,1,1,512);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);}
+  if(plan===2){putLayers(image,layer,1,1,mapside);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);}
   if(plan===3){
    const tile=document.createElement("canvas"),ctx=tile.getContext("2d");
-   for(let mip=0,side=512;side>=1;mip++,side>>=1){
+   for(let mip=0,side;(side=materialShape(6,mip));mip++){
     tile.width=tile.height=side;ctx.drawImage(image,0,0,side,side);
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,mip,0,0,layer,side,side,1,gl.RGBA,gl.UNSIGNED_BYTE,tile);
    }
@@ -2135,8 +2136,8 @@ try{
   const side=mat(0,0,0,surfaces.width,surfaces.height);
   if(!side)return;
   bindMaterials();
-  gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,side,side,12,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-  putLayers(surfaces,0,2,3,side);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,side,side,materialShape(1,0),0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  putLayers(surfaces,0,materialShape(2,0),materialShape(3,0),side);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   invalidate();maps.forEach(uploadMap);
  };
