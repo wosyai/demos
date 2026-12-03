@@ -60,7 +60,6 @@ bool output_muted=false;
 bool output_active=true;
 bool output_disposed=false;
 bool() output_open=fn{output_active&&!output_muted&&!output_disposed};
-# Arguments are browser facts. The returned instruction controls the native effect.
 i32(i32,i32,i32,i32,f64) audio_output=fn(op,x,y,z,level){
  if(op==0){output_muted=x!=0;if(output_muted){1}else{0}}
  else{if(op==1){output_active=x!=0;if(output_active){0}else{1}}

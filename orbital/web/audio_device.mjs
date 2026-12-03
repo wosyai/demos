@@ -1,4 +1,3 @@
-// A renderer for committed Wosy events, not a contact detector or physics rule.
 const preference = "wosy.arcade.audioMuted";
 export function createSuitAudio(options = {}) {
   const browser = options.browser ?? globalThis;
@@ -61,8 +60,7 @@ export function createSuitAudio(options = {}) {
       return Boolean(command(6,running()));
     } catch { return false; }
   }
-  // Call once on a new authoritative world epoch, never on each update.
-  function reset() { silence();  }
+  const reset=silence;
   function emit(kind,contact,strength,serial,haptic) {
     const effect=command(5,running(),haptic);
     if(!effect)return 0;

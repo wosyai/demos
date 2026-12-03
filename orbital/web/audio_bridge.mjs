@@ -1,4 +1,4 @@
-// Browser I/O only. All selectors, budgets and event cursors belong to Wosy.
+// Browser I/O; WOSY owns selectors, budgets and event cursors.
 export async function bindAudio({module,engine,device,continuousRelay=false,present=()=>{}}) {
  const names=["network_route","cargo_event","field_event","field_event_strength","suit_event","power_part","relay_effects"];
  let policy, target, written;
