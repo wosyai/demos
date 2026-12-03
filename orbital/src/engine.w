@@ -4121,6 +4121,7 @@ i32(i32,i32,i32,i32,i32,i32,i32) sky_plan=fn(width,height,upgraded,photo,stars,m
     }
 };
 i32(i32,i32) globe_request=fn(mask,in_flight){globe.request(mask,in_flight)};
+i32(i32,i32,i32,i32,i32) globe_photo=fn(op,quality,w,h,cap){globe.photo_upload(op,quality,w,h,cap)};
 f64(f64) globe_retry=fn(now){globe.retry(now)};
 unit() material_profile=fn{material_scene.publish();};
 unit(i32,i32) field_register_hull=fn(node,row){

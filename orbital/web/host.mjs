@@ -2154,24 +2154,23 @@ try{
  earthTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,earthTexture);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0]));
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
- let earthQuality=0;
  function loadEarth(source,quality){
   const earth=new Image();
   earth.onload=()=>{
-   if(quality<=earthQuality)return;
-  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,earthTexture);
-  const maxTexture=gl.getParameter(gl.MAX_TEXTURE_SIZE);
-  let earthSource=earth;
-  if(earth.width>maxTexture||earth.height>maxTexture){
-   const smaller=document.createElement("canvas"), scale=maxTexture/Math.max(earth.width,earth.height);
-   smaller.width=Math.round(earth.width*scale);smaller.height=Math.round(earth.height*scale);
-   const context=smaller.getContext("2d");
-   context.imageSmoothingQuality="high";context.drawImage(earth,0,0,smaller.width,smaller.height);earthSource=smaller;
-  }
+   const facts=[quality,earth.width,earth.height,maxShadow],plan=engine.globe_photo(0,...facts);
+   if(!plan)return;
+   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,earthTexture);
+   let earthSource=earth;
+   if(plan===2){
+    earthSource=document.createElement("canvas");
+    earthSource.width=engine.globe_photo(1,...facts);earthSource.height=engine.globe_photo(2,...facts);
+    const context=earthSource.getContext("2d");
+    context.imageSmoothingQuality="high";context.drawImage(earth,0,0,earthSource.width,earthSource.height);
+   }
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,earthSource);
   gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-   earthQuality=quality;earthReady=1;worldVersion++;skyDetailEpoch++;
+   engine.globe_photo(3,...facts);earthReady=1;worldVersion++;skyDetailEpoch++;
   };
   earth.src=source;
  }

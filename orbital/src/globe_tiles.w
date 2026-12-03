@@ -104,4 +104,17 @@ i32(i32,i32,i32,f64) choose=fn(slot,mask,best,weight){
 };
 i32(i32,i32) request=fn(mask,in_flight){if(in_flight>=2){-1}else{choose(0,mask,-1,-1.0)}};
 f64(f64) retry=fn(now){now+60000.0};
+i32 photo_quality=0;
+i32(i32,i32,i32,i32,i32) photo_upload=fn(op,quality,w,h,max_texture){
+    if(quality<=photo_quality){0}else{
+        if(op==3){photo_quality=quality;1}else{
+            i32 larger=if(w>h){w}else{h};
+            if(op==0){if(larger>max_texture){2}else{1}}else{
+                f64 scale=core.sint_to_float<f64>(max_texture)/core.sint_to_float<f64>(larger);
+                i32 axis=if(op==1){w}else{h};
+                core.float_to_sint_trunc<i32>(core.sint_to_float<f64>(axis)*scale+0.5)
+            }
+        }
+    }
+};
 %%end
