@@ -114,7 +114,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   const [lx,ly,lw,lh]=form.link;
   add("h1",words[7],pin(lx,ly,lw,`height:${lh}px;display:flex;align-items:center;font-size:${measure(4)}px;letter-spacing:-.07em;line-height:1;color:${yellow};text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px`));
   const side=measure(5);
-  const content=add("div","",pin(side,150,form.w-side*2,
+  const content=add("div","",pin(side,wasm.plaque_page_recipe(page,4,0),form.w-side*2,
     `display:flex;flex-direction:column;gap:${measure(6)}px;letter-spacing:-.017em`));
   if(!wasm.plaque_page_recipe(page,3,0)){
    add("p",words[wasm.plaque_page_recipe(page,1,0)],`margin:0;font-size:${measure(7)}px;line-height:1.11;text-wrap:balance;color:${white}`,content);
@@ -122,7 +122,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
    add("p",words[wasm.plaque_page_recipe(page,1,2)],`margin:0;max-width:${measure(9)}px;font-size:${measure(10)}px;line-height:1.05;text-wrap:balance;color:${yellow};letter-spacing:-.028em`,content);
   }else{
    add("h2",words[wasm.plaque_page_recipe(page,1,0)],`font-size:${measure(11)}px;margin:0 0 7px;color:${white};letter-spacing:-.04em`,content);
-   for(let slot=11;slot<words.length;slot+=2){
+   for(let lane=0,slot;(slot=wasm.plaque_page_recipe(page,5,lane))<words.length;lane++){
     const [key,verb]=[words[slot],words[slot+1]];
     const row=add("div","",`display:grid;grid-template-columns:${measure(12)+"%"} minmax(0,1fr);gap:12px;min-height:${measure(13)}px;align-items:baseline;font-size:${measure(14)}px`,content);
     add("span",key,`color:${yellow}`,row);add("span",verb,`color:${white}`,row);
@@ -131,13 +131,14 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   }
   const divider=form.start[1];
   add("div","",pin(side,divider,form.w-side*2,`height:2px;background:repeating-linear-gradient(90deg,${frame} 0 24px,#343434 24px 29px)`));
-  for(const [kind,label] of [["start",words[5]],["controls",words[wasm.plaque_page_recipe(page,2,0)]]]){
+  for(const [kind,label] of [["start",words[wasm.plaque_page_recipe(page,7,0)]],["controls",words[wasm.plaque_page_recipe(page,2,0)]]]){
    const [x,y,w,h]=form[kind];
    add("span",label,pin(x,y,w,`height:${h}px;display:grid;place-items:center;font-size:${measure(16)}px;letter-spacing:-.046em;color:${kind==="start"?yellow:white};text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px`));
   }
   canvas.append(art);return art;
  };
- const arts=forms.slice(0,2).flatMap(form=>[0,1].map(page=>({form,page,art:makeArt(form,page)})));
+ const pageCount=wasm.plaque_page_recipe(0,6,0);
+ const arts=forms.slice(0,pageCount).flatMap(form=>Array.from({length:pageCount},(_,page)=>({form,page,art:makeArt(form,page)})));
  const p=program(`#version 300 es
  layout(location=0)in vec3 pos;
  layout(location=1)in vec3 tex;
