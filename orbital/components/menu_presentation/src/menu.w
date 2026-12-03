@@ -26,6 +26,10 @@ i32(i32,i32,i32,i32,i32) hud_metric=fn(order,speed,fuel,oxygen,altitude){
  if(order==1&&speed!=0){1}else{if(order==2&&fuel!=0){2}else{
  if(order==3&&oxygen!=0){3}else{if(order==4&&altitude!=0){4}else{0}}}}}
 };
+f64[7] hud_margin=[24.0,25.0,20.0,15.0,0.54,16.0,17.0];
+f64(i32,f64) hud_text_width=fn(lane,width){
+ f64 margin=hud_margin[core.int_extend<u64>(lane)];if(lane==4){width*margin}else{width-margin}
+};
 f64(i32,i32,f64) hud_layout=fn(id,flag,width){
  if(id==0){if(flag!=0){11.0}else{15.0}}
  else{if(id==1){if(flag!=0){26.0}else{32.0}}
