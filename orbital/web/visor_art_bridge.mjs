@@ -18,6 +18,7 @@ export function createVisorArtTransport(getPolicy){
    const out=new Float32Array(vertices);vertices=null;return out;
   },
   progress:v=>getPolicy().visor_boot_progress(v),
+  choice:(...a)=>getPolicy().hud_choice(...a),
   cache:(...a)=>getPolicy().visor_cache(...a),
   path(k,w,h){const out=[];receive("visor_art_path",[k,w,h],(x,y)=>out.push([x,y]));return out;},
   compose(d,{marker:m,target:t,warning:a},emit){

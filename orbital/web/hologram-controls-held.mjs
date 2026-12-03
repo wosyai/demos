@@ -83,14 +83,15 @@ export function createHologramControls(gl,program,policy,transport,{canvasFactor
    nextThumbs.fill(0);
    let thumb=0;
    const staticItems=items.map(item=>{
-    if(item.kind!==2||thumb>=2)return item;
+    if(!policy.hud_choice(0,item.kind,thumb,0,0))return item;
     const {motion,...rest}=item;
     transport.knob(policy,nextThumbs,thumb++,rest.rect,motion);
     return rest;
    });
    const moved=nextThumbs.some((n,i)=>n!==thumbs[i]);thumbs.set(nextThumbs);
    const key=JSON.stringify([width,height,density,panel,staticItems]);
-   if(enabled&&key===previous)return moved;
+   const inkPlan=policy.hud_choice(1,enabled,key===previous,moved,0);
+   if(inkPlan!==2)return inkPlan===1;
    enabled=true;previous=key;fade=policy.ink_veil(panel!==null);
    const scale=policy.ink_density(width,height,density,panel!==null);
    const w=policy.menu_ink_pixels(width,scale),h=policy.menu_ink_pixels(height,scale);
