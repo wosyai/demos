@@ -70,12 +70,13 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   ctx.font='750 '+headline+'px system-ui, sans-serif';
   const titles=fitText(ctx,report.objective,w-25,1,H);
   titles.forEach((value,i)=>{const [x,y,size,range,weight]=art.type(0,w,0,i,layout.low);ink(ctx,fitText,value,x,y,size,weight,tone,range);});
-  const line1=report.contact==='recoil'?art.label(1):report.contact==='held'?art.label(0):layout.portrait&&report.compact?report.compact:report.help||report.compact;
+  const lead=art.choice(2,report.contact==='recoil'?2:report.contact==='held'?1:0,layout.portrait,Boolean(report.compact),Boolean(report.help));
+  const line1=lead===1?art.label(0):lead===2?art.label(1):lead===3?report.help:report.compact;
   const body=13;
   ctx.font='630 '+body+'px system-ui, sans-serif';
   const start=art.type(1,w,titles.length,0,layout.low)[1];
   const help=String(line1??'').trim(),prompt=String(report.prompt??'').trim();
-  const showPrompt=!contact&&prompt&&help.toLowerCase()!==prompt.toLowerCase();
+  const showPrompt=art.choice(3,contact,Boolean(prompt),help.toLowerCase()!==prompt.toLowerCase(),0);
   const lines=fitText(ctx,help,w-25,2,H,start,Boolean(showPrompt));
   lines.forEach((value,i)=>{const [x,y,size,range,weight]=art.type(1,w,titles.length,i,layout.low);ink(ctx,fitText,value,x,y,size,weight,minor,range);});
   const promptY=art.type(1,w,titles.length,lines.length,layout.low)[1];
@@ -87,7 +88,8 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   const x=10,y=15;
   const edge=report.burn?'rgba(163,241,255,.85)':'rgba(117,228,226,.75)';
   hairline(ctx,art.path(3,sW,sH),edge);
-  const status=report.zoom?report.zoom:report.burn?art.label(2):state;
+  const statusChoice=art.choice(4,Boolean(report.zoom),report.burn,0,0);
+  const status=statusChoice===1?report.zoom:statusChoice===2?art.label(2):state;
   dotAt(ctx,x+2,y-3,1.6,report.burn?'#cbfaff':'#7ce2da');
   if(fuel!==null&&capacity!==null){
    const header=speed===null?status:status+' · '+speed+' m/s';
