@@ -82,11 +82,12 @@ function watchRequiredImage(image,asset,upload){
 }
 const phase=()=>flightSession?.(0,0,0,0)??0;
 const phaseName=()=>["ready","starting","playing"][phase()];
-const canPlay=()=>phase()===2;
+const canPlay=()=>!flightFailed()&&phase()===2;
 function reflectPhase(){
  main.dataset.wosySession=phaseName();invalidate();
 }
 function beginWosyLaunch(){
+ if(flightFailed())return;
  if(!startup.opening_begin(active,!!bootRenderer,reducedCameraMotion.matches))return;
  clear();reflectPhase();
  bootAnnouncement.textContent="Helmet systems starting.";
@@ -123,6 +124,7 @@ for(const [kind,button] of Object.entries(plaqueActions)){
   clearTimeout(grace);grace=0;press=null;delete button.dataset.pointerGrip;
  }
  button.addEventListener("pointerdown",event=>{
+  if(flightFailed())return;
   release();
   const guard=wosyWall?.captureGesture(kind);
   if(!point(0,event.isPrimary,pointerContacts.touchCount(),button.hidden,!!guard))return;
@@ -139,6 +141,7 @@ for(const [kind,button] of Object.entries(plaqueActions)){
   if(press?.id===event.pointerId)grace=setTimeout(release,point(3));
  },true);
  button.addEventListener("click",event=>{
+  if(flightFailed()){event.preventDefault();release();return;}
   const admitted=!button.hidden&&(press?wosyWall?.stillAligned(kind,press.guard):wosyWall?.hasAdmittedFace(kind));
   const action=plaquePolicy?.wasm.plaque_state(2+slot,Number(active),phase(),Number(admitted),Number(event.detail>0&&point(4)));
   if(!action)event.preventDefault();
