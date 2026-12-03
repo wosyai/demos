@@ -1,11 +1,30 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {browserKeyCode} from '../web/keyboard_transport.mjs';
+import vm from 'node:vm';
 const w=new WebAssembly.Module(readFileSync(process.argv[2]));
 const imports={};
 for(const {module,name} of WebAssembly.Module.imports(w))(imports[module]??={})[name]=()=>0;
 const {keyboard_flight:f,keyboard_mission:m,keyboard_escape:esc,_start}=new WebAssembly.Instance(w,imports).exports;
 _start();
+const menuPolicy=new WebAssembly.Instance(w,imports).exports;
+const host=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
+const encoder=host.slice(host.indexOf('function keyCode('),host.indexOf('function flightKeyboard('));
+const {keyCode,keyMods}=vm.runInNewContext(encoder+'\n({keyCode,keyMods})',{menuPolicy});
+const known=["","KeyA","ArrowLeft","KeyD","ArrowRight","KeyW","ArrowUp","KeyS","ArrowDown","ShiftLeft","ShiftRight","KeyX","KeyE","Space","KeyG","KeyK","KeyB","KeyR","KeyQ"];
+const variations=new Set(known);
+for(const code of known.slice(1)){
+ for(let i=0;i<code.length;i++){
+  for(const c of ['\0','A','a','\uffff','\ud800',String.fromCharCode(code.charCodeAt(i)+256)])
+   variations.add(code.slice(0,i)+c+code.slice(i+1));
+  variations.add(code.slice(0,i)+code.slice(i+1));
+ }
+ variations.add(code+'\0');variations.add('\0'+code);variations.add(code+'Extra');
+}
+for(const code of variations)assert.equal(keyCode({code}),Math.max(0,known.indexOf(code)),JSON.stringify(code));
+for(let bits=0;bits<8;bits++)
+ assert.equal(keyMods({altKey:!!(bits&1),ctrlKey:!!(bits&2),metaKey:!!(bits&4)}),Number(bits!==0));
+console.log(variations.size+' exact UTF-16 code cases and 8 browser modifier masks');
+
 const move=new Map([["KeyA",0],["ArrowLeft",1],["KeyD",2],["ArrowRight",3],["KeyW",4],["ArrowUp",5],["KeyS",6],["ArrowDown",7],["ShiftLeft",10],["ShiftRight",11]]);
 const opener=new Map([["ArrowLeft",40],["ArrowRight",41],["ArrowUp",42],["ArrowDown",43]]);
 const shortcut=new Map([["KeyG",1],["KeyK",3],["KeyB",4],["KeyR",5]]);
@@ -29,7 +48,7 @@ function mission(code,down,modified,blocked,repeat,active){
 }
 let total=0;
 for(const code of new Set([...move.keys(),...shortcut.keys(), 'KeyX','KeyE','Space','KeyQ','Escape','KeyZ','Unidentified',''])){
- const id=browserKeyCode({code});
+ const id=keyCode({code});
  for(let mask=0;mask<1024;mask++){
   const args=[mask&1,mask>>1&1,mask>>2&1,mask>>3&1,mask>>4&15,mask>>8&1,(mask>>9&1)*2];
   assert.equal(f(id,...args),flight(code,...args),[code,...args].join('/'));
