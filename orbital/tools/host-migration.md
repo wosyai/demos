@@ -1,10 +1,10 @@
 # Orbital host migration
-Baseline for the next ports: runtime `web/*.mjs` contains 33 files. Each appears once below. These are working classifications, not exemptions. `host-inventory.json` separately counts 36 files including the HTML entry and two component verifiers.
+Baseline for the next ports: runtime `web/*.mjs` contains 32 files. Each appears once below. These are working classifications, not exemptions. `host-inventory.json` separately counts 35 files including the HTML entry and two component verifiers.
 
 | Count | Next ownership question | Modules (suffix .mjs) |
 | ---: | --- | --- |
 | 12 | Authored rendering or scene math: recover typed WOSY inputs, separate actual GPU programs, and move CPU decisions. | apollo-woven-suit, apple-physical, cargo-interaction-mix, coolant-cartridge-recessed, drift-projection, earth-detail, equipment-pick, exterior-sky-airglow, field-debris-drawing, power-module-drawing, reentry-glow, relay-effects-continuous |
-| 9 | Mixed behavior and native API calls: split rule/state from effect. | audio_device, contact-ink-cargo-cycle, game-entry-default-wosy, hologram-controls-held, host, pointer-intent, rig-wosy-apple-cradle, visor-holograph-thin, wosy-wall-plaque-wosy |
+| 8 | Mixed behavior and native API calls: split rule/state from effect. | audio_device, contact-ink-cargo-cycle, hologram-controls-held, host, pointer-intent, rig-wosy-apple-cradle, visor-holograph-thin, wosy-wall-plaque-wosy |
 | 11 | Candidate ABI adapters: inspect each conditional, cache and default before calling it a pure adapter. | audio_bridge, flight_hud_browser, frame-transport, hologram-interface-layout, relay-load, relay-parts-bridge, scene-render-policy, spacecraft-art, turned_mesh_bridge, visor-boot-lidar-wosy, visor_art_bridge |
 | 1 | Asset bytes, not code policy. Replace JS wrapper with a canonical packaged asset and preserve the offline fallback behavior. | earth-photographic-fallback |
 
@@ -28,10 +28,11 @@ Pinned stock compiler: fdb9c219e292d961ae3efa8349e5116eb6c0a28e. The browser bui
 The demo ships GLSL ES 3.00 programs through WebGL. The pinned WOSY outputs are native/WASI and do not include GLSL or WGSL. GPU loops, interpolation, samplers and precision rules are distinct from the CPU scheduling, topology, visibility and parameter calculation that can already move to WOSY. A shader target must prove equivalent shader semantics and actual browser compilation separately; keep the original working shader code meanwhile.
 
 ## Verified coverage by port
-These are scoped checks, not exemptions for every line of the listed files. The module partition above still accounts for all 33 runtime JS modules, and the separate guard for 36 surfaces.
+These are scoped checks, not exemptions for every line of the listed files. The module partition above still accounts for all 32 runtime JS modules, and the separate guard for 35 surfaces.
 
 | Port | JS surfaces changed | Verified evidence on stock Wasm |
 | --- | --- | --- |
+| Startup options and diagnostics | host; standalone game-entry-default-wosy.mjs deleted | WOSY combines URL facts with the initial shell state and owns the diagnostic sampling windows. Inline HTML still paints the loading shell before Wasm can load; its presentation decision is not exempt. |
 | Physical keyboard mapping | host; standalone keyboard_transport.mjs deleted | WOSY compares exact UTF-16 code lanes and decides Alt/Ctrl/Meta suppression. Legacy flight, mission and Escape parity uses the actual host encoder and compiled Wasm. |
 | Input routing and pick receipt | host, pointer-intent, equipment-pick | 960 wheel cases, 192 press cases, 1,600 motion cases, 77 pixel coordinates, 1,536 pick receipts, plus 18 capture, 8 desktop hints, 116 real engine camera transition comparisons and 19 presented-frame checks. 236 full ticks across four layouts, 12 taps, five ID boundaries, two fixed stick controls and mouse displacement/cancellation; unbounded free-touch ownership remains held. Pause toggling and gesture-change/effect selection are atomic engine operations; the browser only projects the returned effects. |
 | Visor display and hologram control recipes | host, hologram-controls-held | 403,200 display receipts, 28 density cases, 8,832 control recipes, 686 raster pairs; separate fixture comparisons: 5,880 menus, 6,720 visor layouts, 10,976 direction cues. |

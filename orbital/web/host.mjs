@@ -1904,10 +1904,10 @@ try{
  const sessionExports=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports;
  ({session:flightSession,frame_clock:frameClock,frame_gate:frameGate,exercise_request:exerciseRequest,opening_diagnostic:openingDiagnostic}=sessionExports);
  const flags=sessionExports.opening_options(wosyHome,options.get("entry")==="orbital",options.get("suit")==="procedural",
-    options.get("entryDebug")==="1",options.get("quality")==="full",options.get("sky")==="legacy",options.get("practical")==="legacy");
+    options.get("entryDebug")==="1",options.get("quality")==="full",options.get("sky")==="legacy",options.get("practical")==="legacy",options.get("stationFinish")==="legacy");
  wosyHome=!!(flags&1);openingDebug=flags&2;nativeQuality=!!(flags&4);
  wantsApollo=!!(flags&8);upgradedSky=!!(flags&16);upgradedPractical=!!(flags&32);
- stationFinish=sessionExports.opening_options(0,0,0,0,0,options.get("stationFinish")==="legacy",0)>>4&1;
+ stationFinish=flags>>6&1;
  quality.value=nativeQuality?"full":"auto";
  if(wosyHome){
   main.setAttribute("aria-label","Wosy station simulation");
