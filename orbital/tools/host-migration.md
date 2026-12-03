@@ -12,9 +12,11 @@ Baseline for the next ports: runtime `web/*.mjs` contains 36 files. Each appears
 The pinned WOSY compiler emits Wasm/WASI and explicit `extern wasm` imports, not DOM or WebGL bindings from WebIDL. Wasm cannot call browser APIs without a host binding. A binding may create handles, borrow typed views, translate native events and submit decoded commands. It may not decide which game command to execute, choose a render path based on gameplay state or manufacture replacement state. The current handwritten adapters are not automatically acceptable. Any proposed generator needs declarative ABI inputs and must not conceal authored JS policies in templates. Moving GLSL text into a WOSY string is also not a port.
 
 ## Completed on this branch
-- Pointer and wheel gesture classification live in pointer WOSY. DOM ids and the contacts map are still in host code.
+- Pointer and wheel gesture classification live in pointer WOSY. DOM ids and the contacts map are still in host code. The growable WOSY contact table is incompatible with the pinned runtime and remains out of the shipped path pending a defensive upstream repair. Do not add fixed contact limits or substitute another JS rule.
 - Visor departure state, held telemetry placement and physical pixel scale are WOSY receipts. DOM application remains in the host.
 - WOSY resolves the current secondary action for keyboard or compares the exact displayed receipt for pointer activation. The browser applies refresh only to a successful receipt.
+
+- Shadow depth bias is selected by WOSY; the browser only submits the numeric polygon-offset arguments to WebGL.
 
 ## Independent work after baseline closure
 - Animation and input: `avatar_kinematics.w`, `camera_gesture.w`, pointer component. Sky: `sky_art.w` and `globe_tiles.w`. Materials and LOD: `station_material.w` and `render_budget.w`.

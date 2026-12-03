@@ -10,20 +10,18 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias){
  }});
  wasm=instance.exports;
  wasm._start();wasm.scene_suit_wire();
- const packet={flags:0,pose:null,eye:null};
+ const packet={};
  return {
   bias:wasm.scene_shadow_bias,shade:wasm.scene_shade,appleDirty:wasm.scene_apple_dirty,appleDrawn:wasm.scene_apple_drawn,
   plan:wasm.scene_plan,mesh:wasm.scene_mesh,sky:wasm.scene_sky,skyDrawn:wasm.scene_sky_drawn,
   pick:wasm.scene_pick,presented:wasm.scene_presented,
-  suit(viewport,transfer,pose,cameraEye){
-   packet.flags=wasm.scene_suit_packet(viewport,transfer);
-   if(packet.flags&1){
-    poseWire.set(pose);eyeWire.set(cameraEye);wasm.scene_suit_rebase();
-    packet.pose=poseWire;packet.eye=eyeWire;
-   }else{
-    packet.pose=pose;packet.eye=cameraEye;
+  suit(viewport,transfer,pose,eye){
+   const flags=wasm.scene_suit_packet(viewport,transfer);
+   if(flags&1){
+    poseWire.set(pose);eyeWire.set(eye);wasm.scene_suit_rebase();
+    pose=poseWire;eye=eyeWire;
    }
-   return packet;
+   packet.flags=flags;packet.pose=pose;packet.eye=eye;return packet;
   }
  };
 }
