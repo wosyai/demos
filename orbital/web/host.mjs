@@ -1729,11 +1729,12 @@ for(const type of ["pointerup","pointercancel","lostpointercapture"])
  window.addEventListener(type,e=>pointerContacts.touchUp(e.pointerId),true);
 function clear(){engine?.input_clear();clearPointers();}
 canvas.addEventListener("wheel",e=>{
- if(!active||!canPlay()||e.metaKey||e.altKey||!Number.isFinite(e.deltaY)||!e.deltaY||!e.cancelable)return;
+ const action=pointerPolicy?.wheel_intent(active,canPlay(),e.metaKey,e.altKey,e.cancelable,e.ctrlKey,e.deltaY,engine?.camera_mode(0)??0);
+ if(!action)return;
  e.preventDefault();
  const pixels=pointerPolicy.scroll_pixels(e.deltaY,e.deltaMode,canvas.clientHeight);
- if(e.ctrlKey){gesture(6,pixels);return;}
- if(engine.camera_mode(0)===0)applyLens(engine.interface_lens(2,pixels));
+ if(action===2)gesture(6,pixels);
+ if(action===3)applyLens(engine.interface_lens(2,pixels));
 },{passive:false});
 canvas.addEventListener("pointerdown",e=>{
  if(!active||e.button!==0)return;
