@@ -54,10 +54,15 @@ function reportOpeningFailure(reason){
  if(flightSession?flightSession(18,0,0,0):wosyHome)publishEntry("error",reason);
 }
 let requiredAssetFailure=null;
+const flightFailed=()=>Boolean(startup?.flight_activity(6));
 function failRequiredAsset(asset,cause){
- if(requiredAssetFailure)return;
+ if(!(startup.flight_activity(5)&4))return;
  requiredAssetFailure=Error(asset+" could not load. Reload to try again.",{cause});
  activity(3);
+ relayAudio.setActive(false);
+ releaseDesktopLook();
+ if(pauseDialog.open)pauseDialog.close();
+ $("launch-settings").append(qualityLabel);
  $("intro").hidden=false;
  $("error").textContent=requiredAssetFailure.message;
  for(const id of ["start","training","reentry"])$(id).disabled=true;
@@ -65,6 +70,7 @@ function failRequiredAsset(asset,cause){
  console.error(requiredAssetFailure);
 }
 function uploadRequiredAsset(asset,upload){
+ if(flightFailed())return;
  try{
   upload();
   if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("WebGL upload failed.");
@@ -1164,11 +1170,13 @@ let powerArt=null;
 let glow=null,relayDebris=null,relayPose=null,relaySparks=null,relayFx=null;
 function relayAssetReady(){return menuPolicy?.relay_asset_ready()??0;}
 function requestRelayAsset(event=1,fact=0){
+ if(flightFailed())return;
  const packet=menuPolicy?.relay_asset(event,fact)??0;
  if(!(packet&1))return;
  engine?.relay_render_ready(relayAssetReady());
  void Promise.resolve().then(async()=>{
   const draw=await initRelayDebris(gl,program,view,new URL("../assets/relay-debris.mesh",import.meta.url),relayPartsPolicy.decodeDebris,{reload:!!(packet&2),deadline:menuPolicy.relay_asset_deadline()});
+  if(flightFailed())return;
   if(typeof draw!=="function"||gl.isContextLost())throw Error("Relay renderer unavailable");
   relaySparks=initRelaySparks(gl,program,view,sceneRender.spark);
   if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Relay WebGL initialization failed.");
@@ -1631,6 +1639,7 @@ function setupTiming(){
  };
 }
 function animate(t){
+ if(flightFailed())return;
  requestAnimationFrame(animate);
  const period=frameClock(0,t);
  appleElapsed=flightSession(12,t,Number(active&&!document.hidden),0);
@@ -1820,6 +1829,7 @@ quality.addEventListener("change",()=>{
  invalidate();
 });
 function enter(which,preview=false){
+ if(flightFailed())return;
  soundFeed.reset();
  missionPolicy?.mission_hud_notice(0,performance.now());
  clearDriftProjection();
@@ -1830,11 +1840,13 @@ function enter(which,preview=false){
  clear();engine.frame_enter_exercise(entry,which);
  activity(1);frameClock(1,performance.now());$("intro").hidden=true;hud();
  if(entry&2)requestRelayAsset();
+ return true;
 }
 $("camera").onclick=togglePausedView;
 $("push-off").onclick=()=>secondaryInput(1,hudEffects.secondary);
 $("coast").onclick=()=>dispatchCoast(1);
 $("reset").onclick=()=>{
+ if(flightFailed())return;
  const intent=exerciseRequest?.(1,Number(Boolean(engine)),Number(wosyHome),Number(canPlay()),frame?.[32]??0,frame?.[15]??0)??-1;
  if(intent===-1)return;
  if(intent===-2){
@@ -1852,6 +1864,7 @@ function syncPausePanel(preferred){
  preferred?.focus();invalidate();
 }
 function closePause(event){
+ if(flightFailed())return;
  engine.interface_command(2);
  pauseDialog.close();$("launch-settings").append(qualityLabel);
  invalidate();
@@ -1868,6 +1881,7 @@ function pauseExercise(){
  pauseDialog.showModal();syncPausePanel($("resume"));
 }
 function sendEscape(kind,e){
+ if(flightFailed())return;
  const packet=menuPolicy?.keyboard_escape(kind,e?keyMods(e):0,Number(Boolean(e?.repeat)),
    Number(canPlay()),phase(),Number(active),Number(pauseDialog.open),engine?.interface_command(0)??0,performance.now())??0;
  if(packet&256)e?.preventDefault();
@@ -1895,7 +1909,7 @@ $("quality-toggle").onclick=()=>{
 };
 $("pause-restart").onclick=()=>{closePause();restartExercise();};
 for(const [name,scenario] of [["start",1],["training",0],["reentry",2]]){
- $(name).onclick=e=>{enter(scenario);if(startup.opening_capture(0,e.isTrusted,e.pointerType==="touch",finePointer.matches,0))captureDesktopLook();};
+ $(name).onclick=e=>{if(!enter(scenario))return;if(startup.opening_capture(0,e.isTrusted,e.pointerType==="touch",finePointer.matches,0))captureDesktopLook();};
 }
 let room,hull,networkHull,hatchMesh;
 function shadowBuffer(size){
@@ -2105,6 +2119,7 @@ try{
    await image.decode();
    const options={premultiplyAlpha:"none",colorSpaceConversion:"none"};
    const maps=await Promise.all(Array.from({length:materialShape(4,0)},(_,i)=>createImageBitmap(image,mat(7,i,mapside,materialShape(4,0),0),0,mapside,mapside,options)));
+   if(flightFailed()){for(const bitmap of maps)bitmap.close();return;}
    bindMaterials();
    for(let i=0;i<maps.length;i++){
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer+i,mapside,mapside,1,gl.RGBA,gl.UNSIGNED_BYTE,maps[i]);maps[i].close();
@@ -2116,7 +2131,8 @@ try{
  }
  function uploadMap(image,id){
   const plan=mat(1,id,image.complete,image.naturalWidth,image.naturalHeight);
-  if(!plan)return;
+  if(plan===-1){failRequiredAsset(materials[id],Error("Invalid material dimensions."));return;}
+  if(plan<=0)return;
   const layer=mat(6,id);
   if(plan===1){void uploadSkin(image,layer);return;}
   bindMaterials();
@@ -2244,7 +2260,7 @@ try{
    apple=await prop.initApple(gl,program,view,appleRadius,relayPartsPolicy);
   }catch(cause){throw Error("The opening apple could not load. Reload to try again.",{cause});}
  }
- if(requiredAssetFailure)throw requiredAssetFailure;
+ if(flightFailed())throw requiredAssetFailure;
  $("start").disabled=false;$("training").disabled=false;$("reentry").disabled=false;
  const which=flightSession(16,0,0,0);
  if(which){

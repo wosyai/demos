@@ -121,15 +121,14 @@ i32(i32,i32) scene_material_shape=fn(lane,mip){
 };
 i32(i32,i32,i32,i32,i32) scene_material=fn(op,asset,complete,w,h){
  if(op==0){
-  if(w%3==0&&h==(w/3)*2){atlas_side=w/3;atlas_side}else{0}
+  if(w==1536&&h==1024){atlas_side=512;atlas_side}else{0}
  }else{if(op==1){
-  if(asset<0||asset>=5||atlas_side!=512||complete==0||h!=512){0}
-  else{
-   bool admissible=(atlas_ready&(1<<asset))==0;
-   if(asset==0){
-    if(admissible&&!skin_loading&&w==1024){skin_loading=true;1}else{0}
-   }else{if(admissible&&w==512){if(asset>=3){3}else{2}}else{0}}
-  }
+  if(asset<0||asset>=5){-1}
+  else{if(complete==0){0}
+  else{if(h!=512||(if(asset==0){w!=1024}else{w!=512})){ -1 }
+  else{if((atlas_ready&(1<<asset))!=0||(asset==0&&skin_loading)){-2}
+  else{if(atlas_side!=512){0}
+  else{if(asset==0){skin_loading=true;1}else{if(asset>=3){3}else{2}}}}}}
  }else{if(op==2){
   if(asset>=0&&asset<5){atlas_ready=atlas_ready|(1<<asset);};
   atlas_ready

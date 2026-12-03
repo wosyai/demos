@@ -50,22 +50,25 @@ policy.epoch(3);
 assert.equal(policy.epoch(2),1);
 assert.equal(policy.material(1,4,1,512,512),0);
 assert.equal(policy.material(0,0,0,1535,1024),0);
+assert.equal(policy.material(1,4,1,511,512),-1);
+assert.equal(policy.material(1,4,1,512,511),-1);
+assert.equal(policy.material(1,4,0,0,0),0);
 assert.equal(policy.material(0,0,0,1536,1024),512);
 for(const id of [0,1,2,3,4]){
  assert.equal(policy.material(6,id),[6,8,9,10,11][id]);
  assert.equal(policy.material(1,id,0,id===0?1024:512,512),0);
  assert.equal(policy.material(1,id,1,id===0?1024:512,512),[1,2,2,3,3][id]);
  if(id===0){
-  assert.equal(policy.material(1,id,1,1024,512),0);
+  assert.equal(policy.material(1,id,1,1024,512),-2);
   policy.material(3);
   assert.equal(policy.material(1,id,1,1024,512),1);
  }
  policy.material(2,id);
- assert.equal(policy.material(1,id,1,id===0?1024:512,512),0);
+ assert.equal(policy.material(1,id,1,id===0?1024:512,512),-2);
 }
 assert.equal(policy.material(4),31);
 for(let i=0;i<6;i++){
  assert.equal(policy.material(7,i,512,3,0),i%3*512);
  assert.equal(policy.material(7,i,512,3,1),Math.floor(i/3)*512);
 }
-console.log('PASS integrated renderer labels, atlas fallback behavior, material readiness and shadow lifecycle');
+console.log('PASS integrated renderer labels, atlas defer/reject/duplicate/upload outcomes, material readiness and shadow lifecycle');

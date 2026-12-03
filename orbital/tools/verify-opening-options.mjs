@@ -66,3 +66,10 @@ for(let i=1;i<300;i++){
 assert.equal(raf.timing_frame(previous+20,1,17999)&3,3);
 assert.equal(raf.timing_toggle(18000),2);
 console.log('PASS integrated boot progression and exact synthetic RAF recorder traces');
+
+const failed=await fresh();
+assert.equal(failed.flight_activity(1),1);
+assert.equal(failed.flight_activity(5),4);
+for(const operation of [0,1,2,3,4,5,1,2])assert.equal(failed.flight_activity(operation),0);
+assert.equal(failed.flight_activity(6),4);
+assert.equal((await fresh()).flight_activity(6),0);

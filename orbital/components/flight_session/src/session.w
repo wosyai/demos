@@ -187,10 +187,15 @@ f64(i32) timing_value=fn(lane){
  }}
 };
 bool flight_active=false;
+bool asset_failed=false;
 i32(i32) flight_activity=fn(op){
- if(op==1||op==2){flight_active=true;1}else{
- if(op==3){flight_active=false;0}else{
- if(op==4&&flight_active&&phase==2){flight_active=false;2}else{if(flight_active){1}else{0}}}}
+ if(op==5){
+  if(asset_failed){0}else{asset_failed=true;flight_active=false;4}
+ }else{if(op==6){if(asset_failed){4}else{0}}
+ else{if(asset_failed){0}
+ else{if(op==1||op==2){flight_active=true;1}
+ else{if(op==3){flight_active=false;0}
+ else{if(op==4&&flight_active&&phase==2){flight_active=false;2}else{if(flight_active){1}else{0}}}}}}}
 };
 i32(f64,f64) opening_portrait=fn(w,h){if(w/h<1.12){1}else{0}};
 i32(i32) audio_contact=fn(paused){
