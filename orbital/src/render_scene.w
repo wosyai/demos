@@ -81,7 +81,7 @@ i32(i32,i32,i32) scene_sky=fn(plan,width,height){
  }
 };
 unit() scene_sky_drawn=fn{backdrop_valid=true;};
-i32(i32,i32) scene_photo_requests=fn(fallback,sky){
- (if(fallback!=0){1}else{0})+2+(if(sky!=0){4}else{0})
+i32(i32,i32) scene_photo=fn(fallback,sky){
+ (if(fallback!=0){1}else{0})+(if(sky!=0){2}else{0})
 };
 %%end

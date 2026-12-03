@@ -1,12 +1,11 @@
 # Orbital host migration
-Baseline for the next ports: runtime `web/*.mjs` contains 30 files. Each appears once below. These are working classifications, not exemptions. `host-inventory.json` separately counts 33 files including the HTML entry and two component verifiers.
+Baseline for the next ports: runtime `web/*.mjs` contains 29 files. Each appears once below. These are working classifications, not exemptions. `host-inventory.json` separately counts 32 files including the HTML entry and two component verifiers.
 
 | Count | Next ownership question | Modules (suffix .mjs) |
 | ---: | --- | --- |
 | 12 | Authored rendering or scene math: recover typed WOSY inputs, separate actual GPU programs, and move CPU decisions. | apollo-woven-suit, apple-physical, cargo-interaction-mix, coolant-cartridge-recessed, drift-projection, earth-detail, equipment-pick, exterior-sky-airglow, field-debris-drawing, power-module-drawing, reentry-glow, relay-effects-continuous |
 | 8 | Mixed behavior and native API calls: split rule/state from effect. | audio_device, contact-ink-cargo-cycle, hologram-controls-held, host, pointer-intent, rig-wosy-apple-cradle, visor-holograph-thin, wosy-wall-plaque-wosy |
 | 9 | Candidate ABI adapters: inspect each conditional, cache and default before calling it a pure adapter. | audio_bridge, frame-transport, hologram-interface-layout, relay-parts-bridge, scene-render-policy, spacecraft-art, turned_mesh_bridge, visor-boot-lidar-wosy, visor_art_bridge |
-| 1 | Asset bytes, not code policy. Replace JS wrapper with a canonical packaged asset and preserve the offline fallback behavior. | earth-photographic-fallback |
 
 ## Browser boundary
 The pinned WOSY compiler emits Wasm/WASI and explicit `extern wasm` imports, not DOM or WebGL bindings from WebIDL. Wasm cannot call browser APIs without a host binding. A binding may create handles, borrow typed views, translate native events and submit decoded commands. It may not decide which game command to execute, choose a render path based on gameplay state or manufacture replacement state. The current handwritten adapters are not automatically acceptable. Any proposed generator needs declarative ABI inputs and must not conceal authored JS policies in templates. Moving GLSL text into a WOSY string is also not a port.
@@ -28,7 +27,7 @@ Pinned stock compiler: fdb9c219e292d961ae3efa8349e5116eb6c0a28e. The browser bui
 The demo ships GLSL ES 3.00 programs through WebGL. The pinned WOSY outputs are native/WASI and do not include GLSL or WGSL. GPU loops, interpolation, samplers and precision rules are distinct from the CPU scheduling, topology, visibility and parameter calculation that can already move to WOSY. A shader target must prove equivalent shader semantics and actual browser compilation separately; keep the original working shader code meanwhile.
 
 ## Verified coverage by port
-These are scoped checks, not exemptions for every line of the listed files. The module partition above still accounts for all 30 runtime JS modules, and the separate guard for 33 surfaces.
+These are scoped checks, not exemptions for every line of the listed files. The module partition above still accounts for all 29 runtime JS modules, and the separate guard for 32 surfaces.
 
 | Port | JS surfaces changed | Verified evidence on stock Wasm |
 | --- | --- | --- |
@@ -44,6 +43,7 @@ These are scoped checks, not exemptions for every line of the listed files. The 
 | Mission touch capture | host; standalone network-touch-host.mjs deleted | 24,636 priority/caption cases, 14 dispatch cases, 10 keyboard routes plus five native pointer ID boundary sequences, two-button isolation and forced/stale receipt handling. |
 | Shadow and Relay stroke preparation | host, scene-render-policy, relay-effects-continuous | Two shadow profiles, 48 stroke widths, eight visibility combinations and four depth/cull restoration combinations. GPU shader text unchanged. |
 | Suit audio output | audio_device, audio_bridge | Historical PCM at 44.1/48 kHz; trusted-event admission, mute/active/dispose, suspended-context suppression, Arc buffer reuse and voice cancellation on the actual WOSY-connected device. Browser-native audio node state is input; WOSY chooses the effects. The UI Promise deduplication and preference adapter remain unaudited. |
+| Earth fallback packaging and sky requests | host, scene-render-policy; earth-photographic-fallback.mjs removed | WOSY selects optional initial low-photo and sky-map requests. The image itself is unchanged bytes embedded in the existing stylesheet, not a WOSY code port or an additional network asset. |
 | Earth photo upload | host | 80 dimension/capacity pairs, five source arrival sequences, residency regression and complete mission replay. |
 | Suit grip arbitration | apollo-woven-suit, rig-wosy-apple-cradle | WOSY distinguishes absent/disabled/explicit rail contact, selects object versus ambient carry, and decides mounted controller and rail effects. Mesh traversal and GPU uploads remain native. |
 | Apollo glove profiles | apollo-woven-suit, rig-wosy-apple-cradle, relay-parts-bridge | 462 name comparisons; ordered/reordered, missing, duplicate, near-match and per-side isolation; 240 held poses using the real asset. |

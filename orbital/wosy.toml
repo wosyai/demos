@@ -417,7 +417,7 @@ run_runner = "render_scene_test"
 
 [targets.render_scene.artifacts.main.profiles.dev.exports]
 scene_plan = "scene_plan"
-scene_photo_requests = "scene_photo_requests"
+scene_photo = "scene_photo"
 scene_shade = "scene_shade"
 scene_shadow_bias = "scene_shadow_bias"
 scene_spark = "scene_spark"
