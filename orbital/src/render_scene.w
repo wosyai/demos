@@ -1,6 +1,10 @@
 %%start
 browser=extern wasm "render_scene_browser" {
  unsafe unit(*?u8,i32,*?u8,i32) suit_wire;
+ unit(f64,f64) shadow_bias;
+};
+unit(i32) scene_shadow_bias=fn(detailed){
+ if(detailed!=0){browser.shadow_bias(1.1,1.3);}else{browser.shadow_bias(1.25,1.8);};
 };
 f64 previous_shade=-1.0;
 i32(f64) scene_shade=fn(fraction){

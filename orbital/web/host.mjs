@@ -1372,7 +1372,7 @@ function render(alpha) {
    gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFbo);
    gl.viewport(0,0,shadowSize,shadowSize);gl.enable(gl.DEPTH_TEST);
    gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(depth.p);
-   gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(detailed?1.1:1.25,detailed?1.3:1.8);
+   gl.enable(gl.POLYGON_OFFSET_FILL);sceneRender.bias(detailed);
    meshes(depth,eva,pose,true);
    gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
  }
@@ -1938,7 +1938,7 @@ try{
   fetch(new URL("../wasm/render_scene.wasm",import.meta.url)),
  ]);
  if(!sceneRenderResponse.ok)throw Error("Scene render policy could not be downloaded.");
- sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer());
+ sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),gl.polygonOffset.bind(gl));
  if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
  const sessionExports=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports;
  ({session:flightSession,frame_clock:frameClock,frame_gate:frameGate,exercise_request:exerciseRequest}=sessionExports);
