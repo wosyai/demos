@@ -108,7 +108,7 @@ i32(i32) scene_epoch=fn(op){
 i32(i32,i32,i32,i32) scene_selection=fn(op,a,b,c){
  if(op==0){if(a!=0&&b!=0&&c!=0){1}else{0}}else{
  if(op==1){if(a!=0){1}else{if(b!=0){0}else{if(c!=0){2}else{0}}}}
- else{if(op==2){if(a!=0){1}else{0}}else{0}}}
+ else{if(op==2){if(a!=0){1}else{0}}else{if(op==3&&a!=0){b}else{0}}}}
 };
 i32 atlas_side=0;
 i32 atlas_ready=0;
@@ -186,5 +186,10 @@ f64(i32,i32) scene_equipment_surface=fn(selected,lane){
  else{if(selected==4){0.62}
  else{if(selected==5){if(lane==1){0.62}else{0.61}}
  else{if(lane==1){0.62}else{if(lane==2){0.34}else{0.71}}}}}}}}
+};
+i32(i32,i32) scene_avatar_view=fn(available,stock_view){if(stock_view!=0){2}else{if(available!=0){1}else{0}}};
+f64(i32,i32) scene_zoom_key=fn(lane,key){
+ if(lane==0){if(key==2){0.0}else{1.0}}
+ else{if(key==0){0.0}else{if(key==1){0.60}else{1.0}}}
 };
 %%end

@@ -11,7 +11,9 @@ unit() apollo_palette_skin=fn{palette.multiply(0);};
 frame_plan=namespace orbital "scene_plan.w";
 i32(i32,i32,i32,i32,i32,i32,i32,i32,i32) scene_visibility=fn(a,p,s,v,i,e,k,h,c){frame_plan.visibility(a,p,s,v,i,e,k,h,c)};
 i32(i32,i32,i32) scene_contact_mask=fn(a,d,r){frame_plan.contacts(a,d,r)};
-i32(i32,f64,f64,f64,f64,f64) scene_plaque_dismissal=fn(t,x,y,z,a,b){frame_plan.plaque_dismissal(t,x,y,z,a,b)};
+i32(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_plaque_dismissal=fn(t,x,y,z,yaw,pitch,ox,oy,oz,oyaw,opitch){
+ frame_plan.plaque_dismissal(t,x-ox,y-oy,z-oz,yaw-oyaw,pitch-opitch)
+};
 relay_guide=namespace orbital "relay_guide.w";
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) relay_waypoint=fn(ex,ey,ez,a,b,c,d,r,s,ox,oy,z,route,x,y,edge){
  relay_guide.waypoint(ex,ey,ez,a,b,c,d,r,s,ox,oy,z,route,x,y,edge);

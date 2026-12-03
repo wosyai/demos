@@ -1116,7 +1116,7 @@ function applyLens(next,notify=true){
   zoomHud.textContent=badge.text;zoomHud.hidden=false;
   if(zoomHud.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
    zoomHud.getAnimations().forEach(animation=>animation.cancel());
-   zoomHud.animate([{opacity:1,offset:0},{opacity:1,offset:.60},{opacity:0,offset:1}],badge.state);
+   zoomHud.animate([0,1,2].map(key=>({opacity:sceneRender.zoomKey(0,key),offset:sceneRender.zoomKey(1,key)})),badge.state);
   }
   clearTimeout(zoomTimer);zoomTimer=setTimeout(hideZoom,badge.state);
  }
@@ -1317,7 +1317,7 @@ function render(alpha) {
  if(w!==canvas.width || h!==canvas.height){canvas.width=w;canvas.height=h;invalidatePresentedPick();}
  gl.viewport(0,0,w,h);
  // One owned presentation row; Wasm can grow or republish independently of WebGL.
- engine.project_visual(alpha,w/h,apolloBody?.stockEyeSeat?2:Number(Boolean(apolloBody)));
+ engine.project_visual(alpha,w/h,sceneRender.avatarView(!!apolloBody,!!apolloBody?.stockEyeSeat));
  updateFlightMarkers();
  const pose=renderPose,camera={eye:renderEye,yaw:visual[41],pitch:visual[42]};
  const [x,y,z]=camera.eye;
@@ -1380,8 +1380,7 @@ function render(alpha) {
  meshes(scene,eva,pose,Boolean(body),{eye:[x,y,z],basis:renderBasis,roll,optics});
  if(passes&8){
   if(wallView){
-   const [px,py,pz,yaw0,pitch0]=wallView;
-   if(relayPartsPolicy.plaqueDismissal(thirdPerson,pose[0]-px,pose[1]-py,pose[2]-pz,pose[3]-yaw0,pose[4]-pitch0)){
+   if(relayPartsPolicy.plaqueDismissal(thirdPerson,...pose.subarray(0,5),...wallView)){
     dismissWosyIntro();
    }
   }
@@ -1730,7 +1729,7 @@ function tryEquipment(clientX,clientY){
  const x=pickNdc[0],y=pickNdc[1];
  const {eye,basis,optics,roll}=lastPickCamera;
  const result=pointerPolicy.presented_ray(x,y,...eye,...basis,...optics,...roll);
- const effect=sceneRender.selection(1,result,result?0:engine.world_pick_blocked(),!!(pickFrame?.[8]&&pickEquipment));
+ const effect=sceneRender.selection(1,result,engine.world_pick_blocked(),!!(pickFrame?.[8]&&pickEquipment));
  if(effect===1)receiveFixtureAction(result);
  if(effect===2){
   const selected=pickEquipment(x,y,lastPickCamera,pickFrame);
@@ -1842,7 +1841,7 @@ function enter(which,preview=false){
  if(entry&2)requestRelayAsset();
 }
 $("camera").onclick=togglePausedView;
-$("push-off").onclick=({currentTarget:b})=>secondaryInput(1,b.hidden?0:Number(b.dataset.secondary));
+$("push-off").onclick=({currentTarget:b})=>secondaryInput(1,sceneRender.selection(3,!b.hidden,Number(b.dataset.secondary)));
 $("coast").onclick=()=>dispatchCoast(1);
 $("reset").onclick=()=>{
  const intent=exerciseRequest?.(1,Number(Boolean(engine)),Number(wosyHome),Number(canPlay()),frame?.[32]??0,frame?.[15]??0)??-1;
