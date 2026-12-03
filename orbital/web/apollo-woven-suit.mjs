@@ -113,7 +113,8 @@ export class ApolloPose {
    };
    for(const op of this.rig.handPolicy.armSteps(1))segments[op]();
    const swing=art.palm;
-   const forward=arm.carryDirection(controllerForward,objectMotion,contact?.direction??options.gripForward??head.forward,Boolean(reach),swing);
+   const directions=[contact?.direction,options.gripForward,head.forward];
+   const forward=arm.carryDirection(controllerForward,objectMotion,directions[poseBinding(4,directions[0]!=null,directions[1]!=null)],Boolean(reach),swing);
 
    let m;
    const handOps={

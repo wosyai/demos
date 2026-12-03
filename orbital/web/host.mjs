@@ -1194,6 +1194,7 @@ let warningPolicy=null,warningObjective=0,warningText=[],warningPose=null;
 let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,missionPolicy=null,missionRows=null,missionCopy=[],missionTouchCopy=[];
 let inkBounds={width:0,height:0,safe:{}};
 let visorCopy={section:"",objective:"",help:"",compact:"",prompt:""},visorBurn=false;
+const hudEffects={touch:false,network:false,relay:false,retry:false,secondary:0};
 function presentVisorCopy(section,objective,help,compact,prompt){
  visorCopy={section,objective,help,compact,prompt};
  text("objective",objective);text("help",help);text("compact-help",compact);
@@ -1295,7 +1296,7 @@ function prepareHologramInterface(){
   if(!menuPolicy.interface_item_admission(r.width,r.height))return;
   items.push({kind,label,rect:[r.left-box.left,r.top-box.top,r.width,r.height],focus:document.activeElement===node,hover:node.matches(":hover"),...extra});
  };
- const facts=[held,!$("touch-controls").hidden,!networkTouch.hidden,!relayLoadPanel.hidden,!relayLoadRetry.hidden];
+ const facts=[held,hudEffects.touch,hudEffects.network,hudEffects.relay,hudEffects.retry];
  const recipe=slot=>menuPolicy.menu_ink_recipe(packet.state,slot,...facts);
  const menuLayout=show?hologramLayout.menu(width,height,safe,withPanel?packet.rows.length:0):null;
  const panel=withPanel?{rect:menuLayout.panel,tag:packet.title[0],title:packet.title[1],status:packet.title[2]}:null;
@@ -1553,11 +1554,11 @@ function hud(){
  const controls=menuString("flight_controls_packet",+active,play,isEntry,frame[29],
    +eva,+Boolean(apolloBody),engine.camera_mode(0),r[22],kit,engine.input_status());
  const buttons=controls.state;
- $("touch-controls").hidden=!(buttons&2);
+ hudEffects.touch=!!(buttons&2);$("touch-controls").hidden=!hudEffects.touch;
  const coastButton=$("coast");
  const queriedSecondary=secondaryInput(0);
  const secondaryView=menuString("secondary_packet",queriedSecondary,Number(interceptionPointerCaptured()),+active);
- const nextSecondary=secondaryView.state;
+ const nextSecondary=hudEffects.secondary=secondaryView.state;
  const secondButton=$("push-off");
  secondButton.hidden=!nextSecondary;
  if(nextSecondary){const text=secondaryView.text;if(secondButton.textContent!==text)secondButton.textContent=text;
@@ -1840,7 +1841,7 @@ function enter(which,preview=false){
  if(entry&2)requestRelayAsset();
 }
 $("camera").onclick=togglePausedView;
-$("push-off").onclick=({currentTarget:b})=>secondaryInput(1,sceneRender.selection(3,!b.hidden,Number(b.dataset.secondary)));
+$("push-off").onclick=()=>secondaryInput(1,hudEffects.secondary);
 $("coast").onclick=()=>dispatchCoast(1);
 $("reset").onclick=()=>{
  const intent=exerciseRequest?.(1,Number(Boolean(engine)),Number(wosyHome),Number(canPlay()),frame?.[32]??0,frame?.[15]??0)??-1;
@@ -2384,7 +2385,7 @@ function updateNetworkTouch(){
   const label=missionTouchCopy[packet>>>8&255]??"";
   if(button.textContent!==label)button.textContent=label;
  }
- networkTouch.hidden=!missionPolicy.mission_touch_group(...present);
+ hudEffects.network=!!missionPolicy.mission_touch_group(...present);networkTouch.hidden=!hudEffects.network;
 }
 
 
@@ -2405,9 +2406,10 @@ relayLoadPanel.append(relayLoadText,relayLoadRetry);document.body.append(relayLo
 function updateRelayReadiness(){
  if(!menuPolicy||!engine)return;
  const next=menuString("relay_asset_display",0,Number(active),frame?.[15]??0,engine.debris_pose(22),engine.kit_status(),engine.network_route(2));
- relayLoadPanel.hidden=!(next.state&1);relayLoadRetry.hidden=!(next.state&2);
+ hudEffects.relay=!!(next.state&1);hudEffects.retry=!!(next.state&2);
+ relayLoadPanel.hidden=!hudEffects.relay;relayLoadRetry.hidden=!hudEffects.retry;
  if(relayLoadText.textContent!==next.text)relayLoadText.textContent=next.text;
 }
 relayLoadRetry.addEventListener("click",()=>{
- requestRelayAsset(5,!relayLoadPanel.hidden);updateRelayReadiness();
+ requestRelayAsset(5,hudEffects.relay);updateRelayReadiness();
 });

@@ -25,6 +25,7 @@ for(const side of [0,1]){
  for(const op of [1,2,3])assert.equal(hand.poseBinding(3,side,op),(4+3*side+op-1)*16);
 }
 for(const explicit of [false,true])assert.equal(hand.poseBinding(0,0,explicit),Number(explicit));
+for(const contact of [false,true])for(const custom of [false,true])assert.equal(hand.poseBinding(4,contact,custom),contact?0:custom?1:2);
 let cases=0;
 for(const stock of [0,1])for(const option of [0,1,2])for(const grip of [0,.1,1,NaN])for(const deck of [0,1]){
  const expected=stock&&grip>0&&deck===1&&option!==1?2:option===0?1:0;

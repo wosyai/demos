@@ -30,7 +30,7 @@ i32(i32,i32,i32) suit_pose_binding=fn(lane,side,operation){
  if(lane==0){if(operation!=0){1}else{0}}
  else{if(lane==1){if(side==0){-1}else{1}}
  else{if(lane==2){if(operation==0){0}else{16}}
- else{(4+3*side+operation-1)*16}}}
+ else{if(lane==3){(4+3*side+operation-1)*16}else{if(side!=0){0}else{if(operation!=0){1}else{2}}}}}}
 };
 f64(i32) suit_arm_extent=fn(lane){if(lane==0){0.276}else{if(lane==1){0.232}else{0.052}}};
 # OWNERSHIP: Apollo joints and procedural palette records are solved parent first.
