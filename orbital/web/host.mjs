@@ -1661,7 +1661,7 @@ function receiveFixtureAction(result){
  return accepted===1;
 }
 function useNearbyEquipment(){
- if(!active||!canPlay())return;
+ if(!pointerPolicy?.fixture_effect(active,canPlay()))return;
  receiveFixtureAction(engine.context_action());
 }
 syncDesktopHint();
@@ -1753,14 +1753,16 @@ function flightKeyboard(e,down){
   |(Number(Boolean(node?.closest("a")))<<2)|(Number(e.shiftKey)<<3);
  const packet=menuPolicy.keyboard_flight(keyCode(e),Number(down),Number(active),Number(canPlay()),
    keyMods(e),blocked,Number(e.repeat),engine?.kit_status?.()??0);
- if(packet&256)e.preventDefault();
- const cmd=packet&255;
- if(cmd>=1&&cmd<=12)engine?.input_key(cmd-1,1);
- else if(cmd>=33&&cmd<=44&&!down)engine?.input_key(cmd-33,0);
- else if(cmd>=40&&cmd<=43){if(pointerPolicy?.pointer_opener(cmd-39,phase()))e.preventDefault();}
- else if(cmd===44)dispatchCoast(1,e.repeat);
- else if(cmd===45)useNearbyEquipment();
- else if(cmd===46){engine.network_release();updateNetworkHud();updateNetworkTouch();}
+ if(pointerPolicy?.keyboard_effect(packet))e.preventDefault();
+ const action=pointerPolicy?.keyboard_dispatch(packet,down)??0,key=action&15;
+ switch(action>>4){
+  case 1:engine.input_key(key,1);break;
+  case 2:engine.input_key(key,0);break;
+  case 3:if(pointerPolicy.pointer_opener(key,phase()))e.preventDefault();break;
+  case 4:dispatchCoast(1,e.repeat);break;
+  case 5:useNearbyEquipment();break;
+  case 6:engine.network_release();updateNetworkHud();updateNetworkTouch();break;
+ }
 }
 window.addEventListener("keydown",e=>flightKeyboard(e,true));
 window.addEventListener("keyup",e=>flightKeyboard(e,false));

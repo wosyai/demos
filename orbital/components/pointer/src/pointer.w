@@ -238,4 +238,15 @@ i32(i32,i32,i32,i32,i32,i32,f64,i32) wheel_intent=fn(active,playing,meta,alt,can
  if(active==0||playing==0||meta!=0||alt!=0||cancelable==0||!finite(delta)||delta==0.0){0}
  else{if(control!=0){2}else{if(camera_mode==0){3}else{1}}}
 };
+i32(i32) keyboard_effect=fn(packet){
+ if((packet&256)!=0){1}else{0}
+};
+i32(i32,i32) keyboard_dispatch=fn(packet,down){
+ i32 cmd=packet&255;
+ if(cmd>=1&&cmd<=12){16+cmd-1}
+ else{if(cmd>=33&&cmd<=44&&down==0){32+cmd-33}
+ else{if(cmd>=40&&cmd<=43){48+cmd-39}
+ else{if(cmd==44){64}else{if(cmd==45){80}else{if(cmd==46){96}else{0}}}}}}
+};
+i32(i32,i32) fixture_effect=fn(active,playing){if(active!=0&&playing!=0){1}else{0}};
 %%end
