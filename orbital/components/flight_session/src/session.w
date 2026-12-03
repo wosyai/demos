@@ -115,14 +115,8 @@ i32(i32,i32,f64) opening_diagnostic=fn(enabled,frames,age){
  }
 };
 i32(i32,i32,i32) opening_suit=fn(event,first,second){
- if(event==0){
-  if(first!=0){1}else{if(second!=0){2}else{3}}
- }else{if(event==1){
-  if(first!=0){4}else{3}
- }else{if(event==2){
-  if(first!=0){5}else{6}
- }else{if(event==3){
-  if(first!=0){4}else{7}
- }else{if(event==4){12000}else{0}}}}}
+ if(event==0){if(first!=0){1}else{if(second!=0){2}else{3}}}
+ else{if(event==1){if(first!=0){1}else{0}}
+ else{if(event==2){12000}else{0}}}
 };
 %%end

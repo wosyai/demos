@@ -17,3 +17,16 @@ for(const on of [0,1])for(const frames of [0,5,6,42]){
  }
 }
 console.log('256 exact URL/shell combinations and '+n+' diagnostic boundary samples');
+for(const branded of [0,1])for(const asset of [0,1]){
+ assert.equal(w.opening_suit(0,branded,asset),branded?1:asset?2:3);
+ assert.equal(w.opening_suit(1,asset,0),asset);
+}
+const {waitForPlaqueSuit}=await import('../web/wosy-wall-plaque-wosy.mjs');
+const stock={stockEyeSeat:{}},procedural={};
+const budget=w.opening_suit(2,0,0);
+assert.equal(budget,12000);
+assert.equal(await waitForPlaqueSuit(Promise.resolve(stock),budget),stock);
+assert.equal(w.opening_suit(1,!!(await waitForPlaqueSuit(Promise.resolve(procedural),budget))?.stockEyeSeat,0),0);
+await assert.rejects(waitForPlaqueSuit(Promise.reject(Error("asset failed")),budget),/asset failed/);
+await assert.rejects(waitForPlaqueSuit(new Promise(()=>{}),1),/did not finish loading/);
+console.log('PASS background/normal suit routes, stock-only opening, rejecting and timed out native assets');

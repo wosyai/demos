@@ -2195,25 +2195,20 @@ try{
   uploadArm(await r.arrayBuffer());
  }).catch(e=>console.warn(e.message));
  const suit=sessionExports.opening_suit;
- const effects=[
-  null,null,null,
-  ()=>{try{routeSuit(suit(2,1,0),loadProceduralSuit(gl,avatarRig));}
-   catch(e){routeSuit(suit(2,0,0),null,e);}},
-  body=>installSuit(body,true),body=>installSuit(body,false),
-  (_,err)=>{console.warn("EVA equipment fallback: "+err.message);loadBakedArm();},
-  ()=>{throw Error("The EVA helmet view could not be prepared.");},
- ];
- const installSuit=(body,stock)=>{
+ const installSuit=(body,stock=false)=>{
   apolloModelActive=stock;apolloBody=body;engine.select_arm(1);worldVersion++;hud();
  };
- const routeSuit=(code,body,error)=>effects[code]?.(body,error);
+ const defaultSuit=()=>{
+  try{installSuit(loadProceduralSuit(gl,avatarRig));}
+  catch(e){console.warn("EVA equipment fallback: "+e.message);loadBakedArm();}
+ };
  const bodyAsset=wantsApollo?loadApolloBody(gl,new URL("../assets/apollo-body.glb?v=1",import.meta.url),avatarRig,sun+sunCompare+earthLightingShader(materialArt),relayPartsPolicy):null;
  const suitMode=suit(0,wosyHome,!!bodyAsset);
  if(suitMode===1)bodyAsset?.catch(()=>{});
- if(suitMode===2)bodyAsset.then(body=>routeSuit(suit(1,1,0),body)).catch(e=>{
-  console.warn("Apollo body fallback: "+e.message);routeSuit(suit(1,0,0));
+ if(suitMode===2)bodyAsset.then(body=>installSuit(body,true)).catch(e=>{
+  console.warn("Apollo body fallback: "+e.message);defaultSuit();
  });
- if(suitMode===3)routeSuit(suitMode);
+ if(suitMode===3)defaultSuit();
  if(wosyHome){
   const {initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,waitForPlaqueSuit}=await import("./wosy-wall-plaque-wosy.mjs");
   if(!supportsWosyWall(canvas,gl)){
@@ -2234,7 +2229,11 @@ try{
      [words[3],...Array.from({length:5},(_,i)=>words[11+i*2]+": "+words[12+i*2]),words[6]]).join(" ");
   };
   describePlaque();plaqueLink.textContent=words[8];plaqueLink.href=words[9];plaqueStart.textContent=words[5];
-  try{const body=await waitForPlaqueSuit(bodyAsset,suit(4,0,0));routeSuit(suit(3,!!body?.stockEyeSeat,0),body);}
+  try{
+   const body=await waitForPlaqueSuit(bodyAsset,suit(2,0,0));
+   if(!suit(1,!!body?.stockEyeSeat,0))throw Error("The EVA helmet view could not be prepared.");
+   installSuit(body,true);
+  }
   catch(error){
    $("wosy-opening-fallback").hidden=false;
    reportOpeningFailure("apollo");
