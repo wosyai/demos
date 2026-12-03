@@ -165,4 +165,9 @@ i32(i32,i32) scene_shadow=fn(op,profile){
  if(op==1){shadow_profile=profile;scene_epoch(4)}
  else{if(profile!=shadow_profile){1}else{0}}
 };
+unit(i32,i32,i32,i32) scene_motion=fn(camera,ephemera,active,probe){
+ if(camera!=0){scene_epoch(1);};
+ if(ephemera!=0){scene_epoch(1);};
+ if(active!=0&&probe!=0){scene_epoch(1);};
+};
 %%end

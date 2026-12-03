@@ -192,4 +192,7 @@ i32(i32) flight_activity=fn(op){
  if(op==4&&flight_active&&phase==2){flight_active=false;2}else{if(flight_active){1}else{0}}}}
 };
 i32(f64,f64) opening_portrait=fn(w,h){if(w/h<1.12){1}else{0}};
+i32(i32) audio_contact=fn(paused){
+ if(flight_active&&phase==2&&paused==0){1}else{0}
+};
 %%end

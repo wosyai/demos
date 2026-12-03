@@ -249,4 +249,16 @@ i32(i32,i32) keyboard_dispatch=fn(packet,down){
  else{if(cmd==44){64}else{if(cmd==45){80}else{if(cmd==46){96}else{0}}}}}}
 };
 i32(i32,i32) fixture_effect=fn(active,playing){if(active!=0&&playing!=0){1}else{0}};
+i32(i32,i32,i32) free_admit=fn(active,duplicate,mouse){
+ pointer_allowed(0,active,0,if(duplicate!=0||mouse!=0){1}else{0},0)
+};
+i32(i32,i32,f64,f64,f64,f64) free_begin=fn(count,touches,x,y,px,py){
+ pointer_event(2,0,count,core.sint_to_float<f64>(touches),if(count==2){pointer_span(x-px,y-py)}else{0.0},0.0,0.0)
+};
+i32(i32,f64,f64,f64,f64,f64,f64,f64,f64) free_move=fn(count,x,y,last_x,last_y,start_x,start_y,peer_x,peer_y){
+ pointer_event(3,0,count,if(count==2){pointer_span(x-peer_x,y-peer_y)}else{x-last_x},y-last_y,x-start_x,y-start_y)
+};
+i32(i32,i32,f64,f64,f64,f64) free_end=fn(up,count,x,y,start_x,start_y){
+ pointer_event(if(up!=0){4}else{5},0,count,0.0,0.0,x-start_x,y-start_y)
+};
 %%end

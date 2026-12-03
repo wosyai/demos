@@ -61,7 +61,7 @@ The complete Wasm mission replay is `--deflect --power` (18,619 ticks). It is no
 ## Review remaining authority, not just file count
 | Scope | Source locations to inspect | Native boundary |
 | --- | --- | --- |
-| Input/camera | host event routing, pointer-intent free contacts, pointer component | DOM coordinates, event capture, pointer lock. Free-contact storage remains an explicit compiler-dependent hold, not a waiver. |
+| Input/camera | host event routing, pointer-intent free contacts, pointer component | DOM coordinates, event capture, pointer lock. The two-contact span and raw displacement math now run in ordinary WOSY. The unbounded browser roster is still JS and remains an explicit compiler-dependent hold, not a waiver. The abandoned unsafe growable path is not used. |
 | User-facing HUD and plaque | hologram-controls-held, visor-holograph-thin, wosy-wall-plaque-wosy, menu and plaque components | Canvas drawing calls, DOM projection, focus/hover facts. Look specifically for local paint/cache/visibility rules and string composition. |
 | Pose and rendered scene | apollo-woven-suit, rig-wosy-apple-cradle, render_scene, host | Mesh/asset ingestion, callbacks, typed snapshots, GPU draw/copy. Look for the remaining pose sequencing, joint fallback and render orders; shader backend is outside this CPU port. |
 | Resources | earth-detail, apple-physical, turned_mesh_bridge, relay-parts-bridge, host | Fetch/bitmap/promise effects and WebGL uploads. Look for authored readiness, fallback, texture layout and cache thresholds. |

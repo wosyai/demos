@@ -1601,13 +1601,13 @@ function animate(t){
  const alpha=ticks<0?1:engine.input_advance(period,ticks);
  if(frameGate(Number(active),Number(canPlay()),0)&1)gesture(7,0,t);
  updateWosyLaunch(t);
- if((frameGate(Number(active),Number(canPlay()),Number(!document.hidden))&2)&&engine.camera_advance(period/1000,Number(reducedCameraMotion.matches)))invalidate();
+ const moving=(frameGate(active,canPlay(),!document.hidden)&2)?engine.camera_advance(period/1000,reducedCameraMotion.matches):0;
  if(engine.input_status()&8)hud();
- if(relayPartsPolicy.updateEphemera(active,canPlay(),frame?.[15]??0,engine.kit_status()))invalidate();
+ const changed=relayPartsPolicy.updateEphemera(active,canPlay(),frame?.[15]??0,engine.kit_status());
  const effects=relayPartsPolicy.ephemera;relayPose=effects.rock;relayFx=effects.sparks;
  soundFeed.sample();
  wosyWall?.poll();
- if(active&&wosyWall?.needsProbe())invalidate();
+ sceneRender.motion(moving,changed,active,!!wosyWall?.needsProbe());
  if(!flightSession(19,0,0,0))render(alpha);
  else {
   try{
@@ -2343,7 +2343,7 @@ function secondaryInput(kind,receipt=0,event){
  return result&7;
 }
 for(const id of ["start","training","reentry"])$(id)?.addEventListener("click",soundSwitch.activate,{capture:true});
-canvas.addEventListener("pointerdown",event=>{if(active&&canPlay()&&!pauseDialog.open)soundSwitch.activate(event);},{capture:true});
+canvas.addEventListener("pointerdown",event=>{if(startup.audio_contact(pauseDialog.open))soundSwitch.activate(event);},{capture:true});
 window.addEventListener("blur",()=>relayAudio.setActive(false));
 
 const relayLoadPanel=document.createElement("div");
