@@ -2,7 +2,10 @@ import {createControlInkTransport} from '../web/hologram-controls-held.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRelayReadiness as legacy} from './fixtures/relay-load-before.mjs';
-import {createRelayReadiness as candidate} from '../web/relay-load.mjs';
+import vm from 'node:vm';
+const source=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
+const relayCode=source.slice(source.indexOf('function relayAssetReady'),source.indexOf('let menuPolicy='));
+const flush=()=>new Promise(setImmediate);
 const bytes=readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url));
 const stateById=['idle','loading','ready','failed'];
 async function fixture(useWosy){
@@ -18,7 +21,21 @@ async function fixture(useWosy){
   load(retry){return new Promise((resolve,reject)=>loads.push({retry,resolve,reject}));},
   sync(state,draw){history.push([useWosy?stateById[state]:state,!!draw]);}
  };
- const value=(useWosy?candidate:legacy)(options);
+ const io={menuPolicy:policy,worldVersion:0,engine:{relay_render_ready(ready){
+  assert.equal(Boolean(ready),state()==='ready');history.push([state(),typeof io.relayDebris==='function']);
+ }},gl:{isContextLost:()=>false},program:null,view:null,relayPartsPolicy:{},URL,sceneRender:{},
+  initRelayDebris(_g,_p,_v,_u,_decode,{reload}){return options.load(reload);},initRelaySparks(){}};
+ // Only import.meta.url is replaced, because this native-I/O fixture executes the actual adapter in a VM.
+ const browser=vm.runInNewContext(relayCode.replaceAll('import.meta.url',JSON.stringify(import.meta.url))+'\n({requestRelayAsset,relayAssetReady})',io);
+ const value=useWosy?{
+  ready:()=>!!browser.relayAssetReady(),request:retry=>browser.requestRelayAsset(1,!!retry),
+  start(eligible,launch){
+   if(!eligible)return false;
+   // Production no longer has a queued launch adapter. This checks WOSY's existing explicit-ready permission.
+   if(state()==='ready'){assert.equal(policy.relay_asset(2,1),4);launch();return true;}
+   browser.requestRelayAsset(6);return false;
+  },prepare:()=>browser.requestRelayAsset(6),retry:visible=>browser.requestRelayAsset(5,visible),
+ }:legacy(options);
  const state=()=>useWosy?stateById[policy.relay_asset(0,0)]:value.state();
  const result={state,loads,history,show(active,deck,contact,kit,route){
   if(useWosy){
@@ -45,16 +62,16 @@ async function verify(throughPreload){
  compare();
  for(const fx of [a,b]){
   assert.equal(fx.start(false),false);
-  let pending=throughPreload?fx.request():fx.prepare();assert.equal(fx.request(),pending);
+  if(throughPreload)fx.request();else fx.prepare();fx.request();
   assert.equal(fx.start(true),false);
  }
- await Promise.resolve();compare();
- for(const fx of [a,b]){fx.loads[0].reject(Error('asset unavailable'));assert.equal(await fx.request(),false);assert(!fx.ready());}
+ await flush();compare();
+ for(const fx of [a,b]){fx.loads[0].reject(Error('asset unavailable'));await flush();assert(!fx.ready());}
  compare();
  for(const fx of [a,b]){
   fx.retry(false);await Promise.resolve();assert.equal(fx.loads.length,1);
-  const pending=fx.retry(true);assert.equal(fx.start(true),false);
-  await Promise.resolve();assert.equal(fx.loads.length,2);assert(fx.loads[1].retry);fx.loads[1].resolve(()=>{});assert.equal(await pending,true);
+  fx.retry(true);assert.equal(fx.start(true),false);
+  await Promise.resolve();assert.equal(fx.loads.length,2);assert(fx.loads[1].retry);fx.loads[1].resolve(()=>{});await flush();assert(fx.ready());
   assert.equal(fx.count(),0);assert.equal(fx.start(false),false);assert.equal(fx.start(true),true);assert.equal(fx.count(),1);
  }
  compare();

@@ -1178,8 +1178,8 @@ function requestRelayAsset(event=1,fact=0){
   if(typeof draw!=="function"||gl.isContextLost())throw Error("Relay renderer unavailable");
   try{relaySparks=initRelaySparks(gl,program,view,sceneRender.spark);}catch(e){console.warn(e.message);}
   relayDebris=draw;worldVersion++;
-  menuPolicy.relay_asset(3,0);
- }).catch(()=>menuPolicy.relay_asset(4,0)).then(()=>engine?.relay_render_ready(relayAssetReady()));
+  menuPolicy.relay_asset(3,0);engine?.relay_render_ready(relayAssetReady());
+ }).catch(()=>{menuPolicy.relay_asset(4,0);engine?.relay_render_ready(relayAssetReady());});
 }
 let menuPolicy=null,menuRows=null,menuText="";
 const visualTelemetrySlots=new Array(7).fill("");
