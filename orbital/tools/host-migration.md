@@ -74,3 +74,13 @@ The source-only checks above do not qualify as integrated validation. Package cl
 
 ### Canonical package
 Run python3 tools/package-preview.py build ROOT PINNED_ASSETS tools/browser-assets.json OUT WOSY_BINARY from the frozen source commit. The packager builds the declared targets, reads browser dependencies directly from the source imports, checks pinned binary asset digests, and emits one receipt including the source revision and the embedded entry selector's digest. The browser source tree is not a separate runnable release before this step.
+
+
+### Open full-policy audit after the published baseline
+
+The public 9307b94 reviewer established sampled fidelity, not zero residual policy. This source pass is not the public preview.
+- WOSY now returns the fixed-input alpha, gates camera stepping, and selects first-frame publication or ordinary rendering. The browser's rAF, WebGL completion check and pointer lock are native effects.
+- WOSY owns atlas allocation, raster progression and gear/pivot/mount addressing. The browser still executes Canvas/ImageBitmap/WebGL calls and transfers rows to typed buffers.
+- The visor observer mask, dirty-layer policy, plaque page/action layout and procedural pose sequence are owned by WOSY in the integrated source.
+
+Not yet certified: mission HUD combines two independent receipt fields in JS; opening and pause still contain authored higher-level effects and timings; host shader programs and browser control orchestration remain separate from the WOSY toolchain. Review these explicitly, together with all the other runtime modules above. Do not treat authored JS declarations packaged in a browser-native string or table as migrated.
