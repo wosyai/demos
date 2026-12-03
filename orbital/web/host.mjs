@@ -995,7 +995,7 @@ let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
 // [21..22] body aim, [23..25] applied acceleration, [26] contact,
 // [27] pre-grip speed², [28..32] altitude/entry/time/fuel/scenario,
 // [33..36] translational and rotational controller commands, [37] simulated orbital seconds.
-const sticks={move:{id:null,zone:0},elevation:{id:null,zone:1}};
+const stickNodes=[$("move-stick"),$("elevation-stick")];
 let lastPickCamera=null,pickEquipment=null,pickFrame=null;
 function invalidatePresentedPick(){if(lastPickCamera||pickFrame)worldVersion++;lastPickCamera=null;pickFrame=null;}
 const equipmentRow=new Float32Array(15);
@@ -1690,7 +1690,7 @@ function useNearbyEquipment(){
  receiveFixtureAction(engine.context_action());
 }
 syncDesktopHint();
-function clearPointers(){pointerContacts.clear();for(const stick of Object.values(sticks))resetStickVisual(stick);invalidatePresentedPick();}
+function clearPointers(){pointerContacts.clear();stickNodes.forEach(resetStickVisual);invalidatePresentedPick();}
 function tryEquipment(clientX,clientY){
  if(!active||!canPlay()||!lastPickCamera)return;
  const bounds=canvas.getBoundingClientRect(),shown=lastPickCamera.rect;
@@ -1728,7 +1728,7 @@ canvas.addEventListener("pointerdown",e=>{
  if(press===1){if(pointerContacts.beginFree(e,active))canvas.setPointerCapture(e.pointerId);return;}
  if(press===3){const r=canvas.getBoundingClientRect();tryEquipment(r.left+r.width/2,r.top+r.height/2);return;}
  if(press===4&&captureDesktopLook())return;
- pointerContacts.beginMouse(e,Object.values(sticks).some(stick=>stick.id!==null));
+ pointerContacts.beginMouse(e);
  canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener("pointermove",e=>{
@@ -1743,35 +1743,23 @@ for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.add
   pointerContacts.endFree(e,event==="pointerup"):pointerContacts.endMouse(e,event==="pointerup");
  if(tap)tryEquipment(e.clientX,e.clientY);
 });
-function resetStickVisual(stick){
- stick.id=null;stick.node?.style.removeProperty("--stick-x");stick.node?.style.removeProperty("--stick-y");
+function resetStickVisual(node){
+ node.style.removeProperty("--stick-x");node.style.removeProperty("--stick-y");
 }
 function applyThumb(zone,width,x,y,cssX,cssY){
- const node=(zone===0?sticks.move:sticks.elevation).node;
+ const node=stickNodes[zone];
  node.style.setProperty("--stick-x",`${cssX}px`);
  node.style.setProperty("--stick-y",`${cssY}px`);
  engine.input_stick(zone,width,x,y);
 }
-for(const [name,stick] of Object.entries(sticks)){
- const node=stick.node=$(`${name}-stick`);
- node.addEventListener("pointerdown",e=>{
-  if(e.pointerType!=="touch"||!pointerPolicy?.pointer_allowed(2,+active,+canPlay(),+(stick.id!==null),0))return;
-  stick.id=e.pointerId;stick.startX=e.clientX;stick.startY=e.clientY;
-  pointerPolicy.pointer_thumb(2,stick.zone,0,0,0);
-  node.setPointerCapture(e.pointerId);
- });
- node.addEventListener("pointermove",e=>{
-  if(stick.id!==e.pointerId)return;
-  const dx=e.clientX-stick.startX,dy=e.clientY-stick.startY;
-  pointerPolicy.pointer_thumb(3,stick.zone,innerWidth,dx,dy);
- });
+stickNodes.forEach((node,zone)=>{
+ const listen=(kind,e)=>pointerPolicy?.thumb_input(kind,zone,e.pointerId,e.pointerType==="touch",active,canPlay(),innerWidth,e.clientX,e.clientY);
+ node.addEventListener("pointerdown",e=>{if(listen(2,e))node.setPointerCapture(e.pointerId);});
+ node.addEventListener("pointermove",e=>listen(3,e));
  for(const type of ["pointerup","pointercancel","lostpointercapture"])node.addEventListener(type,e=>{
-  if(stick.id===e.pointerId){
-   pointerPolicy.pointer_thumb(4,stick.zone,0,0,0);
-   resetStickVisual(stick);engine.input_release(stick.zone);
-  }
+  if(listen(4,e)){resetStickVisual(node);engine.input_release(zone);}
  });
-}
+});
 window.addEventListener("blur",()=>{releaseDesktopLook();clear();});
 document.addEventListener("visibilitychange",()=>{flightSession?.(7,0,0,0);if(document.hidden){releaseDesktopLook();clear();}worldVersion++;});
 function flightKeyboard(e,down){

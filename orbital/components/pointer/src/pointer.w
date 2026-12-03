@@ -15,6 +15,16 @@ bool mouse_moved=false;
 bool mouse_suppressed=false;
 bool thumb_left=false;
 bool thumb_right=false;
+bool mouse_owned=false;
+i32 mouse_native=0;
+f64 mouse_x=0.0;
+f64 mouse_y=0.0;
+f64 mouse_start_x=0.0;
+f64 mouse_start_y=0.0;
+bool[2] stick_owned=[false,false];
+i32[2] stick_native=[0,0];
+f64[2] stick_start_x=[0.0,0.0];
+f64[2] stick_start_y=[0.0,0.0];
 f64(f64,f64) min=fn(a,b){if(a<b){a}else{b}};
 f64(f64,f64) max=fn(a,b){if(a>b){a}else{b}};
 f64(f64,f64) pointer_span=fn(x,y){
@@ -31,6 +41,7 @@ i32(i32,i32,i32,f64,f64,f64,f64) pointer_event=fn(event,kind,count,x,y,sx,sy){
  if(event==0){
   free_mode=0;free_moved=false;free_suppressed=false;
   mouse_moved=false;mouse_suppressed=false;thumb_left=false;thumb_right=false;
+  mouse_owned=false;stick_owned[0]=false;stick_owned[1]=false;
   browser.camera(0,0.0);0
  }else{if(event==1){
   if(count>1){free_suppressed=true;mouse_suppressed=true;};
@@ -89,6 +100,47 @@ i32(i32,i32,f64,f64,f64) pointer_thumb=fn(event,zone,width,raw_x,y){
    browser.stick(zone,width,x,y,x*scale*0.55,y*scale*0.55);
    1
   }else{0}
+ }
+};
+# OWNERSHIP: Exactly two fixed flight controls. The browser supplies only pointer facts and capture effects.
+i32(i32,i32,i32,i32,i32,i32,f64,f64,f64) thumb_input=fn(op,zone,native,touch,active,playing,width,x,y){
+ if(zone<0||zone>1){0}else{
+  u64 lane=core.int_extend<u64>(zone);
+  if(op==2){
+   if(touch==0||pointer_allowed(2,active,playing,if(stick_owned[lane]){1}else{0},0)==0){0}else{
+    stick_owned[lane]=true;stick_native[lane]=native;stick_start_x[lane]=x;stick_start_y[lane]=y;
+    pointer_thumb(2,zone,0.0,0.0,0.0);1
+   }
+  }else{
+   if(!stick_owned[lane]||stick_native[lane]!=native){0}else{
+    if(op==3){pointer_thumb(3,zone,width,x-stick_start_x[lane],y-stick_start_y[lane])}else{
+     if(op==4){stick_owned[lane]=false;pointer_thumb(4,zone,0.0,0.0,0.0);1}else{0}
+    }
+   }
+  }
+ }
+};
+i32(i32,i32,i32,i32,i32,f64,f64) mouse_input=fn(op,native,count,active,phase,x,y){
+ if(op==0){if(mouse_owned){1}else{0}}else{
+  if(op==1){pointer_allowed(1,active,0,if(mouse_owned){1}else{0},count)}else{
+   if(op==2){
+    if(mouse_owned){0}else{
+     mouse_owned=true;mouse_native=native;mouse_x=x;mouse_y=y;mouse_start_x=x;mouse_start_y=y;
+     pointer_event(2,1,count,if(stick_owned[0]||stick_owned[1]){1.0}else{0.0},0.0,0.0,0.0)
+    }
+   }else{
+    if(!mouse_owned||mouse_native!=native){0}else{
+     if(op==3){
+      i32 receipt=pointer_event(3,1,phase,x-mouse_x,y-mouse_y,x-mouse_start_x,y-mouse_start_y);
+      mouse_x=x;mouse_y=y;receipt
+     }else{
+      if(op==4||op==5){
+       mouse_owned=false;pointer_event(op,1,0,0.0,0.0,x-mouse_start_x,y-mouse_start_y)
+      }else{0}
+     }
+    }
+   }
+  }
  }
 };
 i32(i32,i32) pointer_opener=fn(arrow,phase){

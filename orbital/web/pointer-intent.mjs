@@ -4,10 +4,9 @@ export async function bindPointerIntent(bytes,camera,look,stick,useRay,view,pick
  return wasm;
 }
 
-// Native IDs and coordinates stay attached to DOM events, never in simulation state.
+// Free-touch collection remains at the browser boundary; WOSY owns mouse/joystick contacts.
 export function createPointerContacts(policy) {
  const fingers=new Map(),touches=new Set();
- let mouse=null;
  const raw=(e)=>({id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});
  const span=()=>{
   if(fingers.size!==2)return 0;
@@ -19,7 +18,7 @@ export function createPointerContacts(policy) {
   hasTouch(id){return fingers.has(id);},
   touchCount(){return touches.size;},
   beginFree(e,active){
-   if(fingers.has(e.pointerId)||!policy()?.pointer_allowed(0,+active,0,+Boolean(mouse),0))return false;
+   if(fingers.has(e.pointerId)||!policy()?.pointer_allowed(0,+active,0,policy().mouse_input(0),0))return false;
    fingers.set(e.pointerId,raw(e));
    return policy().pointer_event(2,0,fingers.size,touches.size,span(),0,0)===1;
   },
@@ -37,24 +36,13 @@ export function createPointerContacts(policy) {
    fingers.delete(e.pointerId);
    return policy().pointer_event(up?4:5,0,fingers.size,0,0,e.clientX-p.sx,e.clientY-p.sy)===1;
   },
-  canMouse(active){return Boolean(policy()?.pointer_allowed(1,+active,0,+Boolean(mouse),fingers.size));},
-  beginMouse(e,stickOccupied){
-   mouse=raw(e);
-   policy().pointer_event(2,1,touches.size,+stickOccupied,0,0,0);
-  },
-  moveMouse(e,phase){
-   if(mouse?.id!==e.pointerId)return;
-   policy().pointer_event(3,1,phase,e.clientX-mouse.x,e.clientY-mouse.y,e.clientX-mouse.sx,e.clientY-mouse.sy);
-   mouse.x=e.clientX;mouse.y=e.clientY;
-  },
-  endMouse(e,up){
-   if(mouse?.id!==e.pointerId)return false;
-   const p=mouse;mouse=null;
-   return policy().pointer_event(up?4:5,1,0,0,0,e.clientX-p.sx,e.clientY-p.sy)===1;
-  },
+  canMouse(active){return Boolean(policy()?.mouse_input(1,0,fingers.size,active));},
+  beginMouse(e){return policy().mouse_input(2,e.pointerId,touches.size,0,0,e.clientX,e.clientY);},
+  moveMouse(e,phase){policy().mouse_input(3,e.pointerId,0,0,phase,e.clientX,e.clientY);},
+  endMouse(e,up){return policy().mouse_input(up?4:5,e.pointerId,0,0,0,e.clientX,e.clientY)===1;},
   clear(){
    policy()?.pointer_event(0,0,0,0,0,0,0);
-   fingers.clear();touches.clear();mouse=null;
+   fingers.clear();touches.clear();
   }
  };
 }
