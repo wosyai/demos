@@ -2202,10 +2202,10 @@ try{
   try{installSuit(loadProceduralSuit(gl,avatarRig));}
   catch(e){console.warn("EVA equipment fallback: "+e.message);loadBakedArm();}
  };
- const bodyAsset=wantsApollo?loadApolloBody(gl,new URL("../assets/apollo-body.glb?v=1",import.meta.url),avatarRig,sun+sunCompare+earthLightingShader(materialArt),relayPartsPolicy):null;
- const suitMode=suit(0,wosyHome,!!bodyAsset);
- if(suitMode===1)bodyAsset?.catch(()=>{});
- else if(suitMode===2)bodyAsset.then(body=>installSuit(body,true)).catch(e=>{
+ const asset=wantsApollo?loadApolloBody(gl,new URL("../assets/apollo-body.glb?v=1",import.meta.url),avatarRig,sun+sunCompare+earthLightingShader(materialArt),relayPartsPolicy):null;
+ const mode=suit(0,wosyHome,!!asset);
+ if(mode===1)asset?.catch(()=>{});
+ else if(mode===2)asset.then(body=>installSuit(body,true)).catch(e=>{
   console.warn("Apollo body fallback: "+e.message);defaultSuit();
  });
  else defaultSuit();
@@ -2231,7 +2231,7 @@ try{
   };
   describePlaque();plaqueLink.textContent=words[8];plaqueLink.href=words[9];plaqueStart.textContent=words[5];
   try{
-   const body=await waitForPlaqueSuit(bodyAsset,suit(2,0,0));
+   const body=await waitForPlaqueSuit(asset,suit(2,0,0));
    if(!suit(1,!!body?.stockEyeSeat,0))throw Error("The EVA helmet view could not be prepared.");
    installSuit(body,true);
   }
