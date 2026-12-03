@@ -1305,7 +1305,7 @@ function prepareHologramInterface(){
  };
  const facts=[held,!$("touch-controls").hidden,!networkTouch.hidden,!relayLoadPanel.hidden,!relayLoadRetry.hidden];
  const recipe=slot=>menuPolicy.menu_ink_recipe(packet.state,slot,...facts);
- const menuLayout=hologramLayout.menu(width,height,safe,packet.state===2?packet.rows.length:0);
+ const menuLayout=show?hologramLayout.menu(width,height,safe,packet.state===2?packet.rows.length:0):null;
  const panel=packet.state===2?{rect:menuLayout.panel,tag:packet.title[0],title:packet.title[1],status:packet.title[2]}:null;
  packet.rows.forEach(([slot,[label,value,mark]],i)=>{
   const style=recipe(slot),kind=style&7,node=menuNode(slot);
@@ -1314,7 +1314,7 @@ function prepareHologramInterface(){
   if(kind===1){position(node,menuLayout.menu);item(node,kind,label);}
   if(kind===2)item(node,kind,label,{caption:!!(style&16),motion:["--stick-x","--stick-y"].map(k=>parseFloat(node.style.getPropertyValue(k))||0)});
  });
- [$("push-off"),$("coast"),...touchButtons,relayLoadPanel,relayLoadRetry].forEach((node,i)=>{
+ if(show)[$("push-off"),$("coast"),...touchButtons,relayLoadPanel,relayLoadRetry].forEach((node,i)=>{
   const kind=recipe(18+i);
   if(kind)item(node,kind,i===4?relayLoadText.textContent:node.textContent);
  });

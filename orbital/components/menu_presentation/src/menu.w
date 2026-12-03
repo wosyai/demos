@@ -6,17 +6,14 @@ f64(f64,f64,f64,i32) ink_density=fn(w,h,pixels,paused){ink.density(w,h,pixels,pa
 f64(i32) ink_veil=fn(paused){ink.veil(paused)};
 i32(i32,i32,i32,i32,i32,i32,i32) menu_ink_recipe=fn(state,slot,held,touch,network,relay,retry){
  if(state==0){0}else{if(state==2){if(slot>=18){0}else{5|(if(slot==4){8}else{0})}}else{
-   if(slot==14){1}else{
-   if(slot==15||slot==16){
-     if(touch==0){0}else{
-       i32 hide=if(slot==15){2}else{4};
-       2|(if((held&hide)==0){16}else{0})
-     }
-   }else{if(slot==18||slot==19){3}else{
-   if(slot==20||slot==21){if(network!=0){3}else{0}}else{
-   if(slot==22){if(relay!=0&&retry==0){4}else{0}}else{
-   if(slot==23&&relay!=0&&retry!=0){3}else{0}}}}}}
- }};
+  bool stick=touch!=0&&(slot==15||slot==16);
+  i32 obstruction=if(slot==15){2}else{4};
+  bool flight=slot==18||slot==19||(network!=0&&(slot==20||slot==21))||(slot==23&&relay!=0&&retry!=0);
+  bool message=slot==22&&relay!=0&&retry==0;
+  (if(slot==14){1}else{0})+(if(stick){2|(if((held&obstruction)==0){16}else{0})}else{0})+
+   (if(flight){3}else{0})+(if(message){4}else{0})
+ }}
+};
 i32(i32,f64,f64) menu_ink_visible=fn(enabled,w,h){if(enabled!=0&&w>=1.0&&h>=1.0){1}else{0}};
 i32(f64,f64) menu_ink_pixels=fn(dimension,scale){
  f64 fraction=dimension*scale;
