@@ -7,14 +7,17 @@ const source=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
 const relayCode=source.slice(source.indexOf('function relayAssetReady'),source.indexOf('let menuPolicy='));
 const flush=()=>new Promise(setImmediate);
 const bytes=readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url));
+const module=new WebAssembly.Module(bytes);
 const stateById=['idle','loading','ready','failed'];
 async function fixture(useWosy){
  let policy, copy="", consumed=0;
  const decoder=new TextDecoder('utf-8',{fatal:true});
- policy=(await WebAssembly.instantiate(bytes,{
+ const imports={
   ...createControlInkTransport().imports,menu_view:{text(_i,_j,p,n){copy+=decoder.decode(new Uint8Array(policy.memory.buffer,p,n));},integer(i){copy+=String(i);}},
   menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
- })).instance.exports;policy._start();
+ };
+ for(const {module:namespace,name} of WebAssembly.Module.imports(module))(imports[namespace]??={})[name]??=()=>0;
+ policy=new WebAssembly.Instance(module,imports).exports;policy._start();
  const loads=[],history=[];
  const options={
   policy:()=>policy.relay_asset,
