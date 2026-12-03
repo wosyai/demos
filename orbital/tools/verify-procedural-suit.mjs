@@ -5,11 +5,12 @@ import {loadProceduralSuit} from '../web/apollo-woven-suit.mjs';
 const artifact=process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url);
 const handWasm=process.env.ORBITAL_APOLLO_HAND_WASM??new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url);
 const mod=await WebAssembly.compile(readFileSync(artifact));
-let engine,frame,packet;
+let engine,frame,packet,view;
 const imports={};
 for(const {module,name} of WebAssembly.Module.imports(mod)){
  const m=imports[module]??={};
  m[name]=name==='frame'?(p,n)=>{frame=new Float32Array(engine.memory.buffer,p,n).slice();}:
+  name==='visual'?(p,n)=>{view=new Float64Array(engine.memory.buffer,p,n).slice();}:
   name==='avatar_rig'?(p,n)=>{packet=new Float64Array(engine.memory.buffer,p,n).slice();}:()=>0;
 }
 engine=new WebAssembly.Instance(mod,imports).exports;
@@ -52,7 +53,8 @@ const body=loadProceduralSuit(gl,rig);
 assert.equal(body.stockEyeSeat,false);
 assert(uploads.some(a=>a instanceof Uint8Array&&Array.from({length:12},(_,i)=>i+12).every(j=>a.includes(j))),'all articulated Wosy digits are uploaded');
 assert(uploads.some(a=>a instanceof Uint16Array&&a.length>1000));
-body.draw(frame,{camera:{eye:[...frame.slice(0,3)],yaw:frame[3],pitch:frame[4]},optics:[1,1],thirdPerson:true});
+engine.project_visual(1,1,1);
+body.draw(frame,{camera:{eye:view.subarray(38,41),basis:view.subarray(54,58)},optics:[1,1],thirdPerson:true});
 assert(draws.length>0,'procedural body rendered rather than backing off to a baked arm');
 assert(poses.length>0&&poses[0].every(Number.isFinite));
 console.log('PASS actual Wosy rig builds and draws the full fallback EVA suit, including all 12 articulated digit joints');
