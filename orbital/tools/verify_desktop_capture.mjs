@@ -54,3 +54,16 @@ for(let mask=0;mask<64;mask++)for(const x of [-20,0,20,Infinity,NaN])for(const y
  moveCases++;
 }
 console.log({pressCases,moveCases});
+
+let pixelCases=0;
+for(const size of [1,2,31,390,844,1920,8192]){
+ for(const point of [-Infinity,-2,-1,-.999,-.5,0,.998,1,1.01,Infinity,NaN]){
+  const old=Math.min(size-1,Math.max(0,Math.floor((point+1)*size*.5)))|0;
+  assert.equal(instance.exports.equipment_pixel(point,size),old);
+  pixelCases++;
+ }
+}
+for(let red=0;red<256;red++)for(const id of [0,1,3,7,302,550]){
+ assert.equal(instance.exports.equipment_hit(red,id),red===255?id:0);
+}
+console.log({pixelCases,equipmentReceiptCases:256*6});
