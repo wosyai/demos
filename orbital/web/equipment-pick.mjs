@@ -4,14 +4,12 @@ export const targetSurface=`
 uniform vec3 equipmentLow;
 uniform vec3 equipmentHigh;
 uniform int equipmentId;
+uniform int equipmentRailCue;
+uniform float equipmentSurfaceEpsilon;
+uniform vec3 equipmentSurfaceTags;
 bool equipmentSurface(){
  if(equipmentId==0 || any(lessThan(world,equipmentLow)) || any(greaterThan(world,equipmentHigh)))return false;
- float m=material.y;
- if(equipmentId==1)return abs(m)<.0002 || abs(m-.34)<.0002;
- if(equipmentId<=3)return abs(m-.6205)<.0002;
- if(equipmentId==4)return abs(m-.62)<.0002;
- if(equipmentId==5)return abs(m-.62)<.0002 || abs(m-.61)<.0002;
- return abs(m-.62)<.0002 || abs(m-.34)<.0002 || abs(m-.71)<.0002;
+ return any(lessThan(abs(vec3(material.y)-equipmentSurfaceTags),vec3(equipmentSurfaceEpsilon)));
 }`;
 export const pickFragment=`#version 300 es
 precision highp float;
@@ -20,16 +18,20 @@ in vec2 material;
 out vec4 pix;
 ${targetSurface}
 void main(){pix=vec4(equipmentSurface()?1.:0.,0.,0.,1.);}`;
-export function bindEquipment(gl,locations,row,visible){
- const id=visible&&row?row[8]:0;
+export function bindEquipment(gl,locations,row,visible,scenePolicy){
+ const id=scenePolicy.equipmentId(visible,row?.[8]??0);
  gl.uniform1i(locations.equipmentId,id);
+ gl.uniform1i(locations.equipmentRailCue,scenePolicy.equipmentSurface(id,4));
  if(id){
+  const tag=scenePolicy.equipmentSurface;
+  gl.uniform1f(locations.equipmentSurfaceEpsilon,tag(id,0));
+  gl.uniform3f(locations.equipmentSurfaceTags,tag(id,1),tag(id,2),tag(id,3));
   gl.uniform3fv(locations.equipmentLow,row.subarray(9,12));
   gl.uniform3fv(locations.equipmentHigh,row.subarray(12,15));
  }
  return id;
 }
-export function equipmentPicker(gl,program,drawWorld,pick){
+export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
  const fbo=gl.createFramebuffer(),color=gl.createRenderbuffer(),depth=gl.createRenderbuffer(),sample=new Uint8Array(4);
  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
  gl.bindRenderbuffer(gl.RENDERBUFFER,color);
@@ -51,9 +53,9 @@ export function equipmentPicker(gl,program,drawWorld,pick){
    gl.uniform3fv(program.eye,eye);gl.uniform4fv(program.basis,basis);
    gl.uniform2fv(program.optics,optics);gl.uniform2fv(program.roll,roll);gl.uniform2fv(program.depthClip,depthClip);
    gl.colorMask(false,false,false,false);
-   bindEquipment(gl,program,row,false);drawOccluder(program);
+   bindEquipment(gl,program,row,false,scenePolicy);drawOccluder(program);
    gl.colorMask(true,true,true,true);gl.useProgram(program.p);
-   const id=bindEquipment(gl,program,row,true);
+   const id=bindEquipment(gl,program,row,true,scenePolicy);
    drawWorld(program,eva,pose,true);
    gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,sample);
    return pick.equipment_hit(sample[0],id);

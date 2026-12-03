@@ -177,4 +177,14 @@ unit(i32,i32,i32,i32) scene_motion=fn(camera,ephemera,active,probe){
 };
 f64(i32,f64) scene_lens=fn(playing,lens){if(playing!=0){lens}else{0.0}};
 i32(f64,f64) scene_lens_update=fn(previous_zoom,next_zoom){if(previous_zoom==next_zoom){0}else{1}};
+i32(i32,i32) scene_equipment_id=fn(visible,selected){if(visible!=0){selected}else{0}};
+f64(i32,i32) scene_equipment_surface=fn(selected,lane){
+ if(lane==0){0.0002}
+ else{if(lane==4){if(selected==2||selected==3){core.sint_to_float<f64>(selected-1)}else{0.0}}
+ else{if(selected==1){if(lane==1){0.0}else{0.34}}
+ else{if(selected<=3){0.6205}
+ else{if(selected==4){0.62}
+ else{if(selected==5){if(lane==1){0.62}else{0.61}}
+ else{if(lane==1){0.62}else{if(lane==2){0.34}else{0.71}}}}}}}}
+};
 %%end
