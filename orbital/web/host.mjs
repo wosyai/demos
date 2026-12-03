@@ -1488,7 +1488,7 @@ function hud(){
 
  const eva=frame[15]===1;
  engine.hud_view();
- const [speed,driftAngle,showDrift,isEntry,lost,,,flightStatus]=hudRow;
+ const [speed,driftAngle,drift,isEntry,lost,,,flightStatus]=hudRow;
  const {w,labels}=flightHud, r=hudRow, kit=engine.kit_status(), play=+!pauseDialog.open;
  labels.fill("");
  const flags=w.flight_packet(r[15],frame[16],r[16],r[17],r[18],r[19],r[20],r[21],r[22],r[6],r[5],+coarseShadow,r[8],kit,r[4]);
@@ -1530,11 +1530,11 @@ function hud(){
  instrument.hidden=!visor;
  instrument.classList.toggle("burn",!!(flags&64));
  instrument.classList.toggle("contact",Boolean(display&2));
- const entry=isEntry===1;
+
  $("flight-keys").hidden=!(buttons&8);$("entry-keys").hidden=!(buttons&4);
  text("systems",labels[7]);
  main.classList.toggle("signal-lost",Boolean(display&4));
- const facts=[Number(active),Number(entry),Number(eva),+(!!(flags&32)),
+ const facts=[+active,+(isEntry===1),+eva,flags>>5&1,
     flightStatus,speed,frame[31],engine.network_status(4),engine.network_status(0),frame[28]/1000,engine.entry_flow(5)/1000,frame[30]];
  text("flight-speed",menuString("telemetry_packet",...facts).text);
  visualTelemetrySlots.fill("");visualFuelRatio=null;
@@ -1543,7 +1543,7 @@ function hud(){
  visualTelemetry={state,speed:speedLabel||null,altitude:altitude||null,fuel:fuel||null,capacity:capacity||null,
    oxygen:oxygen||null,other,fuelRatio:visualFuelRatio};
  const vector=$("drift-vector");
- vector.style.opacity=String(showDrift);
+ vector.style.opacity=String(drift);
  vector.style.transform="rotate("+driftAngle+"rad)";
  main.classList.toggle("console-hud",!!(flags&8));
  text("objective",labels[0]);
