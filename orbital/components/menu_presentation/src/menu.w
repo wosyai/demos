@@ -168,6 +168,13 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32,f64,f64) held_telemetry_packet=fn(coarse,fir
   existing|1
  }else{existing}
 };
+i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,f64,f64) visor_display=fn(active,playing,show,mission,coarse,camera,held,left,right,w,h,phase,model){
+ bool usable=active!=0&&playing!=0;
+ i32 placement=held_telemetry_packet(coarse,if(camera==0){1}else{0},if(usable){1}else{0},held,left,right,w,h,phase,model);
+ i32 page=mission&255;
+ placement|(if(usable&&(page==25||page==26)){8}else{0})|(if(show!=0){16}else{0})
+};
+f64(f64,f64) visor_canvas_density=fn(pixels,css_width){pixels/(if(css_width<1.0){1.0}else{css_width})};
 bool(i32,i32,i32,i32) coast_permitted=fn(active,playing,cues,kit){active==1&&playing==1&&(cues&16)!=0&&kit!=2};
 i32(i32,i32,i32,i32,i32,i32,i32) coast_command=fn(request,active,playing,cues,kit,input,repeated){
  bool allowed=coast_permitted(active,playing,cues,kit);

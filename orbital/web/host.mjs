@@ -1216,8 +1216,8 @@ function visorCanvasBounds(){
  }
  return inkBounds;
 }
-function heldHudPlacement(width,height){
- return menuPolicy?.held_telemetry_packet(Number(coarseShadow),Number(engine.camera_mode(0)===0),Number(active&&canPlay()),
+function visorDisplay(width,height,show){
+ return menuPolicy?.visor_display(active,canPlay(),show,engine.mission_message(),coarseShadow,engine.camera_mode(0),
    engine.field_grip(2,0),engine.field_grip(0,0),engine.field_grip(1,0),width,height,
    engine.interception_guidance(0),engine.debris_pose(0))??0;
 }
@@ -1232,8 +1232,7 @@ function placeAccessibleTelemetry(layout){
 }
 function prepareVisorInk(show,detached){
  const {width,height,safe}=visorCanvasBounds();
- const statusSlot=heldHudPlacement(width,height)&1;
- const leaveWindow=active&&canPlay()&&[25,26].includes(engine.mission_message()&255);
+ const display=visorDisplay(width,height,show),statusSlot=display&1,leaveWindow=Boolean(display&8);
  const layout=hologramLayout.visor(width,height,coarseShadow,safe,leaveWindow,statusSlot);
  placeAccessibleTelemetry(statusSlot?layout:null);
  if(!visorInstrument)return;
@@ -1248,13 +1247,13 @@ function prepareVisorInk(show,detached){
    target:markerTarget,marker:markerForward,
    warning:warning&&{x:warning.x,y:warning.y,angle:warning.angle},
  };
- const visible=show&&layout!==null;
+ const visible=Boolean(display&16)&&layout!==null;
  if(visible!==inkState){
    inkState=visible;
    if(visible)document.documentElement.dataset.orbitalInk="visor";
    else delete document.documentElement.dataset.orbitalInk;
  }
- if(visorInstrument.prepare({layout:visible?layout:null,density:canvas.width/Math.max(1,width),report,detached}))worldVersion++;
+ if(visorInstrument.prepare({layout:visible?layout:null,density:menuPolicy.visor_canvas_density(canvas.width,width),report,detached}))worldVersion++;
 }
 // Maps packet addresses to DOM elements, not copy or panel policy.
 const menuIds=[null,"resume","pause-options","pause-controls","pause-restart","pause-source",
@@ -1290,7 +1289,7 @@ function prepareHologramInterface(){
  if(!hologramControls)return;
  const {width,height,safe}=visorCanvasBounds();
  const show=packet.state!==0;
- const held=heldHudPlacement(width,height);
+ const held=visorDisplay(width,height,false)&7;
  const box=canvas.getBoundingClientRect();
  const items=[];
  const position=(node,r)=>{
