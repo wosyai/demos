@@ -231,12 +231,17 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
  function prepare({layout,report,detached=false,density=1}){
   if(!layout)return Boolean(art.cache(0)&8);
   const r=report;
-  const keys=[
-   [layout.route[2],layout.route[3],layout.low,layout.portrait,r.section,r.objective,r.help,r.compact,r.prompt,r.contact],
-   [layout.status[2],layout.status[3],layout.low,r.telemetry,r.zoom,r.burn],
-   [layout.alertW,layout.alertH,r.alert,r.contact],
+  const snapshot=[
+   layout.route[2],layout.route[3],layout.low,layout.portrait,r.section,r.objective,r.help,r.compact,r.prompt,r.contact,
+   layout.status[2],layout.status[3],r.telemetry,r.zoom,r.burn,
+   layout.alertW,layout.alertH,r.alert,layout,r.target,r.marker,r.warning,detached,
   ];
-  const pos=JSON.stringify([layout,r.target,r.marker,r.warning,detached]);
+  const keys=[[],[],[],[]];
+  for(const [field,value] of snapshot.entries()){
+   const membership=art.observerMask(field);
+   for(let layer=0;layer<keys.length;layer++)if(membership&(1<<layer))keys[layer].push(value);
+  }
+  const pos=JSON.stringify(keys[3]);
   const dirty=layers.map((l,i)=>{
    const key=JSON.stringify(keys[i]),different=l.key!==key;
    if(different)l.key=key;
