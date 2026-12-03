@@ -3225,12 +3225,6 @@
       "size": 1524,
       "source": "web/frame-transport.mjs"
     },
-    "game-entry-default-wosy.09426d2c797a1397.mjs": {
-      "baseline_sha256": "09426d2c797a13976baf78026149d39ae1a5a97843573f95acc71174aaa10506",
-      "refs": {},
-      "size": 1437,
-      "source": "web/game-entry-default-wosy.mjs"
-    },
     "hologram-controls-held.baf368832fef3872.mjs": {
       "baseline_sha256": "baf368832fef38725aabf256d4f6330cd7e0e4362c89098301e3c34e10533fab",
       "refs": {},
@@ -3290,7 +3284,6 @@
         "./field-debris-drawing.mjs": "field-debris-drawing.ed86f095ce4fcb84.mjs",
         "./flight_hud_browser.mjs": "flight_hud_browser.33969d0fd12f950f.mjs",
         "./frame-transport.mjs": "frame-transport.37310e5f15feedb9.mjs",
-        "./game-entry-default-wosy.mjs": "game-entry-default-wosy.09426d2c797a1397.mjs",
         "./hologram-controls-held.mjs": "hologram-controls-held.baf368832fef3872.mjs",
         "./hologram-interface-layout.mjs": "hologram-interface-layout.5d7c278123327d88.mjs",
         "./native-raster-boundary.mjs": "native-raster-boundary.5ff8d9f0b184c127.mjs",

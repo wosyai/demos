@@ -15,6 +15,8 @@ run_runner = "web"
 output = "wasm-wasip1"
 [targets.app.artifacts.main.profiles.dev.exports]
 session = "session"
+opening_options = "opening_options"
+opening_diagnostic = "opening_diagnostic"
 frame_clock = "frame_clock"
 frame_gate = "frame_gate"
 exercise_request = "exercise_request"

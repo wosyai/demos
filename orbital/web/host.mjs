@@ -18,7 +18,6 @@ import {createSuitAudio} from "./audio_device.mjs";
 import {bindAudio,bindSwitch} from "./audio_bridge.mjs";
 import {initRelayDebris} from "./field-debris-drawing.mjs";
 import {bindRelayParts} from "./relay-parts-bridge.mjs";
-import {publishEntry,requestsWosy} from "./game-entry-default-wosy.mjs";
 let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;
 import {createPointerContacts,bindPointerIntent} from "./pointer-intent.mjs";
 import {targetSurface,pickFragment,bindEquipment,equipmentPicker} from "./equipment-pick.mjs";
@@ -34,15 +33,13 @@ const $ = id => document.getElementById(id);
 const canvas = $("view");
 const main = canvas.parentElement;
 const options=new URLSearchParams(location.search);
-const wosyHome=requestsWosy(location.search);
-if(wosyHome){
- main.setAttribute("aria-label","Wosy station simulation");
- const fallback=$("intro");
- fallback.querySelector("small").textContent="KESTREL STATION";
- fallback.querySelector("h1").textContent="Wosy";
- fallback.querySelector("p").textContent="A language for agents. Explore the station and its flight systems.";
+let wosyHome=document.documentElement.hasAttribute("data-wosy-brand");
+let openingDebug,openingDiagnostic,nativeQuality,wantsApollo,upgradedSky,upgradedPractical,stationFinish;
+function publishEntry(phase,reason){
+ const kind="wosy.orbital.entry.v1";
+ if(window.parent!==window)window.parent.postMessage({kind,phase,...(reason?{reason}:{})},location.origin);
+ dispatchEvent(new CustomEvent(kind,{detail:phase}));
 }
-const openingDebug=wosyHome&&options.get("entryDebug")==="1";
 let frameReports=[],wallView=null;
 const plaqueLink=$("wosy-plaque-link"),plaqueSummary=$("wosy-plaque-summary"),plaqueStart=$("wosy-start-action");
 const plaqueControls=$("wosy-controls-action");
@@ -56,7 +53,7 @@ let contactInk=null,cartridgeArt=null,turnedMesh=null;
 function clearDriftProjection(){driftPolicy?.clear();}
 let flightSession=null,frameClock=null,frameGate=null,exerciseRequest=null;
 function reportOpeningFailure(reason){
- if(flightSession?flightSession(18,0,0,0):wosyHome)publishEntry(window,"error",reason);
+ if(flightSession?flightSession(18,0,0,0):wosyHome)publishEntry("error",reason);
 }
 const phase=()=>flightSession?.(0,0,0,0)??0;
 const phaseName=()=>["ready","starting","playing"][phase()];
@@ -138,12 +135,6 @@ function setOpeningFailure(message){
 function clearOpening(){
  if(wosyHome)delete document.documentElement.dataset.wosyOpening;
 }
-let nativeQuality=options.get("quality")==="full";
-const wantsApollo=options.get("suit")!=="procedural";
-const upgradedSky=options.get("sky")!=="legacy";
-const upgradedPractical=options.get("practical")!=="legacy";
-const finishOption=options.get("stationFinish");
-const stationFinish=finishOption==="legacy"?0:1;
 const gl = canvas.getContext("webgl2", {alpha:false, antialias:false, preserveDrawingBuffer:false});
 const hardDimensions=gl?gl.getParameter(gl.MAX_VIEWPORT_DIMS):[1,1];
 const textureLimit=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):1;
@@ -1408,7 +1399,7 @@ function render(alpha) {
   cartridgeArt(bind,depthClip,orbitalSun,cargo.position,cargo.axis,cargo.spin,cargo.glow,cargo.fill);
  }
 
- if(openingDebug&&(frameReports.length<6||appleElapsed>=1.0&&appleElapsed<1.05||[3,4.95,5.05,6,10].some(age=>appleElapsed>=age&&appleElapsed<age+.065))){
+ if(openingDiagnostic(openingDebug,frameReports.length,appleElapsed)){
   frameReports.push({reportedAt:performance.now(),tracedAppleSeconds:appleElapsed,appleDraw:appleVisible,appleCenter:applePose?Array.from(applePose.center):null,stockEyeSeat:!!stockDepth,
    viewport:[canvas.clientWidth,canvas.clientHeight,w,h],wallTexture:wosyWall?.textureSize,eye:Array.from(camera.eye),
    basis:Array.from(renderBasis),optics:Array.from(optics),roll:Array.from(roll),pose:Array.from(pose.subarray(0,5)),hudHeld:!!wallView,openingPhase:phaseName(),oxygen:engine.network_status?.(0),fuel:engine.network_status?.(1),leg:pose[16]});
@@ -1629,7 +1620,7 @@ function animate(t){
   try{
    if(active&&render(alpha)){
     if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Could not submit the first world frame.");
-    if(flightSession(17,0,0,0)){clearOpening();publishEntry(window,"running");}
+    if(flightSession(17,0,0,0)){clearOpening();publishEntry("running");}
    }
   }catch(error){
    active=false;
@@ -1784,7 +1775,6 @@ window.addEventListener("keydown",e=>flightKeyboard(e,true));
 window.addEventListener("keyup",e=>flightKeyboard(e,false));
 const pauseDialog=$("pause"),menuButton=$("menu");
 const quality=$("render-quality"),qualityLabel=quality.parentElement;
-quality.value=nativeQuality?"full":"auto";
 quality.addEventListener("change",()=>{
  nativeQuality=quality.value==="full";
  const url=new URL(location.href);
@@ -1910,11 +1900,24 @@ try{
   fetch(new URL("../wasm/visor_text.wasm",import.meta.url)),
   fetch(new URL("../wasm/render_scene.wasm",import.meta.url)),
  ]);
- if(!sceneRenderResponse.ok)throw Error("Scene render policy could not be downloaded.");
- sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),gl.polygonOffset.bind(gl));
  if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
  const sessionExports=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports;
- ({session:flightSession,frame_clock:frameClock,frame_gate:frameGate,exercise_request:exerciseRequest}=sessionExports);
+ ({session:flightSession,frame_clock:frameClock,frame_gate:frameGate,exercise_request:exerciseRequest,opening_diagnostic:openingDiagnostic}=sessionExports);
+ const flags=sessionExports.opening_options(wosyHome,options.get("entry")==="orbital",options.get("suit")==="procedural",
+    options.get("entryDebug")==="1",options.get("quality")==="full",options.get("sky")==="legacy",options.get("practical")==="legacy");
+ wosyHome=!!(flags&1);openingDebug=flags&2;nativeQuality=!!(flags&4);
+ wantsApollo=!!(flags&8);upgradedSky=!!(flags&16);upgradedPractical=!!(flags&32);
+ stationFinish=sessionExports.opening_options(0,0,0,0,0,options.get("stationFinish")==="legacy",0)>>4&1;
+ quality.value=nativeQuality?"full":"auto";
+ if(wosyHome){
+  main.setAttribute("aria-label","Wosy station simulation");
+  const fallback=$("intro");
+  fallback.querySelector("small").textContent="KESTREL STATION";
+  fallback.querySelector("h1").textContent="Wosy";
+  fallback.querySelector("p").textContent="A language for agents. Explore the station and its flight systems.";
+ }
+ if(!sceneRenderResponse.ok)throw Error("Scene render policy could not be downloaded.");
+ sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),gl.polygonOffset.bind(gl));
  flightSession(1,0,Number(wosyHome),0);
  flightSession(15,0,Number(wosyHome),0);
  if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
