@@ -87,10 +87,10 @@ i32(i32,i32,f64,f64,i32,i32,i32) cache=fn(op,visible,dpr,hardware,changed,moved,
    i32 raster=density(dpr,hardware);
    bool resize=raster!=cache_raster;
    i32 repaint=if(resize){7}else{changed&7};
-   bool compose=!cache_visible||moved!=0||repaint!=0;
+   bool recompose=!cache_visible||moved!=0||repaint!=0;
    cache_raster=raster;cache_visible=true;cache_alert=warning!=0;
    cache_pending=cache_pending|repaint;
-   (repaint&(if(cache_alert){7}else{3}))|(if(compose){8}else{0})|
+   (repaint&(if(cache_alert){7}else{3}))|(if(recompose){8}else{0})|
     (if(resize){16}else{0})|(cache_raster<<8)
   }
  }else{if(op==1){

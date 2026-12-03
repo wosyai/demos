@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createControlInkTransport} from '../web/hologram-controls-held.mjs';
+import {createHologramLayout} from '../web/hologram-interface-layout.mjs';
+import {createVisorArtTransport} from '../web/visor_art_bridge.mjs';
+import {createVisorInstrument} from '../web/visor-holograph-thin.mjs';
+
+const bytes=readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url));
+async function fresh(){
+ let w;
+ const art=createVisorArtTransport(()=>w),layout=createHologramLayout(()=>w);
+ w=(await WebAssembly.instantiate(bytes,{...art.imports,...createControlInkTransport().imports,menu_layout_view:layout.view,
+  menu_view:{text(){},integer(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
+ })).instance.exports;
+ w._start();return {art,layout};
+}
+const {art}=await fresh();
+let keys={visible:false,raster:0,allocated:0,pending:new Set(),alert:false};
+let seed=19;
+function next(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>13)%n;}
+let plans=0,uploads=0,retirements=0,reallocs=0,dropped=0;
+for(let i=0;i<8192;i++){
+ const op=next(4);
+ const eligible=[0,1,2].filter(n=>keys.pending.has(n)&&(n!==2||keys.alert));
+ if(op<=1){
+  const show=Boolean(next(7)),dpr=[.8,1,1.33,2,3,4,5][next(7)],hw=[512,1024,2048,4096][next(4)];
+  const changed=next(8),moved=Boolean(next(2)),alert=Boolean(next(2));
+  let expect=keys.visible?8:0;
+  if(!show){keys.visible=false;retirements+=Boolean(expect);}
+  else{
+   const r=Math.trunc(Math.min(Math.max(Math.ceil(dpr),1),4,hw/512)),resize=r!==keys.raster;
+   let paint=0,changedAtLeastOne=false;
+   for(let j=0;j<3;j++){
+    if(resize||changed&(1<<j)){
+     keys.pending.add(j);changedAtLeastOne=true;
+     if(j!==2||alert)paint|=1<<j;
+    }
+   }
+   expect=paint|((!keys.visible||moved||changedAtLeastOne)?8:0)|(resize?16:0)|(r<<8);
+   Object.assign(keys,{visible:true,alert,raster:r});
+  }
+  assert.equal(art.cache(0,show,dpr,hw,changed,moved,alert),expect);plans++;
+ }else{
+  const allocate=keys.raster!==keys.allocated;
+  const expected=keys.visible?8|(keys.raster<<8)|(allocate?16:0)|eligible.reduce((m,j)=>m|(1<<j),0):0;
+  assert.equal(art.cache(1),expected);
+  if(keys.visible){
+   if(allocate&&next(3)){art.cache(2,0,0,0,16);keys.allocated=keys.raster;reallocs++;}
+   for(const j of eligible){if(next(3)){art.cache(2,0,0,0,1<<j);keys.pending.delete(j);uploads++;}else dropped++;}
+  }
+ }
+}
+const live=await fresh();
+const glCalls=[],sheetCalls=[];
+const ctx=new Proxy({setTransform(...v){sheetCalls.push(v);}}, {get:(o,k)=>o[k]??(()=>{})});
+const gl=new Proxy({getParameter(){return 2048;},texImage2D(...a){glCalls.push(['allocate',a[3],a[4]]);},
+ texSubImage2D(...a){glCalls.push(['upload',a[2],a[3]]);}},{get:(o,k)=>o[k]??(()=>0)});
+const d=live.layout.visor(390,844,true,{},false,0);
+const instrument=createVisorInstrument(gl,()=>({p:0}),{
+ fitText:(_,v)=>[String(v??'')],art:live.art,canvasFactory:()=>({width:0,height:0,getContext:()=>ctx})
+});
+const report={objective:'Cooling',telemetry:{speed:null,altitude:null,fuel:null,capacity:null,oxygen:null}};
+assert.equal(instrument.prepare({layout:d,report,density:1}),true);
+assert.equal(instrument.render(),true);
+assert.deepEqual(glCalls,[['allocate',512,448],['upload',0,0],['upload',0,224]]);
+assert.equal(instrument.prepare({layout:d,report,density:1}),false);
+instrument.render();assert.equal(glCalls.length,3);
+assert.equal(instrument.prepare({layout:d,report:{...report,alert:'Warning',warning:{x:0,y:0,angle:0}},density:1}),true);
+instrument.render();assert.deepEqual(glCalls.at(-1),['upload',0,352]);
+assert.equal(instrument.prepare({layout:null}),true);assert.equal(instrument.render(),false);
+assert.equal(instrument.prepare({layout:d,report,density:2}),true);
+instrument.render();assert.deepEqual(glCalls.slice(-3),[['allocate',1024,896],['upload',0,0],['upload',0,448]]);
+assert.equal(sheetCalls.length,6);
+console.log('PASS 8192 cache operations and exact Canvas/WebGL command simulation',{plans,uploads,retirements,reallocs,dropped});
