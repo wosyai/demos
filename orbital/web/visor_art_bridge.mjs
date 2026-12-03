@@ -22,7 +22,7 @@ export function createVisorArtTransport(getPolicy){
   path(k,w,h){const out=[];receive("visor_art_path",[k,w,h],(x,y)=>out.push([x,y]));return out;},
   compose(d,{marker:m,target:t,warning:a},emit){
    receive("visor_art_compose",[d.width,d.height,d.alertW,d.alertH,...d.route,...d.status,
-    m?.on,m?.x,m?.y,m?.aim,t?.on,t?.x,t?.y,t?.edge,!!a,a?.x,a?.y,a?.angle],emit);
+    m?.on,m?.x??0,m?.y??0,m?.aim,t?.on,t?.x,t?.y,t?.edge,!!a,a?.x??0,a?.y??0,a?.angle??0],emit);
   },
   segments(x,y,w,r,cb){receive("visor_segment_bar",[x,y,w,r],cb);}
  };

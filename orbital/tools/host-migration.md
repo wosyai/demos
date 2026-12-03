@@ -26,3 +26,18 @@ The pinned WOSY compiler emits Wasm/WASI and explicit `extern wasm` imports, not
 Pinned stock compiler: fdb9c219e292d961ae3efa8349e5116eb6c0a28e. The browser builders currently link LLVM Wasm artifacts with explicit exported function names, and the browser supplies explicit import functions. A generated adapter could use the artifact import/export names and a declared ABI schema for callback argument meanings, typed array element types, ownership and view lifetime. A Wasm function signature alone does not tell a generator which i32 is a DOM handle, byte offset or count. First prove one generated binding has identical typed calls and does not take over game policy. Do not assume this generator exists in the pinned CLI.
 
 The demo ships GLSL ES 3.00 programs through WebGL. The pinned WOSY outputs are native/WASI and do not include GLSL or WGSL. GPU loops, interpolation, samplers and precision rules are distinct from the CPU scheduling, topology, visibility and parameter calculation that can already move to WOSY. A shader target must prove equivalent shader semantics and actual browser compilation separately; keep the original working shader code meanwhile.
+
+## Verified coverage by port
+These are scoped checks, not exemptions for every line of the listed files. The module partition above still accounts for all 36 runtime JS modules, and the separate guard for 39 surfaces.
+
+| Port | JS surfaces changed | Verified evidence on stock Wasm |
+| --- | --- | --- |
+| Input routing and pick receipt | host, pointer-intent, equipment-pick | 960 wheel cases, 192 press cases, 1,600 motion cases, 77 pixel coordinates, 1,536 pick receipts, plus 309 desktop/camera/presented-frame checks. Growable contact ownership remains held. |
+| Visor display and hologram control recipes | host, hologram-controls-held | 403,200 display receipts, 28 density cases, 8,832 control recipes, 686 raster pairs; separate fixture comparisons: 5,880 menus, 6,720 visor layouts, 10,976 direction cues. |
+| Visor atlas and six-zone composition | host, visor_art_bridge, visor-holograph-thin | 2,688 combinations across desktop/mobile widths, safe insets, directions and visibility; three atlas UV rectangles. Hidden zones reset phase and are excluded by off-screen geometry. |
+| Secondary action | host-facing secondary_action | 49 displayed/current pairs; stock mission action rejects a stale visual receipt and keyboard drops a caught apple. |
+| Shadow and Relay stroke preparation | host, scene-render-policy, relay-effects-continuous | Two shadow profiles, 48 stroke widths, eight visibility combinations and four depth/cull restoration combinations. GPU shader text unchanged. |
+| Earth photo upload | host | 80 dimension/capacity pairs, five source arrival sequences, residency regression and complete mission replay. |
+| Apollo glove profiles | apollo-woven-suit, rig-wosy-apple-cradle, relay-parts-bridge | 462 name comparisons; ordered/reordered, missing, duplicate, near-match and per-side isolation; 240 held poses using the real asset. |
+
+The complete Wasm mission replay is `--deflect --power` (18,619 ticks). It is not a browser smoke test or permission to replace the frozen candidate.

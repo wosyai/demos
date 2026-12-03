@@ -255,7 +255,9 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
   if(dirty){message=r;positionMemo=pos;drawLayout={...layout,detached};art.compose(drawLayout,r,putProjected);}
   active=true;return dirty;
  }
- function putProjected(x,y,w,h,angle,i){zones.set([x,y,w,h],i*4);motion[i]=angle;}
+ function putProjected(x,y,w,h,angle,i){
+  const o=i*4;zones[o]=x;zones[o+1]=y;zones[o+2]=w;zones[o+3]=h;motion[i]=angle;
+ }
  function render(reveal=1){
   if(!active)return false;
   const d=drawLayout,r=message;
