@@ -236,7 +236,6 @@ i32(i32,i32,f64,i32,i32,i32) relay_asset_display=fn(command,active,deck,contact,
 };
 
 keyboard=namespace menu_presentation "keyboard_policy.w";
-# OWNERSHIP: Browser gives four exact UTF-16 word groups and the original length.
 i32(i32,f64,f64,f64,f64) keyboard_code=fn(n,a,b,c,d){
  if(n==4&&a==519697662027.0&&b==65.0&&c==0.0&&d==0.0){1}else{
  if(n==9&&a==489633742913.0&&b==326425313391.0&&c==498222891109.0&&d==0.0){2}else{
