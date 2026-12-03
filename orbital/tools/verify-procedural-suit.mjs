@@ -19,6 +19,12 @@ const hand=await bindApolloHandPolicy(engine,readFileSync(handWasm));
 for(const a of [-Math.PI,-Math.PI/2,-.31,-0,0,.17,Math.PI/2,Math.PI])for(const b of [-1.5,-0,0,1.5]){
  assert.deepEqual(Array.from(hand.cameraBasis(a,b)),[Math.cos(a),Math.sin(a),Math.cos(b),Math.sin(b)]);
 }
+for(const side of [0,1]){
+ assert.equal(hand.poseBinding(1,side,0),side===0?-1:1);
+ assert.equal(hand.poseBinding(2,0,side),side*16);
+ for(const op of [1,2,3])assert.equal(hand.poseBinding(3,side,op),(4+3*side+op-1)*16);
+}
+for(const explicit of [false,true])assert.equal(hand.poseBinding(0,0,explicit),Number(explicit));
 let cases=0;
 for(const stock of [0,1])for(const option of [0,1,2])for(const grip of [0,.1,1,NaN])for(const deck of [0,1]){
  const expected=stock&&grip>0&&deck===1&&option!==1?2:option===0?1:0;

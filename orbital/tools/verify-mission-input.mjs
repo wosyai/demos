@@ -13,6 +13,10 @@ wasm._start();wasm.mission_hud_touch_labels();
 const labels=copy.split("\n");
 assert.deepEqual(labels,["","Take EVA kit","Release berth","Install dish","Start interception","Hold to grab","Pick up part","Lock cartridge","Pick up dish","Pick up keyboard","Release to let go","Keep holding","Lift to release grip"]);
 const order=[1,2,4,8,16,128,256];
+for(const first of [0,1028,65540])for(const second of [0,1028,65540]){
+ assert.equal(wasm.mission_touch_group(first,second),Number(Boolean(first||second)));
+ assert.equal(wasm.mission_touch_host(first),first?1:2);
+}
 let checks=0;
 for(mask=0;mask<4096;mask++)for(slot=0;slot<3;slot++)for(let i=0;i<2;i++){
  const active=order.map((bit,index)=>[bit,index+1]).filter(([bit])=>mask&bit);
