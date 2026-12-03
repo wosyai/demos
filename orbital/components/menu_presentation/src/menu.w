@@ -4,13 +4,13 @@ unit(i32,f64,f64,f64,f64,i32,i32,i32,i32,i32) ink_item=fn(kind,x,y,w,h,hi,captio
 unit(i32,f64,f64,f64,f64,f64,f64) ink_thumb=fn(i,x,y,w,h,dx,dy){ink.knob(i,x,y,w,h,dx,dy);};
 f64(f64,f64,f64,i32) ink_density=fn(w,h,pixels,paused){ink.density(w,h,pixels,paused)};
 f64(i32) ink_veil=fn(paused){ink.veil(paused)};
-i32(i32,i32,i32,i32,i32,i32,i32) menu_ink_recipe=fn(state,slot,held,touch,network,relay,retry){
- if(state==0){0}else{if(state==2){if(slot>=18){0}else{5|(if(slot==4){8}else{0})}}else{
-  bool stick=touch!=0&&(slot==15||slot==16);
-  i32 obstruction=if(slot==15){2}else{4};
-  bool flight=slot==18||slot==19||(network!=0&&(slot==20||slot==21))||(slot==23&&relay!=0&&retry!=0);
-  bool message=slot==22&&relay!=0&&retry==0;
-  (if(slot==14){1}else{0})+(if(stick){2|(if((held&obstruction)==0){16}else{0})}else{0})+
+i32(i32,i32,i32,i32,i32,i32,i32) menu_ink_recipe=fn(state,address,held,touch,network,relay,retry){
+ if(state==0){0}else{if(state==2){if(address>=18){0}else{5|(if(address==4){8}else{0})}}else{
+  bool stick=touch!=0&&(address==15||address==16);
+  i32 obstruction=if(address==15){2}else{4};
+  bool flight=address==18||address==19||(network!=0&&(address==20||address==21))||(address==23&&relay!=0&&retry!=0);
+  bool message=address==22&&relay!=0&&retry==0;
+  (if(address==14){1}else{0})+(if(stick){2|(if((held&obstruction)==0){16}else{0})}else{0})+
    (if(flight){3}else{0})+(if(message){4}else{0})
  }}
 };
