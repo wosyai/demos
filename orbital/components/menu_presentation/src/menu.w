@@ -101,6 +101,15 @@ i32 part=0;
 unit(std.utf8) emit=fn(s){
  unsafe {view.text(slot,part,s.data,core.int_trunc<u32>(s.length));};
 };
+i32(i32,i32) interface_copy=fn(value_length,long_length){
+ if(long_length!=0){2}else{if(value_length!=0){emit(": ");1}else{0}}
+};
+i32(i32) interface_panel=fn(state){
+ if(state==0){0}else{if(state==2){3}else{1}}
+};
+i32(f64,f64) interface_item_admission=fn(item_width,item_height){
+ if(item_width<1.0||item_height<1.0){0}else{1}
+};
 i32(i32,i32,i32,i32,i32,i32,i32,i32) interface_packet=fn(phase,foreground,playing,coarse,camera,quality,audio,active){
  if(foreground==0||playing==0||(phase==0&&active==0)){0}else{
  if(phase==0){

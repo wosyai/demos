@@ -1259,7 +1259,8 @@ function bindMenu(packet){
   const node=menuNode(slot),parts=byId.get(slot);node.hidden=!parts;
   if(!parts)continue;
   const [label,value,,long]=parts;
-  const copy=long||(value?label+": "+value:label);
+  const recipe=menuString("interface_copy",value?.length??0,long?.length??0);
+  const copy=[label,label+recipe.text+value,long][recipe.state];
   if(node.textContent!==copy)node.textContent=copy;
  }
  if(packet.title?.[1]&&$("pause-heading").textContent!==packet.title[1])$("pause-heading").textContent=packet.title[1];
@@ -1274,7 +1275,7 @@ function prepareHologramInterface(){
  const packet=readMenu();bindMenu(packet);
  if(!hologramControls)return;
  const {width,height,safe}=visorCanvasBounds();
- const show=packet.state!==0;
+ const panelPlan=menuPolicy.interface_panel(packet.state),show=!!(panelPlan&1),withPanel=!!(panelPlan&2);
  const held=visorDisplay(width,height,false)&7;
  const box=canvas.getBoundingClientRect();
  const items=[];
@@ -1286,13 +1287,13 @@ function prepareHologramInterface(){
  const item=(node,kind,label,extra={})=>{
   if(!node||node.hidden)return;
   const r=node.getBoundingClientRect();
-  if(r.width<1||r.height<1)return;
+  if(!menuPolicy.interface_item_admission(r.width,r.height))return;
   items.push({kind,label,rect:[r.left-box.left,r.top-box.top,r.width,r.height],focus:document.activeElement===node,hover:node.matches(":hover"),...extra});
  };
  const facts=[held,!$("touch-controls").hidden,!networkTouch.hidden,!relayLoadPanel.hidden,!relayLoadRetry.hidden];
  const recipe=slot=>menuPolicy.menu_ink_recipe(packet.state,slot,...facts);
- const menuLayout=show?hologramLayout.menu(width,height,safe,packet.state===2?packet.rows.length:0):null;
- const panel=packet.state===2?{rect:menuLayout.panel,tag:packet.title[0],title:packet.title[1],status:packet.title[2]}:null;
+ const menuLayout=show?hologramLayout.menu(width,height,safe,withPanel?packet.rows.length:0):null;
+ const panel=withPanel?{rect:menuLayout.panel,tag:packet.title[0],title:packet.title[1],status:packet.title[2]}:null;
  packet.rows.forEach(([slot,[label,value,mark]],i)=>{
   const style=recipe(slot),kind=style&7,node=menuNode(slot);
   if(!kind)return;
