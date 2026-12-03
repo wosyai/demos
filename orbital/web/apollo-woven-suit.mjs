@@ -44,11 +44,15 @@ export class ApolloPose {
   const contact=pick?this.rig.stationGrip(frame,pick===2):options.contact;
   const base=arm.worldBasis(true,eye,body);
   const install=(i,m)=>this.hierarchy.install(i,m);
-  this.hierarchy.solve(base);
-  const neck=index('Neck'), neckPoint=origin(joints[neck]);
-  // World-space head delta leaves the body and arms in the slower Wosy frame.
-  let look=arm.align(joints[neck],body.forward,head.forward);
-  install(neck,[...look.slice(0,12),...neckPoint,1]);
+  const baseOps={
+   1:()=>this.hierarchy.solve(base),
+   2:()=>{
+    const neck=index('Neck'),neckPoint=origin(joints[neck]);
+    const look=arm.align(joints[neck],body.forward,head.forward);
+    install(neck,[...look.slice(0,12),...neckPoint,1]);
+   }
+  };
+  for(const op of this.rig.handPolicy.poseSteps(0))baseOps[op]();
   const debug={};
   const feet=this.rig.legSamples?.();
   if(feet)for(const [side,row] of [["Left",feet[0]],["Right",feet[1]]]){
@@ -111,28 +115,31 @@ export class ApolloPose {
    const swing=art.palm;
    const forward=arm.carryDirection(controllerForward,objectMotion,contact?.direction??options.gripForward??head.forward,Boolean(reach),swing);
 
-   let m=arm.align(joints[wrist],arm.delta(origin(joints[palm]),origin(joints[wrist])),forward);
-   if(rail&1){
-    const left=index('LeftHandIndexMetacarpal'), little=index('LeftHandLittleMetacarpal');
-    const wristRest=joints[wrist], spread=arm.delta(origin(joints[little]),origin(joints[left]));
-    const across=arm.across(wristRest,m,spread);
-    const roll=this.rig.handPolicy.roll(across,forward,swing);
-    if(roll!==0)m=arm.twist(m,forward,roll);
-   }
-
-   if(mmu)m=arm.mount(m,mmu,fit);
-   install(wrist,m);
-   if(mmu){
-    const [thumb,axis]=authored.thumb;
-    install(thumb,arm.bend(joints[thumb],axis,poseBlend(2,authored.opposition,fit,0)));
-   }
-   const knuckles=this.knuckles[side];
-   for(let j=0;j<knuckles.length;j++){
-    const [joint,jointType,axis,bendIndex,heldLane]=knuckles[j];
-    const bend=arm.finger(art.flex[jointType],heldLane===undefined?0:art.heldFingerFlex[heldLane],
-      objectMotion?.closure??0,mmu&&bendIndex!==undefined?authored.bends[bendIndex]:0,fit);
-    install(joint,arm.bend(joints[joint],axis,bend));
-   }
+   let m;
+   const handOps={
+    1:()=>{m=arm.align(joints[wrist],arm.delta(origin(joints[palm]),origin(joints[wrist])),forward);},
+    2:()=>{
+     const left=index('LeftHandIndexMetacarpal'),little=index('LeftHandLittleMetacarpal');
+     const wristRest=joints[wrist],spread=arm.delta(origin(joints[little]),origin(joints[left]));
+     const across=arm.across(wristRest,m,spread);
+     const roll=this.rig.handPolicy.roll(across,forward,swing);
+     if(roll!==0)m=arm.twist(m,forward,roll);
+    },
+    3:()=>{m=arm.mount(m,mmu,fit);},
+    4:()=>install(wrist,m),
+    5:()=>{
+     const [thumb,axis]=authored.thumb;
+     install(thumb,arm.bend(joints[thumb],axis,poseBlend(2,authored.opposition,fit,0)));
+    },
+    6:()=>{
+     for(const [joint,jointType,axis,bendIndex,heldLane] of this.knuckles[side]){
+      const bend=arm.finger(art.flex[jointType],heldLane===undefined?0:art.heldFingerFlex[heldLane],
+       objectMotion?.closure??0,mmu&&bendIndex!==undefined?authored.bends[bendIndex]:0,fit);
+      install(joint,arm.bend(joints[joint],axis,bend));
+     }
+    }
+   };
+   for(const op of this.rig.handPolicy.poseSteps(1,rail&1,Boolean(mmu)))handOps[op]();
    debug[side]={shoulder:a, elbow:origin(joints[lower]), wrist:origin(joints[wrist]), palm:origin(joints[palm]), requested:target, error:M.wristError};
   }
   this.skin(joints,this.joints,this.palette);
