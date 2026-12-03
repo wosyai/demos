@@ -24,7 +24,7 @@ TARGETS={
     'pointer':('components/pointer','pointer'),'spacecraft':('components/spacecraft','menu'),
     'plaque':('components/plaque','plaque'),'turned_mesh':('components/turned_mesh','app'),
 }
-def build(root,assets,manifest,out,compiler):
+def build(root,assets,manifest,out,compiler,entry_name="preview.html"):
     root=root.resolve()
     compiler=compiler.resolve(strict=True)
     subprocess.run(['git','-C',str(root),'diff','--quiet','HEAD','--','.'],check=True)
@@ -39,8 +39,8 @@ def build(root,assets,manifest,out,compiler):
         subprocess.run([str(compiler),'build',target],cwd=project,check=True)
         wasm[role]=project/'.wosy'/'artifacts'/target/'dev'/'main'/'main'
     subprocess.run(['git','-C',str(root),'diff','--quiet','HEAD','--','.'],check=True)
-    create(root,assets,manifest,out,wasm,sha(compiler.read_bytes()))
-def create(root,assets,manifest,out,wasm,compiler_digest):
+    create(root,assets,manifest,out,wasm,sha(compiler.read_bytes()),entry_name)
+def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     catalog=json.loads(manifest.read_text())
     if catalog['schema']!='orbital-binary-asset-catalog-v1':
         raise ValueError('Expected the canonical binary asset catalog')
@@ -81,11 +81,11 @@ def create(root,assets,manifest,out,wasm,compiler_digest):
                 return m[1]+'./'+url+(m[3] or '')+m[1]
             source=TOKEN.sub(rewrite,source)
             if logical==entry:
-                if source.count('__WOSY_OPENING_SHELL__')!=1:raise ValueError('Expected exactly one opening selector')
-                source=source.replace('__WOSY_OPENING_SHELL__',base64.b64encode(shell).decode('ascii'))
+                if source.count('data-wosy-shell=""')!=1:raise ValueError('Expected exactly one opening selector slot')
+                source=source.replace('data-wosy-shell=""','data-wosy-shell="'+base64.b64encode(shell).decode('ascii')+'"')
             src=source.encode()
         digest=sha(src)
-        if logical==entry:name='preview.html'
+        if logical==entry:name=entry_name
         elif logical.startswith('assets/'+TILES):name=tile_prefix+PurePosixPath(logical).name
         else:name=PurePosixPath(logical).stem+'.'+digest[:16]+ext
         write(out,name,src)
@@ -109,5 +109,6 @@ if __name__=='__main__':
     s=p.add_subparsers(dest='action',required=True)
     b=s.add_parser('build')
     for arg in ['root','assets','manifest','out','compiler']:b.add_argument(arg,type=Path)
+    b.add_argument('--entry',choices=['index.html','preview.html'],default='preview.html')
     a=p.parse_args()
-    build(a.root,a.assets,a.manifest,a.out,a.compiler)
+    build(a.root,a.assets,a.manifest,a.out,a.compiler,a.entry)

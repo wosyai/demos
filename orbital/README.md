@@ -35,8 +35,18 @@ A source checkout without it uses the original procedural suit. Use
 
 ## Run / build
 
-From the repository root, start a static HTTP server and open `/orbital/`.
-The checked-in WASM is the engine used by that page.
+To run the full browser demo locally, prepare its static directory with the same
+WOSY targets and asset catalog used for the release. The engine alone is not the
+full demo: the page also needs the session, HUD, audio and render artifacts.
+Use a pinned WOSY executable, LLVM/Clang/LLD 18, and an asset directory that
+matches the digests in the catalog. From this directory:
+
+    python3 tools/package-preview.py build . /path/to/pinned/assets tools/browser-assets.json /tmp/wosy-dev/orbital /path/to/wosy --entry index.html
+    python3 -m http.server --directory /tmp/wosy-dev 8000
+
+Open http://localhost:8000/orbital/. The release uses the same command without
+the entry override. The source index is a template; both outputs embed the
+compiled WOSY opening selector before the first paint.
 
 From `orbital/`, use Wosy with LLVM/Clang/LLD 18:
 

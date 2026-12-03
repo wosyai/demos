@@ -3,8 +3,8 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const [entry,sessionFile]=process.argv.slice(2);
 const source=readFileSync(entry,'utf8');
-const program=source.match(/<script>([^]*?)<\/script>/)[1];
-assert(!program.includes('__WOSY_OPENING_SHELL__'));
+const [,payload,program]=source.match(/<script data-wosy-shell="([^"]+)">([^]*?)<\/script>/);
+assert(payload.length>0);
 const session=(await WebAssembly.instantiate(readFileSync(sessionFile))).instance.exports;
 const cases=[
  ['',true],['?entry=orbital',false],['?suit=procedural',false],['?entry=orbital&suit=procedural',false],
@@ -12,7 +12,7 @@ const cases=[
 ];
 for(const [search,branded] of cases){
  const root={dataset:{}},events=[];
- const document={documentElement:root,title:'Wosy — A language for agents',addEventListener:(...args)=>events.push(args)};
+ const document={currentScript:{dataset:{wosyShell:payload}},documentElement:root,title:'Wosy — A language for agents',addEventListener:(...args)=>events.push(args)};
  vm.runInNewContext(program,{URLSearchParams,location:{search},WebAssembly,Uint8Array,atob,document});
  assert.equal('wosyOpening' in root.dataset,branded,search);
  assert.equal('wosyBrand' in root.dataset,branded,search);
