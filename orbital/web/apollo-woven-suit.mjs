@@ -63,10 +63,11 @@ export class ApolloPose {
   const gear=arm.worldBasis(false,eye,body);
   const {plume,controls}=this.rig.equipment(this.palette,frame,gear);
   const activeGrip=[0,0];
-  for(const [side,s] of [['Left',-1],['Right',1]]){
+  for(let lane=0;lane<2;lane++){
+   const i=this.rig.handPolicy.rigControl(3,lane),side=i===0?'Left':'Right',s=i===0?-1:1;
    const upper=index(side+'ArmUpper'),lower=index(side+'ArmLower'), wrist=index(side+'HandWrist');
    let a=origin(joints[upper]),b=origin(joints[lower]),c=origin(joints[wrist]);
-   const i=side==='Left'?0:1,control=controls[i],fit=control.fit;
+   const control=controls[i],fit=control.fit;
    const hand=arm.transform(gear,control.handle);
    const controllerForward=arm.control(gear,control.handle,control.stem);
    const originalRest=arm.rest(hand,controllerForward,1);
@@ -554,7 +555,8 @@ export class ProceduralPose{
   const {wristRoute,armExtent,poseChoice}=this.rig.handPolicy;
   const upperLength=armExtent(0),foreLength=armExtent(1),palmDepth=armExtent(2);
   const aim=(a,b)=>arm.aim(a,b,body.up,body.right);
-  for(const [i,s] of [-1,1].entries()){
+  for(let lane=0;lane<2;lane++){
+   const i=this.rig.handPolicy.rigControl(3,lane),s=i===0?-1:1;
    let a=arm.shoulder(gear,s);
    const control=controls[i], handle=arm.transform(gear,control.handle), controlAxis=arm.control(gear,control.handle,control.stem);
    const rest=arm.rest(handle,controlAxis,0);
