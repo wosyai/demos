@@ -179,7 +179,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
     for(const item of arts){
      if(item.size)continue;
      const {width,height}=canvas.getElementImageDefaultSize(item.art);
-     if(width<300||height<180)continue;
+     if(!wasm.plaque_art_admitted(width,height))continue;
      item.size=[Math.ceil(width),Math.ceil(height)];
      gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,item.tex);
      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,...item.size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
@@ -200,13 +200,14 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  const actions=Object.fromEntries(actionKinds.map(kind=>[kind,{kind,request:null,visibility:null,pending:null,queries:Array.from({length:3},()=>gl.createQuery())}]));
  const compatible=(a,b,gesture=0)=>a&&b&&wasm.plaque_compatible(Number(a.gpu===b.gpu&&a.clip===b.clip),gesture,
    a.projected[0]-b.projected[0],a.projected[1]-b.projected[1],a.projected[2]-b.projected[2],a.projected[3]-b.projected[3]);
+ const admit=a=>wasm.plaque_face_admitted(Boolean(a.visibility?.clear),Boolean(compatible(a.visibility,a.request)));
  function poll(){
   for(const a of Object.values(actions)){
    if(a.pending&&a.queries.every(q=>gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE))){
     const samples=a.queries.map(q=>Boolean(gl.getQueryParameter(q,gl.QUERY_RESULT)));
     a.visibility={...a.pending,clear:wasm.plaque_clear(...samples.map(Number)),sampledAt:performance.now()};a.pending=null;
    }
-   if(a.request)positionPlaqueLink(a.request.link,a.visibility?.clear&&compatible(a.visibility,a.request)?a.request.projected:null);
+   if(a.request)positionPlaqueLink(a.request.link,admit(a)?a.request.projected:null);
   }
  }
  function needs(a){
@@ -215,7 +216,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  function needsProbe(){return Object.values(actions).some(needs);}
  const draw=(bind,clip,sun,camera,links,active,phase)=>{
   const id=wasm.plaque_layout(canvas.clientWidth,canvas.clientHeight);
-  selected=arts[(id===0?0:2)+wasm.plaque_state(0,0,0,0,0)];
+  selected=arts[wasm.plaque_art_index(id,wasm.plaque_state(0,0,0,0,0))];
   const gpu=meshes[id],enabled=wasm.plaque_state(1,Number(active),phase,0,0);
   const box=canvas.getBoundingClientRect();
   for(const [kind,a] of Object.entries(actions)){
@@ -249,8 +250,8 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  }
  Object.defineProperty(draw,"textureSize",{get:()=>selected.size});
  return Object.assign(draw,{poll,observe,needsProbe,
-  hasAdmittedFace(kind){const a=actions[kind];return Boolean(a.visibility?.clear&&compatible(a.visibility,a.request));},
-  captureGesture(kind){const a=actions[kind];return a.visibility?.clear&&compatible(a.visibility,a.request)?a.request:null;},
+  hasAdmittedFace(kind){const a=actions[kind];return Boolean(admit(a));},
+  captureGesture(kind){const a=actions[kind];return admit(a)?a.request:null;},
   stillAligned(kind,guard){return Boolean(compatible(guard,actions[kind].request,1));},
   suppress(links){for(const [kind,a] of Object.entries(actions)){a.request=null;a.visibility=null;positionPlaqueLink(links[kind],null);}}
  });
