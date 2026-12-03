@@ -583,21 +583,21 @@ export class ProceduralPose{
    const target=arm.carryTarget(reachTarget,objectMotion,null);
    a=arm.extend(a,target,reach,Boolean(contact),frame[19]);
    const pole=objectPole;
-   let M=this.rig.elbow(a,target,upperLength,foreLength,pole);
-   const alignment=this.rig.railArticulation(reach,0,!!(rail&2),i).palm;
-   const hand=arm.carryDirection(controlAxis,objectMotion,rail&2?contact.direction:(options.gripForward??head.forward),true,alignment);
+   let M,alignment,hand,palm,shift;
    const j=(4+3*i)*16;
    const palmAt=at=>arm.palm(at,hand,body.up,body.right,alignment,!!(rail&2));
-   let palm=palmAt(M.wrist);
-   if(poseChoice(2,i,0)){
-    const shift=this.rig.handPolicy.hand(this.palette,palm,contact,eye,frame[20],reach);
-    if(shift){
-     detailedHand=true;
-     M=this.rig.elbow(a,arm.offset(M.wrist,shift,1),upperLength,foreLength,pole);
-     palm=palmAt(M.wrist);
-     this.rig.handPolicy.hand(this.palette,palm,contact,eye,frame[20],reach,true);
-    }
-   }
+   const fitOps={
+    1:()=>{M=this.rig.elbow(a,target,upperLength,foreLength,pole);},
+    2:()=>{alignment=this.rig.railArticulation(reach,0,!!(rail&2),i).palm;},
+    3:()=>{hand=arm.carryDirection(controlAxis,objectMotion,rail&2?contact.direction:(options.gripForward??head.forward),true,alignment);},
+    4:()=>{palm=palmAt(M.wrist);},
+    5:()=>{shift=this.rig.handPolicy.hand(this.palette,palm,contact,eye,frame[20],reach);},
+    6:()=>{detailedHand=true;},
+    7:()=>{M=this.rig.elbow(a,arm.offset(M.wrist,shift,1),upperLength,foreLength,pole);},
+    8:()=>{palm=palmAt(M.wrist);},
+    9:()=>{this.rig.handPolicy.hand(this.palette,palm,contact,eye,frame[20],reach,true);}
+   };
+   for(let slot=0,op;(op=this.rig.handPolicy.refitStep(slot,i,Boolean(shift)));slot++)fitOps[op]();
    const poseRecord={1:()=>aim(a,M.elbow),2:()=>aim(M.elbow,M.wrist),3:()=>palm};
    for(const op of this.rig.handPolicy.armSteps(0))this.palette.set(poseRecord[op](),j+(op-1)*16);
    debug[i?'Right':'Left']={shoulder:a,elbow:M.elbow,wrist:M.wrist,palm:arm.offset(M.wrist,hand,palmDepth),requested:target,error:M.wristError};

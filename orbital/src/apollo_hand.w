@@ -23,6 +23,11 @@ i32(i32,i32,i32,i32) suit_pose_step=fn(stage,slot,rail,mmu){
  if(slot==2&&mmu!=0){3}else{if(slot==3){4}else{if(slot==4&&mmu!=0){5}else{if(slot==5){6}else{0}}}}
  }}}
 };
+i32(i32,i32,i32) suit_refit_step=fn(slot,side,shift){
+ if(slot<=3){slot+1}else{if(side!=0){0}else{
+ if(slot==4){5}else{if(shift==0){0}else{if(slot<=8){slot+1}else{0}}}
+ }}
+};
 i32(i32,i32) suit_arm_step=fn(path,step){
  if(step==0){1}else{if(step==1){2}else{if(path==0&&step==2){3}else{0}}}
 };
