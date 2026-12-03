@@ -1038,7 +1038,7 @@ function uploadHands(p,n){
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(engine.memory.buffer,p,n),gl.DYNAMIC_DRAW);
  hand.num=n/8;invalidate();
 }
-let importedArm=null,armSurfaceReady=false,panelStampReady=false,pressureStampReady=false,fasciaStampReady=false,hullCoatReady=false;
+let importedArm=null;
 function uploadArm(bytes){
  const dv=new DataView(bytes);const n=dv.getUint32(4,true),elements=dv.getUint32(8,true);
  if(dv.getUint32(0,true)!==0x3356414b || n>40000 || elements>90000 || elements%3 || 12+n*24+elements*2!==bytes.byteLength)throw Error("Unexpected Apollo arm mesh");
@@ -1362,6 +1362,7 @@ function render(alpha) {
   gl.uniform1i(o.eva,Number(eva));gl.uniform1f(o.renderFraction,fraction);gl.uniform2fv(o.roll,roll);
  }
  const cachedBackdrop=bakeBackdrop(bind,w,h,orbit);
+ const atlas=sceneRender.material(4);
  gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);bind(scene);gl.uniform2fv(scene.depthClip,depthClip);
  bindEquipment(gl,scene,equipmentRow,active&&canPlay());
@@ -1373,7 +1374,7 @@ function render(alpha) {
  else gl.uniform4f(scene.gripContact,0,0,0,0);
  gl.uniform1i(scene.routeLens,!canPlay()?0:pose[20]);gl.uniform1i(scene.cargoReady,cargo.ready);gl.uniform1i(scene.routeReach,pose[10]);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(scene.sunMap,2);gl.uniform1i(scene.detailedShadow,Number(detailed));
- gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,Number(armSurfaceReady));gl.uniform1i(scene.panelStampReady,Number(panelStampReady));gl.uniform1i(scene.pressureStampReady,Number(pressureStampReady));gl.uniform1i(scene.fasciaStampReady,Number(fasciaStampReady));gl.uniform1i(scene.hullCoatReady,Number(hullCoatReady));gl.uniform1i(scene.stationFinish,Number(stationFinish));
+ gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,(atlas>>0&1));gl.uniform1i(scene.panelStampReady,(atlas>>1&1));gl.uniform1i(scene.pressureStampReady,(atlas>>2&1));gl.uniform1i(scene.fasciaStampReady,(atlas>>3&1));gl.uniform1i(scene.hullCoatReady,(atlas>>4&1));gl.uniform1i(scene.stationFinish,Number(stationFinish));
  meshes(scene,eva,pose,Boolean(body),{eye:[x,y,z],basis:renderBasis,roll,optics});
  if(passes&8){
   if(wallView){
@@ -2044,91 +2045,65 @@ try{
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  surfaceTexture=gl.createTexture();
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
- gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,1,1,11,0,gl.RGBA,gl.UNSIGNED_BYTE,
-   new Uint8Array([211,204,193,255,143,142,139,255,216,207,189,255,207,150,82,255,84,83,83,255,117,136,150,255,128,128,128,200,128,128,128,200,217,216,212,255,213,212,209,255,207,211,210,255]));
+ const mat=sceneRender.material;
+ gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,1,1,11,0,gl.RGBA,gl.UNSIGNED_BYTE,Uint8Array.from({length:44},(_,i)=>mat(5,i)));
  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
- const surfaces=new Image(), skinMap=new Image(), panelStamp=new Image(), pressureStamp=new Image(), fasciaStamp=new Image();
- const coat=new Image();
- let stationTextureSide=0,loadingSkin=false;
+ const surfaces=new Image(),maps=Array.from({length:5},()=>new Image());
+ function bindMaterials(){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);}
  function putLayers(source,start,rows,columns,side){
   const tile=document.createElement("canvas");tile.width=side;tile.height=side;
   const ctx=tile.getContext("2d");
   for(let i=0;i<rows*columns;i++){
    ctx.clearRect(0,0,side,side);
-   ctx.drawImage(source,(i%columns)*side,Math.floor(i/columns)*side,side,side,0,0,side,side);
+   ctx.drawImage(source,mat(7,i,side,columns,0),mat(7,i,side,columns,1),side,side,0,0,side,side);
    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,start+i,side,side,1,gl.RGBA,gl.UNSIGNED_BYTE,tile);
   }
  }
- async function uploadSkin(){
-  if(loadingSkin||stationTextureSide!==512||!skinMap.complete||skinMap.naturalWidth!==1024||skinMap.naturalHeight!==512)return;
-  loadingSkin=true;
+ function uploaded(id){mat(2,id);invalidate();}
+ async function uploadSkin(image,layer){
   try{
-   await skinMap.decode();
+   await image.decode();
    const options={premultiplyAlpha:"none",colorSpaceConversion:"none"};
-   const maps=await Promise.all([0,512].map(x=>createImageBitmap(skinMap,x,0,512,512,options)));
-   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
-   for(let i=0;i<2;i++){
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,6+i,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,maps[i]);
-    maps[i].close();
+   const maps=await Promise.all([0,512].map(x=>createImageBitmap(image,x,0,512,512,options)));
+   bindMaterials();
+   for(let i=0;i<maps.length;i++){
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer+i,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,maps[i]);maps[i].close();
    }
-   gl.generateMipmap(gl.TEXTURE_2D_ARRAY);armSurfaceReady=true;invalidate();
-  }catch(e){loadingSkin=false;console.warn("Apollo material could not be loaded",e);}
+   gl.generateMipmap(gl.TEXTURE_2D_ARRAY);uploaded(0);
+  }catch(e){mat(3);console.warn("Apollo material could not be loaded",e);}
+ }
+ function uploadMap(image,id){
+  const plan=mat(1,id,image.complete,image.naturalWidth,image.naturalHeight);
+  if(!plan)return;
+  const layer=mat(6,id);
+  if(plan===1){void uploadSkin(image,layer);return;}
+  bindMaterials();
+  if(plan===2){putLayers(image,layer,1,1,512);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);}
+  if(plan===3){
+   const tile=document.createElement("canvas"),ctx=tile.getContext("2d");
+   for(let mip=0,side=512;side>=1;mip++,side>>=1){
+    tile.width=tile.height=side;ctx.drawImage(image,0,0,side,side);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,mip,0,0,layer,side,side,1,gl.RGBA,gl.UNSIGNED_BYTE,tile);
+   }
+  }
+  uploaded(id);
  }
  surfaces.onload=()=>{
-  const side=surfaces.width/3;
-  if(!Number.isInteger(side)||surfaces.height!==2*side)return;
-  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
+  const side=mat(0,0,0,surfaces.width,surfaces.height);
+  if(!side)return;
+  bindMaterials();
   gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,side,side,12,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   putLayers(surfaces,0,2,3,side);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  stationTextureSide=side;invalidate();uploadSkin();uploadStamp();uploadPressure();uploadFascia();uploadCoat();
+  invalidate();maps.forEach(uploadMap);
  };
- function uploadStamp(){
-  if(panelStampReady||stationTextureSide!==512||!panelStamp.complete||panelStamp.naturalWidth!==512||panelStamp.naturalHeight!==512)return;
-  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
-  putLayers(panelStamp,8,1,1,512);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-  panelStampReady=true;invalidate();
- }
- function uploadPressure(){
-  if(pressureStampReady||stationTextureSide!==512||!pressureStamp.complete||pressureStamp.naturalWidth!==512||pressureStamp.naturalHeight!==512)return;
-  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
-  putLayers(pressureStamp,9,1,1,512);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-  pressureStampReady=true;invalidate();
- }
- function uploadFascia(){
-  if(fasciaStampReady||stationTextureSide!==512||!fasciaStamp.complete||fasciaStamp.naturalWidth!==512||fasciaStamp.naturalHeight!==512)return;
-  const tile=document.createElement("canvas"), ctx=tile.getContext("2d");
-  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
-  // Write only the new layer's already-allocated mip chain, not all station materials.
-  for(let mip=0, side=512;side>=1;mip++,side>>=1){
-    tile.width=tile.height=side;
-    ctx.drawImage(fasciaStamp,0,0,side,side);
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,mip,0,0,10,side,side,1,gl.RGBA,gl.UNSIGNED_BYTE,tile);
-  }
-  fasciaStampReady=true;invalidate();
- }
- function uploadCoat(){
-  if(hullCoatReady||stationTextureSide!==512||!coat.complete||coat.naturalWidth!==512||coat.naturalHeight!==512)return;
-  const tile=document.createElement("canvas"),ctx=tile.getContext("2d");
-  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
-  for(let mip=0,side=512;side>=1;mip++,side>>=1){
-    tile.width=tile.height=side;
-    ctx.drawImage(coat,0,0,side,side);
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,mip,0,0,11,side,side,1,gl.RGBA,gl.UNSIGNED_BYTE,tile);
-  }
-  hullCoatReady=true;invalidate();
- }
- coat.onload=uploadCoat;
- coat.src=new URL("../assets/hull-coat-wear.webp",import.meta.url).href;
- fasciaStamp.onload=uploadFascia;
- pressureStamp.onload=uploadPressure;
- panelStamp.onload=uploadStamp;
- skinMap.onload=uploadSkin;
+ maps.forEach((image,id)=>image.onload=()=>uploadMap(image,id));
  surfaces.src=new URL("../assets/surfaces.jpg?v=2",import.meta.url).href;
- skinMap.src=new URL("../assets/apollo-material.png?v=2",import.meta.url).href;
- panelStamp.src=new URL("../assets/thermal-panel.jpg?v=2",import.meta.url).href;
- pressureStamp.src=new URL("../assets/pressure-skin.jpg",import.meta.url).href;
- fasciaStamp.src=new URL("../assets/cargo-fascia.jpg?v=1",import.meta.url).href;
+ maps[0].src=new URL("../assets/apollo-material.png?v=2",import.meta.url).href;
+ maps[1].src=new URL("../assets/thermal-panel.jpg?v=2",import.meta.url).href;
+ maps[2].src=new URL("../assets/pressure-skin.jpg",import.meta.url).href;
+ maps[3].src=new URL("../assets/cargo-fascia.jpg?v=1",import.meta.url).href;
+ maps[4].src=new URL("../assets/hull-coat-wear.webp",import.meta.url).href;
  fineEarth=earthDetail(gl,space.p,()=>{invalidate(3);},(now,height)=>{
   const scanned=engine.globe_tiles(now,height)===1;
   return {row:tileRow,scanned};

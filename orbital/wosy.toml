@@ -418,6 +418,7 @@ run_runner = "render_scene_test"
 
 [targets.render_scene.artifacts.main.profiles.dev.exports]
 scene_plan = "scene_plan"
+scene_material = "scene_material"
 scene_epoch = "scene_epoch"
 scene_selection = "scene_selection"
 scene_photo = "scene_photo"

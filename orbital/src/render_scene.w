@@ -107,4 +107,29 @@ i32(i32,i32,i32,i32) scene_selection=fn(op,a,b,c){
  if(op==1){if(a!=0){1}else{if(b!=0){0}else{if(c!=0){2}else{0}}}}
  else{if(op==2){if(a!=0){1}else{0}}else{0}}}
 };
+i32 atlas_side=0;
+i32 atlas_ready=0;
+bool skin_loading=false;
+i32[44] atlas_seed=[211,204,193,255,143,142,139,255,216,207,189,255,207,150,82,255,84,83,83,255,117,136,150,255,128,128,128,200,128,128,128,200,217,216,212,255,213,212,209,255,207,211,210,255];
+i32(i32,i32,i32,i32,i32) scene_material=fn(op,asset,complete,w,h){
+ if(op==0){
+  if(w%3==0&&h==(w/3)*2){atlas_side=w/3;atlas_side}else{0}
+ }else{if(op==1){
+  if(asset<0||asset>=5||atlas_side!=512||complete==0||h!=512){0}
+  else{
+   bool admissible=(atlas_ready&(1<<asset))==0;
+   if(asset==0){
+    if(admissible&&!skin_loading&&w==1024){skin_loading=true;1}else{0}
+   }else{if(admissible&&w==512){if(asset>=3){3}else{2}}else{0}}
+  }
+ }else{if(op==2){
+  if(asset>=0&&asset<5){atlas_ready=atlas_ready|(1<<asset);};
+  atlas_ready
+ }else{if(op==3){skin_loading=false;0}
+ else{if(op==4){atlas_ready}
+ else{if(op==5){if(asset>=0&&asset<44){atlas_seed[core.int_extend<u64>(asset)]}else{0}}
+ else{if(op==6){if(asset==0){6}else{7+asset}}
+ else{if(op==7){if(w<=0){0}else{if(h==0){(asset%w)*complete}else{(asset/w)*complete}}}
+ else{0}}}}}}}}
+};
 %%end
