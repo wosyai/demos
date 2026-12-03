@@ -1,11 +1,11 @@
 # Orbital host migration
-Baseline for the next ports: runtime `web/*.mjs` contains 28 files. Each appears once below. These are working classifications, not exemptions. `host-inventory.json` separately counts 31 files including the HTML entry and two component verifiers.
+Baseline for the next ports: runtime `web/*.mjs` contains 27 files. Each appears once below. These are working classifications, not exemptions. `host-inventory.json` separately counts 30 files including the HTML entry and two component verifiers.
 
 | Count | Next ownership question | Modules (suffix .mjs) |
 | ---: | --- | --- |
 | 12 | Authored rendering or scene math: recover typed WOSY inputs, separate actual GPU programs, and move CPU decisions. | apollo-woven-suit, apple-physical, cargo-interaction-mix, coolant-cartridge-recessed, drift-projection, earth-detail, equipment-pick, exterior-sky-airglow, field-debris-drawing, power-module-drawing, reentry-glow, relay-effects-continuous |
 | 8 | Mixed behavior and native API calls: split rule/state from effect. | audio_device, contact-ink-cargo-cycle, hologram-controls-held, host, pointer-intent, rig-wosy-apple-cradle, visor-holograph-thin, wosy-wall-plaque-wosy |
-| 8 | Candidate ABI adapters: inspect each conditional, cache and default before calling it a pure adapter. | audio_bridge, hologram-interface-layout, relay-parts-bridge, scene-render-policy, spacecraft-art, turned_mesh_bridge, visor-boot-lidar-wosy, visor_art_bridge |
+| 7 | Candidate ABI adapters: inspect each conditional, cache and default before calling it a pure adapter. | audio_bridge, hologram-interface-layout, relay-parts-bridge, scene-render-policy, spacecraft-art, turned_mesh_bridge, visor-boot-lidar-wosy |
 
 ## Browser boundary
 The pinned WOSY compiler emits Wasm/WASI and explicit `extern wasm` imports, not DOM or WebGL bindings from WebIDL. Wasm cannot call browser APIs without a host binding. A binding may create handles, borrow typed views, translate native events and submit decoded commands. It may not decide which game command to execute, choose a render path based on gameplay state or manufacture replacement state. The current handwritten adapters are not automatically acceptable. Any proposed generator needs declarative ABI inputs and must not conceal authored JS policies in templates. Moving GLSL text into a WOSY string is also not a port.
@@ -33,7 +33,7 @@ The demo ships GLSL ES 3.00 programs through WebGL. The pinned WOSY outputs are 
 - Whole integrated candidate has not been built or validated yet. Independent source fidelity review precedes the single consolidated validation.
 
 ## Verified coverage by port
-These are scoped checks, not exemptions for every line of the listed files. The module partition above still accounts for all 28 runtime JS modules, and the separate guard for 31 surfaces.
+These are scoped checks, not exemptions for every line of the listed files. The module partition above still accounts for all 27 runtime JS modules, and the separate guard for 30 surfaces.
 
 | Port | JS surfaces changed | Verified evidence on stock Wasm |
 | --- | --- | --- |
@@ -67,6 +67,8 @@ The complete Wasm mission replay is `--deflect --power` (18,619 ticks). It is no
 | Resources | earth-detail, apple-physical, turned_mesh_bridge, relay-parts-bridge, host | Fetch/bitmap/promise effects and WebGL uploads. Look for authored readiness, fallback, texture layout and cache thresholds. |
 | Audio | audio_device, audio_bridge, suit_audio | Web Audio resource handles, browser user activation and promise settlement. Look for any remaining independent UI or playback authority in JS. |
 | Boot shell | index.html, host, flight_session | Canonical packaging inlines the narrow compiled WOSY opening selector before browser first paint; the runtime session imports that same source function. Review exact entry and suit route parity; static HTML only calls the selector and projects the result. |
+
+The visor copy path now gets trim bounds, exact UTF-16 equality, contact ink and propulsion receipts from WOSY; the browser supplies Unicode case conversion and Canvas. The former standalone visor art transport is consolidated into the browser host, not counted as another policy port.
 
 The source-only checks above do not qualify as integrated validation. Package closure, the original end-to-end mission trace and browser smoke are separate from the independent source fidelity pass.
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createControlInkTransport} from '../web/hologram-controls-held.mjs';
 import {createHologramLayout} from '../web/hologram-interface-layout.mjs';
-import {createVisorArtTransport} from '../web/visor_art_bridge.mjs';
+import {createVisorArtTransport} from './fixtures/visor-art-host.mjs';
 import {createVisorInstrument} from '../web/visor-holograph-thin.mjs';
 
 const bytes=readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url));

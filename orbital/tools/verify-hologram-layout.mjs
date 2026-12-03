@@ -1,4 +1,4 @@
-import {createVisorArtTransport} from '../web/visor_art_bridge.mjs';
+import {createVisorArtTransport} from './fixtures/visor-art-host.mjs';
 import {createControlInkTransport} from '../web/hologram-controls-held.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
