@@ -2248,9 +2248,8 @@ try{
   const words=plaquePolicy.words;
   describePlaque=()=>{
    const page=plaquePolicy.wasm.plaque_state(0,0,0,0,0);
-   plaqueControls.textContent=words[page===0?3:4];
-   plaqueSummary.textContent=(page===0?[words[10]+" "+words[0],words[1],words[2]]:
-     [words[3],...Array.from({length:5},(_,i)=>words[11+i*2]+": "+words[12+i*2]),words[6]]).join(" ");
+   const description=plaquePolicy.description(page);
+   plaqueControls.textContent=description.action;plaqueSummary.textContent=description.summary;
   };
   describePlaque();plaqueLink.textContent=words[8];plaqueLink.href=words[9];plaqueStart.textContent=words[5];
   try{

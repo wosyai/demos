@@ -2,10 +2,12 @@
 const actionKinds=["link","start","controls"];
 export async function bindPlaquePolicy(bytes,coarse){
  const decoder=new TextDecoder(),words=[],palette=[];
- let wasm,profile,rect,projected,wire,drawLayout,write;
+ let wasm,profile,rect,projected,wire,drawLayout,write,summary;
  wasm=(await WebAssembly.instantiate(bytes,{plaque_view:{
   copy(slot,p,n){words[slot]=decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));},
   color(slot,p,n){palette[slot]=decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));},
+  summary_word(slot){summary+=words[slot];},
+  summary_separator(p,n){summary+=decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));},
   profile(...values){profile=values;},
   rect(...values){rect=values;},
   vertex(x,y,z,u,v,role){
@@ -27,7 +29,7 @@ export async function bindPlaquePolicy(bytes,coarse){
   actionKinds.forEach((kind,index)=>{wasm.plaque_rect(id,index);form[kind]=rect;wasm.plaque_uv(id,index);form.uv[kind]=rect;});
   return form;
  });
- return {words,forms,wasm,palette,mesh(form){
+ return {words,forms,wasm,palette,description(page){summary="";const id=wasm.plaque_description(page);return {action:words[id],summary};},mesh(form){
   wasm.plaque_mesh(form.id);
   if(write!==wire.length)throw Error("The Wosy plaque mesh wire is incomplete.");
   const mesh={wire,...drawLayout};wire=null;return mesh;
