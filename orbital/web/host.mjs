@@ -20,7 +20,6 @@ import {bindRelayParts} from "./relay-parts-bridge.mjs";
 let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;
 import {createPointerContacts,bindPointerIntent} from "./pointer-intent.mjs";
 import {targetSurface,pickFragment,bindEquipment,equipmentPicker} from "./equipment-pick.mjs";
-import {createFlightHud} from "./flight_hud_browser.mjs";
 let flightHud;
 import {reentryGlow} from "./reentry-glow.mjs";
 import {earthDetail} from "./earth-detail.mjs";
@@ -1469,7 +1468,19 @@ function render(alpha) {
  }else{invalidatePresentedPick();}
  return w>0&&h>0;
 }
-let lastEquipmentId=0,lastHudActive=false;
+async function createFlightHud(bytes) {
+ let policy;const values=new Array(8).fill(""),decoder=new TextDecoder();
+ const {instance}=await WebAssembly.instantiate(bytes,{flight_view:{
+  text(slot,pointer,length){values[slot]+=decoder.decode(new Uint8Array(policy.memory.buffer,pointer,length));}
+ }});
+ policy=instance.exports;policy._start();
+ return Object.assign((row,leg,coarse,kit)=>{
+  values.fill("");
+  const f=policy.flight_packet(row[15],leg,row[16],row[17],row[18],row[19],row[20],row[21],row[22],row[6],row[5],+coarse,row[8],kit,row[4]);
+  return {objective:values[0],tip:values[1],action:values[2],short:values[3],section:values[4],marker:values[5],instruction:values[6],systems:values[7],
+   aim:!!(f&1),route:!!(f&2),interact:!!(f&4),console:!!(f&8),coast:!!(f&16),far:!!(f&32),burn:!!(f&64),canPush:!!(f&128)};
+ },{display:policy.flight_display});
+}
 function dispatchCoast(request,repeated=false){
  if(!menuPolicy||!engine)return;
  engine.hud_view();
@@ -1484,9 +1495,8 @@ function hud(){
  engine.hud_view();
  const [speed,driftAngle,showDrift,isEntry,lost,,,flightStatus]=hudRow;
  const view=flightHud(hudRow,frame[16],coarseShadow,engine.kit_status?.()??0);
- if(hudRow[8]!==lastEquipmentId||active!==lastHudActive){
-  lastEquipmentId=hudRow[8];lastHudActive=active;worldVersion++;
- }
+ const display=flightHud.display(hudRow[8],active,flightStatus,lost);
+ if(display&1)worldVersion++;
 
  const controls=menuString("flight_controls_packet",+active,+(canPlay()&&!pauseDialog.open),isEntry,frame[29],
    +eva,+Boolean(apolloBody),engine.camera_mode(0),hudRow[22],engine.kit_status(),engine.input_status());
@@ -1522,12 +1532,11 @@ function hud(){
  $("controls").hidden=!visor;
  instrument.hidden=!visor;
  instrument.classList.toggle("burn",view.burn);
- instrument.classList.toggle("contact",flightStatus===6);
+ instrument.classList.toggle("contact",Boolean(display&2));
  const entry=isEntry===1;
  $("flight-keys").hidden=!(buttons&8);$("entry-keys").hidden=!(buttons&4);
- const signalLost=lost===1;
  text("systems",view.systems);
- main.classList.toggle("signal-lost",signalLost);
+ main.classList.toggle("signal-lost",Boolean(display&4));
  const facts=[Number(active),Number(entry),Number(eva),Number(view.far),
     flightStatus,speed,frame[31],engine.network_status(4),engine.network_status(0),frame[28]/1000,engine.entry_flow(5)/1000,frame[30]];
  text("flight-speed",menuString("telemetry_packet",...facts).text);

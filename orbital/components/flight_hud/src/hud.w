@@ -129,4 +129,12 @@ if(action==40&&equipment==1){if(coarse!=0){emit(6,"Tap the highlighted rail to v
 if(lost==1){emit(7,"SIGNAL LOST");}else{emit(7,"SYSTEMS ONLINE");};
 flags&255
 };
+f64 last_equipment=0.0;
+bool last_active=false;
+i32(f64,i32,f64,f64) flight_display=fn(equipment,active,status,lost){
+ bool running=active!=0;
+ bool changed=equipment!=last_equipment||running!=last_active;
+ if(changed){last_equipment=equipment;last_active=running;};
+ (if(changed){1}else{0})+(if(status==6.0){2}else{0})+(if(lost==1.0){4}else{0})
+};
 %%end
