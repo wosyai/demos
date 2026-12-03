@@ -22,10 +22,10 @@ i32(i32,i32,i32,f64) suit_wrist_route=fn(stock,route,object,reach){
 f64(i32) suit_arm_extent=fn(lane){if(lane==0){0.276}else{if(lane==1){0.232}else{0.052}}};
 # OWNERSHIP: Apollo joints and procedural palette records are solved parent first.
 i32(i32,i32,i32,i32) suit_pose_step=fn(stage,slot,rail,mmu){
- if(stage==0){if(slot==0){1}else{if(slot==1){2}else{0}}}
+ if(slot<0){if(stage==0){2}else{6}}else{if(stage==0){if(slot==0){1}else{if(slot==1){2}else{0}}}
  else{if(slot==0){1}else{if(slot==1&&rail!=0){2}else{
  if(slot==2&&mmu!=0){3}else{if(slot==3){4}else{if(slot==4&&mmu!=0){5}else{if(slot==5){6}else{0}}}}
- }}}
+ }}}}
 };
 i32(i32,i32,i32) suit_direction=fn(rail,custom,contact){
  if(rail!=0&&contact!=0){1}else{if(custom!=0){2}else{3}}

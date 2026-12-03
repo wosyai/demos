@@ -96,7 +96,7 @@ export async function bindApolloHandPolicy(engine,bytes){
   rigControl:wasm.suit_rig_control, rigDefault:wasm.suit_rig_default,
   suitDirection:wasm.suit_direction, reachStep:wasm.suit_reach_step,
   refitStep:wasm.suit_refit_step,
-  poseSteps:(stage,rail=0,mmu=false)=>Array.from({length:stage===0?2:6},(_,slot)=>wasm.suit_pose_step(stage,slot,rail,mmu)).filter(Boolean),
+  poseSteps:(stage,rail=0,mmu=false)=>Array.from({length:wasm.suit_pose_step(stage,-1,rail,mmu)},(_,slot)=>wasm.suit_pose_step(stage,slot,rail,mmu)).filter(Boolean),
   armSteps:path=>[0,1,2].map(step=>wasm.suit_arm_step(path,step)).filter(Boolean),
   poseChoice:wasm.suit_pose_choice, poseBlend:wasm.suit_pose_blend,
   wristRoute:wasm.suit_wrist_route, armExtent:wasm.suit_arm_extent,
