@@ -26,7 +26,7 @@ export function createSuitAudio(options = {}) {
     const effect=command(4,running(),!!liveArc,!!arcLoop,level);
     if(!effect){stopArc();return;}
     if(effect!==1){
-      if(effect===3)arcLoop=bufferFor("arc",true);
+      if(effect===3)arcLoop=bufferFor(command(8),true);
       const src=ctx.createBufferSource(),gain=ctx.createGain();
       src.buffer=arcLoop;src.loop=true;gain.gain.value=0;
       src.connect(gain).connect(master);

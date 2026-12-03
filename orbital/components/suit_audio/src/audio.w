@@ -78,6 +78,6 @@ i32(i32,i32,i32,i32,f64) audio_output=fn(op,x,y,z,level){
  else{if(op==4){
    if(output_open()&&x!=0&&level>0.0){if(y!=0){1}else{if(z!=0){2}else{3}}}else{0}
  }else{if(op==5){if(output_open()&&x!=0){if(y!=0){2}else{1}}else{0}}
- else{if(op==6){if(x!=0&&!output_disposed){1}else{0}}else{if(op==7&&output_muted){1}else{0}}}}}}}}
+ else{if(op==6){if(x!=0&&!output_disposed){1}else{0}}else{if(op==7&&output_muted){1}else{if(op==8){6}else{0}}}}}}}}}
 };
 %%end

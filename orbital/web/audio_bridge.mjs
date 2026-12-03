@@ -1,22 +1,21 @@
 export async function bindAudio({module,engine,device,continuousRelay=false,present=()=>{}}) {
  const names=["network_route","cargo_event","field_event","field_event_strength","suit_event","power_part","relay_effects"];
  let policy, target;
- const kinds=["","detent","valve","unlatch","impact","reattach","arc","fracture"];
  const scene=Object.fromEntries(names.map(name=>[name,(n)=>engine()[name](n)]));
  const instance=await WebAssembly.instantiate(module,{scene,sound:{
    caption:(p,n)=>present(new TextDecoder().decode(new Uint8Array(policy.memory.buffer,p,n))),voices:device.voices,clock:device.clock,continuous:v=>device.setArc(v),
    pcm:(offset,p,count)=>{
     target.set(new Float32Array(policy.memory.buffer,p,count),offset);
    },
-   cue:(k,p,s,id,h)=>Number(device.emit(kinds[k],p,s,id,h))
+   cue:(k,p,s,id,h)=>Number(device.emit(k,p,s,id,h))
  }});
  policy=(instance.instance??instance).exports;policy.__original_main();
  device.setSynthesis?.({
   renderPlan(kind,rate,looping){
-   const id=kinds.indexOf(kind),length=policy.audio_buffer_length(id,rate,Number(looping));
+   const length=policy.audio_buffer_length(kind,rate,Number(looping));
    return {length,copyTo(channel){
     target=channel;
-    try{policy.audio_render(id,rate);}finally{target=null;}
+    try{policy.audio_render(kind,rate);}finally{target=null;}
    }};
   },
   output:policy.audio_output,gain:policy.audio_gain,playback:policy.audio_playback,arcGain:policy.audio_arc_gain,masterGain:policy.audio_master_gain
