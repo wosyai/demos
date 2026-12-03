@@ -1374,7 +1374,7 @@ function render(alpha) {
  const contact=(passes&4)?grip:null;
  if(contact){gl.uniform4f(scene.gripContact,...contact.center,contact.progress);gl.uniform1f(scene.gripRadius,contact.radius);}
  else gl.uniform4f(scene.gripContact,0,0,0,0);
- gl.uniform1i(scene.routeLens,!canPlay()?0:pose[20]);gl.uniform1i(scene.cargoReady,cargo.ready);gl.uniform1i(scene.routeReach,pose[10]);
+ gl.uniform1i(scene.routeLens,sceneRender.lens(canPlay(),pose[20]));gl.uniform1i(scene.cargoReady,cargo.ready);gl.uniform1i(scene.routeReach,pose[10]);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(scene.sunMap,2);gl.uniform1i(scene.detailedShadow,Number(detailed));
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,(atlas>>0&1));gl.uniform1i(scene.panelStampReady,(atlas>>1&1));gl.uniform1i(scene.pressureStampReady,(atlas>>2&1));gl.uniform1i(scene.fasciaStampReady,(atlas>>3&1));gl.uniform1i(scene.hullCoatReady,(atlas>>4&1));gl.uniform1i(scene.stationFinish,Number(stationFinish));
  meshes(scene,eva,pose,Boolean(body),{eye:[x,y,z],basis:renderBasis,roll,optics});

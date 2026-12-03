@@ -556,7 +556,7 @@ export class ProceduralPose{
  solve(frame,options={}){
   const eye=Array.from(frame.slice(0,3));
   const {body,head}=this.rig.axes(frame);
-  const {arm,poseChoice,poseBlend}=this.rig.handPolicy;
+  const {arm,poseChoice,wristRoute,armExtent}=this.rig.handPolicy;
   const gear=arm.worldBasis(false,eye,body);
   const helmet=arm.worldBasis(false,eye,head);
   this.palette.set(gear,0);this.palette.set(helmet,16);
@@ -564,7 +564,6 @@ export class ProceduralPose{
   const grip=arm.gripStrength(frame[8]),debug={},contact=arm.contact(0,options.contact===undefined?0:1,grip,frame[15])?this.rig.stationGrip(frame):options.contact;
   let detailedHand=Boolean(contact);
   const wristFrame=options.wrist??arm.authoredWrist(frame.slice(12,15));
-  const {wristRoute,armExtent,poseChoice}=this.rig.handPolicy;
   const upperLength=armExtent(0),foreLength=armExtent(1),palmDepth=armExtent(2);
   const aim=(a,b)=>arm.aim(a,b,body.up,body.right);
   for(let lane=0;lane<2;lane++){
