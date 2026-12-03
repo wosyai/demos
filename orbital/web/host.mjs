@@ -963,12 +963,12 @@ let shadowSize=0, detailed=false;
 function configureShadow(){
  const profile=engine.quality_shadow(Number(nativeQuality),Number(detailHardware),Number(coarseShadow),maxShadow);
  const desired=profile>>>1,chooseDetail=Boolean(profile&1);
- if(shadowSize===desired&&detailed===chooseDetail)return;
+ if(!sceneRender.shadow(0,profile))return;
  const oldTexture=shadowTexture, oldFbo=shadowFbo;
  [shadowTexture,shadowFbo]=shadowBuffer(desired);
  if(oldTexture)gl.deleteTexture(oldTexture);
  if(oldFbo)gl.deleteFramebuffer(oldFbo);
- shadowSize=desired;detailed=chooseDetail;invalidate(4);
+ shadowSize=desired;detailed=chooseDetail;sceneRender.shadow(1,profile);
 }
 let visual=null,tileRow=null,entryMesh=null,entrySample=null,renderPlan=null,hudRow=null;
 const invalidate=(event=1)=>sceneRender?.epoch(event);

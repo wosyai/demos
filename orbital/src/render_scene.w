@@ -160,4 +160,9 @@ i32(i32,i32) scene_ink=fn(display,layout){
  ink_visible=next;
  (if(next){1}else{0})+(if(changed){2}else{0})
 };
+i32 shadow_profile=0;
+i32(i32,i32) scene_shadow=fn(op,profile){
+ if(op==1){shadow_profile=profile;scene_epoch(4)}
+ else{if(profile!=shadow_profile){1}else{0}}
+};
 %%end
