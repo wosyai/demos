@@ -30,3 +30,39 @@ assert.equal(w.opening_suit(1,!!(await waitForPlaqueSuit(Promise.resolve(procedu
 await assert.rejects(waitForPlaqueSuit(Promise.reject(Error("asset failed")),budget),/asset failed/);
 await assert.rejects(waitForPlaqueSuit(new Promise(()=>{}),1),/did not finish loading/);
 console.log('PASS background/normal suit routes, stock-only opening, rejecting and timed out native assets');
+const fresh=async()=>(await WebAssembly.instantiate(bytes)).instance.exports;
+for(const reduced of [0,1]){
+ const old=await fresh(),next=await fresh();
+ for(const m of [old,next]){m.session(1,0,1,0);m.session(2,0,0,0);}
+ assert.equal(next.opening_begin(1,1,reduced),old.session(3,0,1,reduced));
+ let ink=1;
+ for(let time=0;time<=1800;time+=16){
+  const ready=time>1248,paused=time>200&&time<320,hidden=time>590&&time<701;
+  if(time>1240&&!reduced)for(const m of [old,next])m.session(6,0,0,0);
+  const from=old.session(0,0,0,0),to=old.session(5,time,!hidden,paused?2:Number(ready));
+  const frame=old.session(8,0,0,0),nextInk=old.session(10,0,0,0);
+  assert.equal(next.opening_tick(time,1,hidden,paused,ready,64,0,23,1,0,ink),
+   Number(from===1&&to===2)+2*Number(frame>=0||nextInk!==ink));
+  assert.equal(next.session(8,0,0,0),frame);
+  assert.equal(next.session(10,0,0,0),nextInk);
+  ink=nextInk;
+ }
+}
+const raf=await fresh();
+assert.equal(raf.timing_toggle(0),1);
+let previous=0,refresh=0,epoch=0,samples=0;
+const ring=[];
+for(let i=1;i<300;i++){
+ const time=i*17+(i%5),delta=time-previous;previous=time;
+ const active=i%3!==0;
+ ring.push(delta);if(ring.length>60)ring.shift();
+ let flags=0;
+ if(active){if(!epoch)epoch=time;samples++;flags|=1;}
+ if(time-refresh>400){refresh=time;flags|=4;}
+ assert.equal(raf.timing_frame(time,active,samples-Number(active)),flags);
+ if(flags&1){assert.equal(raf.timing_value(0),time-epoch);assert.equal(raf.timing_value(1),delta);}
+ if(flags&4)assert.equal(raf.timing_value(2),ring.slice().sort((a,b)=>a-b)[Math.floor((ring.length-1)*.9)]);
+}
+assert.equal(raf.timing_frame(previous+20,1,17999)&3,3);
+assert.equal(raf.timing_toggle(18000),2);
+console.log('PASS integrated boot progression and exact synthetic RAF recorder traces');
