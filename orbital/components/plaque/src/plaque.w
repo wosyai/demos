@@ -167,6 +167,10 @@ i32(i32,i32,i32,i32,i32) plaque_state=fn(command,active,phase,admitted,suppresse
  }
 };
 i32(i32,i32,i32) plaque_clear=fn(left,center,right){if(center!=0&&(left!=0||right!=0)){1}else{0}};
+i32(i32,i32,i32) plaque_page_recipe=fn(page,op,lane){
+ if(op==0){4000}else{if(op==1){if(page==0){lane}else{if(lane==0){3}else{6}}}
+ else{if(op==2){if(page==0){3}else{4}}else{if(page==0){0}else{1}}}}}
+};
 i32(i32,i32) plaque_art_index=fn(layout,page_index){(if(layout==0){0}else{2})+page_index};
 i32(f64,f64) plaque_art_admitted=fn(width,height){if(width<300.0||height<180.0){0}else{1}};
 i32(i32,i32) plaque_face_admitted=fn(clear,compatible){if(clear!=0&&compatible!=0){1}else{0}};
