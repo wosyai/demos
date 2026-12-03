@@ -1428,7 +1428,8 @@ function render(alpha) {
    const {camera:c,earthLighting}=suitOptions;
    q.suitPose.set(suitPose);q.camera.eye.set(c.eye);q.camera.yaw=c.yaw;q.camera.pitch=c.pitch;
    if(earthLighting)q.earth.set(earthLighting);
-   Object.assign(q.options,suitOptions,{camera:q.camera,optics:q.optics,roll:q.roll,depthClip:q.depthClip,earthLighting:earthLighting?q.earth:null});
+   const o=Object.assign(q.options,suitOptions);
+   o.camera=q.camera;o.optics=q.optics;o.roll=q.roll;o.depthClip=q.depthClip;o.earthLighting=earthLighting?q.earth:null;
   }
  }
  // The background lies behind the mesh; early depth rejects the sky and globe
@@ -1465,8 +1466,7 @@ function render(alpha) {
  }
  const shown=pickSlots[sceneRender.frame(1,w,h,gl.isContextLost())];
  if(shown){
-  const {left,top,width,height}=canvas.getBoundingClientRect();
-  Object.assign(shown.rect,{left,top,width,height});
+  shown.rect=canvas.getBoundingClientRect();
   lastPickCamera=shown;pickFrame=shown.equipment;
  }else invalidatePresentedPick();
  return w>0&&h>0;
