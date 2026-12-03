@@ -15,6 +15,16 @@ i32(i32,i32,i32,f64) suit_wrist_route=fn(stock,route,object,reach){
  if(stock==0&&object!=0){0}else{if(route==1){1}else{if(stock==0){3}else{if(route==2){2}else{if(reach!=0.0){3}else{0}}}}}
 };
 f64(i32) suit_arm_extent=fn(lane){if(lane==0){0.276}else{if(lane==1){0.232}else{0.052}}};
+i32(i32,i32,i32) suit_pose_choice=fn(op,a,b){
+ if(op==0){if(a!=0){1}else{if(b!=0){2}else{0}}}
+ else{if(op==1){if(a!=0&&b==0){1}else{0}}
+ else{if(op==2){if(a==0){1}else{0}}
+ else{if(a!=0||b!=0){1}else{0}}}}
+};
+f64(i32,f64,f64,f64) suit_pose_blend=fn(op,first,second,third){
+ if(op==0){if(second>0.0){1.0}else{third}}
+ else{if(op==1){first+second}else{first*second}}
+};
 i32(f64) suit_show_plume=fn(a){suit.show_plume(a)};
 plume=namespace orbital "visor/plume_mesh.w";
 unit() plume_mesh=fn{plume.publish();};
