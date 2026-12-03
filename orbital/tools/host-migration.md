@@ -123,3 +123,24 @@ The table lists the live entry points and the highest remaining risk, not an exe
 | wosy-wall-plaque-wosy | `initWosyWall` and `paint/poll/observe` submit HTML paint and occlusion-query receipts. WOSY owns page/accessibility copy and separators, deadlines, palette, action tones and capture admission. HTML and declarative CSS box/shader programs remain explicit. |
 
 For the Apollo suit and pick occluder, WOSY chooses the four trigonometric argument/lanes. The narrow Wasm import uses the same browser scalar `Math.cos` and `Math.sin` operations as the previous renderer, not the WOSY presentation polynomial. The polynomial is available but not proven bit-equivalent at GLSL upload precision. The paired snapshot preserves original f64 yaw/pitch and hands the same scalar results to `gl.uniform4f`. There is no browser-side formula or fallback.
+
+### Consolidated review and validation handoff
+
+| Boundary | Source disposition |
+| --- | --- |
+| Engine, mission, controls and camera | WOSY receives browser facts and issues transition, selection and gesture receipts. Badge keyframes, suit view, raw plaque position deltas and secondary action admission are WOSY. |
+| Presentation and resources | WOSY owns contact and visor atlas sizes, palettes, text composition, equipment surface tags and redraw admission. The browser applies the specified WebGL, Canvas and DOM effects. |
+| Pose and audio | WOSY owns pose programs, palette ranges, sound IDs and activation/mute outcomes. Native audio and exact scalar math are API imports. The removed Arcade storage shim was never reachable from the only runtime device constructor; Orbital retains its own preference. |
+| Generated adapters | The existing render bridge already enumerates scene-prefixed exports. The current packager fingerprints files and tracks the closure; it does not generate typed DOM or WebGL bindings. Do not replace live typed bridges with a generated-looking copy of their decisions. |
+| Known hold | The pre-existing defaultSuit and Apollo failure handler still pick an alternate representation in JS, untouched. Review the unaffected migration; do not certify that all authored JS is gone. |
+| GPU source | The authored GLSL target is preserved. Equipment policy moved to WOSY data where the GPU need only compare emitted tags. No shader backend parity is claimed. |
+| Ratchet | Existing source budgets are unchanged; some source byte sizes still exceed their historical entries, including host and rig. Do not hide this by changing limits or minifying names. |
+
+Frozen inputs for the one integrated run after review:
+- Semantic baseline: R55 39ad29d06981a4498aabe9dec1d58f27a479c52d. Do not label a more recent browser preview R55.
+- Compiler source fdb9c219e292d961ae3efa8349e5116eb6c0a28e; Linux binary SHA-256 b2625783a8ead8983cc178d3a285d81718d9a88fb0c2a2a34d7f4c786ad41a87, LLVM 18.
+- Browser asset catalog SHA-256 5d2d14c9b33b17952b12dcc232cd4267429aa0a04e73bac04980781835705be3. All 529 asset keys matched the recovered public closure pinned at demos-preview@95670724bf27c2d193b0bf2cd0ea7def3f85f967. Verifies inputs, not a new build.
+- Completed mission reference from 9307b94: use the exact 18,619-tick --deflect --power path and compare pose SHA-256 a1eb881c50b0eb318d127063f1025aeec1fb7a925943fe90e938316a979f33c5. If a separate R55 execution diverges, record its exact hash and first divergence, not a historical result as a rerun.
+- Use the normal 19-target packager. Derive dev and release from the same artifact set; verify receipts, opening routes, equipment surface/pick, scene plan, WOSY PCM and Apollo pose against the existing fixtures. The mission replay now defaults to the actual audio app target.
+- Real-browser confirmation is separate: fresh Linux browser, normal autoplay, first native click/touch and real audio playback, continuous inverted small pinch (one finger leaves first, one settle, no equipment tap). Keep the genuine renderer and pick path. The historical EGL/GLES runner is not in the current Linux sources; do not invent a substitute or call a Node replay a browser check.
+- Freeze the exact candidate and obtain independent review before running. Do not publish this branch or touch another checkout. Account for disk space without deleting shared evidence.
