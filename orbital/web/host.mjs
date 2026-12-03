@@ -2042,7 +2042,7 @@ try{
  try{
   if(!visorTextResponse.ok)throw Error("Visor text presentation could not be downloaded.");
   const fitText=await bindVisorText(await visorTextResponse.arrayBuffer());
-  visorInstrument=createVisorInstrument(gl,program,{waypointPlacement:hologramLayout.waypoint,fitText,art:visorArt});
+  visorInstrument=createVisorInstrument(gl,program,{fitText,art:visorArt});
  }
  catch{document.documentElement.dataset.orbitalInkFallback="unavailable";}
  pickEquipment=equipmentPicker(gl,program(vs(materialArt),pickFragment),meshes,pointerPolicy);

@@ -57,7 +57,7 @@ R(R,f64,f64,R,R,f64,f64) prefer=fn(origin,x,y,a,b,w,h){
  R candidate=rectangle(xx,yy,origin.w,origin.h);
  if(clear(candidate,a,b)){candidate}else{origin}
 };
-unit(f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) direction_cue=fn(w,h,edge,u,v,ax,ay,aw,ah,bx,by,bw,bh){
+R(f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) direction_rect=fn(w,h,edge,u,v,ax,ay,aw,ah,bx,by,bw,bh){
  f64 n=if(edge==0){26.0}else{34.0};
  f64 px=clamp(u,-0.9,0.9)*w*0.5+w*0.5-n*0.5;
  f64 py=-clamp(v,-0.86,0.86)*h*0.5+h*0.5-n*0.5;
@@ -81,6 +81,10 @@ unit(f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) direction_cue=fn(w,h,e
    if(!clear(origin,a,b)){origin=prefer(origin,origin.x,b.y-n-8.0,a,b,w,h);};
   };
  };
- out.rect(0,origin.x,origin.y,origin.w,origin.h);
+ origin
+};
+unit(f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) direction_cue=fn(w,h,edge,u,v,ax,ay,aw,ah,bx,by,bw,bh){
+ R cue=direction_rect(w,h,edge,u,v,ax,ay,aw,ah,bx,by,bw,bh);
+ out.rect(0,cue.x,cue.y,cue.w,cue.h);
 };
 %%end

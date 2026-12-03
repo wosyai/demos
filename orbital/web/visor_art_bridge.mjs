@@ -6,13 +6,12 @@ export function createVisorArtTransport(getPolicy){
   number(i,a,b,c,d,e){numeric(a,b,c,d,e,i);}
  }};
  function label(i){readLabel="";getPolicy().visor_art_chapter(i);return readLabel;}
- function type(i,w,n,k,low){
-  let out;numeric=(a,b,c,d,e)=>{out=[a,b,c,d,e];};getPolicy().visor_art_typography(i,w,n,k,Number(low));numeric=null;return out;
- }
- function atlas(i){
-  let out;numeric=(a,b,c,d)=>{out=[a,b,c,d];};getPolicy().visor_atlas_size(i);numeric=null;return out;
- }
- return {imports,atlas,label,type,
+ function receive(fn,args,sink){numeric=sink;try{getPolicy()[fn](...args);}finally{numeric=null;}}
+ function row(fn,...args){let out;receive(fn,args,(a,b,c,d,e)=>{out=[a,b,c,d,e];});return out;}
+ return {imports,label,
+  atlas:i=>row("visor_atlas_size",i).slice(0,4),
+  uv:i=>row("visor_atlas_uv",i).slice(0,4),
+  type:(i,w,n,k,low)=>row("visor_art_typography",i,w,n,k,low),
   boot(w,h,safe={},panels=[]){
    vertices=[];
    getPolicy().visor_boot_mesh(w,h,safe.left||0,safe.right||0,safe.top||0,safe.bottom||0,panels.length,...(panels[0]??[0,0,0,0]),...(panels[1]??[0,0,0,0]));
@@ -20,12 +19,11 @@ export function createVisorArtTransport(getPolicy){
   },
   progress:v=>getPolicy().visor_boot_progress(v),
   density:(d,m)=>getPolicy().visor_atlas_density(d,m),
-  path(kind,w,h){const out=[];numeric=(x,y)=>out.push([x,y]);getPolicy().visor_art_path(kind,w,h);numeric=null;return out;},
-  project(kind,q,layout,emit){
-   numeric=(x,y,w,h,angle,i)=>emit(i,x,y,w,h,angle);
-   getPolicy().visor_art_projection(kind,q.x??0,q.y??0,layout.width,layout.height,layout.alertW,layout.alertH,
-    layout.route[1]+layout.route[3],q.angle??0,q.edge??Number(Boolean(q.aim)));numeric=null;
+  path(k,w,h){const out=[];receive("visor_art_path",[k,w,h],(x,y)=>out.push([x,y]));return out;},
+  compose(d,{marker:m,target:t,warning:a},emit){
+   receive("visor_art_compose",[d.width,d.height,d.alertW,d.alertH,...d.route,...d.status,
+    m?.on,m?.x,m?.y,m?.aim,t?.on,t?.x,t?.y,t?.edge,!!a,a?.x,a?.y,a?.angle],emit);
   },
-  segments(x,y,w,r,callback){numeric=callback;getPolicy().visor_segment_bar(x,y,w,r);numeric=null;}
+  segments(x,y,w,r,cb){receive("visor_segment_bar",[x,y,w,r],cb);}
  };
 }

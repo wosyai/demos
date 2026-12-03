@@ -73,11 +73,21 @@ i32(f64,f64) density=fn(d,maxtex){
  i32 i=core.float_to_sint_trunc<i32>(d);f64 next=if(core.sint_to_float<f64>(i)<d){core.sint_to_float<f64>(i+1)}else{core.sint_to_float<f64>(i)};
  core.float_to_sint_trunc<i32>(min(min(max(1.0,next),4.0),maxtex/512.0))
 };
+layout=namespace menu_presentation "layout.w";
+layout.R(i32) atlas_rect=fn(which){
+ if(which==0){layout.rectangle(0.0,0.0,512.0,224.0)}else{
+ if(which==1){layout.rectangle(0.0,224.0,512.0,124.0)}else{
+ if(which==2){layout.rectangle(0.0,352.0,512.0,90.0)}else{layout.rectangle(512.0,448.0,0.0,0.0)}}}
+};
 unit(i32) atlas=fn(which){
- if(which==0){out.number(0,0.0,0.0,512.0,224.0,0.0);};
- if(which==1){out.number(1,0.0,224.0,512.0,124.0,0.0);};
- if(which==2){out.number(2,0.0,352.0,512.0,90.0,0.0);};
- if(which==3){out.number(3,512.0,448.0,0.0,0.0,0.0);};
+ if(which>=0&&which<=3){
+  layout.R row=atlas_rect(which);
+  out.number(which,row.x,row.y,row.w,row.h,0.0);
+ };
+};
+unit(i32) atlas_uv=fn(which){
+ layout.R row=atlas_rect(which);layout.R size=atlas_rect(3);
+ out.number(which,(row.x+0.7)/size.x,(row.y+0.7)/size.y,(row.x+row.w-0.7)/size.x,(row.y+row.h-0.7)/size.y,0.0);
 };
 unit(i32,f64,f64,f64,f64) bar_cells=fn(i,x,y,cell,ratio){
  if(i<8){f64 k=core.sint_to_float<f64>(i);
@@ -95,6 +105,18 @@ unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,i32) projection=fn(kind,x,y,w,h,aw,ah,r
  if(kind==1){out.number(5,px(x,w,27.0),py(y,h,27.0),27.0,27.0,angle*3.141592653589793/180.0);
  out.number(2,clamp(px(x,w,0.0)-aw*0.5,8.0,w-aw-8.0),clamp(py(y,h,0.0)-ah-19.0,route+4.0,h-146.0),aw,ah,0.0);};
  if(kind==2){out.number(4,0.0,0.0,0.0,0.0,if(edge>=0&&edge<=4){headings[core.int_extend<u64>(edge)]}else{8.0});};
+};
+unit(i32) hide=fn(row){out.number(row,-1024.0,-1024.0,1.0,1.0,0.0);};
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,i32,f64,f64,i32,i32,f64,f64,i32,i32,f64,f64,f64) compose=
+fn(w,h,aw,ah,ax,ay,awidth,aheight,bx,by,bwidth,bheight,marker,mx,my,aim,target,tx,ty,edge,warning,wx,wy,angle){
+ out.number(0,ax,ay,awidth,aheight,0.0);out.number(1,bx,by,bwidth,bheight,0.0);
+ if(marker!=0){projection(0,mx,my,w,h,0.0,0.0,0.0,0.0,aim);}else{hide(3);};
+ if(target!=0){
+  layout.R cue=layout.direction_rect(w,h,edge,tx,ty,ax,ay,awidth,aheight,bx,by,bwidth,bheight);
+  f64 phase=if(edge>=0&&edge<=4){headings[core.int_extend<u64>(edge)]}else{8.0};
+  out.number(4,cue.x,cue.y,cue.w,cue.h,phase);
+ }else{hide(4);};
+ if(warning!=0){projection(1,wx,wy,w,h,aw,ah,ay+aheight,angle,0);}else{hide(2);hide(5);};
 };
 unit(i32,f64,f64) path=fn(kind,w,h){
  if(kind==0){

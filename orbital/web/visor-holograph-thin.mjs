@@ -125,7 +125,7 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
 
 // One WebGL draw for translucent visor glass plus Wosy-authoritative direction
 // marks. Faces curve in eye space; no DOM or independent sim is rendered over it.
-export function createVisorInstrument(gl,program,{waypointPlacement,fitText,art,canvasFactory=()=>document.createElement('canvas')}={}){
+export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>document.createElement('canvas')}={}){
  const atlasZones=[art.atlas(0),art.atlas(1),art.atlas(2)], [routeTex,statusTex,alertTex]=atlasZones;
  const [atlasW,atlasH]=art.atlas(3);
  const layers=[routeTex,statusTex,alertTex].map(rect=>{
@@ -223,10 +223,7 @@ export function createVisorInstrument(gl,program,{waypointPlacement,fitText,art,
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  const coords=new Float32Array(24),zones=new Float32Array(24),motion=new Float32Array(6);
- for(const [i,[x,y,w,h]] of [routeTex,statusTex,alertTex].entries()){
-  // Texels uploaded from DOM Canvas use the WebGL default non-flipped orientation.
-  coords.set([(x+.7)/atlasW,(y+.7)/atlasH,(x+w-.7)/atlasW,(y+h-.7)/atlasH],i*4);
- }
+ for(let i=0;i<3;i++)coords.set(art.uv(i),i*4);
  let raster=0;const hardware=gl.getParameter(gl.MAX_TEXTURE_SIZE)||2048;
  let positionMemo='',message=null,drawLayout=null,active=false,textureAllocation=0;
  function prepare({layout,report,detached=false,density=1}){
@@ -255,21 +252,10 @@ export function createVisorInstrument(gl,program,{waypointPlacement,fitText,art,
    l.key=key;l.dirty=true;dirty=true;
    if(i!==2||r.alert)contents(l.ctx,fitText,layout,r,l.rect,atlasZones,art);
   }
-  if(dirty){message=r;positionMemo=pos;drawLayout={...layout,detached};projectPresentation(drawLayout,r);}
+  if(dirty){message=r;positionMemo=pos;drawLayout={...layout,detached};art.compose(drawLayout,r,putProjected);}
   active=true;return dirty;
  }
- function put(i,rect){zones.set(rect,i*4);}
- const hide=[-1024,-1024,1,1];
- function setMotion(i,x,y,w,h,angle){motion[i]=angle;}
- function putProjected(i,x,y,w,h,angle){
-  const o=i*4;zones[o]=x;zones[o+1]=y;zones[o+2]=w;zones[o+3]=h;motion[i]=angle;
- }
- function projectPresentation(d,r){
-  put(0,d.route);put(1,d.status);put(2,hide);put(3,hide);put(4,hide);put(5,hide);
-  if(r.marker?.on)art.project(0,r.marker,d,putProjected);
-  if(r.target?.on){put(4,waypointPlacement(d,r.target));art.project(2,r.target,d,setMotion);}
-  if(r.warning)art.project(1,r.warning,d,putProjected);
- }
+ function putProjected(x,y,w,h,angle,i){zones.set([x,y,w,h],i*4);motion[i]=angle;}
  function render(reveal=1){
   if(!active)return false;
   const d=drawLayout,r=message;
