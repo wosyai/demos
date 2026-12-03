@@ -1,6 +1,6 @@
 // GL only. The Wosy frame is the sole owner of position, rotation and envelope.
-export async function initRelayDebris(gl,program,view,asset,decode,{reload=false}={}){
- const res=await fetch(asset,{signal:AbortSignal.timeout(12000),cache:reload?"reload":"default"});
+export async function initRelayDebris(gl,program,view,asset,decode,{reload=false,deadline}){
+ const res=await fetch(asset,{signal:AbortSignal.timeout(deadline),cache:reload?"reload":"default"});
  if(!res.ok)throw Error("Relay debris asset unavailable");
  const meshes=decode(await res.arrayBuffer());
  const p=program(`#version 300 es
