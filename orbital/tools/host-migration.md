@@ -96,7 +96,7 @@ The table lists the live entry points and the highest remaining risk, not an exe
 | --- | --- |
 | apollo-woven-suit | `ApolloPose.solve` and `ProceduralPose.solve`: pose/arm route recipes and WOSY math; leg joint order and stock helmet anchor are WOSY receipts. `renderAvatar` submits WebGL and original GLSL. |
 | apple-physical | `openApple`, `initApple` decode file format, report readiness and apply WOSY admission/fallback. `uploadApple` is buffer/texture plumbing and vertex/fragment programs. |
-| audio_bridge | `bindAudio` transfers PCM and adapter IDs. `bindSwitch` owns native Promise and storage effects; WOSY supplies both mute state and after-unmute activation receipt. |
+| audio_bridge | `bindAudio` transfers PCM and WOSY sound IDs without a duplicate label table. `bindSwitch` owns native Promise and storage effects; WOSY supplies both mute state and after-unmute activation receipt. |
 | audio_device | `unlock`, `emit`, `setArc` use WOSY output receipts; context/node lifetimes and cache handles are Web Audio. Verify external event admission facts and duplicated mute preference. |
 | cargo-interaction-mix | Only a shared GLSL lighting expression; no CPU game logic. |
 | contact-ink-cargo-cycle | `bindContactLayout` transfers receipt rows; `createContactInk` issues Canvas text/WebGL draws. WOSY publishes font tokens, palette, atlas dimensions and paint commands. |
@@ -114,7 +114,7 @@ The table lists the live entry points and the highest remaining risk, not an exe
 | reentry-glow | `reentryGlow` uploads WOSY shell/pose and submits GL state; shader effects are GPU code. |
 | relay-effects-continuous | `initRelaySparks` sends WOSY knots, intensity and line width; shading and per-fragment expansion are GLSL. |
 | relay-parts-bridge | `bindRelayParts` transfers geometry, full pose axes and separate gear/pivot/mount as distinct WOSY effects. Asset/schema decoding and view lifetime are native. |
-| rig-wosy-apple-cradle | `bindApolloHandPolicy`, `bindAvatarRig` bind WOSY opcodes to typed rows and native arrays. Remaining audit: duplicated local packing schema, right-controller fit and rig fallback. |
+| rig-wosy-apple-cradle | `bindApolloHandPolicy`, `bindAvatarRig` bind WOSY opcodes to typed rows and native arrays. WOSY emits segment recipe extent, copy and draw spans, and right-controller fit. The native rig wire and glTF input representation remain ABI shapes to review. |
 | scene-render-policy | `bindSceneRenderPolicy` borrows WOSY rows and translates exported names; camera-transfer bit only applies the returned effect. |
 | spacecraft-art | `bindSpacecraftArt` parses byte lengths/borrows arrays; surface visibility selection is WOSY, JavaScript applies the per-range result. |
 | turned_mesh_bridge | `bindTurnedMesh` allocates using WOSY model count/stride and copies WOSY mesh vertices, rotations and poses. |

@@ -59,7 +59,7 @@ f64(i32,f64,f64,f64) suit_pose_blend=fn(op,first,second,third){
 i32(i32,f64) suit_rig_control=fn(op,value){
  if(op==0){if(value>0.0){1}else{0}}
  else{if(op==1){if(value==0.0){1}else{0}}
- else{if(op==2){if(value==0.0){1}else{0}}else{if(value==0.0){0}else{1}}}}
+ else{if(op==2){if(value==0.0){1}else{0}}else{if(op==4||value!=0.0){1}else{0}}}}
 };
 f64(i32,f64,f64) suit_rig_default=fn(present,value,other){if(present!=0){value}else{other}};
 i32(f64) suit_show_plume=fn(a){suit.show_plume(a)};

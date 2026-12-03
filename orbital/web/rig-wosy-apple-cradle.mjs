@@ -188,7 +188,7 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
  const controlRow=(lx,ly,rx,ry,reach)=>{
   const p=checked("avatar_mmu",37,lx,ly,rx,ry,reach);
   const at=(i,fit)=>({fit,stem:vec(p,i),handle:vec(p,i+3),pivot:basis(vec(p,i+6),vec(p,i+9),vec(p,i+12),vec(p,i+15))});
-  return [at(0,p[36]),at(18,1)];
+  return [at(0,p[36]),at(18,rigControl(4,0))];
  };
  let neutral,grasps;
  const openArticulation=[];
