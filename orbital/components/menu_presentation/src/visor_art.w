@@ -162,6 +162,22 @@ unit(i32,f64,f64) path=fn(kind,w,h){
 std=namespace std "bootstrap.w";
 copy=extern wasm "visor_art_view" {unsafe unit(*?u8,u32) label;};
 unit(std.utf8) say=fn(s){unsafe{copy.label(s.data,core.int_trunc<u32>(s.length));};};
+std.utf8 bright_ink="#d9fff7";
+std.utf8 caution_ink="#ffd0a1";
+i32(i32,i32) color=fn(layer,mode){
+ if(layer==0){say(bright_ink);}
+ else{if(layer==1){say("#b2f1ec");}
+ else{if(layer==2){say(caution_ink);}
+ else{if(layer==3){if(mode==2){say(caution_ink);}else{say(bright_ink);};}
+ else{if(layer==4){if(mode==0){say("#72e1df");}else{if(mode==2){say(caution_ink);}else{say(bright_ink);};};}
+ else{if(layer==5){if(mode==0){say("rgba(117,228,226,.75)");}else{say("rgba(163,241,255,.85)");};}
+ else{if(layer==6){if(mode==0){say("#7ce2da");}else{say("#cbfaff");};}
+ else{if(layer==7){say("rgba(39,114,132,.53)");}
+ else{if(layer==8){say("rgba(129,242,241,.80)");}
+ else{if(layer==9){say("rgba(255,180,106,.88)");}
+ else{say("rgba(121,221,229,.19)");}}}}}}}}}};
+ 1
+};
 unit(i32) chapter=fn(kind){
  if(kind==0){say("Thrust sideways");};
  if(kind==1){say("Match drift");};

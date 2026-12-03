@@ -94,15 +94,15 @@ The table lists the live entry points and the highest remaining risk, not an exe
 
 | Runtime file | Routine and current ownership |
 | --- | --- |
-| apollo-woven-suit | `ApolloPose.solve` and `ProceduralPose.solve`: pose/arm route recipes and WOSY math; remaining baked-leg joint order and fixed stock helmet anchor warrant port. `renderAvatar` submits WebGL and original GLSL. |
+| apollo-woven-suit | `ApolloPose.solve` and `ProceduralPose.solve`: pose/arm route recipes and WOSY math; leg joint order and stock helmet anchor are WOSY receipts. `renderAvatar` submits WebGL and original GLSL. |
 | apple-physical | `openApple`, `initApple` decode file format, report readiness and apply WOSY admission/fallback. `uploadApple` is buffer/texture plumbing and vertex/fragment programs. |
-| audio_bridge | `bindAudio` transfers PCM and adapter IDs. `bindSwitch` owns native Promise and storage effects, but the after-unmute activation is still chosen locally. |
+| audio_bridge | `bindAudio` transfers PCM and adapter IDs. `bindSwitch` owns native Promise and storage effects; WOSY supplies both mute state and after-unmute activation receipt. |
 | audio_device | `unlock`, `emit`, `setArc` use WOSY output receipts; context/node lifetimes and cache handles are Web Audio. Verify external event admission facts and duplicated mute preference. |
 | cargo-interaction-mix | Only a shared GLSL lighting expression; no CPU game logic. |
 | contact-ink-cargo-cycle | `bindContactLayout` transfers receipt rows; `createContactInk` issues Canvas text/WebGL draws. Audit font tokens and dirty restatement, not just call locations. |
 | coolant-cartridge-recessed | `initCartridgeArt` binds WOSY mesh pose/fill and WebGL; authored shader remains for metal/glass. |
 | drift-projection | `bindDriftPolicy` supplies a WOSY trajectory packet; `createDriftProjection` submits point shaders. GPU trail/impact drawing math remains explicit. |
-| earth-detail | `load`, `pump`, `update` are bitmap/queue/GL effects from WOSY admission, freshness and residency. Still review local mip target sizing and resize-quality choice. |
+| earth-detail | `load`, `pump`, `update` are bitmap/queue/GL effects from WOSY admission, freshness and residency. Mip target sizing is WOSY; resize quality is a static ImageBitmap option. |
 | equipment-pick | `bindEquipment` gets material tags, epsilon, enable and rail cue from WOSY. `equipmentPicker` is offscreen draw and pixel read; the shared shader only compares that WOSY packet. |
 | exterior-sky-airglow | Generates GLSL with WOSY celestial parameters. GPU sky shading algorithm is not a WOSY port. |
 | field-debris-drawing | `initRelayDebris` runs the fetch with WOSY deadline, decodes WOSY meshes, submits poses/GLSL. |
@@ -118,8 +118,8 @@ The table lists the live entry points and the highest remaining risk, not an exe
 | scene-render-policy | `bindSceneRenderPolicy` borrows WOSY rows and translates exported names; camera-transfer bit only applies the returned effect. |
 | spacecraft-art | `bindSpacecraftArt` parses byte lengths/borrows arrays; surface visibility selection is WOSY, JavaScript applies the per-range result. |
 | turned_mesh_bridge | `bindTurnedMesh` allocates using WOSY model count/stride and copies WOSY mesh vertices, rotations and poses. |
-| visor-boot-lidar-wosy | `createVisorBoot` issues WebGL draws for WOSY mesh/reveal; JS decides regeneration from a local serialized geometry key, requiring review. |
-| visor-holograph-thin | `contents`, `prepare`, `render`: WOSY typography, visibility, dirty layers and observer keys; native Canvas text measurer/drawing. Audit remaining text/color/path constants rather than using Canvas as a blanket exemption. |
+| visor-boot-lidar-wosy | `createVisorBoot` issues WebGL draws for WOSY mesh/reveal; WOSY chooses regeneration/reuse from native geometry snapshot equality. |
+| visor-holograph-thin | `contents`, `prepare`, `render`: WOSY typography, visibility, palette, dirty layers and observer keys; native Canvas text measurer/drawing. Audit remaining text/color/path constants rather than using Canvas as a blanket exemption. |
 | wosy-wall-plaque-wosy | `initWosyWall` and `paint/poll/observe` submit HTML paint and occlusion-query receipts. WOSY owns page/copy/deadlines/capture admission. Layout anchors, palette and shader constants require separate inspection. |
 
 For the Apollo suit and pick occluder, WOSY chooses the four trigonometric argument/lanes. The narrow Wasm import uses the same browser scalar `Math.cos` and `Math.sin` operations as the previous renderer, not the WOSY presentation polynomial. The polynomial is available but not proven bit-equivalent at GLSL upload precision. The paired snapshot preserves original f64 yaw/pitch and hands the same scalar results to `gl.uniform4f`. There is no browser-side formula or fallback.
