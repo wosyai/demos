@@ -1,6 +1,5 @@
 import {createVisorArtTransport} from "./visor_art_bridge.mjs";
 import {bindTurnedMesh} from "./turned_mesh_bridge.mjs";
-import {borrowRow,presentationPair} from "./frame-transport.mjs";
 import {createContactInk} from "./contact-ink-cargo-cycle.mjs";
 import {initCartridgeArt} from "./coolant-cartridge-recessed.mjs";
 import {createHologramControls,createControlInkTransport} from "./hologram-controls-held.mjs";
@@ -986,8 +985,19 @@ const stickNodes=[$("move-stick"),$("elevation-stick")];
 let lastPickCamera=null,pickEquipment=null,pickFrame=null;
 function invalidatePresentedPick(){if(lastPickCamera||pickFrame)worldVersion++;lastPickCamera=null;pickFrame=null;}
 const equipmentRow=new Float32Array(15);
-const pair=presentationPair(drawFallbackArm),pickNdc=new Float64Array(2);
-const frameBorrow=borrowRow(Float32Array,()=>engine.memory),visualBorrow=borrowRow(Float64Array,()=>engine.memory),hudBorrow=borrowRow(Float64Array,()=>engine.memory);
+function borrow(Type){
+ let row;
+ return (p,n)=>{const b=engine.memory.buffer;return row?.buffer===b&&row.byteOffset===p&&row.length===n?row:row=new Type(b,p,n);};
+}
+function pickSlot(){
+ const f=n=>new Float32Array(n),d=n=>new Float64Array(n);
+ const q={eye:f(3),basis:f(4),optics:f(2),roll:f(2),pose:d(38),suitPose:d(38),depthClip:d(2),equipment:f(15),earth:d(4),
+  camera:{eye:d(3)},rect:{},options:{}};
+ q.drawOccluder=p=>q.body?q.body.draw(q.suitPose,q.options):drawFallbackArm(p,q.eva,q.pose);
+ return q;
+}
+const pickSlots=[null,pickSlot(),pickSlot()],pickNdc=new Float64Array(2);
+const frameBorrow=borrow(Float32Array),visualBorrow=borrow(Float64Array),hudBorrow=borrow(Float64Array);
 const frameRow=new Float32Array(38),visualRow=new Float64Array(64),ownedHud=new Float64Array(23);
 const renderPose=visualRow.subarray(0,38),renderEye=visualRow.subarray(38,41),renderOptics=visualRow.subarray(44,46),renderRoll=visualRow.subarray(46,48),renderCenter=visualRow.subarray(49,53),renderBasis=visualRow.subarray(54,58);
 const equipmentSource=ownedHud.subarray(0,15);
@@ -1410,21 +1420,15 @@ function render(alpha) {
   body.draw(suitPose,suitOptions);
  }
  if(passes&8)wosyWall.observe(bind,depthClip);else wosyWall?.suppress(plaqueActions);
- let pendingPick=null;
  if(sceneRender.pick(active,!!(equipmentRow[8]||engine.network_shape))){
-  const q=pair.write();pendingPick=q;
-  q.w=w;q.h=h;q.eva=eva;q.body=body;q.pose.set(pose);q.depthClip.set(depthClip);
-  q.eye.set(camera.eye);q.optics.set(optics);q.roll.set(roll);q.equipment.set(equipmentRow);q.basis.set(renderBasis);
+  const q=pickSlots[sceneRender.frame(0)];
+  q.w=w;q.h=h;q.eva=eva;q.body=body;
+  q.pose.set(pose);q.depthClip.set(depthClip);q.eye.set(camera.eye);q.optics.set(optics);q.roll.set(roll);q.equipment.set(equipmentRow);q.basis.set(renderBasis);
   if(body){
-   q.suitPose.set(suitPose);
-   const o=q.options,c=suitOptions.camera;
-   o.camera.eye.set(c.eye);o.camera.yaw=c.yaw;o.camera.pitch=c.pitch;
-   o.thirdPerson=suitOptions.thirdPerson;o.cameraTransfer=suitOptions.cameraTransfer;
-   // stationGrip builds an independent snapshot of its rail basis and contact points.
-   o.sunDirection=suitOptions.sunDirection;o.contact=suitOptions.contact;
-   o.stationSun=suitOptions.stationSun;o.shadowDetail=suitOptions.shadowDetail;o.renderFraction=suitOptions.renderFraction;o.depthClip=q.depthClip;
-   if(suitOptions.earthLighting)q.earth.set(suitOptions.earthLighting);
-   o.earthLighting=suitOptions.earthLighting?q.earth:null;
+   const {camera:c,earthLighting}=suitOptions;
+   q.suitPose.set(suitPose);q.camera.eye.set(c.eye);q.camera.yaw=c.yaw;q.camera.pitch=c.pitch;
+   if(earthLighting)q.earth.set(earthLighting);
+   Object.assign(q.options,suitOptions,{camera:q.camera,optics:q.optics,roll:q.roll,depthClip:q.depthClip,earthLighting:earthLighting?q.earth:null});
   }
  }
  // The background lies behind the mesh; early depth rejects the sky and globe
@@ -1459,12 +1463,12 @@ function render(alpha) {
   bootRenderer(bootFrame,bounds,layout?[layout.route,layout.status]:[]);
   if(!gl.isContextLost())flightSession(6,0,0,0);
  }
- if(pendingPick&&sceneRender.presented(w,h,gl.isContextLost())){
-  const rect=canvas.getBoundingClientRect();
-  pendingPick.rect.left=rect.left;pendingPick.rect.top=rect.top;
-  pendingPick.rect.width=rect.width;pendingPick.rect.height=rect.height;
-  lastPickCamera=pair.commit();pickFrame=lastPickCamera.equipment;
- }else{invalidatePresentedPick();}
+ const shown=pickSlots[sceneRender.frame(1,w,h,gl.isContextLost())];
+ if(shown){
+  const {left,top,width,height}=canvas.getBoundingClientRect();
+  Object.assign(shown.rect,{left,top,width,height});
+  lastPickCamera=shown;pickFrame=shown.equipment;
+ }else invalidatePresentedPick();
  return w>0&&h>0;
 }
 async function createFlightHud(bytes){

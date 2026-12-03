@@ -3207,12 +3207,6 @@
       "size": 39976,
       "source": "wasm/flight_hud.wasm"
     },
-    "frame-transport.37310e5f15feedb9.mjs": {
-      "baseline_sha256": "37310e5f15feedb9a7ec20782275eebd01aa76a5228895c519eba95dd7cf4a5c",
-      "refs": {},
-      "size": 1524,
-      "source": "web/frame-transport.mjs"
-    },
     "hologram-controls-held.baf368832fef3872.mjs": {
       "baseline_sha256": "baf368832fef38725aabf256d4f6330cd7e0e4362c89098301e3c34e10533fab",
       "refs": {},
@@ -3269,7 +3263,6 @@
         "./equipment-pick.mjs": "equipment-pick.56a3198358e42612.mjs",
         "./exterior-sky-airglow.mjs": "exterior-sky-airglow.780226e65e797932.mjs",
         "./field-debris-drawing.mjs": "field-debris-drawing.ed86f095ce4fcb84.mjs",
-        "./frame-transport.mjs": "frame-transport.37310e5f15feedb9.mjs",
         "./hologram-controls-held.mjs": "hologram-controls-held.baf368832fef3872.mjs",
         "./hologram-interface-layout.mjs": "hologram-interface-layout.5d7c278123327d88.mjs",
         "./native-raster-boundary.mjs": "native-raster-boundary.5ff8d9f0b184c127.mjs",
