@@ -53,10 +53,14 @@ unit(f64) cube_side=fn(s){
  face(v(-1.0,s,-1.0),v(-1.0,s,1.0),v(1.0,s,1.0),v(1.0,s,-1.0),v(0.0,s,0.0),6);
  face(v(-1.0,-1.0,s),v(1.0,-1.0,s),v(1.0,1.0,s),v(-1.0,1.0,s),v(0.0,0.0,s),6);
 };
+i32(i32,i32) mesh_layout=fn(model_id,lane){
+ if(model_id==1){if(lane==0){5580}else{10}}
+ else{if(model_id==2){if(lane==0){36}else{6}}else{0}}
+};
 i32(i32) mesh_model=fn(id){
  if(id==1){lathe_all(0);cap(0,false);cap(0,true);
- block(-0.66,0.0,0.91,0.064,0.13,0.065,2);block(0.66,0.0,0.91,0.064,0.13,0.065,4);block(0.0,0.68,0.18,0.15,0.23,0.21,2);5580}
- else{if(id==2){cube_side(-1.0);cube_side(1.0);36}else{0}}
+ block(-0.66,0.0,0.91,0.064,0.13,0.065,2);block(0.66,0.0,0.91,0.064,0.13,0.065,4);block(0.0,0.68,0.18,0.15,0.23,0.21,2);mesh_layout(id,0)}
+ else{if(id==2){cube_side(-1.0);cube_side(1.0);mesh_layout(id,0)}else{0}}
 };
 unit(i32) power_pose=fn(visible){
  if(visible==1){

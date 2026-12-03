@@ -15,6 +15,7 @@ run_runner = "web"
 output = "wasm-wasip1"
 [targets.app.artifacts.main.profiles.dev.exports]
 mesh_model = "mesh_model"
+mesh_layout = "mesh_layout"
 power_pose = "power_pose"
 cartridge_turn = "cartridge_turn"
 [targets.app.profiles.dev]

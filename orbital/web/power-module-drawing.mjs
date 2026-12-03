@@ -29,7 +29,7 @@ export function createPowerModuleArt(gl,program,view,mesh) {
   bind(box);gl.uniform2fv(box.depthClip,clip);gl.uniform3fv(center,p0);gl.uniform3fv(extent,half);
   gl.uniform3fv(light,sun);gl.uniform1i(eligible,Number(blue));
   const cull=gl.isEnabled(gl.CULL_FACE);if(cull)gl.disable(gl.CULL_FACE);
-  gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,36);
+  gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,mesh.powerVertices);
   if(cull)gl.enable(gl.CULL_FACE);
  };
 }

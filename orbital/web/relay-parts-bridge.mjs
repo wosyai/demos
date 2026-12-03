@@ -29,7 +29,7 @@ export async function bindRelayParts(engine, bytes) {
   waypoint(route,x,y,edge){waypointRow[0]=route;waypointRow[1]=x;waypointRow[2]=y;waypointRow[3]=edge;}
  },relay_parts_view:{
   clear(){poses.length=0;},
-  pose(slot,phase,id,x,y,z,radius,c,s,cx,cz,reach){poses.push({slot,phase,id,center:[x,y,z],radius,axes:new Float32Array([c,0,s,0,1,0,cx,0,cz]),reachable:!!reach});},
+  pose(slot,phase,id,x,y,z,reach,radius,...axes){poses.push({slot,phase,id,center:[x,y,z],radius,axes:new Float32Array(axes),reachable:!!reach});},
   ink(id,x,y,distance,level,kind,reserved0,reserved1,offered){ink.push([id,x,y,distance,level,kind,reserved0,reserved1,!!offered]);},
  },ephemera_view:{
   rock(id,x,y,z,ax,ay,az,bx,by,bz,cx,cy,cz,radius){

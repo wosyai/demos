@@ -66,7 +66,7 @@ scene = extern wasm "relay_parts_scene" {
 };
 out = extern wasm "relay_parts_view" {
     unit() clear;
-    unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,i32) pose;
+    unit(i32,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) pose;
     unit(i32,f64,f64,f64,i32,i32,i32,i32,i32) ink;
 };
 struct copy Part {f64 phase;f64 id;f64 x;f64 y;f64 z;f64 radius;f64 yaw;f64 reach;}
@@ -86,7 +86,7 @@ Part(i32,i32) read_part=fn(slot,visible){
 unit(i32,Part) paint_pose=fn(slot,p){
     if(p.phase!=0.0){
         f64 c=projection.cos(p.yaw);f64 s=projection.sin(p.yaw);
-        out.pose(slot,p.phase,p.id,p.x,p.y,p.z,p.radius,c,s,0.0-s,c,if(p.reach==1.0){1}else{0});
+        out.pose(slot,p.phase,p.id,p.x,p.y,p.z,if(p.reach==1.0){1}else{0},p.radius,c,0.0,s,0.0,1.0,0.0,0.0-s,0.0,c);
     };
 };
 unit(i32,Part,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) emit_ink=fn(slot,p,scan,ex,ey,ez,a,b,c,d,r,s,ox,oy){
