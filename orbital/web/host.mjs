@@ -18,7 +18,6 @@ import {createPowerModuleArt} from "./power-module-drawing.mjs";
 import {createSuitAudio} from "./audio_device.mjs";
 import {bindAudio,bindSwitch} from "./audio_bridge.mjs";
 import {initRelayDebris} from "./field-debris-drawing.mjs";
-import {bindNetworkTouch} from "./network-touch-host.mjs";
 import {bindRelayParts} from "./relay-parts-bridge.mjs";
 import {publishEntry,requestsWosy} from "./game-entry-default-wosy.mjs";
 let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;
@@ -2340,25 +2339,30 @@ const networkTouch=document.createElement("div");
 networkTouch.className="network-touch";networkTouch.hidden=true;
 const touchButtons=[document.createElement("button"),document.createElement("button")];
 const touchReceipts=new Int32Array(touchButtons.length);
-const touchBindings=touchButtons.map((button,i)=>{
+function networkInput(i,op,e){
+ const flags=missionPolicy?.mission_hud_capture(op,i,e?.pointerId,active&&canPlay(),frame?.[15]??0,touchReceipts[i],relayReadiness.ready())??0;
+ if(flags&2)relayReadiness.prepare();
+ if(flags&4)e.stopPropagation();
+ if(flags&8)e.preventDefault();
+ if(flags&16)e.currentTarget.setPointerCapture(e.pointerId);
+ if(flags&1){updateNetworkHud();updateNetworkVisor();updateNetworkTouch();}
+}
+touchButtons.forEach((button,i)=>{
  button.type="button";networkTouch.append(button);
- return bindNetworkTouch(button,event=>{
-  const result=missionPolicy?.mission_hud_apply_touch(event,Number(active&&canPlay()),frame?.[15]??0,i,touchReceipts[i],Number(relayReadiness.ready()))??0;
-  if(result===2)relayReadiness.prepare();
-  return result;
- },()=>{updateNetworkHud();updateNetworkVisor();updateNetworkTouch();});
+ for(const [type,op] of [["pointerdown",0],["pointerup",1],["pointercancel",1],["lostpointercapture",1],["click",2]])
+  button.addEventListener(type,e=>networkInput(i,op,e));
 });
 document.body.append(networkTouch);
-window.addEventListener("blur",()=>touchBindings.forEach(b=>b.end()));
-function interceptionPointerCaptured(){return touchBindings.some(binding=>binding.holding());}
+window.addEventListener("blur",()=>touchButtons.forEach((_,i)=>networkInput(i,3)));
+function interceptionPointerCaptured(){return missionPolicy?.mission_hud_capture(5)??0;}
 function updateNetworkTouch(){
  if(!missionPolicy)return;
  let any=false;
  for(let i=0;i<touchButtons.length;i++){
   const button=touchButtons[i];
-  const packet=missionPolicy.mission_hud_touch(Number(active),frame?.[15]??0,i,Number(touchBindings[i].holding()));
+  const packet=missionPolicy.mission_hud_touch(Number(active),frame?.[15]??0,i,missionPolicy.mission_hud_capture(4,i));
   touchReceipts[i]=packet;button.hidden=packet===0;
-  if(packet===0){touchBindings[i].end();continue;}
+  if(packet===0){networkInput(i,3);continue;}
   const label=missionTouchCopy[packet>>>8&255]??"";
   if(button.textContent!==label)button.textContent=label;
   any=true;

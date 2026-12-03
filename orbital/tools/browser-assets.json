@@ -3295,7 +3295,6 @@
         "./hologram-interface-layout.mjs": "hologram-interface-layout.5d7c278123327d88.mjs",
         "./native-raster-boundary.mjs": "native-raster-boundary.5ff8d9f0b184c127.mjs",
         "./network-picker.mjs": "network-picker.mjs",
-        "./network-touch-host.mjs": "network-touch-host.b487c9939f7af518.mjs",
         "./pointer-intent.mjs": "pointer-intent.bf3ace0307da3ddf.mjs",
         "./power-module-drawing.mjs": "power-module-drawing.a3eaa3d946f35b2d.mjs",
         "./reentry-glow.mjs": "reentry-glow.b934ac302e0ea400.mjs",
@@ -3357,12 +3356,7 @@
       "size": 1016,
       "source": "web/network-picker.mjs"
     },
-    "network-touch-host.b487c9939f7af518.mjs": {
-      "baseline_sha256": "b487c9939f7af518f0bbc26661be89894840e1f79d3c154de1676872f446c0c1",
-      "refs": {},
-      "size": 669,
-      "source": "web/network-touch-host.mjs"
-    },
+
     "network-visor.4b1380ba85a2801f.css": {
       "baseline_sha256": "4b1380ba85a2801f42286f251cd899325a3f4af9047fc2ea1c4f515b262ebf8a",
       "refs": {},

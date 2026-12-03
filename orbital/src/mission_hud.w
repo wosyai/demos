@@ -89,6 +89,32 @@ i32(i32,i32,i32,i32,i32,i32) mission_hud_apply_touch=fn(event,active,deck,index,
         }else{0}}}
     }
 };
+bool[2] owned_touch=[false,false];
+i32[2] native_pointer=[0,0];
+i32(i32,i32,i32,i32,i32,i32,i32) mission_hud_capture=fn(op,button,native,active,deck,shown,asset){
+ if(op==5){if(owned_touch[0]||owned_touch[1]){1}else{0}}else{
+  if(button<0||button>1){0}else{
+   u64 row=core.int_extend<u64>(button);
+   if(op==4){if(owned_touch[row]){1}else{0}}else{
+    if(op==0){
+     if(owned_touch[row]||mission_hud_apply_touch(0,active,deck,button,shown,asset)!=1){0}else{
+      owned_touch[row]=true;native_pointer[row]=native;29
+     }
+    }else{if(op==1||op==3){
+     if(owned_touch[row]&&(op==3||native_pointer[row]==native)){
+      owned_touch[row]=false;mission_hud_apply_touch(1,active,deck,button,shown,asset);
+      if(op==1){5}else{1}
+     }else{0}
+    }else{
+     if(op==2){
+      i32 applied=mission_hud_apply_touch(2,active,deck,button,shown,asset);
+      4|(if(applied==2){3}else{applied})
+     }else{0}
+    }}
+   }
+  }
+ }
+};
 i32(i32,i32,i32) mission_hud_shortcut=fn(intent,active,asset_ready){
     if(intent==2){scene.debris_control(2);1}
     else{if(active==0){0}

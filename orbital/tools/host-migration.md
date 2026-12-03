@@ -1,10 +1,10 @@
 # Orbital host migration
-Baseline for the next ports: runtime `web/*.mjs` contains 35 files. Each appears once below. These are working classifications, not exemptions. `host-inventory.json` separately counts 38 files including the HTML entry and two component verifiers.
+Baseline for the next ports: runtime `web/*.mjs` contains 34 files. Each appears once below. These are working classifications, not exemptions. `host-inventory.json` separately counts 37 files including the HTML entry and two component verifiers.
 
 | Count | Next ownership question | Modules (suffix .mjs) |
 | ---: | --- | --- |
 | 12 | Authored rendering or scene math: recover typed WOSY inputs, separate actual GPU programs, and move CPU decisions. | apollo-woven-suit, apple-physical, cargo-interaction-mix, coolant-cartridge-recessed, drift-projection, earth-detail, equipment-pick, exterior-sky-airglow, field-debris-drawing, power-module-drawing, reentry-glow, relay-effects-continuous |
-| 10 | Mixed behavior and native API calls: split rule/state from effect. | audio_device, contact-ink-cargo-cycle, game-entry-default-wosy, hologram-controls-held, host, network-touch-host, pointer-intent, rig-wosy-apple-cradle, visor-holograph-thin, wosy-wall-plaque-wosy |
+| 9 | Mixed behavior and native API calls: split rule/state from effect. | audio_device, contact-ink-cargo-cycle, game-entry-default-wosy, hologram-controls-held, host, pointer-intent, rig-wosy-apple-cradle, visor-holograph-thin, wosy-wall-plaque-wosy |
 | 12 | Candidate ABI adapters: inspect each conditional, cache and default before calling it a pure adapter. | audio_bridge, flight_hud_browser, frame-transport, hologram-interface-layout, keyboard_transport, relay-load, relay-parts-bridge, scene-render-policy, spacecraft-art, turned_mesh_bridge, visor-boot-lidar-wosy, visor_art_bridge |
 | 1 | Asset bytes, not code policy. Replace JS wrapper with a canonical packaged asset and preserve the offline fallback behavior. | earth-photographic-fallback |
 
@@ -28,7 +28,7 @@ Pinned stock compiler: fdb9c219e292d961ae3efa8349e5116eb6c0a28e. The browser bui
 The demo ships GLSL ES 3.00 programs through WebGL. The pinned WOSY outputs are native/WASI and do not include GLSL or WGSL. GPU loops, interpolation, samplers and precision rules are distinct from the CPU scheduling, topology, visibility and parameter calculation that can already move to WOSY. A shader target must prove equivalent shader semantics and actual browser compilation separately; keep the original working shader code meanwhile.
 
 ## Verified coverage by port
-These are scoped checks, not exemptions for every line of the listed files. The module partition above still accounts for all 35 runtime JS modules, and the separate guard for 38 surfaces.
+These are scoped checks, not exemptions for every line of the listed files. The module partition above still accounts for all 34 runtime JS modules, and the separate guard for 37 surfaces.
 
 | Port | JS surfaces changed | Verified evidence on stock Wasm |
 | --- | --- | --- |
