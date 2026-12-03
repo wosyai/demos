@@ -2096,12 +2096,12 @@ try{
   invalidate();maps.forEach(uploadMap);
  };
  maps.forEach((image,id)=>image.onload=()=>uploadMap(image,id));
+ maps[4].src=new URL("../assets/hull-coat-wear.webp",import.meta.url).href;
  surfaces.src=new URL("../assets/surfaces.jpg?v=2",import.meta.url).href;
  maps[0].src=new URL("../assets/apollo-material.png?v=2",import.meta.url).href;
  maps[1].src=new URL("../assets/thermal-panel.jpg?v=2",import.meta.url).href;
  maps[2].src=new URL("../assets/pressure-skin.jpg",import.meta.url).href;
  maps[3].src=new URL("../assets/cargo-fascia.jpg?v=1",import.meta.url).href;
- maps[4].src=new URL("../assets/hull-coat-wear.webp",import.meta.url).href;
  fineEarth=earthDetail(gl,space.p,()=>{invalidate(3);},(now,height)=>{
   const scanned=engine.globe_tiles(now,height)===1;
   return {row:tileRow,scanned};
