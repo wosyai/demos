@@ -108,7 +108,7 @@ i32(i32) scene_epoch=fn(op){
 i32(i32,i32,i32,i32) scene_selection=fn(op,a,b,c){
  if(op==0){if(a!=0&&b!=0&&c!=0){1}else{0}}else{
  if(op==1){if(a!=0){1}else{if(b!=0){0}else{if(c!=0){2}else{0}}}}
- else{if(op==2){if(a!=0){1}else{0}}else{if(op==3&&a!=0){b}else{0}}}}
+ else{if(op==2){if(a!=0){1}else{0}}else{0}}}
 };
 i32 atlas_side=0;
 i32 atlas_ready=0;

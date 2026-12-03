@@ -146,3 +146,5 @@ Frozen inputs for the one integrated run after review:
 - Freeze the exact candidate and obtain independent review before running. Do not publish this branch or touch another checkout. Account for disk space without deleting shared evidence.
 
 The resumed source pass routes the plaque focus winner, mission touch visibility/reset, suit wrist source/handedness/palette destination and the shared HUD/Canvas presentation packet through WOSY. Native focus/hover and DOM styling are outputs or input facts, not a source of visor text or burn state.
+
+Hologram visibility and secondary/retry dispatch also share the producer receipts. The deleted data-secondary shim had no remaining reader. The stock hand's direction precedence (contact, explicit grip, then head) shares the WOSY pose binding.

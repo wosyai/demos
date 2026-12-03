@@ -11,8 +11,6 @@ assert.deepEqual(offsets,[[1.25,1.8],[1.1,1.3],[1.25,1.8],[1.1,1.3]]);
 for(const available of [false,true])for(const stock of [false,true])
  assert.equal(policy.avatarView(available,stock),stock?2:Number(available));
 assert.deepEqual([0,1,2].map(key=>[policy.zoomKey(0,key),policy.zoomKey(1,key)]),[[1,0],[1,.60],[0,1]]);
-for(const receipt of [0,1,2,3])for(const visible of [false,true])
- assert.equal(policy.selection(3,visible,receipt,0),visible?receipt:0);
 for(const [id,tags] of [[1,[0,.34,.34]],[2,[.6205,.6205,.6205]],[3,[.6205,.6205,.6205]],[4,[.62,.62,.62]],[5,[.62,.61,.61]],[6,[.62,.34,.71]]]) {
  assert.equal(policy.equipmentSurface(id,0),.0002);
  assert.deepEqual([1,2,3].map(lane=>policy.equipmentSurface(id,lane)),tags);

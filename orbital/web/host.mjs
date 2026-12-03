@@ -1562,7 +1562,7 @@ function hud(){
  const secondButton=$("push-off");
  secondButton.hidden=!nextSecondary;
  if(nextSecondary){const text=secondaryView.text;if(secondButton.textContent!==text)secondButton.textContent=text;
-  secondButton.dataset.secondary=String(nextSecondary);secondButton.setAttribute("aria-keyshortcuts","Q");}
+  secondButton.setAttribute("aria-keyshortcuts","Q");}
 
  coastButton.hidden=!(buttons&64);
  const coastReset=menuPolicy.coast_command(0,+active,play,r[22],kit,engine.input_status(),0);
