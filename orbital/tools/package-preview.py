@@ -45,7 +45,6 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     if catalog['schema']!='orbital-binary-asset-catalog-v1':
         raise ValueError('Expected the canonical binary asset catalog')
     digests=catalog['sha256']
-    rev=subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],text=True).strip()
     entry='index.html'
     stack=set()
     done={}
@@ -82,8 +81,6 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
                 return m[1]+'./'+url+(m[3] or '')+m[1]
             source=TOKEN.sub(rewrite,source)
             if logical==entry:
-                if source.count('data-wosy-source=""')!=1:raise ValueError('Expected exactly one Git source slot')
-                source=source.replace('data-wosy-source=""',f'href="https://github.com/wosyai/demos/tree/{rev}/orbital"')
                 if source.count('data-wosy-shell=""')!=1:raise ValueError('Expected exactly one opening selector slot')
                 source=source.replace('data-wosy-shell=""','data-wosy-shell="'+base64.b64encode(shell).decode('ascii')+'"')
             src=source.encode()
@@ -104,6 +101,7 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     if modules:
         check=Path(__file__).resolve().with_name('verify-browser-bindings.cjs')
         subprocess.run([os.environ.get('NODE','node'),'--expose-internals',str(check),*modules],check=True)
+    rev=subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],text=True).strip()
     index={'source_wosy':rev,'binary_assets_source':catalog['source'],'opening_shell_sha256':sha(shell),'compiler_sha256':compiler_digest,'files':done}
     write(out,'preview-receipt.json',(json.dumps(index,sort_keys=True,indent=2)+'\n').encode())
 if __name__=='__main__':
