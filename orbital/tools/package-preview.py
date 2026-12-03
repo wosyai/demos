@@ -29,10 +29,15 @@ def build(root,assets,manifest,out,compiler):
     compiler=compiler.resolve(strict=True)
     subprocess.run(['git','-C',str(root),'diff','--quiet','HEAD','--','.'],check=True)
     wasm={}
+    synced=set()
     for role,(subpath,target) in TARGETS.items():
         project=root/subpath
+        if project not in synced:
+            if (project/'wosy.lock').exists():subprocess.run([str(compiler),'dep','sync'],cwd=project,check=True)
+            synced.add(project)
         subprocess.run([str(compiler),'build',target],cwd=project,check=True)
         wasm[role]=project/'.wosy'/'artifacts'/target/'dev'/'main'/'main'
+    subprocess.run(['git','-C',str(root),'diff','--quiet','HEAD','--','.'],check=True)
     create(root,assets,manifest,out,wasm)
 def create(root,assets,manifest,out,wasm):
     catalog=json.loads(manifest.read_text())

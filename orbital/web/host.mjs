@@ -49,7 +49,7 @@ let contactInk=null,cartridgeArt=null,turnedMesh=null;
 function clearDriftProjection(){driftPolicy?.clear();}
 let startup,flightSession=null,frameClock=null,frameGate=null,exerciseRequest=null;
 function activity(command){
- const effect=startup.flight_activity(command);active=!!(effect&1);return effect&2;
+ const effect=startup?.flight_activity(command)??0;active=!!(effect&1);return effect&2;
 }
 function reportOpeningFailure(reason){
  if(flightSession?flightSession(18,0,0,0):wosyHome)publishEntry("error",reason);

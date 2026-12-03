@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const [entry,sessionFile]=process.argv.slice(2);
+const source=readFileSync(entry,'utf8');
+const program=source.match(/<script>([^]*?)<\/script>/)[1];
+assert(!program.includes('__WOSY_OPENING_SHELL__'));
+const session=(await WebAssembly.instantiate(readFileSync(sessionFile))).instance.exports;
+const cases=[
+ ['',true],['?entry=orbital',false],['?suit=procedural',false],['?entry=orbital&suit=procedural',false],
+ ['?entry=other&suit=stock',true],['?entry=Orbital',true],['?suit=Procedural',true],['?entry=orbital&entry=other',false],
+];
+for(const [search,branded] of cases){
+ const root={dataset:{}},events=[];
+ const document={documentElement:root,title:'Wosy — A language for agents',addEventListener:(...args)=>events.push(args)};
+ vm.runInNewContext(program,{URLSearchParams,location:{search},WebAssembly,Uint8Array,atob,document});
+ assert.equal('wosyOpening' in root.dataset,branded,search);
+ assert.equal('wosyBrand' in root.dataset,branded,search);
+ assert.equal(events.length,Number(branded),search);
+ assert.equal(document.title,branded?'Wosy — A language for agents':'Orbital / Kestrel Station');
+ const q=new URLSearchParams(search);
+ const pack=session.opening_options(branded,q.get('entry')==='orbital',q.get('suit')==='procedural',0,0,0,0,0);
+ assert.equal(Boolean(pack&1),branded,search);
+}
+console.log('PASS same first-paint and session route in eight packaged URL cases');
