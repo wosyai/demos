@@ -12,6 +12,7 @@ engine = extern wasm "contact_engine" {
 view = extern wasm "contact_view" {
     unsafe unit(i32,i32,*?u8,u32) copy;
     unit(i32,f64) number;
+    unsafe unit(i32,i32,*?u8,u32) theme;
 };
 f64(f64) abs=fn(x){if(x<0.0){-x}else{x}};
 f64(f64,f64) min=fn(x,y){if(x<y){x}else{y}};
@@ -201,6 +202,15 @@ i32(i32,i32,i32,f64,f64) contact_layout=fn(relays,scan_visible,cargo_visible,wid
         if(dirty||texture){send(0,count);};
         if(texture){3}else{if(dirty){1}else{0}}
     }
+};
+unit(i32,i32,std.utf8) ink_token=fn(slot,property,value){
+ unsafe{view.theme(slot,property,value.data,core.int_trunc<u32>(value.length));};
+};
+unit() contact_theme=fn{
+ ink_token(0,0,"rgba(142,255,222,.72)");ink_token(1,1,"#d8fff2");ink_token(2,1,"#7acbbd");
+ ink_token(3,2,"#a0ffe1");ink_token(4,2,"rgba(2,32,40,.86)");ink_token(5,1,"rgba(133,246,220,.74)");
+ ink_token(6,2,"#d6fff7");ink_token(7,2,"#9de3dd");
+ ink_token(0,-1,"730 17px system-ui, sans-serif");ink_token(1,-1,"620 14px ui-monospace, monospace");
 };
 unit(i32,i32) contact_ink=fn(slot,visible){art.contact_ink(slot,visible);};
 %%end

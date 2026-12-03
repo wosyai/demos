@@ -9,8 +9,9 @@ export async function bindContactLayout(engine,bytes,sink){
    sink.text(i,lane,decode.decode(new Uint8Array(policy.memory.buffer,pointer,length)));
   },
   number(i,value){sink.text(i,1,String(value));},
+  theme(i,key,p,n){sink.theme?.(i,key,decode.decode(new Uint8Array(policy.memory.buffer,p,n)));},
  }});
- policy=instance.exports;policy._start();
+ policy=instance.exports;policy._start();policy.contact_theme();
  const packet=(source,w,h,scan,cargoScan)=>{
   rows=source;
   return policy.contact_layout(rows.length,scan,cargoScan,w,h);
@@ -48,10 +49,9 @@ export async function createContactInk(gl,program,engine,bytes,{canvasFactory=()
  const line=new Array(maxSlots).fill(""),detail=new Array(maxSlots).fill("");
  const path=["beginPath","closePath","stroke","fill",null,"save","restore"];
  const point=["moveTo","lineTo","translate"];
- const styles=[["shadowColor","rgba(142,255,222,.72)"],["strokeStyle","#d8fff2"],["strokeStyle","#7acbbd"],["fillStyle","#a0ffe1"],["fillStyle","rgba(2,32,40,.86)"],["strokeStyle","rgba(133,246,220,.74)"],["fillStyle","#d6fff7"],["fillStyle","#9de3dd"]];
- const fonts=["730 17px system-ui, sans-serif","620 14px ui-monospace, monospace"];
+ const styles=[],fonts=[],properties=["shadowColor","strokeStyle","fillStyle"];
  const ink={path(code){ctx[path[code]]();},point(code,x,y){ctx[point[code]](x,y);},
-  rect(x,y,w,h){ctx.fillRect(x,y,w,h);},style(i){const [key,value]=styles[i];ctx[key]=value;},
+  rect(x,y,w,h){ctx.fillRect(x,y,w,h);},style(i){const [key,value]=styles[i];ctx[properties[key]]=value;},
   width(w){ctx.lineWidth=w;},blur(b){ctx.shadowBlur=b;},
   text(slot,lane,x,y,max){ctx.font=fonts[lane];ctx.fillText((lane?detail:line)[slot],x,y,max);}
  };
@@ -62,6 +62,7 @@ export async function createContactInk(gl,program,engine,bytes,{canvasFactory=()
   gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet);
  }
  const contactPacket=await bindContactLayout(engine,bytes,{ink,
+  theme(i,key,value){if(key<0)fonts[i]=value;else styles[i]=[key,value];},
   vertices(data){verts.set(data,cursor*4);cursor+=data.length/4;},
   text(i,lane,value){if(lane===0)line[i]+=value;else detail[i]+=value;},
  });
