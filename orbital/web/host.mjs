@@ -1303,27 +1303,21 @@ function prepareHologramInterface(){
   if(r.width<1||r.height<1)return;
   items.push({kind,label,rect:[r.left-box.left,r.top-box.top,r.width,r.height],focus:document.activeElement===node,hover:node.matches(":hover"),...extra});
  };
- let panel=null;
- if(packet.state===2){
-  const rows=packet.rows;
-  const layout=hologramLayout.menu(width,height,safe,rows.length);
-  panel={rect:layout.panel,tag:packet.title[0],title:packet.title[1],status:packet.title[2]};
-  rows.forEach(([slot,[label,value,mark]],i)=>{
-   const node=menuNode(slot);position(node,layout.rows[i]);item(node,"row",label,{value,mark,danger:slot===4});
-  });
- }else if(show){
-  for(const [slot,[label]] of packet.rows){
-   const node=menuNode(slot);
-   if(slot===14){position(node,hologramLayout.menu(width,height,safe,0).menu);item(node,"menu",label);}
-   else if(!$("touch-controls").hidden)item(node,"stick",label,{caption:!(held&(slot===15?2:4)),motion:["--stick-x","--stick-y"].map(k=>parseFloat(node.style.getPropertyValue(k))||0)});
-  }
-  item($("push-off"),"flight",$("push-off").textContent);item($("coast"),"flight",$("coast").textContent);
-  if(!networkTouch.hidden)for(const b of touchButtons)item(b,"flight",b.textContent);
-  if(!relayLoadPanel.hidden){
-   if(relayLoadRetry.hidden)item(relayLoadPanel,"message",relayLoadText.textContent);
-   else item(relayLoadRetry,"flight",relayLoadRetry.textContent);
-  }
- }
+ const facts=[held,!$("touch-controls").hidden,!networkTouch.hidden,!relayLoadPanel.hidden,!relayLoadRetry.hidden];
+ const recipe=slot=>menuPolicy.menu_ink_recipe(packet.state,slot,...facts);
+ const menuLayout=hologramLayout.menu(width,height,safe,packet.state===2?packet.rows.length:0);
+ const panel=packet.state===2?{rect:menuLayout.panel,tag:packet.title[0],title:packet.title[1],status:packet.title[2]}:null;
+ packet.rows.forEach(([slot,[label,value,mark]],i)=>{
+  const style=recipe(slot),kind=style&7,node=menuNode(slot);
+  if(!kind)return;
+  if(kind===5){position(node,menuLayout.rows[i]);item(node,kind,label,{value,mark,danger:!!(style&8)});}
+  if(kind===1){position(node,menuLayout.menu);item(node,kind,label);}
+  if(kind===2)item(node,kind,label,{caption:!!(style&16),motion:["--stick-x","--stick-y"].map(k=>parseFloat(node.style.getPropertyValue(k))||0)});
+ });
+ [$("push-off"),$("coast"),...touchButtons,relayLoadPanel,relayLoadRetry].forEach((node,i)=>{
+  const kind=recipe(18+i);
+  if(kind)item(node,kind,i===4?relayLoadText.textContent:node.textContent);
+ });
  if(hologramControls.prepare({width,height,density:menuPolicy.visor_canvas_density(canvas.width,width),visible:show,panel,items}))worldVersion++;
 }
 function render(alpha) {
