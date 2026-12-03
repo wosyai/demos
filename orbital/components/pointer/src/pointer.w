@@ -56,10 +56,10 @@ i32(i32,i32,i32,f64,f64,f64,f64) pointer_event=fn(event,kind,count,x,y,sx,sy){
  }else{
   if(event==2){mouse_moved=false;mouse_suppressed=count>1||x!=0.0;1}
   else{if(event==3){
-   mouse_moved=mouse_moved||sy>7.0;
+   mouse_moved=mouse_moved||sx*sx+sy*sy>49.0;
    pointer_look(count,0,x,y);1
   }else{
-   if(event==4&&!mouse_moved&&!mouse_suppressed&&sy<=7.0){1}else{0}
+   if(event==4&&!mouse_moved&&!mouse_suppressed&&sx*sx+sy*sy<=49.0){1}else{0}
   }}
  }}}
 };

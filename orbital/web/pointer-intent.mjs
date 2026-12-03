@@ -44,13 +44,13 @@ export function createPointerContacts(policy) {
   },
   moveMouse(e,phase){
    if(mouse?.id!==e.pointerId)return;
-   policy().pointer_event(3,1,phase,e.clientX-mouse.x,e.clientY-mouse.y,0,Math.hypot(e.clientX-mouse.sx,e.clientY-mouse.sy));
+   policy().pointer_event(3,1,phase,e.clientX-mouse.x,e.clientY-mouse.y,e.clientX-mouse.sx,e.clientY-mouse.sy);
    mouse.x=e.clientX;mouse.y=e.clientY;
   },
   endMouse(e,up){
    if(mouse?.id!==e.pointerId)return false;
    const p=mouse;mouse=null;
-   return policy().pointer_event(up?4:5,1,0,0,0,0,Math.hypot(e.clientX-p.sx,e.clientY-p.sy))===1;
+   return policy().pointer_event(up?4:5,1,0,0,0,e.clientX-p.sx,e.clientY-p.sy)===1;
   },
   clear(){
    policy()?.pointer_event(0,0,0,0,0,0,0);
