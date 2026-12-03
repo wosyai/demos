@@ -65,10 +65,10 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   stroke(ctx,art.path(1,sW,sH),'rgba(39,114,132,.53)');
   hairline(ctx,art.path(2,sW,sH),'rgba(129,242,241,.80)');
   dotAt(ctx,7,header-2,1.2,contact?tone:'#72e1df');
-  if(report.section)ink(ctx,fitText,report.section,x,header,sectionSize,sectionWeight,minor,w-24,{mono:true,dim:true});
-  const headline=art.type(0,w,0,0,layout.low)[2];
-  ctx.font='750 '+headline+'px system-ui, sans-serif';
-  const titles=fitText(ctx,report.objective,w-25,1,H);
+  if(report.section)ink(ctx,fitText,report.section,x,header,sectionSize,sectionWeight,minor,art.textWidth(0,w),{mono:true,dim:true});
+  const [,,headline,,headlineWeight]=art.type(0,w,0,0,layout.low);
+  ctx.font=headlineWeight+' '+headline+'px system-ui, sans-serif';
+  const titles=fitText(ctx,report.objective,art.textWidth(1,w),1,H);
   titles.forEach((value,i)=>{const [x,y,size,range,weight]=art.type(0,w,0,i,layout.low);ink(ctx,fitText,value,x,y,size,weight,tone,range);});
   const lead=art.choice(2,report.contact==='recoil'?2:report.contact==='held'?1:0,layout.portrait,Boolean(report.compact),Boolean(report.help));
   const line1=lead===1?art.label(0):lead===2?art.label(1):lead===3?report.help:report.compact;
@@ -77,10 +77,10 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   const start=art.type(1,w,titles.length,0,layout.low)[1];
   const help=String(line1??'').trim(),prompt=String(report.prompt??'').trim();
   const showPrompt=art.choice(3,contact,Boolean(prompt),help.toLowerCase()!==prompt.toLowerCase(),0);
-  const lines=fitText(ctx,help,w-25,2,H,start,Boolean(showPrompt));
+  const lines=fitText(ctx,help,art.textWidth(1,w),2,H,start,Boolean(showPrompt));
   lines.forEach((value,i)=>{const [x,y,size,range,weight]=art.type(1,w,titles.length,i,layout.low);ink(ctx,fitText,value,x,y,size,weight,minor,range);});
   const promptY=art.type(1,w,titles.length,lines.length,layout.low)[1];
-  if(showPrompt&&promptY<=art.layoutRule(6,false,H))ink(ctx,fitText,prompt,x,promptY,12,710,pfill,w-25);
+  if(showPrompt&&promptY<=art.layoutRule(6,false,H))ink(ctx,fitText,prompt,x,promptY,12,710,pfill,art.textWidth(1,w));
  });
  tile(statusTex,sW,sH,()=>{
   scrim(ctx,art,sW,sH);
@@ -94,13 +94,13 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   dotAt(ctx,x+2,y-3,1.6,report.burn?'#cbfaff':'#7ce2da');
   if(fuel!==null&&capacity!==null){
    const header=speed===null?status:status+' · '+speed+' m/s';
-   ink(ctx,fitText,header,hx,art.layoutRule(0,layout.low),headSize,headWeight,minor,sW-20,{mono:true,dim:true});
-   ink(ctx,fitText,art.label(3)+fuel+' / '+capacity+' m/s',x,art.layoutRule(1,layout.low),fuelSize,fuelWeight,pfill,sW-15);
-   if(oxygen!==null)ink(ctx,fitText,art.label(4)+oxygen,ox,art.layoutRule(2,layout.low),oxygenSize,oxygenWeight,pfill,sW*.54);
+   ink(ctx,fitText,header,hx,art.layoutRule(0,layout.low),headSize,headWeight,minor,art.textWidth(2,sW),{mono:true,dim:true});
+   ink(ctx,fitText,art.label(3)+fuel+' / '+capacity+' m/s',x,art.layoutRule(1,layout.low),fuelSize,fuelWeight,pfill,art.textWidth(3,sW));
+   if(oxygen!==null)ink(ctx,fitText,art.label(4)+oxygen,ox,art.layoutRule(2,layout.low),oxygenSize,oxygenWeight,pfill,art.textWidth(4,sW));
    const [bx,by,bw]=art.type(3,sW,0,0,layout.low);segmented(ctx,art,bx,by,bw,fuelRatio,edge);
    return;
   }
-  ink(ctx,fitText,status,hx,y,statusSize,statusWeight,minor,sW-20,{mono:true,dim:true});
+  ink(ctx,fitText,status,hx,y,statusSize,statusWeight,minor,art.textWidth(2,sW),{mono:true,dim:true});
   const [cols,...metricIds]=art.metricOrder([speed!==null,fuel!==null,oxygen!==null,altitude!==null]);
   const values=[null,speed,fuel,oxygen,altitude];
   const [,, ,metricWeight]=art.inkMetrics(6),[,captionY,captionSize,captionWeight]=art.inkMetrics(5);
@@ -114,13 +114,13 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
    index++;
   }
   const [otherX,otherY,otherSize,otherWeight]=art.inkMetrics(7);
-  if(other)ink(ctx,fitText,other,otherX,otherY,otherSize,otherWeight,pfill,sW-16);
+  if(other)ink(ctx,fitText,other,otherX,otherY,otherSize,otherWeight,pfill,art.textWidth(5,sW));
  });
  if(report.alert)tile(alertTex,layout.alertW,layout.alertH,()=>{
   const width=layout.alertW,[x,alertY]=art.inkMetrics(8);
   scrim(ctx,art,width,layout.alertH,.94);
   hairline(ctx,art.path(4,sW,sH),'rgba(255,180,106,.88)');
-  ink(ctx,fitText,report.alert,x,alertY,art.layoutRule(3,contact),art.layoutRule(4,contact),ember,width-17);
+  ink(ctx,fitText,report.alert,x,alertY,art.layoutRule(3,contact),art.layoutRule(4,contact),ember,art.textWidth(6,width));
  });
 }
 
