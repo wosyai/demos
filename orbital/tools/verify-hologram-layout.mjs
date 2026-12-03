@@ -73,3 +73,30 @@ for(const pixels of [0,1,800,1920])for(const css of [-1,0,.5,1,375,Infinity,NaN]
  assert.equal(w.visor_canvas_density(pixels,css),pixels/Math.max(1,css));
 }
 console.log('PASS',displayCases,'display receipts and 28 pixel densities agree with the pre-port rules');
+
+let recipes=0,rasterCases=0;
+for(let state=0;state<3;state++)for(let slot=1;slot<=23;slot++)for(let held=0;held<8;held++)
+ for(let facts=0;facts<16;facts++){
+  const [touch,network,relay,retry]=Array.from({length:4},(_,i)=>facts>>i&1);
+  let expected=0;
+  if(state===2&&slot<18)expected=5|(slot===4?8:0);
+  if(state===1){
+   if(slot===14)expected=1;
+   if((slot===15||slot===16)&&touch)expected=2|(held&(slot===15?2:4)?0:16);
+   if(slot===18||slot===19||(slot===20||slot===21)&&network)expected=3;
+   if(slot===22&&relay&&!retry)expected=4;
+   if(slot===23&&relay&&retry)expected=3;
+  }
+  assert.equal(w.menu_ink_recipe(state,slot,held,touch,network,relay,retry),expected);recipes++;
+ }
+for(const width of [0,.9,1,259,390,768,1920])for(const height of [0,.9,1,249,844,1080,2160]){
+ for(const shown of [false,true]){
+  assert.equal(w.menu_ink_visible(shown,width,height),+(shown&&width>=1&&height>=1));
+ }
+ for(const density of [1,1.25,1.33333333333333,1.5,2,3,4])for(const paused of [false,true]){
+  const scale=w.ink_density(width,height,density,paused);
+  assert.equal(w.menu_ink_pixels(width,scale),Math.ceil(width*scale));
+  assert.equal(w.menu_ink_pixels(height,scale),Math.ceil(height*scale));rasterCases++;
+ }
+}
+console.log('PASS',recipes,'hologram control recipes and',rasterCases,'exact backing-raster pairs');
