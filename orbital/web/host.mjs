@@ -2242,7 +2242,7 @@ try{
    const response=await fetch(new URL("../wasm/plaque.wasm",import.meta.url));
    if(!response.ok)throw Error("Plaque policy could not be downloaded.");
    plaquePolicy=await bindPlaquePolicy(await response.arrayBuffer(),coarseShadow);
-   wosyWall=await initWosyWall(canvas,gl,program,view,()=>invalidate(),{policy:plaquePolicy,focused:()=>Object.keys(plaqueActions).find(kind=>{const node=plaqueActions[kind];return !node.hidden&&(document.activeElement===node||node.matches(":hover"));})});}
+   wosyWall=await initWosyWall(canvas,gl,program,view,()=>invalidate(),{policy:plaquePolicy,focused:()=>Object.values(plaqueActions).map(node=>!node.hidden&&(document.activeElement===node||node.matches(":hover")))});}
   catch(error){fail("plaque-art",error);}
   const words=plaquePolicy.words;
   describePlaque=()=>{
@@ -2380,17 +2380,16 @@ window.addEventListener("blur",()=>touchButtons.forEach((_,i)=>networkInput(i,3)
 function interceptionPointerCaptured(){return missionPolicy?.mission_hud_capture(5)??0;}
 function updateNetworkTouch(){
  if(!missionPolicy)return;
- let any=false;
+ const present=[];
  for(let i=0;i<touchButtons.length;i++){
   const button=touchButtons[i];
   const packet=missionPolicy.mission_hud_touch(Number(active),frame?.[15]??0,i,missionPolicy.mission_hud_capture(4,i));
-  touchReceipts[i]=packet;button.hidden=packet===0;
+  present[i]=packet;touchReceipts[i]=packet;button.hidden=packet===0;
   if(packet===0){networkInput(i,3);continue;}
   const label=missionTouchCopy[packet>>>8&255]??"";
   if(button.textContent!==label)button.textContent=label;
-  any=true;
  }
- networkTouch.hidden=!any;
+ networkTouch.hidden=!missionPolicy.mission_touch_group(...present);
 }
 
 

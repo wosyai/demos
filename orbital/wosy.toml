@@ -176,6 +176,7 @@ run_runner = "mission_test"
 [targets.mission_hud.artifacts.main.profiles.dev.exports]
 mission_metrics_render = "mission_metrics_render"
 mission_prompt_recipe = "mission_prompt_recipe"
+mission_touch_group = "mission_touch_group"
 mission_hud_view = "mission_hud_view"
 mission_hud_notice = "mission_hud_notice"
 mission_hud_copy = "mission_hud_copy"

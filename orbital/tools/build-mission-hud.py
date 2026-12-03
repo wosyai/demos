@@ -14,5 +14,5 @@ for source, name in ((partition, "main.o"), (startup, "start.o"), (runtime, "run
 subprocess.run([os.environ.get("WASM_LD", "wasm-ld"), "--no-entry", "--allow-undefined",
                 "--export-memory", "-z", "stack-size=1048576",
                 "--export=_start", "--export=mission_hud_view", "--export=mission_hud_notice", "--export=mission_hud_copy",
-                "--export=mission_hud_touch_labels", "--export=mission_hud_touch", "--export=mission_hud_apply_touch", "--export=mission_hud_capture", "--export=mission_hud_shortcut", "--export=mission_metrics_render", "--export=mission_prompt_recipe",
+                "--export=mission_hud_touch_labels", "--export=mission_hud_touch", "--export=mission_hud_apply_touch", "--export=mission_hud_capture", "--export=mission_hud_shortcut", "--export=mission_metrics_render", "--export=mission_prompt_recipe", "--export=mission_touch_group",
                 *objects, "-o", str(output / "main")], check=True)

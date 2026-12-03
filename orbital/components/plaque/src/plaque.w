@@ -198,6 +198,7 @@ i32(i32) plaque_description=fn(page){
 };
 i32(i32,i32) plaque_art_index=fn(layout,page_index){(if(layout==0){0}else{2})+page_index};
 i32(f64,f64) plaque_art_admitted=fn(width,height){if(width<300.0||height<180.0){0}else{1}};
+i32(i32,i32,i32) plaque_focus=fn(link_hot,start_hot,controls_hot){if(link_hot!=0){1}else{if(start_hot!=0){2}else{if(controls_hot!=0){3}else{0}}}};
 i32(i32,i32) plaque_face_admitted=fn(clear,compatible){if(clear!=0&&compatible!=0){1}else{0}};
 i32(i32,i32,f64) plaque_reprobe=fn(compatible,clear,age){if(compatible==0||age>(if(clear!=0){675.0}else{170.0})){1}else{0}};
 f64(f64) abs=fn(v){if(v<0.0){-v}else{v}};

@@ -82,7 +82,7 @@ export async function prepareChalkAssets({loadFont,loadImage,timeout}){
   return woby;
  } finally {clearTimeout(timer);}
 }
-export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focused=()=>false}={}){
+export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focused=()=>[]}={}){
  if(!supportsWosyWall(canvas,gl))throw Error(HTML_IN_CANVAS_ERROR);
  // The snapshot uses canvas drawing-buffer pixels, not CSS pixels. A default
  // 300×150 buffer on a wide canvas otherwise compresses a 600×400 sign to ~107×61.
@@ -229,9 +229,9 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
    if(!a.request)positionPlaqueLink(link,null);
   }
   poll();
-  const focus=focused();
+  const focus=wasm.plaque_focus(...focused());
   bind(p);gl.uniform2fv(p.depthClip,clip);gl.uniform3fv(sunUniform,sun);gl.uniform1f(focusUniform,Number(Boolean(focus)));
-  gl.uniform4fv(linkUniform,gpu.form.uv[focus||"link"]);
+  gl.uniform4fv(linkUniform,gpu.form.uv[actionKinds[focus-1]??"link"]);
   gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,selected.tex);gl.uniform1i(artUniform,5);
   gl.bindVertexArray(gpu.vao);gl.drawArrays(gl.TRIANGLES,0,gpu.count);
  };
