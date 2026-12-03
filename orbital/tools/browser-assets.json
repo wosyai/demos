@@ -3292,7 +3292,6 @@
         "./power-module-drawing.mjs": "power-module-drawing.a3eaa3d946f35b2d.mjs",
         "./reentry-glow.mjs": "reentry-glow.b934ac302e0ea400.mjs",
         "./relay-effects-continuous.mjs": "relay-effects-continuous.13b0c50badbc49c9.mjs",
-        "./relay-load.mjs": "relay-load.3ea3c616e2029448.mjs",
         "./relay-parts-bridge.mjs": "relay-parts-bridge.40af3bfc0594c1f2.mjs",
         "./rig-wosy-apple-cradle.mjs": "rig-wosy-apple-cradle.fe05bf90e7cc06d0.mjs",
         "./spacecraft-art.mjs": "spacecraft-art.838ed79120e36288.mjs",
@@ -3412,12 +3411,6 @@
       "refs": {},
       "size": 2555,
       "source": "web/relay-effects-continuous.mjs"
-    },
-    "relay-load.3ea3c616e2029448.mjs": {
-      "baseline_sha256": "3ea3c616e2029448745194ef885b7e1ddbbb7fd085b59d2cb4d3a05a85d275ed",
-      "refs": {},
-      "size": 957,
-      "source": "web/relay-load.mjs"
     },
     "relay-parts-bridge.40af3bfc0594c1f2.mjs": {
       "baseline_sha256": "40af3bfc0594c1f2c4a384ba1920abbfcaab153b5d6f8a6d161e0240ebc40d8e",

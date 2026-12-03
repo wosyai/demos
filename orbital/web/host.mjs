@@ -11,7 +11,6 @@ import {bindSceneRenderPolicy} from "./scene-render-policy.mjs";
 import {createVisorBoot} from "./visor-boot-lidar-wosy.mjs";
 import {bindSpacecraftArt} from "./spacecraft-art.mjs";
 import {bindVisorText,createVisorInstrument} from "./visor-holograph-thin.mjs";
-import {createRelayReadiness} from "./relay-load.mjs";
 import {initRelaySparks} from "./relay-effects-continuous.mjs";
 import {createPowerModuleArt} from "./power-module-drawing.mjs";
 import {createSuitAudio} from "./audio_device.mjs";
@@ -86,7 +85,7 @@ function updateWosyLaunch(t){
  if(was===1&&next===2){
   clear();engine.input_advance(0,0);frameClock(1,t);reflectPhase();dismissWosyIntro();
   bootAnnouncement.textContent="Flight systems online.";
-  relayReadiness.request();hud();
+  requestRelayAsset();hud();
  }
 }
 
@@ -1169,19 +1168,19 @@ function updateFlightMarkers(){
 
 let powerArt=null;
 let glow=null,relayDebris=null,relayPose=null,relaySparks=null,relayFx=null;
-const relayReadiness=createRelayReadiness({
- policy:()=>menuPolicy?.relay_asset,
- load:async retry=>{
-  const draw=await initRelayDebris(gl,program,view,new URL("../assets/relay-debris.mesh",import.meta.url),relayPartsPolicy.decodeDebris,{reload:retry});
-  if(gl.isContextLost())throw Error("Relay renderer unavailable");
-  try {relaySparks=initRelaySparks(gl,program,view,sceneRender.spark);}catch(e){console.warn(e.message);}
-  return draw;
- },
- sync:(state,draw)=>{
-  if(draw){relayDebris=draw;worldVersion++;}
-  engine?.relay_render_ready(Number(state===2));
- },
-});
+function relayAssetReady(){return menuPolicy?.relay_asset_ready()??0;}
+function requestRelayAsset(event=1,fact=0){
+ const packet=menuPolicy?.relay_asset(event,fact)??0;
+ if(!(packet&1))return;
+ engine?.relay_render_ready(relayAssetReady());
+ void Promise.resolve().then(async()=>{
+  const draw=await initRelayDebris(gl,program,view,new URL("../assets/relay-debris.mesh",import.meta.url),relayPartsPolicy.decodeDebris,{reload:!!(packet&2)});
+  if(typeof draw!=="function"||gl.isContextLost())throw Error("Relay renderer unavailable");
+  try{relaySparks=initRelaySparks(gl,program,view,sceneRender.spark);}catch(e){console.warn(e.message);}
+  relayDebris=draw;worldVersion++;
+  menuPolicy.relay_asset(3,0);
+ }).catch(()=>menuPolicy.relay_asset(4,0)).then(()=>engine?.relay_render_ready(relayAssetReady()));
+}
 let menuPolicy=null,menuRows=null,menuText="";
 const visualTelemetrySlots=new Array(7).fill("");
 let visualFuelRatio=null;
@@ -1792,7 +1791,7 @@ function enter(which,preview=false){
  hideZoom();applyLens(engine.interface_lens(3,0),false);
  clear();engine.input_advance(0,0);if(which===2)engine.select_reentry();else engine.select_deck(which);engine.tick(0,0,0,0);
  active=true;frameClock(1,performance.now());$("intro").hidden=true;hud();
- if(which===1&&!preview)relayReadiness.request();
+ if(which===1&&!preview)requestRelayAsset();
 }
 $("camera").onclick=togglePausedView;
 $("push-off").onclick=({currentTarget:b})=>secondaryInput(1,b.hidden?0:Number(b.dataset.secondary));
@@ -2308,8 +2307,8 @@ function updateNetworkVisor(){
  networkCueIcon.style.transform="rotate("+warningPose[4]+"deg)";
 }
 function forwardMissionShortcut(intent){
- const receipt=missionPolicy?.mission_hud_shortcut(intent,Number(active&&canPlay()),Number(relayReadiness.ready()))??0;
- if(receipt===2)relayReadiness.prepare();
+ const receipt=missionPolicy?.mission_hud_shortcut(intent,Number(active&&canPlay()),relayAssetReady())??0;
+ if(receipt===2)requestRelayAsset(6);
  if(receipt){updateNetworkHud();updateNetworkVisor();updateNetworkTouch();}
  return receipt;
 }
@@ -2331,8 +2330,8 @@ networkTouch.className="network-touch";networkTouch.hidden=true;
 const touchButtons=[document.createElement("button"),document.createElement("button")];
 const touchReceipts=new Int32Array(touchButtons.length);
 function networkInput(i,op,e){
- const flags=missionPolicy?.mission_hud_capture(op,i,e?.pointerId,active&&canPlay(),frame?.[15]??0,touchReceipts[i],relayReadiness.ready())??0;
- if(flags&2)relayReadiness.prepare();
+ const flags=missionPolicy?.mission_hud_capture(op,i,e?.pointerId,active&&canPlay(),frame?.[15]??0,touchReceipts[i],relayAssetReady())??0;
+ if(flags&2)requestRelayAsset(6);
  if(flags&4)e.stopPropagation();
  if(flags&8)e.preventDefault();
  if(flags&16)e.currentTarget.setPointerCapture(e.pointerId);
@@ -2385,5 +2384,5 @@ function updateRelayReadiness(){
  if(relayLoadText.textContent!==next.text)relayLoadText.textContent=next.text;
 }
 relayLoadRetry.addEventListener("click",()=>{
- relayReadiness.retry(!relayLoadPanel.hidden);updateRelayReadiness();
+ requestRelayAsset(5,!relayLoadPanel.hidden);updateRelayReadiness();
 });
