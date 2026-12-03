@@ -2113,6 +2113,15 @@ i32(i32) interface_command=fn(cmd){
     if(cmd==4&&(visor_phase==2||visor_phase==3)){visor_phase=1;};
     visor_phase
 };
+i32() interface_pause_back=fn{
+    i32 origin=interface_command(0);
+    if(interface_command(4)==1){if(origin==3){2}else{1}}else{0}
+};
+unit(i32,i32) frame_enter_exercise=fn(entry,exercise){
+    input_advance(0.0,0);
+    if((entry&1)!=0){select_reentry();}else{select_deck(exercise);};
+    tick(0.0,0,0.0,0.0);
+};
 f64 visor_lens=1.0;
 f64(f64) lens_bound=fn(value){
     if(value<1.0){1.0}else{if(value>2.4){2.4}else{value}}

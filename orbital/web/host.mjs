@@ -1834,7 +1834,7 @@ function enter(which,preview=false){
  if(wallView)dismissWosyIntro();
  hideZoom();applyLens(engine.interface_lens(3,0),false);
  const entry=startup.exercise_entry(which,preview);
- clear();engine.input_advance(0,0);if(entry&1)engine.select_reentry();else engine.select_deck(which);engine.tick(0,0,0,0);
+ clear();engine.frame_enter_exercise(entry,which);
  activity(1);frameClock(1,performance.now());$("intro").hidden=true;hud();
  if(entry&2)requestRelayAsset();
 }
@@ -1892,7 +1892,10 @@ menuButton.onclick=pauseExercise;
 $("resume").onclick=closePause;
 $("pause-options").onclick=()=>{if(engine.interface_command(3)===2)syncPausePanel($("pause-back"));};
 $("pause-controls").onclick=()=>{if(engine.interface_command(5)===3)syncPausePanel($("pause-back"));};
-$("pause-back").onclick=()=>{const was=engine.interface_command(0);if(engine.interface_command(4)===1)syncPausePanel($(was===3?"pause-controls":"pause-options"));};
+$("pause-back").onclick=()=>{
+ const focus=engine.interface_pause_back();
+ if(focus)syncPausePanel($([null,"pause-options","pause-controls"][focus]));
+};
 $("quality-toggle").onclick=()=>{
  quality.value=nativeQuality?"auto":"full";
  quality.dispatchEvent(new Event("change"));invalidate();
@@ -2308,7 +2311,10 @@ function updateNetworkHud(){
  markerOverride=Number(Boolean(row[6]));
  warningObjective=row[1];
  set("objective",read(1));set("help",read(2));
- const short=read(3),prompt=[read(5),read(4)].filter(Boolean).join(" · ");
+ const short=read(3),first=read(missionPolicy.mission_prompt_recipe(0,0,0)),second=read(missionPolicy.mission_prompt_recipe(1,0,0));
+ missionMetricText="";
+ missionPolicy.mission_prompt_recipe(2,first.length,second.length);
+ const prompt=first+missionMetricText+second;
  set("compact-help",short);$("compact-help").hidden=!short;
  set("equipment-prompt",prompt);$("equipment-prompt").hidden=!prompt;
  set("exercise",read(0));

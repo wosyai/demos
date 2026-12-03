@@ -625,6 +625,11 @@ i32(Query,i32,f64) present=fn(q,packet,now){
 };
 
 unit(std.utf8) metric_text=fn(text){unsafe {bridge.mission_metric_text(text.data,core.int_trunc<u32>(text.length));};};
+i32(i32,i32,i32) prompt_recipe=fn(lane,first_length,second_length){
+ if(lane==0){5}else{if(lane==1){4}else{
+  if(first_length!=0&&second_length!=0){metric_text(" · ");1}else{0}
+ }}
+};
 unit(i64) metric_int=fn(n){bridge.mission_metric_integer(n);};
 unit(i32,f64) metric_fixed=fn(digits,value){
  if(value>= -1000000000000.0&&value<=1000000000000.0){
