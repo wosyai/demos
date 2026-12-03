@@ -43,7 +43,7 @@ export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error("Equipment selection buffer is unavailable");
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  return (x,y,camera,row)=>{
-  const {w,h,eye,basis,optics,roll,depthClip,pose,eva,drawOccluder}=camera;
+  const {w,h,eye,basis,optics,roll,depthClip,eva,drawOccluder}=camera;
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
   try{
    gl.viewport(-pick.equipment_pixel(x,w),-pick.equipment_pixel(y,h),w,h);
@@ -56,7 +56,7 @@ export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
    bindEquipment(gl,program,row,false,scenePolicy);drawOccluder(program);
    gl.colorMask(true,true,true,true);gl.useProgram(program.p);
    const id=bindEquipment(gl,program,row,true,scenePolicy);
-   drawWorld(program,eva,pose,true);
+   drawWorld(program,eva);
    gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,sample);
    return pick.equipment_hit(sample[0],id);
   }finally{

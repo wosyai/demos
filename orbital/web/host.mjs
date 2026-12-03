@@ -1928,10 +1928,10 @@ try{
  quality.value=nativeQuality?"full":"auto";
  if(wosyHome){
   main.setAttribute("aria-label","Wosy station simulation");
-  const fallback=$("intro");
-  fallback.querySelector("small").textContent="KESTREL STATION";
-  fallback.querySelector("h1").textContent="Wosy";
-  fallback.querySelector("p").textContent="A language for agents. Explore the station and its flight systems.";
+  const intro=$("intro");
+  intro.querySelector("small").textContent="KESTREL STATION";
+  intro.querySelector("h1").textContent="Wosy";
+  intro.querySelector("p").textContent="A language for agents. Explore the station and its flight systems.";
  }
  flightSession(1,0,Number(wosyHome),0);
  flightSession(15,0,Number(wosyHome),0);
@@ -2045,14 +2045,12 @@ try{
  if(!meshResponse.ok)throw Error("Turned mesh could not be downloaded.");
  turnedMesh=await bindTurnedMesh(await meshResponse.arrayBuffer(),engine);
  cartridgeArt=initCartridgeArt(gl,program,view,turnedMesh);powerArt=createPowerModuleArt(gl,program,view,turnedMesh);
- if(wosyHome){try{bootRenderer=createVisorBoot(gl,program,visorArt);}catch(error){console.warn("Visor ignition unavailable",error);}}
- try{hologramControls=createHologramControls(gl,program,menuPolicy,controlInk);document.documentElement.dataset.wosyHologram="";}catch(error){console.warn("Hologram controls unavailable",error);}
- try{
-  if(!visorTextResponse.ok)throw Error("Visor text presentation could not be downloaded.");
-  const fitText=await bindVisorText(await visorTextResponse.arrayBuffer());
-  visorInstrument=createVisorInstrument(gl,program,{fitText,art:visorArt});
- }
- catch{document.documentElement.dataset.orbitalInkFallback="unavailable";}
+ if(wosyHome)bootRenderer=createVisorBoot(gl,program,visorArt);
+ hologramControls=createHologramControls(gl,program,menuPolicy,controlInk);
+ document.documentElement.dataset.wosyHologram="";
+ if(!visorTextResponse.ok)throw Error("Visor text presentation could not be downloaded.");
+ const fitText=await bindVisorText(await visorTextResponse.arrayBuffer());
+ visorInstrument=createVisorInstrument(gl,program,{fitText,art:visorArt});
  pickEquipment=equipmentPicker(gl,program(vs(materialArt),pickFragment),meshes,pointerPolicy,sceneRender);
  skyTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,skyTexture);
  for(const mode of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,mode,gl.LINEAR);
