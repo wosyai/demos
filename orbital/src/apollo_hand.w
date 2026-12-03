@@ -189,6 +189,23 @@ i32(i32,i32,i32,f64,f64) arm_route=fn(stock,side,contact,reach,deck){
  rail+(if(side==0&&reach==0.0&&stock==1){4}else{0})+(if(reach==0.0&&deck==1.0){8}else{0})
      +(if(side==0&&reach==0.0&&deck==1.0){16}else{0})
 };
+i32(i32,i32,i32,i32,i32) mmu_thumb_find=fn(i,count,wanted,seen,thumb){
+ if(i>=count){if(seen==16383){thumb}else{-1}}else{
+  i32 flags=core.float_to_sint_trunc<i32>(source.field(0,i));
+  if((flags&3)!=wanted){mmu_thumb_find(i+1,count,wanted,seen,thumb)}else{
+   i32 bend=(flags>>5)&15;
+   if((flags&8192)!=0){
+    if(thumb>=0){-1}else{mmu_thumb_find(i+1,count,wanted,seen,i)}
+   }else{if(bend==0){mmu_thumb_find(i+1,count,wanted,seen,thumb)}else{
+    i32 mask=1<<(bend-1);
+    if((seen&mask)!=0){-1}else{mmu_thumb_find(i+1,count,wanted,seen|mask,thumb)}
+   }}
+  }
+ }
+};
+i32(i32,i32,i32) mmu_thumb=fn(count,side,profile){
+ if(profile==14){mmu_thumb_find(0,count,side+1,0,-1)}else{-1}
+};
 unit() object_grip=fn{
  f64 w=scene.avatar_object_motion(7);
  if(w>0.002){out.motion(scene.avatar_object_motion(0),scene.avatar_object_motion(1),scene.avatar_object_motion(2),

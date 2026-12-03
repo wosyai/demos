@@ -361,6 +361,7 @@ finger_bend = "finger_bend"
 debris_reach = "debris_reach"
 object_grip = "object_grip"
 arm_route = "arm_route"
+mmu_thumb = "mmu_thumb"
 arm_reach = "arm_reach"
 ambient_grip = "ambient_grip"
 [targets.apollo_hand.profiles.dev]

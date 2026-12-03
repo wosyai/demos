@@ -1,20 +1,10 @@
-const mul=(v,k)=>v.map(x=>x*k);
-const length=v=>Math.hypot(...v);
-const unit=v=>mul(v,1/(length(v)||1));
 const origin=m=>m.slice(12,15);
-const mmuBendOrder=[
- 'ThumbProximal','ThumbDistal',
- 'IndexProximal','IndexIntermediate','IndexDistal',
- 'MiddleProximal','MiddleIntermediate','MiddleDistal',
- 'RingProximal','RingIntermediate','RingDistal',
- 'LittleProximal','LittleIntermediate','LittleDistal'
-];
 
 export class ApolloPose {
  constructor(asset,rig,assets){
   this.rig=rig;
   this.asset=asset;
-  const {localTRS}=rig.handPolicy.arm;
+  const {localTRS,axis}=rig.handPolicy.arm;
   this.skin=assets.apolloSkin(asset.bind);
   this.nodes=asset.json.nodes;
   this.local=this.nodes.map(n=>n.matrix||localTRS(n.translation,n.rotation,n.scale));
@@ -24,29 +14,24 @@ export class ApolloPose {
   this.globals=this.hierarchy.world;
   this.palette=new Float32Array(89*16);
   const mmuProfiles=rig.mmuGrasps();
+  const flags=this.joints.map(node=>assets.apolloGloveJoint(this.nodes[node].name,true));
   this.mmuGrip=Object.fromEntries(['Left','Right'].map((side,i)=>{
-   const g=mmuProfiles[i],prefix=side+'Hand',oppositionName=prefix+'ThumbMetacarpal';
-   const candidates=this.joints.map((node,skin)=>({node,skin,name:this.nodes[node].name}));
-   const match=name=>candidates.filter(c=>c.name===name);
-   const thumb=match(oppositionName);
-   const exact=g.bends.length===mmuBendOrder.length&&thumb.length===1&&mmuBendOrder.every(name=>match(prefix+name).length===1);
-   if(!exact)return [side,null];
-   const {node,skin}=thumb[0],inverse=asset.bind[skin];
+   const g=mmuProfiles[i],skin=rig.handPolicy.mmu(flags,i,g.bends.length),inverse=asset.bind[skin];
    if(!inverse)return [side,null];
-   const axis=unit(inverse.slice(4,7));
-   if(!Number.isFinite(length(axis))||length(axis)<.5)return [side,null];
-   return [side,{...g,local:localTRS(g.translation,g.orientation),thumb:[node,axis]}];
+   const jointAxis=axis(inverse.slice(4,7));
+   if(!jointAxis.some(Boolean))return [side,null];
+   return [side,{...g,local:localTRS(g.translation,g.orientation),thumb:[this.joints[skin],jointAxis]}];
   }));
   this.gloveMasks=[new Uint32Array(3),new Uint32Array(3)];
   this.knuckles={Left:[],Right:[]};
   this.joints.forEach((node,ib)=>{
-   const flags=assets.apolloGloveJoint(this.nodes[node].name),side=(flags&3)-1;
+   const tag=flags[ib],side=(tag&3)-1;
    if(side<0)return;
    this.gloveMasks[side][ib>>>5]|=1<<(ib&31);
-   const jointType=(flags>>>2&7)-1,bend=flags>>>5&15,held=flags>>>9&15;
+   const jointType=(tag>>>2&7)-1,bend=tag>>>5&15,held=tag>>>9&15;
    if(jointType<0)return;
    const inv=asset.bind[ib];
-   this.knuckles[side?'Right':'Left'].push([node,jointType,unit([inv[0],inv[1],inv[2]]),bend?bend-1:undefined,held?held-1:undefined]);
+   this.knuckles[side?'Right':'Left'].push([node,jointType,axis(inv.slice(0,3)),bend?bend-1:undefined,held?held-1:undefined]);
   });
  }
  solve(frame,options={}){

@@ -1,4 +1,5 @@
 export async function bindRelayParts(engine, bytes) {
+ function named(s,fn,mmu){name=typeof s==="string"?s:"";try{return fn(mmu?-name.length:name.length);}finally{name=null;}}
  const poses=[],earthPages=new Int32Array(9).fill(-1),waypointRow=new Float64Array(4);
  let earthRequest;
  const rock={id:0,center:new Float64Array(3),axes:new Float32Array(9),radius:0};
@@ -163,16 +164,8 @@ export async function bindRelayParts(engine, bytes) {
    indices instanceof Uint8Array||indices instanceof Uint16Array||indices instanceof Uint32Array);}
   finally{appleIndices=null;}
  },
- apolloMesh(entry){
-  name=typeof entry==="string"?entry:"";
-  try{return policy.apollo_mesh_flags(name.length);}
-  finally{name=null;}
- },
- apolloGloveJoint(entry){
-  name=typeof entry==="string"?entry:"";
-  try{return policy.apollo_glove_joint(name.length);}
-  finally{name=null;}
- },
+ apolloMesh:entry=>named(entry,policy.apollo_mesh_flags),
+ apolloGloveJoint:(entry,mmu)=>named(entry,policy.apollo_glove_joint,mmu),
  apolloStock(digest){
   bodyHash=digest?new Uint8Array(digest):null;
   try{return !!policy.apollo_stock_hash(bodyHash?.length??0);}

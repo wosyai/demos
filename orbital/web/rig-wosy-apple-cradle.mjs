@@ -1,5 +1,5 @@
 export async function bindApolloHandPolicy(engine,bytes){
- let palm,contact,eye,palette,shift,orientation,held,wire,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls;
+ let handInput,palette,shift,orientation,held,wire,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls;
  const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_body_catalog:{
   control(i,lane){const c=catalogControls[i>>1];return (i&1?c.handle:c.stem)[lane];},
   material(i,a,b,c,d){catalogMaterials[i]=[a,b,c,d];},
@@ -34,10 +34,7 @@ export async function bindApolloHandPolicy(engine,bytes){
   vector(x,y,z){armResult=[x,y,z];},
   matrix(x,y,z,a,b,c,d,e,f,g,h,i){armResult=[x,y,z,0,a,b,c,0,d,e,f,0,g,h,i,1];},
  },apollo_hand_input:{
-  field(group,index){
-   const row=group===0?palm:group===1?contact.center:group===2?contact.wrist:group===3?contact.up:group===4?contact.direction:eye;
-   return row[index];
-  }
+  field(g,i){return handInput[g][i];}
  },wasi_snapshot_preview1:{proc_exit(code){throw Error("Apollo hand presentation exited: "+code);}},apollo_hand_view:{
   joint(k,ax,ay,az,bx,by,bz,cx,cy,cz,x,y,z){
    const i=k*16;palette[i]=ax;palette[i+1]=ay;palette[i+2]=az;palette[i+3]=0;
@@ -140,7 +137,7 @@ export async function bindApolloHandPolicy(engine,bytes){
    rest:(a,b,stock)=>v(9,a,b,stock),
    shoulder:(gear,side)=>vec(10,gear,null,null,null,side),
    pole:(right,up,side,stock)=>vec(11,right,up,null,null,side,stock),
-   authoredWrist:(point)=>vec(12,point),
+   authoredWrist:p=>vec(12,p),axis:p=>vec(13,p),
    across:(rest,rotated,spread)=>vec(7,rest,rotated,spread),
    distance:(a,b)=>measure(0,a,b),chain:(a,b,c)=>measure(1,a,b,c),
    align:(m,a,b)=>mat(0,m,a,b),twist:(m,a,angle)=>mat(1,m,a,null,null,angle),
@@ -150,8 +147,9 @@ export async function bindApolloHandPolicy(engine,bytes){
    collar:(m,a,target,p,q)=>mat(6,m,a,target,null,p,q),
    palm:(at,hand,up,right,alignment,rail)=>mat(7,at,hand,up,right,alignment,Number(rail)),
   },
+  mmu(flags,side,bends){handInput=[flags];return wasm.mmu_thumb(flags.length,side,bends);},
   hand(out,m,c,view,rail,reach,refit=false){
-   palette=out;palm=m;contact=c;eye=view;shift=null;
+   palette=out;handInput=[m,c?.center,c?.wrist,c?.up,c?.direction,view];shift=null;
    wasm.rail_hand(c!==null,rail,refit,reach,c?.theta??0,c?.radius??0,c?.progress??0);
    return shift;
   },

@@ -50,6 +50,10 @@ i32(i32) glove_joint=fn(n){
   side+t*4+bend*32+held*512
  }
 };
+i32(i32) mmu_joint=fn(n){
+ if(exact("LeftHandThumbMetacarpal",0,n)){1+8192}
+ else{if(exact("RightHandThumbMetacarpal",0,n)){2+8192}else{glove_joint(n)}}
+};
 f32(i32,f32) add_weight=fn(index,total){if(data.joint(index)!=0){total+data.weight(index)}else{total}};
 unit(i32,i32) vertices=fn(start,end){
  if(end-start>1){

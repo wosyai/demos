@@ -77,7 +77,12 @@ unit(i32,f64,f64,f64) arm_matrix=fn(kind,p,q,r){
  }}}}}}};
 };
 unit(i32,f64,f64,f64) arm_vector=fn(kind,p,q,r){
- if(kind==0){emit_vec(transform(load(0),v(1,0)));}
+ if(kind==13){
+  rig.Vec axis=v(0,0);
+  f64 square=rig.dot(axis,axis);
+  if(square>0.0&&square-square==0.0){emit_vec(rig.normalized(axis));}
+  else{emit_vec(rig.v(0.0,0.0,0.0));};
+ }else{if(kind==0){emit_vec(transform(load(0),v(1,0)));}
  else{if(kind==1){emit_vec(rig.normalized(rig.sub(transform(load(0),v(1,0)),transform(load(0),v(2,0)))));}
  else{if(kind==2){emit_vec(rig.add(v(0,0),rig.mul(v(1,0),p)));}
  else{if(kind==3){emit_vec(rig.mix(v(0,0),v(1,0),p));}
@@ -101,7 +106,7 @@ unit(i32,f64,f64,f64) arm_vector=fn(kind,p,q,r){
   f64 span=if(q==0.0){0.46}else{0.51};
   emit_vec(rig.add(rig.mul(v(0,0),p*span),rig.mul(v(1,0),-1.0)));
  }else{emit_vec(rig.add(v(0,0),rig.v(0.068,0.154,0.077)));};
- }}}}}}}}}}};
+ }}}}}}}}}}}};
 };
 f64(i32) arm_measure=fn(kind){
  if(kind==0){rig.length(rig.sub(v(0,0),v(1,0)))}else{rig.length(rig.sub(v(0,0),v(1,0)))+rig.length(rig.sub(v(1,0),v(2,0)))}
