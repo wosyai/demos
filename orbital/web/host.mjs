@@ -1106,14 +1106,14 @@ function bakeBackdrop(bind,w,h,orbit){
  sceneRender.skyDrawn();return true;
 }
 const zoomHud=$("visor-zoom");
-let visorZoom=1,zoomTimer;
-function hideZoom(){clearTimeout(zoomTimer);zoomHud.hidden=true;}
+let visorZoom=1,zoomTimer,zoomCopy="";
+function hideZoom(){clearTimeout(zoomTimer);zoomCopy="";zoomHud.hidden=true;}
 function applyLens(next,notify=true){
  if(!sceneRender.lensUpdate(visorZoom,next))return;
  visorZoom=next;invalidate(3);invalidatePresentedPick();
  const badge=menuString("zoom_packet",Number(notify),visorZoom,Number(active&&canPlay()),Number(engine.camera_mode(0)===0));
  if(badge.state){
-  zoomHud.textContent=badge.text;zoomHud.hidden=false;
+  zoomCopy=badge.text;zoomHud.textContent=zoomCopy;zoomHud.hidden=false;
   if(zoomHud.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
    zoomHud.getAnimations().forEach(animation=>animation.cancel());
    zoomHud.animate([0,1,2].map(key=>({opacity:sceneRender.zoomKey(0,key),offset:sceneRender.zoomKey(1,key)})),badge.state);
@@ -1193,6 +1193,14 @@ const hologramLayout=createHologramLayout(()=>menuPolicy);
 let warningPolicy=null,warningObjective=0,warningText=[],warningPose=null;
 let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,missionPolicy=null,missionRows=null,missionCopy=[],missionTouchCopy=[];
 let inkBounds={width:0,height:0,safe:{}};
+let visorCopy={section:"",objective:"",help:"",compact:"",prompt:""},visorBurn=false;
+function presentVisorCopy(section,objective,help,compact,prompt){
+ visorCopy={section,objective,help,compact,prompt};
+ text("objective",objective);text("help",help);text("compact-help",compact);
+ $("compact-help").hidden=!compact;
+ $("equipment-prompt").hidden=!prompt;
+ text("equipment-prompt",prompt);text("exercise",section);
+}
 function visorCanvasBounds(){
  const width=canvas.clientWidth,height=canvas.clientHeight;
  if(width!==inkBounds.width||height!==inkBounds.height){
@@ -1222,14 +1230,11 @@ function prepareVisorInk(show,detached){
  const layout=hologramLayout.visor(width,height,coarseShadow,safe,leaveWindow,statusSlot);
  placeAccessibleTelemetry(statusSlot?layout:null);
  if(!visorInstrument)return;
- const label=id=>$(id).textContent;
  const warning=inkWarning;
  const report={
    leaveWindow,statusSlot,
-   section:label("exercise"),objective:label("objective"),help:label("help"),compact:label("compact-help"),
-   prompt:$("equipment-prompt").hidden?"":label("equipment-prompt"),
-   telemetry:visualTelemetry,burn:$("flight-instrument").classList.contains("burn"),
-   zoom:zoomHud.hidden?"":zoomHud.textContent,alert:warning?.label,
+   ...visorCopy,telemetry:visualTelemetry,burn:visorBurn,
+   zoom:zoomCopy,alert:warning?.label,
    target:markerTarget,marker:markerForward,
    warning:warning&&{x:warning.x,y:warning.y,angle:warning.angle},
  };
@@ -1578,7 +1583,7 @@ function hud(){
  $("visor-instructions").hidden=!visor;
  $("controls").hidden=!visor;
  instrument.hidden=!visor;
- instrument.classList.toggle("burn",!!(flags&64));
+ visorBurn=!!(flags&64);instrument.classList.toggle("burn",visorBurn);
  instrument.classList.toggle("contact",!!(display&2));
 
  $("flight-keys").hidden=!(buttons&8);$("entry-keys").hidden=!(buttons&4);
@@ -1596,13 +1601,7 @@ function hud(){
  vector.style.opacity=String(drift);
  vector.style.transform="rotate("+driftAngle+"rad)";
  main.classList.toggle("console-hud",!!(flags&8));
- text("objective",labels[0]);
- text("help",labels[1]);
- text("compact-help",labels[3]);
- $("compact-help").hidden=!labels[3];
- $("equipment-prompt").hidden=!labels[6];
- text("equipment-prompt",labels[6]);
- text("exercise",labels[4]);
+ presentVisorCopy(labels[4],labels[0],labels[1],labels[3],labels[6]);
  updateNetworkHud();
 }
 function text(id,value){const node=$(id);if(node.textContent!==value)node.textContent=value;}
@@ -2306,19 +2305,14 @@ function updateNetworkHud(){
    missionMetricText="";
    return missionPolicy.mission_metrics_render(row[i],row[7],row[8])?missionMetricText:(missionCopy[row[i]]??"");
  };
- const set=(id,value)=>{
-  const node=$(id);if(node.textContent!==value)text(id,value);
- };
  markerOverride=Number(Boolean(row[6]));
  warningObjective=row[1];
- set("objective",read(1));set("help",read(2));
+ const objective=read(1),help=read(2);
  const short=read(3),first=read(missionPolicy.mission_prompt_recipe(0,0,0)),second=read(missionPolicy.mission_prompt_recipe(1,0,0));
  missionMetricText="";
  missionPolicy.mission_prompt_recipe(2,first.length,second.length);
  const prompt=first+missionMetricText+second;
- set("compact-help",short);$("compact-help").hidden=!short;
- set("equipment-prompt",prompt);$("equipment-prompt").hidden=!prompt;
- set("exercise",read(0));
+ presentVisorCopy(read(0),objective,help,short,prompt);
 }
 
 function updateNetworkVisor(){
