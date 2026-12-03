@@ -129,9 +129,21 @@ for(let n=0;n<240;n++){
 for(const q of stats){q.avgGap/=held;q.tips/=held;}
 const drop=e.field_event(3);
 assert.equal(e.secondary_action(0),2);
-assert.equal(e.secondary_action(3),0); // an old visual receipt may not drop a different object
-assert.equal(e.field_event(3),drop);
-assert.equal(e.secondary_action(-1),2); // keyboard requests the current command, picked by WOSY
+for(let mask=0;mask<8;mask++){
+ const [active,playing,paused]=Array.from({length:3},(_,i)=>mask>>i&1);
+ const ready=active&&playing&&!paused;
+ assert.equal(e.secondary_input(0,active,playing,paused,0),ready?2:0);
+ if(!ready){
+  assert.equal(e.secondary_input(1,active,playing,paused,2),0);
+  assert.equal(e.secondary_input(2,active,playing,paused,0),0);
+ }
+}
+for(const receipt of [-1,0,1,3,4,5,6,7])assert.equal(e.secondary_input(1,1,1,0,receipt),0);
+assert.equal(e.field_event(3),drop); // neither a stale button nor a blocked key dropped the apple
+assert.equal(e.secondary_input(2,1,1,0,0),8|2); // event consumed and current action accepted
+assert.equal(e.secondary_input(0,1,1,0,0),0);
+assert.equal(e.secondary_input(2,1,1,0,0),0);
+console.log('PASS stock secondary action availability, stale hidden/disabled receipt and key consume/drop once');
 assert.equal(e.field_event(3),drop+1);
 assert.equal(e.field_grip(2,0),0);
 for(let k=0;k<12;k++){
