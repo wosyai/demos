@@ -1688,10 +1688,6 @@ window.addEventListener("mousemove",e=>{
 function releaseDesktopLook(){
  if(lockedLook())document.exitPointerLock();
 }
-function centerEquipment(){
- const r=canvas.getBoundingClientRect();
- tryEquipment(r.left+r.width/2,r.top+r.height/2);
-}
 function receiveFixtureAction(result){
  if(result===0)return false;
  const accepted=missionPolicy?.mission_hud_notice(result,performance.now());
@@ -1744,7 +1740,7 @@ canvas.addEventListener("pointerdown",e=>{
  }
  if(!pointerContacts.canMouse(active))return;
  if(e.pointerType==="mouse"&&canPlay()){
-  if(lockedLook()){centerEquipment();return;}
+  if(lockedLook()){const r=canvas.getBoundingClientRect();tryEquipment(r.left+r.width/2,r.top+r.height/2);return;}
   if(captureDesktopLook())return;
  }
  pointerContacts.beginMouse(e,Object.values(sticks).some(stick=>stick.id!==null));
