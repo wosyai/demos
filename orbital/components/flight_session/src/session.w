@@ -139,4 +139,49 @@ i32(i32,i32,i32,i32,i32) opening_capture=fn(require_boot,trusted,touch,fine,pass
 i32(i32,i32) exercise_entry=fn(which,preview){
  (if(which==2){1}else{0})+(if(which==1&&preview==0){2}else{0})
 };
+f64[60] timing_samples=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
+i32 timing_cursor=0;
+i32 timing_count=0;
+bool timing_on=false;
+f64 timing_epoch=0.0;
+f64 timing_prev=0.0;
+f64 timing_refresh=0.0;
+f64 timing_elapsed=0.0;
+f64 timing_delta=0.0;
+i32(i32) timing_toggle=fn(samples){
+ timing_on=!timing_on;
+ if(timing_on){timing_epoch=0.0;1}else{if(samples>0){2}else{0}}
+};
+i32(f64,i32,i32) timing_frame=fn(time,active,samples){
+ timing_delta=time-timing_prev;timing_prev=time;
+ if(timing_delta>0.0&&timing_delta<1000.0){
+  timing_samples[core.int_extend<u64>(timing_cursor)]=timing_delta;
+  timing_cursor=(timing_cursor+1)%60;
+  if(timing_count<60){timing_count=timing_count+1;};
+ };
+ i32 out=0;
+ if(timing_on&&active!=0&&samples<18000){
+  if(timing_epoch==0.0){timing_epoch=time;};
+  timing_elapsed=time-timing_epoch;out=1;
+  if(samples==17999){out=3;};
+ };
+ if(time-timing_refresh>400.0){timing_refresh=time;out=out+4;};
+ out
+};
+i32(f64,i32,i32) timing_rank=fn(value,i,count){
+ if(i>=timing_count){count}else{
+  timing_rank(value,i+1,count+(if(timing_samples[core.int_extend<u64>(i)]<=value){1}else{0}))
+ }
+};
+f64(i32,i32,f64) timing_select=fn(rank,i,best){
+ if(i>=timing_count){best}else{
+  f64 value=timing_samples[core.int_extend<u64>(i)];
+  timing_select(rank,i+1,if(value<best&&timing_rank(value,0,0)>rank){value}else{best})
+ }
+};
+f64(i32) timing_value=fn(lane){
+ if(lane==0){timing_elapsed}else{if(lane==1){timing_delta}else{
+  if(timing_count==0){-1.0}else{timing_select(((timing_count-1)*9)/10,0,1000.0)}
+ }}
+};
 %%end

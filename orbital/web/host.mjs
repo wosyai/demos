@@ -1555,7 +1555,7 @@ function hud(){
  updateNetworkHud();
 }
 function text(id,value){const node=$(id);if(node.textContent!==value)node.textContent=value;}
-const timing=new URLSearchParams(location.search).get("debug")==="timing"?setupTiming():null;
+let timing;
 function setupTiming(){
  const panel=document.createElement("aside");
  panel.setAttribute("aria-label","Local timing diagnostics");
@@ -1563,8 +1563,7 @@ function setupTiming(){
  const readout=document.createElement("output"), start=document.createElement("button"), save=document.createElement("button");
  start.type=save.type="button";start.textContent="Record trace";save.textContent="Save trace";save.disabled=true;
  panel.append(readout,start,save);document.querySelector("main").append(panel);
- let samples=[],on=false,epoch=0,prev=0,refresh=0,buffer=[];
- const size=()=>[canvas.width,canvas.height];
+ let samples=[];
  const device=()=>{
   const ext=gl?.getExtension("WEBGL_debug_renderer_info");
   if(!ext)return "renderer not reported";
@@ -1573,8 +1572,9 @@ function setupTiming(){
  };
  const kind=device();
  start.onclick=()=>{
-   if(on){on=false;start.textContent="Record trace";save.disabled=!samples.length;}
-   else{samples=[];epoch=0;on=true;start.textContent="Stop trace";save.disabled=true;}
+   const state=startup.timing_toggle(samples.length);
+   if(state===1)samples=[];
+   start.textContent=state===1?"Stop trace":"Record trace";save.disabled=state!==2;
  };
  save.onclick=()=>{
    const url=URL.createObjectURL(new Blob([JSON.stringify({
@@ -1584,19 +1584,13 @@ function setupTiming(){
    const a=document.createElement("a");a.href=url;a.download="orbital-frame-trace.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
  return t=>{
-   const dt=t-prev;prev=t;
-   if(dt>0&&dt<1000){buffer.push(dt);if(buffer.length>60)buffer.shift();}
-   const [w,h]=size();
-   if(on&&active&&frame&&samples.length<18000){
-    if(!epoch)epoch=t;
-    samples.push([Math.round((t-epoch)*10)/10,Math.round(dt*10)/10,w,h,frame[15],frame[16],frame[9],frame[17]]);
-    if(samples.length===18000)start.click();
-   }
-   if(t-refresh>400){
-    refresh=t;
-    const sorted=buffer.slice().sort((a,b)=>a-b);
-    const p90=sorted.length?sorted[Math.floor((sorted.length-1)*.9)].toFixed(1):"—";
-    readout.textContent=w+"×"+h+" backing · rAF P90 "+p90+" ms";
+   const event=startup.timing_frame(t,active&&!!frame,samples.length);
+   const w=canvas.width,h=canvas.height;
+   if(event&1)samples.push([0,1].map(i=>Math.round(startup.timing_value(i)*10)/10).concat(w,h,frame[15],frame[16],frame[9],frame[17]));
+   if(event&2)start.click();
+   if(event&4){
+    const p=startup.timing_value(2);
+    readout.textContent=w+"×"+h+" backing · rAF P90 "+(p<0?"—":p.toFixed(1))+" ms";
    }
  };
 }
@@ -1913,6 +1907,7 @@ try{
  wantsApollo=!!(flags&8);upgradedSky=!!(flags&16);upgradedPractical=!!(flags&32);
  stationFinish=flags>>6&1;
  quality.value=nativeQuality?"full":"auto";
+ if(options.get("debug")==="timing")timing=setupTiming();
  if(wosyHome){
   main.setAttribute("aria-label","Wosy station simulation");
   const fallback=$("intro");
