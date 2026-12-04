@@ -1,3 +1,4 @@
+import {requireCleanGpu} from "./gpu-receipt.mjs";
 const FONT_FACE=["system-ui, sans-serif","ui-monospace, Consolas, monospace"];
 const ALIGN=["left","center","right"];
 const color=(r,g,b,a)=>"rgba("+r+","+g+","+b+","+a+")";
@@ -100,7 +101,8 @@ export function createHologramControls(gl,program,policy,transport,{canvasFactor
    const key=JSON.stringify([width,height,density,panel,staticItems]);
    const inkPlan=policy.hud_choice(1,enabled,key===previous,moved,0);
    if(inkPlan!==2)return inkPlan===1;
-   enabled=true;previous=key;fade=policy.ink_veil(panel!==null);
+   const nextFade=policy.ink_veil(panel!==null);
+   requireCleanGpu(gl);
    const scale=policy.ink_density(width,height,Number(density),panel!==null);
    const w=policy.menu_ink_pixels(width,scale),h=policy.menu_ink_pixels(height,scale);
    if(sheet.width!==w)sheet.width=w;if(sheet.height!==h)sheet.height=h;
@@ -109,6 +111,8 @@ export function createHologramControls(gl,program,policy,transport,{canvasFactor
    for(const item of staticItems)transport.paint(policy,ctx,item);
    gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,texture);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet);
+   requireCleanGpu(gl);
+   enabled=true;previous=key;fade=nextFade;
    return true;
   },
   render(){

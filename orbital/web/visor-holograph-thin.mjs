@@ -1,3 +1,4 @@
+import {requireCleanGpu} from "./gpu-receipt.mjs";
 export async function bindVisorText(bytes){
  let policy,ctx,encoded,lines,state;
  const encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});
@@ -235,14 +236,17 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
   const plan=art.cache(1),raster=plan>>>8;
   if(!(plan&8))return false;
   const d=drawLayout;
+  if(plan&23)requireCleanGpu(gl);
   gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,atlas);
   if(plan&16){
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,atlasW*raster,atlasH*raster,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   requireCleanGpu(gl);
    art.cache(2,0,0,0,16);
   }
   for(const [i,l] of layers.entries()){
    if(!(plan&(1<<i)))continue;
    gl.texSubImage2D(gl.TEXTURE_2D,0,l.rect[0]*raster,l.rect[1]*raster,gl.RGBA,gl.UNSIGNED_BYTE,l.sheet);
+   requireCleanGpu(gl);
    art.cache(2,0,0,0,1<<i);
   }
   gl.useProgram(prog);gl.uniform1i(inkLoc,6);gl.uniform1f(revealLoc,reveal);gl.uniform1i(surfaceLoc,Number(d.detached));gl.uniform2f(v,d.width,d.height);

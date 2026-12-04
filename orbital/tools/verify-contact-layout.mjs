@@ -6,7 +6,7 @@ const bytes=readFileSync(process.env.ORBITAL_CONTACT_WASM??new URL('../.wosy/art
 function fixture(){
  const info={verts:[],lastCount:0,uploadCount:0,labels:[],currentLabels:[],commands:[]};
  const ctx=new Proxy({clearRect(){info.commands=[];info.currentLabels=[];},fillText(...args){info.currentLabels.push(args);}}, {get(o,k){return o[k]??((...args)=>info.commands.push([k,...args]));},set(o,k,v){info.commands.push([k,v]);o[k]=v;return true;}});
- const gl=new Proxy({bufferSubData(target,offset,ary){info.verts=Array.from(ary);},
+ const gl=new Proxy({NO_ERROR:0,getError:()=>0,isContextLost:()=>false,bufferSubData(target,offset,ary){info.verts=Array.from(ary);},
   texImage2D(){info.uploadCount++;info.labels=info.currentLabels;},
   drawArrays(mode,offset,count){info.lastCount=count;}},
  {get(o,k){return o[k]??(()=>{});}});

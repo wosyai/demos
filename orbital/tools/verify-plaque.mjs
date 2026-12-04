@@ -68,7 +68,7 @@ function fixture(width,height){
    const [,w,h]=/width:(\d+)px;height:(\d+)px/.exec(n.style.cssText);return {width:Number(w),height:Number(h)};
   },addEventListener(_,fn){this.listener=fn},removeEventListener(){},getBoundingClientRect(){return {left:0,top:0,width,height}}};
  let tex=0,lastTexture;
- const gl=new Proxy({
+ const gl=new Proxy({NO_ERROR:0,getError:()=>0,isContextLost:()=>false,
   TRIANGLES:4,POINTS:0,QUERY_RESULT:1,QUERY_RESULT_AVAILABLE:2,
   createTexture(){return ++tex},createVertexArray(){return {}},createQuery(){return {}},
   bindTexture(_,id){lastTexture=id;},texElementSubImage2D(...args){captured.push([lastTexture,args.at(-1)]);},

@@ -1,3 +1,4 @@
+import {requireCleanGpu} from "./gpu-receipt.mjs";
 // Freestanding face closes back to the ledger in station meters.
 const actionKinds=["link","start","controls"];
 export async function bindPlaquePolicy(bytes,coarse){
@@ -158,14 +159,17 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
      if(item.size)continue;
      const {width,height}=canvas.getElementImageDefaultSize(item.art);
      if(!wasm.plaque_art_admitted(width,height))continue;
-     item.size=[Math.ceil(width),Math.ceil(height)];
+     const size=[Math.ceil(width),Math.ceil(height)];
+     requireCleanGpu(gl);
      gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,item.tex);
-     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,...item.size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,...size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
      gl.texElementSubImage2D(gl.TEXTURE_2D,0,0,0,item.art);gl.generateMipmap(gl.TEXTURE_2D);
      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+     requireCleanGpu(gl);
+     item.size=size;
     }
     if(arts.every(item=>item.size)){stop();for(const item of arts)item.art.remove();resolve();}
    }catch(error){stop();reject(error);}

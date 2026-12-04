@@ -1,3 +1,4 @@
+import {requireCleanGpu} from "./gpu-receipt.mjs";
 import {bindTurnedMesh} from "./turned_mesh_bridge.mjs";
 import {createContactInk} from "./contact-ink-cargo-cycle.mjs";
 import {initCartridgeArt} from "./coolant-cartridge-recessed.mjs";
@@ -84,15 +85,12 @@ function failRequiredAsset(asset,cause){
  setOpeningFailure(requiredAssetFailure.message);reportOpeningFailure();
  console.error(requiredAssetFailure);
 }
-function requireCleanGpu(){
- if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR||gl.isContextLost())throw Error("WebGL upload failed.");
-}
 function uploadRequiredAsset(asset,upload){
  if(flightFailed())return;
  try{
-  requireCleanGpu();
+  requireCleanGpu(gl);
   const publish=upload();
-  requireCleanGpu();
+  requireCleanGpu(gl);
   publish?.();
  }catch(cause){failRequiredAsset(asset,cause);}
 }
@@ -1716,15 +1714,14 @@ function animate(t){
  wosyWall?.poll();
  sceneRender.motion(moving,changed,active,!!wosyWall?.needsProbe());
  const frameOutput=flightSession(20,0,Number(active),0);
- if(frameOutput===1)render(alpha);
- if(frameOutput===2){
+ if(frameOutput===1||frameOutput===2){
   try{
-   if(render(alpha)){
-    if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Could not submit the first world frame.");
+   if(render(alpha)&&frameOutput===2){
+    requireCleanGpu(gl);
     if(flightSession(17,0,0,0)){clearOpening();publishEntry("running");}
    }
   }catch(error){
-   failRequiredAsset("The station view",error);
+   failRequiredAsset("The station view",error);return;
   }
  }
  updateNetworkHud();updateNetworkVisor();updateNetworkTouch();updateRelayReadiness();
@@ -2192,7 +2189,7 @@ try{
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer+i,mapside,mapside,1,gl.RGBA,gl.UNSIGNED_BYTE,maps[i]);maps[i].close();
    }
    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-   requireCleanGpu();
+   requireCleanGpu(gl);
    uploaded(0);
   }catch(error){failRequiredAsset("The Apollo material",error);}
  }
@@ -2273,6 +2270,7 @@ try{
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ requireCleanGpu(gl);
  if(photos&2){
   const stars=new Image();
   watchRequiredImage(stars,"The starfield",()=>{

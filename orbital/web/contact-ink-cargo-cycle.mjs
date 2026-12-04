@@ -1,3 +1,4 @@
+import {requireCleanGpu} from "./gpu-receipt.mjs";
 export async function bindContactLayout(engine,bytes,sink){
  let rows,policy;
  const decode=new TextDecoder();
@@ -74,11 +75,13 @@ export async function createContactInk(gl,program,engine,bytes,{canvasFactory=()
    cursor=0;
    const dirty=contactPacket(rows,w,h,scan,cargoScan);
    if(!dirty)return false;
+   requireCleanGpu(gl);
    if(dirty&2)upload();
-   count=cursor;size[0]=w;size[1]=h;
-   if(count){
-    gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferSubData(gl.ARRAY_BUFFER,0,verts.subarray(0,count*4));
+   if(cursor){
+    gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferSubData(gl.ARRAY_BUFFER,0,verts.subarray(0,cursor*4));
    }
+   requireCleanGpu(gl);
+   count=cursor;size[0]=w;size[1]=h;
    return true;
   },
   render(){
