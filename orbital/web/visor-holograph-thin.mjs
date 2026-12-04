@@ -1,18 +1,62 @@
 export async function bindVisorText(bytes){
- let policy,ctx,encoded,lines;
+ let policy,ctx,encoded,lines,state;
  const encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});
  const bytesAt=(address,length)=>new Uint8Array(policy.memory.buffer,address,length);
  const {instance}=await WebAssembly.instantiate(bytes,{visor_text_canvas:{
   fill_source(address,length){bytesAt(address,length).set(encoded);},
   width(address,length){return ctx.measureText(decoder.decode(bytesAt(address,length))).width;},
-  line(address,length){lines.push(decoder.decode(bytesAt(address,length)));},
+  line(address,length){
+   const text=decoder.decode(bytesAt(address,length));
+   if(state)ctx.fillText(text,state.x,state.y);else lines.push(text);
+  },
+ },visor_panel_canvas:{
+  size(id){return BigInt(state.words[id]?.byteLength??-1);},
+  field(id,address,length){bytesAt(address,length).set(state.words[id]);},
+  art(method,slot,a,b,c,d){
+   const art=state.art;
+   const rows=[
+    ()=>art.inkMetrics(slot)[a],
+    ()=>art.textWidth(slot,a),
+    ()=>art.layoutRule(slot,a,b),
+    ()=>art.type(slot,a,b,c,d)[0],
+   ];
+   return method<4?rows[method]():art.type(slot,a,b,c,d)[method-4];
+  },
+  font(x,y,size,weight,tone,accent,mono){
+   state.x=x;state.y=y;
+   ctx.font=weight+' '+size+'px '+(mono?'ui-monospace, Consolas, monospace':'system-ui, sans-serif');
+   ctx.fillStyle=state.art.color(tone,accent);
+  },
+  shape(kind,tone,a,b,c,d){
+   const art=state.art;
+   switch(kind){
+    case 0:scrim(ctx,art,a,b,c);break;
+    case 1:stroke(ctx,art.path(tone,a,b),art.color(c,d));break;
+    case 2:hairline(ctx,art.path(tone,a,b),art.color(c,d));break;
+    case 3:hairline(ctx,art.path(3,a,b),art.color(5,tone));break;
+    case 4:dotAt(ctx,a,b,c,art.color(tone,d));break;
+    case 5:segmented(ctx,art,a,b,c,d,art.color(5,tone));break;
+   }
+  },
  },wasi_snapshot_preview1:{proc_exit(code){throw Error("Visor text presentation exited: "+code);}}});
  policy=instance.exports;policy._start();
- return (context,value,maxWidth,role=0,height=0,start=0,prompt=false)=>{
+ const fit=(context,value,maxWidth,role=0,height=0,start=0,prompt=false)=>{
   ctx=context;encoded=encoder.encode(String(value??''));lines=[];
   policy.visor_text(encoded.length,maxWidth,role,height,start,prompt);
   return lines;
  };
+ fit.panel=(context,art,tile,layout,report,width,height)=>{
+  ctx=context;
+  const t=report.telemetry??{};
+  const words=[report.section,report.objective,report.help,report.compact,report.prompt,report.contact,report.alert,report.zoom,
+   t.state,t.speed,t.fuel,t.oxygen,t.altitude,t.capacity,t.other];
+  words.push(...Array(5),...[0,1,2,3,4,5,6,7,8,9,10,11].map(art.label));
+  state={art,words:words.map(value=>value==null?null:encoder.encode(String(value)))};
+  ctx.save();
+  try{policy.visor_panel(tile,width,height,layout.low,report.burn,t.fuelRatio??-1);}
+  finally{ctx.restore();state=null;}
+ };
+ return fit;
 }
 function stroke(ctx,pts,color){
  ctx.beginPath();pts.forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));
@@ -50,9 +94,9 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
  const [routeTex,statusTex,alertTex]=atlas;
  const [,,w,H]=layout.route,[,,sW,sH]=layout.status;
  const contact=art.choice(5,['','held','recoil'].indexOf(report.contact));
- const {section,alert}=report,t=report.telemetry??{},ratio=t.fuelRatio;
+ const {section,alert}=report;
  const pfill=art.color(0,0),minor=art.color(1,0),ember=art.color(2,0);
- const tone=art.color(3,contact),blocks=art.blocks(!!section,!!t.other,!!alert,2,ratio!==null);
+ const tone=art.color(3,contact),blocks=art.blocks(!!section,false,!!alert,0,false);
  function tile(rect,width,height,fn){
   if(rect!==only)return;
   const [,,tw,th]=rect;
@@ -82,42 +126,7 @@ function contents(ctx,fitText,layout,report,only,atlas,art){
   const promptY=art.type(1,w,titles.length,lines.length,layout.low)[1];
   if(art.promptFits(showPrompt,promptY,H))ink(ctx,fitText,prompt,x,promptY,12,710,pfill,art.textWidth(1,w));
  });
- tile(statusTex,sW,sH,()=>{
-  scrim(ctx,art,sW,sH);
-  const {state,speed,altitude,fuel,capacity,oxygen,other}=t;
-  const [hx,y,statusSize,statusWeight]=art.inkMetrics(4),[x,,fuelSize,fuelWeight]=art.inkMetrics(2);
-  const [,,headSize,headWeight]=art.inkMetrics(1),[ox,,oxygenSize,oxygenWeight]=art.inkMetrics(3);
-  const propulsion=art.choice(6,report.burn);
-  const edge=art.color(5,propulsion);
-  hairline(ctx,art.path(3,sW,sH),edge);
-  const status=[state,report.zoom,art.label(2)][art.choice(4,!!report.zoom,report.burn)];
-  dotAt(ctx,x+2,y-3,1.6,art.color(6,propulsion));
-  const rows=art.telemetryRows(fuel!==null,capacity!==null,speed!==null,oxygen!==null);
-  if(rows&1){
-   const unit=art.label(11)+art.label(5);
-   const header=rows&2?status+art.label(9)+speed+unit:status;
-   ink(ctx,fitText,header,hx,art.layoutRule(0,layout.low),headSize,headWeight,minor,art.textWidth(2,sW),true);
-   ink(ctx,fitText,art.label(3)+fuel+art.label(10)+capacity+unit,x,art.layoutRule(1,layout.low),fuelSize,fuelWeight,pfill,art.textWidth(3,sW));
-   if(rows&4)ink(ctx,fitText,art.label(4)+oxygen,ox,art.layoutRule(2,layout.low),oxygenSize,oxygenWeight,pfill,art.textWidth(4,sW));
-   if(blocks&8){const [x,y,w]=art.type(3,sW,0,0,layout.low);segmented(ctx,art,x,y,w,ratio,edge);}
-   return;
-  }
-  ink(ctx,fitText,status,hx,y,statusSize,statusWeight,minor,art.textWidth(2,sW),true);
-  const [cols,...metricIds]=art.metricOrder([speed!==null,fuel!==null,oxygen!==null,altitude!==null]);
-  const values=[null,speed,fuel,oxygen,altitude];
-  const [,, ,metricWeight]=art.inkMetrics(6),[,captionY,captionSize,captionWeight]=art.inkMetrics(5);
-  let index=0;
-  for(const id of metricIds){
-   if(!id)continue;
-   const [xx,metricY,metricSize,indexWidth,barY]=art.type(2,sW,cols,index,layout.low);
-   ink(ctx,fitText,art.label(id+4),xx,captionY,captionSize,captionWeight,minor,indexWidth,true);
-   ink(ctx,fitText,values[id],xx,metricY,metricSize,metricWeight,pfill,indexWidth,true);
-   if(art.blocks(0,0,0,id,ratio!==null)&8)segmented(ctx,art,xx,barY,art.layoutRule(5,0,indexWidth),ratio,edge);
-   index++;
-  }
-  const [otherX,otherY,otherSize,otherWeight]=art.inkMetrics(7);
-  if(blocks&2)ink(ctx,fitText,other,otherX,otherY,otherSize,otherWeight,pfill,art.textWidth(5,sW));
- });
+ tile(statusTex,sW,sH,()=>fitText.panel(ctx,art,1,layout,report,sW,sH));
  if(blocks&4)tile(alertTex,layout.alertW,layout.alertH,()=>{
   const width=layout.alertW,[x,alertY]=art.inkMetrics(8);
   scrim(ctx,art,width,layout.alertH,.94);
