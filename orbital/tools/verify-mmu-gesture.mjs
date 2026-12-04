@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import {ApolloPose,openApolloGLB} from '../web/apollo-woven-suit.mjs';
+import {ApolloPose,ProceduralPose,openApolloGLB} from '../web/apollo-woven-suit.mjs';
 import {bindAvatarRig,bindApolloHandPolicy} from '../web/rig-wosy-apple-cradle.mjs';
 import {bindRelayParts} from '../web/relay-parts-bridge.mjs';
 
@@ -348,3 +348,58 @@ for(const gaze of [0,36]){
  assert(high.relativeWristStepM*2<=mid.relativeWristStepM*1.05,'no fixed discontinuity after the second substep refinement');
 }
 console.log('outgoing rail tail',JSON.stringify(releaseResults));
+
+// The deliberately selected procedural suit shares the release arc. Solve
+// that production rig explicitly, not through the Apollo GLB fallback path.
+const proceduralResults=[];
+for(const hz of [60,120,240]){
+ const initial=await startRail();
+ const body=new ProceduralPose(rig);
+ const dt=1000/hz;
+ const solve=(alpha)=>{
+  engine.project_visual(alpha,16/9,2);
+  const frame=visual.slice(0,38);
+  const view=body.solve(frame,{contact:rig.stationGrip(frame)});
+  return {frame,view};
+ };
+ const step=()=>solve(engine.input_advance(dt,1));
+ const wrist=x=>x.view.joints.Left.wrist.map((p,i)=>p-x.view.joints.Left.shoulder[i]);
+ const armed=step();
+ engine.input_pointer(0,36,1);
+ engine.input_stick(0,390,0,-23);
+ let aimed;
+ for(let i=0;i<hz/60+1;i++){const row=step();if(engine.input_status()&8){aimed=row;break;}}
+ assert.ok(aimed);
+ assert(Math.abs(armed.frame[4]-aimed.frame[4]-36*.0033)<1e-6);
+ assert(Math.abs(aimed.frame[36]-(23/(390*.105)-.10)/.90)<1e-6);
+ assert.equal(physics[9],2);
+ engine.input_release(0);
+ engine.input_action(0);
+ let measured,ended=false,prior,peak=0;
+ for(let i=0;i<hz*2;i++){
+  const cur=step(),glove=cur.view.joints.Left;
+  assert(cur.view.palette.every(Number.isFinite));
+  assert(glove.requested.every(Number.isFinite));
+  if(prior&&cur.frame[8]<=.18&&prior.frame[8]<=.18)peak=Math.max(peak,dist(wrist(prior),wrist(cur)));
+  if(physics[9]===0&&cur.frame[8]>0){
+   assert.equal(cur.frame[9],3);
+   assert.equal(cur.frame[16],initial.frame[16]);
+   assert.notEqual(cur.frame[16],physics[16]);
+   if(measured===undefined)measured=dist(wrist(solve(0)),wrist(solve(1)));
+  }
+  if(measured!==undefined&&cur.frame[8]===0){
+   assert.equal(cur.frame[9],0);
+   assert.equal(cur.frame[16],physics[16]);
+   const next=step();
+   assert(dist(wrist(cur),wrist(next))<.003,'procedural control rest remains settled');
+   ended=true;break;
+  }
+  prior=cur;
+ }
+ assert(ended&&Number.isFinite(measured),'exercise both boundaries with the explicit procedural rig');
+ proceduralResults.push({hz,lastTickDeltaM:measured,tailStepM:peak});
+}
+const [pl,pm,ph]=proceduralResults;
+assert(pm.tailStepM*2<=pl.tailStepM*1.06);
+assert(ph.tailStepM*2<=pm.tailStepM*1.06);
+console.log('procedural outgoing rail tail',JSON.stringify(proceduralResults));
