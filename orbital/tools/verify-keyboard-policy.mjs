@@ -8,8 +8,27 @@ const {keyboard_flight:f,keyboard_mission:m,keyboard_escape:esc,_start}=new WebA
 _start();
 const menuPolicy=new WebAssembly.Instance(w,imports).exports;
 const host=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
-const encoder=host.slice(host.indexOf('function keyCode('),host.indexOf('function flightKeyboard('));
-const {keyCode,keyMods}=vm.runInNewContext(encoder+'\n({keyCode,keyMods})',{menuPolicy});
+const encoder=host.slice(host.indexOf('function keyboardWord('),host.indexOf('function flightKeyboard('));
+const plaqueLink={},plaqueStart={},plaqueControls={};
+const {keyCode,keyMods,keyboardFocus,escapeKey}=vm.runInNewContext(
+ encoder+'\n({keyCode,keyMods,keyboardFocus,escapeKey})',{menuPolicy,plaqueLink,plaqueStart,plaqueControls});
+for(const [key,expected] of [["Escape",1],["Esc",0],["escape",0],["EscapeX",0],["Escape\0",0]]){
+ assert.equal(escapeKey({key}),expected);
+}
+for(let facts=0;facts<4096;facts++)for(const plaque of [null,plaqueLink,plaqueStart,plaqueControls]){
+ const target=["select","input","textarea","[contenteditable]"];
+ const ancestor=["button","select","input","dialog","textarea","[contenteditable]","a"];
+ const node=plaque??{};
+ const read=(features,i,name)=>features.indexOf(name)>=0&&Boolean(facts&1<<(i+features.indexOf(name)));
+ node.matches=name=>read(target,0,name);
+ node.closest=name=>read(ancestor,4,name)?node:null;
+ const shift=Boolean(facts&2048);
+ const expectedFlight=Number((facts&15)!==0||plaque!==null) |
+  (Number(!!(facts&(16|32|64|128|512)))<<1) | (Number(!!(facts&1024))<<2) | (Number(shift)<<3);
+ const expectedMission=Number(!!(facts&(16|64|128|256|512))) | (Number(!!(facts&32))<<1);
+ assert.equal(keyboardFocus(0,node,shift),expectedFlight);
+ assert.equal(keyboardFocus(1,node,shift),expectedMission);
+}
 const known=["","KeyA","ArrowLeft","KeyD","ArrowRight","KeyW","ArrowUp","KeyS","ArrowDown","ShiftLeft","ShiftRight","KeyX","KeyE","Space","KeyG","KeyK","KeyB","KeyR","KeyQ"];
 const variations=new Set(known);
 for(const code of known.slice(1)){

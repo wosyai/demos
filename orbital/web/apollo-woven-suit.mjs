@@ -19,7 +19,11 @@ function resolvePose(suit,frame,options,stock){
   (side,n)=>controlRows[side][n],(side,n)=>profile(side).local[n],(side,n)=>profile(side).bends[n],
   (joint,n)=>suit.globals[joint][n],(side,n)=>stylePackets[side][n],
   (side,n)=>{const row=knuckles(side)[Math.floor(n/5)],lane=n%5;return lane<2?row[lane]:row[2][lane-2];},
-  (side,n)=>{const row=profile(side);return [Number(Boolean(row)),row.thumb[0],...row.thumb[1],row.opposition][n];},
+  (side,n)=>{
+   const row=profile(side);
+   if(n===0)return Number(Boolean(row));
+   return [row.thumb[0],...row.thumb[1],row.opposition][n-1];
+  },
  ];
  const contactSource=[
   ()=>options.contact,()=>rig.stationGrip(frame),()=>rig.stationGrip(frame,true)
@@ -33,7 +37,8 @@ function resolvePose(suit,frame,options,stock){
   },
   selectContact(kind){
    const c=contactSource[kind]();
-   contactRow=c?[...c.center,...c.wrist,...c.up,...c.direction,c.radius,c.theta,c.progress]:null;
+   contactRow=c?[...c.center,...c.wrist,c.up?.[0],c.up?.[1],c.up?.[2],
+    c.direction?.[0],c.direction?.[1],c.direction?.[2],c.radius,c.theta,c.progress,Number(c.direction!=null)]:null;
    return Number(Boolean(c));
   },
   knuckleCount(side){return knuckles(side).length;},

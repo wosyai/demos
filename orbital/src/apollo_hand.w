@@ -459,7 +459,7 @@ i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool) solve_stock_arm=fn(si
  pose_write(1,upper,arm.align(joint_matrix(upper),rig.sub(b,a),rig.sub(solved.elbow,a)));
  rig.Vec after_lower=joint_origin(lower);rig.Vec after_wrist=joint_origin(wrist);
  pose_write(1,lower,arm.align(joint_matrix(lower),rig.sub(after_wrist,after_lower),rig.sub(solved.wrist,solved.elbow)));
- rig.Vec authored_direction=if(known){c.forward}else{if(custom){pose_vec(2,0,0)}else{head.forward}};
+ rig.Vec authored_direction=if(known&&pose_io.read(3,0,15)!=0.0){c.forward}else{if(custom){pose_vec(2,0,0)}else{head.forward}};
  rig.Vec forward=pose_forward(controller,motion,authored_direction,reach!=0.0,swing);
  arm.M wrist_rest=joint_matrix(wrist);
  arm.M m=arm.align(wrist_rest,rig.sub(joint_origin(palm),wrist_rest.at),forward);
