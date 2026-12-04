@@ -3,7 +3,7 @@
   "sha256": {
     "apollo-arm.bin": "70d2aa1609e333d5340dcc7b3dc138d66c4b7182a8180402da694a98bea68f81",
     "apollo-body.glb": "eb11bcc9a7c4817035dddc5cb6f85e979e4ea2cce9f283761e03f6a6012c79c1",
-    "apollo-material.png": "3bb8aafeba6e79d5759645276403ef28042000b5b5cce1ff7e4e0abf238fd615",
+    "apollo-material.webp": "dc4fbd6c72e0f0f3f4f331603006cc4aebf916308f84a34d1dd4a626ad939ee5",
     "art/kenney-apple.glb": "80617eb699d267f4bc377415aff8e5397de4184b88d43974501b11bc3b5f33a1",
     "cargo-fascia.jpg": "3a6057ae54d51fd3cc8b74bce323f443d0267a03bda8078d735c07a83d70c4bb",
     "earth-detail/00-00.avif": "f07aeba50f9c5a9547beae158dd8f3f50284142e435e2c2425a3f9ac633be820",
@@ -538,6 +538,12 @@
       "recipe_sha256": "7edd7760cee58742aecbb5854e7115ed840e92ac34bdb4771b26dd4a0bcbe61e",
       "baseline": "0bf99ed593d2312440c99a8c21dbbf910747a87f",
       "baseline_sha256": "beabad87c0890b62813b91e280ad6d4035ff64f521850fbf9d15144f3d6e57f7"
+    },
+    "apollo-material.webp": {
+      "recipe": "tools/bake-apollo-webp.py",
+      "recipe_sha256": "50463b180080c66eee99022fbcc855631db676aff1988983a9d6b7e49e82920e",
+      "baseline": "9111e307f162214473fc581dd860f7b002ef97e5",
+      "baseline_sha256": "3bb8aafeba6e79d5759645276403ef28042000b5b5cce1ff7e4e0abf238fd615"
     }
   }
 }

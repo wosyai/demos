@@ -47,22 +47,27 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         raise ValueError('Expected the canonical binary asset catalog')
     digests=catalog['sha256']
     authored=catalog.get('source_assets',{})
-    unknown=set(authored)-{'spacecraft-art.mesh'}
+    recipes={
+        'spacecraft-art.mesh':('tools/bake-rack-faces.py','assets/spacecraft-art.mesh'),
+        'apollo-material.webp':('tools/bake-apollo-webp.py','assets/apollo-material.png'),
+    }
+    unknown=set(authored)-set(recipes)
     if unknown:raise ValueError('Unrecognized source-authored browser assets '+repr(sorted(unknown)))
     source_assets={}
-    if 'spacecraft-art.mesh' in authored:
-        spec=authored['spacecraft-art.mesh']
-        if spec['recipe']!='tools/bake-rack-faces.py' or not re.fullmatch(r'[0-9a-f]{40}',spec['baseline']):
-            raise ValueError('Unrecognized spacecraft bake recipe or baseline commit')
-        path=root/'tools/bake-rack-faces.py'
-        if sha(path.read_bytes())!=spec['recipe_sha256']:raise ValueError('Spacecraft bake recipe digest mismatch')
-        old=subprocess.check_output(['git','-C',str(root),'show',spec['baseline']+':orbital/assets/spacecraft-art.mesh'])
-        if sha(old)!=spec['baseline_sha256']:raise ValueError('Spacecraft bake baseline digest mismatch')
-        module=importlib.util.module_from_spec(loader:=importlib.util.spec_from_file_location('orbital_rack_bake',path))
-        loader.loader.exec_module(module)
+    for name,spec in authored.items():
+        recipe,original=recipes[name]
+        if spec['recipe']!=recipe or not re.fullmatch(r'[0-9a-f]{40}',spec['baseline']):
+            raise ValueError('Unrecognized bake recipe or baseline commit: '+name)
+        path=root/recipe
+        if sha(path.read_bytes())!=spec['recipe_sha256']:raise ValueError('Bake recipe digest mismatch: '+name)
+        old=subprocess.check_output(['git','-C',str(root),'show',spec['baseline']+':orbital/'+original])
+        if sha(old)!=spec['baseline_sha256']:raise ValueError('Bake baseline digest mismatch: '+name)
+        recipe_spec=importlib.util.spec_from_file_location('orbital_authored_bake',path)
+        module=importlib.util.module_from_spec(recipe_spec)
+        recipe_spec.loader.exec_module(module)
         built=bytes(module.bake(old))
-        if sha(built)!=digests['spacecraft-art.mesh']:raise ValueError('Regenerated spacecraft asset digest mismatch')
-        source_assets['spacecraft-art.mesh']=built
+        if sha(built)!=digests[name]:raise ValueError('Regenerated asset digest mismatch: '+name)
+        source_assets[name]=built
     entry='index.html'
     stack=set()
     done={}
