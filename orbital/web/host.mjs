@@ -1,11 +1,10 @@
-import {requireCleanGpu} from "./gpu-receipt.mjs";
 import {bindTurnedMesh} from "./turned_mesh_bridge.mjs";
 import {createContactInk} from "./contact-ink-cargo-cycle.mjs";
 import {initCartridgeArt} from "./coolant-cartridge-recessed.mjs";
 import {createHologramControls,createControlInkTransport} from "./hologram-controls-held.mjs";
 import {createHologramLayout} from "./hologram-interface-layout.mjs";
 import {bindDriftPolicy,createDriftProjection} from "./drift-projection.mjs";
-import {bindSceneRenderPolicy} from "./scene-render-policy.mjs";
+import {bindSceneRenderPolicy,requireCleanGpu} from "./scene-render-policy.mjs";
 import {createVisorBoot} from "./visor-boot-lidar-wosy.mjs";
 import {bindSpacecraftArt} from "./spacecraft-art.mjs";
 import {bindVisorText,createVisorInstrument} from "./visor-holograph-thin.mjs";
@@ -1067,15 +1066,19 @@ function batch() {
  return {vao,buffer,num:0};
 }
 // The same committed indexed batch is read by the Sun shadow and color passes.
-function uploadIndexed(p,n,e,ne,kind,base,start){
+function uploadIndexed(...args){
+ uploadRequiredAsset("The indexed station mesh",()=>uploadIndexedBatch(...args));
+}
+function uploadIndexedBatch(p,n,e,ne,kind,base,start){
  if(n<0||n%8||ne<=0||ne%3||ne/3>=6680||kind<0||kind>8||base<0||start<0)
   throw Error("Invalid Wosy indexed mesh");
  let vertices=new Float32Array(engine.memory.buffer,p,n),elements=new Uint16Array(engine.memory.buffer,e,ne);
  const slot=sceneRender.uploadBatch(kind),id=sceneRender.uploadActuator(kind);
+ let artRanges;
  if(slot===3){
   const art=spacecraftArt.assemble(vertices,elements);
   vertices=art.vertices;elements=art.elements;n=vertices.length;ne=elements.length;
-  networkHull.art=art.ranges;
+  artRanges=art.ranges;
  }
  const batch=[room,hull,hatchMesh,networkHull][slot];
  gl.bindVertexArray(batch.vao);gl.bindBuffer(gl.ARRAY_BUFFER,batch.buffer);
@@ -1085,7 +1088,11 @@ function uploadIndexed(p,n,e,ne,kind,base,start){
   batch.indices??=gl.createBuffer();
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,batch.indices);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,elements,gl.STATIC_DRAW);
-  batch.num=ne;batch.vertexCapacity=n/8;
+  return ()=>{
+   batch.num=ne;batch.vertexCapacity=n/8;
+   if(slot===3)batch.art=artRanges;
+   invalidate(4);
+  };
  }else{
   if(!batch.indices||base!==engine.scenery_motion(11+id)||n/8>ne||base+n/8>batch.vertexCapacity||
     start*8!==engine.scenery_motion(2*id)||ne*8!==engine.scenery_motion(2*id+1)||start+ne>batch.num)
@@ -1094,7 +1101,7 @@ function uploadIndexed(p,n,e,ne,kind,base,start){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,batch.indices);
   gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,start*2,elements);
  }
- invalidate(4);
+ return ()=>invalidate(4);
 }
 function meshes(program,eva,hullCamera=null){
  // The body uses an integer joint default in generic slot 3. Station

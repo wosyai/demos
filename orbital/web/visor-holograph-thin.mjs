@@ -1,4 +1,4 @@
-import {requireCleanGpu} from "./gpu-receipt.mjs";
+import {requireCleanGpu} from "./scene-render-policy.mjs";
 export async function bindVisorText(bytes){
  let policy,ctx,encoded,lines,state;
  const encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});

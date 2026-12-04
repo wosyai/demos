@@ -213,3 +213,9 @@ Final review should compare exact e080782 semantics except explicitly corrected 
 - The inline selector publishes its numeric WOSY result directly; branded HTML attributes are presentation only. The module download error event is bound to the actual entry element, not a CSS state marker.
 - Gameplay pause reads the WOSY interface state, not the dialog element. The browser still performs focus, modal and native cancel effects.
 - WOSY classifies the diagnostic renderer, rounds the recorded timing lanes, and emits a P90 decimal precision or an em dash. The browser captures native timing and serializes the resulting number or presentation text.
+
+### Independent route and native upload completion
+
+Flight Session independently confirms the route from the canonical URL facts and its WOSY selector, never by conditioning the decision on the prior receipt. Missing, malformed and contradictory opening receipts report an explicit entry error. The two valid modes still share the selector source.
+
+WebGL completion precedes publication of the required Earth, star and Moon textures, the material atlas and maps, indexed scene data, plaque paint and visor/HUD caches. The existing Scene Render bridge exposes the shared native error/context-loss check; there is no new runtime module and no change to WOSY shade/render policy. The overlay uses its existing Canvas/WOSY data and only acknowledges the actual successful transfer.

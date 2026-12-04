@@ -1,4 +1,4 @@
-import {requireCleanGpu} from "./gpu-receipt.mjs";
+import {requireCleanGpu} from "./scene-render-policy.mjs";
 export async function bindContactLayout(engine,bytes,sink){
  let rows,policy;
  const decode=new TextDecoder();

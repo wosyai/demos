@@ -1,4 +1,4 @@
-import {requireCleanGpu} from "./gpu-receipt.mjs";
+import {requireCleanGpu} from "./scene-render-policy.mjs";
 const FONT_FACE=["system-ui, sans-serif","ui-monospace, Consolas, monospace"];
 const ALIGN=["left","center","right"];
 const color=(r,g,b,a)=>"rgba("+r+","+g+","+b+","+a+")";

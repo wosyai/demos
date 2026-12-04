@@ -1,4 +1,4 @@
-import {requireCleanGpu} from "./gpu-receipt.mjs";
+import {requireCleanGpu} from "./scene-render-policy.mjs";
 // Freestanding face closes back to the ledger in station meters.
 const actionKinds=["link","start","controls"];
 export async function bindPlaquePolicy(bytes,coarse){

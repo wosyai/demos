@@ -13,13 +13,15 @@ const cases=[
 for(const [search,branded] of cases){
  const root={dataset:{}},events=[];
  const document={currentScript:{dataset:{wosyShell:payload}},documentElement:root,title:'Wosy — A language for agents',addEventListener:(...args)=>events.push(args)};
- vm.runInNewContext(program,{URLSearchParams,location:{search},WebAssembly,Uint8Array,atob,document});
+ const scope={URLSearchParams,location:{search},WebAssembly,Uint8Array,atob,document};
+ vm.runInNewContext(program,scope);
+ assert.equal(scope.orbitalOpeningReceipt,Number(branded),search);
  assert.equal('wosyOpening' in root.dataset,branded,search);
  assert.equal('wosyBrand' in root.dataset,branded,search);
  assert.equal(events.length,Number(branded),search);
  assert.equal(document.title,branded?'Wosy — A language for agents':'Orbital / Kestrel Station');
  const q=new URLSearchParams(search);
- const pack=session.opening_options(branded,q.get('entry')==='orbital',q.get('suit')==='procedural',0,0,0,0,0);
+ const pack=session.opening_options(1,q.get('entry')==='orbital',q.get('suit')==='procedural',0,0,0,0,0);
  assert.equal(Boolean(pack&1),branded,search);
 }
 console.log('PASS same first-paint and session route in eight packaged URL cases');
