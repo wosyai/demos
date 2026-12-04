@@ -25,10 +25,18 @@ export function createControlInkTransport(){
   },
   thumb(index,x,y,r){knobs.set([x,y,r],index*3);},
  };
- return {imports:{menu_ink_view:view,menu_ink_math:{sqrt:Math.sqrt}},paint(policy,canvas,item){
-  ctx=canvas;copy=item.copy??[item.label,item.value,item.mark];
-  try{policy.ink_item(item.kind,...item.rect,!!(item.focus||item.hover),item.caption!==false,!!item.danger,!!item.value,!!item.mark);}
+ function paint(policy,canvas,kind,rect,words,focus,hover,caption,danger,value,mark){
+  ctx=canvas;copy=words;
+  try{policy.ink_item(kind,...rect,focus,hover,caption,danger,value,mark);}
   finally{ctx=null;copy=null;gradient=null;}
+ }
+ return {imports:{menu_ink_view:view,menu_ink_math:{sqrt:Math.sqrt}},
+ paint(policy,canvas,item){
+  paint(policy,canvas,item.kind,item.rect,[item.label,item.value,item.mark],!!item.focus,!!item.hover,
+   item.caption==null?-1:Number(item.caption),!!item.danger,!!item.value,!!item.mark);
+ },
+ paintPanel(policy,canvas,panel){
+  paint(policy,canvas,0,panel.rect,[panel.tag,panel.title,panel.status],0,0,-1,0,0,0);
  },knob(policy,target,index,rect,motion){
   knobs=target;
   try{policy.ink_thumb(index,...rect,...motion);}
@@ -77,7 +85,7 @@ export function createHologramControls(gl,program,policy,transport,{canvasFactor
  let previous="",enabled=false,fade=0,cssWidth=0,cssHeight=0;
  const thumbs=new Float32Array(6),nextThumbs=new Float32Array(6);
  return {
-  prepare({width,height,visible,panel,items,density=1}){
+  prepare({width,height,visible,panel,items,density}){
    if(!policy.menu_ink_visible(visible,width,height)){const changed=enabled;enabled=false;previous="";return changed;}
    cssWidth=width;cssHeight=height;
    nextThumbs.fill(0);
@@ -93,11 +101,11 @@ export function createHologramControls(gl,program,policy,transport,{canvasFactor
    const inkPlan=policy.hud_choice(1,enabled,key===previous,moved,0);
    if(inkPlan!==2)return inkPlan===1;
    enabled=true;previous=key;fade=policy.ink_veil(panel!==null);
-   const scale=policy.ink_density(width,height,density,panel!==null);
+   const scale=policy.ink_density(width,height,Number(density),panel!==null);
    const w=policy.menu_ink_pixels(width,scale),h=policy.menu_ink_pixels(height,scale);
    if(sheet.width!==w)sheet.width=w;if(sheet.height!==h)sheet.height=h;
    ctx.setTransform(w/width,0,0,h/height,0,0);ctx.clearRect(0,0,width,height);
-   if(panel)transport.paint(policy,ctx,{kind:6,rect:panel.rect,copy:[panel.tag,panel.title,panel.status]});
+   if(panel)transport.paintPanel(policy,ctx,panel);
    for(const item of staticItems)transport.paint(policy,ctx,item);
    gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,texture);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet);

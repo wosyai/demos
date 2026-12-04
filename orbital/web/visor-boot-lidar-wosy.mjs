@@ -39,7 +39,7 @@ export function createVisorBoot(gl,program,art){
   vec3 tint=mix(vec3(.42,.94,1.),vec3(.79,1.,1.),tip);
   color=vec4(tint,(light+halo)*taper);
  }`);
- const p=p0.p??p0,vao=gl.createVertexArray(),buf=gl.createBuffer();
+ const p=p0.p,vao=gl.createVertexArray(),buf=gl.createBuffer();
  const vp=gl.getUniformLocation(p,'viewport'),progress=gl.getUniformLocation(p,'progress');
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
  for(const [i,sz,offset] of [[0,2,0],[1,2,8],[2,3,16]]){
