@@ -100,6 +100,7 @@ unit(std.utf8) emit=fn(s){
  unsafe {view.text(slot,part,s.data,core.int_trunc<u32>(s.length));};
 };
 unit(i32,i32) timing_copy=fn(line,flag){
+ slot=0;part=0;
  if(line==0){emit("Local timing diagnostics");};
  if(line==1){if(flag==1){emit("Stop trace");}else{emit("Record trace");};};
  if(line==2){emit("Save trace");};
@@ -114,6 +115,8 @@ unit(i32,i32) opening_copy=fn(branded,field){
   else{if(field==1){emit("KESTREL STATION");}
   else{if(field==2){emit("Wosy");}
   else{if(field==3){emit("A language for agents. Explore the station and its flight systems.");}}}};
+  if(field==4){emit("Helmet systems starting.");};
+  if(field==5){emit("Flight systems online.");};
  };
 };
 i32(i32,i32) hud_color=fn(layer,mode){art.color(layer,mode)};

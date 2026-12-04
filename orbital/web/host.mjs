@@ -91,7 +91,7 @@ function beginWosyLaunch(){
  if(flightFailed())return;
  if(!startup.opening_begin(active,!!bootRenderer,reducedCameraMotion.matches))return;
  clear();reflectPhase();
- bootAnnouncement.textContent="Helmet systems starting.";
+ bootAnnouncement.textContent=menuString("opening_copy",wosyHome,4).text;
  engine.hud_view();
  canvas.focus({preventScroll:true});
 }
@@ -108,7 +108,7 @@ function updateWosyLaunch(t){
  if(effects&2)invalidate();
  if(effects&1){
   clear();engine.input_advance(0,0);frameClock(1,t);reflectPhase();dismissWosyIntro();
-  bootAnnouncement.textContent="Flight systems online.";
+  bootAnnouncement.textContent=menuString("opening_copy",wosyHome,5).text;
   requestRelayAsset();hud();
  }
 }
