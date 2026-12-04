@@ -3,11 +3,11 @@ export async function bindVisorText(bytes){
  let policy,ctx,encoded,lines,state;
  const encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});
  const bytesAt=(address,length)=>new Uint8Array(policy.memory.buffer,address,length);
- function fieldBytes(id,unicodeLower){
-  const cache=state.encoded[unicodeLower];
+ function fieldBytes(id){
+  const cache=state.encoded;
   if(cache.has(id))return cache.get(id);
   const raw=id>=20?state.art.label(id-20):state.words[id];
-  const value=raw==null?null:encoder.encode(unicodeLower===1?String(raw).toLowerCase():String(raw));
+  const value=raw==null?null:encoder.encode(String(raw));
   cache.set(id,value);
   return value;
  }
@@ -19,8 +19,8 @@ export async function bindVisorText(bytes){
    if(state)ctx.fillText(text,state.x,state.y);else lines.push(text);
   },
  },visor_panel_canvas:{
-  size(id,unicodeLower){return BigInt(fieldBytes(id,unicodeLower)?.byteLength??-1);},
-  field(id,unicodeLower,address,length){bytesAt(address,length).set(fieldBytes(id,unicodeLower));},
+  size(id,unicodeLower){return BigInt(fieldBytes(id)?.byteLength??-1);},
+  field(id,unicodeLower,address,length){bytesAt(address,length).set(fieldBytes(id));},
   art(method,slot,a,b,c,d){
    const art=state.art;
    if(method===0)return art.inkMetrics(slot)[a];
@@ -56,7 +56,7 @@ export async function bindVisorText(bytes){
   const t=report.telemetry??{};
   const words=[report.section,report.objective,report.help,report.compact,report.prompt,report.contact,report.alert,report.zoom,
    t.state,t.speed,t.fuel,t.oxygen,t.altitude,t.capacity,t.other];
-  state={art,words,encoded:[new Map(),new Map()]};
+  state={art,words,encoded:new Map()};
   ctx.save();
   try{policy.visor_panel(tile,width,height,layout.status[2],layout.status[3],layout.low,layout.portrait,report.burn,t.fuelRatio??-1);}
   finally{ctx.restore();state=null;}

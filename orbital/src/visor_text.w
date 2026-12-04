@@ -1,5 +1,6 @@
 %%start
 std=namespace std "bootstrap.w";
+ucd=namespace orbital "unicode_lower_17.w";
 canvas=extern wasm "visor_text_canvas" {
     unsafe unit(*?u8,u32) fill_source;
     unsafe f64(*?u8,u32) width;
@@ -280,16 +281,38 @@ i32() contact_mode=fn{
     };
     unsafe{core.free(raw);};kind
 };
+bool(*?u8,i64,i64) following_cased=fn(p,i,n){
+    if(i>=n){false}else{
+        i64 stride=scalar_len(byte(p,i));i64 c=scalar(p,i,stride);
+        if(ucd.ignored(c)!=0){following_cased(p,i+stride,n)}else{ucd.cased(c)!=0}
+    }
+};
+i64(i64,*?u8,i64,i64,bool) case_scalar=fn(c,p,next,end,previous_cased){
+    if(c==931&&previous_cased&&!following_cased(p,next,end)){962}else{c+ucd.delta(c)}
+};
+bool(*?u8,i64,i64,bool,bool,*?u8,i64,i64,bool,bool) equal_lower=fn(a,i,n,pre_a,dot_a,b,j,m,pre_b,dot_b){
+    bool end_a=i>=n&&!dot_a;bool end_b=j>=m&&!dot_b;
+    if(end_a||end_b){end_a&&end_b}else{
+        i64 len_a=if(dot_a){0}else{scalar_len(byte(a,i))};
+        i64 len_b=if(dot_b){0}else{scalar_len(byte(b,j))};
+        i64 ca=if(dot_a){775}else{scalar(a,i,len_a)};
+        i64 cb=if(dot_b){775}else{scalar(b,j,len_b)};
+        i64 next_a=i+len_a;i64 next_b=j+len_b;
+        if(case_scalar(ca,a,next_a,n,pre_a)!=case_scalar(cb,b,next_b,m,pre_b)){false}else{
+            bool seen_a=if(dot_a||ucd.ignored(ca)!=0){pre_a}else{ucd.cased(ca)!=0};
+            bool seen_b=if(dot_b||ucd.ignored(cb)!=0){pre_b}else{ucd.cased(cb)!=0};
+            equal_lower(a,next_a,n,seen_a,ca==304,b,next_b,m,seen_b,cb==304)
+        }
+    }
+};
 bool(i32,i32) same_prompt=fn(a,b){
-    i64 a_n=panel.size(a,1);i64 b_n=panel.size(b,1);
+    i64 a_n=panel.size(a,0);i64 b_n=panel.size(b,0);
     if(a_n<0||b_n<0){false}else{
-        *?u8 first=unsafe{core.alloc(memory_size(a_n)+1,1)};
-        *?u8 second=unsafe{core.alloc(memory_size(b_n)+1,1)};
-        unsafe{panel.field(a,1,first,core.int_trunc<u32>(a_n));panel.field(b,1,second,core.int_trunc<u32>(b_n));};
+        *?u8 first=field(a,a_n);*?u8 second=field(b,b_n);
         i64 a_start=trim_start(first,a_n,0);i64 b_start=trim_start(second,b_n,0);
-        i64 a_len=trim_end(first,a_n,a_start,a_start)-a_start;
-        i64 b_len=trim_end(second,b_n,b_start,b_start)-b_start;
-        bool equal=a_len==b_len&&bytes_equal(unsafe{core.offset<u8>(first,a_start)},unsafe{core.offset<u8>(second,b_start)},a_len,0);
+        i64 a_end=trim_end(first,a_n,a_start,a_start);
+        i64 b_end=trim_end(second,b_n,b_start,b_start);
+        bool equal=equal_lower(first,a_start,a_end,false,false,second,b_start,b_end,false,false);
         unsafe{core.free(first);core.free(second);};equal
     }
 };
