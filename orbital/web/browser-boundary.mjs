@@ -207,7 +207,7 @@ export function requireCleanGpu(gl){
 export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
  let suitAddress,eyeAddress,wasm,packet={},gripRow,earthCss;
  let colorEffect,overlayEffect;
- const {instance}=await WebAssembly.instantiate(bytes,{render_scene_browser:{
+ const {instance}=await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
   color_command:command=>colorEffect(command)??0,
   overlay_command:command=>overlayEffect(command)??0,
   grip_uniforms(...values){gripRow=values;},
@@ -419,7 +419,7 @@ export async function bindTurnedMesh(bytes,engine){
   turn(c,s){rotation[0]=c;rotation[1]=s;}
  };
  const position=new Float32Array(3),extent=new Float32Array(3),rotation=new Float32Array(2);
- const {instance}=await WebAssembly.instantiate(bytes,{scene:{power_part:i=>engine.power_part(i)},mesh:output});
+ const {instance}=await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:nativeWasi("Turned mesh"),scene:{power_part:i=>engine.power_part(i)},mesh:output});
  const api=instance.exports;api.__original_main();
  function read(id){
   model=null;
@@ -1216,7 +1216,7 @@ export async function bindRelayParts(engine, bytes) {
   return Number(json.materials?.[index]!==undefined);
  };
  const graphText=new TextDecoder();
- const {instance}=await WebAssembly.instantiate(bytes,{relay_parts_scene:engine,earth_residency_scene:{
+ const {instance}=await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:nativeWasi("Relay parts"),relay_parts_scene:engine,earth_residency_scene:{
   request(mask,inFlight){return engine.globe_request(mask,inFlight);},
   backoff(now){return engine.globe_retry(now);},
  },earth_residency_view:{
@@ -2370,7 +2370,7 @@ export async function bindPlaquePolicy(bytes,coarse){
  const decoder=new TextDecoder(),words=[],palette=[];
  let wasm,profile,rect,projected,projectedStyles,meshPacket,summary,draw,surface,cssValues,queryFact;
  const read=(p,n)=>decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));
- wasm=(await WebAssembly.instantiate(bytes,{plaque_view:{
+ wasm=(await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:nativeWasi("Station plaque"),plaque_view:{
   query_fact:index=>Number(queryFact(index)),probe_now:()=>performance.now(),
   css_length:slot=>cssValues[slot].length,css_unit:(slot,i)=>cssValues[slot].charCodeAt(i),
   node(parent,p,n,word){draw.node(parent,read(p,n),word<0?"":words[word]);},

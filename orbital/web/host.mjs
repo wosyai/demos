@@ -1383,7 +1383,7 @@ try{
   }
  })).instance.exports;
  warningPolicy._start();
- const hintModule=await WebAssembly.instantiate(await hints.arrayBuffer(),{mission_scene:engine,mission_view:{
+ const hintModule=await WebAssembly.instantiate(await hints.arrayBuffer(),{wasi_snapshot_preview1:nativeWasi("Mission HUD"),mission_scene:engine,mission_view:{
   mission_prompt(p,n){
    if(n!==9)throw Error("Unexpected mission prompt");
    missionRows=new Float64Array(missionPolicy.memory.buffer,p,n).slice();
