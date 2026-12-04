@@ -1,4 +1,4 @@
-import {interactionMix} from '../../web/cargo-interaction-mix.mjs';
+const interactionMix="mix(lit,vec3(.17,.93,.86),.30+.60*rim*rim)";
 // Mesh only: actual dimensions, possession, placement and hit tests are Wosy.
 export function initCartridgeArt(gl,program,view){
  const metal=[.57,.68,.72],rim=[.17,.29,.34],grip=[.86,.53,.12],cap=[.73,.76,.78],seal=[.12,.39,.45];

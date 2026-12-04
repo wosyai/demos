@@ -1,3 +1,4 @@
+import {bindBrowserEffects} from "./browser-effects.mjs";
 import {readShader,composeShader} from "./browser-boundary.mjs";
 const [glsl1,glsl2,glsl3,glsl4,glsl5,glsl6,glsl7,glsl8,glsl9,glsl10,glsl11,glsl12,glsl13]=await Promise.all([
  readShader(new URL("./shaders/host-view-1.glsl",import.meta.url)),
@@ -16,7 +17,6 @@ const [glsl1,glsl2,glsl3,glsl4,glsl5,glsl6,glsl7,glsl8,glsl9,glsl10,glsl11,glsl1
 ]);
 import {bindTurnedMesh} from "./turned_mesh_bridge.mjs";
 import {createContactInk} from "./contact-ink-cargo-cycle.mjs";
-import {initCartridgeArt} from "./coolant-cartridge-recessed.mjs";
 import {createHologramControls,createControlInkTransport} from "./hologram-controls-held.mjs";
 import {createHologramLayout} from "./hologram-interface-layout.mjs";
 import {bindDriftPolicy,createDriftProjection} from "./drift-projection.mjs";
@@ -24,17 +24,13 @@ import {bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu} from "
 import {createVisorBoot} from "./visor-boot-lidar-wosy.mjs";
 import {bindSpacecraftArt} from "./spacecraft-art.mjs";
 import {bindVisorText,createVisorInstrument} from "./visor-holograph-thin.mjs";
-import {initRelaySparks} from "./relay-effects-continuous.mjs";
-import {createPowerModuleArt} from "./power-module-drawing.mjs";
 import {createSuitAudio} from "./audio_device.mjs";
 import {bindAudio,bindSwitch} from "./audio_bridge.mjs";
-import {initRelayDebris} from "./field-debris-drawing.mjs";
 import {bindRelayParts} from "./relay-parts-bridge.mjs";
 let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;
 import {createPointerContacts,bindPointerIntent} from "./pointer-intent.mjs";
 import {targetSurface,pickFragment,bindEquipment,equipmentPicker} from "./equipment-pick.mjs";
 let flightHud;
-import {reentryGlow} from "./reentry-glow.mjs";
 import {earthDetail} from "./earth-detail.mjs";
 import {exteriorSky} from "./exterior-sky-airglow.mjs";
 import {loadApolloBody,loadProceduralSuit} from "./apollo-woven-suit.mjs";
@@ -387,7 +383,7 @@ function meshes(program,eva,hullCamera=null,stationView=false){
   }else gl.drawElements(gl.TRIANGLES,networkHull.num,gl.UNSIGNED_SHORT,0);
  }
 }
-let skyFbo,skyTexture,sceneRender;
+let skyFbo,skyTexture,sceneRender,nativeEffects;
 let fineEarth;
 function bindOrbit(frame,photos){
  fineEarth.bind();
@@ -488,10 +484,10 @@ function requestRelayAsset(event=1,fact=0){
  if(!(packet&1))return;
  engine?.relay_render_ready(relayAssetReady());
  void Promise.resolve().then(async()=>{
-  const draw=await initRelayDebris(gl,program,view,new URL("../assets/relay-debris.mesh",import.meta.url),relayPartsPolicy.decodeDebris,{reload:!!(packet&2),deadline:menuPolicy.relay_asset_deadline()});
+  const draw=await nativeEffects.debris(new URL("../assets/relay-debris.mesh",import.meta.url),relayPartsPolicy.decodeDebris,["default","reload"][packet>>1&1],menuPolicy.relay_asset_deadline());
   if(flightFailed())return;
   if(typeof draw!=="function"||gl.isContextLost())throw Error("Relay renderer unavailable");
-  relaySparks=initRelaySparks(gl,program,view,sceneRender.spark,sceneRender.sparkCount);
+  relaySparks=nativeEffects.sparks();
   if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Relay WebGL initialization failed.");
   relayDebris=draw;invalidate();
   menuPolicy.relay_asset(3,0);engine?.relay_render_ready(relayAssetReady());
@@ -836,7 +832,7 @@ function render(alpha) {
     break;
    }
    case 18:{
-    if(!glow){engine.reentry_shell();glow=reentryGlow(gl,entryMesh,sceneRender.drawRecords(0,entryMesh.length));}
+    if(!glow){engine.reentry_shell();glow=nativeEffects.reentry(entryMesh,sceneRender.drawRecords(0,entryMesh.length));}
     engine.reentry_visual();
     glow(entrySample,renderBasis,optics,roll);
     break;
@@ -1393,6 +1389,7 @@ try{
  flightSession(15,0,Number(wosyHome),0);
  if(!sceneRenderResponse.ok)throw Error("Scene render policy could not be downloaded.");
  sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),gl.polygonOffset.bind(gl),rendererLabel);
+ nativeEffects=bindBrowserEffects(gl,program,view,sceneRender);
  const hardware=sceneRender.renderer(rendererLabel.length);rasterSoftware=hardware&1;detailHardware=hardware&2;
  if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
  if(!response.ok)throw Error("The station engine could not be downloaded.");
@@ -1512,7 +1509,7 @@ try{
  contactInk=await createContactInk(gl,program,engine,await contactResponse.arrayBuffer());
  if(!meshResponse.ok)throw Error("Turned mesh could not be downloaded.");
  turnedMesh=await bindTurnedMesh(await meshResponse.arrayBuffer(),engine);
- cartridgeArt=initCartridgeArt(gl,program,view,turnedMesh,sceneRender.drawRecords(2,turnedMesh.cartridge.length));powerArt=createPowerModuleArt(gl,program,view,turnedMesh);
+ cartridgeArt=nativeEffects.cartridge(turnedMesh,sceneRender.drawRecords(2,turnedMesh.cartridge.length));powerArt=nativeEffects.power(turnedMesh);
  if(wosyHome)bootRenderer=createVisorBoot(gl,program,visorArt,length=>sceneRender.drawRecords(1,length));
  hologramControls=createHologramControls(gl,program,menuPolicy,controlInk);
  document.documentElement.dataset.wosyHologram="";

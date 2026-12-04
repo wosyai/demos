@@ -2,7 +2,7 @@ import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {bindSceneRenderPolicy} from '../web/scene-render-policy.mjs';
-import {initRelaySparks} from '../web/relay-effects-continuous.mjs';
+import {bindBrowserEffects} from '../web/browser-effects.mjs';
 
 const wav=readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
 const scene=await bindSceneRenderPolicy(wav,()=>{});
@@ -21,7 +21,7 @@ for(const depth of [false,true])for(const cull of [false,true]){
   bindVertexArray(){},uniform2fv(){},uniform2f(){},uniform3fv(){},
   drawArrays(mode,first,num){draws.push([mode,first,num,edge,width]);}
  };
- initRelaySparks(gl,()=>({p:{}}),'',scene.spark,scene.sparkCount)(()=>{},[1,.1],{points:[],strength:1});
+ bindBrowserEffects(gl,()=>({p:{}}),'',scene).sparks()(()=>{},[1,.1],{points:[],strength:1});
  assert.deepEqual(draws,[['depth',false],...(cull?[['disable',1]]:[]),[4,0,96,1,1.55*1.5],[4,0,96,0,.65*1.5],['depth',depth],...(cull?[['enable',1]]:[])]);
 }
 console.log('PASS relay visibility, 48 exact width inputs, and both draw strokes with depth/cull restoration');
