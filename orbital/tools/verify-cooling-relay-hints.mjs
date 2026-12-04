@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {nativeWasi} from '../web/browser-boundary.mjs';
 
 export function bindCoolingHints(engine) {
  const load=env=>readFileSync(process.env[env]);
@@ -19,6 +20,7 @@ export function bindCoolingHints(engine) {
  const copy=(buffer,p,n)=>buffer.push(new TextDecoder().decode(new Uint8Array(hud.memory.buffer,p,n)));
  let hud,row;
  hud=new WebAssembly.Instance(new WebAssembly.Module(load('ORBITAL_MISSION_WASM')),{
+  wasi_snapshot_preview1:nativeWasi("Mission HUD"),
   mission_scene:engine,
   mission_view:{
    mission_prompt:(p,n)=>row=Array.from(new Float64Array(hud.memory.buffer,p,n)),
@@ -127,7 +129,7 @@ export function bindCoolingHints(engine) {
      assert.equal(compact,'Release the berth');
      assert.equal(prompt,coarse?'Tap “Release berth”.':'Shift+E to release.');
     }else{
-     assert.equal(help,'Grab the loose module when it glows blue.');
+     assert.equal(help,'Aim at the loose module, then click or tap it when in reach.');
      assert.equal(compact,'');
      assert.equal(prompt,'');
     }
