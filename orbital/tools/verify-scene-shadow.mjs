@@ -110,14 +110,14 @@ assert.equal(policy.photoStatus(2),7);
 assert.deepEqual([0,1,2,3].map(lane=>policy.photoSeed(3,lane)),[150,128,128,255]);
 
 assert.deepEqual(policy.materialTiles(-1),[
- [0,0,512,0,0],[512,0,512,1,0],[1024,0,512,2,0],
- [0,512,512,3,0],[512,512,512,4,0],[1024,512,512,5,0],
+ [0,0,512,512,512,0,0],[512,0,512,512,512,1,0],[1024,0,512,512,512,2,0],
+ [0,512,512,512,512,3,0],[512,512,512,512,512,4,0],[1024,512,512,512,512,5,0],
 ]);
-assert.deepEqual(policy.materialTiles(0),[[0,0,512,6,0],[512,0,512,7,0]]);
-assert.deepEqual(policy.materialTiles(1),[[0,0,512,8,0]]);
-assert.deepEqual(policy.materialTiles(2),[[0,0,512,9,0]]);
+assert.deepEqual(policy.materialTiles(0),[[0,0,512,512,512,6,0],[512,0,512,512,512,7,0]]);
+assert.deepEqual(policy.materialTiles(1),[[0,0,512,512,512,8,0]]);
+assert.deepEqual(policy.materialTiles(2),[[0,0,512,512,512,9,0]]);
 for(const asset of [3,4])assert.deepEqual(policy.materialTiles(asset),
- Array.from({length:10},(_,mip)=>[0,mip*512,512>>mip,7+asset,mip]));
+ Array.from({length:10},(_,mip)=>[0,0,512,512,512>>mip,7+asset,mip]));
 assert.equal(policy.materialSeedSize(),44);
 assert.equal(policy.materialShape(7,0),5);
 for(const [kind,step] of [[0,4],[1,7],[2,10]]){

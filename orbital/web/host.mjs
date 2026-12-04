@@ -2313,10 +2313,10 @@ try{
  function bindMaterials(){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);}
  function putLayers(source,recipe){
   const tile=document.createElement("canvas"),ctx=tile.getContext("2d");
-  for(const [x,y,size,layer,mip] of recipe){
+  for(const [x,y,sw,sh,size,layer,mip] of recipe){
    if(tile.width!==size||tile.height!==size){tile.width=tile.height=size;}
    ctx.clearRect(0,0,size,size);
-   ctx.drawImage(source,x,y,size,size,0,0,size,size);
+   ctx.drawImage(source,x,y,sw,sh,0,0,size,size);
    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,mip,0,0,layer,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,tile);
   }
  }
@@ -2325,8 +2325,8 @@ try{
   try{
    await image.decode();
    const options={premultiplyAlpha:"none",colorSpaceConversion:"none"};
-   const maps=await Promise.all(recipe.map(async ([x,y,size,layer,mip])=>({
-    bitmap:await createImageBitmap(image,x,y,size,size,options),size,layer,mip
+   const maps=await Promise.all(recipe.map(async ([x,y,sw,sh,size,layer,mip])=>({
+    bitmap:await createImageBitmap(image,x,y,sw,sh,options),size,layer,mip
    })));
    if(flightFailed()){for(const {bitmap} of maps)bitmap.close();return;}
    bindMaterials();
@@ -2346,13 +2346,7 @@ try{
   if(plan===1)return ()=>{void uploadSkin(image,recipe);};
   bindMaterials();
   if(plan===2){putLayers(image,recipe);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);}
-  if(plan===3){
-   const tile=document.createElement("canvas"),ctx=tile.getContext("2d");
-   for(const [_sx,_sy,side,layer,mip] of recipe){
-    tile.width=tile.height=side;ctx.drawImage(image,0,0,side,side);
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,mip,0,0,layer,side,side,1,gl.RGBA,gl.UNSIGNED_BYTE,tile);
-   }
-  }
+  if(plan===3)putLayers(image,recipe);
   return ()=>uploaded(id);
  }
  watchRequiredImage(surfaces,10,()=>{

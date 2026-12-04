@@ -284,16 +284,20 @@ i32(i32,i32,i32,i32,i32) scene_material=fn(op,asset,complete,w,h){
 i32(i32,i32,i32) scene_material_tile=fn(asset,ordinal,lane){
  i32 side=scene_material_shape(5,0);
  i32 columns=if(asset<0){scene_material_shape(3,0)}else{if(asset==0){scene_material_shape(4,0)}else{1}};
- i32 tiles=if(asset== -1){scene_material_shape(2,0)*columns}else{if(asset==0){columns}else{if(asset<3){1}else{material_mip_levels}}};
+ i32 tiles=if(asset< -1||asset>=scene_material_shape(7,0)){0}else{if(asset== -1){scene_material_shape(2,0)*columns}else{if(asset==0){columns}else{if(asset<3){1}else{material_mip_levels}}}};
  if(lane==0){tiles}else{
   if(ordinal<0||ordinal>=tiles){0}else{
    i32 transfer_size=if(asset>=3){scene_material_shape(6,ordinal)}else{side};
    i32 output_level=if(asset>=3){ordinal}else{0};
    i32 output_layer=if(asset== -1){ordinal}else{scene_material(6,asset,0,0,0)+(if(asset==0){ordinal}else{0})};
-   if(lane==1){(ordinal%columns)*side}
-   else{if(lane==2){(ordinal/columns)*side}
-   else{if(lane==3){transfer_size}
-   else{if(lane==4){output_layer}else{output_level}}}}
+   i32 output=0;
+   if(lane==1&&asset<3){output=(ordinal%columns)*side;};
+   if(lane==2&&asset<3){output=(ordinal/columns)*side;};
+   if(lane==3||lane==4){output=side;};
+   if(lane==5){output=transfer_size;};
+   if(lane==6){output=output_layer;};
+   if(lane==7){output=output_level;};
+   output
   }
  }
 };

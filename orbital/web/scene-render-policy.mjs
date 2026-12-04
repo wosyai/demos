@@ -27,7 +27,7 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
   },
   materialTiles(asset){
    const tile=(ordinal,lane)=>wasm.scene_material_tile(asset,ordinal,lane);
-   return Array.from({length:tile(0,0)},(_,ordinal)=>[1,2,3,4,5].map(lane=>tile(ordinal,lane)));
+   return Array.from({length:tile(0,0)},(_,ordinal)=>[1,2,3,4,5,6,7].map(lane=>tile(ordinal,lane)));
   },
   earthAsset(raw,sky){
    earthCss=raw;
