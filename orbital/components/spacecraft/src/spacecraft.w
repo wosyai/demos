@@ -1,11 +1,11 @@
 %%start
-scene=extern wasm "ship_scene" {f32(i32,i32,i32) network_shape;};
+scene=extern wasm "ship_scene" {f32(i32,i32,i32) network_shape; i32(i32) scenery_motion;};
 io=extern wasm "ship_io" {
  unsafe unit(i32,*?u8,i32) storage;
  unsafe unit(*?u8,i32,*?u8,i32) mesh;
  unit(i32,i32,i32,f64,f64,f64,f64,f64,f64) range;
- i32(i32) hull_index;
- f64(i32) hull_word;
+ i32(i32) static_index;
+ f64(i32) static_word;
 };
 f32[16] tabled0=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
 f32[16][16] tabled83=[tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0];
@@ -166,43 +166,141 @@ i32(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) visible
 };
 
 Bounds hull={.lx=0.0;.ly=0.0;.lz=0.0;.hx=0.0;.hy=0.0;.hz=0.0;};
-bool hull_ready=false;
+Bounds room_bounds={.lx=0.0;.ly=0.0;.lz=0.0;.hx=0.0;.hy=0.0;.hz=0.0;};
+Bounds captured={.lx=0.0;.ly=0.0;.lz=0.0;.hx=0.0;.hy=0.0;.hz=0.0;};
+bool hull_ready=false;bool room_ready=false;
+Bounds[6] room_regions=[room_bounds,room_bounds,room_bounds,room_bounds,room_bounds,room_bounds];
+bool[6] room_present=[false,false,false,false,false,false];
+i32[5] room_starts=[0,0,0,0,0];i32[5] room_sizes=[0,0,0,0,0];i32[5] room_bases=[0,0,0,0,0];
+i32 room_words=0;i32 room_indices=0;i32 room_static_end=0;
 bool(f64) finite=fn(v){v>= -3.402823466385289e38&&v<=3.402823466385289e38};
-bool(i32,i32,i32) hull_extent=fn(start,end,words){
+bool(i32,i32,i32) indexed_extent=fn(start,end,words){
  if(start==end){true}else{
   if(end-start==1){
-   i32 index=io.hull_index(start);
+   i32 index=io.static_index(start);
    if(index<0||index>=words/8){false}else{
     i32 lane=index*8;
-    f64 x=io.hull_word(lane);f64 y=io.hull_word(lane+1);f64 z=io.hull_word(lane+2);
+    f64 x=io.static_word(lane);f64 y=io.static_word(lane+1);f64 z=io.static_word(lane+2);
     if(!finite(x)||!finite(y)||!finite(z)){false}else{
-     if(start==0){hull={.lx=x;.ly=y;.lz=z;.hx=x;.hy=y;.hz=z;};}else{
-      hull={.lx=min(hull.lx,x);.ly=min(hull.ly,y);.lz=min(hull.lz,z);
-            .hx=max(hull.hx,x);.hy=max(hull.hy,y);.hz=max(hull.hz,z);};
+     if(start==0){captured={.lx=x;.ly=y;.lz=z;.hx=x;.hy=y;.hz=z;};}else{
+      captured={.lx=min(captured.lx,x);.ly=min(captured.ly,y);.lz=min(captured.lz,z);
+            .hx=max(captured.hx,x);.hy=max(captured.hy,y);.hz=max(captured.hz,z);};
      };
      true
     }
    }
   }else{
    i32 mid=start+(end-start)/2;
-   hull_extent(start,mid,words)&&hull_extent(mid,end,words)
+   indexed_extent(start,mid,words)&&indexed_extent(mid,end,words)
   }
  }
 };
-i32(i32,i32) capture_hull=fn(words,indices){
- hull_ready=words>0&&words%8==0&&indices>0&&indices%3==0&&hull_extent(0,indices,words);
- if(hull_ready){
-  hull={.lx=hull.lx-1.0;.ly=hull.ly-1.0;.lz=hull.lz-1.0;
-        .hx=hull.hx+1.0;.hy=hull.hy+1.0;.hz=hull.hz+1.0;};
+bool(i32,i32) capture_extent=fn(words,indices){
+ bool ready=words>0&&words%8==0&&indices>0&&indices%3==0&&indexed_extent(0,indices,words);
+ if(ready){
+  captured={.lx=captured.lx-1.0;.ly=captured.ly-1.0;.lz=captured.lz-1.0;
+            .hx=captured.hx+1.0;.hy=captured.hy+1.0;.hz=captured.hz+1.0;};
  };
- if(hull_ready){1}else{0}
+ ready
 };
+i32(i32,i32) capture_hull=fn(words,indices){
+ hull_ready=capture_extent(words,indices);
+ if(hull_ready){hull=captured;1}else{0}
+};
+Bounds(Bounds,Bounds) unite=fn(a,b){
+ {.lx=min(a.lx,b.lx);.ly=min(a.ly,b.ly);.lz=min(a.lz,b.lz);.hx=max(a.hx,b.hx);.hy=max(a.hy,b.hy);.hz=max(a.hz,b.hz);}
+};
+Bounds(Bounds) padded=fn(a){
+ {.lx=a.lx-1.0;.ly=a.ly-1.0;.lz=a.lz-1.0;.hx=a.hx+1.0;.hy=a.hy+1.0;.hz=a.hz+1.0;}
+};
+bool(i32,i32,i32) layout_room=fn(id,last_element,last_vertex){
+ if(id==5){last_vertex<0||last_vertex==room_words/8}else{
+  u64 lane=core.int_extend<u64>(id);
+  i32 first=scene.scenery_motion(2*id);i32 count=scene.scenery_motion(2*id+1);i32 base=scene.scenery_motion(11+id);
+  if(first<0||count<0||first%24!=0||count%24!=0||base<0){false}else{
+   room_starts[lane]=first/8;room_sizes[lane]=count/8;room_bases[lane]=base;
+   if(count==0){first==0&&base==0&&layout_room(id+1,last_element,last_vertex)}else{
+    i32 n=count/8;i32 at=first/8;
+    if(at<last_element||n>room_indices-at||base<last_vertex||n>room_words/8-base||(last_vertex>=0&&base!=last_vertex)){false}else{
+     room_static_end=min_room_end(room_static_end,base);
+     layout_room(id+1,at+n,base+n)
+    }
+   }
+  }
+ }
+};
+i32(i32,i32) min_room_end=fn(a,b){if(a<b){a}else{b}};
+i32(i32,i32) region_of=fn(at,id){
+ if(id==5){5}else{
+  u64 i=core.int_extend<u64>(id);
+  if(at>=room_starts[i]&&at-room_starts[i]<room_sizes[i]){id}else{region_of(at,id+1)}
+ }
+};
+bool(i32,i32,i32,bool) read_room=fn(start,end,base,full){
+ if(end-start==1){
+  i32 slot=if(full){region_of(start,0)}else{base};
+  u64 i=core.int_extend<u64>(slot);
+  i32 offset=if(full||slot==5){0}else{room_bases[i]};
+  i32 first=if(slot==5){0}else{room_bases[i]};
+  i32 limit=if(slot==5){room_static_end}else{first+room_sizes[i]};
+  i32 idx=io.static_index(start);
+  if(idx<first||idx>=limit){false}else{
+   i32 lane=(idx-offset)*8;
+   f64 x=io.static_word(lane);f64 y=io.static_word(lane+1);f64 z=io.static_word(lane+2);
+   if(!finite(x)||!finite(y)||!finite(z)){false}else{
+    Bounds p={.lx=x;.ly=y;.lz=z;.hx=x;.hy=y;.hz=z;};
+    room_regions[i]=if(room_present[i]){unite(room_regions[i],p)}else{p};room_present[i]=true;true
+   }
+  }
+ }else{
+  i32 mid=start+(end-start)/2;
+  read_room(start,mid,base,full)&&read_room(mid,end,base,full)
+ }
+};
+Bounds(i32,Bounds) collect_room=fn(i,a){
+ if(i==5){a}else{
+  u64 k=core.int_extend<u64>(i);
+  collect_room(i+1,if(room_present[k]){unite(a,room_regions[k])}else{a})
+ }
+};
+i32(i32,i32) capture_room=fn(words,indices){
+ room_ready=false;
+ room_words=words;room_indices=indices;room_static_end=words/8;
+ room_present=[false,false,false,false,false,false];
+ if(words>0&&words%8==0&&indices>0&&indices%3==0&&layout_room(0,0,-1)&&read_room(0,indices,0,true)&&room_present[5]){
+  room_bounds=padded(collect_room(0,room_regions[5]));room_ready=true;1
+ }else{0}
+};
+bool(i32,i32,i32) slice_indices=fn(start,end,limit){
+ if(end-start==1){io.static_index(start)<limit}else{
+  i32 mid=start+(end-start)/2;
+  slice_indices(start,mid,limit)&&slice_indices(mid,end,limit)
+ }
+};
+i32(i32,i32,i32,i32,i32) capture_room_slice=fn(slot,base,start,words,indices){
+ if(!room_ready||slot<0||slot>=5){0}else{
+  u64 i=core.int_extend<u64>(slot);
+  room_ready=false;
+  if(base==room_bases[i]&&start==room_starts[i]&&indices==room_sizes[i]&&indices>0&&words>0&&words%8==0&&words/8<=indices&&slice_indices(0,indices,base+words/8)){
+   room_present[i]=false;
+   if(read_room(0,indices,slot,false)){room_bounds=padded(collect_room(0,room_regions[5]));room_ready=true;1}else{0}
+  }else{0}
+ }
+};
+unit() invalidate_room=fn{room_ready=false;};
 i32(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) hull_visible=fn(x,y,z,a,b,c,d,ox,oy,r,s){
  if(!hull_ready){0}else{
   clip({.x=x;.y=y;.z=z;.a=a;.b=b;.c=c;.d=d;.ox=ox;.oy=oy;.r=r;.s=s;},hull,0,31)
  }
 };
 
+i32(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) room_visible=fn(station,x,y,z,a,b,c,d,ox,oy,r,s){
+ if(!room_ready){0}else{
+  if(station==0||(x>=room_bounds.lx&&x<=room_bounds.hx&&y>=room_bounds.ly&&y<=room_bounds.hy&&z>=room_bounds.lz&&z<=room_bounds.hz)){1}else{
+   clip({.x=x;.y=y;.z=z;.a=a;.b=b;.c=c;.d=d;.ox=ox;.oy=oy;.r=r;.s=s;},room_bounds,0,31)
+  }
+ }
+};
 i32[6] rack_records=[1,2,3,20,24,28];
 i32(View,i32) rack_clip=fn(v,lane){
  if(lane>=6){0}else{

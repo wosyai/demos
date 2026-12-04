@@ -191,6 +191,7 @@ function clearOpening(){
  if(wosyHome)delete document.documentElement.dataset.wosyOpening;
 }
 const gl = canvas.getContext("webgl2", {alpha:false, antialias:false, preserveDrawingBuffer:false});
+canvas.addEventListener("webglcontextlost",()=>spacecraftArt?.invalidateRoom());
 const hardDimensions=gl?gl.getParameter(gl.MAX_VIEWPORT_DIMS):[1,1];
 const textureLimit=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):1;
 const framebufferLimit=gl?gl.getParameter(gl.MAX_RENDERBUFFER_SIZE):1;
@@ -1110,6 +1111,7 @@ function uploadIndexedBatch(p,n,e,ne,kind,base,start){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,batch.indices);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,elements,gl.STATIC_DRAW);
   return ()=>{
+   if(slot===0)spacecraftArt.captureRoom(vertices,elements);
    if(slot===1)spacecraftArt.captureHull(vertices,elements);
    batch.num=ne;batch.vertexCapacity=n/8;
    if(slot===3)batch.art=artRanges;
@@ -1123,16 +1125,20 @@ function uploadIndexedBatch(p,n,e,ne,kind,base,start){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,batch.indices);
   gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,start*2,elements);
  }
- return ()=>invalidate(4);
+ return ()=>{
+  spacecraftArt.captureRoomSlice(id,base,start,vertices,elements);
+  invalidate(4);
+ };
 }
-function meshes(program,eva,hullCamera=null){
+function meshes(program,eva,hullCamera=null,stationView=false){
  // The body uses an integer joint default in generic slot 3. Station
  // VAOs disable that slot, but their shared float shader still reads it.
  gl.vertexAttrib4f(3,0,0,0,1);
  gl.uniform4f(program.armPose,0,0,0,-1);
  gl.bindVertexArray(room.vao);
- if(room.indices)gl.drawElements(gl.TRIANGLES,room.num,gl.UNSIGNED_SHORT,0);
- else gl.drawArrays(gl.TRIANGLES,0,room.num);
+ if(room.indices){
+  if(!hullCamera||spacecraftArt.roomVisible(stationView,hullCamera))gl.drawElements(gl.TRIANGLES,room.num,gl.UNSIGNED_SHORT,0);
+ }else gl.drawArrays(gl.TRIANGLES,0,room.num);
  const hasHull=!!hull.num&&(!hullCamera||spacecraftArt.hullVisible(hullCamera));
  const mask=sceneRender.mesh(eva,hasHull,!!hatchMesh.num,!!networkHull.num,Boolean(hullCamera&&networkHull.art),1,0);
  if(mask&1){gl.bindVertexArray(hull.vao);gl.drawElements(gl.TRIANGLES,hull.num,gl.UNSIGNED_SHORT,0);}
@@ -1466,7 +1472,7 @@ function render(alpha) {
  gl.uniform1i(scene.routeLens,sceneRender.lens(canPlay(),pose[20]));gl.uniform1i(scene.cargoReady,cargo.ready);gl.uniform1i(scene.routeReach,pose[10]);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(scene.sunMap,2);gl.uniform1i(scene.detailedShadow,Number(detailed));
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,(atlas>>0&1));gl.uniform1i(scene.panelStampReady,(atlas>>1&1));gl.uniform1i(scene.pressureStampReady,(atlas>>2&1));gl.uniform1i(scene.fasciaStampReady,(atlas>>3&1));gl.uniform1i(scene.hullCoatReady,(atlas>>4&1));gl.uniform1i(scene.stationFinish,Number(stationFinish));
- meshes(scene,eva,hullView);
+ meshes(scene,eva,hullView,stationView);
  if(passes&8){
   if(introHeld){
    if(relayPartsPolicy.plaqueDismissal(thirdPerson,...pose.subarray(0,5),...wallView)){

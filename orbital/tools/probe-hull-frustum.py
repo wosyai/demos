@@ -53,18 +53,20 @@ if(process.env.SHIP_CANDIDATE){
  // Exercise the authored GL bridge with a recorder, not a second copy of its mask logic.
  const host=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
  const picker=readFileSync(new URL('../web/equipment-pick.mjs',import.meta.url),'utf8');
- assert.match(host,/meshes\(depth,eva\);/);assert.match(host,/meshes\(scene,eva,hullView\);/);
+ assert.match(host,/meshes\(depth,eva\);/);assert.match(host,/meshes\(scene,eva,hullView,stationView\);/);
  assert.match(picker,/drawWorld\(program,eva\);/);
+ const fixture=await bindSpacecraftArt({...raw,scenery_motion:()=>0},readFileSync(process.env.SHIP_WASM),mesh.buffer.slice(mesh.byteOffset,mesh.byteOffset+mesh.byteLength));
  let current,draws=[];const gl={vertexAttrib4f:ghost,uniform4f:ghost,bindVertexArray:v=>current=v,drawElements:()=>draws.push(current)};
  const batch=vao=>({num:3,indices:true,vao});
  const source=host.slice(host.indexOf('function meshes('),host.indexOf('let skyFbo'));
  const draw=Function('gl','room','hull','hatchMesh','networkHull','sceneRender','spacecraftArt',source+'\nreturn meshes;')
-  (gl,batch('room'),batch('hull'),batch('hatch'),batch('network'),scenePolicy,ship);
+  (gl,batch('room'),batch('hull'),batch('hatch'),batch('network'),scenePolicy,fixture);
  const cam={eye:[100,0,0],basis:[1,0,1,0],optics:[1,1],roll:[1,0]};
  const pass=(program,view)=>{draws=[];draw(program,true,view);return draws;};
  const color={},depth={},pick={};
  const tri=new Float32Array([-.1,0,-5,0,0,0,0,0,.1,0,-5,0,0,0,0,0,0,.1,-5,0,0,0,0,0]);
- ship.captureHull(tri,new Uint16Array([0,1,2]));
+ const ix=new Uint16Array([0,1,2]);
+ fixture.captureHull(tri,ix);fixture.captureRoom(tri,ix);
  assert.deepEqual(pass(color,cam),['room','hatch','network']);
  assert.deepEqual(pass(color,{...cam,eye:[0,0,0]}),['room','hull','hatch','network']);
  assert.deepEqual(pass(depth),['room','hull','hatch','network']);
