@@ -51,3 +51,13 @@ front-end diagnostics.
   emitted a zero-size aggregate and handed the WebAssembly host a misaligned
   address. The owner-free direct local control and this aggregate case must
   both pass, independently.
+
+The later a9146a8e Linux CLI (SHA-256
+`8b303562c5ad2fad6d61621db0c03da797614075f86898c7e1546644f1c6f7fc`)
+parsed all four follow-up fixtures. The first retained B0003 for its
+post-join reborrow, the second retained two B0003 module binding errors, and
+the third retained three B0001 extent-intrinsic errors. The fourth linked
+normally; the Node/WASM import received pointer 66575 (not divisible by 4),
+count 4, and lanes `[3.5, 0, 2.425605042272943e-38, 0]` instead of
+`[0.5, 1.5, 2.5, 3.5]`. Successful linking or return value 1 does not
+count as passing this test.
