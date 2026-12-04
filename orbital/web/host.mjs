@@ -724,6 +724,13 @@ vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
    if(hatchPlate)col*=mix(vec3(.96,.99,1.01),vec3(1.10,1.025,.92),wear*.67);
  }
  vec3 energy=col*(ambient+lamp*direct*shadow*1.44)+max(directMetal*spec,sunFinish)*shadow*lamp;
+ if(abs(material.y-${n(126)})<${n(127)}){
+   // Recessed horizontal louvers. Fade to the original surface at coarse footprints.
+   float footprint=(abs(worldDx.y)+abs(worldDy.y))/${n(128)};
+   float fade=1.-smoothstep(${n(130)},${n(131)},footprint);
+   float slat=1.-smoothstep(.12,.42,abs(fract(world.y/${n(128)})-.5));
+   energy*=mix(1.,mix(${n(129)},1.,slat),fade);
+ }
  if(scratchable&&cuts.z>.0&&shadow>.04&&direct>.08){
    vec3 H=normalize(sunDir+normalize(eye-world));
    float streak=pow(max(dot(optical,H),0.),37.);
@@ -2160,7 +2167,7 @@ try{
   orbital:{
    indexed:uploadIndexed,hands:()=>{},
    avatar_rig(p,n){rigRow=new Float64Array(engine.memory.buffer,p,n);},
-   material_art(p,n){if(n!==126)throw Error("Unexpected station material profile");materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
+   material_art(p,n){if(n!==132)throw Error("Unexpected station material profile");materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
    sky_art(p,n){if(n!==43)throw Error("Unexpected celestial profile");skyArt=new Float64Array(engine.memory.buffer,p,n);},
    hud_view(p,n){if(n!==23)throw Error("Unexpected HUD projection");ownedHud.set(hudBorrow(p,n));hudRow=ownedHud;},
    render_budget(p,n){if(n!==3)throw Error("Unexpected renderer plan");renderPlan=new Float64Array(engine.memory.buffer,p,n);},
