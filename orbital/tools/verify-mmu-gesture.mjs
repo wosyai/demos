@@ -199,3 +199,60 @@ for(let i=0;i<64;i++){
 }
 assert(leftRail,'production detach action leaves the latched mode and stock pose still solves');
 console.log('rail gaze timings',JSON.stringify(railReport));
+
+// Reproduce both visual discontinuities through physical gameplay input.
+// The frame callback stays authoritative for physics; the rendered frame is
+// sampled separately at the actual alpha returned by the engine.
+async function railBoundary(hz, neutralize){
+ engine=new WebAssembly.Instance(mod,imports).exports;
+ engine._start();engine.select_deck(1);
+ await bindPose();
+ engine.input_clear();engine.input_advance(0,0);engine.tick(0,0,0,0);
+ const advance=()=>sample(engine.input_advance(1000/hz,1));
+ let prev=sample(1);
+ engine.input_stick(1,390,0,-32);
+ for(let i=0;i<hz*4&&!physics[10];i++)prev=advance();
+ assert.equal(physics[10],1);
+ engine.input_release(1);
+ for(let i=0;i<neutralize*hz/60;i++)prev=advance();
+ engine.input_action(0);
+ for(let i=0;i<hz&&physics[9]===0;i++){
+  const cur=advance();
+  if(physics[9]===1){
+   assert.equal(physics[34],0,'rail seat still stops the physical command');
+   assert(Math.abs(prev.frame[34]-cur.frame[34])<1e-6,'grab does not instantly zero the visual translation handle');
+   const direction=x=>{const {wrist,palm}=x.solved.joints.Left;const d=palm.map((y,k)=>y-wrist[k]);return d.map(y=>y/Math.hypot(...d));};
+   assert(angle(direction(prev),direction(cur))<1e-4,'left glove rotation remains continuous on the first grab frame');
+  }
+  prev=cur;
+ }
+ assert.equal(physics[9],1);
+ for(let i=0;i<hz&&physics[9]===1;i++)advance();
+ assert.equal(physics[9],2);
+ for(let i=0;i<hz/5;i++)advance();
+ return advance;
+}
+const boundaryReport=[];
+for(const hz of [60,120,240])for(const neutralize of [0,4]){
+ for(const [look,physicalStick] of [[true,false],[false,true],[true,true]]){
+  const advance=await railBoundary(hz,neutralize);
+  const initial=advance();
+  if(look)engine.input_pointer(0,36,1);
+  if(physicalStick)engine.input_stick(0,390,0,-23);
+  let actual;
+  for(let i=0;i<hz/60+1;i++){const s=advance();if(engine.input_status()&8){actual=s;break;}}
+  assert(actual,'fixed step must consume the received input');
+  const pitchDelta=initial.frame[4]-actual.frame[4];
+  assert(Math.abs(pitchDelta-(look?36*.0033:0))<1e-6);
+  assert.equal(actual.frame[35],0,'vertical look does not originate a horizontal MMU command');
+  if(physicalStick){
+   assert(actual.frame[36]>.40&&actual.frame[36]<.50,'actual signed elevation reaches the right MMU with or without gaze');
+  }else{
+   assert.equal(actual.frame[36],0,'look-only must not move the visible right MMU');
+   assert(dist(actual.solved.joints.Right.wrist,initial.solved.joints.Right.wrist)<.005,'look-only must not tug the loaded right glove');
+  }
+  assert(dist(actual.solved.joints.Right.wrist,actual.expected[1])<1e-6);
+  boundaryReport.push({hz,neutralize,look,physicalStick,pitchDelta,right:actual.frame.slice(35,37)});
+ }
+}
+console.log('rail boundary/gaze controls',JSON.stringify(boundaryReport));
