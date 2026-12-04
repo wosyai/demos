@@ -18,11 +18,30 @@ for(let c=0;c<=0x10ffff;c++){
  append(groups.cased,c,Number(propC.test(raw)));
  append(groups.ignored,c,Number(propI.test(raw)));
 }
-function tree(rows,level){
- if(!rows.length)return '0';
- const m=rows.length>>1,[a,b,v]=rows[m],pad=' '.repeat(level);
- return `if(c<${a}){\n${pad} ${tree(rows.slice(0,m),level+1)}\n${pad}}else{if(c<=${b}){${v}}else{\n${pad} ${tree(rows.slice(m+1),level+1)}\n${pad}}}`;
+// One flat range table and a bounded binary search shared by all three
+// Unicode properties. The rows are sorted/disjoint within each index window.
+const records=[];
+const spans={};
+for(const [name,ranges] of Object.entries(groups)){
+ spans[name]=[records.length,records.length+ranges.length];
+ records.push(...ranges);
 }
 console.log('%%start');
-for(const [name,ranges] of Object.entries(groups))console.log(`i64(i64) ${name}=fn(c){\n ${tree(ranges,1)}\n};`);
+console.log('i64[3]['+records.length+'] case_ranges=[');
+for(let i=0;i<records.length;i+=5){
+ console.log(' '+records.slice(i,i+5).map(row=>'['+row.join(',')+']').join(',')+(i+5<records.length?',':''));
+}
+console.log('];');
+console.log(`i64(i64,i32,i32) lookup=fn(code,lo,hi){
+ if(lo>=hi){0}else{
+  i32 middle=lo+(hi-lo)/2;
+  u64 row=core.int_extend<u64>(middle);
+  i64 first=case_ranges[row][0];i64 last=case_ranges[row][1];
+  if(code<first){lookup(code,lo,middle)}else{
+   if(code>last){lookup(code,middle+1,hi)}else{case_ranges[row][2]}
+  }
+ }
+};`);
+for(const [name,[lo,hi]] of Object.entries(spans))
+ console.log('i64(i64) '+name+'=fn(c){lookup(c,'+lo+','+hi+')};');
 console.log('%%end');

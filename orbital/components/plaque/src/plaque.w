@@ -343,30 +343,30 @@ unit(*?u8,i64,i32) plaque_style_write=fn(bytes,at,unit_value){
  *!i32 cell=unsafe{core.pointer_cast<*!i32>(core.offset<u8>(bytes,at*4))};
  *cell=unit_value;
 };
-bool(*?u8,i64,i32,i32,i32) plaque_style_same_units=fn(bytes,base,slot,i,n){
- if(i>=n){true}else{
+bool(*?u8,i64,i32,i32,i32) plaque_style_same_units=fn(bytes,base,slot,i,unit_count){
+ if(i>=unit_count){true}else{
   plaque_style_read(bytes,base+core.int_extend<i64>(i))==browser.css_unit(slot,i)
-   &&plaque_style_same_units(bytes,base,slot,i+1,n)
+   &&plaque_style_same_units(bytes,base,slot,i+1,unit_count)
  }
 };
 bool(*?u8,i64,i32) plaque_style_same=fn(bytes,base,slot){
  if(slot>=5){true}else{
-  i32 n=browser.css_length(slot);
-  plaque_style_read(bytes,base)==n&&plaque_style_same_units(bytes,base+1,slot,0,n)
-   &&plaque_style_same(bytes,base+1+core.int_extend<i64>(n),slot+1)
+  i32 unit_count=browser.css_length(slot);
+  plaque_style_read(bytes,base)==unit_count&&plaque_style_same_units(bytes,base+1,slot,0,unit_count)
+   &&plaque_style_same(bytes,base+1+core.int_extend<i64>(unit_count),slot+1)
  }
 };
-unit(*?u8,i64,i32,i32,i32) plaque_style_copy_units=fn(bytes,base,slot,i,n){
- if(i<n){
+unit(*?u8,i64,i32,i32,i32) plaque_style_copy_units=fn(bytes,base,slot,i,unit_count){
+ if(i<unit_count){
   plaque_style_write(bytes,base+core.int_extend<i64>(i),browser.css_unit(slot,i));
-  plaque_style_copy_units(bytes,base,slot,i+1,n);
+  plaque_style_copy_units(bytes,base,slot,i+1,unit_count);
  };
 };
 unit(*?u8,i64,i32) plaque_style_copy=fn(bytes,base,slot){
  if(slot<5){
-  i32 n=browser.css_length(slot);plaque_style_write(bytes,base,n);
-  plaque_style_copy_units(bytes,base+1,slot,0,n);
-  plaque_style_copy(bytes,base+1+core.int_extend<i64>(n),slot+1);
+  i32 unit_count=browser.css_length(slot);plaque_style_write(bytes,base,unit_count);
+  plaque_style_copy_units(bytes,base+1,slot,0,unit_count);
+  plaque_style_copy(bytes,base+1+core.int_extend<i64>(unit_count),slot+1);
  };
 };
 i32(i32,i32,i32) plaque_style_observe=fn(op,kind,native_same){
