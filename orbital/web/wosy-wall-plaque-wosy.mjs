@@ -8,7 +8,7 @@ import {requireCleanGpu} from "./scene-render-policy.mjs";
 const actionKinds=["link","start","controls"];
 export async function bindPlaquePolicy(bytes,coarse){
  const decoder=new TextDecoder(),words=[],palette=[];
- let wasm,profile,rect,projected,wire,drawLayout,write,summary,draw,surface,cssValues,queryFact;
+ let wasm,profile,rect,projected,meshPacket,summary,draw,surface,cssValues,queryFact;
  const read=(p,n)=>decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));
  wasm=(await WebAssembly.instantiate(bytes,{plaque_view:{
   query_fact:index=>Number(queryFact(index)),probe_now:()=>performance.now(),
@@ -23,10 +23,9 @@ export async function bindPlaquePolicy(bytes,coarse){
   summary_separator(p,n){summary+=decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));},
   profile(...values){profile=values;},
   rect(...values){rect=values;},
-  vertex(x,y,z,u,v,role){
-   wire[write++]=x;wire[write++]=y;wire[write++]=z;wire[write++]=u;wire[write++]=v;wire[write++]=role;
+  draw_buffer(address,lanes,count,...probeOffsets){
+   meshPacket={wire:new Float32Array(wasm.memory.buffer,address,lanes).slice(),count,probeOffsets};
   },
-  draw_layout(count,total,...probeOffsets){drawLayout={count,probeOffsets};wire=new Float32Array(total*6);write=0;},
   projection(x,y,w,h,...corners){
    const positions=[],precision=wasm.plaque_binding(1,0);
    for(let i=0;i<corners.length;i+=2)positions.push(corners[i].toFixed(precision)+"% "+corners[i+1].toFixed(precision)+"%");
@@ -57,9 +56,10 @@ export async function bindPlaquePolicy(bytes,coarse){
    }
   }finally{cssValues=null;}
  },art(id,page,sink){draw=sink;try{wasm.plaque_art(id,page);}finally{draw=null;}},description(page){summary="";const id=wasm.plaque_description(page);return {action:words[id],summary};},mesh(form){
+  meshPacket=null;
   wasm.plaque_mesh(form.id);
-  if(write!==wire.length)throw Error("The Wosy plaque mesh wire is incomplete.");
-  const mesh={wire,...drawLayout};wire=null;return mesh;
+  if(!meshPacket)throw Error("The Wosy plaque mesh wire is incomplete.");
+  return meshPacket;
  },project(form,camera,box,kind){
   projected=null;
   wasm.plaque_project(form.id,actionKinds.indexOf(kind),...camera.eye,...camera.basis,...camera.roll,...camera.optics,

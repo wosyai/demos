@@ -14,8 +14,7 @@ browser = extern wasm "plaque_view" {
  unsafe unit(*?u8,u32) summary_separator;
  unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) profile;
  unit(f64,f64,f64,f64) rect;
- unit(f64,f64,f64,f64,f64,f64) vertex;
- unit(i32,i32,i32,i32,i32) draw_layout;
+ unsafe unit(*?u8,i32,i32,i32,i32,i32) draw_buffer;
  unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) projection;
  i32(i32) css_length;
  i32(i32,i32) css_unit;
@@ -92,7 +91,16 @@ Point(Form,f64,f64) point=fn(face,u,v){
 };
 Point(Point) rear=fn(p){{.x=p.x-0.0317;.y=p.y;.z=p.z-0.0244;}};
 Point(Point) lower_mount=fn(p){{.x=p.x;.y=p.y-0.053*2.0;.z=p.z;}};
-unit(Point,f64,f64,f64) vertex=fn(p,u,v,role){browser.vertex(p.x,p.y,p.z,u,v,role);};
+*?u8 mesh_bytes=null;
+i32 mesh_lanes=0;
+unit(f64) mesh_lane=fn(value){
+ *?f32 rows=unsafe{core.pointer_cast<*?f32>(mesh_bytes)};
+ *!f32 slot=unsafe{core.pointer_cast<*!f32>(core.offset<f32>(rows,core.int_extend<i64>(mesh_lanes)))};
+ *slot=core.float_trunc<f32>(value);mesh_lanes=mesh_lanes+1;
+};
+unit(Point,f64,f64,f64) vertex=fn(p,u,v,role){
+ mesh_lane(p.x);mesh_lane(p.y);mesh_lane(p.z);mesh_lane(u);mesh_lane(v);mesh_lane(role);
+};
 unit(Point,Point,Point,Point,f64) quad=fn(a,b,c,d,role){
  vertex(a,0.0,0.0,role);vertex(b,1.0,0.0,role);vertex(c,1.0,1.0,role);
  vertex(a,0.0,0.0,role);vertex(c,1.0,1.0,role);vertex(d,0.0,1.0,role);
@@ -108,18 +116,25 @@ unit(Form,f64) mount=fn(face,u){
 };
 unit(Form,UV,f64) probe=fn(face,uv,fraction){
  Point q=point(face,uv.l+(uv.r-uv.l)*fraction,uv.t+(uv.b-uv.t)*0.50);
- browser.vertex(q.x+0.010*plane_z,q.y,q.z+0.010*plane_x,0.0,0.0,0.0);
+ Point projected={.x=q.x+0.010*plane_z;.y=q.y;.z=q.z+0.010*plane_x;};
+ vertex(projected,0.0,0.0,0.0);
 };
 unit(Form,UV) probe_row=fn(face,uv){probe(face,uv,0.30);probe(face,uv,0.50);probe(face,uv,0.70);};
 unit(i32) plaque_mesh=fn(id){
  Form face=form(id);
  i32 count=6*(6+2*4);
- browser.draw_layout(count,count+9,count,count+3,count+6);
+ i32 lanes=(count+9)*6;
+ mesh_bytes=unsafe{core.alloc(core.int_extend<u64>(lanes)*4,4)};
+ mesh_lanes=0;
+ if(mesh_bytes!=null){
  Point a=point(face,0.0,0.0);Point b=point(face,1.0,0.0);Point c=point(face,1.0,1.0);Point d=point(face,0.0,1.0);
  Point ar=rear(a);Point br=rear(b);Point cr=rear(c);Point dr=rear(d);
  quad(a,b,c,d,1.0);quad(ar,br,b,a,0.0);quad(dr,d,c,cr,0.0);quad(b,br,cr,c,0.0);quad(ar,a,d,dr,0.0);quad(br,ar,dr,cr,0.0);
  mount(face,0.22);mount(face,0.78);
  probe_row(face,normalized_rect(face,id,0));probe_row(face,normalized_rect(face,id,1));probe_row(face,normalized_rect(face,id,2));
+  if(mesh_lanes==lanes){unsafe{browser.draw_buffer(mesh_bytes,lanes,count,count,count+3,count+6);};};
+  unsafe{core.free(mesh_bytes);};mesh_bytes=null;
+ };
 };
 unit(i32,i32) plaque_uv=fn(id,kind){
  UV uv=normalized_rect(form(id),id,kind);
