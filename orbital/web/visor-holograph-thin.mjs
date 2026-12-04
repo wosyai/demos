@@ -112,11 +112,9 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
- const coords=new Float32Array(24),zones=new Float32Array(24),motion=new Float32Array(6);
- for(let i=0;i<3;i++)coords.set(art.uv(i),i*4);
  const hardware=gl.getParameter(gl.MAX_TEXTURE_SIZE);
  if(!Number.isInteger(hardware)||hardware<1)throw Error("Visor texture limit is unavailable");
- let drawLayout=null;
+ let drawLayout=null,wire=null;
  function prepare({layout,report,detached=false,density=1}){
   if(!layout)return Boolean(art.cache(0)&8);
   const r=report;
@@ -134,11 +132,8 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
    }
    if(plan&(1<<i))contents(l.ctx,fitText,layout,r,i,art);
   }
-  if(plan&8){drawLayout={...layout,detached};art.compose(drawLayout,r,putProjected);}
+  if(plan&8){drawLayout={...layout,detached};wire=art.packedCompose(drawLayout,r);}
   return Boolean(plan&8);
- }
- function putProjected(x,y,w,h,angle,i){
-  const o=i*4;zones[o]=x;zones[o+1]=y;zones[o+2]=w;zones[o+3]=h;motion[i]=angle;
  }
  function render(reveal=1){
   const plan=art.cache(1),raster=plan>>>8;
@@ -160,7 +155,7 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
    art.cache(2,0,0,0,1<<i);
   }
   gl.useProgram(prog);gl.uniform1i(inkLoc,6);gl.uniform1f(revealLoc,reveal);gl.uniform1i(surfaceLoc,Number(d.detached));gl.uniform2f(v,d.width,d.height);
-  gl.uniform4fv(z,zones);gl.uniform4fv(tc,coords);gl.uniform1fv(mt,motion);gl.bindVertexArray(vao);
+  gl.uniform4fv(z,wire.zones);gl.uniform4fv(tc,wire.coords);gl.uniform1fv(mt,wire.motion);gl.bindVertexArray(vao);
   gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);
   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.drawArrays(gl.TRIANGLES,0,art.drawRecords());

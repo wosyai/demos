@@ -1,5 +1,5 @@
 %%start
-out=extern wasm "visor_art_view" {unsafe unit(*?u8,i32) boot_buffer; unit(i32,f64,f64,f64,f64,f64) number;};
+out=extern wasm "visor_art_view" {unsafe unit(*?u8,i32) boot_buffer; unit(i32,f64,f64,f64,f64,f64) number; unsafe unit(*?u8,i32,*?u8,i32,*?u8,i32) draw_packet;};
 f64(f64,f64) min=fn(a,b){if(a<b){a}else{b}};
 f64(f64,f64) max=fn(a,b){if(a>b){a}else{b}};
 f64(f64,f64,f64) clamp=fn(x,a,b){max(a,min(b,x))};
@@ -191,23 +191,56 @@ unit(f64,f64,f64,f64,i32,i32,i32,i32,f64,f64) paint_bar=fn(x,y,w,ratio,base,base
 f64(f64,f64,f64) px=fn(v,w,n){clamp(v,-0.9,0.9)*w*0.5+w*0.5-n*0.5};
 f64(f64,f64,f64) py=fn(v,h,n){(0.0-clamp(v,-0.86,0.86))*h*0.5+h*0.5-n*0.5};
 f64[5] headings=[8.0,0.0,3.141592653589793,1.5707963267948966,-1.5707963267948966];
-unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,i32) projection=fn(kind,x,y,w,h,aw,ah,route,angle,edge){
- if(kind==0){out.number(3,px(x,w,21.0),py(y,h,21.0),21.0,21.0,if(edge==1){2.0}else{0.0});};
- if(kind==1){out.number(5,px(x,w,27.0),py(y,h,27.0),27.0,27.0,angle*3.141592653589793/180.0);
- out.number(2,clamp(px(x,w,0.0)-aw*0.5,8.0,w-aw-8.0),clamp(py(y,h,0.0)-ah-19.0,route+4.0,h-146.0),aw,ah,0.0);};
- if(kind==2){out.number(4,0.0,0.0,0.0,0.0,if(edge>=0&&edge<=4){headings[core.int_extend<u64>(edge)]}else{8.0});};
+f32[24] draw_zone=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
+f32[24] draw_uv=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
+f32[6] draw_motion=[0.0,0.0,0.0,0.0,0.0,0.0];
+bool gpu_packet=false;
+unit(i32,f64,f64,f64,f64,f64) draw_row=fn(row,x,y,w,h,angle){
+ if(gpu_packet){
+  u64 slot=core.int_extend<u64>(row);
+  draw_zone[slot*4]=core.float_trunc<f32>(x);
+  draw_zone[slot*4+1]=core.float_trunc<f32>(y);
+  draw_zone[slot*4+2]=core.float_trunc<f32>(w);
+  draw_zone[slot*4+3]=core.float_trunc<f32>(h);
+  draw_motion[slot]=core.float_trunc<f32>(angle);
+ }else{out.number(row,x,y,w,h,angle);};
 };
-unit(i32) hide=fn(row){out.number(row,-1024.0,-1024.0,1.0,1.0,0.0);};
+unit(i32) draw_uv_rows=fn(row){
+ if(row<3){
+  layout.R rect=atlas_rect(row);layout.R size=atlas_rect(3);
+  u64 address=core.int_extend<u64>(row)*4;
+  draw_uv[address]=core.float_trunc<f32>((rect.x+0.7)/size.x);
+  draw_uv[address+1]=core.float_trunc<f32>((rect.y+0.7)/size.y);
+  draw_uv[address+2]=core.float_trunc<f32>((rect.x+rect.w-0.7)/size.x);
+  draw_uv[address+3]=core.float_trunc<f32>((rect.y+rect.h-0.7)/size.y);
+  draw_uv_rows(row+1);
+ };
+};
+unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,i32) projection=fn(kind,x,y,w,h,aw,ah,route,angle,edge){
+ if(kind==0){draw_row(3,px(x,w,21.0),py(y,h,21.0),21.0,21.0,if(edge==1){2.0}else{0.0});};
+ if(kind==1){draw_row(5,px(x,w,27.0),py(y,h,27.0),27.0,27.0,angle*3.141592653589793/180.0);
+ draw_row(2,clamp(px(x,w,0.0)-aw*0.5,8.0,w-aw-8.0),clamp(py(y,h,0.0)-ah-19.0,route+4.0,h-146.0),aw,ah,0.0);};
+ if(kind==2){draw_row(4,0.0,0.0,0.0,0.0,if(edge>=0&&edge<=4){headings[core.int_extend<u64>(edge)]}else{8.0});};
+};
+unit(i32) hide=fn(row){draw_row(row,-1024.0,-1024.0,1.0,1.0,0.0);};
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,i32,f64,f64,i32,i32,f64,f64,i32,i32,f64,f64,f64) compose=
 fn(w,h,aw,ah,ax,ay,awidth,aheight,bx,by,bwidth,bheight,marker,mx,my,aim,target,tx,ty,edge,warning,wx,wy,angle){
- out.number(0,ax,ay,awidth,aheight,0.0);out.number(1,bx,by,bwidth,bheight,0.0);
+ draw_row(0,ax,ay,awidth,aheight,0.0);draw_row(1,bx,by,bwidth,bheight,0.0);
  if(marker!=0){projection(0,mx,my,w,h,0.0,0.0,0.0,0.0,aim);}else{hide(3);};
  if(target!=0){
   layout.R cue=layout.direction_rect(w,h,edge,tx,ty,ax,ay,awidth,aheight,bx,by,bwidth,bheight);
   f64 phase=if(edge>=0&&edge<=4){headings[core.int_extend<u64>(edge)]}else{8.0};
-  out.number(4,cue.x,cue.y,cue.w,cue.h,phase);
+  draw_row(4,cue.x,cue.y,cue.w,cue.h,phase);
  }else{hide(4);};
  if(warning!=0){projection(1,wx,wy,w,h,aw,ah,ay+aheight,angle,0);}else{hide(2);hide(5);};
+};
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,i32,f64,f64,i32,i32,f64,f64,i32,i32,f64,f64,f64) packed_compose=
+fn(w,h,aw,ah,ax,ay,awidth,aheight,bx,by,bwidth,bheight,marker,mx,my,aim,target,tx,ty,edge,warning,wx,wy,angle){
+ gpu_packet=true;
+ compose(w,h,aw,ah,ax,ay,awidth,aheight,bx,by,bwidth,bheight,marker,mx,my,aim,target,tx,ty,edge,warning,wx,wy,angle);
+ gpu_packet=false;
+ draw_uv_rows(0);
+ unsafe{out.draw_packet(core.pointer_cast<*?u8>(&?draw_zone[0]),24,core.pointer_cast<*?u8>(&?draw_uv[0]),24,core.pointer_cast<*?u8>(&?draw_motion[0]),6);};
 };
 unit(i32,f64,f64) path_point=fn(i,x,y){
  out.number(i,x,y,if(i==0){0.0}else{1.0},0.0,0.0);

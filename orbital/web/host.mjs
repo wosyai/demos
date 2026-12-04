@@ -857,15 +857,27 @@ function render(alpha) {
  return Boolean(backing&2);
 }
 function createVisorArtTransport(getPolicy,controlInk){
- let vertices,numeric,readLabel;const decoder=new TextDecoder();
+ let vertices,numeric,readLabel,drawPacket;const decoder=new TextDecoder();
  const imports={visor_art_view:{
   label(pointer,length){readLabel=decoder.decode(new Uint8Array(getPolicy().memory.buffer,pointer,length));},
+  draw_packet(zoneAddress,zoneCount,uvAddress,uvCount,motionAddress,motionCount){
+   const memory=getPolicy().memory.buffer;
+   drawPacket={
+    zones:new Float32Array(memory,zoneAddress,zoneCount).slice(),
+    coords:new Float32Array(memory,uvAddress,uvCount).slice(),
+    motion:new Float32Array(memory,motionAddress,motionCount).slice()
+   };
+  },
   boot_buffer(address,length){vertices=new Float32Array(getPolicy().memory.buffer,address,length).slice();},
   number(i,a,b,c,d,e){numeric(a,b,c,d,e,i);}
  }};
  function label(i){readLabel="";getPolicy().visor_art_chapter(i);return readLabel;}
  function receive(fn,args,sink){numeric=sink;try{getPolicy()[fn](...args);}finally{numeric=null;}}
  function row(fn,...args){let out;receive(fn,args,(a,b,c,d,e)=>{out=[a,b,c,d,e];});return out;}
+ function poseArgs(d,{marker:m,target:t,warning:a}){
+  return [d.width,d.height,d.alertW,d.alertH,...d.route,...d.status,
+   m?.on,m?.x??0,m?.y??0,m?.aim,t?.on,t?.x??0,t?.y??0,t?.edge,!!a,a?.x??0,a?.y??0,a?.angle??0];
+ }
  function text(raw){
   const s=String(raw??""),w=getPolicy().hud_copy;w(0);
   for(let i=0;i<s.length;i++)w(1,s.charCodeAt(i),i);
@@ -905,9 +917,11 @@ function createVisorArtTransport(getPolicy,controlInk){
   choice:(...a)=>getPolicy().hud_choice(...a),blocks:(...a)=>getPolicy().hud_blocks(...a),
   cache:(...a)=>getPolicy().visor_cache(...a),
   path(k,w,h){const out=[];receive("visor_art_path",[k,w,h],(x,y,op)=>out.push([x,y,op]));return out;},
-  compose(d,{marker:m,target:t,warning:a},emit){
-   receive("visor_art_compose",[d.width,d.height,d.alertW,d.alertH,...d.route,...d.status,
-    m?.on,m?.x??0,m?.y??0,m?.aim,t?.on,t?.x,t?.y,t?.edge,!!a,a?.x??0,a?.y??0,a?.angle??0],emit);
+  compose(d,report,emit){receive("visor_art_compose",poseArgs(d,report),emit);},
+  packedCompose(d,report){
+   drawPacket=null;getPolicy().visor_packed_compose(...poseArgs(d,report));
+   if(!drawPacket)throw Error("WOSY visor draw packet missing.");
+   return drawPacket;
   },
   segments(...facts){const sink=facts.pop();receive("visor_paint_bar",facts,sink);}
  };

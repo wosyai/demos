@@ -521,6 +521,10 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,i32,f64,f64,i32,i32,f64,f64
 fn(w,h,aw,ah,ax,ay,awidth,aheight,bx,by,bwidth,bheight,marker,mx,my,aim,target,tx,ty,edge,warning,wx,wy,angle){
  art.compose(w,h,aw,ah,ax,ay,awidth,aheight,bx,by,bwidth,bheight,marker,mx,my,aim,target,tx,ty,edge,warning,wx,wy,angle);
 };
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,i32,f64,f64,i32,i32,f64,f64,i32,i32,f64,f64,f64) visor_packed_compose=
+fn(w,h,aw,ah,ax,ay,awidth,aheight,bx,by,bwidth,bheight,marker,mx,my,aim,target,tx,ty,edge,warning,wx,wy,angle){
+ art.packed_compose(w,h,aw,ah,ax,ay,awidth,aheight,bx,by,bwidth,bheight,marker,mx,my,aim,target,tx,ty,edge,warning,wx,wy,angle);
+};
 unit(f64,f64,f64,f64) visor_segment_bar=fn(x,y,w,r){art.bar(x,y,w,r);};
 unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,i32) visor_art_projection=fn(k,x,y,w,h,a,b,r,t,e){art.projection(k,x,y,w,h,a,b,r,t,e);};
 unit(i32,f64,f64) visor_art_path=fn(k,w,h){art.path(k,w,h);};
