@@ -90,5 +90,14 @@ for(const branded of [0,1]){
  assert.deepEqual(Array.from({length:count},(_,slot)=>failed.flight_fatal_step(slot,branded)),
   [1,2,3,4,5,6,7,8,9,branded?10:0,11,12]);
  assert.equal(failed.flight_fatal_step(count,branded),0);
- assert.equal(failed.opening_error_surface(branded),branded);
+ assert.equal(failed.session_opening_failure(2,branded,0),branded?2:0);
+}
+
+for(const mode of [0,1]){
+ const session=await fresh();
+ session.session(1,0,mode,0);session.session(15,0,mode,0);
+ assert.equal(session.session_opening_failure(0,mode,1),7);
+ assert.equal(session.session_opening_failure(0,mode,0),mode?19:1);
+ assert.equal(session.session_opening_failure(0,mode,0),mode?3:1);
+ assert.equal(session.session_opening_failure(1,mode,0),0);
 }

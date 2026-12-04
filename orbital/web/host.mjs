@@ -30,8 +30,11 @@ const main = canvas.parentElement;
 const options=new URLSearchParams(location.search);
 const openingReceipt=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningReceipt");
 const openingMode=openingReceipt?.value;
+const openingFault=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningFault");
+const embeddedOpeningFailure=openingFault?.value;
 if(openingReceipt?.writable!==false||openingReceipt.configurable!==false||
-   !(Object.is(openingMode,0)||openingMode===1)){
+   !(Object.is(openingMode,0)||openingMode===1)||openingFault?.writable!==false||
+   openingFault.configurable!==false||typeof embeddedOpeningFailure!=="function"){
  const error=openingContractError("The WOSY opening selector did not provide a valid route.");
  publishOpeningError(error,"opening-selector");
  throw error;
@@ -70,9 +73,22 @@ let startup,flightSession=null,frameClock=null,frameGate=null,exerciseRequest=nu
 function activity(command){
  const effect=startup?.flight_activity(command)??0;active=!!(effect&1);return effect&2;
 }
-function reportOpeningFailure(reason){
- if(flightSession?flightSession(18,0,0,0):wosyHome)publishEntry("error",reason);
+function openingFailureReceipt(operation,error){
+ const contractFailed=Number(error?.name==="OpeningContractError");
+ // Select the present WOSY endpoint, not a second route/error policy.
+ const evaluator=startup?.session_opening_failure;
+ if(evaluator)return evaluator(operation,openingMode,contractFailed);
+ return embeddedOpeningFailure(operation,openingMode,contractFailed,0,0);
 }
+function applyOpeningFailure(effect,error,reason){
+ const message=String(error?.message??error);
+ if(effect&1)$("error").textContent=message;
+ if(effect&2)setOpeningFailure(message);
+ if(effect&4)publishEntry("error","opening-selector");
+ if(effect&8)publishEntry("error","opening-load");
+ if(effect&16)publishEntry("error",reason);
+}
+function reportOpeningFailure(reason){applyOpeningFailure(openingFailureReceipt(1),undefined,reason);}
 let requiredAssetFailure=null;
 const flightFailed=()=>Boolean(startup?.flight_activity(6));
 function failRequiredAsset(asset,cause){
@@ -2123,7 +2139,8 @@ try{
    return sessionExports.session_option_value(slot,value.length,...[0,3,6,9].map(i=>keyboardWord(value,i)));
   });
   flags=sessionExports.opening_options(1,...optionFacts);
-  if(!Number.isInteger(flags)||flags<0||flags>255||(flags&1)!==openingMode)throw Error("Invalid opening route receipt.");
+  if(!Number.isInteger(flags)||flags<0||flags>255||(flags&1)!==openingMode||
+     typeof sessionExports.session_opening_failure!=="function")throw Error("Invalid opening route receipt.");
  }catch(cause){
   throw openingContractError("The WOSY flight session did not confirm the opening route.",cause);
  }
@@ -2460,14 +2477,9 @@ try{
  window.addEventListener("blur",()=>relayAudio.setActive(false));
  requestAnimationFrame(animate);
 }catch(e){
- if(e?.name==="OpeningContractError")publishOpeningError(e,"opening-selector");
- else if(!flightSession)publishOpeningError(e,"opening-load");
- else{
-  $("error").textContent=String(e.message);
-  if(startup.opening_error_surface(wosyHome))setOpeningFailure(String(e.message));
-  reportOpeningFailure();
- }
+ applyOpeningFailure(openingFailureReceipt(0,e),e);
  console.error(e);
+ throw e;
 }
 
 const networkCue=document.createElement("div");

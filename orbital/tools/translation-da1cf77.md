@@ -6,7 +6,7 @@ JavaScript transfers browser facts and executes receipts. Native DOM/GL/Audio ob
 
 | Browser file | WOSY authority and native binding |
 | --- | --- |
-| index.html | Flight Session's **opening_request / opening_value** decide the opening based on native URL strings. Inline HTML borrows URLSearchParams, encodes UTF-16, invokes compiled WOSY and reflects its receipt. Session runs the same value classifier from source, independently. |
+| index.html | Flight Session's **opening_request / opening_value** decide the opening based on native URL strings. Inline HTML borrows URLSearchParams, encodes UTF-16, invokes compiled WOSY and reflects its receipt. Session runs the same value classifier from source, independently. The shell and the Session also share the opening failure classifier: the embedded function selects effects before the Session is installed; the Session adds the authoritative one-shot boot signal once installed. An absent or invalid embedded selector is a direct terminal contract error. |
 | apollo-woven-suit.mjs | Apollo Hand's suit_solve computes the actual world-space targets, bases, reach/IK, carry/contact, re-fits, collar, wrist/palm and finger transforms for both routes. WOSY emits typed joint/palette writes and diagnostics; JS only binds GLB names/rows and applies the native writes. Suit Catalog owns first-appearance group identity. |
 | apple-physical.mjs | Relay Parts supplies mandatory asset, deadline, GLTF admission/UV rules, normalization and pose. Browser provides GLTF schema/GL uploads and image decode. No substitute art. |
 | audio_bridge.mjs | Suit Audio owns mute preference, activate/mute effects and PCM. Browser provides native storage, Promise and PCM transfers and the event's UTF-16 units. |

@@ -16,6 +16,12 @@ for(const [search,branded] of cases){
  const scope={URLSearchParams,location:{search},WebAssembly,Uint8Array,atob,document};
  vm.runInNewContext(program,scope);
  assert.equal(scope.orbitalOpeningReceipt,Number(branded),search);
+ const fault=scope.orbitalOpeningFault,mode=Number(branded);
+ assert.equal(typeof fault,"function");
+ assert.equal(fault(0,mode,1,0,0),7);
+ assert.equal(fault(0,mode,0,0,0),11);
+ assert.equal(fault(1,mode,0,0,0),mode?16:0);
+ assert.equal(fault(2,mode,0,0,0),mode?2:0);
  assert.equal('wosyOpening' in root.dataset,branded,search);
  assert.equal('wosyBrand' in root.dataset,branded,search);
  assert.equal(events.length,Number(branded),search);
