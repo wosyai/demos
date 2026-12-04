@@ -235,7 +235,8 @@ f64(i32) scene_css_inset=fn(n){
      magnitude/css_pow10(core.int_trunc<i32>(shift_magnitude))
     }
    };
-   if(scaled-scaled!=0.0||scaled==0.0){0.0}else{if(sign==45){0.0-scaled}else{scaled}}
+   f64 max_finite=1.7976931348623157e308;
+   if(scaled>0.0&&scaled<=max_finite){if(sign==45){0.0-scaled}else{scaled}}else{0.0}
   }
  }
 };

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {nativeWasi} from '../web/scene-render-policy.mjs';
 const w=new WebAssembly.Module(readFileSync(process.argv[2]));
-const imports={};
-for(const {module,name} of WebAssembly.Module.imports(w))(imports[module]??={})[name]=()=>0;
+const imports={wasi_snapshot_preview1:nativeWasi('Menu Presentation')};
+for(const {module,name} of WebAssembly.Module.imports(w))(imports[module]??={})[name]??=()=>0;
 const {keyboard_flight:f,keyboard_mission:m,keyboard_escape:esc,_start}=new WebAssembly.Instance(w,imports).exports;
 _start();
 const menuPolicy=new WebAssembly.Instance(w,imports).exports;

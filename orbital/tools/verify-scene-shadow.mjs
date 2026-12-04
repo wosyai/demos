@@ -126,6 +126,10 @@ for(const [kind,step] of [[0,4],[1,7],[2,10]]){
 }
 for(const [str,expected] of [['',0],['bad',0],['Infinity',0],['-0',0],['  12px',12],['-.125px',-.125],
  ['+.5px',.5],['  13.25px ',13.25],['1.25e+2px',125],['1.25e-2px',.0125],['4e+px',4],['.px',0],
- ['\ufeff3.25px',3.25],['1e500px',0]]){
+ ['\ufeff3.25px',3.25],['1e500px',0],['-1e500px',0]]){
  assert.equal(policy.cssInset(str),expected,str);
 }
+
+const largeInset=policy.cssInset('1e308px');
+assert(Number.isFinite(largeInset)&&largeInset>1e307);
+assert.equal(policy.cssInset('-1e308px'),-largeInset);

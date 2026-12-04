@@ -1,4 +1,7 @@
 // Native WebGL transaction boundary; callers apply their WOSY receipt only after success.
+export function nativeWasi(component){
+ return {proc_exit(code){throw Error(component+" exited: "+code);}};
+}
 export function requireCleanGpu(gl){
  if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR||gl.isContextLost())throw Error("WebGL upload failed.");
 }
@@ -56,7 +59,7 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
 // only borrows native frame facts and copies byte spans out of WASM memory.
 export function createFlightTraceTransport(getSession,getFrame){
  let target,openingFacts,openingRow,publishOpeningRecord;
- const imports={flight_trace_view:{
+ const imports={wasi_snapshot_preview1:nativeWasi("Flight Session"),flight_trace_view:{
   bytes(address,length){
    if(!target)throw Error("A WOSY timing output was not requested.");
    target.push(new Uint8Array(getSession().memory.buffer,address,length).slice());

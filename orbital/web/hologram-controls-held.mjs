@@ -1,4 +1,4 @@
-import {requireCleanGpu} from "./scene-render-policy.mjs";
+import {nativeWasi,requireCleanGpu} from "./scene-render-policy.mjs";
 const ALIGN=["left","center","right"];
 const color=(r,g,b,a)=>"rgba("+r+","+g+","+b+","+a+")";
 
@@ -66,7 +66,7 @@ export function createControlInkTransport(){
   try{policy.ink_item(kind,...rect,focus,hover,caption,danger,value,mark);}
   finally{ctx=null;copy=null;gradient=null;memory=null;}
  }
- return {observe,imports:{menu_ink_view:view,menu_observation_view:observation,menu_ink_math:{sqrt:Math.sqrt}},
+ return {observe,imports:{wasi_snapshot_preview1:nativeWasi("Menu Presentation"),menu_ink_view:view,menu_observation_view:observation,menu_ink_math:{sqrt:Math.sqrt}},
  paint(policy,canvas,item){
   paint(policy,canvas,item.kind,item.rect,[item.label,item.value,item.mark],!!item.focus,!!item.hover,
    item.caption==null?-1:Number(item.caption),!!item.danger,!!item.value,!!item.mark);
