@@ -119,3 +119,9 @@ File-by-file computation audit supplement to both tables above:
 - earth-detail and suit-loading: browser image/mip API receipts and lifetime only; no browser choice of resource/label or fallback.
 
 The parity cases have been written for current atlas/suit tiles, mapped levels, malformed CSS margins, and center coordinates. No build, lint, test, replay, browser, or deployment executed.
+
+## Contact and analogous packed mesh aggregation after d8ca480
+
+- Contact Art now assembles a contiguous typed Float32 frame in WOSY. Its maximum of 84 records is the existing seven admitted slots, at most two six-vertex quads each; this does not cap contact input traversal. It returns one transfer/clear receipt with an explicit span extent, draw count and viewport. The browser forwards the borrowed span to WebGL and retains the issued draw command only after clean GPU completion. No JavaScript vertex cursor, division, resize, staging array, or implicit clear remains. The receipt handles identical/clean frames and empty replacements distinctly.
+- Comparable paths moved in this sweep: Apollo batch grouping obtains raw word lengths and WOSY computes the actual vertex count and scalar addressing, finger rows are requested by their explicit WOSY selectors, and the plume producer emits its draw count. The Apple mesh consumer derives its position-record count in WOSY from raw word length. Native retained palette slots, Canvas strings, GLSL and typed public wire transforms remain documented in the per-file matrix above.
+- Authored contact fixture now proves one publication, exact extent/count, upload capacity, viewport, stable invalid dimensions and an explicit clearing receipt alongside the original R16 parity comparisons. Plume fixture reads the new draw receipt without removing its preexisting vertex-identity assertion. No build, lint, test, replay, browser, or deploy ran.

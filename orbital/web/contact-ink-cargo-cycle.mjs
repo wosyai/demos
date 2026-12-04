@@ -6,7 +6,9 @@ export async function bindContactLayout(engine,bytes,sink){
   field(i,lane){return Number(rows[i][lane]);},
   contact_sqrt:Math.sqrt,
  },wasi_snapshot_preview1:{proc_exit(code){throw Error("Contact presentation exited: "+code);}},contact_view:{
-  vertices(pointer,count){sink.vertices(new Float32Array(policy.memory.buffer,pointer,count*4));},
+  vertices(effect,pointer,length,count,w,h){
+   sink.vertices({effect,span:new Float32Array(policy.memory.buffer,pointer,length),count,w,h});
+  },
   copy(i,lane,pointer,length){
    sink.text(i,lane,decode.decode(new Uint8Array(policy.memory.buffer,pointer,length)));
   },
@@ -46,7 +48,7 @@ export async function createContactInk(gl,program,engine,bytes,{canvasFactory=()
  gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,tex);
  for(const name of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,name,gl.LINEAR);
  for(const name of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,name,gl.CLAMP_TO_EDGE);
- let size=[1,1],count=0,cursor=0;
+ let pending,draw;
 
  const path=["beginPath","closePath","stroke","fill",null,"save","restore"];
  const point=["moveTo","lineTo","translate"];
@@ -63,34 +65,34 @@ export async function createContactInk(gl,program,engine,bytes,{canvasFactory=()
  }
  const contactPacket=await bindContactLayout(engine,bytes,{ink,
   theme(i,key,value){if(key<0)fonts[i]=value;else styles[i]=[key,value];},
-  vertices(data){verts.set(data,cursor*4);cursor+=data.length/4;},
+  vertices(receipt){pending=receipt;},
   text(i,lane,value){text[lane][i]+=value;},
  });
- const [width,height,maxSlots,vertexFloats]=[0,1,2,3].map(contactPacket.atlas);
- const verts=new Float32Array(vertexFloats),text=[new Array(maxSlots).fill(""),new Array(maxSlots).fill("")];
+ const [width,height,maxSlots,vertexBytes]=[0,1,2,4].map(contactPacket.atlas);
+ const text=[new Array(maxSlots).fill(""),new Array(maxSlots).fill("")];
  sheet.width=width;sheet.height=height;
- gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,verts.byteLength,gl.DYNAMIC_DRAW);
+ gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,vertexBytes,gl.DYNAMIC_DRAW);
  return {
   prepare(rows,w,h,scan,cargoScan){
-   cursor=0;
+   pending=undefined;
    const dirty=contactPacket(rows,w,h,scan,cargoScan);
    if(!dirty)return false;
    requireCleanGpu(gl);
    if(dirty&2)upload();
-   if(cursor){
-    gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferSubData(gl.ARRAY_BUFFER,0,verts.subarray(0,cursor*4));
+   if(pending?.effect===1){
+    gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferSubData(gl.ARRAY_BUFFER,0,pending.span);
    }
    requireCleanGpu(gl);
-   count=cursor;size[0]=w;size[1]=h;
+   if(pending)draw=pending.effect===1?{count:pending.count,w:pending.w,h:pending.h}:undefined;
    return true;
   },
   render(){
-   if(!count)return;
+   if(!draw)return;
    const depth=gl.isEnabled(gl.DEPTH_TEST),cull=gl.isEnabled(gl.CULL_FACE),blend=gl.isEnabled(gl.BLEND),mask=gl.getParameter(gl.DEPTH_WRITEMASK);
    const old=[gl.BLEND_SRC_RGB,gl.BLEND_DST_RGB,gl.BLEND_SRC_ALPHA,gl.BLEND_DST_ALPHA].map(k=>gl.getParameter(k));
    gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
    gl.useProgram(p.p);gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,tex);
-   gl.uniform1i(uSheet,10);gl.uniform2f(uSurface,...size);gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);
+   gl.uniform1i(uSheet,10);gl.uniform2f(uSurface,draw.w,draw.h);gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,draw.count);gl.bindVertexArray(null);
    gl.blendFuncSeparate(...old);gl.depthMask(mask);
    if(depth)gl.enable(gl.DEPTH_TEST);if(cull)gl.enable(gl.CULL_FACE);if(!blend)gl.disable(gl.BLEND);
   }

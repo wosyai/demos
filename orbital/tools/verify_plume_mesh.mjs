@@ -10,4 +10,7 @@ for(let i=0;i<8;i++)for(let j=0;j<3;j++){
  prior.push(...a,...b,...c,...b,...d,...c);
 }
 assert.deepEqual(rig.plumeMesh(),new Float32Array(prior));
+const plume=rig.plumeMeshReceipt();
+assert.deepEqual(plume.span,new Float32Array(prior));
+assert.equal(plume.count,144);
 console.log('144 plume vertices; all 720 float lanes match the legacy JS output exactly');

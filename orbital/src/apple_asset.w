@@ -1,6 +1,6 @@
 %%start
 io=extern wasm "apple_asset_buffer" {
-    i32(i32) vertices;
+    i32(i32) position_words;
     f64(i32,i32,i32) read;
     unit(i32,i32,f64,f64,f64) write;
 };
@@ -20,6 +20,7 @@ Bounds(Bounds,Bounds) join=fn(a,b){
          .hx=upper(a.hx,b.hx);.hy=upper(a.hy,b.hy);.hz=upper(a.hz,b.hz);}
     }}
 };
+i32(i32) part_vertices=fn(part){io.position_words(part)/3};
 Bounds(i32,i32,i32) bounds=fn(p,i,n){
     if(n==0){zero}else{if(n==1){
         f64 x=io.read(p,i,0);f64 y=io.read(p,i,1);f64 z=io.read(p,i,2);
@@ -29,7 +30,7 @@ Bounds(i32,i32,i32) bounds=fn(p,i,n){
     }}
 };
 Bounds(i32,i32) all_bounds=fn(i,n){
-    if(n==0){zero}else{if(n==1){bounds(i,0,io.vertices(i))}else{
+    if(n==0){zero}else{if(n==1){bounds(i,0,part_vertices(i))}else{
         i32 k=n/2;join(all_bounds(i,k),all_bounds(i+k,n-k))
     }}
 };
@@ -41,7 +42,7 @@ f64(i32,i32,i32,f64,f64,f64) spread=fn(p,i,n,x,y,z){
     }}
 };
 f64(i32,i32,f64,f64,f64) all_spread=fn(i,n,x,y,z){
-    if(n==0){0.0}else{if(n==1){spread(i,0,io.vertices(i),x,y,z)}else{
+    if(n==0){0.0}else{if(n==1){spread(i,0,part_vertices(i),x,y,z)}else{
         i32 k=n/2;upper(all_spread(i,k,x,y,z),all_spread(i+k,n-k,x,y,z))
     }}
 };
@@ -53,7 +54,7 @@ unit(i32,i32,i32,f64,f64,f64,f64,f64) apply=fn(p,i,n,x,y,z,r,size){
     };};
 };
 unit(i32,i32,f64,f64,f64,f64,f64) all_apply=fn(i,n,x,y,z,r,size){
-    if(n==1){apply(i,0,io.vertices(i),x,y,z,r,size);}
+    if(n==1){apply(i,0,part_vertices(i),x,y,z,r,size);}
     else{if(n>1){
         i32 k=n/2;all_apply(i,k,x,y,z,r,size);all_apply(i+k,n-k,x,y,z,r,size);
     };};

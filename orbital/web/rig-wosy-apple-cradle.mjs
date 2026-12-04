@@ -6,7 +6,7 @@ export async function bindApolloHandPolicy(engine,bytes){
  const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,
  apollo_solve_view:{
   read:(...args)=>posePorts.read(...args),joint_index:(...args)=>posePorts.jointIndex(...args),
-  select_contact:kind=>posePorts.selectContact(kind),knuckle_count:side=>posePorts.knuckleCount(side),
+  select_contact:kind=>posePorts.selectContact(kind),knuckle_count:side=>posePorts.knuckleCount(side),knuckle_row:(...args)=>posePorts.knuckleRow(...args),
   style:(...args)=>posePorts.style(...args),object_pose:(...args)=>engine.avatar_object_pose(...args),
   equipment:(...m)=>posePorts.equipment(nativeMatrix(...m)),
   write:(kind,joint,...m)=>posePorts.write(kind,joint,nativeMatrix(...m)),
@@ -30,9 +30,9 @@ export async function bindApolloHandPolicy(engine,bytes){
    const g=batchGroups[i];
    if(field===0)return g.first;
    if(field===1)return g.detail;
-   return g.buf.length/6;
+   return g.buf.length;
   },
-  lane(g,i,k){return batchGroups[g].buf[6*i+k];},
+  lane(g,address){return batchGroups[g].buf[address];},
   vertex(g,index,x,y,z,a,b,c){
    const {joint,color}=batchGroups[g];
    batchResult.vertices.push(x,y,z,a,b,c,...color);
@@ -46,7 +46,7 @@ export async function bindApolloHandPolicy(engine,bytes){
   vertex(x,y,z,a,b,c){shellTarget.push(x,y,z,a,b,c);},
   tube_input(i,lane){return lane===3?tubeRadii[i]:tubePoints[i][lane];},
  },apollo_plume_view:{
-  mesh(p,n){plume=new Float32Array(wasm.memory.buffer,p,n);},
+  mesh(p,n,count){plume={span:new Float32Array(wasm.memory.buffer,p,n),count};},
  },apollo_arm_view:{
   wire(p,n){if(n!==64)throw Error("Invalid Apollo arm packet");wire=new Float64Array(wasm.memory.buffer,p,n);},
   vector(x,y,z){armResult=[x,y,z];},
@@ -92,7 +92,8 @@ export async function bindApolloHandPolicy(engine,bytes){
   cameraBasis(heading,tilt){wasm.suit_camera_basis(heading,tilt);return viewBasis;},
   legSteps(){return Array.from({length:wasm.suit_leg_step(-1,0)},(_,step)=>[0,1,2,3].map(lane=>wasm.suit_leg_step(step,lane)));},
   helmetAnchor(){return [0,1,2,3].map(wasm.suit_helmet_anchor);},
-  plumeMesh(){wasm.plume_mesh();return plume;},
+  plumeMesh(){wasm.plume_mesh();return plume.span;},
+  plumeMeshReceipt(){wasm.plume_mesh();return plume;},
   shellInto(target,joint,center,rx,ry,rz){
    shellTarget=target;
    try{wasm.suit_shell(joint,...center,rx,ry,rz);}finally{shellTarget=null;}

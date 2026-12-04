@@ -201,9 +201,13 @@ i32(i32,i32,i32,f64,f64) contact_layout=fn(relays,scan_visible,cargo_visible,wid
     texture=count!=texture_count;
     compare(0,count);
     previous_width=memo_width;previous_height=memo_height;previous_count=count;
-    if(count==0){if(dirty){1}else{0}}else{
+    if(dirty||texture){art.reset_geometry();};
+    if(count==0){
+        if(dirty){art.finish_geometry(width,height);1}else{0}
+    }else{
         if(texture){texture_count=count;};
         if(dirty||texture){send(0,count);};
+        if(dirty||texture){art.finish_geometry(width,height);};
         if(texture){3}else{if(dirty){1}else{0}}
     }
 };

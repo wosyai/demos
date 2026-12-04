@@ -67,8 +67,18 @@ if(process.argv[1]===new URL(import.meta.url).pathname){
  const deep=Array.from({length:100000},(_,i)=>[1,.9,.9,100,1,i]);
  deep.at(-1)[4]=3;deep.at(-1)[6]=99970;deep.at(-1)[7]=4;
  const last=compare(deep,390,844);assert(last.labels.some(a=>a[0]==='POWER DRIFT · 100 m'));
- const packet=await bindContactLayout(noEngine,bytes,{vertices(){},text(){},ink:new Proxy({},{get(){return ()=>{}}})});
+ const writes=[];
+ const packet=await bindContactLayout(noEngine,bytes,{vertices({effect,span,count,w,h}){writes.push({effect,words:span.length,count,w,h});},text(){},ink:new Proxy({},{get(){return ()=>{}}})});
  assert.equal(packet(deep,390,844),3);
- assert.equal(packet(deep,0,0),1);assert.equal(packet(deep,NaN,0),0);assert.equal(packet([],390,844),1);
+ assert.equal(writes.length,1,'WOSY emits one contiguous receipt, even when composing multiple quads');
+ assert.equal(writes[0].effect,1);assert.equal(writes[0].words,writes[0].count*4);
+ assert(writes[0].words<=packet.atlas(3));assert.equal(packet.atlas(4),packet.atlas(3)*4);
+ assert.deepEqual([writes[0].w,writes[0].h],[390,844]);
+ assert.equal(packet(deep,0,0),1);
+ assert.deepEqual(writes[1],{effect:0,words:0,count:0,w:0,h:0});
+ assert.equal(packet(deep,NaN,0),0);
+ assert.equal(writes.length,2,'stable invalid dimensions do not publish a duplicate clear');
+ assert.equal(packet([],390,844),1);
+ assert.deepEqual(writes[2],{effect:0,words:0,count:0,w:390,h:844});
  console.log('PASS exact R16 Canvas inputs, Float32 WebGL vertices, typed atlas/geometry dirty receipts, stable ties, margins/collision/stale removal, 1200 seeded scans, 540 decimal boundaries, and 100000 contacts without input cap');
 }

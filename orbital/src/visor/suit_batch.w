@@ -1,13 +1,14 @@
 %%start
 out=extern wasm "apollo_batch_view" {
  i32(i32,i32) info;
- f64(i32,i32,i32) lane;
+ f64(i32,i32) lane;
  unit(i32,i32,f64,f64,f64,f64,f64,f64) vertex;
  unit(i32) index;
  unit(i32,i32,i32) copy_span;
  unit(i32,i32,i32) range_span;
  unit(i32,i32,i32,i32) counts;
 };
+i32(i32) group_vertices=fn(group){out.info(group,2)/6};
 struct copy Key {i32 a;i32 b;i32 c;i32 d;i32 e;i32 f;}
 i32[16] z=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
 i32[16][16] part=[z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z];
@@ -31,7 +32,7 @@ i32(f64) quantize=fn(x){
 };
 f64(i32) value=fn(q){core.sint_to_float<f64>(q)/100000.0};
 Key(i32,i32) key=fn(g,i){
- Key k={.a=quantize(out.lane(g,i,0));.b=quantize(out.lane(g,i,1));.c=quantize(out.lane(g,i,2));.d=quantize(out.lane(g,i,3));.e=quantize(out.lane(g,i,4));.f=quantize(out.lane(g,i,5));};k
+ Key k={.a=quantize(out.lane(g,i*6+0));.b=quantize(out.lane(g,i*6+1));.c=quantize(out.lane(g,i*6+2));.d=quantize(out.lane(g,i*6+3));.e=quantize(out.lane(g,i*6+4));.f=quantize(out.lane(g,i*6+5));};k
 };
 bool(Key,Key) same=fn(a,b){a.a==b.a&&a.b==b.b&&a.c==b.c&&a.d==b.d&&a.e==b.e&&a.f==b.f};
 i64(i32,i64) hash_word=fn(x,h){((h^(core.int_extend<i64>(x)&4294967295))*16777619)&4294967295};
@@ -63,7 +64,7 @@ bool(i32,i32,i32) includes=fn(first,detail,variant){
 i32(i32,i32,i32,i32,i32) variant_groups=fn(g,total,first,variant,source){
  if(g>=total){source}else{
   if(out.info(g,0)!=first){variant_groups(g+1,total,first,variant,source)}else{
-   i32 count=out.info(g,2);
+   i32 count=group_vertices(g);
    if(includes(first,out.info(g,1),variant)){
     out.copy_span(source,count,packed_offset);
     packed_offset=packed_offset+count;
@@ -87,7 +88,7 @@ unit(i32,i32,i32) groups=fn(g,total,first){
   if(out.info(g,0)==first){
    if(generation==2147483647){failed=true;}else{
     generation=generation+1;
-    rows(g,0,out.info(g,2));
+    rows(g,0,group_vertices(g));
     variant_required=variant_required||out.info(g,1)!=0;
     if(first!=2){near_count=element_count;};
     if(first==0){close_count=element_count;};

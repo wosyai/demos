@@ -18,7 +18,7 @@ function resolvePose(suit,frame,options,stock){
   (_side,n)=>contactRow[n],(side,n)=>(legPackets[side]??=rig.legPosePacket(side))[n],
   (side,n)=>controlRows[side][n],(side,n)=>profile(side).local[n],(side,n)=>profile(side).bends[n],
   (joint,n)=>suit.globals[joint][n],(side,n)=>stylePackets[side][n],
-  (side,n)=>{const row=knuckles(side)[Math.floor(n/5)],lane=n%5;return lane<2?row[lane]:row[2][lane-2];},
+  null,
   (side,n)=>{
    const row=profile(side);
    if(n===0)return Number(Boolean(row));
@@ -42,6 +42,7 @@ function resolvePose(suit,frame,options,stock){
    return Number(Boolean(c));
   },
   knuckleCount(side){return knuckles(side).length;},
+  knuckleRow(side,row,lane){return knuckles(side)[row][lane];},
   style(side,reach,span,registered,phase,leg){
    if(side<0){stylePackets[0]=rig.apolloHandRoute(reach,phase);return;}
    const row=rig.railArticulation(reach,span,Boolean(registered),side,phase,leg);
@@ -112,7 +113,7 @@ export class ApolloPose {
    this.gloveMasks[side][route(2,tag,ib)]|=route(3,tag,ib);
    if(!route(1,tag,ib))return;
    const inv=asset.bind[ib];
-   this.knuckles[side?'Right':'Left'].push([node,tag,axis(inv.slice(0,3))]);
+   this.knuckles[side?'Right':'Left'].push([node,tag,...axis(inv.slice(0,3))]);
   });
  }
  solve(frame,options={}){return resolvePose(this,frame,options,true);}
@@ -393,7 +394,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
  gl.bindBuffer(gl.UNIFORM_BUFFER,palette);gl.bufferData(gl.UNIFORM_BUFFER,pose.palette.byteLength,gl.DYNAMIC_DRAW);
  const pass=pose.rig.handPolicy.suitPass;
  if(pass.equip(hasEquipment))meshes.push(...rigidMesh(gl,pose.rig.handPolicy,createEquipment(pose.rig.neutralControls(),pose.rig.handPolicy)));
- const plume=createPlume(gl,pose.rig.handPolicy.plumeMesh());
+ const plume=createPlume(gl,pose.rig.handPolicy.plumeMeshReceipt());
  const defaults=pass.defaults(),sun=defaults.slice(0,3),rollBasis=defaults.slice(3,5),clip=defaults.slice(5);
  const plumes=Array.from({length:pass.plumes(-1)},(_,i)=>({...plume,joint:pass.plumes(i)}));
  gl.bindVertexArray(null);
@@ -512,13 +513,13 @@ function meshCatalog(hand,emit,controls){
 function createEquipment(neutralControls,hand){
  return meshCatalog(hand,hand.equipmentCatalog,neutralControls);
 }
-function createPlume(gl,source){
+function createPlume(gl,{span,count}){
  const vao=gl.createVertexArray(),buffer=gl.createBuffer();
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
- gl.bufferData(gl.ARRAY_BUFFER,source,gl.STATIC_DRAW);
+ gl.bufferData(gl.ARRAY_BUFFER,span,gl.STATIC_DRAW);
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);
  gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,2,gl.FLOAT,false,20,12);
- return {vao,len:source.length/5};
+ return {vao,len:count};
 }
 
 // Original low-poly EVA suit. No download, imported topology, texture, or bone store.

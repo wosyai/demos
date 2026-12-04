@@ -1,5 +1,5 @@
 %%start
-gpu = extern wasm "contact_view" { unsafe unit(*?u8,i32) vertices; };
+gpu = extern wasm "contact_view" { unsafe unit(i32,*?u8,i32,i32,f64,f64) vertices; };
 ink = extern wasm "contact_ink" {
     unit(i32) path;
     unit(i32,f64,f64) point;
@@ -16,22 +16,36 @@ i32 atlas_slots=7;
 i32 floats_per_quad=6*4;
 i32(i32) atlas=fn(lane){
     if(lane==0){atlas_width}else{if(lane==1){atlas_height}else{
-        if(lane==2){atlas_slots}else{atlas_slots*2*floats_per_quad}
+        if(lane==2){atlas_slots}else{if(lane==3){atlas_slots*2*floats_per_quad}else{atlas_slots*2*floats_per_quad*4}}
     }}
 };
 f32[4] zero_vertex=[0.0,0.0,0.0,0.0];
-f32[4][6] corners=[zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex];
-unit(u64,f64,f64,f64,f64) corner=fn(i,x,y,u,v){
-    corners[i]=[core.float_trunc<f32>(x),core.float_trunc<f32>(y),core.float_trunc<f32>(u/core.sint_to_float<f64>(atlas_width)),core.float_trunc<f32>(v/core.sint_to_float<f64>(atlas_height))];
+f32[4][84] faces=[
+    zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,
+    zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,
+    zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,
+    zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,
+    zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,
+    zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,
+    zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex,zero_vertex
+];
+i32 face_vertices=0;
+unit() reset_geometry=fn{face_vertices=0;};
+unit(f64,f64) finish_geometry=fn(width,height){
+    unsafe{gpu.vertices(if(face_vertices>0){1}else{0},core.pointer_cast<*?u8>(&?faces[0][0]),face_vertices*4,face_vertices,width,height);};
+};
+unit(f64,f64,f64,f64) corner=fn(x,y,u,v){
+    u64 at=core.int_extend<u64>(face_vertices);
+    faces[at]=[core.float_trunc<f32>(x),core.float_trunc<f32>(y),core.float_trunc<f32>(u/core.sint_to_float<f64>(atlas_width)),core.float_trunc<f32>(v/core.sint_to_float<f64>(atlas_height))];
+    face_vertices=face_vertices+1;
 };
 unit(f64,f64,f64,f64,f64,f64,f64,f64) quad=fn(x,y,w,h,u,v,uw,vh){
-    corner(0,x,y,u,v);
-    corner(1,x+w,y,u+uw,v);
-    corner(2,x+w,y+h,u+uw,v+vh);
-    corner(3,x,y,u,v);
-    corner(4,x+w,y+h,u+uw,v+vh);
-    corner(5,x,y+h,u,v+vh);
-    unsafe{gpu.vertices(core.pointer_cast<*?u8>(&?corners[0][0]),6);};
+    corner(x,y,u,v);
+    corner(x+w,y,u+uw,v);
+    corner(x+w,y+h,u+uw,v+vh);
+    corner(x,y,u,v);
+    corner(x+w,y+h,u+uw,v+vh);
+    corner(x,y+h,u,v+vh);
 };
 
 unit(f64,bool) marker=fn(x,focused){

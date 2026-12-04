@@ -332,6 +332,7 @@ pose_io=extern wasm "apollo_solve_view" {
  i32(i32,i32) joint_index;
  i32(i32) select_contact;
  i32(i32) knuckle_count;
+ f64(i32,i32,i32) knuckle_row;
  unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) object_pose;
  unit(i32,f64,f64,i32,i32,i32) style;
  unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) equipment;
@@ -407,14 +408,14 @@ unit(i32,rig.Axes) pose_leg=fn(side,axes){
 };
 unit(i32,i32,i32,bool,f64,f64) pose_digits=fn(side,i,count,mmu,closure,fit){
  if(i<count){
-  i32 joint_id=core.float_to_sint_trunc<i32>(pose_io.read(10,side,i*5));
-  i32 tag=core.float_to_sint_trunc<i32>(pose_io.read(10,side,i*5+1));
+  i32 joint_id=core.float_to_sint_trunc<i32>(pose_io.knuckle_row(side,i,0));
+  i32 tag=core.float_to_sint_trunc<i32>(pose_io.knuckle_row(side,i,1));
   i32 kind=tag/4%8-1;
   i32 bend=tag/32%16;i32 held=tag/512%16;
   f64 open=pose_io.read(9,side,3+kind);
   f64 fore=if(held!=0){pose_io.read(9,side,8+held-1)}else{0.0};
   f64 stock=if(mmu&&bend!=0){pose_io.read(7,side,bend-1)}else{0.0};
-  rig.Vec axis=pose_vec(10,side,i*5+2);
+  rig.Vec axis=rig.v(pose_io.knuckle_row(side,i,2),pose_io.knuckle_row(side,i,3),pose_io.knuckle_row(side,i,4));
   f64 angle=finger_bend(open,fore,closure,stock,fit);
   pose_write(1,joint_id,arm.prod(joint_matrix(joint_id),arm.turn(axis,angle+0.0+0.0)));
   pose_digits(side,i+1,count,mmu,closure,fit);

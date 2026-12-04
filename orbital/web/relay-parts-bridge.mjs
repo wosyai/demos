@@ -59,7 +59,7 @@ export async function bindRelayParts(engine, bytes) {
  },apple_image_input:{source:at=>appleImages[at].image??-1},apple_asset_buffer:{
   node_value(which,index){const n=appleNode[which][index];return typeof n==="number"?n:NaN;},
   triangle_index(index){return appleIndices[index];},
-  vertices(part){return appleParts[part].pos.length/3;},
+  position_words(part){return appleParts[part].pos.length;},
   read(part,index,axis){return appleParts[part].pos[index*3+axis];},
   write(part,index,x,y,z){
    const pos=appleParts[part].pos,at=index*3;
