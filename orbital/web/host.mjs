@@ -1103,7 +1103,11 @@ function bakeBackdrop(bind,w,h,orbit){
  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,skyTexture);
  if(plan===3)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
  gl.bindFramebuffer(gl.FRAMEBUFFER,skyFbo);
- if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){gl.bindFramebuffer(gl.FRAMEBUFFER,null);return false;}
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  failRequiredAsset("The orbit backdrop",Error("The resized WebGL framebuffer is incomplete."));
+  return null;
+ }
  gl.disable(gl.DEPTH_TEST);bind(space);
  bindOrbit(orbit);
  gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
@@ -1380,6 +1384,7 @@ function render(alpha) {
   gl.uniform1i(o.eva,Number(eva));gl.uniform1f(o.renderFraction,fraction);gl.uniform2fv(o.roll,roll);
  }
  const cachedBackdrop=bakeBackdrop(bind,w,h,orbit);
+ if(cachedBackdrop===null)return false;
  const atlas=sceneRender.material(4);
  gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);bind(scene);gl.uniform2fv(scene.depthClip,depthClip);
