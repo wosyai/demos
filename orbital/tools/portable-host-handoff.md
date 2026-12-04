@@ -51,3 +51,43 @@ Scope: the 28 runtime JavaScript modules including dynamic Apollo/Apple/plaque/s
 - As a parallel-source check, Earth page revision reuse, visor viewport reread, and Apple sampled-image dedup now come from their WOSY producers. Native canvas size comparison against requested WOSY raster dimensions only avoids resetting the canvas as a browser API side effect.
 - Apple and Apollo now request checked accessor spans and binary sections rather than computing width, stride/defaults, output element count, matrix slices, image byte starts or default UV fill in JS. The browser maps authorized WebGL typed buffer representations and copies the supplied extents. WOSY controls the semantic slot and default.
 - The official engine fixture's strict import list includes both catalogue callbacks. It transfers real catalogue bytes for the independently pinned asset digest, checks the exact output on its real upload receipt and rejects four invalid extents without callbacks. The integrated package run should set `ORBITAL_STAR_ANCHORS_ASSET` to its receipt's catalogue file. The engine's standalone fixture can bake the identical asset from source under the same digest. No acceptance, build, lint, replay or browser run was performed in this correction round.
+
+## Optional runtime paths and storage decision sweep after 9e12c8e
+
+The session retains the trace's original 18,000-record limit, records the timed sample plus the same native backing/flight lanes, orders the original JSON keys and columns, formats the readout and names the download. Browser code holds only copies of emitted byte spans while constructing a Blob or decoding text. The separate branded opening diagnostic uses the same native rendering observations, its previous first-six/window sampling schedule, and retained WOSY rows. The exposed window array is a published projection, not the authority or the input count; optional apple/wall rows retain null versus missing semantics. The session supplies fatal asset labels and the failure sentence before the DOM error effect.
+
+Plaque readiness comes from individually committed successful native GPU uploads. The WOSY recipe enumerates form/page assets, chooses admissible positive extents and aggregates completed receipts. Duplicate or unplanned receipts cannot advance it, and a native failure/timeout is terminal. The browser's local object keeps resource/DOM handles, not size/ready marks. Apollo chooses the asset's scene and matrix/TRS route from the raw asset observations; transforms stay in WOSY. Apple uses the same WOSY scene default for its related loader.
+
+| Reachable source | Storage/counters, aggregation or condition inspected |
+| --- | --- |
+| `index.html` | Raw query codes and embedded module load, then WOSY ingress/failure effect mask. Direct browser error if the embedded artifact cannot be instantiated. No debug branch stored in the DOM. |
+| `apollo-woven-suit.mjs` | Actual asset scene, matrix vs TRS, validated GLB byte spans, rigid-bone/skin/contact choices and per-model opacity/visibility consume WOSY decisions. Native handle loops, matrix transfer lanes, actual browser shader variants and GL state restoration remain. |
+| `apple-physical.mjs` | Checked spans, model scene/admission/default UV, decoded-image dedup and optional material all from Relay Parts. Pending bitmap and GPU handles are facts/lifetimes on the native side. |
+| `audio_bridge.mjs` | Audio's WOSY counters and event/activation decisions; JS promise/gesture context and native storage receipt. |
+| `audio_device.mjs` | Voice/AudioNode handles and browser state only; WOSY clip/loop/dedup, output gating and gain. |
+| `cargo-interaction-mix.mjs` | No runtime CPU counters or cache, only optional shader composition. |
+| `contact-ink-cargo-cycle.mjs` | Contact WOSY atlas/copy and dirty/upload receipts; cursor counts solely browser buffer write positions for WOSY vertex rows. |
+| `coolant-cartridge-recessed.mjs` | WOSY supply model and liquid fill, mesh shape and reach; GL stages fixed vertex ABI and effect shader. |
+| `drift-projection.mjs` | Drift WOSY owns cached observations/horizon and final count; the browser carries current uniform packet and executes it. |
+| `earth-detail.mjs` | WOSY page/cache revision and promotion, dirty residency/retry selection. Native ImageBitmap and texture handle retention, actual upload/context-loss replies. |
+| `equipment-pick.mjs` | Raw GL framebuffer read and restore; WOSY selects ID, pixel quantization, and byte-to-hit result. |
+| `exterior-sky-airglow.mjs` | Shader math intrinsically per fragment; WOSY art packet, decoded record extent and readiness drive rendering. No browser anchor decoding/cache. |
+| `field-debris-drawing.mjs` | WOSY payload/pose/visibility, timed load and retry request; browser fetch, native object IDs and binding. |
+| `hologram-controls-held.mjs` | WOSY exact ordered menu and knob state comparison, raster/opacity/visibility. JS native raw UTF-16 structure, Canvas drawing, GPU state and upload receipts. |
+| `hologram-interface-layout.mjs` | WOSY explicitly emits selected rectangle layouts; stored arrays only stage the native sink during synchronous call. |
+| `host.mjs` | Checked debug query/startup, opening and frame sampling, frame-clock/quality/render gates, mission actions, layout positions, use/selection, failures and status labels. WOSY retains telemetry and publishes ready-to-use outputs. Remaining native observation banks and timing text/Blob/DOM/window sinks do not govern sampling, composition or layout. |
+| `pointer-intent.mjs` | WOSY owns motion, active IDs, phase/capture/play qualifiers. Browser reads pointer facts and applies command receipt; no runtime JS roster. |
+| `power-module-drawing.mjs` | Turned Mesh supplies mesh, part pose and visibility; browser submits fixed GL binding and power shader. |
+| `reentry-glow.mjs` | Engine and scene command geometry and visibility; browser submits uploaded vertices/GL state. |
+| `relay-effects-continuous.mjs` | WOSY knot layout, sample, pass and count; intrinsic GPU raster math and native state writes. |
+| `relay-parts-bridge.mjs` | WOSY asset extents, skin addresses, GLTF format decisions and pose; browser keeps temporary raw DataView, handle banks and borrowed memory only. |
+| `rig-wosy-apple-cradle.mjs` | Runtime rig/output pose owned by WOSY recipes. Browser alias tables only map typed matrix/suit outputs to native bindings and exact math primitives. |
+| `scene-render-policy.mjs` | WOSY precomputed pass/pose and all trace labels/content. Browser selects symbol naming convention for WASM exports and transports CPU outputs as raw typed fields/bytes. |
+| `spacecraft-art.mjs` | WOSY chooses static and dynamic transfer extents and range admission/order; browser emits received render handles. |
+| `suit-loading.mjs` | Browser native promise/timeout execution only. WOSY owns chosen suit and timeout. |
+| `turned_mesh_bridge.mjs` | WOSY ordered native model, pose and stride; JS offset is transport cursor for ordered native vertex storage, not an authored filter/counter. |
+| `visor-boot-lidar-wosy.mjs` | WOSY typed shape memo and geometry reuse/reveal; GPU handles and submission remain. |
+| `visor-holograph-thin.mjs` | WOSY text composition/Unicode, retention and comparison of exact groups, CPU shape/reveal/layer decisions. Browser only UTF-8 and Canvas state/metrics/GPU actions. |
+| `wosy-wall-plaque-wosy.mjs` | WOSY owns uploaded slot dimensions, readiness, occlusion/query decisions, paint policy, per-action retained CSS effect and gesture lifetime. Native query/DOM/texture handles, formatting of exact platform scalar CSS values and terminating promise remain on the browser side. |
+
+New/extended authored fixtures for independent verification after PASS: `verify-flight-trace.mjs` exercises published schema/rounding, native frame-lane capture, WOSY sample retention/reset and opening diagnostic optional fields. `verify-plaque.mjs` covers receipt-based readiness, out-of-order/duplicate rejection and terminal failure. `verify-apollo-hierarchy.mjs` covers explicit/default scene and matrix/TRS receipts. Opening/session fixtures supply the added native observer imports. None ran during this authored round; no fixture outcome is asserted here.
