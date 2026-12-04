@@ -1,3 +1,4 @@
+import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {bindPlaquePolicy,initWosyWall} from '../web/wosy-wall-plaque-wosy.mjs';

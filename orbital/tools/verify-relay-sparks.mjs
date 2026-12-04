@@ -1,3 +1,4 @@
+import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {bindSceneRenderPolicy} from '../web/scene-render-policy.mjs';

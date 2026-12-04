@@ -1,3 +1,15 @@
+import {readShader,composeShader} from "./browser-boundary.mjs";
+const [glsl1,glsl3,glsl4,glsl5,glsl6,glsl7,glsl8,glsl9,glsl2]=await Promise.all([
+ readShader(new URL("./shaders/apollo-woven-suit-vertex-1.glsl",import.meta.url)),
+ readShader(new URL("./shaders/apollo-woven-suit-fragment-variant-3.glsl",import.meta.url)),
+ readShader(new URL("./shaders/apollo-woven-suit-fragment-variant-4.glsl",import.meta.url)),
+ readShader(new URL("./shaders/apollo-woven-suit-fragment-variant-5.glsl",import.meta.url)),
+ readShader(new URL("./shaders/apollo-woven-suit-fragment-variant-6.glsl",import.meta.url)),
+ readShader(new URL("./shaders/apollo-woven-suit-fragment-variant-7.glsl",import.meta.url)),
+ readShader(new URL("./shaders/apollo-woven-suit-fragment-variant-8.glsl",import.meta.url)),
+ readShader(new URL("./shaders/apollo-woven-suit-fragment-variant-9.glsl",import.meta.url)),
+ readShader(new URL("./shaders/apollo-woven-suit-fragment-2.glsl",import.meta.url))
+]);
 // GLB semantic names and lane layouts for the typed WOSY pose receipt.
 const sideName=["Left","Right"],jointNames=[
  "Neck","UpperLeg","LowerLeg","FootAnkle","FootBall","ArmUpper","ArmLower","HandWrist","HandPalm",
@@ -143,175 +155,8 @@ export function openApolloGLB(bytes,assets){
  return {json,bind,image,accessor};
 }
 
-const vertex=`#version 300 es
-layout(location=0) in vec3 pos;
-layout(location=1) in vec3 normal;
-layout(location=2) in vec2 uv;
-layout(location=3) in uvec4 joints;
-layout(location=4) in vec4 weights;
-layout(location=5) in vec4 bakedColor;
-uniform bool baked;
-uniform vec2 activeGrip;
-uniform highp uvec3 leftPressureGlove;
-uniform highp uvec3 rightPressureGlove;
-out float gripBacking;
-float glove(uvec3 mask,uint joint){
- return float((mask[joint >> 5u] >> (joint & 31u)) & 1u);
-}
-float engaged(uint joint){
- return activeGrip.x*glove(leftPressureGlove,joint)+activeGrip.y*glove(rightPressureGlove,joint);
-}
-uniform vec4 baseColor;
-flat out vec4 surfaceColor;
-layout(std140) uniform ApolloJoints { mat4 bones[89]; };
-uniform vec3 eye;
-uniform vec4 basis;
-uniform vec2 optics;
-uniform vec2 roll;
-uniform vec2 depthClip;
-out vec2 tex;
-out vec3 n;
-out vec3 world;
-out vec3 surfacePoint;
-out vec3 textileNormal;
-void main(){
- mat4 skin=baked?bones[joints.x]:(weights.x*bones[joints.x]+weights.y*bones[joints.y]+weights.z*bones[joints.z]+weights.w*bones[joints.w]);
- gripBacking=0.;
- if(!baked && (activeGrip.x+activeGrip.y)>0.)
-   gripBacking=weights.x*engaged(joints.x)+weights.y*engaged(joints.y)+weights.z*engaged(joints.z)+weights.w*engaged(joints.w);
- world=(skin*vec4(pos,1.)).xyz;
- vec3 p=world-eye;
- vec3 q=vec3(basis.x*p.x+basis.y*p.z,p.y,-basis.y*p.x+basis.x*p.z);
- vec3 a=vec3(q.x,basis.z*q.y+basis.w*q.z,-basis.w*q.y+basis.z*q.z);
- gl_Position=vec4((roll.x*a.x+roll.y*a.y)*optics.x,(-roll.y*a.x+roll.x*a.y)*optics.y,-depthClip.x*a.z-depthClip.y,-a.z);
- tex=uv;n=mat3(skin)*normal;surfacePoint=pos;textileNormal=normal;surfaceColor=baked?bakedColor:baseColor;
-}`;
-const fragment=sunVisibility=>`#version 300 es
-precision highp float;
-uniform vec3 sunDirection;
-uniform vec3 eye;
-uniform bool firstPerson;
-uniform bool stockEyeSeat;
-uniform int interiorOptic;
-uniform int helmetInteriorPart;
-uniform vec3 helmetForward;
-uniform vec3 stockVisorCenter;
-uniform float plume;
-flat in vec4 surfaceColor;
-uniform bool mapped;
-uniform sampler2D albedo;
-in vec2 tex;
-in vec3 n;
-in vec3 world;
-in vec3 surfacePoint;
-in vec3 textileNormal;
-uniform bool pressureFabric;
-in float gripBacking;
-out vec4 pix;
-${sunVisibility?`uniform bool stationSun;
-uniform highp sampler2DShadow sunMap;
-uniform int detailedShadow;
-${sunVisibility}`:""}
-void main(){
- if(plume>0.){
-    float a=pow(max(1.-tex.x,0.),2.2)*plume;
-    pix=vec4(mix(vec3(.85,.96,1.),vec3(.19,.57,.88),tex.x),a);
-    return;
- }
- // All derivative lanes are evaluated before the near-eye discard or
- // fragment-dependent material tests. Rest-space metres stay on the suit
- // through skinning; no projected/world coordinates are used for patterns.
- vec3 restFootprint=fwidth(surfacePoint);
- if(firstPerson && !stockEyeSeat && distance(world,eye)<.20)discard;
- if(interiorOptic>0){
-   float incidence=abs(dot(normalize(eye-world),normalize(n)));
-   float alpha=.065*smoothstep(.58,.97,1.-incidence);
-   pix=vec4(mix(vec3(.22,.30,.34),surfaceColor.rgb,.23),alpha);
-   return;
- }
- vec3 color=surfaceColor.rgb;
- if(mapped)color*=texture(albedo,tex).rgb;
- vec3 N=normalize(n);
- if(helmetInteriorPart>0){
-   // Light enters through the front aperture, not the opaque pressure shell.
-   vec3 linerNormal=faceforward(N,world-eye,N);
-   float entry=smoothstep(.48,.78,dot(helmetForward,sunDirection));
-   float incidence=max(0.,dot(linerNormal,sunDirection));
-   float sun=entry*incidence;
-   ${sunVisibility?"if(stationSun&&sun>0.)sun*=shadowAt(world,linerNormal,incidence);":""}
-   // The recessed shell absorbs more bounce than the visor's exposed frame.
-   // Orient the lobe toward the aperture, not the camera or the screen edge.
-   // Diffuse bounce arrives from the finite stock aperture, not a collimated
-   // ray parallel to the helmet axis. Pose both ends in the same space.
-   // Only the exposed visor frame sees the finite opening. Keep the original
-   // broader ambient response on the recessed pressure shell and neck ring.
-   vec3 bounceDirection=helmetForward;
-   if(helmetInteriorPart==3)bounceDirection=normalize(stockVisorCenter-world);
-   float opening=.24+.76*max(0.,dot(linerNormal,bounceDirection));
-   vec3 bounce=helmetInteriorPart==1?vec3(.025,.032,.044):
-               helmetInteriorPart==2?vec3(.052,.064,.080):vec3(.082,.100,.124);
-   vec3 indirect=bounce*(.61+.89*opening);
-   ${sunVisibility?`if(stationSun&&earthLighting.w>0.){
-     float aperture=smoothstep(-earthLighting.w,.60,dot(helmetForward,normalize(earthLighting.xyz)));
-     indirect+=earthFill(linerNormal)*aperture*.48;
-   }`:""}
-   vec3 liner=color*(indirect+sun*vec3(.40,.36,.30));
-   pix=vec4(pow(max(liner,0.),vec3(.45455)),1.);
-   return;
- }
- float clothNap=0.;
- if(pressureFabric){
-   vec3 w=abs(textileNormal); w*=w; w*=w;
-   w/=max(dot(w,vec3(1.)),.001);
-   vec3 q=abs(fract(surfacePoint*vec3(16.,12.,16.)+.5)-.5)*2.;
-   // Soft raised panels with recessed stitching at their rounded edges.
-   // Project onto the three rest axes and blend by the rest normal.
-   vec3 edge=max(q.yzx,q.zxy)+.22*min(q.yzx,q.zxy);
-   vec3 quilt=1.-smoothstep(vec3(.68),vec3(1.08),edge);
-   vec3 phase=sin(surfacePoint*vec3(132.,162.,141.));
-   vec3 projected=max(restFootprint.yzx,restFootprint.zxy);
-   vec3 quiltVisibility=1.-smoothstep(vec3(.014),vec3(.041),projected);
-   vec3 yarnVisibility=1.-smoothstep(vec3(.006),vec3(.018),projected);
-   clothNap=.16*dot((quilt-.62)*quiltVisibility,w)
-           +.052*dot(phase.yzx*phase.zxy*yarnVisibility,w);
-   color*=1.+clothNap;
- }
- float direct=max(dot(N,sunDirection),0.);
- ${sunVisibility?"float sunVisibility=stationSun&&direct>0.?shadowAt(world,N,direct):1.;":"const float sunVisibility=1.;"}
- vec3 diffuseFill=vec3(.035,.079,.118)*max(0.,dot(N,vec3(.46,-.80,-.35)));
- ${sunVisibility?"if(stationSun&&earthLighting.w>0.)diffuseFill=earthFill(N);":""}
- vec3 lit=color*(vec3(.15,.18,.23)+diffuseFill+direct*sunVisibility*vec3(1.08,1.04,.94));
- if(!mapped&&surfaceColor.a<.99){
-   vec3 V=normalize(eye-world);
-   if(surfaceColor.a<.3){
-     // Faint weave locked to the stitched piece, not to the world or screen.
-     vec3 u=surfacePoint*760.;
-     vec3 a=abs(N);
-     float pattern=sin(u.y)*sin(mix(u.z,u.x,step(.52,a.z)));
-     float coverage=1.-smoothstep(.8,3.4,length(restFootprint)*760.);
-     lit*=1.+.055*pattern*coverage;
-   }
-   float metal=smoothstep(.50,.93,surfaceColor.a);
-   ${sunVisibility?"if(stationSun&&earthLighting.w>0.)lit+=earthMetal(N,V,metal*.30);":""}
-   float facing=max(dot(V,N),0.);
-   float h=max(dot(N,normalize(sunDirection+V)),0.);
-   float h2=h*h,h4=h2*h2,h8=h4*h4,h16=h8*h8,h32=h16*h16;
-   float spec=mix(h8*h4*h,h32*h16*h4*h,metal);
-   lit+=mix(vec3(.66,.74,.82),mix(vec3(.60,.71,.78),color,.46),metal)*(max(.0,1.-facing)*.035+spec*mix(.10,.48,metal)*sqrt(direct)*sunVisibility);
- }
- // Warm woven backings on the real pressure gloves distinguish fingers
- // from the cool metal they're curled around. Keep the ordinary texture
- // shading and depth; do not draw a screen-space marker or lift the rod.
- if(gripBacking>0.){
-   float padding=smoothstep(.23,.81,gripBacking);
-   float exposure=clamp(.28+.58*direct*sunVisibility+.18*max(dot(N,vec3(.46,-.80,-.35)),0.),0.,1.);
-   float grain=dot(color,vec3(.2126,.7152,.0722));
-   vec3 aramid=mix(vec3(.84,.56,.28),vec3(.95,.82,.58),smoothstep(.06,.42,grain));
-   vec3 textile=aramid*exposure*(.78+.22*smoothstep(.035,.34,grain));
-   lit=mix(lit,textile+lit*.24,padding*.86);
- }
- pix=vec4(pow(max(lit,0.),vec3(.45455)),1.);
-}`;
+const vertex=glsl1;
+const fragment=sunVisibility=>composeShader(glsl2,(sunVisibility?composeShader(glsl3,sunVisibility):""),(sunVisibility?glsl4:""),(sunVisibility?glsl5:""),(sunVisibility?glsl6:glsl7),(sunVisibility?glsl8:""),(sunVisibility?glsl9:""));
 function program(gl,sunVisibility){
  const p=gl.createProgram();
  for(const [kind,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment(sunVisibility)]]){
@@ -486,10 +331,8 @@ function rigidMesh(gl,hand,groups){
  // Draw the near prefix or the full rigid suit as one indexed batch. The
  // original bone palette supplies transforms without CPU vertex uploads.
  const vao=gl.createVertexArray();gl.bindVertexArray(vao);
- const {vertices,indices,joints,copies,ranges,packed,nearCount,closeCount}=hand.packSuit(groups);
- const src=Uint16Array.from(indices),data=packed<0?src:new Uint16Array(packed);
- for(const [start,count,dest] of copies)data.set(src.subarray(start,start+count),dest);
- gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,data,gl.STATIC_DRAW);
+ const {vertices,indices,joints,elements,ranges,nearCount,closeCount}=hand.packSuit(groups);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,elements,gl.STATIC_DRAW);
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
  for(const [i,n,offset] of [[0,3,0],[1,3,12],[5,4,24]]){
   gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,offset);

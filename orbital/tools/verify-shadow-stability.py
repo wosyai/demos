@@ -40,7 +40,7 @@ out vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=ve
 """)
 def program(path):
  source=Path(path).read_text(encoding="utf8")
- code=re.search(r'const sunCompare=`(.*?)`;',source,re.S)[1]
+ code=source if str(path).endswith(".glsl") else re.search(r'const sunCompare=`(.*?)`;',source,re.S)[1]
  frag=shader(0x8B30,"""#version 300 es
 precision highp float;
 uniform highp sampler2DShadow sunMap;uniform int detailedShadow;uniform float renderFraction;

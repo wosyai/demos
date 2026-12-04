@@ -1,23 +1,12 @@
+import {readShader,composeShader} from "./browser-boundary.mjs";
+const [glsl1,glsl2]=await Promise.all([
+ readShader(new URL("./shaders/equipment-pick-targetSurface-1.glsl",import.meta.url)),
+ readShader(new URL("./shaders/equipment-pick-pickFragment-2.glsl",import.meta.url))
+]);
 // Bind pick and highlight to the same authored station surfaces; bounds and
 // actionability are supplied by the current Wosy mission state.
-export const targetSurface=`
-uniform vec3 equipmentLow;
-uniform vec3 equipmentHigh;
-uniform int equipmentId;
-uniform int equipmentRailCue;
-uniform float equipmentSurfaceEpsilon;
-uniform vec3 equipmentSurfaceTags;
-bool equipmentSurface(){
- if(equipmentId==0 || any(lessThan(world,equipmentLow)) || any(greaterThan(world,equipmentHigh)))return false;
- return any(lessThan(abs(vec3(material.y)-equipmentSurfaceTags),vec3(equipmentSurfaceEpsilon)));
-}`;
-export const pickFragment=`#version 300 es
-precision highp float;
-in vec3 world;
-in vec2 material;
-out vec4 pix;
-${targetSurface}
-void main(){pix=vec4(equipmentSurface()?1.:0.,0.,0.,1.);}`;
+export const targetSurface=glsl1;
+export const pickFragment=composeShader(glsl2,targetSurface);
 export function bindEquipment(gl,locations,row,visible,scenePolicy){
  const id=scenePolicy.equipmentId(visible,row?.[8]??0);
  gl.uniform1i(locations.equipmentId,id);

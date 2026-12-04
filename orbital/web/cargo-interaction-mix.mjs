@@ -1,1 +1,5 @@
-export const interactionMix="mix(lit,vec3(.17,.93,.86),.30+.60*rim*rim)";
+import {readShader} from "./browser-boundary.mjs";
+const [glsl1]=await Promise.all([
+ readShader(new URL("./shaders/cargo-interaction-mix-interactionMix-1.glsl",import.meta.url))
+]);
+export const interactionMix=glsl1;

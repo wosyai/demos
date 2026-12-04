@@ -1,3 +1,8 @@
+import {readShader} from "./browser-boundary.mjs";
+const [glsl1,glsl2]=await Promise.all([
+ readShader(new URL("./shaders/contact-ink-cargo-cycle-vertex-1.glsl",import.meta.url)),
+ readShader(new URL("./shaders/contact-ink-cargo-cycle-fragment-2.glsl",import.meta.url))
+]);
 import {requireCleanGpu} from "./scene-render-policy.mjs";
 export async function bindContactLayout(engine,bytes,sink){
  let rows,policy;
@@ -27,20 +32,7 @@ export async function createContactInk(gl,program,engine,bytes,{canvasFactory=()
  const sheet=canvasFactory(),ctx=sheet.getContext("2d");
  if(!ctx)throw Error("Contact text surface unavailable");
 
- const p=program(`#version 300 es
- layout(location=0) in vec4 xyuv;
- uniform vec2 surface;
- out vec2 st;
- void main(){
-  gl_Position=vec4(2.*xyuv.x/surface.x-1.,1.-2.*xyuv.y/surface.y,0.,1.);
-  st=xyuv.zw;
- }`,`#version 300 es
- precision mediump float;
- uniform sampler2D sheet;
- in vec2 st;
- out vec4 color;
- void main(){color=texture(sheet,st);}
- `);
+ const p=program(glsl1,glsl2);
  const vao=gl.createVertexArray(),vbo=gl.createBuffer(),tex=gl.createTexture();
  const uSurface=gl.getUniformLocation(p.p,"surface"),uSheet=gl.getUniformLocation(p.p,"sheet");
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);

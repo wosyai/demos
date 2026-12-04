@@ -93,6 +93,8 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
             key=logical.removeprefix('assets/')
             src=source_assets[key] if key in source_assets else (assets/key).read_bytes()
             if sha(src)!=digests[key]:raise ValueError('Asset digest mismatch '+logical)
+        elif logical.startswith('web/shaders/'):
+            src=(root/logical).read_bytes()
         else:
             source=(root/logical).read_text()
             def rewrite(m):

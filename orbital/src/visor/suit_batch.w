@@ -4,7 +4,7 @@ out=extern wasm "apollo_batch_view" {
  f64(i32,i32) lane;
  unit(i32,i32,f64,f64,f64,f64,f64,f64) vertex;
  unit(i32) index;
- unit(i32,i32,i32) copy_span;
+ unsafe unit(*?u8,i32) packed_elements;
  unit(i32,i32,i32) range_span;
  unit(i32,i32,i32,i32) counts;
 };
@@ -24,6 +24,23 @@ i32 near_count=0;
 bool failed=false;
 bool variant_required=false;
 i32 packed_offset=0;
+*?u8 original_elements=null;
+*?u8 final_elements=null;
+unit(*?u8,i32,i32) store_element=fn(address,ordinal,value){
+ *?u16 cells=unsafe{core.pointer_cast<*?u16>(address)};
+ *!u16 slot=unsafe{core.pointer_cast<*!u16>(core.offset<u16>(cells,core.int_extend<i64>(ordinal)))};
+ *slot=core.int_trunc<u16>(value);
+};
+unit(i32,i32,i32) copy_elements=fn(source,destination,count){
+ if(count>1){
+  i32 half=count/2;
+  copy_elements(source,destination,half);copy_elements(source+half,destination+half,count-half);
+ }else{if(count==1){
+  *?u16 cells=unsafe{core.pointer_cast<*?u16>(original_elements)};
+  u16 value=unsafe{core.load<u16>(core.offset<u16>(cells,core.int_extend<i64>(source)))};
+  store_element(final_elements,destination,core.int_extend<i32>(value));
+ };};
+};
 i32(f64) quantize=fn(x){
  f64 q=x*100000.0;
  i32 base=core.float_to_sint_trunc<i32>(q);
@@ -54,7 +71,7 @@ i32(i32,i32,i32,Key) find=fn(g,row,at,k){
 unit(i32,i32,i32) rows=fn(g,i,n){
  if(i<n&&!failed){
   Key k=key(g,i);i32 index=find(g,i,bin(k),k);
-  if(index<0){failed=true;}else{out.index(index);element_count=element_count+1;rows(g,i+1,n);};
+  if(index<0){failed=true;}else{out.index(index);store_element(original_elements,element_count,index);element_count=element_count+1;rows(g,i+1,n);};
  };
 };
 bool(i32,i32,i32) includes=fn(first,detail,variant){
@@ -66,7 +83,7 @@ i32(i32,i32,i32,i32,i32) variant_groups=fn(g,total,first,variant,source){
   if(out.info(g,0)!=first){variant_groups(g+1,total,first,variant,source)}else{
    i32 count=group_vertices(g);
    if(includes(first,out.info(g,1),variant)){
-    out.copy_span(source,count,packed_offset);
+    if(final_elements!=null){copy_elements(source,packed_offset,count);};
     packed_offset=packed_offset+count;
    };
    variant_groups(g+1,total,first,variant,source+count)
@@ -79,7 +96,7 @@ unit(i32,i32) variants=fn(variant,total){
   i32 a=variant_groups(0,total,0,variant,0);
   i32 b=variant_groups(0,total,1,variant,a);
   variant_groups(0,total,2,variant,b);
-  out.range_span(begin,packed_offset-begin,0);
+  if(final_elements!=null){out.range_span(begin,packed_offset-begin,0);};
   variants(variant+1,total);
  };
 };
@@ -97,13 +114,42 @@ unit(i32,i32,i32) groups=fn(g,total,first){
   groups(g+1,total,first);
  };
 };
-i32(i32) pack=fn(total){
+i64(i32,i32) input_size=fn(group,total){
+ if(group>=total){0}else{core.int_extend<i64>(group_vertices(group))+input_size(group+1,total)}
+};
+i32(i32) pack_rows=fn(total){
  vertex_count=0;element_count=0;near_count=0;close_count=0;failed=false;variant_required=false;packed_offset=0;
  groups(0,total,0);groups(0,total,1);groups(0,total,2);
- if(failed){0}else{
-  if(variant_required){variants(0,total);};
-  out.counts(element_count,near_count,close_count,if(variant_required){packed_offset}else{-1});
+ if(failed){0}else{if(variant_required){
+  variants(0,total);
+  u64 bytes=core.int_extend<u64>(packed_offset)*2;
+  final_elements=unsafe{core.alloc(if(bytes==0){2}else{bytes},2)};
+  if(final_elements==null){0}else{
+   packed_offset=0;
+   variants(0,total);
+   unsafe{out.packed_elements(final_elements,packed_offset);core.free(final_elements);};
+   final_elements=null;
+   out.counts(element_count,near_count,close_count,packed_offset);
+   1
+  }
+ }else{
+  unsafe{out.packed_elements(original_elements,element_count);};
+  out.counts(element_count,near_count,close_count,-1);
   1
+ }}
+};
+i32(i32) pack=fn(total){
+ i64 count=input_size(0,total);
+ # WHY: Every packed variant is a subset of these input elements. Four variants share a single signed offset ABI.
+ if(count<0||count>536870911){0}else{
+  u64 bytes=core.int_extend<u64>(count)*2;
+  original_elements=unsafe{core.alloc(if(bytes==0){2}else{bytes},2)};
+  if(original_elements==null){0}else{
+   i32 status=pack_rows(total);
+   unsafe{core.free(original_elements);};
+   original_elements=null;
+   status
+  }
  }
 };
 %%end

@@ -43,7 +43,7 @@ export async function bindApolloHandPolicy(engine,bytes){
    batchResult.joints[index]=joint;
   },
   index(i){batchResult.indices.push(i);},
-  copy_span(...r){batchResult.copies.push(r);},
+  packed_elements(pointer,count){batchResult.elements=new Uint16Array(wasm.memory.buffer,pointer,count).slice();},
   range_span(...r){batchResult.ranges.push(r);},
   counts(len,nearCount,closeCount,packed){Object.assign(batchResult,{len,nearCount,closeCount,packed});},
  },apollo_shell_view:{
@@ -112,7 +112,7 @@ export async function bindApolloHandPolicy(engine,bytes){
   },
   packSuit(groups){
    batchGroups=groups;
-   batchResult={vertices:[],joints:[],indices:[],copies:[],ranges:[]};
+   batchResult={vertices:[],joints:[],indices:[],ranges:[]};
    try{
     if(!wasm.suit_batch(groups.length))throw Error("Suit mesh index budget exceeded");
     return batchResult;

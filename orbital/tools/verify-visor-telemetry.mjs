@@ -1,3 +1,4 @@
+import './fixtures/browser-shader-fetch.mjs';
 import {createVisorArtTransport} from './fixtures/visor-art-host.mjs';
 import {createControlInkTransport} from '../web/hologram-controls-held.mjs';
 import assert from 'node:assert/strict';

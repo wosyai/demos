@@ -1,3 +1,4 @@
+import './fixtures/browser-shader-fetch.mjs';
 import {createVisorArtTransport} from './fixtures/visor-art-host.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';

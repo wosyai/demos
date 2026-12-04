@@ -1,3 +1,8 @@
+import {readShader} from "./browser-boundary.mjs";
+const [glsl1,glsl2]=await Promise.all([
+ readShader(new URL("./shaders/hologram-controls-held-vertex-1.glsl",import.meta.url)),
+ readShader(new URL("./shaders/hologram-controls-held-fragment-2.glsl",import.meta.url))
+]);
 import {nativeWasi,requireCleanGpu} from "./scene-render-policy.mjs";
 const ALIGN=["left","center","right"];
 const color=(r,g,b,a)=>"rgba("+r+","+g+","+b+","+a+")";
@@ -83,34 +88,7 @@ export function createControlInkTransport(){
 export function createHologramControls(gl,program,policy,transport,{canvasFactory=()=>document.createElement("canvas")}={}){
  const sheet=canvasFactory(),ctx=sheet.getContext("2d");
  if(!ctx)throw Error("Hologram controls could not create an ink surface");
- const p=program(`#version 300 es
- out vec2 uv;
- void main(){
-   vec2 q=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=vec2(q.x,1.-q.y);
-   gl_Position=vec4(q*2.-1.,0.,1.);
- }`,`#version 300 es
- precision highp float;
- in vec2 uv;
- uniform sampler2D ink;
- uniform float dusk;
- uniform vec2 layoutSize;
- uniform vec3 knobs[2];
- out vec4 color;
- void main(){
-   vec4 t=texture(ink,uv);
-   // Compose straight-alpha glyphs once; don't multiply their coverage again.
-   float alpha=dusk+t.a*(1.-dusk);
-   vec3 pigment=(t.rgb*t.a+vec3(.008,.023,.031)*dusk*(1.-t.a))/max(alpha,.0001);
-   for(int i=0;i<2;i++){
-    if(knobs[i].z<=0.)continue;
-    float d=length(uv*layoutSize-knobs[i].xy)-knobs[i].z;
-    float ink=(1.-smoothstep(.0,1.25,abs(d)))*.78;
-    float fill=(1.-smoothstep(-1.,0.,d))*.18;
-    pigment=mix(pigment,vec3(.52,.95,.87),ink+fill);
-    alpha=max(alpha,ink+fill);
-   }
-   color=vec4(pigment,alpha);
- }`);
+ const p=program(glsl1,glsl2);
  const vao=gl.createVertexArray(),texture=gl.createTexture();
  const sampler=gl.getUniformLocation(p.p,"ink"),dusk=gl.getUniformLocation(p.p,"dusk"),layoutSize=gl.getUniformLocation(p.p,"layoutSize"),stickData=gl.getUniformLocation(p.p,"knobs[0]");
  gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,texture);

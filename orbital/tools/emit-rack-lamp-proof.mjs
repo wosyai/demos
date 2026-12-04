@@ -1,3 +1,4 @@
+import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync} from 'node:fs';

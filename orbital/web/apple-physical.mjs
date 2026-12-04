@@ -1,3 +1,8 @@
+import {readShader,composeShader} from "./browser-boundary.mjs";
+const [glsl1,glsl2]=await Promise.all([
+ readShader(new URL("./shaders/apple-physical-vertex-1.glsl",import.meta.url)),
+ readShader(new URL("./shaders/apple-physical-fragment-2.glsl",import.meta.url))
+]);
 // One rigid prop in station coordinates, independent of the active camera.
 // Preserve the exact opening position and velocity; visibility never owns its lifetime.
 export function openApple(bytes,radius,policy) {
@@ -65,40 +70,8 @@ function uploadApple(gl,program,view,model,bitmaps) {
    resources.push([kind,handle]);return handle;
  };
  try {
- const p=program(`#version 300 es
- layout(location=0)in vec3 pos;
- layout(location=1)in vec3 n;
- layout(location=2)in vec2 uv;
- uniform vec3 center;
- uniform vec2 spin;
- uniform mat3 worldBasis;
- uniform bool rigid;
- uniform vec2 depthClip;
- out vec3 normal;
- out vec3 surfacePoint;
- out vec2 st;
- ${view}
- vec3 turn(vec3 q){if(rigid)return worldBasis*q;vec3 axis=normalize(vec3(.46,.83,-.31));return q*spin.x+cross(axis,q)*spin.y+axis*dot(axis,q)*(1.-spin.x);}
- void main(){surfacePoint=center+turn(pos);vec3 q=toEye(surfacePoint);gl_Position=vec4(q.x*optics.x,q.y*optics.y,-depthClip.x*q.z-depthClip.y,-q.z);normal=turn(n);st=uv;}`,
- `#version 300 es
- precision highp float;
- in vec3 normal;
- in vec3 surfacePoint;
- uniform vec3 eye;
- uniform bool reachable;
- in vec2 st;
- uniform vec3 sun;
- uniform vec4 shade;
- uniform sampler2D map;
- uniform bool painted;
- out vec4 color;
- void main(){
-   vec3 albedo=shade.rgb*(painted?texture(map,st).rgb:vec3(1.));
-   vec3 n=normalize(normal), lit=albedo*(.55+.45*max(0.,dot(n,sun)));
-   float glass=pow(1.-abs(dot(n,normalize(eye-surfacePoint))),3.);
-   vec3 blue=mix(lit,vec3(.05,.49,.82),.62)+vec3(.11,.48,.58)*(.25+.72*glass);
-   color=vec4(reachable?blue:lit,1.);
- }`);
+ const p=program(composeShader(glsl1,view),
+ glsl2);
  resources.push(['Program',p.p]);
  const uniform=name=>gl.getUniformLocation(p.p,name);
  const center=uniform('center'),spin=uniform('spin'),sun=uniform('sun'),shade=uniform('shade'),map=uniform('map'),painted=uniform('painted');

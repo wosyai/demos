@@ -1,3 +1,4 @@
+import './fixtures/browser-shader-fetch.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {openApolloGLB,ApolloPose,ProceduralPose} from './fixtures/apollo-hand-before.mjs';

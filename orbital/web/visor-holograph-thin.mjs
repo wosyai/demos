@@ -1,3 +1,8 @@
+import {readShader} from "./browser-boundary.mjs";
+const [glsl1,glsl2]=await Promise.all([
+ readShader(new URL("./shaders/visor-holograph-thin-vertex-1.glsl",import.meta.url)),
+ readShader(new URL("./shaders/visor-holograph-thin-fragment-2.glsl",import.meta.url))
+]);
 import {requireCleanGpu} from "./scene-render-policy.mjs";
 export async function bindVisorText(bytes){
  let policy,ctx,encoded,lines,state;
@@ -97,86 +102,7 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
   if(!ctx)throw Error('Visor text canvas is unavailable');
   return {sheet,ctx};
  });
- const pipeline=program(`#version 300 es
- uniform bool detached;
- uniform vec2 viewport;
- uniform vec4 zones[6];
- uniform vec4 texCoords[6];
- uniform float motion[6];
- out vec2 uv;
- out vec2 q;
- flat out int item;
- flat out float phase;
- void main(){
-  const vec2 corners[6]=vec2[6](vec2(0,0),vec2(1,0),vec2(1,1),vec2(0,0),vec2(1,1),vec2(0,1));
-  int ID=gl_VertexID/36,seg=(gl_VertexID%36)/6;
-  vec2 c=corners[gl_VertexID%6];
-  vec2 st=vec2((float(seg)+c.x)/6.,c.y);
-  vec4 r=zones[ID];vec2 px=r.xy+r.zw*st;
-  vec2 p=vec2(2.*px.x/viewport.x-1.,1.-2.*px.y/viewport.y);
-  float deep=1.;
-  // Whole equipment cursor is unwarped; text zones are actual bowed surfaces
-  // in visor space. Keep the small curvature readable on the 390px layout.
-  if(ID<3&&!detached){
-    // Curved virtual surface within the helmet. Perspective remains after the
-    // divide, rather than canceling the same weight on x/y and w.
-    vec2 local=st-.5;
-    float bend=.057*local.x*local.x+.020*local.y*local.y;
-    vec2 panelCenter=vec2(2.*(r.x+r.z*.5)/viewport.x-1.,1.-2.*(r.y+r.w*.5)/viewport.y);
-    p+=panelCenter*bend;
-    p.y+=local.x*local.x*.032*(ID==1?1.:-1.);
-    deep=1.+bend;
-  }
-  gl_Position=vec4(p,0.,deep);
-  uv=mix(texCoords[ID].xy,texCoords[ID].zw,st);
-  q=st;item=ID;phase=motion[ID];
- }`,`#version 300 es
- precision highp float;
- uniform sampler2D visorInk;
- uniform float inkReveal;
- in vec2 uv;
- in vec2 q;
- flat in int item;
- flat in float phase;
- out vec4 color;
- void main(){
-  if(item<3){
-    vec4 pigment=texture(visorInk,uv);
-    // Uncover the existing ink, not a second atlas or distorted text.
-    if(inkReveal<1.&&item<2){
-      float front=mix(-.07,1.06,inkReveal);
-      pigment.a*=1.-smoothstep(front-.035,front+.035,q.x);
-    }
-    color=pigment;
-    return;
-  }
-  vec2 p=q-.5;
-  float a=phase;
-  vec2 v=mat2(cos(a),sin(a),-sin(a),cos(a))*p;
-  float edge=1.;
-  vec3 tint=vec3(.64,.93,.92);
-  if(item==3){
-    if(phase>1.)edge=abs((abs(p.x)+abs(p.y))*.76-.20);
-    else edge=min(max(abs(p.x)-.022,abs(p.y)-.27),max(abs(p.y)-.022,abs(p.x)-.27));
-  }else if(item==4){
-    if(abs(phase)>7.) edge=abs(abs(p.x)+abs(p.y)-.26);
-    else{
-     float tip=abs(v.y)+v.x*.81-.167;
-     edge=max(abs(tip),abs(v.x+.04)-.16);
-     float outline=1.-smoothstep(.065,.115,edge);
-     float stroke=1.-smoothstep(.026,.055,edge);
-     color=vec4(mix(vec3(.013,.047,.054),vec3(.75,1.,.97),stroke),max(outline*.91,stroke));
-     return;
-    }
-  }else{
-    edge=max(abs(v.y)-.034,abs(v.x)-.28);
-    edge=min(edge,max(abs(v.x-.12)-.035,abs(v.y)-.149));
-    tint=vec3(1.,.73,.42);
-  }
-  float core=1.-smoothstep(.012,.040,edge);
-  float halo=1.-smoothstep(.030,.100,edge);
-  color=vec4(mix(tint,vec3(.87,1.,.99),core*.30),max(core*.94,halo*.29));
- }`);
+ const pipeline=program(glsl1,glsl2);
  const prog=pipeline.p??pipeline;
  const atlas=gl.createTexture(),vao=gl.createVertexArray();
  const loc=name=>gl.getUniformLocation(prog,name);

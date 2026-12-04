@@ -1,3 +1,8 @@
+import {readShader,composeShader} from "./browser-boundary.mjs";
+const [glsl1,glsl2]=await Promise.all([
+ readShader(new URL("./shaders/wosy-wall-plaque-wosy-vertex-1.glsl",import.meta.url)),
+ readShader(new URL("./shaders/wosy-wall-plaque-wosy-fragment-2.glsl",import.meta.url))
+]);
 import {requireCleanGpu} from "./scene-render-policy.mjs";
 // Freestanding face closes back to the ledger in station meters.
 const actionKinds=["link","start","controls"];
@@ -131,29 +136,8 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   return {slot,form,page,art:makeArt(form,page)};
  });
  const [normalZ,ambient,diffuse,edgeWidth,highlightR,highlightG,highlightB,edgeGray,roleBoundary]=policy.surface.map(v=>Number.isInteger(v)?v.toFixed(1):String(v));
- const p=program(`#version 300 es
- layout(location=0)in vec3 pos;
- layout(location=1)in vec3 tex;
- out vec3 info;
- uniform vec2 depthClip;
- ${view}
- void main(){vec3 q=toEye(pos);gl_PointSize=1.;gl_Position=vec4(q.x*optics.x,q.y*optics.y,-depthClip.x*q.z-depthClip.y,-q.z);info=tex;}`,
- `#version 300 es
- precision mediump float;
- in vec3 info;
- uniform sampler2D art;
- uniform vec3 sunDirection;
- uniform float linkFocus;
- uniform vec4 linkBounds;
- out vec4 pixel;
- void main(){
-   float sun=max(0.,dot(normalize(vec3(1.,0.,${normalZ})),sunDirection));
-   vec3 front=texture(art,info.xy).rgb*(${ambient}+${diffuse}*sun);
-   vec2 edge=min(info.xy-linkBounds.xy,linkBounds.zw-info.xy);
-   float bound=min(edge.x,edge.y);
-   if(linkFocus>.5&&bound>=0.&&bound<${edgeWidth})front=vec3(${highlightR},${highlightG},${highlightB});
-   pixel=vec4(mix(vec3(${edgeGray}),front,step(${roleBoundary},info.z)),1.);
- }`);
+ const p=program(composeShader(glsl1,view),
+ composeShader(glsl2,normalZ,ambient,diffuse,edgeWidth,highlightR,highlightG,highlightB,edgeGray,roleBoundary));
  const artUniform=gl.getUniformLocation(p.p,"art"),sunUniform=gl.getUniformLocation(p.p,"sunDirection"),focusUniform=gl.getUniformLocation(p.p,"linkFocus"),linkUniform=gl.getUniformLocation(p.p,"linkBounds");
  const makeGpuMesh=form=>{
   const {wire,count,probeOffsets}=policy.mesh(form),vao=gl.createVertexArray(),vbo=gl.createBuffer();

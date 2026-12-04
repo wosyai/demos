@@ -1,3 +1,4 @@
+import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {bindApolloHandPolicy} from '../web/rig-wosy-apple-cradle.mjs';
@@ -30,7 +31,10 @@ const legacy=numericGroups=>{
    ranges.push([begin,packed-begin,0]);
   }
  }
- return {vertices,indices,joints,copies,ranges,nearCount,closeCount,len:indices.length,packed};
+ const original=Uint16Array.from(indices);
+ const elements=packed>=0?new Uint16Array(packed):original;
+ for(const [start,count,dest] of copies)elements.set(original.subarray(start,start+count),dest);
+ return {vertices,indices,joints,elements,ranges,nearCount,closeCount,len:indices.length,packed};
 };
 let groups;
 const stop=Symbol();
@@ -60,8 +64,7 @@ for(const mode of [0,1,2]){
  assert.equal(hand.suitPass.cull(mode),Number(mode===2));
  for(const weight of [0,.375,1])assert.equal(hand.suitPass.grip(mode,weight),mode===2?weight:0);
 }
-const packed=new Uint16Array(result.packed),source=Uint16Array.from(result.indices);
-for(const [offset,count,dest] of result.copies)packed.set(source.subarray(offset,offset+count),dest);
+const packed=result.elements;
 assert.equal(result.ranges.length,4);
 let n=0;
 for(const [third,mode] of [[0,0],[0,1],[1,2]])for(const held of [0,1]){

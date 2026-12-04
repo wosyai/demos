@@ -1,36 +1,12 @@
+import {readShader} from "./browser-boundary.mjs";
+const [glsl1,glsl2]=await Promise.all([
+ readShader(new URL("./shaders/reentry-glow-vertex-1.glsl",import.meta.url)),
+ readShader(new URL("./shaders/reentry-glow-fragment-2.glsl",import.meta.url))
+]);
 // A local shock sheath and trailing hot flow, not a full-screen tint.
 // Wosy owns the airflow vector, heating threshold and mission outcome.
-const vs=`#version 300 es
-layout(location=0) in vec4 ring;
-uniform vec3 origin, axis, crossX, crossY;
-uniform vec4 basis;
-uniform vec2 optics,roll;
-out vec3 flowUV;
-void main(){
- float angle=ring.y*6.2831853;
- vec3 p=origin+axis*ring.x+ring.z*(crossX*cos(angle)+crossY*sin(angle));
- vec3 q=vec3(basis.x*p.x+basis.y*p.z,p.y,-basis.y*p.x+basis.x*p.z);
- vec3 a=vec3(q.x,basis.z*q.y+basis.w*q.z,-basis.w*q.y+basis.z*q.z);
- gl_Position=vec4((roll.x*a.x+roll.y*a.y)*optics.x,(-roll.y*a.x+roll.x*a.y)*optics.y,-1.002*a.z-.1,-a.z);
- flowUV=vec3(ring.x,ring.y,ring.w);
-}`;
-const fs=`#version 300 es
-precision highp float;
-in vec3 flowUV;
-uniform float heat,clock;
-out vec4 pix;
-void main(){
- float along=flowUV.x,angle=flowUV.y*6.2831853;
- float shard=sin(angle*9.+sin(angle*3.+along*1.8)*1.4+along*2.1-clock*5.);
- float band=pow(.5+.5*shard,6.)*.75;
- float filament=sin(angle*19.+along*7.5-clock*13.+sin(angle*6.+clock)*.9)*.5+.5;
- float pulse=.75+.25*sin(along*15.+clock*9.+angle*3.);
- float nose=smoothstep(-.41,1.39,along);
- vec3 light=mix(vec3(.94,.15,.025),vec3(1.,.70,.24),(band*.70+.23)*nose);
- light=mix(light,vec3(1.,.91,.56),pow(filament,8.)*nose*heat*.52);
- float alpha=heat*flowUV.z*(.23+band+.34*pow(filament,4.))*pulse;
- pix=vec4(light,alpha);
-}`;
+const vs=glsl1;
+const fs=glsl2;
 export function reentryGlow(gl,mesh,count){
  const program=gl.createProgram();
  for(const [kind,source] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){

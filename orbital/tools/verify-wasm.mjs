@@ -1,3 +1,4 @@
+import './fixtures/browser-shader-fetch.mjs';
 import vm from 'node:vm';
 import {ProceduralPose} from '../web/apollo-woven-suit.mjs';
 import {bindAvatarRig} from '../web/rig-wosy-apple-cradle.mjs';
