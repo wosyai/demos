@@ -3307,7 +3307,7 @@ unit(f64,f64,i32) project_visual=fn(alpha,aspect,avatar){
         &&mode==0&&prior_state[9]==0.0&&state[8]==0.0&&prior_state[8]==0.0;
     project_frame(0,blend,snap,free_eva,alpha);
     if(blend&&deck==1&&!reentry_exercise&&vault_route&&prior_state[9]==3.0&&mode==0&&presentation[8]>0.0){
-        presentation[9]=prior_state[9];
+        presentation[9]=core.float_extend<f64>(prior_state[9]);
         presentation[16]=core.float_extend<f64>(prior_state[16]);
     };
     f64 x=presentation[0];f64 y=presentation[1];f64 z=presentation[2];
