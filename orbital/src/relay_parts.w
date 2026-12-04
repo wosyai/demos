@@ -81,7 +81,8 @@ i32(f64) apollo_matrix_count=fn(n){apollo_asset.matrix_count(n)};
 i32(i32,i32) apollo_matrix_lane=fn(i,k){apollo_asset.matrix_lane(i,k)};
 f64(i32,f64,f64,f64,f64,i32,f64,i32,f64,f64) apple_checked_accessor=fn(k,s,b,p,c,os,o,ss,t,a){apple_glb.checked_accessor(k,s,b,c,os,o,ss,t,a,apollo_asset.component_width(p))};
 i32(f64,f64,f64,f64,i32,f64,i32,f64,f64) apple_decode_accessor=fn(s,b,p,c,os,o,ss,t,a){
- apple_glb.decode_accessor(s,b,c,apollo_asset.component_width(p),os,o,ss,t,a,core.float_to_sint_trunc<i32>(p))
+ f64 width=apollo_asset.component_width(p);
+ if(width<=0.0){0}else{apple_glb.decode_accessor(s,b,c,width,os,o,ss,t,a,core.float_to_sint_trunc<i32>(p))}
 };
 i32(i32) apple_blank_uv=fn(n){apple_glb.blank_uv(n)};
 i32(i32,i32) apple_uv_span=fn(k,n){apple_glb.uv_span(k,n)};

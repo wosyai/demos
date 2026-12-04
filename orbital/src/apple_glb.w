@@ -49,7 +49,11 @@ fn(size,base,count,width,offset_set,offset,stride_set,stride,arity,tag){
  f64 start=checked_accessor(0,size,0.0,count,offset_set,offset,stride_set,stride,arity,width);
  f64 step=checked_accessor(1,size,0.0,count,offset_set,offset,stride_set,stride,arity,width);
  f64 extent=count*width*arity;
- if(start<0.0||size>2147483647.0||base<0.0||base>2147483647.0||extent>2147483647.0){0}else{
+ if(start<0.0||size>2147483647.0||!natural(base)||base+size>2147483647.0||extent>2147483647.0){0}else{
+  i64 alignment=core.float_to_sint_trunc<i64>(width);
+  i64 absolute=core.float_to_sint_trunc<i64>(base+start);
+  i64 step_bytes=core.float_to_sint_trunc<i64>(step);
+  if(absolute%alignment!=0||(count>1.0&&step_bytes%alignment!=0)){0}else{
   i32 bytes=core.float_to_sint_trunc<i32>(size);
   i32 len=core.float_to_sint_trunc<i32>(extent);
   *?u8 source=unsafe{core.alloc(core.int_extend<u64>(bytes),4)};
@@ -63,6 +67,7 @@ fn(size,base,count,width,offset_set,offset,stride_set,stride,arity,tag){
    };
    unsafe{core.free(source);};
    if(output!=null){1}else{0}
+  }
   }
  }
 };
