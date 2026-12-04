@@ -70,15 +70,13 @@ const contactRows=[];
 let contactInk=null,cartridgeArt=null,turnedMesh=null;
 function clearDriftProjection(){driftPolicy?.clear();}
 let startup,flightSession=null,frameClock=null,frameGate=null,exerciseRequest=null;
+let openingFailureModel=embeddedOpeningFailure;
 function activity(command){
  const effect=startup?.flight_activity(command)??0;active=!!(effect&1);return effect&2;
 }
 function openingFailureReceipt(operation,error){
  const contractFailed=Number(error?.name==="OpeningContractError");
- // Select the present WOSY endpoint, not a second route/error policy.
- const evaluator=startup?.session_opening_failure;
- if(evaluator)return evaluator(operation,openingMode,contractFailed);
- return embeddedOpeningFailure(operation,openingMode,contractFailed,0,0);
+ return openingFailureModel(operation,openingMode,contractFailed,0,0);
 }
 function applyOpeningFailure(effect,error,reason){
  const message=String(error?.message??error);
@@ -2145,6 +2143,7 @@ try{
   throw openingContractError("The WOSY flight session did not confirm the opening route.",cause);
  }
  startup=sessionExports;
+ openingFailureModel=sessionExports.session_opening_failure;
  ({session:flightSession,frame_clock:frameClock,frame_gate:frameGate,exercise_request:exerciseRequest,opening_diagnostic:openingDiagnostic}=sessionExports);
  openingDebug=flags&2;nativeQuality=!!(flags&4);
  wantsApollo=!!(flags&8);upgradedSky=!!(flags&16);upgradedPractical=!!(flags&32);

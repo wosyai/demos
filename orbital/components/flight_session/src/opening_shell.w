@@ -23,7 +23,7 @@ i32(i32,i32,i32,i32,i32) opening_failure=fn(operation,branded,selector_error,ins
  }else{if(operation==1){
   if(installed!=0){if(reported!=0){16}else{0}}else{if(branded!=0){16}else{0}}
  }else{
-  if(operation==2&&branded!=0){2}else{0}
+  if(operation==2&&branded!=0){2}else{if(operation==3){if(branded!=0){2}else{1}}else{0}}
  }}
 };
 %%end

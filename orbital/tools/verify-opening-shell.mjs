@@ -11,8 +11,9 @@ const cases=[
  ['?entry=other&suit=stock',true],['?entry=Orbital',true],['?suit=Procedural',true],['?entry=orbital&entry=other',false],
 ];
 for(const [search,branded] of cases){
- const root={dataset:{}},events=[];
- const document={currentScript:{dataset:{wosyShell:payload}},documentElement:root,title:'Wosy — A language for agents',addEventListener:(...args)=>events.push(args)};
+ const root={dataset:{}},events=[],general={textContent:""},brand={textContent:""};
+ const document={currentScript:{dataset:{wosyShell:payload}},documentElement:root,title:'Wosy — A language for agents',
+   getElementById:id=>({"error":general,"wosy-opening-status":brand})[id],addEventListener:(...args)=>events.push(args)};
  const scope={URLSearchParams,location:{search},WebAssembly,Uint8Array,atob,document};
  vm.runInNewContext(program,scope);
  assert.equal(scope.orbitalOpeningReceipt,Number(branded),search);
@@ -24,7 +25,13 @@ for(const [search,branded] of cases){
  assert.equal(fault(2,mode,0,0,0),mode?2:0);
  assert.equal('wosyOpening' in root.dataset,branded,search);
  assert.equal('wosyBrand' in root.dataset,branded,search);
- assert.equal(events.length,Number(branded),search);
+ assert.equal(events.length,1,search);
+ const [event,receive]=events[0];assert.equal(event,"error");
+ receive({target:{id:"some-image"}});
+ assert.equal(general.textContent,"");assert.equal(brand.textContent,"");
+ receive({target:{id:"orbital-host-entry"}});
+ assert.equal(Boolean(general.textContent),!branded);
+ assert.equal(Boolean(brand.textContent),branded);
  assert.equal(document.title,branded?'Wosy — A language for agents':'Orbital / Kestrel Station');
  const q=new URLSearchParams(search);
  const option=(key,slot)=>{
