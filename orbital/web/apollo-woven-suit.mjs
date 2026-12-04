@@ -98,7 +98,7 @@ export class ApolloPose {
    const g=mmuProfiles[i],skin=rig.handPolicy.mmu(flags,i,g.bends.length),inverse=asset.bind[skin];
    if(!inverse)throw Error("Apollo MMU thumb joint missing: "+side);
    const jointAxis=axis(inverse.slice(4,7));
-   if(!jointAxis.some(Boolean))throw Error("Apollo MMU thumb axis missing: "+side);
+   if(!rig.handPolicy.directionPresent(...jointAxis))throw Error("Apollo MMU thumb axis missing: "+side);
    return [side,{...g,local:localTRS(g.translation,g.orientation),thumb:[this.joints[skin],jointAxis]}];
   }));
   this.gloveMasks=[new Uint32Array(3),new Uint32Array(3)];

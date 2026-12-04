@@ -199,7 +199,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  const admit=a=>Boolean(probe(5,a));
  function poll(){
   for(const a of actions){
-   if(probe(3,a)&&a.queries.every(q=>gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE))){
+   if(probe(3,a)&&wasm.plaque_query_ready(...a.queries.map(q=>gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE)))){
     const samples=a.queries.map(q=>Number(Boolean(gl.getQueryParameter(q,gl.QUERY_RESULT))));
     probe(2,a,wasm.plaque_clear(...samples),null,performance.now());
    }
@@ -207,7 +207,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   }
  }
  function needs(a){return Boolean(probe(4,a,0,null,performance.now()));}
- function needsProbe(){return actions.some(needs);}
+ function needsProbe(){return Boolean(wasm.plaque_probe_needed(performance.now()));}
  const draw=(bind,clip,sun,camera,links,active,phase)=>{
   const id=wasm.plaque_layout(canvas.clientWidth,canvas.clientHeight);
   selected=arts[wasm.plaque_art_index(id,wasm.plaque_state(0,0,0,0,0))];
@@ -232,7 +232,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   gl.colorMask(false,false,false,false);gl.depthMask(false);gl.depthFunc(gl.LEQUAL);
   try{
    for(const a of actions){
-    if(!needs(a)||a.queries.some(q=>!q))continue;
+    if(!needs(a)||!wasm.plaque_query_ready(...a.queries.map(Boolean)))continue;
     const {gpu}=a.request;gl.bindVertexArray(gpu.vao);
     for(let i=0;i<a.queries.length;i++){
      gl.beginQuery(gl.ANY_SAMPLES_PASSED,a.queries[i]);

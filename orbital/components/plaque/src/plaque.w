@@ -395,6 +395,12 @@ i32(i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64) plaque_probe=fn(op,kind,mesh,fa
   else{0}}}}}}}}}}}}
  }
 };
+i32(f64) plaque_probe_needed=fn(now){
+ if(plaque_probe(4,0,0,0,0.0,0.0,0.0,0.0,0.0,0.0,now)!=0||
+    plaque_probe(4,1,0,0,0.0,0.0,0.0,0.0,0.0,0.0,now)!=0||
+    plaque_probe(4,2,0,0,0.0,0.0,0.0,0.0,0.0,0.0,now)!=0){1}else{0}
+};
+i32(i32,i32,i32) plaque_query_ready=fn(first,second,third){if(first!=0&&second!=0&&third!=0){1}else{0}};
 bool[3] plaque_press=[false,false,false];
 bool[3] plaque_press_touch=[false,false,false];
 i32[3] plaque_press_native=[0,0,0];

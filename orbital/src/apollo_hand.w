@@ -37,6 +37,9 @@ i32(i32,i32,i32,i32,i32,i32,i32) suit_baked_span=fn(l,t,n,a,b,s,c){suit.baked_sp
 i32(i32,i32,i32,f64) suit_wrist_route=fn(stock,route,object,reach){
  if(stock==0&&object!=0){0}else{if(route==1){1}else{if(stock==0){3}else{if(route==2){2}else{if(reach!=0.0){3}else{0}}}}}
 };
+i32(f64,f64,f64) suit_direction_present=fn(x,y,z){
+ if((x!=0.0&&x==x)||(y!=0.0&&y==y)||(z!=0.0&&z==z)){1}else{0}
+};
 i32(i32,i32) suit_contact_option=fn(provided,nonnull){if(provided==0){0}else{if(nonnull==0){1}else{2}}};
 i32(i32,i32,i32) suit_pose_binding=fn(lane,side,operation){
  if(lane==0){if(operation!=0){1}else{0}}
