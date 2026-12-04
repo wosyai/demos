@@ -256,3 +256,57 @@ for(const hz of [60,120,240])for(const neutralize of [0,4]){
  }
 }
 console.log('rail boundary/gaze controls',JSON.stringify(boundaryReport));
+
+// Completion keeps the actual outgoing cylindrical rail attached to the
+// residual visual grip, independent of the already-completed physical vault.
+const releaseResults=[];
+for(const hz of [60,120,240])for(const gaze of [0,36]){
+ const initial=await startRail();
+ const rail=rig.stationGrip(initial.frame);
+ assert.ok(rail,'stock glove is holding the first rail');
+ const dt=1000/hz;
+ if(gaze)engine.input_pointer(0,gaze,1);
+ for(let i=0;i<hz/5;i++)sample(engine.input_advance(dt,1));
+ engine.input_action(0);
+ let terminal=false,residual=false,zero=false,previous,leftMax=0,angleMax=0,minClear=Infinity;
+ const relative=s=>s.solved.joints.Left.wrist.map((x,i)=>x-s.solved.joints.Left.shoulder[i]);
+ const direction=s=>{
+  const a=s.solved.joints.Left,d=a.palm.map((x,i)=>x-a.wrist[i]);
+  return d.map(x=>x/Math.hypot(...d));
+ };
+ for(let i=0;i<hz*2;i++){
+  const cur=sample(engine.input_advance(dt,1));
+  if(physics[9]===3)terminal=true;
+  if(!terminal)continue;
+  if(physics[9]===0&&cur.frame[8]>0){
+   residual=true;
+   assert.equal(cur.frame[9],3,'the remaining glove arc still belongs to the outgoing release');
+   assert.equal(cur.frame[16],initial.frame[16],'the visible glove cannot switch to the incoming rail');
+   assert.notEqual(physics[16],cur.frame[16],'gameplay route already advanced');
+  }
+  if(cur.frame[8]<=.18){
+   for(const landmark of [cur.solved.joints.Left.wrist,cur.solved.joints.Left.palm]){
+    const radial=Math.hypot(landmark[1]-rail.center[1],landmark[2]-rail.center[2])-rail.radius;
+    minClear=Math.min(minClear,radial);
+   }
+   if(previous&&previous.frame[8]<=.18){
+    leftMax=Math.max(leftMax,dist(relative(previous),relative(cur)));
+    angleMax=Math.max(angleMax,angle(direction(previous),direction(cur)));
+   }
+  }
+  if(physics[9]===0&&cur.frame[8]===0){
+   zero=true;
+   assert.equal(cur.frame[9],0);
+   assert.equal(cur.frame[16],physics[16],'outgoing rail is retired at zero visual grip');
+   assert.ok(dist(cur.expected[0],cur.solved.joints.Left.wrist)<1e-6,'stock hand re-seats on the MMU');
+   break;
+  }
+  previous=cur;
+ }
+ assert(terminal&&residual&&zero,'exercise both interpolation boundaries of a completed vault');
+ assert(minClear>=0,'wrist and palm landmarks do not enter the outgoing rail cylinder in the release tail');
+ assert(leftMax<.060*60/hz,'tail does not keep the previously measured 93 mm terminal jump');
+ assert(angleMax<15*60/hz,'tail orientation is continuous at the release frame cadence');
+ releaseResults.push({hz,gaze,relativeWristStepM:leftMax,wristStepDegrees:angleMax,landmarkClearanceM:minClear});
+}
+console.log('outgoing rail tail',JSON.stringify(releaseResults));
