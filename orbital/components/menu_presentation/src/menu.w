@@ -119,6 +119,7 @@ unit(i32,i32) opening_copy=fn(branded,field){
   if(field==5){emit("Flight systems online.");};
  };
 };
+unit() coast_copy=fn{slot=0;part=0;emit("Coast ×120");};
 i32(i32,i32) hud_color=fn(layer,mode){art.color(layer,mode)};
 i32(i32,i32) interface_copy=fn(value_length,long_length){
  if(long_length!=0){2}else{if(value_length!=0){emit(": ");1}else{0}}

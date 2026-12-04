@@ -1021,6 +1021,7 @@ let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
 // [27] pre-grip speed², [28..32] altitude/entry/time/fuel/scenario,
 // [33..36] translational and rotational controller commands, [37] simulated orbital seconds.
 const stickNodes=[$("move-stick"),$("elevation-stick")];
+const stickOffsets=new Map(stickNodes.map(node=>[node,[0,0]]));
 let lastPickCamera=null,pickEquipment=null,pickFrame=null;
 function invalidatePresentedPick(){if(sceneRender?.frame(2))invalidate();lastPickCamera=null;pickFrame=null;}
 const equipmentRow=new Float32Array(15);
@@ -1213,7 +1214,8 @@ let warningPolicy=null,warningObjective=0,warningText=[],warningPose=null;
 let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,missionPolicy=null,missionRows=null,missionCopy=[],missionTouchCopy=[];
 let inkBounds={width:0,height:0,safe:{}};
 let visorCopy={section:"",objective:"",help:"",compact:"",prompt:""},visorBurn=false;
-const hudEffects={touch:false,network:false,relay:false,retry:false,secondary:0};
+const hudEffects={touch:false,network:false,relay:false,retry:false,secondary:0,
+ coast:false,secondaryCopy:"",coastCopy:"",networkCopy:["",""],networkVisible:[false,false],relayCopy:"",retryCopy:""};
 function presentVisorCopy(section,objective,help,compact,prompt){
  visorCopy={section,objective,help,compact,prompt};
  text("objective",objective);text("help",help);text("compact-help",compact);
@@ -1311,7 +1313,7 @@ function prepareHologramInterface(){
   }
  };
  const item=(node,kind,label,extra={})=>{
-  if(!node||node.hidden)return;
+  if(!node)return;
   const r=node.getBoundingClientRect();
   if(!menuPolicy.interface_item_admission(r.width,r.height))return;
   items.push({kind,label,rect:[r.left-box.left,r.top-box.top,r.width,r.height],focus:document.activeElement===node,hover:node.matches(":hover"),...extra});
@@ -1325,11 +1327,17 @@ function prepareHologramInterface(){
   if(!kind)return;
   if(kind===5){position(node,menuLayout.rows[i]);item(node,kind,label,{value,mark,danger:!!(style&8)});}
   if(kind===1){position(node,menuLayout.menu);item(node,kind,label);}
-  if(kind===2)item(node,kind,label,{caption:!!(style&16),motion:["--stick-x","--stick-y"].map(k=>parseFloat(node.style.getPropertyValue(k))||0)});
+  if(kind===2)item(node,kind,label,{caption:!!(style&16),motion:stickOffsets.get(node)});
  });
- if(show)[$("push-off"),$("coast"),...touchButtons,relayLoadPanel,relayLoadRetry].forEach((node,i)=>{
+ const shortcuts=[
+  [$("push-off"),!!hudEffects.secondary,hudEffects.secondaryCopy],
+  [$("coast"),hudEffects.coast,hudEffects.coastCopy],
+  ...touchButtons.map((node,i)=>[node,hudEffects.networkVisible[i],hudEffects.networkCopy[i]]),
+  [relayLoadPanel,hudEffects.relay,hudEffects.relayCopy],[relayLoadRetry,hudEffects.retry,hudEffects.retryCopy]
+ ];
+ if(show)shortcuts.forEach(([node,visible,label],i)=>{
   const kind=recipe(18+i);
-  if(kind)item(node,kind,i===4?relayLoadText.textContent:node.textContent);
+  if(kind&&visible)item(node,kind,label);
  });
  if(hologramControls.prepare({width,height,density:menuPolicy.visor_canvas_density(canvas.width,width),visible:show,panel,items}))invalidate();
 }
@@ -1586,10 +1594,12 @@ function hud(){
  const nextSecondary=hudEffects.secondary=secondaryView.state;
  const secondButton=$("push-off");
  secondButton.hidden=!nextSecondary;
- if(nextSecondary){const text=secondaryView.text;if(secondButton.textContent!==text)secondButton.textContent=text;
+ hudEffects.secondaryCopy=secondaryView.text;
+ if(nextSecondary){const text=hudEffects.secondaryCopy;if(secondButton.textContent!==text)secondButton.textContent=text;
   secondButton.setAttribute("aria-keyshortcuts","Q");}
 
- coastButton.hidden=!(buttons&64);
+ hudEffects.coast=!!(buttons&64);
+ coastButton.hidden=!hudEffects.coast;
  const coastReset=menuPolicy.coast_command(0,+active,play,r[22],kit,engine.input_status(),0);
  if(coastReset)engine.input_action(coastReset);
  coastButton.setAttribute("aria-pressed",String(Boolean(buttons&128)));
@@ -1796,10 +1806,12 @@ for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.add
  if(tap)tryEquipment(e.clientX,e.clientY);
 });
 function resetStickVisual(node){
+ stickOffsets.get(node).fill(0);
  node.style.removeProperty("--stick-x");node.style.removeProperty("--stick-y");
 }
 function applyThumb(zone,width,x,y,cssX,cssY){
- const node=stickNodes[zone];
+ const node=stickNodes[zone],offset=stickOffsets.get(node);
+ offset[0]=cssX;offset[1]=cssY;
  node.style.setProperty("--stick-x",`${cssX}px`);
  node.style.setProperty("--stick-y",`${cssY}px`);
  engine.input_stick(zone,width,x,y);
@@ -2065,6 +2077,8 @@ try{
   fuel_ratio(value){visualFuelRatio=value;}
  }})).instance.exports;
  menuPolicy._start();
+ hudEffects.coastCopy=menuString("coast_copy").text;
+ $("coast").textContent=hudEffects.coastCopy;
  if(flags&128)timing=setupTiming();
  const openingText=lane=>menuString("opening_copy",wosyHome,lane).text;
  const openingTitle=openingText(0);
@@ -2406,9 +2420,10 @@ function updateNetworkTouch(){
   const button=touchButtons[i];
   const packet=missionPolicy.mission_hud_touch(Number(active),frame?.[15]??0,i,missionPolicy.mission_hud_capture(4,i));
   const effects=missionPolicy.mission_touch_host(packet);
-  present[i]=packet;touchReceipts[i]=packet;button.hidden=!(effects&1);
+  present[i]=packet;touchReceipts[i]=packet;
+  hudEffects.networkVisible[i]=!!(effects&1);button.hidden=!hudEffects.networkVisible[i];
   if(effects&2){networkInput(i,3);continue;}
-  const label=missionTouchCopy[packet>>>8&255]??"";
+  const label=hudEffects.networkCopy[i]=missionTouchCopy[packet>>>8&255]??"";
   if(button.textContent!==label)button.textContent=label;
  }
  hudEffects.network=!!missionPolicy.mission_touch_group(...present);networkTouch.hidden=!hudEffects.network;
@@ -2427,14 +2442,15 @@ const relayLoadPanel=document.createElement("div");
 relayLoadPanel.className="relay-asset-state";relayLoadPanel.hidden=true;
 const relayLoadText=document.createElement("output"),relayLoadRetry=document.createElement("button");
 relayLoadText.setAttribute("aria-live","polite");
-relayLoadRetry.type="button";if(menuPolicy)relayLoadRetry.textContent=menuString("relay_asset_display",1,0,0,0,0,0).text;
+relayLoadRetry.type="button";if(menuPolicy)relayLoadRetry.textContent=hudEffects.retryCopy=menuString("relay_asset_display",1,0,0,0,0,0).text;
 relayLoadPanel.append(relayLoadText,relayLoadRetry);document.body.append(relayLoadPanel);
 function updateRelayReadiness(){
  if(!menuPolicy||!engine)return;
  const next=menuString("relay_asset_display",0,Number(active),frame?.[15]??0,engine.debris_pose(22),engine.kit_status(),engine.network_route(2));
  hudEffects.relay=!!(next.state&1);hudEffects.retry=!!(next.state&2);
  relayLoadPanel.hidden=!hudEffects.relay;relayLoadRetry.hidden=!hudEffects.retry;
- if(relayLoadText.textContent!==next.text)relayLoadText.textContent=next.text;
+ hudEffects.relayCopy=next.text;
+ if(relayLoadText.textContent!==hudEffects.relayCopy)relayLoadText.textContent=hudEffects.relayCopy;
 }
 relayLoadRetry.addEventListener("click",()=>{
  requestRelayAsset(5,hudEffects.relay);updateRelayReadiness();
