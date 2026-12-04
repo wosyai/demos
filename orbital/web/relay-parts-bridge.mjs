@@ -9,7 +9,7 @@ export async function bindRelayParts(engine, bytes) {
  const fieldPool=[],fieldRows=[];
  const apple={center:new Float64Array(3),axes:new Float32Array(9),spin:new Float32Array(2)};
  const cargo={position:new Float64Array(3),axis:new Float64Array(3)};
- let ink,appleParts,assetData,assetMeshes,fallbackParts,appleNode,appleIndices;
+ let ink,appleParts,assetData,assetMeshes,appleNode,appleIndices;
  let name,arms,joints,weights,triangles,covered,kept,keptLength,paletteBases,bodyHash,hierarchy,equipment;
  let hierarchyMemory, hierarchyMatrices=new Map();
  const matrixLane=p=>{
@@ -56,13 +56,6 @@ export async function bindRelayParts(engine, bytes) {
    const bytes=assetData.buffer;
    assetMeshes.set(id,{verts:new Float32Array(bytes,vertexStart,vertexLength),indices:new Uint16Array(bytes,indexStart,indexLength)});
   },
- },apple_fallback_mesh:{
-  vertex(slot,x,y,z,nx,ny,nz,u,v){
-   const p=fallbackParts[slot]??={pos:[],normal:[],uv:[],indices:[]};
-   p.pos.push(x,y,z);p.normal.push(nx,ny,nz);p.uv.push(u,v);
-  },
-  triangle(slot,a,b,c){fallbackParts[slot].indices.push(a,b,c);},
-  material(slot,r,g,b,a){fallbackParts[slot].shade=[r,g,b,a];},
  },apple_asset_buffer:{
   node_value(which,index){const n=appleNode[which][index];return typeof n==="number"?n:NaN;},
   triangle_index(index){return appleIndices[index];},
@@ -90,7 +83,9 @@ export async function bindRelayParts(engine, bytes) {
   entered(n,parent,row){hierarchy.rows[n]=row;hierarchy.order[row]=n;hierarchy.parents[n]=parent;},
   advanced(n,i){hierarchy.cursors[n]=i;},
   completed(n,row){hierarchy.ends[n]=row;},
-  matrices(parent,n,a,b){matrixLane(a).set(parent<0?hierarchy.base:hierarchy.world[parent]);matrixLane(b).set(hierarchy.locals[n]);},
+  root_matrix(p){matrixLane(p).set(hierarchy.base);},
+  world_matrix(n,p){matrixLane(p).set(hierarchy.world[n]);},
+  local_matrix(n,p){matrixLane(p).set(hierarchy.locals[n]);},
   publish(n,p){
    const from=matrixLane(p),target=hierarchy.world[n];
    for(let i=0;i<16;i++)target[i]=from[i];
@@ -234,14 +229,7 @@ export async function bindRelayParts(engine, bytes) {
    return kept.subarray(0,keptLength);
   }finally{name=arms=joints=weights=triangles=covered=kept=null;}
  },
- fallbackApple(radius){
-  fallbackParts=[];
-  try{
-   if(!policy.apple_fallback_mesh(radius))throw Error("Invalid Wosy apple radius.");
-   return {radius,parts:fallbackParts.map(p=>({pos:new Float32Array(p.pos),normal:new Float32Array(p.normal),uv:new Float32Array(p.uv),
-    indices:new Uint16Array(p.indices),shade:p.shade,image:null}))};
-  }finally{fallbackParts=null;}
- },normalizeApple(parts,radius){
+ normalizeApple(parts,radius){
   appleParts=parts;
   try{return !!policy.apple_normalize(parts.length,radius);}
   finally{appleParts=null;}
