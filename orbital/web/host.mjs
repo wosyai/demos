@@ -2412,7 +2412,7 @@ try{
    const response=await fetch(new URL("../wasm/plaque.wasm",import.meta.url));
    if(!response.ok)throw Error("Plaque policy could not be downloaded.");
    plaquePolicy=await bindPlaquePolicy(await response.arrayBuffer(),coarseShadow);
-   wosyWall=await initWosyWall(canvas,gl,program,view,()=>invalidate(),{policy:plaquePolicy,focused:()=>Object.values(plaqueActions).map(node=>!!wosyWall?.linkVisible(node)&&(document.activeElement===node||node.matches(":hover")))});}
+   wosyWall=await initWosyWall(canvas,gl,program,view,()=>invalidate(),{policy:plaquePolicy,focused:()=>Object.values(plaqueActions).map(node=>document.activeElement===node||node.matches(":hover"))});}
   catch(error){fail("plaque-art",error);}
   const words=plaquePolicy.words;
   describePlaque=()=>{

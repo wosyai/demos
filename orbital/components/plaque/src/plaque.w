@@ -290,6 +290,9 @@ bool[3] probe_pending=[false,false,false];
 bool[3] probe_open=[false,false,false];
 bool[3] probe_held=[false,false,false];
 bool[3] probe_visible=[false,false,false];
+i32(i32,i32,i32) plaque_focused=fn(link,mission,controls){
+ plaque_focus(if(probe_visible[0]){link}else{0},if(probe_visible[1]){mission}else{0},if(probe_visible[2]){controls}else{0})
+};
 bool(PlaqueProbe,PlaqueProbe,i32) probe_matches=fn(a,b,gesture){
  a.placed&&b.placed&&plaque_compatible((if(a.mesh==b.mesh&&a.near_clip==b.near_clip&&a.far_clip==b.far_clip){1}else{0}),
   gesture,a.x-b.x,a.y-b.y,a.w-b.w,a.h-b.h)!=0

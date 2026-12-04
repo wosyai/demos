@@ -212,7 +212,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
    if(!a.request)projectLink(a,link,null);
   }
   poll();
-  const focus=wasm.plaque_focus(...focused());
+  const focus=wasm.plaque_focused(...focused());
   bind(p);gl.uniform2fv(p.depthClip,clip);gl.uniform3fv(sunUniform,sun);gl.uniform1f(focusUniform,Number(Boolean(focus)));
   gl.uniform4fv(linkUniform,gpu.form.uv[actionKinds[wasm.plaque_focus_slot(focus)]]);
   gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,selected.tex);gl.uniform1i(artUniform,5);
