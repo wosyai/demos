@@ -4,7 +4,7 @@ name = "orbital"
 default_target = "app"
 
 [comments]
-categories = ["OWNERSHIP"]
+categories = ["OWNERSHIP", "SOURCE"]
 
 [builders.web]
 command = ["python3", "./tools/build-wasm.py"]

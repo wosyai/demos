@@ -12,7 +12,8 @@ canvas=extern wasm "menu_ink_view" {
     unsafe unit(i32,f64,f64,f64,f64,i32,i32,*?u8,u32) text;
     unit(i32,f64,f64,f64) thumb;
 };
-system=extern wasm "menu_ink_math" {f64(f64) sqrt;};
+# OWNERSHIP: The target builder binds this library primitive directly to WASM f64.sqrt.
+system=extern wasm "menu_ink_math" {f64(f64) menu_sqrt;};
 layout=namespace menu_presentation "layout.w";
 f64 pi=3.141592653589793;
 f64 tau=6.283185307179586;
@@ -120,7 +121,7 @@ unit(i32,f64,f64,f64,f64,f64,f64) knob=fn(index,x,y,w,h,dx,dy){
 f64(f64,f64,f64,i32) density=fn(w,h,pixels,paused){
     f64 budget=if(paused!=0){4000000.0}else{3100000.0};
     f64 demand=if(pixels-pixels==0.0){pixels}else{1.0};
-    layout.min(layout.max(1.0,demand),layout.min(system.sqrt(budget/(w*h)),4096.0/layout.max(w,h)))
+    layout.min(layout.max(1.0,demand),layout.min(system.menu_sqrt(budget/(w*h)),4096.0/layout.max(w,h)))
 };
 f64(i32) veil=fn(paused){if(paused!=0){0.42}else{0.0}};
 %%end

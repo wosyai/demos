@@ -63,7 +63,10 @@ bool(*VisorBytes,i64) has_suffix=fn(p,n){
 i64(*!VisorBytes,i64,f64) ellipsize=fn(p,n,max){
     set(&!(*p),n,226);set(&!(*p),n+1,128);set(&!(*p),n+2,166);
     if(measure(&(*p),n+3)<=max){n+3}else{
-        if(n>0){ellipsize(&!(*p),previous_scalar(&(*p),n),max)}else{0}
+        if(n>0){
+            i64 previous=previous_scalar(&(*p),n);
+            ellipsize(&!(*p),previous,max)
+        }else{0}
     }
 };
 unit(*VisorBytes,i64,*!VisorBytes,i64,i64,i32,i32,f64) wrap=fn(source,n,draft,pos,written,index,limit,max){

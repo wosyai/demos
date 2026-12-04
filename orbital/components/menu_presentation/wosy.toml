@@ -7,7 +7,7 @@ categories = ["OWNERSHIP"]
 [builders.web]
 command = ["sh","./builder"]
 args = []
-toolchain_identity = "menu-presentation-v2"
+toolchain_identity = "menu-presentation-v3-wasm-sqrt"
 [runners.test]
 command = ["true"]
 args = []

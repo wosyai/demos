@@ -1,8 +1,10 @@
 %%start
-# OWNERSHIP: Keep the former suit view's browser math results exactly; WOSY defines the lane order.
-view_math=extern wasm "apollo_camera_math" {f64(f64) cos; f64(f64) sin; unit(f64,f64,f64,f64) result;};
+camera_trig=namespace orbital "visor/camera_trig.w";
+view_math=extern wasm "apollo_camera_math" {unit(f64,f64,f64,f64) result;};
 unit(f64,f64) suit_camera_basis=fn(heading,tilt){
- view_math.result(view_math.cos(heading),view_math.sin(heading),view_math.cos(tilt),view_math.sin(tilt));
+ f64 heading_cos,f64 heading_sin=camera_trig.camera_basis(heading);
+ f64 tilt_cos,f64 tilt_sin=camera_trig.camera_basis(tilt);
+ view_math.result(heading_cos,heading_sin,tilt_cos,tilt_sin);
 };
 i32(i32,i32) suit_leg_step=fn(stage,lane){
  if(stage<0){3}else{if(lane==0){stage}else{if(lane==1){stage+1}

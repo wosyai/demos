@@ -545,7 +545,6 @@ export async function bindContactLayout(engine,bytes,sink){
  const decode=new TextDecoder();
  const {instance}=await WebAssembly.instantiate(bytes,{contact_engine:engine,contact_ink:sink.ink,contact_scene:{
   field(i,lane){return Number(rows[i][lane]);},
-  contact_sqrt:Math.sqrt,
  },wasi_snapshot_preview1:{proc_exit(code){throw Error("Contact presentation exited: "+code);}},contact_view:{
   vertices(effect,pointer,length,count,w,h){
    sink.vertices({effect,span:new Float32Array(policy.memory.buffer,pointer,length).slice(),count,w,h});
@@ -802,7 +801,7 @@ export function createControlInkTransport(){
   try{policy.ink_item(kind,...rect,focus,hover,caption,danger,value,mark);}
   finally{ctx=null;copy=null;gradient=null;memory=null;}
  }
- return {observe,imports:{wasi_snapshot_preview1:nativeWasi("Menu Presentation"),menu_css_browser:bindMenuCSS().view,menu_ink_view:view,menu_observation_view:observation,menu_ink_math:{sqrt:Math.sqrt}},
+ return {observe,imports:{wasi_snapshot_preview1:nativeWasi("Menu Presentation"),menu_css_browser:bindMenuCSS().view,menu_ink_view:view,menu_observation_view:observation},
  paint(policy,canvas,item){
   paint(policy,canvas,item.kind,item.rect,[item.label,item.value,item.mark],!!item.focus,!!item.hover,
    item.caption==null?-1:Number(item.caption),!!item.danger,!!item.value,!!item.mark);
@@ -1586,7 +1585,7 @@ export async function bindApolloHandPolicy(engine,bytes){
   report_vector:(side,lane,...v)=>posePorts.reportVector(side,lane,v),
   report_scalar:(...args)=>posePorts.reportScalar(...args)
  },
- apollo_camera_math:{cos:Math.cos,sin:Math.sin,result(a,b,c,d){viewBasis[0]=a;viewBasis[1]=b;viewBasis[2]=c;viewBasis[3]=d;}},
+ apollo_camera_math:{result(a,b,c,d){viewBasis[0]=a;viewBasis[1]=b;viewBasis[2]=c;viewBasis[3]=d;}},
  apollo_glove_view:{
   tag(i){return gloveTags[i];},
   words(side,a,b,c){gloveWords[side]=new Uint32Array([a,b,c]);},
