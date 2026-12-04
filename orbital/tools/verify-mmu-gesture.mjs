@@ -297,7 +297,7 @@ for(const hz of [60,120,240])for(const gaze of [0,36]){
  if(gaze)engine.input_pointer(0,gaze,1);
  for(let i=0;i<hz/5;i++)sample(engine.input_advance(dt,1));
  engine.input_action(0);
- let terminal=false,residual=false,zero=false,previous,leftMax=0,angleMax=0,minClear=Infinity,minMeshClear=Infinity;
+ let terminal=false,residual=false,zero=false,previous,leftMax=0,angleMax=0,minClear=Infinity,minMeshClear=Infinity,firstFreeDelta;
  const relative=s=>s.solved.joints.Left.wrist.map((x,i)=>x-s.solved.joints.Left.shoulder[i]);
  const direction=s=>{
   const a=s.solved.joints.Left,d=a.palm.map((x,i)=>x-a.wrist[i]);
@@ -323,6 +323,9 @@ for(const hz of [60,120,240])for(const gaze of [0,36]){
     angleMax=Math.max(angleMax,angle(direction(previous),direction(cur)));
    }
   }
+  if(physics[9]===0&&cur.frame[8]>0&&firstFreeDelta===undefined){
+   firstFreeDelta=dist(relative(sample(0)),relative(sample(1)));
+  }
   if(physics[9]===0&&cur.frame[8]===0){
    zero=true;
    assert.equal(cur.frame[9],0);
@@ -335,8 +338,13 @@ for(const hz of [60,120,240])for(const gaze of [0,36]){
  assert(terminal&&residual&&zero,'exercise both interpolation boundaries of a completed vault');
  assert(minMeshClear>=0,'no sampled stock glove vertex enters the outgoing rail cylinder');
  assert(minClear>=0,'wrist and palm landmarks do not enter the outgoing rail cylinder in the release tail');
- assert(leftMax<.060*60/hz,'tail does not keep the previously measured 93 mm terminal jump');
+ assert(firstFreeDelta<.09327/2,'the last fixed step must use less than half the measured 93.27 mm reference jump');
  assert(angleMax<15*60/hz,'tail orientation is continuous at the release frame cadence');
- releaseResults.push({hz,gaze,relativeWristStepM:leftMax,wristStepDegrees:angleMax,landmarkClearanceM:minClear,gloveVertices:vertices.length,gloveClearanceM:minMeshClear});
+ releaseResults.push({hz,gaze,relativeWristStepM:leftMax,firstFreeTickDeltaM:firstFreeDelta,wristStepDegrees:angleMax,landmarkClearanceM:minClear,gloveVertices:vertices.length,gloveClearanceM:minMeshClear});
+}
+for(const gaze of [0,36]){
+ const [low,mid,high]=releaseResults.filter(r=>r.gaze===gaze);
+ assert(mid.relativeWristStepM*2<=low.relativeWristStepM*1.05,'wrist path scales with the first substep refinement');
+ assert(high.relativeWristStepM*2<=mid.relativeWristStepM*1.05,'no fixed discontinuity after the second substep refinement');
 }
 console.log('outgoing rail tail',JSON.stringify(releaseResults));
