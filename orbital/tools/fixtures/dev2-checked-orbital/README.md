@@ -29,3 +29,25 @@ allocation transfer). The direct local standard-allocation upload control
 and the independently reproduced unaligned erased-field lowering failure
 should continue as separate runtime controls, not be conflated with these
 front-end diagnostics.
+
+## Follow-up controls for actual runtime custody
+
+- `stable_reborrow_after_branch.w`: both arms preserve a reference's parent
+  identity; the mutation is through a temporary mutable reborrow only. Expect
+  53. The a9146a8e CLI rejected the post-join shared reborrow with B0003 even
+  in the control whose conditional did not read or consume the reference.
+- `module_storage_reference.w`: the same module-storage identity persists
+  across replacement, can be lent to an ordinary function and can be returned
+  from either branch. Expect 75. The baseline rejected even the isolated direct
+  `read_packet(&first)` with B0003 missing resolved binding.
+- `runtime_array_move_and_resize.w`: ordinary replacement must carry the
+  currently installed array's extent (2, then 0, then 4) and release each retired
+  backing exactly once; expect 49. A literal's original zero is not the current
+  extent. Nothing accesses the empty instance.
+- `owned_array_field_upload.w`: a real default-allocator owner moves into an
+  aggregate; the browser import sees one aligned span of four lanes (0.5, 1.5,
+  2.5, 3.5) while that owner is live. The later scope exit releases it once.
+  Expect main to return 1; the separate preserved Linux case on cb0ef44
+  emitted a zero-size aggregate and handed the WebAssembly host a misaligned
+  address. The owner-free direct local control and this aggregate case must
+  both pass, independently.
