@@ -2101,8 +2101,12 @@ try{
  try{
   if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
   sessionExports=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports;
-  flags=sessionExports.opening_options(1,options.get("entry")==="orbital",options.get("suit")==="procedural",
-    options.get("entryDebug")==="1",options.get("quality")==="full",options.get("sky")==="legacy",options.get("practical")==="legacy",options.get("stationFinish")==="legacy",options.get("debug")==="timing");
+  const queryKeys=["entry","suit","entryDebug","quality","sky","practical","stationFinish","debug"];
+  const optionFacts=queryKeys.map((name,slot)=>{
+   const value=options.get(name)??"";
+   return sessionExports.session_option_value(slot,value.length,...[0,3,6,9].map(i=>keyboardWord(value,i)));
+  });
+  flags=sessionExports.opening_options(1,...optionFacts);
   if(!Number.isInteger(flags)||flags<0||flags>255||(flags&1)!==openingMode)throw Error("Invalid opening route receipt.");
  }catch(cause){
   throw openingContractError("The WOSY flight session did not confirm the opening route.",cause);

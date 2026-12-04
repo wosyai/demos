@@ -102,6 +102,7 @@ f64(i32,i32,i32,i32,f64,f64) exercise_request=fn(reset,engine,branded,playing,en
  else{if(reset!=0&&branded!=0&&playing==0){-2.0}
  else{if(entry==1.0){2.0}else{deck}}}
 };
+i32(i32,i32,f64,f64,f64,f64) session_option_value=fn(option,n,a,b,c,d){opening.opening_value(option,n,a,b,c,d)};
 i32(i32,i32,i32,i32,i32,i32,i32,i32,i32) opening_options=fn(shell,orbital,procedural,diagnostics,quality,sky,practical,finish,timing){
  i32 branded=if(shell!=0){opening.opening_shell(orbital,procedural)}else{0};
  branded+(if(branded!=0&&diagnostics!=0){2}else{0})+
