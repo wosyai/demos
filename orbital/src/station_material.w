@@ -1,6 +1,6 @@
 %%start
 bridge = extern wasm "orbital" { unsafe unit(*?u8,i32) material_art; };
-f64[120] profile=[
+f64[126] profile=[
     0.6205,0.18375,0.18525,0.752,0.75625,
     -1.10,0.20,-6.39,0.926,0.378,
     1.22,1.18,-0.95,0.79,-0.67,0.32,1.248,
@@ -18,7 +18,8 @@ f64[120] profile=[
     0.041,0.051,0.23,0.77,0.025,0.61,0.009,
     0.205,0.225,0.243,0.375,0.402,0.418,0.44,0.34,0.24,
     0.092,0.162,0.254, 0.090,0.151,0.214, 0.20,0.90,0.19,0.42,
-    0.11225,0.62225,0.63325,0.63425,0.71225,0.63275,0.62325
+    0.11225,0.62225,0.63325,0.63425,0.71225,0.63275,0.62325,
+    0.64625,0.00006,0.24,0.38,0.17,0.08
 ];
 f32(u64) value=fn(lane){core.float_trunc<f32>(profile[lane])};
 f32() walk_rail=fn{value(0)};
@@ -39,5 +40,5 @@ f32() service_plate=fn{value(113)};
 f32() service_bevel=fn{value(114)};
 f32() rolled_bands=fn{value(118)};
 f32() trimmed_lip=fn{value(119)};
-unit() publish=fn{unsafe {bridge.material_art(core.pointer_cast<*?u8>(&?profile[0]),120);};};
+unit() publish=fn{unsafe {bridge.material_art(core.pointer_cast<*?u8>(&?profile[0]),126);};};
 %%end

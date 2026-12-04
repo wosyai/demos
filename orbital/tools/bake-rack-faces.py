@@ -15,9 +15,10 @@ SHELL = {
     "cooling": (.29, .36, .39, .649), "relay": (.26, .31, .38, .649),
     "power": (.34, .33, .37, .649),
 }
+TRAY_TAG = .64625  # Material ABI: station_material.w profile lane 120.
 TRAY = {
-    "cooling": (.28, .38, .40, .645), "relay": (.24, .31, .41, .645),
-    "power": (.40, .37, .35, .645),
+    "cooling": (.28, .38, .40, TRAY_TAG), "relay": (.24, .31, .41, TRAY_TAG),
+    "power": (.40, .37, .35, TRAY_TAG),
 }
 VENT = (.083, .12, .15, .652)
 FRAME = (.48, .56, .60, .649)

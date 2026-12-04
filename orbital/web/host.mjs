@@ -480,6 +480,15 @@ vec4 clothFinish(vec2 p,vec2 pixel){
   vec2 strand=sin(angles)*vec2(.019,.012)*odd.yx*fade;
   return vec4(bend+strand,seam,fade*(thread.x*(.63+.37*odd.y)+thread.y*(.63+.37*odd.x))*.5);
 }
+// A broad satin lobe following the machined horizontal tray face.
+float rackSatin(vec3 normal,vec3 halfway){
+  vec3 crossGrain=vec3(0.,1.,0.)-normal*normal.y;
+  crossGrain*=inversesqrt(max(dot(crossGrain,crossGrain),1.e-5));
+  vec3 alongGrain=cross(crossGrain,normal);
+  vec2 slope=vec2(dot(halfway,alongGrain),dot(halfway,crossGrain))/max(.15,dot(normal,halfway));
+  slope/=vec2(${n(123)},${n(122)});
+  return exp(-dot(slope,slope));
+}
 vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
  if(material.y>1.105&&material.y<1.145){
    int lane=int(floor((material.y-1.105)*100.));
@@ -487,6 +496,7 @@ vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
    return surface*signal;
  }
  bool steel=material.y>.56 && material.y<.69;
+ bool rackTray=abs(material.y-${n(120)})<${n(121)};
  bool emitter=material.y>.8;
  bool upperBlanket=abs(material.y-${n(2)})<.0007;
  bool maskedPanel=abs(material.y-${n(1)})<.0007||upperBlanket;
@@ -602,6 +612,11 @@ vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
      directMetal=${n(78)};
    }
    spec=pow(lobe,polish);
+   if(rackTray){
+     spec=rackSatin(n,halfway);
+     directMetal=${n(124)};
+     metal=${n(125)};
+   }
    // Tagged only. Leave the direct diffuse, broad existing machined lobe and
    // distant material appearance intact; a second finish cannot darken them.
    bool panel=abs(material.y-.718)<.00010||abs(material.y-${n(3)})<.0007;
@@ -2057,7 +2072,7 @@ try{
   orbital:{
    indexed:uploadIndexed,hands:()=>{},
    avatar_rig(p,n){rigRow=new Float64Array(engine.memory.buffer,p,n);},
-   material_art(p,n){if(n!==120)throw Error("Unexpected station material profile");materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
+   material_art(p,n){if(n!==126)throw Error("Unexpected station material profile");materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
    sky_art(p,n){if(n!==43)throw Error("Unexpected celestial profile");skyArt=new Float64Array(engine.memory.buffer,p,n);},
    hud_view(p,n){if(n!==23)throw Error("Unexpected HUD projection");ownedHud.set(hudBorrow(p,n));hudRow=ownedHud;},
    render_budget(p,n){if(n!==3)throw Error("Unexpected renderer plan");renderPlan=new Float64Array(engine.memory.buffer,p,n);},
