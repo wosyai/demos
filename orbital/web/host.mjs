@@ -1466,10 +1466,9 @@ function render(alpha) {
  }
  driftPolicy?.step(bind,depthClip,w/Math.max(1,canvas.clientWidth),
      active,canPlay(),stationView,document.hidden,pose[9],tracked,performance.now(),frame);
- if(!pauseDialog.open){
-  if(inkState&&visorInstrument)visorInstrument.render(bootInk);
-  contactInk?.render();
- }
+ const inkPasses=startup.flight_ink_passes(pauseDialog.open,!!inkState);
+ if(inkPasses&1)visorInstrument?.render(bootInk);
+ if(inkPasses&2)contactInk?.render();
  hologramControls?.render();
  if(startup.opening_overlay(bootFrame!==null,!!bootRenderer,thirdPerson,document.hidden)){
   const bounds=visorCanvasBounds();
@@ -1798,7 +1797,12 @@ stickNodes.forEach((node,zone)=>{
  });
 });
 window.addEventListener("blur",()=>{releaseDesktopLook();clear();});
-document.addEventListener("visibilitychange",()=>{flightSession?.(7,0,0,0);if(document.hidden){releaseDesktopLook();clear();}invalidate();});
+document.addEventListener("visibilitychange",()=>{
+ const hidden=document.hidden;
+ const release=startup?.flight_visibility(hidden)??hidden;
+ if(release){releaseDesktopLook();clear();}
+ invalidate();
+});
 function keyCode({code}){
  const word=i=>(code.charCodeAt(i)||0)+(code.charCodeAt(i+1)||0)*65536+(code.charCodeAt(i+2)||0)*4294967296;
  return menuPolicy.keyboard_code(code.length,word(0),word(3),word(6),word(9));

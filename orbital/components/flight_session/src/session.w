@@ -202,4 +202,11 @@ i32(f64,f64) opening_portrait=fn(w,h){if(w/h<1.12){1}else{0}};
 i32(i32) audio_contact=fn(paused){
  if(flight_active&&phase==2&&paused==0){1}else{0}
 };
+i32(i32,i32) flight_ink_passes=fn(panel_open,visor_ink){
+ if(panel_open!=0){0}else{2+(if(visor_ink!=0){1}else{0})}
+};
+i32(i32) flight_visibility=fn(now_hidden){
+ session(7,0.0,0,0);
+ if(now_hidden!=0){1}else{0}
+};
 %%end
