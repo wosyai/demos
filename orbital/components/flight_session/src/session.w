@@ -97,6 +97,16 @@ f64(i32,f64) frame_clock=fn(operation,time){
 i32(i32,i32,i32) frame_gate=fn(active,playing,visible){
  if(active!=0&&playing!=0){if(visible!=0){3}else{1}}else{0}
 };
+f64(f64,i32,i32) flight_elapsed_frame=fn(t,active,hidden){
+ session(12,t,if(active!=0&&hidden==0){1}else{0},0)
+};
+i32(i32,i32,i32) flight_view_active=fn(active,paused,native_frame){
+ if(active!=0&&paused==0&&native_frame!=0){1}else{0}
+};
+i32(i32,i32) flight_presented=fn(output,rendered){
+ if(output==2&&rendered!=0){1}else{0}
+};
+i32(i32) flight_render_frame=fn(kind){if(kind==1||kind==2){1}else{0}};
 f64(i32,i32,i32,i32,f64,f64) exercise_request=fn(reset,engine,branded,playing,entry,deck){
  if(reset!=0&&engine==0){-1.0}
  else{if(reset!=0&&branded!=0&&playing==0){-2.0}

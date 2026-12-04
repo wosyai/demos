@@ -36,15 +36,15 @@ assert.ok(reference(a,.04));assert.ok(policy.normalizeApple(b,.04));assert.deepE
 assert.equal(policy.normalizeApple(copy([[0,0,0,1,1,1]]),0),false);
 assert.equal(policy.normalizeApple(copy([[0,0,0,1,1,1]]),Infinity),false);
 const head=policy.inspectApple(bytes);
-assert.ok(head>0);
+assert.ok(head.length>0);assert.equal(head.offset,20);assert.equal(head.base,28+head.length);
 for(const size of [0,3,12,20,27,28,31,bytes.byteLength-1]){
  assert.throws(()=>policy.inspectApple(bytes.slice(0,size)),/Invalid apple GLB/);
 }
-for(const offset of [0,4,8,12,16,20+head,24+head]){
+for(const offset of [0,4,8,12,16,20+head.length,24+head.length]){
  const bad=bytes.slice(0);
  new DataView(bad).setUint32(offset,0xffffffff,true);
  assert.throws(()=>policy.inspectApple(bad),/Invalid apple GLB/);
- assert.equal(policy.inspectApple(bytes),head);
+ assert.deepEqual(policy.inspectApple(bytes),head);
 }
 assert.equal(policy.appleAssetView(10,3,7),1);
 assert.equal(policy.appleAssetView(10,3,8),0);

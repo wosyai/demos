@@ -77,7 +77,7 @@ function baseline(real){
 }
 async function candidate(real){
  const wasm=await bindPointerIntent(bytes,real.camera,real.look,real.stick,()=>0,()=>{});
- const p=createPointerContacts(()=>wasm);
+ const p=createPointerContacts(()=>wasm,()=>assert.fail("native contact allocation"));
  return {wasm,
   down(id,x,y,kind){
    if(kind!=='mouse')p.touchDown(id);

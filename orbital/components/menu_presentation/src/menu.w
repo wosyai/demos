@@ -126,6 +126,7 @@ unit(i32,i32) timing_copy=fn(line,flag){
  if(line==2){emit("Save trace");};
  if(line==3){if(flag==0){emit("renderer not reported");}else{if(flag==1){emit("software rasterizer");}else{emit("renderer not identified as software");};};};
  if(line==4){emit(" backing · rAF P90 ");};
+ if(line==5){emit(" ms");};
 };
 i32(f64) timing_readout=fn(p90){
  slot=0;part=0;

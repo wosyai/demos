@@ -1254,7 +1254,7 @@ function updateFlightMarkers(){
  if(!markerPolicy)return;
  const waypointData=relayPartsPolicy.waypoint(...renderEye,...renderBasis,...renderRoll,...renderOptics,sceneRender.lensValue(),
    visual[60],visual[61],visual[62],visual[63]);
- markerPolicy.marker_packet(Number(active&&!menuPaused()),Number(canPlay()),Number(!document.hidden),
+ markerPolicy.marker_packet(startup.flight_view_active(active,menuPaused(),1),Number(canPlay()),Number(!document.hidden),
    ...waypointData,engine.forward_marker(0),engine.forward_marker(1),
    engine.forward_marker(2),sceneRender.lensValue(),hudRow?.[17]??0,hudRow?.[22]??0,markerOverride);
 }
@@ -1793,14 +1793,14 @@ function setupTiming(){
    const a=document.createElement("a");a.href=url;a.download="orbital-frame-trace.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
  return t=>{
-   const event=startup.timing_frame(t,active&&!!frame,samples.length);
+   const event=startup.timing_frame(t,startup.flight_view_active(active,0,!!frame),samples.length);
    const w=canvas.width,h=canvas.height;
    if(event&1)samples.push([startup.timing_record(0),startup.timing_record(1)].concat(w,h,frame[15],frame[16],frame[9],frame[17]));
    if(event&2)start.click();
    if(event&4){
     const p=startup.timing_value(2);
     const display=menuString("timing_readout",p);
-    readout.textContent=w+"×"+h+copy(4)+(display.state<0?display.text:p.toFixed(display.state))+" ms";
+    readout.textContent=w+"×"+h+copy(4)+(display.state<0?display.text:p.toFixed(display.state))+copy(5);
    }
  };
 }
@@ -1808,7 +1808,7 @@ function animate(t){
  if(flightFailed())return;
  requestAnimationFrame(animate);
  const period=frameClock(0,t);
- appleElapsed=flightSession(12,t,Number(active&&!document.hidden),0);
+ appleElapsed=startup.flight_elapsed_frame(t,active,document.hidden);
  engine.quality_adapt(period,Number(active),Number(nativeQuality),Number(rasterSoftware));
  relayAudio.setActive(Boolean(frameGate(Number(active),Number(canPlay()),Number(!document.hidden))&2));
  if(flightSession(14,0,0,0)===1)engine.field_begin(appleElapsed);
@@ -1824,9 +1824,9 @@ function animate(t){
  wosyWall?.poll();
  sceneRender.motion(moving,changed,active,!!wosyWall?.needsProbe());
  const frameOutput=flightSession(20,0,Number(active),0);
- if(frameOutput===1||frameOutput===2){
+ if(startup.flight_render_frame(frameOutput)){
   try{
-   if(render(alpha)&&frameOutput===2){
+   if(startup.flight_presented(frameOutput,render(alpha))){
     requireCleanGpu(gl);
     if(flightSession(17,0,0,0)){clearOpening();publishEntry("running");}
    }
@@ -2540,7 +2540,7 @@ function updateNetworkVisor(){
  const bounds=canvas.getBoundingClientRect();
  const clip=lastPickCamera?.depthClip;
  warningText=[];warningPose=null;
- const proven=warningPolicy?.warning_packet(Number(active&&!menuPaused()),Number(canPlay()),Number(!document.hidden),
+ const proven=warningPolicy?.warning_packet(startup.flight_view_active(active,menuPaused(),1),Number(canPlay()),Number(!document.hidden),
     Number(Boolean(clip)),clip?.[0]??0,clip?.[1]??0,bounds.height,warningObjective)??0;
  const visible=Boolean(proven);
  inkWarning=visible?{label:warningText[0],x:warningPose[2],y:warningPose[3],angle:warningPose[4]}:null;

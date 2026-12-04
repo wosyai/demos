@@ -1,11 +1,14 @@
 %%start
+struct ContactLink {
+ *?u8 target;
+}
 *?u8 first_contact=null;
 i32 free_contacts=0;
 i32 touch_contacts=0;
-*?u8(*?u8) following=fn(cell){unsafe{core.load<*?u8>(core.pointer_cast<*?*?u8>(cell))}};
+*?u8(*?u8) following=fn(cell){unsafe{(*core.pointer_cast<*ContactLink>(cell)).target}};
 unit(*?u8,*?u8) link=fn(cell,next){
- *!*?u8 field=unsafe{core.pointer_cast<*!*?u8>(cell)};
- *field=next;
+ *!ContactLink field=unsafe{core.pointer_cast<*!ContactLink>(cell)};
+ (*field).target=next;
 };
 i32(*?u8,i64) fact=fn(cell,offset){
  unsafe{core.load<i32>(core.pointer_cast<*?i32>(core.offset<u8>(cell,offset)))}
