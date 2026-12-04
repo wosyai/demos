@@ -212,6 +212,11 @@ i32(i32) plaque_description=fn(page_index){
 };
 i32(i32,i32) plaque_art_index=fn(layout,page_index){(if(layout==0){0}else{2})+page_index};
 i32(f64,f64) plaque_art_admitted=fn(width,height){if(width<300.0||height<180.0){0}else{1}};
+# Artwork count and precision are part of the visual recipe, not WebGL constraints.
+i32(i32,i32) plaque_binding=fn(op,fact){
+ if(op==0){2}else{if(op==1){3}else{if(op==2){if(fact==0){600}else{400}}
+ else{if(op==3){if(fact==4){1}else{0}}else{if(fact==0){1}else{0}}}}}
+};
 i32(i32,i32,i32) plaque_focus=fn(link_hot,start_hot,controls_hot){if(link_hot!=0){1}else{if(start_hot!=0){2}else{if(controls_hot!=0){3}else{0}}}};
 i32(i32,i32) plaque_face_admitted=fn(clear,compatible){if(clear!=0&&compatible!=0){1}else{0}};
 i32(i32,i32,f64) plaque_reprobe=fn(compatible,clear,age){if(compatible==0||age>(if(clear!=0){675.0}else{170.0})){1}else{0}};

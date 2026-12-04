@@ -21,8 +21,8 @@ export async function bindPlaquePolicy(bytes,coarse){
   },
   draw_layout(count,total,...probeOffsets){drawLayout={count,probeOffsets};wire=new Float32Array(total*6);write=0;},
   projection(x,y,w,h,...corners){
-   const positions=[];
-   for(let i=0;i<corners.length;i+=2)positions.push(corners[i].toFixed(3)+"% "+corners[i+1].toFixed(3)+"%");
+   const positions=[],precision=wasm.plaque_binding(1,0);
+   for(let i=0;i<corners.length;i+=2)positions.push(corners[i].toFixed(precision)+"% "+corners[i+1].toFixed(precision)+"%");
    projected=[x,y,w,h,"polygon("+positions.join(",")+")"];
   }
  }})).instance.exports;
@@ -46,11 +46,11 @@ export async function bindPlaquePolicy(bytes,coarse){
   return projected;
  }};
 }
-function positionPlaqueLink(link,projected,state,effect,changed){
+function positionPlaqueLink(link,projected,state,effect,changed,precision){
  if(!effect)return;
  link.hidden=effect!==2;
  if(effect!==2)return;
- const [x,y,w,h,clip]=projected,px=n=>n.toFixed(2)+"px";
+ const [x,y,w,h,clip]=projected,px=n=>n.toFixed(precision)+"px";
  const next=[px(x),px(y),px(w),px(h),clip],key=next.join("|");
  if(changed(state.key===key)){
    [link.style.left,link.style.top,link.style.width,link.style.height,link.style.clipPath]=next;
@@ -71,7 +71,7 @@ const chalkAssets=Object.freeze({
 export async function prepareChalkAssets({loadFont,loadImage,timeout}){
  let timer;
  try {
-  const all=Promise.all([loadFont('Plaque Wosy Sans',chalkAssets.sans),loadFont('Plaque Wosy Annotation',chalkAssets.annotation),loadImage(chalkAssets.woby)]);
+  const all=Promise.all([loadFont('Plaque Wosy Sans',chalkAssets.sans,0),loadFont('Plaque Wosy Annotation',chalkAssets.annotation,1),loadImage(chalkAssets.woby)]);
   const [, , woby]=await Promise.race([all,new Promise((_,reject)=>{
    timer=setTimeout(()=>reject(Error("The Wosy chalkboard art did not finish loading.")),timeout);
   })]);
@@ -87,8 +87,8 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  canvas.setAttribute('content','drawable');
  const mascot=await prepareChalkAssets({
   timeout:policy.wasm.plaque_page_recipe(0,0,1),
-  async loadFont(name,src){
-   const font=new FontFace(name,`url("${src.href}") format("woff2")`,{weight:name.endsWith("Sans")?"600":"400"});
+  async loadFont(name,src,slot){
+   const font=new FontFace(name,`url("${src.href}") format("woff2")`,{weight:String(policy.wasm.plaque_binding(2,slot))});
    await font.load();document.fonts.add(font);
   },
   async loadImage(src){
@@ -155,7 +155,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   function paint(){
    try{
     for(const item of arts){
-     if(item.size)continue;
+     if(!wasm.plaque_binding(4,Number(Boolean(item.size))))continue;
      const {width,height}=canvas.getElementImageDefaultSize(item.art);
      if(!wasm.plaque_art_admitted(width,height))continue;
      const size=[Math.ceil(width),Math.ceil(height)];
@@ -170,7 +170,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
      requireCleanGpu(gl);
      item.size=size;
     }
-    if(arts.every(item=>item.size)){stop();for(const item of arts)item.art.remove();resolve();}
+    if(wasm.plaque_binding(3,arts.reduce((count,item)=>count+Number(Boolean(item.size)),0))){stop();for(const item of arts)item.art.remove();resolve();}
    }catch(error){stop();reject(error);}
   }
   const timer=setTimeout(()=>{stop();reject(Error("The HTML-in-Canvas station sign did not paint."));},wasm.plaque_page_recipe(0,0,0));
@@ -186,7 +186,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   linkIndex.set(link,a);
   if(!linkWrites.has(link))linkWrites.set(link,{key:""});
   positionPlaqueLink(link,projected,linkWrites.get(link),probe(9,a,Number(!!projected)),
-    same=>probe(11,a,Number(same)));
+    same=>probe(11,a,Number(same)),wasm.plaque_binding(0,0));
  }
  const admit=a=>Boolean(probe(5,a));
  function poll(){
