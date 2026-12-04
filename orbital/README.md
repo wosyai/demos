@@ -3,12 +3,12 @@
 A zero-gravity EVA exercise outside Kestrel Station. Use the station rails
 to move from the airlock to the cargo truss and back.
 
-- Desktop: WASD or arrows for head-relative thrust, Space/C for vertical
-  thrust, Shift for fine thrust, drag to turn your head, and E for the
-  offered grip/release action.
-- Touch: drag and hold on the left half to thrust, drag and hold on the
-  right half to turn your head, and tap the offered grip/release action.
-  The thumb zones are invisible. To move up or down, first aim up or down.
+- Desktop: use the mouse or ←/→ to aim at the lit rail, then ↑ to thrust
+  forward. ↓ reverses, A/D strafe, and W/S rise/fall. Press Space to grip
+  when the rail is in reach (E also works).
+- Touch: drag the view to aim at the lit rail, then push the right stick
+  forward. The left stick strafes or rises/falls. Tap the highlighted rail
+  when it is in reach.
 - Release thrust to coast. To slow relative to the station, thrust opposite
   the indicated drift. The exterior suit has 20 m/s of total impulse per
   exercise. Collisions suppress only the velocity through the surface.
