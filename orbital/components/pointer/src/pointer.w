@@ -252,14 +252,37 @@ i32(i32,i32) fixture_effect=fn(active,playing){if(active!=0&&playing!=0){1}else{
 i32(i32,i32,i32) free_admit=fn(active,duplicate,mouse){
  pointer_allowed(0,active,0,if(duplicate!=0||mouse!=0){1}else{0},0)
 };
-i32(i32,i32,f64,f64,f64,f64) free_begin=fn(count,touches,x,y,px,py){
- pointer_event(2,0,count,core.sint_to_float<f64>(touches),if(count==2){pointer_span(x-px,y-py)}else{0.0},0.0,0.0)
+# OWNERSHIP: The gesture has at most two participants. A third cancels it until all contacts end.
+i32[2] free_native=[0,0];
+f64[2] free_x=[0.0,0.0];
+f64[2] free_y=[0.0,0.0];
+f64 free_start_x=0.0;
+f64 free_start_y=0.0;
+i32(i32,i32,i32,f64,f64) free_begin=fn(native,count,touches,x,y){
+ f64 span=0.0;
+ if(count==1){
+  free_native[0]=native;free_x[0]=x;free_y[0]=y;free_start_x=x;free_start_y=y;
+ }else{if(count==2&&free_mode==1){
+  span=pointer_span(x-free_x[0],y-free_y[0]);
+  free_native[1]=native;free_x[1]=x;free_y[1]=y;
+ };};
+ pointer_event(2,0,count,core.sint_to_float<f64>(touches),span,0.0,0.0)
 };
-i32(i32,f64,f64,f64,f64,f64,f64,f64,f64) free_move=fn(count,x,y,last_x,last_y,start_x,start_y,peer_x,peer_y){
- pointer_event(3,0,count,if(count==2){pointer_span(x-peer_x,y-peer_y)}else{x-last_x},y-last_y,x-start_x,y-start_y)
+i32(i32,i32,f64,f64) free_move=fn(native,count,x,y){
+ if(free_mode==1&&free_native[0]==native){
+  i32 result=pointer_event(3,0,count,x-free_x[0],y-free_y[0],x-free_start_x,y-free_start_y);
+  if(result!=0){free_x[0]=x;free_y[0]=y;};result
+ }else{if(free_mode==2){
+  u64 lane=if(free_native[0]==native){0}else{1};
+  u64 peer=1-lane;
+  i32 result=pointer_event(3,0,count,pointer_span(x-free_x[peer],y-free_y[peer]),0.0,0.0,0.0);
+  if(result!=0){free_x[lane]=x;free_y[lane]=y;};result
+ }else{pointer_event(3,0,count,0.0,0.0,0.0,0.0)}}
 };
-i32(i32,i32,f64,f64,f64,f64) free_end=fn(up,count,x,y,start_x,start_y){
- pointer_event(if(up!=0){4}else{5},0,count,0.0,0.0,x-start_x,y-start_y)
+i32(i32,i32,i32,f64,f64) free_end=fn(native,up,count,x,y){
+ bool first=free_mode==1&&free_native[0]==native;
+ pointer_event(if(up!=0){4}else{5},0,count,0.0,0.0,
+  if(first){x-free_start_x}else{0.0},if(first){y-free_start_y}else{0.0})
 };
 i32(i32,i32,i32,i32) touch_roster_admit=fn(active,touch,canvas,thumb){
  if(active!=0&&touch!=0&&(canvas!=0||thumb!=0)){1}else{0}

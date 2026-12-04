@@ -4,14 +4,9 @@ export async function bindPointerIntent(bytes,camera,look,stick,useRay,view,pick
  return wasm;
 }
 
-// Free-touch collection remains at the browser boundary; WOSY owns mouse/joystick contacts.
+// Native contact membership is transported independently of the WOSY gesture.
 export function createPointerContacts(policy) {
- const fingers=new Map(),touches=new Set();
- const raw=(e)=>({id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});
- const peer=p=>{
-  const it=fingers.values(),a=it.next().value;
-  return a===p?it.next().value:a;
- };
+ const fingers=new Set(),touches=new Set();
  return {
   touchDown(id){touches.add(id);policy().pointer_event(1,0,touches.size,0,0,0,0);},
   touchUp(id){touches.delete(id);},
@@ -20,21 +15,16 @@ export function createPointerContacts(policy) {
   beginFree(e,active){
    const w=policy();
    if(!w?.free_admit(active,fingers.has(e.pointerId),w.mouse_input(0)))return false;
-   const p=raw(e);fingers.set(e.pointerId,p);
-   const q=peer(p);
-   return w.free_begin(fingers.size,touches.size,p.x,p.y,q?.x,q?.y)===1;
+   fingers.add(e.pointerId);
+   return w.free_begin(e.pointerId,fingers.size,touches.size,e.clientX,e.clientY)===1;
   },
   moveFree(e){
-   const p=fingers.get(e.pointerId);if(!p)return 0;
-   const q=peer(p),x=e.clientX,y=e.clientY;
-   const receipt=policy().free_move(fingers.size,x,y,p.x,p.y,p.sx,p.sy,q?.x,q?.y);
-   if(receipt){p.x=x;p.y=y;}
-   return receipt;
+   if(!fingers.has(e.pointerId))return 0;
+   return policy().free_move(e.pointerId,fingers.size,e.clientX,e.clientY);
   },
   endFree(e,up){
-   const p=fingers.get(e.pointerId);if(!p)return false;
-   fingers.delete(e.pointerId);
-   return policy().free_end(up,fingers.size,e.clientX,e.clientY,p.sx,p.sy)===1;
+   if(!fingers.delete(e.pointerId))return false;
+   return policy().free_end(e.pointerId,up,fingers.size,e.clientX,e.clientY)===1;
   },
   canMouse(active){return Boolean(policy()?.mouse_input(1,0,fingers.size,active));},
   beginMouse(e){return policy().mouse_input(2,e.pointerId,touches.size,0,0,e.clientX,e.clientY);},
