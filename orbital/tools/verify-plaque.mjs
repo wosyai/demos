@@ -59,8 +59,14 @@ for(const coarse of [false,true]){
   assert.equal(wasm.plaque_compatible(same,gesture,d,-d,d,-d),Number(Boolean(same)&&Math.abs(d)<=(gesture?7:5)));
 }
 function fixture(width,height){
- const sheets=[],buffers=[],captured=[],draws=[];
- const node=(tag)=>({tag,textContent:'',style:{},children:[],dataset:{},setAttribute(){},
+ const sheets=[],buffers=[],captured=[],draws=[],styleWrites=new WeakMap();
+ const style=()=>{
+  const writes=[];
+  const value=new Proxy({}, {set(target,key,value){writes.push(key);return Reflect.set(target,key,value);}});
+  styleWrites.set(value,writes);
+  return value;
+ };
+ const node=(tag)=>({tag,textContent:'',style:style(),children:[],dataset:{},setAttribute(){},
   append(n){this.children.push(n);},cloneNode(){return node(tag);},decode(){},remove(){}});
  globalThis.document={createElement:node,fonts:{add(){}}};globalThis.FontFace=class{async load(){}};
  const canvas={clientWidth:width,clientHeight:height,setAttribute(){},append(n){sheets.push(n);},
@@ -76,7 +82,7 @@ function fixture(width,height){
   drawArrays(type,start,count){draws.push([type,start,count,lastTexture]);},
   getQueryParameter(_,query){return query===1||query===2;}
  },{get(t,k){return t[k]??(()=>{});}});
- return {canvas,gl,sheets,buffers,captured,draws,node};
+ return {canvas,gl,sheets,buffers,captured,draws,node,styleWrites};
 }
 const capture=(x)=>[x.tag,x.textContent,x.style.cssText??'',
  x.children.map(capture)];
@@ -99,10 +105,42 @@ for(const coarse of [false,true])for(const [width,height] of [[320,568],[390,844
   assert.deepEqual(sa.textureSize,sb.textureSize);
   sa.observe(bind,clip);sb.observe(bind,clip);
   sa.poll();sb.poll();
-  for(const kind of ['link','start','controls']){
-   for(const key of ["hidden","style","dataset"])assert.deepEqual(aa[kind][key],bb[kind][key]);
-   assert.equal(sa.hasAdmittedFace(kind),sb.hasAdmittedFace(kind));
+  const kinds=['link','start','controls'];
+  const compareLinks=()=>{
+   for(const kind of kinds){
+    assert.equal(bb[kind].hidden,aa[kind].hidden,kind+' hidden');
+    assert.deepEqual(bb[kind].style,aa[kind].style,kind+' style');
+    assert.equal(sb.linkVisible(bb[kind]),!aa[kind].hidden,kind+' visibility receipt');
+    for(const memo of ['projection','pointerGrip'])assert.equal(Object.hasOwn(bb[kind].dataset,memo),false,kind+' DOM memo '+memo);
+    assert.equal(sb.hasAdmittedFace(kind),sa.hasAdmittedFace(kind),kind+' occlusion');
+   }
+  };
+  compareLinks();
+  const visible=kinds.filter(kind=>!aa[kind].hidden);
+  assert.ok(visible.length,'fixture must exercise a visible projection');
+  for(const kind of visible){
+   assert.ok(Object.hasOwn(aa[kind].dataset,'projection'),'historical projection cache exercised');
+   for(const [view,links] of [[a,aa],[b,bb]]){
+    const writes=view.styleWrites.get(links[kind].style);
+    assert.deepEqual(writes.slice(-5),['left','top','width','height','clipPath']);
+    writes.length=0;
+   }
   }
+  sa.poll();sb.poll();
+  compareLinks();
+  for(const kind of visible)for(const [view,links] of [[a,aa],[b,bb]])
+   assert.deepEqual(view.styleWrites.get(links[kind].style),[],kind+' unchanged projection does not rewrite CSS');
+  const held=visible[0];
+  aa[held].dataset.pointerGrip='1';sb.holdLink(bb[held],true);
+  const drawHidden=()=>{
+   sa(bind,clip,sun,camera,aa,{link:false,start:false,controls:false},page===0?'intro':'controls');
+   sb(bind,clip,sun,camera,bb,false,0);
+  };
+  drawHidden();compareLinks();
+  assert.equal(sb.linkVisible(bb[held]),true,'held link stays visible');
+  delete aa[held].dataset.pointerGrip;sb.holdLink(bb[held],false);
+  drawHidden();compareLinks();
+  assert.equal(sb.linkVisible(bb[held]),false,'released link hides');
   policy.wasm.plaque_state(4,1,0,1,0);
   paints++;
  }
