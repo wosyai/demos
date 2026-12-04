@@ -38,19 +38,19 @@ u32(*PackedInput,i64,i64,i64,i64,i64) packed_word=fn(source,start,stride,row_siz
  u32 result=0;
  if(begin<count){
   i64 at=start+(begin/row_size)*stride+begin%row_size;
-  result=core.int_extend<u32>((*source).bytes[core.int_extend<u64>(at)]);
+  result=core.int_extend<u32>((*source).bytes[core.bitcast<u64>(at)]);
  };
  if(begin+1<count){
   i64 i=begin+1;i64 at=start+(i/row_size)*stride+i%row_size;
-  result=result|(core.int_extend<u32>((*source).bytes[core.int_extend<u64>(at)])<<8);
+  result=result|(core.int_extend<u32>((*source).bytes[core.bitcast<u64>(at)])<<8);
  };
  if(begin+2<count){
   i64 i=begin+2;i64 at=start+(i/row_size)*stride+i%row_size;
-  result=result|(core.int_extend<u32>((*source).bytes[core.int_extend<u64>(at)])<<16);
+  result=result|(core.int_extend<u32>((*source).bytes[core.bitcast<u64>(at)])<<16);
  };
  if(begin+3<count){
   i64 i=begin+3;i64 at=start+(i/row_size)*stride+i%row_size;
-  result=result|(core.int_extend<u32>((*source).bytes[core.int_extend<u64>(at)])<<24);
+  result=result|(core.int_extend<u32>((*source).bytes[core.bitcast<u64>(at)])<<24);
  };
  result
 };
@@ -61,7 +61,7 @@ fn(source,target,start,stride,row_size,begin,end,count){
   copy_accessor(source,target,start,stride,row_size,begin,mid,count);
   copy_accessor(source,target,start,stride,row_size,mid,end,count);
  }else{if(end>begin){
-  (*target).words[core.int_extend<u64>(begin)]=packed_word(source,start,stride,row_size,begin*4,count);
+  (*target).words[core.bitcast<u64>(begin)]=packed_word(source,start,stride,row_size,begin*4,count);
  };};
 };
 i32(f64,f64,f64,f64,i32,f64,i32,f64,f64,i32) decode_accessor=
@@ -78,7 +78,7 @@ fn(size,base,count,width,offset_set,offset,stride_set,stride,arity,tag){
    i64 output_bytes=core.float_to_sint_trunc<i64>(extent);
    i64 words=(output_bytes+3)/4;
    u64 input_capacity=core.int_extend<u64>(bytes);
-   u64 output_capacity=core.int_extend<u64>(words);
+   u64 output_capacity=core.bitcast<u64>(words);
    u8[input_capacity] source_bytes;
    PackedInput source={.bytes=source_bytes;};
    u32[output_capacity] output_words;

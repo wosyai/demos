@@ -10,7 +10,7 @@ unit(i32) touch_copy_line=fn(line){
   i32 start=touch_offsets[slot];i32 size=touch_offsets[slot+1]-start-1;
   if(size>0){
    i64 positive_size=core.int_extend<i64>(size);
-   unsafe{bridge.mission_metric_text(touch_catalog.data,core.int_trunc<u32>(positive_size),core.int_trunc<u32>(start));};
+   unsafe{bridge.mission_metric_text(touch_catalog.data,core.int_trunc<u32>(positive_size),core.bitcast<u32>(start));};
   };
  };
 };

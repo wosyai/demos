@@ -13,9 +13,10 @@ unit(*!Anchors,i64,i64,i64) expand_anchors=fn(bytes,begin,end,stride){
  if(begin<end){
   i64 span=end-begin;
   if(span==1){
-   u64 at=core.int_extend<u64>(begin);
+   u64 at=core.bitcast<u64>(begin);
+   i64 previous=begin-stride;
    u16 a=core.int_extend<u16>((*bytes).lanes[at]);
-   u16 b=core.int_extend<u16>((*bytes).lanes[core.int_extend<u64>(begin-stride)]);
+   u16 b=core.int_extend<u16>((*bytes).lanes[core.bitcast<u64>(previous)]);
    u16 combined=a+b;
    (*bytes).lanes[at]=core.int_trunc<u8>(combined);
   }else{

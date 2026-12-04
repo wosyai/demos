@@ -35,7 +35,7 @@ i32(i64) begin_observation=fn(capacity){
  }else{0}
 };
 unit(f64) append_lane=fn(value){
- scratch.storage[core.int_extend<u64>(scratch.count)]=value;scratch.count=scratch.count+1;
+ scratch.storage[core.bitcast<u64>(scratch.count)]=value;scratch.count=scratch.count+1;
 };
 i32(i32,i32) integer_at=fn(field,i){core.float_to_sint_trunc<i32>(input.lane(field,i))};
 unit(i32,i32,i32) emit_utf16=fn(field,at,end){
@@ -75,7 +75,7 @@ i64(i32) requested_capacity=fn(field){core.int_extend<i64>(input.length(field))}
 unit(i32) record_field=fn(id){normalize_value(id,0);};
 bool(*Observation,*Observation,i64) same=fn(first,second,i){
  if(i>=(*first).count){true}else{
-  (*first).storage[core.int_extend<u64>(i)]==(*second).storage[core.int_extend<u64>(i)]&&same(first,second,i+1)
+  (*first).storage[core.bitcast<u64>(i)]==(*second).storage[core.bitcast<u64>(i)]&&same(first,second,i+1)
  }
 };
 Observation() take_observation=fn{

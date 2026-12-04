@@ -145,8 +145,10 @@ i32(i32) pack=fn(total){
  i64 count=input_size(0,total);
  # OWNERSHIP: Every packed variant is a subset of these input elements. Four variants share a single signed offset ABI.
  if(count<0||count>536870911){0}else{
-  u64 source_extent=core.int_extend<u64>(if(count==0){1}else{count});
-  u64 capacity=core.int_extend<u64>(if(count==0){1}else{if(count>65536){65536}else{count}});
+  i64 source_count=if(count==0){1}else{count};
+  i64 vertex_capacity=if(count==0){1}else{if(count>65536){65536}else{count}};
+  u64 source_extent=core.bitcast<u64>(source_count);
+  u64 capacity=core.bitcast<u64>(vertex_capacity);
   u64 vertex_extent=capacity*10;
   u16[source_extent] original;
   f32[vertex_extent] vertices;

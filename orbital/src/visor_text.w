@@ -7,8 +7,12 @@ canvas=extern wasm "visor_text_canvas" {
     unsafe unit(*?u8,u32) line;
 };
 struct VisorBytes { u8[] bytes; i64 start; }
-u8(*VisorBytes,i64) byte=fn(p,i){(*p).bytes[core.int_extend<u64>((*p).start+i)]};
-unit(*!VisorBytes,i64,u8) set=fn(p,i,b){(*p).bytes[core.int_extend<u64>((*p).start+i)]=b;};
+u64(i64,i64) at_index=fn(start,offset){
+    i64 absolute=start+offset;
+    core.bitcast<u64>(absolute)
+};
+u8(*VisorBytes,i64) byte=fn(p,i){(*p).bytes[at_index((*p).start,i)]};
+unit(*!VisorBytes,i64,u8) set=fn(p,i,b){(*p).bytes[at_index((*p).start,i)]=b;};
 i64(u8) scalar_len=fn(b){if(b<128){1}else{if(b<224){2}else{if(b<240){3}else{4}}}};
 i64(*VisorBytes,i64,i64,i64) scalar_tail=fn(p,i,end,code){
     if(i<end){i64 part=core.int_extend<i64>(byte(p,i));scalar_tail(p,i+1,end,code*64+part-128)}else{code}
@@ -39,11 +43,11 @@ i64(*!VisorBytes,i64,i64,i64,bool) normalize=fn(p,at,n,written,pending){
     }
 };
 f64(*VisorBytes,i64) measure=fn(p,n){
-    unsafe{canvas.width(&?(*p).bytes[core.int_extend<u64>((*p).start)],core.int_trunc<u32>(n))}
+    unsafe{canvas.width(&?(*p).bytes[core.bitcast<u64>((*p).start)],core.int_trunc<u32>(n))}
 };
 unit(*VisorBytes,i64) emit=fn(p,n){
     if(n>0){
-        if(laid_out){emit_at(p,n);}else{unsafe{canvas.line(&?(*p).bytes[core.int_extend<u64>((*p).start)],core.int_trunc<u32>(n));};};
+        if(laid_out){emit_at(p,n);}else{unsafe{canvas.line(&?(*p).bytes[core.bitcast<u64>((*p).start)],core.int_trunc<u32>(n));};};
     };
 };
 i64(*VisorBytes,i64,i64) token_end=fn(p,i,n){if(i>=n){i}else{if(byte(p,i)==32){i}else{token_end(p,i+1,n)}}};
@@ -172,7 +176,7 @@ i32(i32) field_source=fn(id){if(id>=20){1}else{0}};
 i32(i32) field_address=fn(id){if(field_source(id)!=0){id-20}else{id}};
 i64(i32) field_size=fn(id){panel.size(field_source(id),field_address(id))};
 unit(i32,*!VisorBytes,i64,u32) wire_field=fn(id,p,offset,n){
-    unsafe{panel.field(field_source(id),field_address(id),&?(*p).bytes[core.int_extend<u64>((*p).start+offset)],n);};
+    unsafe{panel.field(field_source(id),field_address(id),&?(*p).bytes[at_index((*p).start,offset)],n);};
 };
 i64(i32) field_length=fn(id){i64 n=field_size(id);if(n<0){0}else{n}};
 VisorBytes(i32,i64) field=fn(id,n){
@@ -289,7 +293,7 @@ unit(*VisorBytes,i64) emit_at=fn(data,n){
     i32 r=block_role;
     set_panel_font(type_value(0,r,block_width,block_titles,block_line,block_low),type_value(1,r,block_width,block_titles,block_line,block_low),
         type_value(2,r,block_width,block_titles,block_line,block_low),type_value(4,r,block_width,block_titles,block_line,block_low),block_tone,block_accent,false);
-    unsafe{canvas.line(&?(*data).bytes[core.int_extend<u64>((*data).start)],core.int_trunc<u32>(n));};
+    unsafe{canvas.line(&?(*data).bytes[core.bitcast<u64>((*data).start)],core.int_trunc<u32>(n));};
     block_line=block_line+1.0;
 };
 f64(*VisorBytes,i64,i32,f64,f64,bool,f64,i32,i32,i32,f64,bool) paint_block=fn(text,size,role,w,h,low,titles,tone,accent,font_group,start,has_prompt){

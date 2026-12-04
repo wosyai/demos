@@ -81,7 +81,7 @@
       "browser.copy(slot,value.data,core.int_trunc<u32>(value.length))": 1,
       "browser.draw_buffer(core.pointer_cast<*?u8>(&?mesh.rows[0]),lanes,count,count,count+3,count+6)": 1,
       "browser.node(parent,tag.data,core.int_trunc<u32>(tag.length),word)": 1,
-      "browser.projection_text(slot,text.data,core.int_trunc<i32>(text.length))": 1,
+      "browser.projection_text(slot,literal.data,core.int_trunc<i32>(literal.length))": 1,
       "browser.style(value.data,core.int_trunc<u32>(value.length))": 1,
       "browser.summary_separator(s.data,core.int_trunc<u32>(s.length))": 1
     }
@@ -283,7 +283,7 @@
       "bridge.mission_touch_copy"
     ],
     "transfers": {
-      "bridge.mission_metric_text(touch_catalog.data,core.int_trunc<u32>(positive_size),core.int_trunc<u32>(start))": 1,
+      "bridge.mission_metric_text(touch_catalog.data,core.int_trunc<u32>(positive_size),core.bitcast<u32>(start))": 1,
       "bridge.mission_touch_copy(text.data,core.int_trunc<u32>(text.length))": 1
     }
   },
@@ -373,10 +373,10 @@
     ],
     "transfers": {
       "canvas.fill_source(&?bytes.bytes[0],length)": 1,
-      "canvas.line(&?(*data).bytes[core.int_extend<u64>((*data).start)],core.int_trunc<u32>(n))": 1,
-      "canvas.line(&?(*p).bytes[core.int_extend<u64>((*p).start)],core.int_trunc<u32>(n))": 1,
-      "canvas.width(&?(*p).bytes[core.int_extend<u64>((*p).start)],core.int_trunc<u32>(n))": 1,
-      "panel.field(field_source(id),field_address(id),&?(*p).bytes[core.int_extend<u64>((*p).start+offset)],n)": 1,
+      "canvas.line(&?(*data).bytes[core.bitcast<u64>((*data).start)],core.int_trunc<u32>(n))": 1,
+      "canvas.line(&?(*p).bytes[core.bitcast<u64>((*p).start)],core.int_trunc<u32>(n))": 1,
+      "canvas.width(&?(*p).bytes[core.bitcast<u64>((*p).start)],core.int_trunc<u32>(n))": 1,
+      "panel.field(field_source(id),field_address(id),&?(*p).bytes[at_index((*p).start,offset)],n)": 1,
       "panel.font(x,y,size,weight,tone,accent,family.data,core.int_trunc<u32>(family.length))": 1,
       "panel.scrim_color(color.data,core.int_trunc<u32>(color.length))": 1
     }

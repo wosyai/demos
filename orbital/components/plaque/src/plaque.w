@@ -153,7 +153,7 @@ Point(Form,Lens,f64,f64) project=fn(face,camera,u,v){
 bool(Point,Lens) in_bounds=fn(p,c){p.z<0.0&&p.x>=c.left+7.0&&p.x<=c.left+c.width-7.0&&p.y>=c.top+7.0&&p.y<=c.top+c.height-7.0};
 f64(f64,f64) min=fn(a,b){if(a<b){a}else{b}};
 f64(f64,f64) max=fn(a,b){if(a>b){a}else{b}};
-unit(i32,std.utf8) projection_literal=fn(slot,text){unsafe{browser.projection_text(slot,text.data,core.int_trunc<i32>(text.length));};};
+unit(i32,std.utf8) projection_literal=fn(slot,literal){unsafe{browser.projection_text(slot,literal.data,core.int_trunc<i32>(literal.length));};};
 unit(i32,f64) projection_length=fn(slot,value){
  browser.projection_number(slot,value,2);projection_literal(slot,"px");
 };
@@ -365,8 +365,8 @@ unit(i32,PlaqueStyle) plaque_style_install=fn(kind,row){
 i64(i32) plaque_style_size=fn(slot){
  if(slot>=5){0}else{1+core.int_extend<i64>(browser.css_length(slot))+plaque_style_size(slot+1)}
 };
-i32(*PlaqueStyle,i64) plaque_style_read=fn(bytes,at){(*bytes).storage[core.int_extend<u64>(at)]};
-unit(*!PlaqueStyle,i64,i32) plaque_style_write=fn(bytes,at,unit_value){(*bytes).storage[core.int_extend<u64>(at)]=unit_value;};
+i32(*PlaqueStyle,i64) plaque_style_read=fn(bytes,at){(*bytes).storage[core.bitcast<u64>(at)]};
+unit(*!PlaqueStyle,i64,i32) plaque_style_write=fn(bytes,at,unit_value){(*bytes).storage[core.bitcast<u64>(at)]=unit_value;};
 bool(*PlaqueStyle,i64,i32,i32,i32) plaque_style_same_units=fn(bytes,base,slot,i,unit_count){
  if(i>=unit_count){true}else{
   plaque_style_read(bytes,base+core.int_extend<i64>(i))==browser.css_unit(slot,i)

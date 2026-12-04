@@ -223,7 +223,7 @@ unit(*!UploadImages,i64,i64) clear_upload_images=fn(images,begin,end){
  if(end-begin>1){
   i64 mid=begin+(end-begin)/2;clear_upload_images(images,begin,mid);clear_upload_images(images,mid,end);
  }else{if(begin<end){
-  (*images).visited[core.int_extend<u64>(begin)]=0;
+  (*images).visited[core.bitcast<u64>(begin)]=0;
  };};
 };
 i32(*!UploadImages,i32,i32,i32) apple_parts_plan=fn(images,mesh,slot,count){
