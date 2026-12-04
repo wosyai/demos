@@ -296,11 +296,10 @@ function uploadIndexedBatch(p,n,e,ne,kind,base,start){
  if(!header)throw Error("Invalid Wosy indexed mesh");
  if(header<0)throw Error("Invalid full indexed batch");
  let vertices=new Float32Array(engine.memory.buffer,p,n),elements=new Uint16Array(engine.memory.buffer,e,ne);
- const nativeMotion=[0,1,2].map(lane=>{
-  const field=sceneRender.uploadMotion(kind,lane);
-  return field<0?NaN:engine.scenery_motion(field);
- });
- const receipt=(lane,bufferReady=0)=>sceneRender.uploadReceipt(n,ne,kind,base,start,bufferReady,lane,...nativeMotion);
+ const motionFields=[0,1,2].map(lane=>sceneRender.uploadMotion(kind,lane));
+ const motionPresent=+motionFields.every(field=>field>=0);
+ const nativeMotion=motionFields.map(field=>field<0?0:engine.scenery_motion(field));
+ const receipt=(lane,bufferReady=0)=>sceneRender.uploadReceipt(n,ne,kind,base,start,bufferReady,lane,motionPresent,...nativeMotion);
  const slot=receipt(1),id=receipt(2);
  const batch=[room,hull,hatchMesh,networkHull][slot];
  const transfer=receipt(0,+Boolean(batch.indices));

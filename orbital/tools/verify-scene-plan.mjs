@@ -47,12 +47,13 @@ assert.equal(render.uploadHeader(800,120,1,1,0),-1);
 for(const args of [[799,120,1,0,0],[800,0,1,0,0],[800,121,1,0,0],[800,20040,1,0,0],[800,120,9,0,0],[800,120,1,0,-1]]){
  assert.equal(render.uploadHeader(...args),0);
 }
-const receipt=(args,lane,ready=1,...facts)=>render.uploadReceipt(...args,ready,lane,...facts);
+const receipt=(args,lane,ready=1,...facts)=>render.uploadReceipt(...args,ready,lane,+Boolean(facts.length),...(facts.length?facts:[0,0,0]));
 const slice=[24,6,4,4,3], facts=[4,24,48];
 assert.equal(receipt(slice,0,1,...facts),0,'room capacity must come from the successful full commit');
 render.uploadCommit(1,800,120);
 assert.equal(receipt(slice,0,1,...facts),2);
 assert.equal(receipt(slice,0,0,...facts),0);
+assert.equal(receipt(slice,0),0);
 assert.equal(receipt(slice,0,1,5,24,48),0);
 assert.equal(receipt(slice,0,1,4,32,48),0);
 assert.equal(receipt(slice,0,1,4,24,56),0);
@@ -63,7 +64,7 @@ assert.deepEqual([0,1,2].map(lane=>render.uploadMotion(4,lane)),[13,4,5]);
 assert.equal(render.uploadOffset(0,4),128);
 assert.equal(render.uploadOffset(1,3),6);
 assert.equal(render.uploadOffset(0,134217728),4294967296);
-assert.deepEqual([0,1,2,3,4,5].map(lane=>receipt([800,120,7,0,0],lane,0,NaN,NaN,NaN)),[1,3,-1,120,0,1]);
+assert.deepEqual([0,1,2,3,4,5].map(lane=>receipt([800,120,7,0,0],lane,0)),[1,3,-1,120,0,1]);
 assert.deepEqual([0,1,2,3,4,5].map(lane=>receipt(slice,lane,1,...facts)),[2,0,2,6,3,0]);
 assert.equal(render.stationDraw(0,0,0,1,0),1);
 assert.equal(render.stationDraw(0,1,0,0,0),2);

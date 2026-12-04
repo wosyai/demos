@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createFlightTraceTransport} from '../web/browser-boundary.mjs';
 let session;
-const frame=new Float32Array(38);
+let frame=new Float32Array(38);
 const transport=createFlightTraceTransport(()=>session,()=>frame);
 session=(await WebAssembly.instantiate(readFileSync(process.argv[2]),transport.imports)).instance.exports;
 const title=transport.text(session.timing_trace_filename);
@@ -27,6 +27,9 @@ const p=session.timing_value(2);
 assert.equal(transport.text(()=>session.timing_trace_readout(1280,720)),`1280×720 backing · rAF P90 ${p.toFixed(1)} ms`);
 assert.equal(session.timing_trace_toggle(),1);
 assert.deepEqual(JSON.parse(transport.text(()=>session.timing_trace_report(0))).samples,[]);
+frame=null;
+assert.ok(session.timing_trace_frame(2000,1,1280,720)&1);
+assert.deepEqual(JSON.parse(transport.text(()=>session.timing_trace_report(0))).samples[0].slice(4),[null,null,null,null]);
 const projected=[];
 const raw=[
  [473.125,.7,1,0],undefined,[390,844,780,1688],undefined,
@@ -45,3 +48,9 @@ assert.deepEqual(projected[0],{
 raw[1]=[7,8,9];raw[3]=[600,400];capture(1,1);
 assert.deepEqual(projected.at(-1).appleCenter,[7,8,9]);
 assert.deepEqual(projected.at(-1).wallTexture,[600,400]);
+raw[1]=[0,,9];raw[9]=[1,undefined,NaN,0];
+capture(1,1.02);
+assert.deepEqual(projected.at(-1).appleCenter,[0,null,9]);
+assert.equal(projected.at(-1).openingPhase,'');
+assert.equal(projected.at(-1).oxygen,null);
+assert.equal(projected.at(-1).fuel,0);

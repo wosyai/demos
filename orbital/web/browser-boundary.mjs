@@ -272,6 +272,12 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
 // only borrows native frame facts and copies byte spans out of WASM memory.
 export function createFlightTraceTransport(getSession,getFrame,frameHooks={}){
  let target,openingFacts,openingRow,publishOpeningRecord;
+ const frameFact=lane=>getFrame()?.[lane];
+ const openingFact=(bank,lane)=>{
+  const value=openingFacts?.[bank]?.[lane];
+  return typeof value==="boolean"?+value:value;
+ };
+ const finitePayload=value=>Number.isFinite(value)?value:0;
  const imports={wasi_snapshot_preview1:nativeWasi("Flight Session"),flight_frame_browser:{
   fact:index=>frameHooks.fact(index),effect:(...fields)=>frameHooks.effect(...fields),
  },flight_trace_view:{
@@ -279,15 +285,17 @@ export function createFlightTraceTransport(getSession,getFrame,frameHooks={}){
    if(!target)throw Error("A WOSY timing output was not requested.");
    target.push(new Uint8Array(getSession().memory.buffer,address,length).slice());
   },
-  frame_lane:lane=>getFrame()?.[lane]??NaN,
-  opening_value:(bank,lane)=>Number(openingFacts[bank]?.[lane]),
+  frame_present:lane=>+Number.isFinite(frameFact(lane)),
+  frame_lane:lane=>finitePayload(frameFact(lane)),
+  opening_present:(bank,lane)=>+Number.isFinite(openingFact(bank,lane)),
+  opening_value:(bank,lane)=>finitePayload(openingFact(bank,lane)),
   opening_length:bank=>openingFacts[bank]?.length??-1,
-  opening_field(key,keyLength,kind,data,count){
+  opening_field(key,keyLength,kind,data,count,present){
    const memory=getSession().memory.buffer,decoder=new TextDecoder();
    const name=decoder.decode(new Uint8Array(memory,key,keyLength));
    const numeric=()=>new Float64Array(memory,data,count);
    const wire=[()=>undefined,()=>null,()=>Boolean(numeric()[0]),()=>numeric()[0],
-    ()=>Array.from(numeric()),()=>decoder.decode(new Uint8Array(memory,data,count))];
+    ()=>Array.from(numeric(),(value,slot)=>present&(1<<slot)?value:null),()=>decoder.decode(new Uint8Array(memory,data,count))];
    openingRow[name]=wire[kind]();
   },
   opening_done(){publishOpeningRecord(openingRow);},
@@ -1192,8 +1200,8 @@ export async function bindRelayParts(engine, bytes) {
  const index=value=>policy.glb_index(Number.isFinite(value)?value:-1);
  const indexWire=(value,lane)=>{
   const present=value!==undefined;
-  const valid=Number.isInteger(value)&&value>=0&&value<=2147483647;
-  return lane===0?(present?(valid?1:2):0):(valid?value:0);
+  const finite=Number.isFinite(value);
+  return lane===0?(present?(finite?1:(value===null?3:2)):0):(finite?value:0);
  };
  const materialPBR=(json,index)=>json.materials?.[index]?.pbrMetallicRoughness;
  const materialProbe=(json,part,op,index,lane)=>{
@@ -1252,7 +1260,7 @@ export async function bindRelayParts(engine, bytes) {
    if(op===3)return indexWire(json.meshes?.[index]?.primitives?.[slot]?.material,lane);
    if(op===4)return indexWire(json.meshes?.[index]?.primitives?.[slot]?.indices,lane);
    if(op===6)return indexWire(json.accessors?.[index]?.componentType,lane);
-   if(op===7)return indexWire(json.scene??undefined,lane);
+   if(op===7)return indexWire(json.scene,lane);
    if(op===8)return indexWire(json.scenes?.[index]?.nodes?.length,lane);
    if(op===9)return indexWire(json.meshes?.[index]?.primitives?.[slot]?.mode,lane);
    if(op===10)return indexWire(json.scenes?.[index]?.nodes?.[slot],lane);
@@ -1458,7 +1466,7 @@ export async function bindRelayParts(engine, bytes) {
   return whitePixel;
  },
  indexFormat:policy.glb_index_format,
- materialTint:factor=>[0,1,2,3].map(lane=>policy.glb_color_channel(factor!=null,factor?.[lane])),
+ materialTint:factor=>[0,1,2,3].map(lane=>policy.glb_color_channel(factor!=null,factor==null?0:glbRequiredNumber(factor[lane]))),
  glbScene:policy.glb_scene,apolloLocalSource:policy.apollo_local_source,
  glbArity:entry=>named(entry,policy.glb_arity),
  appleDecodedAccessor(bytes,...fields){

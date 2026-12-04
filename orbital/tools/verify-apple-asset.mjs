@@ -93,5 +93,11 @@ assert.equal(first.uv,-1);
 assert.equal(first.texture,-1);
 assert.equal(first.painted,0);
 assert.deepEqual(first.shade,[1,1,1,1]);
-const invalidScene=structuredClone(appleGraph);invalidScene.scene=Infinity;
-assert.throws(()=>policy.appleUploadPlan(invalidScene),/invalid/i);
+for(const scene of [Infinity,-1,0.25,2147483648,'0']){
+ const invalidScene=structuredClone(appleGraph);invalidScene.scene=scene;
+ assert.throws(()=>policy.appleUploadPlan(invalidScene),/invalid/i);
+}
+const malformedUV=structuredClone(appleGraph);
+malformedUV.meshes[missingOptionals.nodes[rootId].mesh].primitives[0].attributes.TEXCOORD_0=0.5;
+assert.throws(()=>policy.appleUploadPlan(malformedUV),/invalid/i);
+

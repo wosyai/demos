@@ -1,6 +1,6 @@
 %%start
 std=namespace std "bootstrap.w";
-view=extern wasm "flight_trace_view" {unsafe unit(*?u8,i32) bytes; f64(i32) frame_lane;};
+view=extern wasm "flight_trace_view" {unsafe unit(*?u8,i32) bytes; i32(i32) frame_present; f64(i32) frame_lane;};
 unit() trace_open_emit=fn{send_text("{\"format\":\"orbital-raf-v1\",\"rendererClass\":\"");};
 unit() trace_samples_open_emit=fn{send_text("\",\"samples\":[");};
 unit() trace_cols_emit=fn{send_text("],\"columns\":[\"elapsedMs\",\"rafDeltaMs\",\"backingWidth\",\"backingHeight\",\"deck\",\"leg\",\"phase\",\"locked\"]}");};
@@ -11,10 +11,10 @@ unit() trace_separator_emit=fn{send_text(" backing · rAF P90 ");};
 unit() trace_dash_emit=fn{send_text("—");};
 unit() trace_suffix_emit=fn{send_text(" ms");};
 unit() trace_filename_emit=fn{send_text("orbital-frame-trace.json");};
-f64[8] trace_empty=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
-f64[8][20] trace_x=[trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty];
-f64[8][20][30] trace_y=[trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x];
-f64[8][20][30][30] trace_rows=[trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y];
+f64[9] trace_empty=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
+f64[9][20] trace_x=[trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty];
+f64[9][20][30] trace_y=[trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x];
+f64[9][20][30][30] trace_rows=[trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y,trace_y];
 i32 trace_count=0;
 u8[1024] spool=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
 i32 spool_len=0;
@@ -29,7 +29,7 @@ unit(*?u8,i32) send=fn(p,n){flush();unsafe{view.bytes(p,n);};};
 unit(std.utf8) send_text=fn(value){send(value.data,core.int_trunc<i32>(value.length));};
 i32() size=fn{trace_count};
 unit() clear=fn{trace_count=0;};
-unit(f64,f64,f64,f64,f64,f64,f64,f64) record=fn(a,b,c,d,e,f,g,h){
+unit(f64,f64,f64,f64,f64,f64,f64,f64,i32) record=fn(a,b,c,d,e,f,g,h,frame_mask){
  if(trace_count<18000){
   u64 outer=core.int_extend<u64>(trace_count/600);
   u64 middle=core.int_extend<u64>((trace_count/20)%30);
@@ -38,11 +38,13 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64) record=fn(a,b,c,d,e,f,g,h){
   trace_rows[outer][middle][inner][2]=c;trace_rows[outer][middle][inner][3]=d;
   trace_rows[outer][middle][inner][4]=e;trace_rows[outer][middle][inner][5]=f;
   trace_rows[outer][middle][inner][6]=g;trace_rows[outer][middle][inner][7]=h;
+  trace_rows[outer][middle][inner][8]=core.sint_to_float<f64>(frame_mask);
   trace_count=trace_count+1;
  };
 };
 unit(f64,f64,f64,f64) frame=fn(elapsed,delta,w,h){
- record(elapsed,delta,w,h,view.frame_lane(15),view.frame_lane(16),view.frame_lane(9),view.frame_lane(17));
+ i32 mask=view.frame_present(15)|(view.frame_present(16)<<1)|(view.frame_present(9)<<2)|(view.frame_present(17)<<3);
+ record(elapsed,delta,w,h,view.frame_lane(15),view.frame_lane(16),view.frame_lane(9),view.frame_lane(17),mask);
 };
 f64(i32,i32) lane=fn(row,col){
  trace_rows[core.int_extend<u64>(row/600)][core.int_extend<u64>((row/20)%30)][core.int_extend<u64>(row%20)][core.int_extend<u64>(col)]
@@ -82,7 +84,10 @@ unit(f64,bool,bool) number=fn(value,tenth,display){
 unit(i32,i32) cells=fn(row,col){
  if(col<8){
   if(col>0){emit(44);};
-  number(lane(row,col),col<2,false);
+  if(col<4){number(lane(row,col),col<2,false);}else{
+   i32 mask=core.float_to_sint_trunc<i32>(lane(row,8));
+   if((mask&(1<<(col-4)))!=0){number(lane(row,col),false,false);}else{null_number();};
+  };
   cells(row,col+1);
  };
 };

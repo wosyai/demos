@@ -430,15 +430,15 @@ i32(i32,i32) scene_upload_motion=fn(kind,lane){
  i32 actuator=scene_upload_actuator(kind);
  if(actuator<0){-1}else{if(lane==0){11+actuator}else{2*actuator+lane-1}}
 };
-i32(i32,i32,i32,i32,i32,i32,i32,f64,f64,f64) scene_upload_receipt=fn(words,indices,kind,base,start,buffer_ready,lane,motion_base,motion_start,motion_size){
+i32(i32,i32,i32,i32,i32,i32,i32,i32,f64,f64,f64) scene_upload_receipt=fn(words,indices,kind,base,start,buffer_ready,lane,motion_present,motion_base,motion_start,motion_size){
  i32 actuator=scene_upload_actuator(kind);
  i32 slot=scene_upload_batch(kind);
  if(lane==0){
-  if(actuator<0){1}else{
+  if(actuator<0){if(motion_present==0){1}else{0}}else{
    i32 vertices=words/8;
    i64 vertex_end=core.int_extend<i64>(base)+core.int_extend<i64>(vertices);
    i64 index_end=core.int_extend<i64>(start)+core.int_extend<i64>(indices);
-   if(buffer_ready==0||core.sint_to_float<f64>(base)!=motion_base||vertices>indices||
+   if(motion_present!=1||buffer_ready==0||core.sint_to_float<f64>(base)!=motion_base||vertices>indices||
       vertex_end>core.int_extend<i64>(room_upload_vertices)||
       core.sint_to_float<f64>(start)*8.0!=motion_start||core.sint_to_float<f64>(indices)*8.0!=motion_size||
       index_end>core.int_extend<i64>(room_upload_indices)){0}else{2}

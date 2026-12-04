@@ -1,4 +1,4 @@
-import {createFlightTraceTransport} from "../../web/scene-render-policy.mjs";
+import {createFlightTraceTransport} from "../../web/browser-boundary.mjs";
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const {instance:{exports:{session:s}}}=await WebAssembly.instantiate(readFileSync(process.argv[2]),createFlightTraceTransport(()=>null,()=>null).imports);
