@@ -18,9 +18,9 @@ export class ApolloPose {
   const flags=this.joints.map(node=>assets.apolloGloveJoint(this.nodes[node].name,true));
   this.mmuGrip=Object.fromEntries(['Left','Right'].map((side,i)=>{
    const g=mmuProfiles[i],skin=rig.handPolicy.mmu(flags,i,g.bends.length),inverse=asset.bind[skin];
-   if(!inverse)return [side,null];
+   if(!inverse)throw Error("Apollo MMU thumb joint missing: "+side);
    const jointAxis=axis(inverse.slice(4,7));
-   if(!jointAxis.some(Boolean))return [side,null];
+   if(!jointAxis.some(Boolean))throw Error("Apollo MMU thumb axis missing: "+side);
    return [side,{...g,local:localTRS(g.translation,g.orientation),thumb:[this.joints[skin],jointAxis]}];
   }));
   this.gloveMasks=[new Uint32Array(3),new Uint32Array(3)];
@@ -55,8 +55,8 @@ export class ApolloPose {
   };
   for(const op of this.rig.handPolicy.poseSteps(0))baseOps[op]();
   const debug={};
-  const feet=this.rig.legSamples?.();
-  if(feet)for(const [side,row] of [["Left",feet[0]],["Right",feet[1]]]){
+  const feet=this.rig.legSamples();
+  for(const [side,row] of [["Left",feet[0]],["Right",feet[1]]]){
    const upper=index(side+"UpperLeg"),lower=index(side+"LowerLeg"),ankle=index(side+"FootAnkle"),ball=index(side+"FootBall");
    if([upper,lower,ankle,ball].some(i=>i===undefined))throw Error("Incomplete Apollo lower-body skeleton");
    const aimLeg=(joint,child,a,b)=>arm.legAim(joints[joint],origin(joints[child]),body,row.slice(a,a+3),row.slice(b,b+3));
@@ -598,7 +598,7 @@ export class ProceduralPose{
     2:()=>{reach=arm.reach(i,grip);route=arm.route(0,i,Number(Boolean(contact)),reach,frame[15]);},
     3:()=>{objectPole=arm.pole(body.right,body.up,s,0);ambient=route&8?this.rig.ambientGrip(i,palmDepth):null;},
     4:()=>{rail=arm.rail(!!contact,i,reach,frame[9]);},
-    5:()=>{const use=arm.grip(route,!!ambient,0,0,0),op=poseChoice(0,Boolean(ambient),use&1);objectMotion=op===1?ambient:op===2?this.rig.objectPose?.(a,rest,objectPole,body.forward):null;},
+    5:()=>{const use=arm.grip(route,!!ambient,0,0,0),op=poseChoice(0,Boolean(ambient),use&1);objectMotion=op===1?ambient:op===2?this.rig.objectPose(a,rest,objectPole,body.forward):null;},
     6:()=>{const op=wristRoute(0,route&3,Number(Boolean(objectMotion)),reach);reachTarget=op===0?rest:op===1?this.rig.approach(rest,contact,reach,!!(rail&4)):arm.mix(rest,wristFrame,reach);},
     7:()=>{target=arm.carryTarget(reachTarget,objectMotion,null);},
     8:()=>{a=arm.extend(a,target,reach,Boolean(contact),frame[19]);}
