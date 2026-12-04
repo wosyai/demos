@@ -249,9 +249,9 @@ i32(i32,i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) pick_from_prese
     }
 };
 # OWNERSHIP: Browser performs cancellation and projects the selected effect. The game owns wheel intent.
-i32(i32,i32,i32,i32,i32,i32,f64,i32) wheel_intent=fn(active,playing,meta,alt,cancelable,control,delta,camera_mode){
+i32(i32,i32,i32,i32,i32,i32,f64,i32,f64) wheel_intent=fn(active,playing,meta,alt,cancelable,control,delta,camera_mode,lens){
  if(active==0||playing==0||meta!=0||alt!=0||cancelable==0||!finite(delta)||delta==0.0){0}
- else{if(control!=0){2}else{if(camera_mode==0){3}else{1}}}
+ else{if(control!=0||camera_mode!=0||(delta>0.0&&lens<=1.0)){2}else{3}}
 };
 i32(i32) keyboard_effect=fn(packet){
  if((packet&256)!=0){1}else{0}

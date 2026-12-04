@@ -102,3 +102,33 @@ for(let mask=0;mask<16;mask++){
 for(const [edge,extent] of [[0,800],[-4,21],[10.25,80.5],[0,0]]){
  assert.equal(instance.exports.pointer_center(edge,extent),edge+extent/2);
 }
+
+// Exercise the actual pointer policy and engine together, rather than assuming a routed
+// wheel event changed the camera. Positive DOM delta means wheel away / zoom out.
+{
+ const e=launch(1),p=instance.exports;
+ let now=1000;
+ const route=(dy,ctrl=0)=>p.wheel_intent(1,1,0,0,1,ctrl,dy,e.camera_mode(0),e.interface_lens(0,0));
+ const wheel=(dy,ctrl=0)=>{
+  const action=route(dy,ctrl),pixels=p.scroll_pixels(dy,0,900);
+  if(action===2)e.camera_gesture_effects(6,pixels,now);
+  if(action===3)e.interface_lens(2,pixels);
+  return action;
+ };
+ function settle(){
+  now+=121;e.camera_gesture_effects(7,0,now);e.camera_advance(0.05,1);
+ }
+ assert.equal(wheel(-100),3);assert(e.interface_lens(0,0)>1);
+ assert.equal(wheel(240),3);assert.equal(e.interface_lens(0,0),1);assert.equal(e.camera_mode(0),0);
+ assert.equal(wheel(3),2);for(let i=0;i<9;i++){now+=5;wheel(3);}settle();assert.equal(e.camera_mode(0),1);
+ assert.equal(wheel(-100),2);settle();assert.equal(e.camera_mode(0),0);
+ assert.equal(wheel(60,1),2);settle();assert.equal(e.camera_mode(0),1);
+ assert.equal(wheel(-60,1),2);settle();assert.equal(e.camera_mode(0),0);
+ for(const [initial,final,expected] of [[120,60,1],[60,120,0]]){
+  e.camera_gesture_effects(3,initial,++now);e.camera_gesture_effects(3,final,++now);
+  e.camera_gesture_effects(4,0,++now);settle();assert.equal(e.camera_mode(0),expected);
+ }
+ for(const flags of [[0,1,0,0,1],[1,0,0,0,1],[1,1,1,0,1],[1,1,0,1,1],[1,1,0,0,0]])
+  assert.equal(p.wheel_intent(...flags,0,60,0,1),0);
+ console.log('PASS desktop normal wheel optical zoom, accumulated trackpad scroll, first/third round trip, Ctrl and touch pinch parity, input gates');
+}
