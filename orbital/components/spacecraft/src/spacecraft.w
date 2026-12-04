@@ -165,7 +165,6 @@ i32(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) visible
  clip({.x=x;.y=y;.z=z;.a=a;.b=b;.c=c;.d=d;.ox=ox;.oy=oy;.r=r;.s=s;},{.lx=lx;.ly=ly;.lz=lz;.hx=hx;.hy=hy;.hz=hz;},0,31)
 };
 
-// Capture the indexed hull once, using exactly the packed data submitted to GL.
 Bounds hull={.lx=0.0;.ly=0.0;.lz=0.0;.hx=0.0;.hy=0.0;.hz=0.0;};
 bool hull_ready=false;
 bool(f64) finite=fn(v){v>= -3.402823466385289e38&&v<=3.402823466385289e38};
@@ -190,14 +189,13 @@ bool(i32,i32,i32) hull_extent=fn(start,end,words){
   }
  }
 };
-bool(i32,i32) capture_hull=fn(words,indices){
+i32(i32,i32) capture_hull=fn(words,indices){
  hull_ready=words>0&&words%8==0&&indices>0&&indices%3==0&&hull_extent(0,indices,words);
  if(hull_ready){
-  // Keep the clip test conservative at the float32 raster boundary.
   hull={.lx=hull.lx-1.0;.ly=hull.ly-1.0;.lz=hull.lz-1.0;
         .hx=hull.hx+1.0;.hy=hull.hy+1.0;.hz=hull.hz+1.0;};
  };
- hull_ready
+ if(hull_ready){1}else{0}
 };
 i32(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) hull_visible=fn(x,y,z,a,b,c,d,ox,oy,r,s){
  if(!hull_ready){0}else{
