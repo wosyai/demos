@@ -5,6 +5,10 @@ std = namespace std "bootstrap.w";
 browser = extern wasm "plaque_view" {
  unsafe unit(i32,*?u8,u32) copy;
  unsafe unit(i32,*?u8,u32) color;
+ unsafe unit(i32,*?u8,u32,i32) node;
+ unsafe unit(*?u8,u32) style;
+ unit(f64) number;
+ unit(i32) paint_color;
  unit(i32) summary_word;
  unsafe unit(*?u8,u32) summary_separator;
  unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) profile;
@@ -205,5 +209,53 @@ f64(f64) abs=fn(v){if(v<0.0){-v}else{v}};
 i32(i32,i32,f64,f64,f64,f64) plaque_compatible=fn(same_mesh,gesture,dx,dy,dw,dh){
  f64 tolerance=if(gesture!=0){7.0}else{5.0};
  if(same_mesh!=0&&abs(dx)<=tolerance&&abs(dy)<=tolerance&&abs(dw)<=tolerance&&abs(dh)<=tolerance){1}else{0}
+};
+
+unit(i32,std.utf8,i32) node=fn(parent,tag,word){unsafe{browser.node(parent,tag.data,core.int_trunc<u32>(tag.length),word);};};
+unit(std.utf8) css=fn(value){unsafe{browser.style(value.data,core.int_trunc<u32>(value.length));};};
+unit(f64) n=fn(value){browser.number(value);};
+unit(f64,f64,f64) pin=fn(x,y,w){
+ css("position:absolute;left:");n(x);css("px;top:");n(y);css("px;width:");n(w);css("px;margin:0;");
+};
+unit(i32,i32) metric=fn(id,key){n(core.sint_to_float<f64>(plaque_measure(id,key)));};
+unit(i32,i32) font=fn(id,key){css("font-size:");metric(id,key);css("px;");};
+unit(i32) ink=fn(slot){css("color:");browser.paint_color(slot);css(";");};
+unit(i32,i32,i32,i32,i32) action_node=fn(id,kind,word,slot,key){
+ Rect box=action_rect(id,kind);
+ if(kind==0){node(0,"h1",word);}else{node(0,"span",word);};
+ pin(box.x,box.y,box.w);css("height:");n(box.h);css("px;");
+ if(kind==0){css("display:flex;align-items:center;letter-spacing:-.07em;line-height:1;");}
+ else{css("display:grid;place-items:center;letter-spacing:-.046em;");};
+ font(id,key);ink(slot);css("text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px;");
+};
+unit(i32,i32,i32) control_rows=fn(id,lane,row){
+ if(lane<5){
+  node(3,"div",-1);css("display:grid;grid-template-columns:");metric(id,12);css("% minmax(0,1fr);gap:12px;min-height:");metric(id,13);css("px;align-items:baseline;");font(id,14);
+  node(row,"span",11+2*lane);ink(2);node(row,"span",12+2*lane);ink(1);
+  control_rows(id,lane+1,row+3);
+ };
+};
+unit(i32,i32) plaque_art=fn(id,pg){
+ Form face=form(id);f64 side=core.sint_to_float<f64>(plaque_measure(id,5));
+ node(-1,"div",-1);css("width:");n(face.width);css("px;height:");n(face.height);
+ css("px;box-sizing:border-box;position:relative;background:");browser.paint_color(0);css(";");ink(1);
+ css("border:0;font:600 36px/1.12 'Plaque Wosy Sans',sans-serif;pointer-events:none;background-image:radial-gradient(ellipse at 27% 45%,#24242455,transparent 67%),radial-gradient(ellipse at 76% 14%,#24242482,transparent 74%);box-shadow:inset 0 0 0 12px #454545,inset 0 0 0 15px #7775,inset 0 0 64px #0008;");
+ node(0,"img",-1);pin(core.sint_to_float<f64>(plaque_measure(id,0)),core.sint_to_float<f64>(plaque_measure(id,1)),core.sint_to_float<f64>(plaque_measure(id,2)));css("height:");metric(id,3);css("px;object-fit:contain;");
+ action_node(id,0,7,2,4);
+ node(0,"div",-1);pin(side,core.sint_to_float<f64>(plaque_page_recipe(pg,4,0)),face.width-side*2.0);
+ css("display:flex;flex-direction:column;gap:");metric(id,6);css("px;letter-spacing:-.017em;");
+ if(pg==0){
+  node(3,"p",0);css("margin:0;line-height:1.11;text-wrap:balance;");font(id,7);ink(1);
+  node(3,"p",1);css("margin:0;line-height:1.12;text-wrap:balance;");font(id,8);ink(4);
+  node(3,"p",2);css("margin:0;max-width:");metric(id,9);css("px;line-height:1.05;text-wrap:balance;letter-spacing:-.028em;");font(id,10);ink(2);
+ }else{
+  node(3,"h2",3);css("margin:0 0 7px;letter-spacing:-.04em;");font(id,11);ink(1);
+  control_rows(id,0,5);
+  node(3,"p",6);css("margin:6px 0 0;");font(id,15);ink(4);
+ };
+ Rect start=action_rect(id,1);
+ node(0,"div",-1);pin(side,start.y,face.width-side*2.0);css("height:2px;background:repeating-linear-gradient(90deg,");browser.paint_color(3);css(" 0 24px,#343434 24px 29px);");
+ action_node(id,1,plaque_page_recipe(pg,7,0),plaque_page_recipe(pg,8,0),16);
+ action_node(id,2,plaque_page_recipe(pg,2,0),plaque_page_recipe(pg,8,1),16);
 };
 %%end
