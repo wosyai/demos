@@ -20,6 +20,13 @@ for(const rate of [44100,48000]){
  assert.equal(contexts,0);
  delete userActivation.isActive;
  assert.equal(await device.unlock({type:'pointerdown',isTrusted:true}),true);assert.equal(gains[0].gain.value,.65);
+ for(const type of ["pointerdown","pointerup","touchend","click","keydown"]){
+  assert.equal(synthesis.unlock(type,1,0,-1),1);
+  assert.equal(synthesis.unlock(type,0,0,-1),0);
+  assert.equal(synthesis.unlock(type,1,1,-1),0);
+ }
+ for(const type of ["Pointerdown","pointerdowx","pointerupX","touchstart","keyDown","","click\0"])
+  assert.equal(synthesis.unlock(type,1,0,-1),0);
  userActivation.isActive=true;
  assert.equal(p.preference(0,1,49),1);
  assert.equal(p.preference(1,0,0),49);

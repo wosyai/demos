@@ -16,6 +16,34 @@ for(const {module,name} of WebAssembly.Module.imports(mod)){
 engine=new WebAssembly.Instance(mod,imports).exports;
 engine._start();engine.select_deck(1);engine.tick(0,0,0,0);
 const hand=await bindApolloHandPolicy(engine,readFileSync(handWasm));
+
+function compareCatalog(emit,controls){
+ const expected=[],declared=[];
+ function row(joint,color,first,detail,actual){
+  let index=expected.findIndex(g=>g.joint===joint&&g.color===color&&g.first===first&&g.detail===detail);
+  if(index<0){index=expected.length;expected.push({joint,color,first,detail});}
+  assert.equal(actual,index);
+ }
+ emit({
+  group(index,joint,first,detail,color){assert.equal(index,declared.length);declared.push({joint,color,first,detail});},
+  shell(j,_c,_a,_b,_d,m,f,l,g){row(j,m,f,l,g);},
+  box(j,_c,_h,m,f,_r,g){row(j,m,f,0,g);},
+  tube(j,_p,_r,m,f,_n,_c,g){row(j,m,f,0,g);}
+ },controls);
+ assert(expected.length>0);
+ assert.deepEqual(declared,expected);
+}
+compareCatalog(hand.bodyCatalog);
+compareCatalog(hand.equipmentCatalog,[
+ {stem:[-.32,-.45,.22],handle:[-.41,-.49,.27]},
+ {stem:[.32,-.45,.22],handle:[.41,-.49,.27]}
+]);
+const channels=[[.15,.2,.25,.3,.35],[.51,.52,.53,.54,.55,.56,.57,.58,.59],[.91,.92,.93,.94,.95,.96,.97,.98,.99]];
+for(const side of [1,2])for(let joint=1;joint<=5;joint++)for(let bend=0;bend<=9;bend++)for(let held=0;held<=9;held++){
+ const tag=side+4*joint+32*bend+512*held;
+ for(const mounted of [false,true])assert.equal(hand.arm.digit(tag,mounted,.37,.67,channels),
+  hand.arm.finger(channels[0][joint-1],held?channels[1][held-1]:0,.37,mounted&&bend?channels[2][bend-1]:0,.67));
+}
 for(const a of [-Math.PI,-Math.PI/2,-.31,-0,0,.17,Math.PI/2,Math.PI])for(const b of [-1.5,-0,0,1.5]){
  assert.deepEqual(Array.from(hand.cameraBasis(a,b)),[Math.cos(a),Math.sin(a),Math.cos(b),Math.sin(b)]);
 }

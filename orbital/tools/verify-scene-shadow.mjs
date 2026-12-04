@@ -90,3 +90,15 @@ for(let ink=0;ink<4;ink++){
  assert.deepEqual(Array.from({length:count},(_,slot)=>policy.overlayStep(slot,ink)).filter(Boolean),
   [1,2,ink&1?3:0,ink&2?4:0,5,6].filter(Boolean));
 }
+
+assert.equal(policy.lensValue(),1);
+assert.equal(policy.lensApply(1),0);
+assert.equal(policy.lensApply(1.6),1);
+assert.equal(policy.lensApply(1.6),0);
+assert.equal(policy.lensValue(),1.6);
+assert.equal(policy.photoStatus(0),0);
+assert.equal(policy.photoStatus(3),4);
+assert.equal(policy.photoStatus(1),5);
+assert.equal(policy.photoStatus(0),5);
+assert.equal(policy.photoStatus(2),7);
+assert.deepEqual([0,1,2,3].map(lane=>policy.photoSeed(3,lane)),[150,128,128,255]);
