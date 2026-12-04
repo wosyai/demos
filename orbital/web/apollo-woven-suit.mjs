@@ -3,6 +3,7 @@ const origin=m=>m.slice(12,15);
 export class ApolloPose {
  constructor(asset,rig,assets){
   this.rig=rig;
+  if(asset.bind.length!==rig.handPolicy.skeletonSize(1))throw Error('Unexpected Apollo skeleton');
   this.asset=asset;
   const {localTRS,axis}=rig.handPolicy.arm;
   this.skin=assets.apolloSkin(asset.bind);
@@ -12,7 +13,7 @@ export class ApolloPose {
   this.joints=asset.json.skins[0].joints;
   this.hierarchy=assets.apolloHierarchy(this.nodes,asset.json.scenes[asset.json.scene||0].nodes,this.local,this.joints);
   this.globals=this.hierarchy.world;
-  this.palette=new Float32Array(89*16);
+  this.palette=new Float32Array(rig.handPolicy.skeletonSize(0)*16);
   const mmuProfiles=rig.mmuGrasps();
   const flags=this.joints.map(node=>assets.apolloGloveJoint(this.nodes[node].name,true));
   this.mmuGrip=Object.fromEntries(['Left','Right'].map((side,i)=>{
@@ -168,7 +169,6 @@ export function openApolloGLB(bytes,assets){
   if(!assets.apolloRange(bin,offset,v.byteLength))throw Error("Invalid Apollo GLB image.");
   return new Blob([new Uint8Array(bytes,base+offset,v.byteLength)],{type:a.mimeType});
  }
- if(bind.length!==84)throw Error('Unexpected Apollo skeleton');
  return {json,bind,image,accessor};
 }
 
@@ -420,19 +420,20 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
  const unlitEarth=new Float32Array(4);
  const UBO=3, TEX=8, palette=gl.createBuffer();
  gl.uniformBlockBinding(p,gl.getUniformBlockIndex(p,'ApolloJoints'),UBO);
- gl.bindBuffer(gl.UNIFORM_BUFFER,palette);gl.bufferData(gl.UNIFORM_BUFFER,89*64,gl.DYNAMIC_DRAW);
+ gl.bindBuffer(gl.UNIFORM_BUFFER,palette);gl.bufferData(gl.UNIFORM_BUFFER,pose.palette.byteLength,gl.DYNAMIC_DRAW);
  const pass=pose.rig.handPolicy.suitPass;
  if(pass.equip(hasEquipment))meshes.push(...rigidMesh(gl,pose.rig.handPolicy,createEquipment(pose.rig.neutralControls(),pose.rig.handPolicy)));
  const plume=createPlume(gl,pose.rig.handPolicy.plumeMesh());
+ const defaults=pass.defaults(),sun=defaults.slice(0,3),rollBasis=defaults.slice(3,5),clip=defaults.slice(5);
  const plumes=Array.from({length:pass.plumes(-1)},(_,i)=>({...plume,joint:pass.plumes(i)}));
  gl.bindVertexArray(null);
  let last=null,visor=null;
  return {
   stockEyeSeat:stock,
-  draw(frame,{camera, optics, thirdPerson=false, sunDirection=[.5674,.611,.5521], roll=[1,0],stationSun=false,earthLighting,shadowDetail=false,renderFraction=1,depthClip=[1.002,.10],...opts}){
+  draw(frame,{camera, optics, thirdPerson=false, sunDirection=sun, roll=rollBasis,stationSun=false,earthLighting,shadowDetail=false,renderFraction=1,depthClip=clip,...opts}){
    last=pose.solve(frame,opts);visor=null;
    gl.useProgram(p);gl.uniform3fv(U.eye,camera.eye);
-   const mode=pass.mode(thirdPerson,Boolean(opts.cameraTransfer),stock,frame[32]===1);
+   const mode=pass.seatMode(thirdPerson,Boolean(opts.cameraTransfer),stock,frame[32]),flags=pass.flags(mode);
    gl.uniform2f(U.activeGrip,pass.grip(mode,last.activeGrip?.[0]??0),pass.grip(mode,last.activeGrip?.[1]??0));
    if(S){
     gl.uniform1i(S.sunMap,2);
@@ -445,10 +446,10 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
    const basis=pose.rig.handPolicy.cameraBasis(camera.yaw,camera.pitch);
    gl.uniform4f(U.basis,basis[0],basis[1],basis[2],basis[3]);
    gl.uniform2fv(U.depthClip,depthClip);gl.uniform2fv(U.optics,optics);gl.uniform2fv(U.roll,roll);gl.uniform3fv(U.sunDirection,sunDirection);
-   gl.uniform1i(U.albedo,TEX);gl.uniform1f(U.plume,0);gl.uniform1i(U.firstPerson,!thirdPerson);
+   gl.uniform1i(U.albedo,TEX);gl.uniform1f(U.plume,0);gl.uniform1i(U.firstPerson,flags&1);
    gl.bindBuffer(gl.UNIFORM_BUFFER,palette);gl.bufferSubData(gl.UNIFORM_BUFFER,0,last.palette);
    gl.bindBufferBase(gl.UNIFORM_BUFFER,UBO,palette);gl.activeTexture(gl.TEXTURE0+TEX);
-   const fullInterior=mode===1;
+   const fullInterior=(flags&2)!==0;
    gl.uniform1i(U.stockEyeSeat,Number(fullInterior));
    gl.uniform1i(U.interiorOptic,0);gl.uniform1i(U.helmetInteriorPart,0);
    if(fullInterior){
@@ -561,7 +562,7 @@ export function loadProceduralSuit(gl,rig){
 }
 
 export class ProceduralPose{
- constructor(rig){this.palette=new Float32Array(89*16);this.rig=rig;}
+ constructor(rig){this.palette=new Float32Array(rig.handPolicy.skeletonSize(0)*16);this.rig=rig;}
  solve(frame,options={}){
   const eye=Array.from(frame.slice(0,3));
   const {body,head}=this.rig.axes(frame);
