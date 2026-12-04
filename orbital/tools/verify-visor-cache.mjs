@@ -8,8 +8,10 @@ import {bindVisorText,createVisorInstrument} from '../web/visor-holograph-thin.m
 const bytes=readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url));
 async function fresh(){
  let w;
+ const controller=createControlInkTransport();
  const art=createVisorArtTransport(()=>w),layout=createHologramLayout(()=>w);
- w=(await WebAssembly.instantiate(bytes,{...art.imports,...createControlInkTransport().imports,menu_layout_view:layout.view,
+ art.observe=(fields,density,hardware,alert)=>controller.observe(fields,()=>w.visor_observe(density,hardware,alert));
+ w=(await WebAssembly.instantiate(bytes,{...art.imports,...controller.imports,menu_layout_view:layout.view,
   menu_view:{text(){},integer(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
  })).instance.exports;
  w._start();return {art,layout};

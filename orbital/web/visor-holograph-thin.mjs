@@ -107,7 +107,7 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
  const layers=atlasZones.map(rect=>{
   const sheet=canvasFactory(),ctx=sheet.getContext('2d');
   if(!ctx)throw Error('Visor text canvas is unavailable');
-  return {rect,sheet,ctx,key:null};
+  return {rect,sheet,ctx};
  });
  const pipeline=program(`#version 300 es
  uniform bool detached;
@@ -202,7 +202,7 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
  for(let i=0;i<3;i++)coords.set(art.uv(i),i*4);
  const hardware=gl.getParameter(gl.MAX_TEXTURE_SIZE);
  if(!Number.isInteger(hardware)||hardware<1)throw Error("Visor texture limit is unavailable");
- let positionMemo='',drawLayout=null;
+ let drawLayout=null;
  function prepare({layout,report,detached=false,density=1}){
   if(!layout)return Boolean(art.cache(0)&8);
   const r=report;
@@ -211,18 +211,7 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
    layout.status[2],layout.status[3],r.telemetry,r.zoom,r.burn,
    layout.alertW,layout.alertH,r.alert,layout,r.target,r.marker,r.warning,detached,
   ];
-  const keys=[[],[],[],[]];
-  for(const [field,value] of snapshot.entries()){
-   const membership=art.observerMask(field);
-   for(let layer=0;layer<keys.length;layer++)if(membership&(1<<layer))keys[layer].push(value);
-  }
-  const pos=JSON.stringify(keys[3]);
-  const observed=keys.slice(0,layers.length).map(key=>JSON.stringify(key));
-  const dirty=layers.map((layer,i)=>layer.key!==observed[i]);
-  // This is the native serialization mirror, not an admission or paint gate.
-  layers.forEach((layer,i)=>{layer.key=observed[i];});
-  const changed=art.dirtyLayers(...dirty,0);
-  const plan=art.cache(0,1,density,hardware,changed,pos!==positionMemo,!!r.alert),raster=plan>>>8;
+  const plan=art.observe(snapshot,density,hardware,!!r.alert),raster=plan>>>8;
   for(const [i,l] of layers.entries()){
    if(plan&16){
     l.sheet.width=l.rect[2]*raster;l.sheet.height=l.rect[3]*raster;
@@ -230,7 +219,7 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
    }
    if(plan&(1<<i))contents(l.ctx,fitText,layout,r,i,l.rect,art);
   }
-  if(plan&8){positionMemo=pos;drawLayout={...layout,detached};art.compose(drawLayout,r,putProjected);}
+  if(plan&8){drawLayout={...layout,detached};art.compose(drawLayout,r,putProjected);}
   return Boolean(plan&8);
  }
  function putProjected(x,y,w,h,angle,i){

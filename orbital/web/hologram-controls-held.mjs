@@ -2,8 +2,41 @@ import {requireCleanGpu} from "./scene-render-policy.mjs";
 const ALIGN=["left","center","right"];
 const color=(r,g,b,a)=>"rgba("+r+","+g+","+b+","+a+")";
 
+// Wire tags describe raw JavaScript values only. WOSY performs normalization,
+ // comparison, grouping and memo ownership.
+function appendObservation(wire,value){
+ if(value===undefined||typeof value==="symbol"||typeof value==="function"){wire.push(0);return;}
+ if(value===null){wire.push(1);return;}
+ if(typeof value==="boolean"){wire.push(value?3:2);return;}
+ if(typeof value==="number"){wire.push(4,value);return;}
+ if(typeof value==="string"){
+  wire.push(5,value.length);
+  for(let i=0;i<value.length;i++)wire.push(value.charCodeAt(i));
+  return;
+ }
+ if(Array.isArray(value)){
+  wire.push(6,value.length);
+  for(const item of value)appendObservation(wire,item);
+  return;
+ }
+ const keys=Object.keys(value);wire.push(7,keys.length);
+ for(const key of keys){appendObservation(wire,key);appendObservation(wire,value[key]);}
+}
 export function createControlInkTransport(){
- let ctx,copy,gradient,knobs,memory;
+ let ctx,copy,gradient,knobs,memory,fields;
+ const observation={
+  length:i=>fields[i].length,
+  lane:(i,at)=>fields[i][at],
+ };
+ function observe(values,callback,rawKnobs){
+  fields=values.map(value=>{const row=[];appendObservation(row,value);return row;});
+  if(rawKnobs)fields.push(rawKnobs);
+  try{
+   const result=callback();
+   if(result<0)throw Error("WOSY presentation observation storage unavailable.");
+   return result;
+  }finally{fields=null;}
+ }
  const decoder=new TextDecoder();
  const view={
   op(code){
@@ -32,7 +65,7 @@ export function createControlInkTransport(){
   try{policy.ink_item(kind,...rect,focus,hover,caption,danger,value,mark);}
   finally{ctx=null;copy=null;gradient=null;memory=null;}
  }
- return {imports:{menu_ink_view:view,menu_ink_math:{sqrt:Math.sqrt}},
+ return {observe,imports:{menu_ink_view:view,menu_observation_view:observation,menu_ink_math:{sqrt:Math.sqrt}},
  paint(policy,canvas,item){
   paint(policy,canvas,item.kind,item.rect,[item.label,item.value,item.mark],!!item.focus,!!item.hover,
    item.caption==null?-1:Number(item.caption),!!item.danger,!!item.value,!!item.mark);
@@ -84,12 +117,12 @@ export function createHologramControls(gl,program,policy,transport,{canvasFactor
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
- let previous="",fade=0,cssWidth=0,cssHeight=0;
+ let fade=0,cssWidth=0,cssHeight=0;
  const thumbs=new Float32Array(6),nextThumbs=new Float32Array(6);
  return {
   prepare({width,height,visible,panel,items,density}){
    const gate=policy.menu_ink_receipt(0,visible,0,width,height);
-   if(gate!==2){previous="";return gate===1;}
+   if(gate!==2)return gate===1;
    cssWidth=width;cssHeight=height;
    nextThumbs.fill(0);
    const staticItems=items.map(item=>{
@@ -99,9 +132,8 @@ export function createHologramControls(gl,program,policy,transport,{canvasFactor
     transport.knob(policy,nextThumbs,slot,rest.rect,motion);
     return rest;
    });
-   const moved=nextThumbs.some((n,i)=>n!==thumbs[i]);thumbs.set(nextThumbs);
-   const key=JSON.stringify([width,height,density,panel,staticItems]);
-   const inkPlan=policy.menu_ink_receipt(2,key===previous,moved,0,0);
+   const inkPlan=transport.observe([[width,height,density,panel,staticItems]],policy.menu_observe,nextThumbs);
+   thumbs.set(nextThumbs);
    if(inkPlan!==2)return inkPlan===1;
    const nextFade=policy.ink_veil(panel!==null);
    requireCleanGpu(gl);
@@ -114,7 +146,7 @@ export function createHologramControls(gl,program,policy,transport,{canvasFactor
    gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,texture);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet);
    requireCleanGpu(gl);
-   policy.menu_ink_receipt(3,0,0,0,0);previous=key;fade=nextFade;
+   policy.menu_observed();fade=nextFade;
    return true;
   },
   render(){

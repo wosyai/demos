@@ -1641,7 +1641,7 @@ function render(alpha) {
  }else invalidatePresentedPick();
  return w>0&&h>0;
 }
-function createVisorArtTransport(getPolicy){
+function createVisorArtTransport(getPolicy,controlInk){
  let vertices,numeric,readLabel;const decoder=new TextDecoder();
  const imports={visor_art_view:{
   label(pointer,length){readLabel=decoder.decode(new Uint8Array(getPolicy().memory.buffer,pointer,length));},
@@ -1657,6 +1657,7 @@ function createVisorArtTransport(getPolicy){
   return s.slice(w(2),w(3));
  }
  return {imports,label,text,
+  observe:(fields,density,hardware,alert)=>controlInk.observe(fields,()=>getPolicy().visor_observe(density,hardware,alert)),
   atlas:i=>row("visor_atlas_size",i).slice(0,4),
   uv:i=>row("visor_atlas_uv",i).slice(0,4),
   type:(i,w,n,k,low)=>row("visor_art_typography",i,w,n,k,low),
@@ -2217,7 +2218,7 @@ try{
  missionPolicy.mission_hud_touch_labels();
  missionTouchCopy=(touchCopy+decoder.decode()).split("\n");
  const controlInk=createControlInkTransport();
- const visorArt=createVisorArtTransport(()=>menuPolicy);
+ const visorArt=createVisorArtTransport(()=>menuPolicy,controlInk);
  if(!menuResponse.ok)throw Error("Menu presentation could not be downloaded.");
  menuPolicy=(await WebAssembly.instantiate(await menuResponse.arrayBuffer(),{...controlInk.imports,...visorArt.imports,menu_view:{
   text(slot,part,p,n){
