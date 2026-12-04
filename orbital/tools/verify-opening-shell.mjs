@@ -19,6 +19,9 @@ for(const [search,branded] of cases){
  vm.runInNewContext(program,scope);
  assert.equal(scope.orbitalOpeningReceipt,Number(branded),search);
  assert.equal(scope.orbitalOpeningResource,Number(branded),search);
+ const profile=scope.orbitalOpeningAssetMask;
+ assert.equal(profile,branded?0x3ffff:0x3dfff,search);
+ assert.equal(Object.getOwnPropertyDescriptor(scope,"orbitalOpeningAssetMask").writable,false);
  assert.equal(Object.getOwnPropertyDescriptor(scope,"orbitalOpeningResource").writable,false);
  const fault=scope.orbitalOpeningFault,mode=Number(branded);
  assert.equal(typeof fault,"function");
