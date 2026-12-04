@@ -90,7 +90,8 @@ if(run){
 
 const {earthDetail}=await import('../web/earth-detail.mjs');
 const fixture=(await bindRelayParts(actualConfig,bytes)).earth;
-const pending=[],uploaded=[],allocated=[],closed=[],filters=[];
+const pending=[],uploaded=[],allocated=[],closed=[],filters=[],errors=[];
+let lost=false,faultLevel=-1,faultCode=0;
 let time=0,invalidations=0,stamp=0,strata=[];
 Object.defineProperty(globalThis,'performance',{value:{now:()=>time},configurable:true});
 globalThis.Image=class {
@@ -100,11 +101,15 @@ globalThis.createImageBitmap=async(image,{resizeWidth,resizeQuality})=>{
  assert.equal(resizeQuality,"medium");
  return {image,resizeWidth,close(){closed.push(resizeWidth);}};
 };
-const gl=new Proxy({TEXTURE0:33000},{
+const gl=new Proxy({TEXTURE0:33000,NO_ERROR:0,CONTEXT_LOST_WEBGL:0x9242,
+ isContextLost:()=>lost,getError:()=>errors.shift()??0},{
  get(target,name){
   if(name==='createTexture')return ()=>({stamp:++stamp});
   if(name==='texStorage3D')return (...x)=>allocated.push(x);
-  if(name==='texSubImage3D')return (...x)=>uploaded.push(x);
+  if(name==='texSubImage3D')return (...x)=>{
+   uploaded.push(x);
+   if(x[1]===faultLevel){errors.push(faultCode);lost=faultCode===0x9242;faultLevel=-1;}
+  };
   if(name==='texParameteri')return (_,field,value)=>{if(field==='TEXTURE_MIN_FILTER')filters.push(value);};
   if(name==='uniform1iv')return (loc,values)=>strata.push([...values]);
   if(name==='getUniformLocation')return (_,n)=>n;
@@ -138,4 +143,23 @@ time=60060;texture.update(844);assert.notEqual(pending.at(-1),error);
 await pending.at(-1).onload();texture.bind();
 assert.equal(uploaded.length,12);assert.equal(invalidations,3);
 assert.deepEqual(strata.at(-1),[6,7,-1,-1,-1,-1,-1,-1,-1]);
+row[2]=8;texture.update(844);
+errors.push(0x0502);
+await pending.at(-1).onload();texture.bind();
+assert.equal(uploaded.length,12,'an unrelated WebGL error must not initiate a tile upload');
+assert.deepEqual(strata.at(-1),[6,7,-1,-1,-1,-1,-1,-1,-1],'older committed page stays valid when no write began');
+assert.equal(invalidations,3);
+row[2]=9;texture.update(844);
+faultLevel=2;faultCode=0x0502;
+await pending.at(-1).onload();texture.bind();
+assert.equal(uploaded.length,16,'the driver can report a failed mip without throwing JavaScript');
+assert.deepEqual(strata.at(-1),[6,-1,-1,-1,-1,-1,-1,-1,-1],'a partial overwrite invalidates the previous page and cannot commit the new one');
+assert.equal(invalidations,4);
+row[2]=10;texture.update(844);
+faultLevel=1;faultCode=0x9242;
+await pending.at(-1).onload();
+assert.deepEqual([...fixture.pages],[-1,-1,-1,-1,-1,-1,-1,-1,-1],'context loss retires all GPU pages');
+assert.equal(invalidations,5);
+row[2]=11;const beforeLost=pending.length;texture.update(844);
+assert.equal(pending.length,beforeLost,'a lost device must not retry into the dead context');
 console.log('PASS native-resource adapter simulation: stale image suppressed, 4 mips per ready tile, same texture pages, real logical retry deadline');

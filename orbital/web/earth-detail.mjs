@@ -13,33 +13,37 @@ export function earthDetail(gl,program,invalidate,query,residency) {
    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
    for(const dir of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D_ARRAY,dir,gl.CLAMP_TO_EDGE);
  };
- function readFault(){
-   if(gl.isContextLost())return -3;
-   let hadError=false;
-   for(let error=gl.getError();error!==gl.NO_ERROR;error=gl.getError()){
-     if(error===gl.CONTEXT_LOST_WEBGL||gl.isContextLost())return -3;
-     hadError=true;
+ function readFault(stage){
+   const errors=[];
+   let lost=gl.isContextLost();
+   while(!lost){
+     const error=gl.getError();
+     if(error===gl.NO_ERROR)break;
+     errors.push(error);
+     lost=error===gl.CONTEXT_LOST_WEBGL||gl.isContextLost();
    }
-   return gl.isContextLost()?-3:hadError?-1:0;
+   lost=lost||gl.isContextLost();
+   if(lost||errors.length)console.error("Earth WebGL",stage,{lost,errors});
+   return lost?-3:errors.length?-1:0;
  }
- if(!gpu||readFault())throw Error("Earth texture initialization started with a WebGL error");
+ if(!gpu||readFault("before placeholder allocation"))throw Error("Earth texture initialization started with a WebGL error");
  allocate(gpu,...raster(0));
- if(readFault())throw Error("Earth texture initialization failed");
+ if(readFault("placeholder allocation"))throw Error("Earth texture initialization failed");
  function upload(layer,transfer,image,mips){
    // Existing WebGL errors belong to the commands before this transaction.
-   const prior=readFault();
+   const prior=readFault("before tile upload");
    if(prior)return prior===-3?-3:-4;
    let candidate=null,mayHaveOverwritten=false;
    try{
      if(transfer===2){
        candidate=gl.createTexture();
-       if(!candidate)return readFault()===-3?-3:-1;
+       if(!candidate)return readFault("texture creation")===-3?-3:-1;
        allocate(candidate,...fineRaster);
-       const allocationFault=readFault();
+       const allocationFault=readFault("atlas allocation");
        if(allocationFault)return allocationFault;
      }
      bind(candidate??gpu);
-     const bindingFault=readFault();
+     const bindingFault=readFault("tile texture binding");
      if(bindingFault)return bindingFault;
      mayHaveOverwritten=candidate===null;
      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer,S,S,1,gl.RED,gl.UNSIGNED_BYTE,image);
@@ -47,7 +51,7 @@ export function earthDetail(gl,program,invalidate,query,residency) {
        const w=residency.side(m);
        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,m,0,0,layer,w,w,1,gl.RED,gl.UNSIGNED_BYTE,mips[m-1]);
      }
-     const fault=readFault();
+     const fault=readFault("tile mip upload");
      if(fault)return fault===-3?-3:mayHaveOverwritten?-2:-1;
      if(candidate){
        const priorTexture=gpu;
@@ -56,7 +60,7 @@ export function earthDetail(gl,program,invalidate,query,residency) {
      }
      return 1;
    }catch{
-     const fault=readFault();
+     const fault=readFault("WebGL exception");
      return fault===-3?-3:mayHaveOverwritten?-2:-1;
    }finally{
      if(candidate)gl.deleteTexture(candidate);
@@ -64,7 +68,11 @@ export function earthDetail(gl,program,invalidate,query,residency) {
  }
  function load(layer,id,x,y) {
    const image=new Image();
-   const finish=(status)=>{if(residency.finish(layer,id,status,performance.now()))invalidate();pump();};
+   const finish=(status)=>{
+     const receipt=gl.isContextLost()?-3:status;
+     if(residency.finish(layer,id,receipt,performance.now()))invalidate();
+     pump();
+   };
    image.onload=async()=>{
      const mips=[];let status=0;
      try{
