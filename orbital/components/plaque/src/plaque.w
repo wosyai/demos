@@ -179,6 +179,14 @@ i32(i32,i32,i32,i32,i32) plaque_state=fn(command,active,phase,admitted,suppresse
   }
  }
 };
+# OWNERSHIP: Pointer alignment, face admission, and canceled pointer suppression govern plaque activation in one place.
+i32(i32,i32,i32,i32,i32,i32,i32,i32) plaque_click=fn(kind,active,phase,hidden,has_press,aligned,face,detail){
+ if(kind<0||kind>2){0}else{
+  bool admitted=hidden==0&&(if(has_press!=0){aligned!=0}else{face!=0});
+  i32 suppressed=if(detail>0){plaque_pointer(kind,4,0,0,0,0,0.0,0.0)}else{0};
+  plaque_state(2+kind,active,phase,(if(admitted){1}else{0}),suppressed)
+ }
+};
 i32(i32,i32,i32) plaque_clear=fn(left,center,right){if(center!=0&&(left!=0||right!=0)){1}else{0}};
 i32(i32,i32,i32) plaque_page_recipe=fn(page_index,op,lane){
  if(op==0){if(lane==0){4000}else{8000}}else{if(op==1){if(page_index==0){lane}else{if(lane==0){3}else{6}}}
