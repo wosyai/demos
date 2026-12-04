@@ -104,4 +104,134 @@ unit(u32,f64,i32,f64,f64,i32) visor_text=fn(length,max,role,height,start,prompt)
         };
     };
 };
+panel=extern wasm "visor_panel_canvas" {
+    i64(i32) size;
+    unsafe unit(i32,*?u8,u32) field;
+    f64(i32,i32,f64,f64,f64,f64) art;
+    unit(f64,f64,f64,f64,i32,i32,i32) font;
+    unit(i32,i32,f64,f64,f64,f64) shape;
+};
+struct copy Words { *?u8 data; i64 length; }
+Words(Words) trim=fn(w){
+    i64 start=trim_start(w,0);
+    i64 end=trim_end(w,start,start);
+    {.data=unsafe{core.offset<u8>(w.data,start)};.length=end-start;}
+};
+i64(Words,i64) trim_start=fn(w,i){
+    if(i>=w.length){i}else{
+        i64 c=scalar_len(byte(w.data,i));
+        if(space(scalar(w.data,i,c))){trim_start(w,i+c)}else{i}
+    }
+};
+i64(Words,i64,i64) trim_end=fn(w,i,last){
+    if(i>=w.length){last}else{
+        i64 c=scalar_len(byte(w.data,i));
+        trim_end(w,i+c,if(space(scalar(w.data,i,c))){last}else{i+c})
+    }
+};
+Words(i32) field=fn(id){
+    i64 count=panel.size(id);
+    i64 n=if(count<0){0}else{count};
+    *?u8 p=unsafe{core.alloc(core.int_extend<u64>(n)+1,1)};
+    if(n>0){unsafe{panel.field(id,p,core.int_trunc<u32>(n));};};
+    {.data=p;.length=n;}
+};
+unit(Words) free_words=fn(w){unsafe{core.free(w.data);};};
+Words(Words,Words) join=fn(a,b){
+    i64 n=a.length+b.length;
+    *?u8 p=unsafe{core.alloc(core.int_extend<u64>(n)+1,1)};
+    copy(p,0,a.data,0,a.length);copy(p,a.length,b.data,0,b.length);
+    {.data=p;.length=n;}
+};
+Words(Words,i32) glue=fn(a,field_id){
+    Words b=field(field_id);
+    Words joined=join(a,b);free_words(a);free_words(b);joined
+};
+bool(i32) present=fn(i){panel.size(i)>=0};
+bool(i32) nonempty=fn(i){panel.size(i)>0};
+f64(i32,i32) token=fn(group,lane){panel.art(0,group,core.sint_to_float<f64>(lane),0.0,0.0,0.0)};
+f64(i32,f64) span=fn(lane,w){panel.art(1,lane,w,0.0,0.0,0.0)};
+f64(i32,bool,f64) layout=fn(group,flag,w){panel.art(2,group,if(flag){1.0}else{0.0},w,0.0,0.0)};
+f64(i32,f64,f64,f64,bool) type_lane=fn(kind,w,n,i,low){
+    panel.art(3,kind,w,n,i,if(low){1.0}else{0.0})
+};
+f64(i32,i32,f64,f64,f64,bool) type_value=fn(lane,kind,w,n,i,low){
+    panel.art(4+lane,kind,w,n,i,if(low){1.0}else{0.0})
+};
+unit(Words,f64,f64,f64,f64,f64,i32,i32,bool) paint=fn(words,x,y,size,weight,max,ink,accent,mono){
+    if(words.length>0){
+        panel.font(x,y,size,weight,ink,accent,if(mono){1}else{0});
+        if(measure(words.data,words.length)<=max){emit(words.data,words.length);}
+        else{
+            i64 clean=normalize(words.data,0,words.length,0,false);
+            if(clean>0){
+                *?u8 draft=unsafe{core.alloc(core.int_extend<u64>(words.length)+8,1)};
+                wrap(words.data,clean,draft,0,0,0,1,max);unsafe{core.free(draft);};
+            };
+        };
+    };
+};
+unit(i32,f64,f64,f64,f64,f64,i32,i32,bool) paint_field=fn(id,x,y,size,weight,max,ink,accent,mono){
+    Words copy=field(id);paint(copy,x,y,size,weight,max,ink,accent,mono);free_words(copy);
+};
+i32(i32,Words) text_equals=fn(key,words){
+    Words p=field(key);
+    i32 equal=if(p.length==words.length&&bytes_equal(p,words,0)){1}else{0};
+    free_words(p);equal
+};
+bool(Words,Words,i64) bytes_equal=fn(a,b,i){
+    if(i>=a.length){true}else{byte(a.data,i)==byte(b.data,i)&&bytes_equal(a,b,i+1)}
+};
+unit(i32,f64,f64,bool,f64,i32) metric=fn(id,x,w,low,ratio,burn){
+    f64 y=type_value(1,2,0.0,1.0,0.0,low);
+    f64 size=type_value(2,2,0.0,1.0,0.0,low);
+    paint_field(20+id+4,x,token(5,1),token(5,2),token(5,3),w,1,0,true);
+    paint_field(8+id,x,y,size,token(6,3),w,0,0,true);
+    if(id==2&&ratio>=0.0){
+        panel.shape(5,burn,x,type_value(4,2,0.0,1.0,0.0,low),layout(5,false,w),ratio);
+    };
+};
+f64(i32) rate=fn(id){if(present(8+id)){1.0}else{0.0}};
+unit(i32,f64,f64,bool,f64,i32) metrics=fn(id,index,w,low,ratio,burn){
+    if(id<=4){
+        f64 speed=rate(1);f64 fuel=rate(2);f64 oxygen=rate(3);f64 altitude=rate(4);
+        f64 n=speed+fuel+oxygen+altitude;
+        if(present(8+id)){
+            metric(id,type_value(0,2,w,n,index,low),type_value(3,2,w,n,index,low),low,ratio,burn);
+            metrics(id+1,index+1.0,w,low,ratio,burn);
+        }else{metrics(id+1,index,w,low,ratio,burn);};
+    };
+};
+unit(f64,f64,bool,bool,f64) status_panel=fn(w,h,low,thrust,ratio){
+    i32 burn=if(thrust){1}else{0};
+    panel.shape(0,0,w,h,0.86,0.0);
+    panel.shape(3,burn,w,h,0.0,0.0);
+    panel.shape(4,6,token(2,0)+2.0,token(4,1)-3.0,1.6,core.sint_to_float<f64>(burn));
+    i32 state=if(nonempty(7)){7}else{if(thrust){22}else{8}};
+    if(present(10)&&present(13)){
+        Words header=if(present(9)){
+            glue(glue(glue(glue(field(state),29),9),31),25)
+        }else{field(state)};
+        paint(header,token(4,0),layout(0,low,w),token(1,2),token(1,3),span(2,w),1,0,true);
+        free_words(header);
+        Words fuel=glue(glue(glue(glue(glue(field(23),10),30),13),31),25);
+        paint(fuel,token(2,0),layout(1,low,w),token(2,2),token(2,3),span(3,w),0,0,false);
+        free_words(fuel);
+        if(present(11)){
+            Words oxygen=glue(field(24),11);
+            paint(oxygen,token(3,0),layout(2,low,w),token(3,2),token(3,3),span(4,w),0,0,false);
+            free_words(oxygen);
+        };
+        if(ratio>=0.0){
+            panel.shape(5,burn,type_value(0,3,w,0.0,0.0,low),type_value(1,3,w,0.0,0.0,low),type_value(2,3,w,0.0,0.0,low),ratio);
+        };
+    }else{
+        paint_field(state,token(4,0),token(4,1),token(4,2),token(4,3),span(2,w),1,0,true);
+        metrics(1,0.0,w,low,ratio,burn);
+        if(nonempty(14)){paint_field(14,token(7,0),token(7,1),token(7,2),token(7,3),span(5,w),0,0,false);};
+    };
+};
+unit(i32,f64,f64,i32,i32,f64) visor_panel=fn(tile,w,h,low,burn,ratio){
+    if(tile==1){status_panel(w,h,low!=0,burn!=0,ratio);};
+};
 %%end
