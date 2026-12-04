@@ -28,6 +28,7 @@ TARGETS={
 def build(root,assets,manifest,out,compiler,entry_name="preview.html"):
     root=root.resolve()
     compiler=compiler.resolve(strict=True)
+    subprocess.run([os.environ.get('PYTHON','python3'),str(root/'tools/check-browser-boundary.py')],check=True)
     subprocess.run(['git','-C',str(root),'diff','--quiet','HEAD','--','.'],check=True)
     wasm={}
     synced=set()
@@ -125,6 +126,9 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     observed_wasm={PurePosixPath(key).stem for key in done if key.startswith('wasm/')}
     if expected_wasm!=observed_wasm:
         raise ValueError('WOSY build roles differ from the browser closure: '+repr(sorted(expected_wasm^observed_wasm)))
+    runtime_modules={key for key in done if key.endswith(('.js','.mjs','.cjs'))}
+    if runtime_modules!={'web/host.mjs','web/browser-boundary.mjs'}:
+        raise ValueError('Unexpected packaged JavaScript source closure: '+repr(sorted(runtime_modules)))
     modules=[str(out/row['url']) for row in done.values() if row['url'].endswith('.mjs')]
     if modules:
         check=Path(__file__).resolve().with_name('verify-browser-bindings.cjs')

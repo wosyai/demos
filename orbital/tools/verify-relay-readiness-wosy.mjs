@@ -28,7 +28,7 @@ async function fixture(useWosy){
  const io={menuPolicy:policy,worldVersion:0,engine:{relay_render_ready(ready){
   assert.equal(Boolean(ready),state()==='ready');history.push([state(),typeof io.relayDebris==='function']);
  }},gl:{isContextLost:()=>false},program:null,view:null,relayPartsPolicy:{},URL,sceneRender:{},
-  initRelayDebris(_g,_p,_v,_u,_decode,{reload}){return options.load(reload);},initRelaySparks(){}};
+  nativeEffects:{debris(_u,_decode,cache){return options.load(cache==="reload");},sparks(){}}};
  // Only import.meta.url is replaced, because this native-I/O fixture executes the actual adapter in a VM.
  const browser=vm.runInNewContext(relayCode.replaceAll('import.meta.url',JSON.stringify(import.meta.url))+'\n({requestRelayAsset,relayAssetReady})',io);
  const value=useWosy?{
