@@ -67,6 +67,18 @@ i32(i32,i32,i32,i32,i32,i32) scene_color_step=fn(slot,passes,apple,body,power_po
  if(slot==16&&(passes&2)!=0){command=18;};
  command
 };
+# The late scene observes the post-drift HUD state before projecting overlays.
+i32(i32,i32) scene_overlay_step=fn(slot,ink){
+ i32 command=0;
+ if(slot<0){command=6;};
+ if(slot==0){command=1;};
+ if(slot==1){command=2;};
+ if(slot==2&&(ink&1)!=0){command=3;};
+ if(slot==3&&(ink&2)!=0){command=4;};
+ if(slot==4){command=5;};
+ if(slot==5){command=6;};
+ command
+};
 unit(i32,f64,f64,f64,f64,f64,f64) scene_grip=fn(passes,valid,x,y,z,progress,radius){
  if((passes&4)!=0&&valid!=0.0){browser.grip_uniforms(x,y,z,progress,radius);}
  else{browser.grip_uniforms(0.0,0.0,0.0,0.0,0.0);};

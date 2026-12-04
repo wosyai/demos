@@ -84,3 +84,9 @@ for(let flags=0;flags<2048;flags++)for(let facts=0;facts<16;facts++){
   (flags&128)&&power?9:0,flags&256?10:0,11,body?12:0,flags&8?13:14,pick?15:0,16,body?17:0,flags&2?18:0].filter(Boolean);
  assert.deepEqual(actual,baseline,{flags,facts});
 }
+
+for(let ink=0;ink<4;ink++){
+ const count=policy.overlayStep(-1,ink);
+ assert.deepEqual(Array.from({length:count},(_,slot)=>policy.overlayStep(slot,ink)).filter(Boolean),
+  [1,2,ink&1?3:0,ink&2?4:0,5,6].filter(Boolean));
+}

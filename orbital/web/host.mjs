@@ -1581,18 +1581,27 @@ function render(alpha) {
    }
   }
  }
- driftPolicy?.step(bind,depthClip,w/Math.max(1,canvas.clientWidth),
-     active,canPlay(),stationView,document.hidden,pose[9],tracked,performance.now(),frame);
- const inkPasses=startup.flight_ink_passes(menuPaused(),!!inkState);
- if(inkPasses&1)visorInstrument?.render(bootInk);
- if(inkPasses&2)contactInk?.render();
- hologramControls?.render();
- if(startup.opening_overlay(bootFrame!==null,!!bootRenderer,thirdPerson,document.hidden)){
-  const bounds=visorCanvasBounds();
-  const layout=hologramLayout.visor(bounds.width,bounds.height,coarseShadow,bounds.safe,false,0);
-  // A size without visor zones can still leave startup after its timeline.
-  bootRenderer(bootFrame,bounds,layout?[layout.route,layout.status]:[]);
-  if(!gl.isContextLost())flightSession(6,0,0,0);
+ let inkPasses=0;
+ for(let slot=0,count=sceneRender.overlayStep(-1,0);slot<count;slot++){
+  switch(sceneRender.overlayStep(slot,inkPasses)){
+   case 1:
+    driftPolicy?.step(bind,depthClip,w/Math.max(1,canvas.clientWidth),
+      active,canPlay(),stationView,document.hidden,pose[9],tracked,performance.now(),frame);
+    break;
+   case 2:inkPasses=startup.flight_ink_passes(menuPaused(),!!inkState);break;
+   case 3:visorInstrument?.render(bootInk);break;
+   case 4:contactInk?.render();break;
+   case 5:hologramControls?.render();break;
+   case 6:{
+    if(!startup.opening_overlay(bootFrame!==null,!!bootRenderer,thirdPerson,document.hidden))break;
+    const bounds=visorCanvasBounds();
+    const layout=hologramLayout.visor(bounds.width,bounds.height,coarseShadow,bounds.safe,false,0);
+    // A size without visor zones can still leave startup after its timeline.
+    bootRenderer(bootFrame,bounds,layout?[layout.route,layout.status]:[]);
+    if(!gl.isContextLost())flightSession(6,0,0,0);
+    break;
+   }
+  }
  }
  const shown=pickSlots[sceneRender.frame(1,w,h,gl.isContextLost())];
  if(shown){
