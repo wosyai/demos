@@ -19,18 +19,25 @@ unit(f64,f64,f64,f64,f64,f64,f64) suit_box=fn(x,y,z,a,b,c,r){shell.box_surface(x
 unit(i32,f64,f64,f64,f64,f64,f64) suit_shell=fn(j,x,y,z,a,b,c){shell.surface(j,x,y,z,a,b,c);};
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) avatar_local_trs=fn(tx,ty,tz,x,y,z,w,a,b,c){arm.local_trs(tx,ty,tz,x,y,z,w,a,b,c);};
 suit=namespace orbital "visor/suit_pass.w";
-stock_pose=extern wasm "apollo_stock_view" {unit(i32) op;};
+stock_pose=extern wasm "apollo_stock_view" {i32(i32) op;};
+# Stock suit targets share their rig with the engine. Every branch selecting a
+# target or applying a correction is owned here, not in the WebGL draw loop.
 unit() suit_stock_reach=fn(){
- stock_pose.op(1); # controller transform, direction and authored rest
- stock_pose.op(2); # resolve mount and rest
- stock_pose.op(3); # reach, contact routing and rail state
- stock_pose.op(4); # select wrist target
- stock_pose.op(5); # clearance and elbow pole
- stock_pose.op(6); # palm and available grips
- stock_pose.op(7); # choose object or mounted grip
- stock_pose.op(8); # target, chain error and articulation
- stock_pose.op(9); # fit collar and refresh affected skeleton nodes
- stock_pose.op(10); # solve elbow from updated anchors
+ stock_pose.op(1);
+ if(stock_pose.op(2)!=0){stock_pose.op(11);}else{stock_pose.op(12);};
+ i32 route=stock_pose.op(3);
+ i32 wrist=stock_pose.op(4);
+ stock_pose.op(13+wrist);
+ if(route/4%2!=0){stock_pose.op(17);};
+ stock_pose.op(5);
+ if(route/8%2!=0){stock_pose.op(18);};
+ stock_pose.op(6);
+ i32 object=stock_pose.op(7);
+ if(object==1){stock_pose.op(19);}else{if(object==2){stock_pose.op(20);};};
+ if(stock_pose.op(21)!=0){stock_pose.op(22);};
+ if(stock_pose.op(8)!=0){stock_pose.op(23);};
+ if(stock_pose.op(24)!=0){stock_pose.op(9);};
+ stock_pose.op(10);
 };
 # Draw setup travels with the WOSY pose. Non-stock poses have no pressure grips.
 f64(i32) suit_draw_defaults=fn(lane){if(lane==0){0.5674}else{if(lane==1){0.611}else{if(lane==2){0.5521}else{if(lane==3){1.0}else{if(lane==4){0.0}else{if(lane==5){1.002}else{0.10}}}}}}};
