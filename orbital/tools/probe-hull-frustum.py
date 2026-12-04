@@ -68,8 +68,8 @@ if(process.env.SHIP_CANDIDATE){
 }
 function checkHull(){
  if(!V||!hull)return;
- const cam={eye:V.slice(38,41),basis:V.slice(54,58),optics:V.slice(44,46),roll:V.slice(46,48)};
- const eva=!!(ptr.render_view(V[15],V[32],V[43],...cam.optics,1,1,1)&1);proof.samples++;
+ const eva=!!(ptr.render_view(V[15],V[32],V[43],V[44],V[45],1,1,1)&1);proof.samples++;
+ const cam={eye:V.slice(38,41),basis:V.slice(54,58),optics,roll:V.slice(46,48)};
  if(!(scenePolicy.mesh(eva,true,true,true,true,1,0)&1)){proof.nonEVA++;return;}proof.tested++;
  const oracle=ship.visible([bbox],cam).length===1;
  const visible=process.env.SHIP_CANDIDATE?ship.hullVisible(cam):oracle;
