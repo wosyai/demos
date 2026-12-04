@@ -3,7 +3,7 @@ const [glsl1,glsl2]=await Promise.all([
  readShader(new URL("./shaders/contact-ink-cargo-cycle-vertex-1.glsl",import.meta.url)),
  readShader(new URL("./shaders/contact-ink-cargo-cycle-fragment-2.glsl",import.meta.url))
 ]);
-import {requireCleanGpu} from "./scene-render-policy.mjs";
+import {requireCleanGpu} from "./browser-boundary.mjs";
 export async function bindContactLayout(engine,bytes,sink){
  let rows,policy;
  const decode=new TextDecoder();

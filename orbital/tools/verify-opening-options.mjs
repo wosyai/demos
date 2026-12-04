@@ -1,4 +1,4 @@
-import {createFlightTraceTransport} from "../web/scene-render-policy.mjs";
+import {createFlightTraceTransport} from "../web/browser-boundary.mjs";
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const bytes=readFileSync(process.argv[2]);
@@ -22,7 +22,7 @@ for(const branded of [0,1])for(const asset of [0,1]){
  assert.equal(w.opening_suit(0,branded,asset),branded?1:asset?2:3);
  assert.equal(w.opening_suit(1,asset,0),asset);
 }
-const {waitForSuit}=await import('../web/suit-loading.mjs');
+const {waitForSuit}=await import('../web/browser-boundary.mjs');
 const stock={stockEyeSeat:{}},procedural={};
 const budget=w.opening_suit(2,0,0);
 assert.equal(budget,12000);

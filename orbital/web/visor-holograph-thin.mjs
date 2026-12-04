@@ -3,7 +3,7 @@ const [glsl1,glsl2]=await Promise.all([
  readShader(new URL("./shaders/visor-holograph-thin-vertex-1.glsl",import.meta.url)),
  readShader(new URL("./shaders/visor-holograph-thin-fragment-2.glsl",import.meta.url))
 ]);
-import {requireCleanGpu} from "./scene-render-policy.mjs";
+import {requireCleanGpu} from "./browser-boundary.mjs";
 export async function bindVisorText(bytes){
  let policy,ctx,encoded,lines,state;
  const encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});

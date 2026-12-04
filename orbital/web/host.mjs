@@ -1,5 +1,5 @@
 import {bindBrowserEffects} from "./browser-effects.mjs";
-import {readShader,composeShader,bindShader} from "./browser-boundary.mjs";
+import {readShader,composeShader,bindShader,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi} from "./browser-boundary.mjs";
 const [glsl1,glsl2,glsl3,glsl4,glsl5,glsl6,glsl7,glsl8,glsl9,glsl10,glsl11,glsl12,glsl13,glslSky]=await Promise.all([
  readShader(new URL("./shaders/host-view-1.glsl",import.meta.url)),
  readShader(new URL("./shaders/host-skinVertex-2.glsl",import.meta.url)),
@@ -21,15 +21,11 @@ import {createContactInk} from "./contact-ink-cargo-cycle.mjs";
 import {createHologramControls,createControlInkTransport} from "./hologram-controls-held.mjs";
 import {createHologramLayout} from "./hologram-interface-layout.mjs";
 import {bindDriftPolicy,createDriftProjection} from "./drift-projection.mjs";
-import {bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu} from "./scene-render-policy.mjs";
 import {createVisorBoot} from "./visor-boot-lidar-wosy.mjs";
 import {bindSpacecraftArt} from "./spacecraft-art.mjs";
 import {bindVisorText,createVisorInstrument} from "./visor-holograph-thin.mjs";
-import {createSuitAudio} from "./audio_device.mjs";
-import {bindAudio,bindSwitch} from "./audio_bridge.mjs";
 import {bindRelayParts} from "./relay-parts-bridge.mjs";
 let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;
-import {createPointerContacts,bindPointerIntent} from "./pointer-intent.mjs";
 import {targetSurface,pickFragment,bindEquipment,equipmentPicker} from "./equipment-pick.mjs";
 let flightHud;
 import {earthDetail} from "./earth-detail.mjs";
@@ -1650,7 +1646,6 @@ try{
   moon.src=new URL("../assets/moon-relief.webp?v=1",import.meta.url).href;
  }
  configureShadow();engine.select_deck(1);engine.tick(0,0,0,0);
- const {waitForSuit}=await import("./suit-loading.mjs");
  const suit=sessionExports.opening_suit;
  const mode=suit(0,wosyHome,wantsApollo);
  try{

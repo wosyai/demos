@@ -2,7 +2,7 @@ import './fixtures/browser-shader-fetch.mjs';
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from 'node:vm';
-import {bindSceneRenderPolicy} from '../web/scene-render-policy.mjs';
+import {bindSceneRenderPolicy} from '../web/browser-boundary.mjs';
 const source=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
 const body=source.slice(source.indexOf('function borrow('),source.indexOf('const pickSlots='));
 const io={Float32Array,Float64Array,drawFallbackArm:()=>{}};

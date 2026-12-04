@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindSceneRenderPolicy,nativeWasi} from '../web/scene-render-policy.mjs';
+import {bindSceneRenderPolicy,nativeWasi} from '../web/browser-boundary.mjs';
 const [relayPartsPath,renderScenePath]=process.argv.slice(2);
 assert.ok(relayPartsPath&&renderScenePath,'usage: verify-scene-plan.mjs RELAY_PARTS_WASM RENDER_SCENE_WASM');
 const relayModule=new WebAssembly.Module(readFileSync(relayPartsPath));

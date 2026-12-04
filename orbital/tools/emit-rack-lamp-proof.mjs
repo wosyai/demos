@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {targetSurface} from '../web/equipment-pick.mjs';
-import {bindSceneRenderPolicy} from '../web/scene-render-policy.mjs';
+import {bindSceneRenderPolicy} from '../web/browser-boundary.mjs';
 const [proof,packagePath,cameraPath,candidatePath]=process.argv.slice(2);
 const cameras=JSON.parse(readFileSync(cameraPath));
 const receipt=JSON.parse(readFileSync(join(packagePath,'preview-receipt.json')));

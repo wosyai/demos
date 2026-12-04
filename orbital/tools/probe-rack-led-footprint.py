@@ -42,8 +42,8 @@ im.orbital.indexed=(p,n,q,m,kind)=>{
 """)
 insert('const ephemera=process.env.VERIFY_EPHEMERA?',r"""
 const {bindSpacecraftArt}=await import('../web/spacecraft-art.mjs');
-const {bindPointerIntent}=await import('../web/pointer-intent.mjs');
-const {bindSceneRenderPolicy}=await import('../web/scene-render-policy.mjs');
+const {bindPointerIntent}=await import('../web/browser-boundary.mjs');
+const {bindSceneRenderPolicy}=await import('../web/browser-boundary.mjs');
 const rackProbeNoop=()=>{};let rackProbeLens,rackProbeRanges;
 const rackProbePointer=await bindPointerIntent(readFileSync(process.env.ORBITAL_POINTER_WASM),()=>0,rackProbeNoop,rackProbeNoop,()=>0,(x,y,a,b)=>rackProbeLens=[x,y,b/(a+1)],rackProbeNoop);
 const rackProbePolicy=await bindSceneRenderPolicy(readFileSync(process.env.RENDER_PROFILE),rackProbeNoop);

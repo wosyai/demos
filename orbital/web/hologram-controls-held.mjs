@@ -3,7 +3,7 @@ const [glsl1,glsl2]=await Promise.all([
  readShader(new URL("./shaders/hologram-controls-held-vertex-1.glsl",import.meta.url)),
  readShader(new URL("./shaders/hologram-controls-held-fragment-2.glsl",import.meta.url))
 ]);
-import {nativeWasi,requireCleanGpu} from "./scene-render-policy.mjs";
+import {nativeWasi,requireCleanGpu} from "./browser-boundary.mjs";
 const ALIGN=["left","center","right"];
 const color=(r,g,b,a)=>"rgba("+r+","+g+","+b+","+a+")";
 

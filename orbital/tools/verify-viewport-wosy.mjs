@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {bindPointerIntent} from '../web/pointer-intent.mjs';
+import {bindPointerIntent} from '../web/browser-boundary.mjs';
 import {nativeDpr,wheelPixels,magnifiedOptics} from './fixtures/viewport-before.mjs';
 const bytes=fs.readFileSync(process.env.ORBITAL_POINTER_WASM??new URL('../components/pointer/.wosy/artifacts/pointer/dev/main/main',import.meta.url));
 let view=null;

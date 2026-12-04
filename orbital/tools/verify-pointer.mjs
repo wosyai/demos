@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindPointerIntent,createPointerContacts} from '../web/pointer-intent.mjs';
+import {bindPointerIntent,createPointerContacts} from '../web/browser-boundary.mjs';
 const engineModule=new WebAssembly.Module(readFileSync(process.argv[2]));
 const bytes=readFileSync(process.argv[3]);
 const {createFreeTouches}=await import(process.argv[4]);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {bindSceneRenderPolicy} from '../web/scene-render-policy.mjs';
+import {bindSceneRenderPolicy} from '../web/browser-boundary.mjs';
 
 const wasm=readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
 const offsets=[];

@@ -55,10 +55,10 @@ const mesh=readFileSync(process.env.SHIP_MESH);
 ship=await bindSpacecraftArt(raw,readFileSync(process.env.SHIP_WASM),mesh.buffer.slice(mesh.byteOffset,mesh.byteOffset+mesh.byteLength));
 if(pendingRoom){ship.captureRoom(...pendingRoom);pendingRoom=undefined;}
 const ghost=()=>{};const rnd=Math.fround;
-const {bindPointerIntent}=await import('../web/pointer-intent.mjs');
+const {bindPointerIntent}=await import('../web/browser-boundary.mjs');
 let optics;
 const ptr=await bindPointerIntent(readFileSync(process.env.ORBITAL_POINTER_WASM),()=>0,ghost,ghost,()=>0,(x,y)=>optics=[x,y],ghost);
-const {bindSceneRenderPolicy}=await import('../web/scene-render-policy.mjs');
+const {bindSceneRenderPolicy}=await import('../web/browser-boundary.mjs');
 const scenePolicy=await bindSceneRenderPolicy(readFileSync(process.env.RENDER_WASM),ghost);
 const inBox=(box,eye)=>eye.every((x,i)=>x>=box.bounds[0][i]&&x<=box.bounds[1][i]);
 function possible(flags,box,cam){

@@ -20,7 +20,7 @@ const missionObserver=dockBrake||relayCue||process.argv.includes('--verify-cooli
 const coolingHud=process.argv.includes('--verify-cooling-hud')?missionObserver:null;
 
 
-const {bindAudio}=await import('../web/audio_bridge.mjs');
+const {bindAudio}=await import('../web/browser-boundary.mjs');
 let soundGain=0,mounted=0,visible=0,lateArc=0,cut=0,prior=0,isolated=0;
 const audio=await bindAudio({module:await WebAssembly.compile(readFileSync(process.env.ORBITAL_AUDIO_WASM??new URL('../components/suit_audio/.wosy/artifacts/app/dev/main/main',import.meta.url))),engine:()=>e,continuousRelay:true,
  device:{clock:()=>0,voices:()=>0,emit:()=>1,reset(){},setArc:g=>{soundGain=g;}}});

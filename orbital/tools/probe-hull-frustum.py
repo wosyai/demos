@@ -44,10 +44,10 @@ if(process.env.SHIP_CANDIDATE){
 
 }
 const ghost=()=>{};const rnd=Math.fround;
-const {bindPointerIntent}=await import('../web/pointer-intent.mjs');
+const {bindPointerIntent}=await import('../web/browser-boundary.mjs');
 let optics;
 const ptr=await bindPointerIntent(readFileSync(process.env.ORBITAL_POINTER_WASM),()=>0,ghost,ghost,()=>0,(x,y)=>optics=[x,y],ghost);
-const {bindSceneRenderPolicy}=await import('../web/scene-render-policy.mjs');
+const {bindSceneRenderPolicy}=await import('../web/browser-boundary.mjs');
 const scenePolicy=await bindSceneRenderPolicy(readFileSync(process.env.RENDER_WASM),ghost);
 if(process.env.SHIP_CANDIDATE){
  // Exercise the authored GL bridge with a recorder, not a second copy of its mask logic.

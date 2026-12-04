@@ -3,7 +3,7 @@ const [glsl1,glsl2]=await Promise.all([
  readShader(new URL("./shaders/wosy-wall-plaque-wosy-vertex-1.glsl",import.meta.url)),
  readShader(new URL("./shaders/wosy-wall-plaque-wosy-fragment-2.glsl",import.meta.url))
 ]);
-import {requireCleanGpu} from "./scene-render-policy.mjs";
+import {requireCleanGpu} from "./browser-boundary.mjs";
 // Freestanding face closes back to the ledger in station meters.
 const actionKinds=["link","start","controls"];
 export async function bindPlaquePolicy(bytes,coarse){

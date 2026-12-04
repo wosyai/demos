@@ -2,7 +2,7 @@ import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {nativeWasi} from '../web/scene-render-policy.mjs';
+import {nativeWasi} from '../web/browser-boundary.mjs';
 const w=new WebAssembly.Module(readFileSync(process.argv[2]));
 const imports={wasi_snapshot_preview1:nativeWasi('Menu Presentation')};
 for(const {module,name} of WebAssembly.Module.imports(w))(imports[module]??={})[name]??=()=>0;
