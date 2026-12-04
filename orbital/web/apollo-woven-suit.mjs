@@ -211,7 +211,6 @@ out vec4 pix;
 ${sunVisibility?`uniform bool stationSun;
 uniform highp sampler2DShadow sunMap;
 uniform int detailedShadow;
-uniform float renderFraction;
 ${sunVisibility}`:""}
 void main(){
  if(plume>0.){
@@ -384,7 +383,7 @@ export async function loadApolloBody(gl,url,rig,sunVisibility,assets){
 function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=false){
  const p=program(gl,sunVisibility);
  const U=Object.fromEntries(['eye','basis','optics','roll','depthClip','sunDirection','firstPerson','stockEyeSeat','plume','interiorOptic','helmetInteriorPart','helmetForward','stockVisorCenter','baseColor','baked','mapped','albedo','pressureFabric','activeGrip','leftPressureGlove','rightPressureGlove'].map(n=>[n,gl.getUniformLocation(p,n)]));
- const S=sunVisibility?Object.fromEntries(['stationSun','sunMap','detailedShadow','renderFraction','earthLighting'].map(n=>[n,gl.getUniformLocation(p,n)])):null;
+ const S=sunVisibility?Object.fromEntries(['stationSun','sunMap','detailedShadow','earthLighting'].map(n=>[n,gl.getUniformLocation(p,n)])):null;
  const gloveMasks=pose.gloveMasks;
  gl.useProgram(p);
  gl.uniform3uiv(U.leftPressureGlove,gloveMasks[0]);gl.uniform3uiv(U.rightPressureGlove,gloveMasks[1]);
@@ -400,7 +399,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
  let last=null,visor=null;
  return {
   stockEyeSeat:stock,
-  draw(frame,{camera, optics, thirdPerson=false, sunDirection=sun, roll=rollBasis,stationSun=false,earthLighting,shadowDetail=false,renderFraction=1,depthClip=clip,...opts}){
+  draw(frame,{camera, optics, thirdPerson=false, sunDirection=sun, roll=rollBasis,stationSun=false,earthLighting,shadowDetail=false,depthClip=clip,...opts}){
    last=pose.solve(frame,opts);visor=null;
    gl.useProgram(p);gl.uniform3fv(U.eye,camera.eye);
    const mode=pass.seatMode(thirdPerson,Boolean(opts.cameraTransfer),stock,frame[32]),flags=pass.flags(mode);
@@ -410,7 +409,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
     gl.uniform1i(S.stationSun,Number(stationSun));
     if(stationSun){
      gl.uniform1i(S.detailedShadow,Number(shadowDetail));
-     gl.uniform1f(S.renderFraction,renderFraction);gl.uniform4fv(S.earthLighting,earthLighting??unlitEarth);
+     gl.uniform4fv(S.earthLighting,earthLighting??unlitEarth);
     }
    }
    const basis=pose.rig.handPolicy.cameraBasis(camera.yaw,camera.pitch);
