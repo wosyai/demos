@@ -216,12 +216,13 @@ i32(i32) plaque_description=fn(page_index){
 };
 i32(i32,i32) plaque_art_index=fn(layout,page_index){(if(layout==0){0}else{2})+page_index};
 i32(i32,f64) plaque_pixels=fn(extent_kind,dimension){
- if(extent_kind==0){
-  core.float_to_sint_trunc<i32>(if(dimension<1.0){1.0}else{dimension})
- }else{
-  i32 whole_pixels=core.float_to_sint_trunc<i32>(dimension);
-  if(core.sint_to_float<f64>(whole_pixels)<dimension){whole_pixels+1}else{whole_pixels}
- }
+ f64 pixel_extent=dimension;
+ if(extent_kind==0&&pixel_extent<1.0){pixel_extent=1.0;};
+ i32 whole_pixels=core.float_to_sint_trunc<i32>(pixel_extent);
+ if(extent_kind!=0&&core.sint_to_float<f64>(whole_pixels)<pixel_extent){
+  whole_pixels=whole_pixels+1;
+ };
+ whole_pixels
 };
 i32() plaque_art_count=fn{
  i32 pages=plaque_page_recipe(0,6,0);
@@ -323,15 +324,22 @@ unit(i32,i32) plaque_art=fn(id,pg){
  action_node(id,1,plaque_page_recipe(pg,7,0),plaque_page_recipe(pg,8,0),16);
  action_node(id,2,plaque_page_recipe(pg,2,0),plaque_page_recipe(pg,8,1),16);
 };
-struct copy PlaqueStyle { *?u8 storage; i64 count; }
-PlaqueStyle link_style={.storage=null;.count=0;};
-PlaqueStyle mission_style={.storage=null;.count=0;};
-PlaqueStyle controls_style={.storage=null;.count=0;};
-PlaqueStyle(i32) plaque_style_state=fn(kind){
- if(kind==0){link_style}else{if(kind==1){mission_style}else{controls_style}}
+*?u8 link_style_ptr=null;
+*?u8 mission_style_ptr=null;
+*?u8 controls_style_ptr=null;
+i64 link_style_len=0;
+i64 mission_style_len=0;
+i64 controls_style_len=0;
+*?u8(i32) plaque_style_storage=fn(kind){
+ if(kind==0){link_style_ptr}else{if(kind==1){mission_style_ptr}else{controls_style_ptr}}
 };
-unit(i32,PlaqueStyle) plaque_style_install=fn(kind,row){
- if(kind==0){link_style=row;}else{if(kind==1){mission_style=row;}else{controls_style=row;};};
+i64(i32) plaque_style_extent=fn(kind){
+ if(kind==0){link_style_len}else{if(kind==1){mission_style_len}else{controls_style_len}}
+};
+unit(i32,*?u8,i64) plaque_style_install=fn(kind,storage,extent){
+ if(kind==0){link_style_ptr=storage;link_style_len=extent;}
+ else{if(kind==1){mission_style_ptr=storage;mission_style_len=extent;}
+ else{controls_style_ptr=storage;controls_style_len=extent;};};
 };
 i64(i32) plaque_style_size=fn(slot){
  if(slot>=5){0}else{1+core.int_extend<i64>(browser.css_length(slot))+plaque_style_size(slot+1)}
@@ -371,16 +379,16 @@ unit(*?u8,i64,i32) plaque_style_copy=fn(bytes,base,slot){
 };
 i32(i32,i32,i32) plaque_style_observe=fn(op,kind,native_same){
  if(kind<0||kind>2){-1}else{
-  PlaqueStyle previous=plaque_style_state(kind);
+  *?u8 previous=plaque_style_storage(kind);
   i64 extent=plaque_style_size(0);
   if(op==0){
-   if(native_same!=0&&previous.storage!=null&&previous.count==extent&&plaque_style_same(previous.storage,0,0)){0}else{1}
+   if(native_same!=0&&previous!=null&&plaque_style_extent(kind)==extent&&plaque_style_same(previous,0,0)){0}else{1}
   }else{if(extent<5||extent>1073741823){-1}else{
    *?u8 bytes=unsafe{core.alloc(core.int_extend<u64>(core.int_trunc<u32>(extent))*4,4)};
    if(bytes==null){-1}else{
     plaque_style_copy(bytes,0,0);
-    plaque_style_install(kind,{.storage=bytes;.count=extent;});
-    if(previous.storage!=null){unsafe{core.free(previous.storage);};};
+    plaque_style_install(kind,bytes,extent);
+    if(previous!=null){unsafe{core.free(previous);};};
     1
    }
   }}
