@@ -1124,7 +1124,7 @@ function applyLens(next,notify=true){
  const badge=menuString("zoom_packet",Number(notify),visorZoom,Number(active&&canPlay()),Number(engine.camera_mode(0)===0));
  if(badge.state){
   zoomCopy=badge.text;zoomHud.textContent=zoomCopy;zoomHud.hidden=false;
-  if(zoomHud.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+  if(menuPolicy.zoom_motion(!!zoomHud.animate,reducedCameraMotion.matches)){
    zoomHud.getAnimations().forEach(animation=>animation.cancel());
    zoomHud.animate([0,1,2].map(key=>({opacity:sceneRender.zoomKey(0,key),offset:sceneRender.zoomKey(1,key)})),badge.state);
   }
@@ -1211,8 +1211,9 @@ const hudEffects={touch:false,network:false,relay:false,retry:false,secondary:0}
 function presentVisorCopy(section,objective,help,compact,prompt){
  visorCopy={section,objective,help,compact,prompt};
  text("objective",objective);text("help",help);text("compact-help",compact);
- $("compact-help").hidden=!compact;
- $("equipment-prompt").hidden=!prompt;
+ const visible=menuPolicy.hud_copy_visible(compact.length,prompt.length);
+ $("compact-help").hidden=!(visible&1);
+ $("equipment-prompt").hidden=!(visible&2);
  text("equipment-prompt",prompt);text("exercise",section);
 }
 function visorCanvasBounds(){

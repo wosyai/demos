@@ -386,4 +386,10 @@ unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,i32) visor_art_projection=fn(k,x,y,w,h,
 unit(i32,f64,f64) visor_art_path=fn(k,w,h){art.path(k,w,h);};
 unit(i32) visor_art_chapter=fn(k){art.chapter(k);};
 unit(i32,f64,f64,f64,i32) visor_art_typography=fn(k,w,n,i,l){art.typography(k,w,n,i,l);};
+i32(i32,i32) hud_copy_visible=fn(compact_count,prompt_count){
+ (if(compact_count>0){1}else{0})+(if(prompt_count>0){2}else{0})
+};
+i32(i32,i32) zoom_motion=fn(native_animation,reduced_motion){
+ if(native_animation!=0&&reduced_motion==0){1}else{0}
+};
 %%end
