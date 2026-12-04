@@ -1,6 +1,8 @@
 %%start
 bridge=extern wasm "apollo_palette_view" {
  unsafe unit(*?u8,*?u8,*?u8,i32,i32) banks;
+ unsafe unit(i32,*?u8,*?u8,i32) source_joint;
+ unsafe unit(*?u8,i32) skin_packet;
 };
 f64[16] zero64=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
 f32[16] zero32=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
@@ -21,5 +23,15 @@ unit(u64,u64) fill=fn(j,lane){
 };
 unit(u64) multiply=fn(j){
  if(j<84){fill(j,0);multiply(j+1);};
+};
+unit(u64) ingest=fn(j){
+ if(j<84){
+  unsafe{bridge.source_joint(core.int_trunc<i32>(j),core.pointer_cast<*?u8>(&?skeleton[j][0]),core.pointer_cast<*?u8>(&?inverse[j][0]),16);};
+  ingest(j+1);
+ };
+};
+unit() assembled=fn{
+ ingest(0);multiply(0);
+ unsafe{bridge.skin_packet(core.pointer_cast<*?u8>(&?skin[0][0]),84*16);};
 };
 %%end

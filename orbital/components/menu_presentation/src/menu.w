@@ -178,6 +178,14 @@ i32() menu_dom_precision=fn{1};
 f64(i32,f64,f64) menu_dom_coordinate=fn(to_page,origin,point){
  if(to_page!=0){point+origin}else{point-origin}
 };
+css_browser=extern wasm "menu_css_browser" {unit(i32,f64,i32) pixel;};
+unit(f64,f64,f64,f64,f64,f64) menu_position=fn(ox,oy,x,y,w,h){
+ i32 precision=menu_dom_precision();
+ css_browser.pixel(0,menu_dom_coordinate(1,ox,x),precision);
+ css_browser.pixel(1,menu_dom_coordinate(1,oy,y),precision);
+ css_browser.pixel(2,w,precision);
+ css_browser.pixel(3,h,precision);
+};
 unit() coast_copy=fn{slot=0;part=0;emit("Coast ×120");};
 i32(i32,i32) hud_color=fn(layer,mode){art.color(layer,mode)};
 i32 bounds_w=0;i32 bounds_h=0;

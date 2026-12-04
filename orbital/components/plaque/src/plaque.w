@@ -15,7 +15,9 @@ browser = extern wasm "plaque_view" {
  unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) profile;
  unit(f64,f64,f64,f64) rect;
  unsafe unit(*?u8,i32,i32,i32,i32,i32) draw_buffer;
- unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) projection;
+ unit(f64,f64,f64,f64) projection;
+ unsafe unit(i32,*?u8,i32) projection_text;
+ unit(i32,f64,i32) projection_number;
  i32(i32) css_length;
  i32(i32,i32) css_unit;
  i32(i32) query_fact;
@@ -155,6 +157,15 @@ Point(Form,Lens,f64,f64) project=fn(face,camera,u,v){
 bool(Point,Lens) in_bounds=fn(p,c){p.z<0.0&&p.x>=c.left+7.0&&p.x<=c.left+c.width-7.0&&p.y>=c.top+7.0&&p.y<=c.top+c.height-7.0};
 f64(f64,f64) min=fn(a,b){if(a<b){a}else{b}};
 f64(f64,f64) max=fn(a,b){if(a>b){a}else{b}};
+unit(i32,std.utf8) projection_literal=fn(slot,text){unsafe{browser.projection_text(slot,text.data,core.int_trunc<i32>(text.length));};};
+unit(i32,f64) projection_length=fn(slot,value){
+ browser.projection_number(slot,value,2);projection_literal(slot,"px");
+};
+unit(i32,f64,f64) projection_corner=fn(ordinal,x,y){
+ if(ordinal>0){projection_literal(4,",");};
+ browser.projection_number(4,x,3);projection_literal(4,"% ");
+ browser.projection_number(4,y,3);projection_literal(4,"%");
+};
 i32(i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) plaque_project=fn(id,kind,x,y,z,cy,sy,cp,sp,rc,rs,ox,oy,left,top,width,height){
  Form face=form(id);
  if((x-face.x)*plane_z+(z-face.z)*plane_x<=0.015){0}else{
@@ -166,8 +177,15 @@ i32(i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) plaque_
  f64 lx=min(min(a.x,b1.x),min(c.x,d.x));f64 ly=min(min(a.y,b1.y),min(c.y,d.y));
  f64 w=max(max(a.x,b1.x),max(c.x,d.x))-lx;f64 h=max(max(a.y,b1.y),max(c.y,d.y))-ly;
  if(w<24.0||h<16.0){0}else{
- browser.projection(lx,ly,w,h,(a.x-lx)/w*100.0,(a.y-ly)/h*100.0,(b1.x-lx)/w*100.0,(b1.y-ly)/h*100.0,
- (c.x-lx)/w*100.0,(c.y-ly)/h*100.0,(d.x-lx)/w*100.0,(d.y-ly)/h*100.0);1
+ browser.projection(lx,ly,w,h);
+ projection_length(0,lx);projection_length(1,ly);projection_length(2,w);projection_length(3,h);
+ projection_literal(4,"polygon(");
+ projection_corner(0,(a.x-lx)/w*100.0,(a.y-ly)/h*100.0);
+ projection_corner(1,(b1.x-lx)/w*100.0,(b1.y-ly)/h*100.0);
+ projection_corner(2,(c.x-lx)/w*100.0,(c.y-ly)/h*100.0);
+ projection_corner(3,(d.x-lx)/w*100.0,(d.y-ly)/h*100.0);
+ projection_literal(4,")");
+ 1
  }}}
 };
 # OWNERSHIP: The DOM retains pointer and visibility handles; Wosy owns click admission after a drag or cancellation.

@@ -83,6 +83,7 @@ opening_shell = "opening_shell"
 opening_resource = "opening_resource"
 opening_asset_mask = "opening_asset_mask"
 opening_request = "opening_request"
+opening_native_request = "opening_native_request"
 opening_failure = "opening_failure"
 [targets.shell.profiles.dev]
 main_artifact = "main"

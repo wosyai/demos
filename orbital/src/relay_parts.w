@@ -8,6 +8,7 @@ unit(i32) apollo_hierarchy_descendants=fn(n){hierarchy.descendants(n);};
 palette=namespace orbital "apollo_palette.w";
 unit() apollo_palette_banks=fn{palette.banks();};
 unit() apollo_palette_skin=fn{palette.multiply(0);};
+unit() apollo_palette_assembled=fn{palette.assembled();};
 frame_plan=namespace orbital "scene_plan.w";
 i32(i32,i32,i32,i32,i32,i32,i32,i32,i32) scene_visibility=fn(a,p,s,v,i,e,k,h,c){frame_plan.visibility(a,p,s,v,i,e,k,h,c)};
 i32(i32,i32,i32) scene_contact_mask=fn(a,d,r){frame_plan.contacts(a,d,r)};
@@ -85,6 +86,42 @@ i32(f64,f64,f64,f64,i32,f64,i32,f64,f64) apple_decode_accessor=fn(s,b,p,c,os,o,s
  if(width<=0.0){0}else{apple_glb.decode_accessor(s,b,c,width,os,o,ss,t,a,core.float_to_sint_trunc<i32>(p))}
 };
 i32(i32) apple_blank_uv=fn(n){apple_glb.blank_uv(n)};
+material_browser=extern wasm "glb_material_browser" {
+ f64(i32,i32) fact;
+ unsafe unit(i32,*?u8,i32,i32,i32) attribute;
+ unsafe unit(*?u8,i32) white_pixel;
+};
+asset_std=namespace std "bootstrap.w";
+asset_std.utf8[5] apollo_channels=["POSITION","NORMAL","TEXCOORD_0","JOINTS_0","WEIGHTS_0"];
+unit(i32) apollo_vertex_layout=fn(slot){
+ if(slot<5){
+  asset_std.utf8 key=apollo_channels[core.int_extend<u64>(slot)];
+  i32 width=if(slot<2){3}else{if(slot==2){2}else{4}};
+  unsafe{material_browser.attribute(slot,key.data,core.int_trunc<i32>(key.length),width,if(slot==3){1}else{0});};
+  apollo_vertex_layout(slot+1);
+ };
+};
+i32(i32,i32) glb_material_image=fn(kind,material_present){
+ if(material_present==0){
+  if(kind==0){-1}else{-2}
+ }else{
+  i32 material=glb_index(material_browser.fact(0,0));
+  if(material<0){-2}else{
+   if(material_browser.fact(1,material)==0.0){-1}else{
+    i32 texture=glb_index(material_browser.fact(2,material));
+    if(texture<0){-2}else{
+     i32 image=glb_index(material_browser.fact(3,texture));
+     if(image<0||material_browser.fact(4,image)==0.0){-2}else{image}
+    }
+   }
+  }
+ }
+};
+u8[4] white_texel=[255,255,255,255];
+unit() apple_white_pixel=fn{unsafe{material_browser.white_pixel(core.pointer_cast<*?u8>(&?white_texel[0]),4);};};
+i32(i32,i32) glb_index_format=fn(kind,component){
+ if(component==5121&&kind==0){5121}else{if(component==5123){5123}else{if(component==5125){5125}else{0}}}
+};
 i32(i32,i32) apple_uv_span=fn(k,n){apple_glb.uv_span(k,n)};
 f64(f64) apollo_glb_json_length=fn(size){apollo_asset.glb_json_length(size)};
 i32(f64,f64,f64) apollo_byte_range=fn(s,o,n){apollo_asset.byte_range(s,o,n)};

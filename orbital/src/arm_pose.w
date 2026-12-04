@@ -4,7 +4,7 @@ math=namespace orbital "presentation.w";
 out=extern wasm "apollo_arm_view" {
  unsafe unit(*?u8,i32) wire;
  unit(f64,f64,f64) vector;
- unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) matrix;
+ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) matrix;
 };
 struct copy M {rig.Vec x;rig.Vec y;rig.Vec z;rig.Vec at;}
 M(rig.Vec,rig.Vec,rig.Vec,rig.Vec) packet=fn(x,y,z,at){M m={.x=x;.y=y;.z=z;.at=at;};m};
@@ -43,7 +43,7 @@ M(M,rig.Vec,rig.Vec) align=fn(m,from,to){
   pre_rotate(m,rotation(rig.mul(rig.normalized(axis),sin),cos))
  }
 };
-unit(M) emit=fn(m){out.matrix(m.x.x,m.x.y,m.x.z,m.y.x,m.y.y,m.y.z,m.z.x,m.z.y,m.z.z,m.at.x,m.at.y,m.at.z);};
+unit(M) emit=fn(m){out.matrix(m.x.x,m.x.y,m.x.z,0.0,m.y.x,m.y.y,m.y.z,0.0,m.z.x,m.z.y,m.z.z,0.0,m.at.x,m.at.y,m.at.z,1.0);};
 unit(rig.Vec) emit_vec=fn(p){out.vector(p.x,p.y,p.z);};
 rig.Vec(rig.Vec,rig.Vec) tangent=fn(a,n){rig.normalized(rig.sub(a,rig.mul(n,rig.dot(a,n))))};
 M(rig.Vec,rig.Vec,rig.Vec,rig.Vec) aim_basis=fn(origin,target,up,right){
@@ -138,9 +138,9 @@ f64(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) span_error=fn(enabled,t
  }
 };
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) local_trs=fn(tx,ty,tz,x,y,z,w,a,b,c){
- out.matrix(a*(1.0-2.0*(y*y+z*z)),a*2.0*(x*y+z*w),a*2.0*(x*z-y*w),
- b*2.0*(x*y-z*w),b*(1.0-2.0*(x*x+z*z)),b*2.0*(y*z+x*w),
- c*2.0*(x*z+y*w),c*2.0*(y*z-x*w),c*(1.0-2.0*(x*x+y*y)),tx,ty,tz);
+ out.matrix(a*(1.0-2.0*(y*y+z*z)),a*2.0*(x*y+z*w),a*2.0*(x*z-y*w),0.0,
+ b*2.0*(x*y-z*w),b*(1.0-2.0*(x*x+z*z)),b*2.0*(y*z+x*w),0.0,
+ c*2.0*(x*z+y*w),c*2.0*(y*z-x*w),c*(1.0-2.0*(x*x+y*y)),0.0,tx,ty,tz,1.0);
 };
 unit(i32) world_basis=fn(kind){
  rig.Axes axes={.right=v(1,0);.up=v(2,0);.forward=v(3,0);};

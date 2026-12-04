@@ -15,6 +15,16 @@ i32(i32,i32,f64,f64,f64,f64) opening_value=fn(option,n,a,b,c,d){
 i32(i32,f64,f64,f64,f64,i32,f64,f64,f64,f64) opening_request=fn(en,ea,eb,ec,ed,sn,sa,sb,sc,sd){
  opening_shell(opening_value(0,en,ea,eb,ec,ed),opening_value(1,sn,sa,sb,sc,sd))
 };
+incoming=extern wasm "opening_query" { i32(i32) length; i32(i32,i32) unit_at; };
+f64(i32,i32) opening_word=fn(field,index){
+ core.sint_to_float<f64>(incoming.unit_at(field,index))+
+  65536.0*core.sint_to_float<f64>(incoming.unit_at(field,index+1))+
+  4294967296.0*core.sint_to_float<f64>(incoming.unit_at(field,index+2))
+};
+i32() opening_native_request=fn{
+ opening_request(incoming.length(0),opening_word(0,0),opening_word(0,3),opening_word(0,6),opening_word(0,9),
+  incoming.length(1),opening_word(1,0),opening_word(1,3),opening_word(1,6),opening_word(1,9))
+};
 i32(i32) opening_resource=fn(route){if(route==1){1}else{if(route==0){0}else{-1}}};
 # Browser load slots: engine, mission, session, menu, audio, marker, HUD, pointer, warning,
 # spacecraft program and art, parts, contact, drift, hand, turned mesh, visor and render.

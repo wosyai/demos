@@ -1,4 +1,4 @@
-import {bindBrowserEffects,createContactInk,bindDriftPolicy,createDriftProjection,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
+import {bindMenuCSS,bindBrowserEffects,createContactInk,bindDriftPolicy,createDriftProjection,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
 import {readShader,composeShader,bindShader,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
@@ -576,6 +576,7 @@ function bindMenu(packet){
 function menuString(action,...facts){
  menuText="";const state=menuPolicy[action](...facts);return {state,text:menuText};
 }
+const menuCSS=bindMenuCSS();
 function prepareHologramInterface(){
  if(!menuPolicy)return;
  const packet=readMenu();bindMenu(packet);
@@ -584,12 +585,8 @@ function prepareHologramInterface(){
  const panelPlan=menuPolicy.interface_panel(packet.state),show=!!(panelPlan&1),withPanel=!!(panelPlan&2);
  const held=visorDisplay(width,height,false)&7;
  const box=canvas.getBoundingClientRect();
- const items=[],precision=menuPolicy.menu_dom_precision();
- const position=(node,r)=>{
-  for(const [key,value] of [["left",menuPolicy.menu_dom_coordinate(1,box.left,r[0])],["top",menuPolicy.menu_dom_coordinate(1,box.top,r[1])],["width",r[2]],["height",r[3]]]){
-   const formatted=value.toFixed(precision)+"px";if(node.style[key]!==formatted)node.style[key]=formatted;
-  }
- };
+ const items=[];
+ const position=(node,r)=>menuCSS.position(menuPolicy,node,box.left,box.top,...r);
  const item=(node,kind,label,extra={})=>{
   if(!node)return;
   const r=node.getBoundingClientRect();
@@ -1341,14 +1338,10 @@ try{
   "../wasm/contact_layout.wasm","../wasm/drift.wasm","../wasm/apollo_hand.wasm","../wasm/turned_mesh.wasm",
   "../wasm/visor_text.wasm","../wasm/render_scene.wasm",
  ];
- const fetchAsset=(path,slot)=>{
-  if(!(openingAssets>>slot&1))return null;
-  const response=fetch(new URL(path,import.meta.url));
-  return slot===2?response.catch(cause=>{
-   throw openingContractError("The WOSY flight session could not be downloaded.",cause);
-  }):response;
- };
- const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse,sceneRenderResponse]=await Promise.all([...endpoint.map(fetchAsset),initializeStationPrograms(),initializeNativePrograms()]);
+ const fetchAsset=(path,slot)=>(openingAssets>>slot&1)?fetch(new URL(path,import.meta.url)):null;
+ const sessionResponse=await fetchAsset(endpoint[2],2).catch(cause=>{
+  throw openingContractError("The WOSY flight session could not be downloaded.",cause);
+ });
  let sessionExports,flags;
  try{
   if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
@@ -1373,6 +1366,10 @@ try{
  quality.selectedIndex=Number(nativeQuality);
  flightSession(1,0,Number(wosyHome),0);
  flightSession(15,0,Number(wosyHome),0);
+ const [response,hints,,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse,sceneRenderResponse]=await Promise.all([
+  ...endpoint.map((path,slot)=>slot===2?null:fetchAsset(path,slot)),
+  initializeStationPrograms(),initializeNativePrograms()
+ ]);
  if(!sceneRenderResponse.ok)throw Error("Scene render policy could not be downloaded.");
  sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),gl.polygonOffset.bind(gl),rendererLabel);
  nativeEffects=bindBrowserEffects(gl,program,view,sceneRender);
@@ -1433,7 +1430,7 @@ try{
  const controlInk=createControlInkTransport();
  const visorArt=createVisorArtTransport(()=>menuPolicy,controlInk);
  if(!menuResponse.ok)throw Error("Menu presentation could not be downloaded.");
- menuPolicy=(await WebAssembly.instantiate(await menuResponse.arrayBuffer(),{...controlInk.imports,...visorArt.imports,menu_view:{
+ menuPolicy=(await WebAssembly.instantiate(await menuResponse.arrayBuffer(),{...controlInk.imports,...visorArt.imports,menu_css_browser:menuCSS.view,menu_view:{
   text(slot,part,p,n){
    const text=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));
    if(menuRows){

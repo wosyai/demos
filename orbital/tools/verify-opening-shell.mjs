@@ -4,7 +4,10 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const [entry,sessionFile]=process.argv.slice(2);
 const source=readFileSync(entry,'utf8');
-const [,payload,program]=source.match(/<script data-wosy-shell="([^"]+)">([^]*?)<\/script>/);
+const [,entryTag,payload]=source.match(/(<script [^>]*?data-wosy-shell="([^"]+)"[^>]*>)<\/script>/);
+assert.match(entryTag,/src="[^"]+browser-boundary\.[^"]+\.mjs"/);
+const bridge=readFileSync(new URL('../web/browser-boundary.mjs',import.meta.url),'utf8');
+const boot=bridge.slice(bridge.indexOf('export async function bootOrbitalPage'),bridge.indexOf('const openingNode=')).replace('export ','');
 assert(payload.length>0);
 const session=(await WebAssembly.instantiate(readFileSync(sessionFile),createFlightTraceTransport(()=>null,()=>null).imports)).instance.exports;
 const cases=[
@@ -12,11 +15,11 @@ const cases=[
  ['?entry=other&suit=stock',true],['?entry=Orbital',true],['?suit=Procedural',true],['?entry=orbital&entry=other',false],
 ];
 for(const [search,branded] of cases){
- const root={dataset:{}},events=[],general={textContent:""},brand={textContent:""};
+ const root={dataset:{wosyOpening:"loading"}},general={textContent:""},brand={textContent:""};
  const document={currentScript:{dataset:{wosyShell:payload}},documentElement:root,title:'Wosy — A language for agents',
-   getElementById:id=>({"error":general,"wosy-opening-status":brand})[id],addEventListener:(...args)=>events.push(args)};
- const scope={URLSearchParams,location:{search},WebAssembly,Uint8Array,atob,document};
- vm.runInNewContext(program,scope);
+   getElementById:id=>({"error":general,"wosy-opening-status":brand})[id]};
+ const scope={URLSearchParams,location:{search},WebAssembly,Uint8Array,atob,document,Error};
+ await vm.runInNewContext(boot+'\nbootOrbitalPage(document,document.currentScript,()=>Promise.reject(Error("simulated module failure")))',scope);
  assert.equal(scope.orbitalOpeningReceipt,Number(branded),search);
  assert.equal(scope.orbitalOpeningResource,Number(branded),search);
  const profile=scope.orbitalOpeningAssetMask;
@@ -31,11 +34,6 @@ for(const [search,branded] of cases){
  assert.equal(fault(2,mode,0,0,0),mode?2:0);
  assert.equal('wosyOpening' in root.dataset,branded,search);
  assert.equal('wosyBrand' in root.dataset,branded,search);
- assert.equal(events.length,1,search);
- const [event,receive]=events[0];assert.equal(event,"error");
- receive({target:{id:"some-image"}});
- assert.equal(general.textContent,"");assert.equal(brand.textContent,"");
- receive({target:{id:"orbital-host-entry"}});
  assert.equal(Boolean(general.textContent),!branded);
  assert.equal(Boolean(brand.textContent),branded);
  assert.equal(document.title,branded?'Wosy — A language for agents':'Orbital / Kestrel Station');

@@ -1,38 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f1a20"><title>Wosy — A language for agents</title><meta name="description" content="Explore Wosy through an interactive station simulation in WebAssembly."><script data-wosy-shell="">(()=>{
- const root=document.documentElement;
- const writeFailure=(effect,message)=>{
-  if(effect&1){const general=document.getElementById("error");if(general)general.textContent=message;}
-  if(effect&2){const brand=document.getElementById("wosy-opening-status");if(brand){brand.textContent=message;root.dataset.wosyOpening="error";}}
- };
- const hardFailure=message=>document.addEventListener("DOMContentLoaded",()=>writeFailure(1,message));
- const bytes=document.currentScript.dataset.wosyShell;
- if(!bytes){hardFailure("Build the WOSY browser package before serving this page.");return;}
- const q=new URLSearchParams(location.search);
- const wire=key=>{const s=q.get(key)??"";const c=i=>s.charCodeAt(i)||0;return[s.length,...[0,3,6,9].map(i=>c(i)+65536*c(i+1)+4294967296*c(i+2))];};
- let openingFailure,receipt,resource,assets;
- try{
-  const wasm=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))));
-  openingFailure=wasm.exports.opening_failure;
-  receipt=wasm.exports.opening_request(...wire("entry"),...wire("suit"));
-  resource=wasm.exports.opening_resource(receipt);
-  assets=wasm.exports.opening_asset_mask(receipt);
-  if(!(Object.is(receipt,0)||receipt===1)||!(Object.is(resource,0)||resource===1)||typeof openingFailure!=="function"||!Number.isInteger(assets)||assets<0)throw Error("Invalid WOSY opening receipt.");
- }catch{hardFailure("The WOSY opening selector did not load. Reload the packaged game.");return;}
- Object.defineProperty(globalThis,"orbitalOpeningFault",{value:openingFailure});
- Object.defineProperty(globalThis,"orbitalOpeningAssetMask",{value:assets});
- Object.defineProperty(globalThis,"orbitalOpeningReceipt",{value:receipt});
- Object.defineProperty(globalThis,"orbitalOpeningResource",{value:resource});
- if(receipt===0)document.title="Orbital / Kestrel Station";
- else{root.dataset.wosyBrand="";root.dataset.wosyOpening="loading";}
- document.addEventListener("error",event=>{
-  if(event.target?.id!=="orbital-host-entry")return;
-  const effect=openingFailure(3,receipt,0,0,0);
-  const message="WOSY could not load the station view. Reload to try again.";
-  if(!document.getElementById("error"))document.addEventListener("DOMContentLoaded",()=>writeFailure(effect,message),{once:true});
-  else writeFailure(effect,message);
- },true);
-})();</script><style>#wosy-loading{display:none}html[data-wosy-opening] #intro{display:none!important}</style><link rel="stylesheet" href="./web/style.css"><script id="orbital-host-entry" type="module" src="./web/host.mjs"></script><link rel="stylesheet" href="./web/network-visor.css"><link rel="stylesheet" href="./web/relay-readiness.css"><link rel="stylesheet" href="./web/visor-instrument.css"><link rel="stylesheet" href="./web/wosy-plaque.css"><link rel="stylesheet" href="./web/hologram-interface.css"><style>@font-face{font-family:Wosy Chassis;src:url("./assets/wosy-original-semibold.woff2") format("woff2");font-weight:600;font-display:swap}
+<html lang="en" data-wosy-opening="loading"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f1a20"><title>Wosy — A language for agents</title><meta name="description" content="Explore Wosy through an interactive station simulation in WebAssembly."><style>#wosy-loading{display:none}html[data-wosy-opening] #wosy-loading{display:grid}html[data-wosy-opening] #intro{display:none!important}</style><link rel="stylesheet" href="./web/style.css"><script id="orbital-opening-entry" type="module" src="./web/browser-boundary.mjs" data-orbital-host="./web/host.mjs" data-wosy-shell=""></script><link rel="stylesheet" href="./web/network-visor.css"><link rel="stylesheet" href="./web/relay-readiness.css"><link rel="stylesheet" href="./web/visor-instrument.css"><link rel="stylesheet" href="./web/wosy-plaque.css"><link rel="stylesheet" href="./web/hologram-interface.css"><style>@font-face{font-family:Wosy Chassis;src:url("./assets/wosy-original-semibold.woff2") format("woff2");font-weight:600;font-display:swap}
 html[data-wosy-opening],html[data-wosy-opening] body,html[data-wosy-opening] main{background:#101010}
 html[data-wosy-opening] #wosy-loading{
  background:#101010;color:#f2f2eb;font:600 1rem/1.4 "Wosy Chassis",system-ui,sans-serif;
