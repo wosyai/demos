@@ -26,11 +26,10 @@ export class ApolloPose {
   this.gloveMasks=[new Uint32Array(3),new Uint32Array(3)];
   this.knuckles={Left:[],Right:[]};
   this.joints.forEach((node,ib)=>{
-   const tag=flags[ib],side=(tag&3)-1;
+   const tag=flags[ib],route=rig.handPolicy.jointRoute,side=route(0,tag,ib);
    if(side<0)return;
-   this.gloveMasks[side][ib>>>5]|=1<<(ib&31);
-   const jointType=(tag>>>2&7)-1;
-   if(jointType<0)return;
+   this.gloveMasks[side][route(2,tag,ib)]|=route(3,tag,ib);
+   if(!route(1,tag,ib))return;
    const inv=asset.bind[ib];
    this.knuckles[side?'Right':'Left'].push([node,tag,axis(inv.slice(0,3))]);
   });

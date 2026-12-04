@@ -320,6 +320,10 @@ unit() debris_reach=fn{
  if(w>0.0){out.debris(scene.debris_status(8),scene.debris_status(10),scene.debris_status(9),w);};
 };
 f64(f64,f64,f64,f64,f64) finger_bend=fn(open,rail,closure,controller,fit){open+rail+0.58*closure+controller*fit};
+i32(i32,i32,i32) suit_joint_route=fn(op,tag,skin){
+ if(op==0){(tag&3)-1}else{if(op==1){if((tag/4&7)!=0){1}else{0}}
+ else{if(op==2){skin/32}else{1<<(skin%32)}}}
+};
 digit_input=extern wasm "apollo_digit_input" {f64(i32,i32) sample;};
 f64(i32,i32,f64,f64) suit_digit_input=fn(tag,mounted,closure,fit){
  i32 joint=tag/4%8-1;
