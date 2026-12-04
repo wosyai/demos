@@ -1,4 +1,5 @@
 %%start
+roster = namespace pointer "contact_roster.w";
 math = extern wasm "pointer_math" { f64(f64) pointer_sqrt; };
 browser = extern wasm "pointer_view" {
  i32(i32,f64) camera;
@@ -41,6 +42,7 @@ unit(i32,i32,f64,f64) pointer_look=fn(phase,source,dx,dy){
 };
 i32(i32,i32,i32,f64,f64,f64,f64) pointer_event=fn(event,kind,count,x,y,sx,sy){
  if(event==0){
+  roster.clear();
   free_mode=0;free_moved=false;free_suppressed=false;
   mouse_moved=false;mouse_suppressed=false;thumb_left=false;thumb_right=false;
   mouse_owned=false;stick_owned[0]=false;stick_owned[1]=false;
@@ -301,5 +303,24 @@ i32(i32,i32,i32,i32) touch_roster_admit=fn(active,touch,canvas,thumb){
 };
 i32(i32,i32) pointer_release_route=fn(native_touch,registered_touch){
  if(native_touch!=0||registered_touch!=0){1}else{2}
+};
+i32() active_touches=fn{roster.touch_count()};
+i32(i32,i32,i32,i32,f64,f64) contact_event=fn(op,native,active,up,x,y){
+ if(op==1){
+  if(roster.add(native,1)==0){-1}else{
+   pointer_event(1,0,roster.touch_count(),0.0,0.0,0.0,0.0);0
+  }
+ }else{if(op==2){roster.remove(native,1)}
+ else{if(op==3){
+  if(free_admit(active,roster.contains(native,2),mouse_input(0,0,0,0,0,0.0,0.0))==0){0}else{
+   if(roster.add(native,2)==0){-1}else{free_begin(native,roster.free_count(),roster.touch_count(),x,y)}
+  }
+ }else{if(op==4){
+  if(roster.contains(native,2)==0){0}else{free_move(native,roster.free_count(),x,y)}
+ }else{if(op==5){
+  if(roster.remove(native,2)==0){0}else{free_end(native,up,roster.free_count(),x,y)}
+ }else{if(op==6){pointer_release_route(active,roster.contains(native,2))}
+ else{if(op==7){mouse_input(1,0,roster.free_count(),active,0,0.0,0.0)}
+ else{if(op==8){mouse_input(2,native,roster.touch_count(),0,0,x,y)}else{0}}}}}}}}
 };
 %%end

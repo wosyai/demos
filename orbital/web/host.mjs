@@ -1226,7 +1226,7 @@ function gesture(command,value=0,now=performance.now()){
  return packet>>4;
 }
 let pointerPolicy=null;
-const pointerContacts=createPointerContacts(()=>pointerPolicy);
+const pointerContacts=createPointerContacts(()=>pointerPolicy,()=>failRequiredAsset("Input contact storage",Error("Cannot register the current native pointer.")));
 const reducedCameraMotion=matchMedia("(prefers-reduced-motion: reduce)");
 const waypoint=$("waypoint"),forwardMarker=$("reticle");
 let markerPolicy=null, markerOverride=0;
@@ -1930,7 +1930,7 @@ canvas.addEventListener("pointermove",e=>{
  pointerContacts.moveMouse(e,phase());
 });
 for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(event,e=>{
- const route=pointerPolicy?.pointer_release_route(e.pointerType==="touch",pointerContacts.hasTouch(e.pointerId));
+ const route=pointerContacts.releaseRoute(e.pointerType==="touch",e.pointerId);
  const up=event==="pointerup";
  const release=[null,pointerContacts.endFree,pointerContacts.endMouse][route];
  if(release?.(e,up))tryEquipment(e.clientX,e.clientY);
