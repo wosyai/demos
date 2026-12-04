@@ -49,7 +49,7 @@ front-end diagnostics.
   2.5, 3.5) while that owner is live. The later scope exit releases it once.
   Expect main to return 1; the separate preserved Linux case on cb0ef44
   emitted a zero-size aggregate and handed the WebAssembly host a misaligned
-  address. The owner-free direct local control and this aggregate case must
+  address. The direct local allocation control and this aggregate case must
   both pass, independently.
 
 The later a9146a8e Linux CLI (SHA-256
