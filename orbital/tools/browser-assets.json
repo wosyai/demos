@@ -530,7 +530,7 @@
     "wosy-original-annotation.woff2": "dc603c8b97ea803cc1377f15a8cd952ca2fb7408e322b8025099ad1cbf6eaf4f",
     "wosy-original-semibold.woff2": "e99a4258393f746552665fb8a07a7dcdacf2af4834cc0611148761005c7e006d",
     "nebula.jpg": "ad5ee595594890d7399ee44ee15b5bf724c084684557d5873b90d5ddf32815ac",
-    "star-anchors.bin": "01333f7ce04787628765fadc39694d09b2c55522ce2c52256e9dc76cbb275b72"
+    "star-anchors.bin": "9f5dee48008f651778eeb2682f89a34e92f10cd55518269ef438d87d47b937a3"
   },
   "source": "demos-preview@95670724bf27c2d193b0bf2cd0ea7def3f85f967",
   "source_assets": {
@@ -549,13 +549,13 @@
     "nebula.jpg": {
       "recipe": "tools/bake-anchored-stars.py",
       "baseline": "0658d3f19c05832a4bcaa7d36a22b9757b233a95",
-      "recipe_sha256": "20319e691b7fdf2cd0e2c3326f52273332c58baf3c7af88dec760417e3a4310a",
+      "recipe_sha256": "e0bc3ace4c106a3cc09c1d0cef6a5442d7518cbc66de6e2900650a2d25b313ac",
       "baseline_sha256": "bd9cae1b80688e99ef79b94cb4e918efabff1cabf815295d6a86e43237b5ba78"
     },
     "star-anchors.bin": {
       "recipe": "tools/bake-anchored-stars.py",
       "baseline": "0658d3f19c05832a4bcaa7d36a22b9757b233a95",
-      "recipe_sha256": "20319e691b7fdf2cd0e2c3326f52273332c58baf3c7af88dec760417e3a4310a",
+      "recipe_sha256": "e0bc3ace4c106a3cc09c1d0cef6a5442d7518cbc66de6e2900650a2d25b313ac",
       "baseline_sha256": "bd9cae1b80688e99ef79b94cb4e918efabff1cabf815295d6a86e43237b5ba78"
     }
   }

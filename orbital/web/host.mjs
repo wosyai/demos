@@ -119,6 +119,12 @@ function uploadRequiredAsset(asset,upload){
   publish?.();
  }catch(cause){failRequiredAsset(asset,cause);}
 }
+function starAnchorBytes(buffer,width,height){
+ const bytes=new Uint8Array(buffer),stride=width*4;
+ if(bytes.length!==stride*height)throw Error("The angular star catalogue has the wrong extent.");
+ for(let i=stride;i<bytes.length;i++)bytes[i]+=bytes[i-stride];
+ return bytes;
+}
 function watchRequiredImage(image,asset,upload){
  image.onload=()=>uploadRequiredAsset(asset,()=>upload(image));
  image.onerror=error=>failRequiredAsset(asset,error);
@@ -2418,9 +2424,9 @@ try{
   });
   Promise.all([stars.decode(),anchors]).then(([,raw])=>uploadRequiredAsset("The starfield",()=>{
    const [w,h]=skyArt.subarray(43,45);
-   if(raw.byteLength!==w*h*4)throw Error("The angular star catalogue has the wrong extent.");
+   const bytes=starAnchorBytes(raw,w,h);
    gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,starAnchors);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8UI,w,h,0,gl.RGBA_INTEGER,gl.UNSIGNED_BYTE,new Uint8Array(raw));
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8UI,w,h,0,gl.RGBA_INTEGER,gl.UNSIGNED_BYTE,bytes);
    gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,starTexture);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,stars);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);

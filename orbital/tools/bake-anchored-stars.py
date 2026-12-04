@@ -77,7 +77,12 @@ def extract(data):
     size=np.rint((radius[anchor]-1.07)/.15).clip(0,7).astype('uint32')
     word=qx | qy<<6 | color[:,:,0]<<12 | color[:,:,1]<<17 | color[:,:,2]<<21 | size<<25 | ratio[anchor]<<28
     word=np.where(valid,word,0).astype('uint32')
-    return nebula.getvalue(), gzip.compress(word.astype('<u4').tobytes(),compresslevel=9,mtime=0)
+    # Lossless byte predictor along columns improves gzip without changing
+    # the descriptor words consumed by the shader.
+    packed=word.astype('<u4').view('uint8').reshape(h//2,w//2,4)
+    predicted=packed.copy()
+    predicted[1:]-=packed[:-1]
+    return nebula.getvalue(), gzip.compress(predicted.tobytes(),compresslevel=9,mtime=0)
 
 def bake(data):
     return extract(data)[0]
