@@ -1,0 +1,73 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+const deck=process.argv[2],receipt=JSON.parse(fs.readFileSync(path.join(deck,'preview-receipt.json')));
+const hudOverride=process.argv[3];
+const mod=id=>new WebAssembly.Module(fs.readFileSync(id==='flight_hud'&&hudOverride?hudOverride:path.join(deck,receipt.files['wasm/'+id+'.wasm'].url)));
+const decode=new TextDecoder();
+function load(id,callbacks={}){
+ const m=mod(id),i={};
+ for(const {module,name} of WebAssembly.Module.imports(m))(i[module]??={})[name]=(...a)=>callbacks[name]?.(...a)??0;
+ const e=new WebAssembly.Instance(m,i).exports;e._start?.();return e;
+}
+const menu=load('menu'),pointer=load('pointer'),session=load('session');
+function keyCode(s){const word=i=>(s.charCodeAt(i)||0)+(s.charCodeAt(i+1)||0)*65536+(s.charCodeAt(i+2)||0)*4294967296;
+ return menu.keyboard_code(s.length,word(0),word(3),word(6),word(9));
+}
+const maxSpeed=f=>Math.max(...f.slice(5,8).map(Math.abs));
+function scenario(branded,coarse,attempt){
+ let frame,hud,labels, e,w;
+ e=load('engine',{frame(p,n){frame=Array.from(new Float32Array(e.memory.buffer,p,n));},hud_view(p,n){hud=Array.from(new Float64Array(e.memory.buffer,p,n));}});
+ w=load('flight_hud',{text(s,p,n){labels[s]+=decode.decode(new Uint8Array(w.memory.buffer,p,n));}});
+ const key=(s,down)=>{
+  const packet=menu.keyboard_flight(keyCode(s),Number(down),1,1,0,0,0,e.kit_status());
+  const action=pointer.keyboard_dispatch(packet,Number(down));
+  if(action>>4===1)e.input_key(action&15,1);
+  if(action>>4===2)e.input_key(action&15,0);
+  if(action>>4===5)return e.context_action();
+  return action;
+ };
+ const read=()=>{
+  e.hud_view();labels=Array(8).fill('');
+  const r=hud;
+  w.flight_packet(r[15],frame[16],r[16],r[17],r[18],r[19],r[20],r[21],r[22],r[6],r[5],Number(coarse),r[8],e.kit_status(),r[4]);
+  return labels.filter(Boolean);
+ };
+ e.frame_enter_exercise(Number(session.exercise_entry(1,0)),1);
+ if(branded)e.opening_attitude(Number(session.opening_portrait(coarse?390:1280,coarse?844:720)));
+ const step=()=>e.input_advance(1000/60,1);
+ // After the opening UI hands control to EVA, canonical policy resets inputs and the fixed accumulator.
+ e.input_clear();e.input_advance(0,0);
+ const start=[...frame.slice(0,8)],startHint=read();
+ for(let i=0;i<90;i++)step();
+ const idle=[...frame.slice(0,8)],idleHint=read();
+ if(branded&&attempt==='aim-then-forward'){e.input_pointer(coarse?203:212,136,Number(coarse));step();}
+ if(coarse)e.input_stick(1,390,0,-42);else key('ArrowUp',true);
+ let reached=-1,reachHint=[],offer=0;
+ for(let i=0;i<240;i++){
+  step();if(frame[10]===1){reached=i+1;reachHint=read();offer=hud[8];break;}
+ }
+ if(coarse)e.input_release(1);else key('ArrowUp',false);
+ let selected=0;
+ if(reached>0){
+  if(coarse){/* After a successful browser pick; this fixture does not render it. */e.equipment_activate(offer);selected=offer;}
+  else selected=key('Space',true);
+  for(let i=0;i<60&&frame[9]!==2;i++)step();
+ }
+ const reachedGrip=frame[9]===2;
+ const hint=coarse?'Drag to aim at the lit rail. Right stick forward.':'Aim at the lit rail. Press ↑ to thrust.';
+ assert(startHint.includes(hint)&&idleHint.includes(hint),'launch copy names aim before actual thrust');
+ assert(maxSpeed(idle)<1e-12,'fresh EVA does not drift to the rail without an input');
+ const expected=!branded||attempt==='aim-then-forward';
+ assert.equal(reachedGrip,expected,'the intended first rail accepts the matched desktop/touch route');
+ if(expected){
+  assert.equal(reached,55,'canonical thrust reaches grip range at the existing fixed-step pace');
+  assert.equal(selected,2,'both routes select the real first rail');
+  assert(reachHint.includes(coarse?'Tap the highlighted metal of the rail to grip it.':'Press Space to grip it.'));
+ }
+ console.log(JSON.stringify({branded,coarse,attempt,start,idle,startHint,idleHint,reached,reachedGrip,selected,reachHint,last:frame.slice(0,11)}));
+}
+for(const coarse of [false,true])for(const branded of [false,true]){
+ scenario(branded,coarse,'forward');
+ if(branded)scenario(branded,coarse,'aim-then-forward');
+}
