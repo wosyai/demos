@@ -1095,6 +1095,7 @@ function uploadIndexedBatch(p,n,e,ne,kind,base,start){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,batch.indices);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,elements,gl.STATIC_DRAW);
   return ()=>{
+   if(slot===1)spacecraftArt.captureHull(vertices,elements);
    batch.num=ne;batch.vertexCapacity=n/8;
    if(slot===3)batch.art=artRanges;
    invalidate(4);
@@ -1117,7 +1118,8 @@ function meshes(program,eva,hullCamera=null){
  gl.bindVertexArray(room.vao);
  if(room.indices)gl.drawElements(gl.TRIANGLES,room.num,gl.UNSIGNED_SHORT,0);
  else gl.drawArrays(gl.TRIANGLES,0,room.num);
- const mask=sceneRender.mesh(eva,!!hull.num,!!hatchMesh.num,!!networkHull.num,Boolean(hullCamera&&networkHull.art),1,0);
+ const hasHull=!!hull.num&&(!hullCamera||spacecraftArt.hullVisible(hullCamera));
+ const mask=sceneRender.mesh(eva,hasHull,!!hatchMesh.num,!!networkHull.num,Boolean(hullCamera&&networkHull.art),1,0);
  if(mask&1){gl.bindVertexArray(hull.vao);gl.drawElements(gl.TRIANGLES,hull.num,gl.UNSIGNED_SHORT,0);}
  if(mask&2){gl.bindVertexArray(hatchMesh.vao);gl.drawElements(gl.TRIANGLES,hatchMesh.num,gl.UNSIGNED_SHORT,0);}
  if(mask&12){

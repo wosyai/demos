@@ -4,6 +4,8 @@ io=extern wasm "ship_io" {
  unsafe unit(i32,*?u8,i32) storage;
  unsafe unit(*?u8,i32,*?u8,i32) mesh;
  unit(i32,i32,i32,f64,f64,f64,f64,f64,f64) range;
+ i32(i32) hull_index;
+ f64(i32) hull_word;
 };
 f32[16] tabled0=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
 f32[16][16] tabled83=[tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0,tabled0];
@@ -161,6 +163,46 @@ i32(View,Bounds,i32,i32) clip=fn(v,b,i,mask){
 };
 i32(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) visible=fn(x,y,z,a,b,c,d,ox,oy,r,s,lx,ly,lz,hx,hy,hz){
  clip({.x=x;.y=y;.z=z;.a=a;.b=b;.c=c;.d=d;.ox=ox;.oy=oy;.r=r;.s=s;},{.lx=lx;.ly=ly;.lz=lz;.hx=hx;.hy=hy;.hz=hz;},0,31)
+};
+
+// Capture the indexed hull once, using exactly the packed data submitted to GL.
+Bounds hull={.lx=0.0;.ly=0.0;.lz=0.0;.hx=0.0;.hy=0.0;.hz=0.0;};
+bool hull_ready=false;
+bool(f64) finite=fn(v){v>= -3.402823466385289e38&&v<=3.402823466385289e38};
+bool(i32,i32,i32) hull_extent=fn(start,end,words){
+ if(start==end){true}else{
+  if(end-start==1){
+   i32 index=io.hull_index(start);
+   if(index<0||index>=words/8){false}else{
+    i32 lane=index*8;
+    f64 x=io.hull_word(lane);f64 y=io.hull_word(lane+1);f64 z=io.hull_word(lane+2);
+    if(!finite(x)||!finite(y)||!finite(z)){false}else{
+     if(start==0){hull={.lx=x;.ly=y;.lz=z;.hx=x;.hy=y;.hz=z;};}else{
+      hull={.lx=min(hull.lx,x);.ly=min(hull.ly,y);.lz=min(hull.lz,z);
+            .hx=max(hull.hx,x);.hy=max(hull.hy,y);.hz=max(hull.hz,z);};
+     };
+     true
+    }
+   }
+  }else{
+   i32 mid=start+(end-start)/2;
+   hull_extent(start,mid,words)&&hull_extent(mid,end,words)
+  }
+ }
+};
+bool(i32,i32) capture_hull=fn(words,indices){
+ hull_ready=words>0&&words%8==0&&indices>0&&indices%3==0&&hull_extent(0,indices,words);
+ if(hull_ready){
+  // Keep the clip test conservative at the float32 raster boundary.
+  hull={.lx=hull.lx-1.0;.ly=hull.ly-1.0;.lz=hull.lz-1.0;
+        .hx=hull.hx+1.0;.hy=hull.hy+1.0;.hz=hull.hz+1.0;};
+ };
+ hull_ready
+};
+i32(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) hull_visible=fn(x,y,z,a,b,c,d,ox,oy,r,s){
+ if(!hull_ready){0}else{
+  clip({.x=x;.y=y;.z=z;.a=a;.b=b;.c=c;.d=d;.ox=ox;.oy=oy;.r=r;.s=s;},hull,0,31)
+ }
 };
 
 i32[6] rack_records=[1,2,3,20,24,28];

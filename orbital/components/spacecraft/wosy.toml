@@ -25,5 +25,7 @@ expose = "expose"
 assemble = "assemble"
 visible = "visible"
 rack_redraw = "rack_redraw"
+capture_hull = "capture_hull"
+hull_visible = "hull_visible"
 [targets.menu.profiles.dev]
 main_artifact = "main"
