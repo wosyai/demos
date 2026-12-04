@@ -2,7 +2,8 @@
 out=extern wasm "apollo_batch_view" {
  i32(i32,i32) info;
  f64(i32,i32) lane;
- unit(i32,i32,f64,f64,f64,f64,f64,f64) vertex;
+ f64(i32,i32) material;
+ unsafe unit(*?u8,*?u8,i32) vertices;
  unit(i32) index;
  unsafe unit(*?u8,i32) packed_elements;
  unit(i32,i32,i32) range_span;
@@ -26,6 +27,22 @@ bool variant_required=false;
 i32 packed_offset=0;
 *?u8 original_elements=null;
 *?u8 final_elements=null;
+*?u8 vertex_buffer=null;
+*?u8 joint_buffer=null;
+unit(i32,f64) store_vertex_lane=fn(ordinal,value){
+ *?f32 cells=unsafe{core.pointer_cast<*?f32>(vertex_buffer)};
+ *!f32 slot=unsafe{core.pointer_cast<*!f32>(core.offset<f32>(cells,core.int_extend<i64>(ordinal)))};
+ *slot=core.float_trunc<f32>(value);
+};
+unit(i32,i32,Key) store_vertex=fn(g,index,k){
+ i32 j=index*10;
+ store_vertex_lane(j,value(k.a));store_vertex_lane(j+1,value(k.b));store_vertex_lane(j+2,value(k.c));
+ store_vertex_lane(j+3,value(k.d));store_vertex_lane(j+4,value(k.e));store_vertex_lane(j+5,value(k.f));
+ store_vertex_lane(j+6,out.material(g,0));store_vertex_lane(j+7,out.material(g,1));
+ store_vertex_lane(j+8,out.material(g,2));store_vertex_lane(j+9,out.material(g,3));
+ *!u8 joint=unsafe{core.pointer_cast<*!u8>(core.offset<u8>(joint_buffer,core.int_extend<i64>(index)))};
+ *joint=core.int_trunc<u8>(out.info(g,3));
+};
 unit(*?u8,i32,i32) store_element=fn(address,ordinal,value){
  *?u16 cells=unsafe{core.pointer_cast<*?u16>(address)};
  *!u16 slot=unsafe{core.pointer_cast<*!u16>(core.offset<u16>(cells,core.int_extend<i64>(ordinal)))};
@@ -63,7 +80,7 @@ i32(i32,i32,i32,Key) find=fn(g,row,at,k){
   if(vertex_count>65535){-1}else{
    i32 index=vertex_count;vertex_count=vertex_count+1;
    epoch[p][q][r][s]=generation;occupy[p][q][r][s]=row;lookup[p][q][r][s]=index;
-   out.vertex(g,index,value(k.a),value(k.b),value(k.c),value(k.d),value(k.e),value(k.f));
+   store_vertex(g,index,k);
    index
   }
  }else{if(same(key(g,occupy[p][q][r][s]),k)){lookup[p][q][r][s]}else{find(g,row,(at+1)&131071,k)}}
@@ -145,9 +162,15 @@ i32(i32) pack=fn(total){
   u64 bytes=core.int_extend<u64>(count)*2;
   original_elements=unsafe{core.alloc(if(bytes==0){2}else{bytes},2)};
   if(original_elements==null){0}else{
-   i32 status=pack_rows(total);
+   i64 capacity=if(count==0){1}else{if(count>65536){65536}else{count}};
+   vertex_buffer=unsafe{core.alloc(core.int_extend<u64>(capacity)*40,4)};
+   joint_buffer=unsafe{core.alloc(core.int_extend<u64>(capacity),1)};
+   i32 status=if(vertex_buffer==null||joint_buffer==null){0}else{pack_rows(total)};
+   if(status!=0){unsafe{out.vertices(vertex_buffer,joint_buffer,vertex_count);};};
    unsafe{core.free(original_elements);};
-   original_elements=null;
+   if(vertex_buffer!=null){unsafe{core.free(vertex_buffer);};};
+   if(joint_buffer!=null){unsafe{core.free(joint_buffer);};};
+   original_elements=null;vertex_buffer=null;joint_buffer=null;
    status
   }
  }

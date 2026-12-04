@@ -34,13 +34,15 @@ export async function bindApolloHandPolicy(engine,bytes){
    const g=batchGroups[i];
    if(field===0)return g.first;
    if(field===1)return g.detail;
-   return g.buf.length;
+   if(field===2)return g.buf.length;
+   return g.joint;
   },
   lane(g,address){return batchGroups[g].buf[address];},
-  vertex(g,index,x,y,z,a,b,c){
-   const {joint,color}=batchGroups[g];
-   batchResult.vertices.push(x,y,z,a,b,c,...color);
-   batchResult.joints[index]=joint;
+  material(g,lane){return batchGroups[g].color[lane];},
+  vertices(vertexAddress,jointAddress,count){
+   const memory=wasm.memory.buffer;
+   batchResult.vertices=new Float32Array(memory,vertexAddress,count*10).slice();
+   batchResult.joints=new Uint8Array(memory,jointAddress,count).slice();
   },
   index(i){batchResult.indices.push(i);},
   packed_elements(pointer,count){batchResult.elements=new Uint16Array(wasm.memory.buffer,pointer,count).slice();},

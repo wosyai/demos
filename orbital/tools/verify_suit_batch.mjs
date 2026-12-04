@@ -34,7 +34,7 @@ const legacy=numericGroups=>{
  const original=Uint16Array.from(indices);
  const elements=packed>=0?new Uint16Array(packed):original;
  for(const [start,count,dest] of copies)elements.set(original.subarray(start,start+count),dest);
- return {vertices,indices,joints,elements,ranges,nearCount,closeCount,len:indices.length,packed};
+ return {vertices:new Float32Array(vertices),indices,joints:new Uint8Array(joints),elements,ranges,nearCount,closeCount,len:indices.length,packed};
 };
 let groups;
 const stop=Symbol();
