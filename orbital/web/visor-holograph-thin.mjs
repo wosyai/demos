@@ -82,9 +82,9 @@ function dotAt(ctx,x,y,r,tone,{dotBlur,circle}){
 }
 function segmented(ctx,art,x,y,width,ratio,tone,{segmentBlur}){
  ctx.save();ctx.shadowColor=tone;
- art.segments(x,y,width,ratio,(pos,top,cell,height,active)=>{
-  ctx.fillStyle=art.color(10,0);ctx.fillRect(pos,top,cell,height);
-  if(active>0){ctx.shadowBlur=segmentBlur;ctx.fillStyle=tone;ctx.fillRect(pos,top,active,height);ctx.shadowBlur=0;}
+ art.segments(x,y,width,ratio,(pos,top,cell,height,_reserved,op)=>{
+  if(op===0){ctx.fillStyle=art.color(10,0);ctx.fillRect(pos,top,cell,height);}
+  else{ctx.shadowBlur=segmentBlur;ctx.fillStyle=tone;ctx.fillRect(pos,top,cell,height);ctx.shadowBlur=0;}
  });
  ctx.restore();
 }
@@ -92,22 +92,19 @@ function scrim(ctx,art,w,h,color){
  ctx.fillStyle=color;
  ctx.beginPath();art.path(0,w,h).forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));ctx.closePath();ctx.fill();
 }
-function contents(ctx,paint,layout,report,tile,rect,art){
- const [,,tw,th]=rect;
- const [width,height]=[layout.route.slice(2),layout.status.slice(2),[layout.alertW,layout.alertH]][tile];
- ctx.clearRect(0,0,tw,th);
- ctx.save();ctx.scale(tw/width,th/height);
+function contents(ctx,paint,layout,report,tile,art){
+ const {width,height,clearWidth,clearHeight,sx,sy}=art.tile(tile,layout);
+ ctx.clearRect(0,0,clearWidth,clearHeight);
+ ctx.save();ctx.scale(sx,sy);
  try{paint.panel(ctx,art,tile,layout,report,width,height);}finally{ctx.restore();}
 }
 
 // One WebGL draw for curved visor glass and WOSY direction marks.
 export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>document.createElement('canvas')}={}){
- const atlasZones=[0,1,2].map(art.atlas);
- const [atlasW,atlasH]=art.atlas(3);
- const layers=atlasZones.map(rect=>{
+ const layers=[0,1,2].map(()=>{
   const sheet=canvasFactory(),ctx=sheet.getContext('2d');
   if(!ctx)throw Error('Visor text canvas is unavailable');
-  return {rect,sheet,ctx};
+  return {sheet,ctx};
  });
  const pipeline=program(`#version 300 es
  uniform bool detached;
@@ -214,10 +211,11 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
   const plan=art.observe(snapshot,density,hardware,!!r.alert),raster=plan>>>8;
   for(const [i,l] of layers.entries()){
    if(plan&16){
-    l.sheet.width=l.rect[2]*raster;l.sheet.height=l.rect[3]*raster;
-    l.ctx.setTransform(raster,0,0,raster,0,0);
+    const [,,width,height,scale]=art.raster(i,raster);
+    l.sheet.width=width;l.sheet.height=height;
+    l.ctx.setTransform(scale,0,0,scale,0,0);
    }
-   if(plan&(1<<i))contents(l.ctx,fitText,layout,r,i,l.rect,art);
+   if(plan&(1<<i))contents(l.ctx,fitText,layout,r,i,art);
   }
   if(plan&8){drawLayout={...layout,detached};art.compose(drawLayout,r,putProjected);}
   return Boolean(plan&8);
@@ -232,13 +230,15 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
   if(plan&23)requireCleanGpu(gl);
   gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,atlas);
   if(plan&16){
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,atlasW*raster,atlasH*raster,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   const [width,height]=art.raster(3,raster);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
    requireCleanGpu(gl);
    art.cache(2,0,0,0,16);
   }
   for(const [i,l] of layers.entries()){
    if(!(plan&(1<<i)))continue;
-   gl.texSubImage2D(gl.TEXTURE_2D,0,l.rect[0]*raster,l.rect[1]*raster,gl.RGBA,gl.UNSIGNED_BYTE,l.sheet);
+   const [x,y]=art.raster(i,raster);
+   gl.texSubImage2D(gl.TEXTURE_2D,0,x,y,gl.RGBA,gl.UNSIGNED_BYTE,l.sheet);
    requireCleanGpu(gl);
    art.cache(2,0,0,0,1<<i);
   }
@@ -246,7 +246,7 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
   gl.uniform4fv(z,zones);gl.uniform4fv(tc,coords);gl.uniform1fv(mt,motion);gl.bindVertexArray(vao);
   gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);
   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-  gl.drawArrays(gl.TRIANGLES,0,216);
+  gl.drawArrays(gl.TRIANGLES,0,art.drawRecords());
   gl.disable(gl.BLEND);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);
   return true;
  }

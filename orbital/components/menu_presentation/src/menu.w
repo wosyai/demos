@@ -108,6 +108,14 @@ i32(f64,f64) menu_ink_pixels=fn(dimension,scale){
  i32 base=core.float_to_sint_trunc<i32>(fraction);
  if(fraction>core.sint_to_float<f64>(base)){base+1}else{base}
 };
+f64(i32,f64,f64,f64,i32) menu_ink_canvas=fn(lane,width,height,density,paused){
+ f64 scale=ink.density(width,height,density,paused);
+ f64 backing_width=core.sint_to_float<f64>(menu_ink_pixels(width,scale));
+ f64 backing_height=core.sint_to_float<f64>(menu_ink_pixels(height,scale));
+ if(lane==0){backing_width}else{if(lane==1){backing_height}else{
+  if(lane==2){backing_width/width}else{backing_height/height}
+ }}
+};
 layout=namespace menu_presentation "layout.w";
 unit(f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) waypoint_zone=fn(w,h,edge,u,v,ax,ay,aw,ah,bx,by,bw,bh){
  layout.direction_cue(w,h,edge,u,v,ax,ay,aw,ah,bx,by,bw,bh)
@@ -503,6 +511,10 @@ i32(f64,f64,i32) visor_observe=fn(density,hardware,alert){
  }
 };
 i32(i32,i32,f64,f64,i32,i32,i32) visor_cache=fn(o,v,d,h,c,m,w){art.cache(o,v,d,h,c,m,w)};
+unit(i32,i32) visor_atlas_raster=fn(i,raster){art.atlas_raster(i,raster);};
+unit(i32,f64,f64,f64,f64,f64,f64,i32) visor_paint_tile=fn(i,rw,rh,sw,sh,aw,ah,shape){art.paint_tile(i,rw,rh,sw,sh,aw,ah,shape);};
+i32() visor_draw_records=fn{6*6*6};
+unit(f64,f64,f64,f64) visor_paint_bar=fn(x,y,w,r){art.paint_bar(x,y,w,r);};
 unit(i32) visor_atlas_size=fn(i){art.atlas(i);};
 unit(i32) visor_atlas_uv=fn(i){art.atlas_uv(i);};
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,i32,f64,f64,i32,i32,f64,f64,i32,i32,f64,f64,f64) visor_art_compose=

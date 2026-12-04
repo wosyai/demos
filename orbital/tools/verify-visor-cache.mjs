@@ -17,6 +17,23 @@ async function fresh(){
  w._start();return {art,layout};
 }
 const {art}=await fresh();
+const paintLayout={route:[3,4,321.25,71.5],status:[5,7,331,94.125],alertW:152.75,alertH:46.5};
+for(const [tile,logicalW,logicalH,atlasH,offsetY] of [[0,321.25,71.5,224,0],[1,331,94.125,124,224],[2,152.75,46.5,90,352]]){
+ assert.deepEqual(art.tile(tile,paintLayout),{width:logicalW,height:logicalH,clearWidth:512,clearHeight:atlasH,sx:512/logicalW,sy:atlasH/logicalH});
+ assert.deepEqual(art.raster(tile,3),[0,3*offsetY,1536,3*atlasH,3]);
+}
+assert.deepEqual(art.raster(3,2),[1024,896,0,0,2]);
+assert.equal(art.drawRecords(),216);
+for(const ratio of [0,.125,.3,1]){
+ const ops=[];art.segments(9,12,94,ratio,(...v)=>ops.push(v));
+ const expected=[];
+ for(let i=0;i<8;i++){
+  expected.push([9+i*12,12,10,1.9,0,0]);
+  const active=10*Math.min(Math.max(ratio*8-i,0),1);
+  if(active>0)expected.push([9+i*12,12,active,1.9,0,1]);
+ }
+ assert.deepEqual(ops,expected);
+}
 let keys={visible:false,raster:0,allocated:0,pending:new Set(),alert:false};
 let seed=19;
 function next(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>13)%n;}

@@ -116,17 +116,43 @@ unit(i32) atlas=fn(which){
   out.number(which,row.x,row.y,row.w,row.h,0.0);
  };
 };
+unit(i32,i32) atlas_raster=fn(which,raster){
+ if(which>=0&&which<=3){
+  layout.R tile=atlas_rect(which);
+  f64 scale=core.sint_to_float<f64>(raster);
+  out.number(which,tile.x*scale,tile.y*scale,tile.w*scale,tile.h*scale,scale);
+ };
+};
+unit(i32,f64,f64,f64,f64,f64,f64,i32) paint_tile=fn(which,rw,rh,sw,sh,aw,ah,shape){
+ f64 width=if(which==0){rw}else{if(which==1){sw}else{aw}};
+ f64 height=if(which==0){rh}else{if(which==1){sh}else{ah}};
+ layout.R region=atlas_rect(which);
+ if(shape==0){out.number(which,width,height,region.w,region.h,0.0);}
+ else{out.number(which,region.w/width,region.h/height,0.0,0.0,0.0);};
+};
 unit(i32) atlas_uv=fn(which){
  layout.R row=atlas_rect(which);layout.R size=atlas_rect(3);
  out.number(which,(row.x+0.7)/size.x,(row.y+0.7)/size.y,(row.x+row.w-0.7)/size.x,(row.y+row.h-0.7)/size.y,0.0);
 };
-unit(i32,f64,f64,f64,f64) bar_cells=fn(i,x,y,cell,ratio){
- if(i<8){f64 k=core.sint_to_float<f64>(i);
- out.number(i,x+k*(cell+2.0),y,cell,1.9,cell*clamp(ratio*8.0-k,0.0,1.0));bar_cells(i+1,x,y,cell,ratio);};
+unit(i32,f64,f64,f64,f64,bool) bar_cells=fn(i,x,y,cell,ratio,paint){
+ if(i<8){
+  f64 k=core.sint_to_float<f64>(i);
+  f64 left=x+k*(cell+2.0);
+  f64 active=cell*clamp(ratio*8.0-k,0.0,1.0);
+  if(paint){
+   out.number(0,left,y,cell,1.9,0.0);
+   if(active>0.0){out.number(1,left,y,active,1.9,0.0);};
+  }else{out.number(i,left,y,cell,1.9,active);};
+  bar_cells(i+1,x,y,cell,ratio,paint);
+ };
 };
 unit(f64,f64,f64,f64) bar=fn(x,y,w,ratio){
  f64 cell=(w-14.0)/8.0;
- if(cell>0.0){bar_cells(0,x,y,cell,ratio);};
+ if(cell>0.0){bar_cells(0,x,y,cell,ratio,false);};
+};
+unit(f64,f64,f64,f64) paint_bar=fn(x,y,w,ratio){
+ f64 cell=(w-14.0)/8.0;
+ if(cell>0.0){bar_cells(0,x,y,cell,ratio,true);};
 };
 f64(f64,f64,f64) px=fn(v,w,n){clamp(v,-0.9,0.9)*w*0.5+w*0.5-n*0.5};
 f64(f64,f64,f64) py=fn(v,h,n){(0.0-clamp(v,-0.86,0.86))*h*0.5+h*0.5-n*0.5};

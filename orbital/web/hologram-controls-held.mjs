@@ -137,10 +137,9 @@ export function createHologramControls(gl,program,policy,transport,{canvasFactor
    if(inkPlan!==2)return inkPlan===1;
    const nextFade=policy.ink_veil(panel!==null);
    requireCleanGpu(gl);
-   const scale=policy.ink_density(width,height,Number(density),panel!==null);
-   const w=policy.menu_ink_pixels(width,scale),h=policy.menu_ink_pixels(height,scale);
+   const [w,h,sx,sy]=[0,1,2,3].map(lane=>policy.menu_ink_canvas(lane,width,height,density,panel!==null));
    if(sheet.width!==w)sheet.width=w;if(sheet.height!==h)sheet.height=h;
-   ctx.setTransform(w/width,0,0,h/height,0,0);ctx.clearRect(0,0,width,height);
+   ctx.setTransform(sx,0,0,sy,0,0);ctx.clearRect(0,0,width,height);
    if(panel)transport.paintPanel(policy,ctx,panel);
    for(const item of staticItems)transport.paint(policy,ctx,item);
    gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,texture);

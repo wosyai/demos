@@ -56,3 +56,9 @@ for(const w of [260,390,640,844,1366,4096,9999])for(const h of [260,390,844,1080
  assert.equal(p.ink_veil(paused),paused?.42:0);
 }
 console.log('PASS actual Wosy Canvas menu/joystick/panel transcript parity',count,'paint runs; 350 texture budget combinations');
+
+for(const [w,h,ratio,paused] of [[390,844,1,false],[393.2,815.4,1.3,true],[1280,721,2,false]]){
+ const d=p.ink_density(w,h,ratio,paused);
+ const pw=p.menu_ink_pixels(w,d),ph=p.menu_ink_pixels(h,d);
+ assert.deepEqual([0,1,2,3].map(lane=>p.menu_ink_canvas(lane,w,h,ratio,paused)),[pw,ph,pw/w,ph/h]);
+}

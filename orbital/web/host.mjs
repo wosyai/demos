@@ -1675,6 +1675,14 @@ function createVisorArtTransport(getPolicy,controlInk){
  return {imports,label,text,
   observe:(fields,density,hardware,alert)=>controlInk.observe(fields,()=>getPolicy().visor_observe(density,hardware,alert)),
   atlas:i=>row("visor_atlas_size",i).slice(0,4),
+  raster:(i,density)=>row("visor_atlas_raster",i,density),
+  tile(i,{route,status,alertW,alertH}){
+   const args=[i,route[2],route[3],status[2],status[3],alertW,alertH];
+   const [width,height,clearWidth,clearHeight]=row("visor_paint_tile",...args,0);
+   const [sx,sy]=row("visor_paint_tile",...args,1);
+   return {width,height,clearWidth,clearHeight,sx,sy};
+  },
+  drawRecords:()=>getPolicy().visor_draw_records(),
   uv:i=>row("visor_atlas_uv",i).slice(0,4),
   type:(i,w,n,k,low)=>row("visor_art_typography",i,w,n,k,low),
   boot(w,h,safe={},panels=[]){
@@ -1701,7 +1709,7 @@ function createVisorArtTransport(getPolicy,controlInk){
    receive("visor_art_compose",[d.width,d.height,d.alertW,d.alertH,...d.route,...d.status,
     m?.on,m?.x??0,m?.y??0,m?.aim,t?.on,t?.x,t?.y,t?.edge,!!a,a?.x??0,a?.y??0,a?.angle??0],emit);
   },
-  segments(x,y,w,r,cb){receive("visor_segment_bar",[x,y,w,r],cb);}
+  segments(x,y,w,r,cb){receive("visor_paint_bar",[x,y,w,r],cb);}
  };
 }
 async function createFlightHud(bytes){
