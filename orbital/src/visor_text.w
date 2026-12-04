@@ -114,6 +114,7 @@ panel=extern wasm "visor_panel_canvas" {
     f64(i32,i32,f64,f64,f64,f64) art;
     unit(f64,f64,f64,f64,i32,i32,i32) font;
     unit(i32,i32,f64,f64,f64,f64) shape;
+    unsafe unit(*?u8,u32,f64,f64) scrim;
     unit(f64,f64,f64,f64,f64) style;
 };
 u64(i64) memory_size=fn(n){core.int_extend<u64>(core.int_trunc<u32>(n))};
@@ -201,9 +202,12 @@ unit(i32,f64,f64,bool,f64,i32) metrics=fn(id,index,w,low,ratio,burn){
         }else{metrics(id+1,index,w,low,ratio,burn);};
     };
 };
+unit(std.utf8,f64,f64) scrim=fn(color,w,h){
+    unsafe{panel.scrim(color.data,core.int_trunc<u32>(color.length),w,h);};
+};
 unit(f64,f64,bool,bool,f64) status_panel=fn(w,h,low,thrust,ratio){
     i32 burn=if(thrust){1}else{0};
-    panel.shape(0,0,w,h,0.86,0.0);
+    scrim("rgba(3,18,27,0.86)",w,h);
     panel.shape(2,3,w,h,5.0,core.sint_to_float<f64>(burn));
     panel.shape(4,6,token(2,0)+2.0,token(4,1)-3.0,1.6,core.sint_to_float<f64>(burn));
     i32 state=if(nonempty(7)){7}else{if(thrust){22}else{8}};
@@ -285,7 +289,7 @@ bool(i32,i32) same_prompt=fn(a,b){
 };
 unit(f64,f64,f64,f64,bool,bool) route_panel=fn(w,h,sw,sh,low,portrait){
     i32 contact=contact_mode();
-    panel.shape(0,0,w,h,0.86,0.0);
+    scrim("rgba(3,18,27,0.86)",w,h);
     panel.shape(1,1,sw,sh,7.0,0.0);
     panel.shape(2,2,sw,sh,8.0,0.0);
     panel.shape(4,4,7.0,token(0,1)-2.0,1.2,core.sint_to_float<f64>(contact));
@@ -317,7 +321,7 @@ unit(f64,f64,f64,f64,bool,bool) route_panel=fn(w,h,sw,sh,low,portrait){
 unit(f64,f64,f64,f64) alert_panel=fn(w,h,sw,sh){
     if(nonempty(6)){
         i32 contact=contact_mode();
-        panel.shape(0,0,w,h,0.94,0.0);
+        scrim("rgba(3,18,27,0.94)",w,h);
         panel.shape(2,4,sw,sh,9.0,0.0);
         paint_field(6,token(8,0),token(8,1),panel.art(2,3,core.sint_to_float<f64>(contact),0.0,0.0,0.0),
             panel.art(2,4,core.sint_to_float<f64>(contact),0.0,0.0,0.0),span(6,w),2,0,false);
