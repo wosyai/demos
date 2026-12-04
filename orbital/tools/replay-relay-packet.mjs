@@ -434,11 +434,17 @@ if(relayCue){
  use(201);assert.equal(e.network_route(2),2);use(201);
  assert.equal(Boolean(e.mission_message()&16384),true,'redocking at the near end brings the real dial within reach');
  missionObserver.checkRelayService();
- const eye=S.slice(0,3),dial=fixture(202);
- assert.equal(e.world_use_ray(...eye,...dial.map((v,i)=>v-eye[i])),202,'the visible dial is usable with the native pick ray');
- assert.equal(e.network_route(5),1);
- missionObserver.checkRelayService();
- console.log('PASS Relay berth → reach dial → use dial with real pick ray');
+ const keyboard=process.argv.includes('--keyboard');
+ for(const id of [202,203]){
+  const eye=S.slice(0,3),object=fixture(id);
+  assert.equal(Boolean(e.mission_message()&16384),true,'the intended service fixture is in reach');
+  const actual=keyboard?e.context_action():e.world_use_ray(...eye,...object.map((v,i)=>v-eye[i]));
+  console.log('RELAY PRODUCTION ACTION',JSON.stringify({keyboard,id,actual,job:e.network_route(5)}));
+  assert.equal(actual,id,'the real contextual key or ray chooses the indicated fixture');
+  assert.equal(e.network_route(5),id-201);
+  if(id===202)missionObserver.checkRelayService();
+ }
+ console.log('PASS Relay berth → use dial and lock via production action');
  process.exit(0);
 }
 e.network_release();step();goal(4501,0);
