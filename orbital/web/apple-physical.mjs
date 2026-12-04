@@ -98,7 +98,7 @@ function uploadApple(gl,program,view,model,bitmaps) {
  const center=uniform('center'),spin=uniform('spin'),sun=uniform('sun'),shade=uniform('shade'),map=uniform('map'),painted=uniform('painted');
  const rigid=uniform('rigid'),basis=uniform('worldBasis'),reachable=uniform('reachable');
  gl.activeTexture(gl.TEXTURE5);
- const white=allocate("Texture");if(!white)throw Error("Apple GL reserve texture allocation failed.");gl.bindTexture(gl.TEXTURE_2D,white);
+ const white=allocate("Texture");if(!white)throw Error("Apple GL untextured sampler allocation failed.");gl.bindTexture(gl.TEXTURE_2D,white);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
  for(const [image,bitmap] of bitmaps) {
@@ -114,7 +114,9 @@ function uploadApple(gl,program,view,model,bitmaps) {
    gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,0,0);
   }
   const index=allocate("Buffer");if(!index)throw Error("Apple GL index allocation failed.");gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
-  return {vao,num:indices.length,type:indices instanceof Uint8Array?gl.UNSIGNED_BYTE:indices instanceof Uint16Array?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,shade,texture:images.get(image)};
+  const painted=image!==null,texture=painted?images.get(image):white;
+  if(!texture)throw Error("A required Apple material texture was not uploaded.");
+  return {vao,num:indices.length,type:indices instanceof Uint8Array?gl.UNSIGNED_BYTE:indices instanceof Uint16Array?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,shade,texture,painted};
  });
  gl.bindVertexArray(null);
  const error=gl.getError();
@@ -128,8 +130,8 @@ function uploadApple(gl,program,view,model,bitmaps) {
    gl.uniform3fv(sun,direction);
    gl.activeTexture(gl.TEXTURE5);gl.uniform1i(map,5);
    for(const mesh of meshes){
-    gl.uniform4fv(shade,mesh.shade);gl.uniform1i(painted,Number(Boolean(mesh.texture)));
-    gl.bindTexture(gl.TEXTURE_2D,mesh.texture??white);gl.bindVertexArray(mesh.vao);gl.drawElements(gl.TRIANGLES,mesh.num,mesh.type,0);
+    gl.uniform4fv(shade,mesh.shade);gl.uniform1i(painted,Number(mesh.painted));
+    gl.bindTexture(gl.TEXTURE_2D,mesh.texture);gl.bindVertexArray(mesh.vao);gl.drawElements(gl.TRIANGLES,mesh.num,mesh.type,0);
    }
  };
  }catch(error){
