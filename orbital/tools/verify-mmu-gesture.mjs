@@ -15,13 +15,14 @@ for(const {module,name} of WebAssembly.Module.imports(mod))
 engine=new WebAssembly.Instance(mod,imports).exports;
 engine._start();engine.select_deck(1);
 engine.camera_mode(2);engine.camera_advance(1/60,0);
-let scene,hand,rig,pose;
+let scene,hand,rig,pose,stockAsset;
 const raw=fs.readFileSync(bodyFile);
 async function bindPose(){
  scene=await bindRelayParts(engine,fs.readFileSync(relayFile));
  hand=await bindApolloHandPolicy(engine,fs.readFileSync(handFile));
  rig=bindAvatarRig(engine,read=>{packet=null;read();return packet},hand,scene);
- pose=new ApolloPose(openApolloGLB(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),scene),rig,scene);
+ stockAsset=openApolloGLB(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),scene);
+ pose=new ApolloPose(stockAsset,rig,scene);
 }
 await bindPose();
 const dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
@@ -259,16 +260,44 @@ console.log('rail boundary/gaze controls',JSON.stringify(boundaryReport));
 
 // Completion keeps the actual outgoing cylindrical rail attached to the
 // residual visual grip, independent of the already-completed physical vault.
+const stockGloveVertices=(asset)=>{
+ const left=asset.json.skins[0].joints.map(n=>asset.json.nodes[n].name.startsWith('LeftHand'));
+ return asset.json.meshes.flatMap(mesh=>mesh.primitives.flatMap(({attributes:a})=>{
+  const p=asset.accessor(a.POSITION),j=asset.accessor(a.JOINTS_0),w=asset.accessor(a.WEIGHTS_0),out=[];
+  for(let i=0;i<j.length/4;i++){
+   const joints=Array.from(j.slice(4*i,4*i+4)),weights=Array.from(w.slice(4*i,4*i+4));
+   if(joints.reduce((sum,slot,k)=>sum+(left[slot]?weights[k]:0),0)>.5)
+    out.push([p.slice(3*i,3*i+3),joints,weights]);
+  }
+  return out;
+ }));
+};
+const radial=(p,rail)=>Math.hypot(p[1]-rail.center[1],p[2]-rail.center[2])-rail.radius;
+const skinnedRadial=(vertices,palette,rail)=>{
+ let min=Infinity;
+ for(const [[x,y,z],joints,weights] of vertices){
+  let wy=0,wz=0;
+  for(let i=0;i<4;i++){
+   if(weights[i]===0)continue;
+   const at=joints[i]*16,w=weights[i];
+   wy+=w*(palette[at+1]*x+palette[at+5]*y+palette[at+9]*z+palette[at+13]);
+   wz+=w*(palette[at+2]*x+palette[at+6]*y+palette[at+10]*z+palette[at+14]);
+  }
+  min=Math.min(min,radial([0,wy,wz],rail));
+ }
+ return min;
+};
 const releaseResults=[];
 for(const hz of [60,120,240])for(const gaze of [0,36]){
  const initial=await startRail();
  const rail=rig.stationGrip(initial.frame);
  assert.ok(rail,'stock glove is holding the first rail');
+ const vertices=stockGloveVertices(stockAsset);assert(vertices.length>100,'actual stock left-glove skin is sampled');
  const dt=1000/hz;
  if(gaze)engine.input_pointer(0,gaze,1);
  for(let i=0;i<hz/5;i++)sample(engine.input_advance(dt,1));
  engine.input_action(0);
- let terminal=false,residual=false,zero=false,previous,leftMax=0,angleMax=0,minClear=Infinity;
+ let terminal=false,residual=false,zero=false,previous,leftMax=0,angleMax=0,minClear=Infinity,minMeshClear=Infinity;
  const relative=s=>s.solved.joints.Left.wrist.map((x,i)=>x-s.solved.joints.Left.shoulder[i]);
  const direction=s=>{
   const a=s.solved.joints.Left,d=a.palm.map((x,i)=>x-a.wrist[i]);
@@ -285,9 +314,9 @@ for(const hz of [60,120,240])for(const gaze of [0,36]){
    assert.notEqual(physics[16],cur.frame[16],'gameplay route already advanced');
   }
   if(cur.frame[8]<=.18){
+   minMeshClear=Math.min(minMeshClear,skinnedRadial(vertices,cur.solved.palette,rail));
    for(const landmark of [cur.solved.joints.Left.wrist,cur.solved.joints.Left.palm]){
-    const radial=Math.hypot(landmark[1]-rail.center[1],landmark[2]-rail.center[2])-rail.radius;
-    minClear=Math.min(minClear,radial);
+    minClear=Math.min(minClear,radial(landmark,rail));
    }
    if(previous&&previous.frame[8]<=.18){
     leftMax=Math.max(leftMax,dist(relative(previous),relative(cur)));
@@ -304,9 +333,10 @@ for(const hz of [60,120,240])for(const gaze of [0,36]){
   previous=cur;
  }
  assert(terminal&&residual&&zero,'exercise both interpolation boundaries of a completed vault');
+ assert(minMeshClear>=0,'no sampled stock glove vertex enters the outgoing rail cylinder');
  assert(minClear>=0,'wrist and palm landmarks do not enter the outgoing rail cylinder in the release tail');
  assert(leftMax<.060*60/hz,'tail does not keep the previously measured 93 mm terminal jump');
  assert(angleMax<15*60/hz,'tail orientation is continuous at the release frame cadence');
- releaseResults.push({hz,gaze,relativeWristStepM:leftMax,wristStepDegrees:angleMax,landmarkClearanceM:minClear});
+ releaseResults.push({hz,gaze,relativeWristStepM:leftMax,wristStepDegrees:angleMax,landmarkClearanceM:minClear,gloveVertices:vertices.length,gloveClearanceM:minMeshClear});
 }
 console.log('outgoing rail tail',JSON.stringify(releaseResults));
