@@ -99,6 +99,14 @@ i32 part=0;
 unit(std.utf8) emit=fn(s){
  unsafe {view.text(slot,part,s.data,core.int_trunc<u32>(s.length));};
 };
+unit(i32,i32) timing_copy=fn(line,flag){
+ if(line==0){emit("Local timing diagnostics");};
+ if(line==1){if(flag==1){emit("Stop trace");}else{emit("Record trace");};};
+ if(line==2){emit("Save trace");};
+ if(line==3){if(flag==0){emit("renderer not reported");}else{if(flag==1){emit("software rasterizer");}else{emit("renderer not identified as software");};};};
+ if(line==4){emit(" backing · rAF P90 ");};
+ if(line==5){emit("—");};
+};
 unit(i32,i32) opening_copy=fn(branded,field){
  if(branded!=0){
   slot=0;part=0;

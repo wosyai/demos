@@ -1622,18 +1622,19 @@ function hud(){
 function text(id,value){const node=$(id);if(node.textContent!==value)node.textContent=value;}
 let timing;
 function setupTiming(){
+ const copy=(line,flag=0)=>menuString("timing_copy",line,flag).text;
  const panel=document.createElement("aside");
- panel.setAttribute("aria-label","Local timing diagnostics");
+ panel.setAttribute("aria-label",copy(0));
  panel.className="orbital-timing";
  const readout=document.createElement("output"), start=document.createElement("button"), save=document.createElement("button");
- start.type=save.type="button";start.textContent="Record trace";save.textContent="Save trace";save.disabled=true;
+ start.type=save.type="button";start.textContent=copy(1);save.textContent=copy(2);save.disabled=true;
  panel.append(readout,start,save);document.querySelector("main").append(panel);
  let samples=[];
- const kind=!rendererInfo?"renderer not reported":rasterSoftware?"software rasterizer":"renderer not identified as software";
+ const kind=copy(3,Number(!!rendererInfo)*(2-Number(Boolean(rasterSoftware))));
  start.onclick=()=>{
    const state=startup.timing_toggle(samples.length);
    if(state===1)samples=[];
-   start.textContent=state===1?"Stop trace":"Record trace";save.disabled=state!==2;
+   start.textContent=copy(1,state);save.disabled=state!==2;
  };
  save.onclick=()=>{
    const url=URL.createObjectURL(new Blob([JSON.stringify({
@@ -1649,7 +1650,7 @@ function setupTiming(){
    if(event&2)start.click();
    if(event&4){
     const p=startup.timing_value(2);
-    readout.textContent=w+"×"+h+" backing · rAF P90 "+(p<0?"—":p.toFixed(1))+" ms";
+    readout.textContent=w+"×"+h+copy(4)+(p<0?copy(5):p.toFixed(1))+" ms";
    }
  };
 }
@@ -1986,7 +1987,6 @@ try{
  if(!sceneRenderResponse.ok)throw Error("Scene render policy could not be downloaded.");
  sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),gl.polygonOffset.bind(gl),rendererLabel);
  const hardware=sceneRender.renderer(rendererLabel.length);rasterSoftware=hardware&1;detailHardware=hardware&2;
- if(flags&128)timing=setupTiming();
  if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
  if(!response.ok)throw Error("The station engine could not be downloaded.");
  const {instance}=await WebAssembly.instantiate(await response.arrayBuffer(),{
@@ -2056,6 +2056,7 @@ try{
   fuel_ratio(value){visualFuelRatio=value;}
  }})).instance.exports;
  menuPolicy._start();
+ if(flags&128)timing=setupTiming();
  const openingText=lane=>menuString("opening_copy",wosyHome,lane).text;
  const openingTitle=openingText(0);
  if(openingTitle){
