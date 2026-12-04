@@ -10,8 +10,9 @@ const w=new WebAssembly.Module(readFileSync(process.env.ORBITAL_TEST_WASM??new U
 const packets={};const im={};for(const {module,name} of WebAssembly.Module.imports(w)){(im[module]??={})[name]=name==='frame'?(p,n)=>{S=Array.from(new Float32Array(e.memory.buffer,p,n));}:name==='visual'?(p,n)=>{V=Array.from(new Float64Array(e.memory.buffer,p,n));}:()=>0;}
 e=new WebAssembly.Instance(w,im).exports;e._start();e.select_deck(1);if(process.env.SEED_WORLD==="1")e.field_begin(0);
 const verifyPowerHud=process.argv.includes('--verify-power-hud');
+const verifyWrongPart=process.argv.includes('--verify-wrong-part');
 const verifyPowerPrerequisite=process.argv.includes('--verify-power-prerequisite');
-const missionObserver=process.argv.includes('--verify-cooling-hud')||verifyPowerHud||verifyPowerPrerequisite
+const missionObserver=process.argv.includes('--verify-cooling-hud')||verifyPowerHud||verifyPowerPrerequisite||verifyWrongPart
  ? (await import('./verify-cooling-relay-hints.mjs')).bindCoolingHints(e) : null;
 const coolingHud=process.argv.includes('--verify-cooling-hud')?missionObserver:null;
 
@@ -526,10 +527,20 @@ if(attempt==='deflect'){
  assert.equal(e.interface_actions()&4,0);
  assert.equal(desc(2,0),2,'incorrect actual part stays attached to suit');
  assert.equal(e.relay_part_take(0),0,'no dropping into active berth');
- e.network_release();step();
+ if(verifyWrongPart){
+  missionObserver.checkWrongRelayPart(true);
+  if(process.argv.includes('--keyboard'))missionObserver.releaseByKeyboard(2);
+  else missionObserver.releaseByTouch(2);
+  assert.equal(desc(2,0),2,'releasing the berth alone does not drop the keyboard');
+  missionObserver.checkWrongRelayPart(false);
+ }else{e.network_release();}
+ step();
  relative(2,[[0.05,-4.6,1.77,.55,.11]]);
  beforeDrop=[2,3,4].map(lane=>desc(2,lane));
- assert.equal(e.relay_part_take(0),1);goal(4101);
+ if(verifyWrongPart)missionObserver.dropWrongRelayPart(!process.argv.includes('--keyboard'));
+ else assert.equal(e.relay_part_take(0),1);
+ assert.equal(desc(2,0),1,'wrong part is now loose');
+ goal(4101);
  assert.deepEqual([2,3,4].map(lane=>desc(2,lane)),beforeDrop,'wrong item persists at actual release pose');
  pick(1);goal(201);
  }else{

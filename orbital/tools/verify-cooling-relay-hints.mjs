@@ -3,13 +3,17 @@ import {readFileSync} from 'node:fs';
 
 export function bindCoolingHints(engine) {
  const load=env=>readFileSync(process.env[env]);
+ let secondaryCopy='', menu;
  const keyboardOnly=env=>{
   const mod=new WebAssembly.Module(load(env)), imports={};
   for(const {module,name} of WebAssembly.Module.imports(mod))
-   (imports[module]??={})[name]=()=>{throw Error('Unexpected keyboard import: '+name)};
+   (imports[module]??={})[name]=module==='menu_view'&&name==='text'
+    ? (slot,p,n)=>{secondaryCopy+=new TextDecoder().decode(new Uint8Array(menu.memory.buffer,p,n));}
+    : ()=>{throw Error('Unexpected keyboard import: '+name)};
   return new WebAssembly.Instance(mod,imports).exports;
  };
- const menu=keyboardOnly('ORBITAL_MENU_WASM'),pointer=keyboardOnly('ORBITAL_POINTER_WASM');
+ menu=keyboardOnly('ORBITAL_MENU_WASM');
+ const pointer=keyboardOnly('ORBITAL_POINTER_WASM');
  menu._start?.();pointer._start?.();
  const strings=[],touch=[];
  const copy=(buffer,p,n)=>buffer.push(new TextDecoder().decode(new Uint8Array(hud.memory.buffer,p,n)));
@@ -29,6 +33,34 @@ export function bindCoolingHints(engine) {
   return menu.keyboard_code(code.length,word(0),word(3),word(6),word(9));
  }
  return {
+  checkWrongRelayPart(docked){
+   for(const coarse of [0,1]){
+    assert.equal(hud.mission_hud_view(coarse,0,1,1,0,0,0,100),1);
+    const [objective,help,compact,prompt]=row.slice(1,5).map(i=>labels[i]);
+    console.log('WRONG RELAY PART',JSON.stringify({docked,coarse,objective,help,compact,prompt}));
+    assert.equal(objective,'Wrong part');
+    if(process.env.ORBITAL_HUD_MEASURE_ONLY)continue;
+    if(docked){
+     assert.equal(help,'Release the berth, then drop the keyboard. Pick up the dish under Relay.');
+     assert.equal(compact,'Release, then drop the keyboard');
+     assert.equal(prompt,coarse?'Tap “Release berth”.':'Shift+E to release.');
+    }else{assert.equal(prompt,coarse?'Tap “Drop part”.':'Press Q to drop the keyboard.');}
+   }
+  },
+  dropWrongRelayPart(coarse){
+   assert.equal(engine.network_route(2),0);
+   assert.equal(engine.secondary_input(0,1,1,0,0),3);
+   if(coarse){
+    secondaryCopy='';
+    const button=menu.secondary_packet(3,0,1);
+    assert.equal(button,3);
+    assert.equal(secondaryCopy,'Drop part');
+    assert.equal(engine.secondary_input(1,1,1,0,button),3);
+   }else{
+    assert.equal(menu.keyboard_mission(keyCode('KeyQ'),1,0,0,0,1),6);
+    assert.equal(engine.secondary_input(2,1,1,0,0),11);
+   }
+  },
   checkPowerPrerequisite(locked){
    for(const coarse of [0,1]){
     assert.equal(hud.mission_hud_view(coarse,0,1,1,0,0,0,100),1);

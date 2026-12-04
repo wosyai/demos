@@ -298,8 +298,8 @@ unit() publish_copy=fn{
  emit_caption("Drop the keyboard and pick up the dish under the relay.\n");
  emit_caption("Ditch the keyboard\n");
  emit_caption("Press Q to drop the keyboard.\n");
- emit_caption("The part on your suit is not the replacement dish. Release the berth to let it go.\n");
- emit_caption("Release to drop the wrong part\n");
+ emit_caption("Release the berth, then drop the keyboard. Pick up the dish under Relay.\n");
+ emit_caption("Release, then drop the keyboard\n");
  emit_caption("Tap “Drop part”.\n");
  emit_caption("Approach the fill control\n");
  emit_caption("Follow the marker around the rail. The control lights blue when you can use it.\n");
