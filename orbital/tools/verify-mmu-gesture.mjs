@@ -1,0 +1,81 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {ApolloPose,openApolloGLB} from '../web/apollo-woven-suit.mjs';
+import {bindAvatarRig,bindApolloHandPolicy} from '../web/rig-wosy-apple-cradle.mjs';
+import {bindRelayParts} from '../web/relay-parts-bridge.mjs';
+
+const [engineFile,handFile,relayFile,bodyFile]=process.argv.slice(2);
+const mod=new WebAssembly.Module(fs.readFileSync(engineFile));
+let engine, physics, visual, packet;
+const imports={};
+for(const {module,name} of WebAssembly.Module.imports(mod))
+ (imports[module]??={})[name]=name==='frame'?(p,n)=>physics=[...new Float32Array(engine.memory.buffer,p,n)]:
+  name==='visual'?(p,n)=>visual=[...new Float64Array(engine.memory.buffer,p,n)]:
+  name==='avatar_rig'?(p,n)=>packet=[...new Float64Array(engine.memory.buffer,p,n)]:()=>0;
+engine=new WebAssembly.Instance(mod,imports).exports;
+engine._start();engine.select_deck(1);
+engine.camera_mode(2);engine.camera_advance(1/60,0);
+const scene=await bindRelayParts(engine,fs.readFileSync(relayFile));
+const hand=await bindApolloHandPolicy(engine,fs.readFileSync(handFile));
+const rig=bindAvatarRig(engine,read=>{packet=null;read();return packet},hand,scene);
+const raw=fs.readFileSync(bodyFile);
+const pose=new ApolloPose(openApolloGLB(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),scene),rig,scene);
+const dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
+const angle=(a,b)=>2*Math.asin(Math.min(1,dist(a,b)/2))*180/Math.PI;
+const trs=hand.arm.localTRS;
+const q=(values,p)=>values[Math.ceil(p*values.length)-1];
+const metrics={firstHeadDeg:[],firstAxesJump:[],peakAxesSubstep:[],headRemainingDeg:[],gapLeftM:[],gapRightM:[],ikLeftM:[],ikRightM:[]};
+const alphas=[0,.25,.5,.75,1];
+function sample(alpha){
+ engine.project_visual(alpha,16/9,2);
+ const frame=visual.slice(0,38);
+ const controls=rig.controls(frame);
+ const solved=pose.solve(frame,{contact:null});
+ const gear=hand.arm.worldBasis(false,frame.slice(0,3),rig.axes(frame).body);
+ const expected=controls.map((c,i)=>{
+  const p=rig.mmuGrasps()[i];
+  return hand.arm.multiply(hand.arm.multiply(gear,c.pivot),trs(p.translation,p.orientation)).slice(12,15);
+ });
+ assert(solved.palette.every(Number.isFinite));
+ return {frame,solved,expected};
+}
+
+for(let i=0;i<18;i++)engine.tick(1/60,0,0,0);
+let previous=sample(1);
+for(let i=0;i<96;i++){
+ const dir=i%2===0?1:-1;
+ engine.set_thrust(dir*.8,dir*.6);
+ engine.set_rotator(dir*.55,-dir*.63);
+ engine.tick(1/60,0,dir*.18,dir*.12);
+ const now=alphas.map(sample);
+ const current=now.at(-1);
+ assert.equal(physics[9],0,'fixture must remain free drifting');
+ assert.equal(physics[8],0,'fixture must keep both hands at MMU');
+ metrics.firstHeadDeg.push(angle(previous.solved.helmetForward,now[0].solved.helmetForward));
+ metrics.headRemainingDeg.push(angle(now[0].solved.helmetForward,current.solved.helmetForward));
+ const command=o=>o.frame.slice(33,37);
+ const jumps=now.map((x,j)=>dist(command(j?now[j-1]:previous),command(x)));
+ metrics.firstAxesJump.push(jumps[0]);
+ metrics.peakAxesSubstep.push(Math.max(...jumps));
+ for(const s of now)for(const [side,j] of [['Left',0],['Right',1]]){
+  metrics['gap'+side+'M'].push(dist(s.solved.joints[side].wrist,s.expected[j]));
+  metrics['ik'+side+'M'].push(s.solved.joints[side].error);
+ }
+ previous=current;
+}
+console.log(JSON.stringify(Object.fromEntries(Object.entries(metrics).map(([k,v])=>{
+ const sorted=v.sort((a,b)=>a-b);
+ return [k,{p95:q(sorted,.95),max:sorted.at(-1)}];
+})),null,2));
+
+if(!process.argv.includes('--measure-only')){
+ assert(q(metrics.firstHeadDeg,.95)>12,
+  'helmet must take the new sampled aim on the first presented subframe');
+ assert(Math.max(...metrics.headRemainingDeg)<1e-6,'head must not trail latest sampled aim');
+ assert(Math.max(...metrics.firstAxesJump)<1e-6,'no whole control jump at tick boundary');
+ assert(q(metrics.peakAxesSubstep,.95)<.66,'MMU travel should be spread across subframes');
+ for(const side of ['Left','Right']){
+  assert(Math.max(...metrics['gap'+side+'M'])<1e-6,'glove must remain on its moving control');
+  assert(Math.max(...metrics['ik'+side+'M'])<1e-6,'MMU endpoint must remain within the arm span');
+ }
+}

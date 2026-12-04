@@ -3201,13 +3201,16 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
     if(d>0.0&&deck==1&&!atmosphere&&visor_phase==0){advance_field_pose(core.float_extend<f64>(d));};
     unsafe {host.frame(core.pointer_cast<*?u8>(&?state[0]),38);};
 };
-unit(u64,bool,bool,f64) project_frame=fn(i,blend,snap,alpha){
+unit(u64,bool,bool,bool,f64) project_frame=fn(i,blend,snap,free_eva,alpha){
     if(i<38){
         f64 curr=core.float_extend<f64>(state[i]);f64 old=core.float_extend<f64>(prior_state[i]);
-        f64 value=if(!blend){curr}else{if(i==3||i==21){old+projection.wrap(curr-old)*alpha}
-            else{if(i<5||i==8||i==22||(!snap&&i>=12&&i<=14)){old+(curr-old)*alpha}else{curr}}};
+        f64 value=if(!blend||(free_eva&&(i==3||i==4))){curr}
+        else{if(i==3||i==21){old+projection.wrap(curr-old)*alpha}
+            else{if(i<5||i==8||i==22||(!snap&&i>=12&&i<=14)||(free_eva&&i>=33&&i<=36)){
+                old+(curr-old)*alpha
+            }else{curr}}};
         presentation[i]=core.float_extend<f64>(core.float_trunc<f32>(value));
-        project_frame(i+1,blend,snap,alpha);
+        project_frame(i+1,blend,snap,free_eva,alpha);
     };
 };
 i32() cargo_egress_route=fn{
@@ -3300,7 +3303,11 @@ unit() project_waypoint=fn{
 unit(f64,f64,i32) project_visual=fn(alpha,aspect,avatar){
     bool blend=present_history&&state[15]==prior_state[15]&&state[32]==prior_state[32];
     bool snap=projection.discrete_contact(state[19])||projection.discrete_contact(prior_state[19]);
-    project_frame(0,blend,snap,alpha);
+    // The unbound helmet and camera use the same newest sampled aim. Interpolate
+    // the MMU and its attached wrists together, without blending contact edges.
+    bool free_eva=deck==1&&!reentry_exercise&&!atmosphere&&!compute_docked
+        &&mode==0&&prior_state[9]==0.0&&state[8]==0.0&&prior_state[8]==0.0;
+    project_frame(0,blend,snap,free_eva,alpha);
     f64 x=presentation[0];f64 y=presentation[1];f64 z=presentation[2];
     f64 heading=presentation[3];f64 tilt=presentation[4];
     bool eva=state[15]==1.0;bool entry=state[32]==1.0;
