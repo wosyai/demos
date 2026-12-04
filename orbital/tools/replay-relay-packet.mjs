@@ -3,6 +3,7 @@ import {observeTurnedMesh} from './turned-mesh-observer.mjs';
 import {verifyCargo} from './verify-cargo-presentation.mjs';
 import {makeVerifier,targetCamera} from './verify-relay-packet.mjs';
 import {createHash} from "node:crypto";
+import {bindRelayParts} from '../web/relay-parts-bridge.mjs';
 import {bindPresentedRay} from './verify-presented-ray-wosy.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -276,7 +277,37 @@ const expected=empty?1:2;
 console.log(empty?'LEFT CARTRIDGE AT CRADLE':'REAL PICKUP',S.slice(0,3),'fuel',e.network_status(1));
 
 const centers = [[44,18,-35],[-36,-18,-43],[-10,39,31]];
-function relative(from,points){const c=centers[from-1];for (const [x,y,z,speed,near] of points)fly(c[0]+x,c[1]+y,c[2]+z,speed,near)}
+const approachSamples=[];
+const rackAudit=process.argv.includes('--verify-rack-approach');
+const rackGuide=rackAudit?await bindRelayParts(e,readFileSync(process.env.RELAY_PARTS_WASM)):null;
+function observeRackApproach(site){
+ if(!rackAudit||e.network_route(2)!==0)return;
+ const packet=e.mission_message(),target=(packet>>10)&3;
+ if(target!==site)return;
+ const p=[0,1,2].map(i=>e.mission_target(site,i));
+ const dir=p.map((x,i)=>x-S[i]);
+ if(Math.hypot(...dir)>8)return;
+ const saved=S.slice(3,5);
+ const want=[Math.atan2(dir[0],-dir[2]),Math.atan2(dir[1],Math.hypot(dir[0],dir[2]))];
+ for(const [w,h] of [[1280,720],[390,844]]){
+  e.tick(0,0,want[0]-S[3],want[1]-S[4]); e.project_visual(1,w/h,2);
+  const eye=V.slice(38,41),clip=e.camera_clip(...eye,...p);
+  const args=[...eye,...V.slice(54,58),...V.slice(46,48),...V.slice(44,46),1,...V.slice(60,64)];
+  const marker=[...rackGuide.waypoint(...args)];
+  if(marker[0]===201){
+   assert.equal(site,2);assert.equal(marker[3],0);
+   assert.ok(Math.max(Math.abs(marker[1]),Math.abs(marker[2]))<=1);
+   assert.ok(clip>=.97,'the added coupler marker does not show through the rack');
+  }
+  e.scan_contacts(0,0,1);
+  assert.deepEqual([...rackGuide.waypoint(...args)],marker,'the viewport waypoint is independent of the scan cache');
+  const scan=[0,1,2,3,4].map(l=>e.scan_value(site+1,l));
+  approachSamples.push({site,w,h,clip,marker,scan,dist:e.mission_target(site,3)});
+ }
+ e.tick(0,0,saved[0]-S[3],saved[1]-S[4]);
+}
+function relative(from,points){const c=centers[from-1];for (const [x,y,z,speed,near] of points){fly(c[0]+x,c[1]+y,c[2]+z,speed,near);observeRackApproach(from);}}
+process.on('exit',()=>{if(rackAudit)console.log('RACK APPROACH',JSON.stringify(approachSamples));});
 if(!empty){
  const order=[],startFuel=e.network_status(1);
  for(const [id,text] of [[14,30],[15,30],[16,31]]){
