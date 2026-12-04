@@ -143,7 +143,7 @@ export async function bindRelayParts(engine, bytes) {
   try{
    const length=policy.apple_glb_header(bytes.byteLength);
    if(length<0)throw Error("Invalid apple GLB.");
-   return {length,offset:policy.apple_glb_section(length,0),base:policy.apple_glb_section(length,1)};
+   return {length,offset:policy.apple_glb_section(bytes.byteLength,length,0),base:policy.apple_glb_section(bytes.byteLength,length,1),bin:policy.apple_glb_section(bytes.byteLength,length,2)};
   }finally{assetData=null;}
  },applePolicy:policy.apple_asset_policy,appleAssetView:policy.apple_glb_view,appleAssetAccessor:policy.apple_glb_accessor,
  appleStart:policy.apple_embedded_start,appleAccessorLane:policy.apple_accessor_lane,applePrimitive:policy.apple_glb_primitive,appleAccessShape:policy.apple_glb_shape,
@@ -161,6 +161,10 @@ export async function bindRelayParts(engine, bytes) {
   finally{appleIndices=null;}
  },
  materialTint:factor=>[0,1,2,3].map(lane=>policy.glb_color_channel(factor!=null,factor?.[lane])),
+ glbArity:entry=>named(entry,policy.glb_arity),
+ appleCheckedAccessor:policy.apple_checked_accessor,appleUvSpan:policy.apple_uv_span,
+ apolloCheckedAccessor:policy.apollo_checked_accessor,apolloImageStart:policy.apollo_image_start,
+ apolloMatrixCount:policy.apollo_matrix_count,apolloMatrixLane:policy.apollo_matrix_lane,
  apolloMesh:entry=>named(entry,policy.apollo_mesh_flags),
  apolloGloveJoint:(entry,mmu)=>named(entry,policy.apollo_glove_joint,mmu),
  apolloStock(digest){

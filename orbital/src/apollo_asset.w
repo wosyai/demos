@@ -136,6 +136,33 @@ std.utf8 thigh_flap="thigh_pocket_flap";
 bool(std.utf8,i32) named=fn(token,length){
  token.length==core.int_extend<u64>(length)&&prefix_at(token,0,length,0)
 };
+std.utf8 glb_scalar="SCALAR";
+std.utf8 glb_v2="VEC2";
+std.utf8 glb_v3="VEC3";
+std.utf8 glb_v4="VEC4";
+std.utf8 glb_m4="MAT4";
+i32(i32) glb_arity=fn(length){
+ if(named(glb_scalar,length)){1}else{if(named(glb_v2,length)){2}else{
+ if(named(glb_v3,length)){3}else{if(named(glb_v4,length)){4}else{if(named(glb_m4,length)){16}else{0}}}
+ }}
+};
+f64(f64) component_width=fn(component){
+ if(component==5121.0){1.0}else{if(component==5123.0){2.0}else{if(component==5125.0||component==5126.0){4.0}else{0.0}}}
+};
+f64(i32,f64,f64,f64,f64,i32,f64,i32,f64,f64,f64,f64) checked_accessor=
+fn(lane,base,bin_size,view_offset,view_size,offset_set,offset,stride_set,stride,count,arity,component){
+ f64 relative=if(offset_set!=0){offset}else{0.0};
+ f64 step=if(stride_set!=0){stride}else{0.0};
+ f64 width=component_width(component)*arity;
+ f64 start=accessor_start(base,bin_size,view_offset,view_size,relative,count,width,step);
+ if(start<0.0){-1.0}else{if(lane==0){start}else{count*arity}}
+};
+f64(f64,f64,i32,f64,f64) image_start=fn(base,bin_size,offset_set,offset,length){
+ f64 relative=if(offset_set!=0){offset}else{0.0};
+ if(byte_range(bin_size,relative,length)==0){-1.0}else{base+relative}
+};
+i32(f64) matrix_count=fn(length){core.float_to_sint_trunc<i32>(length/16.0)};
+i32(i32,i32) matrix_lane=fn(index,lane){16*(index+lane)};
 i32(i32) mesh_flags=fn(length){
  bool torso=named(torso_arms,length);
  bool near_visible=torso||named(forearm_body,length)||named(forearm_face,length)||named(forearm_glass,length)||

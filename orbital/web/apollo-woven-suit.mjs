@@ -116,24 +116,25 @@ export class ApolloPose {
 }
 
 const components={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array};
-const arity={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
 export function openApolloGLB(bytes,assets){
  const {json:jsonBytes,offset:jsonOffset,base,bin}=assets.apolloContainer(bytes);
  const json=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,jsonOffset,jsonBytes)));
  function accessor(i){
-  const a=json.accessors[i],v=json.bufferViews[a.bufferView],C=components[a.componentType],size=arity[a.type];
-  const start=v.byteOffset??0,offset=a.byteOffset??0;
-  if(!C||!size)throw Error('Invalid Apollo GLB accessor type.');
-  const address=assets.apolloAccessorStart(base,bin,start,v.byteLength,offset,a.count,size*C.BYTES_PER_ELEMENT,v.byteStride??0);
-  if(address<0)throw Error('Invalid Apollo GLB accessor.');
-  return new C(bytes,address,a.count*size);
+  const a=json.accessors[i],v=json.bufferViews[a.bufferView],C=components[a.componentType],size=assets.glbArity(a.type);
+  if(!C||!size)throw Error("Invalid Apollo GLB accessor type.");
+  const facts=[base,bin,v.byteOffset??0,v.byteLength,a.byteOffset!=null,a.byteOffset,v.byteStride!=null,v.byteStride,a.count,size,a.componentType];
+  const address=assets.apolloCheckedAccessor(0,...facts);
+  if(address<0)throw Error("Invalid Apollo GLB accessor.");
+  return new C(bytes,address,assets.apolloCheckedAccessor(1,...facts));
  }
  const ibm=accessor(json.skins[0].inverseBindMatrices);
- const bind=Array.from({length:ibm.length/16},(_,i)=>ibm.subarray(i*16,i*16+16));
+ const bind=Array.from({length:assets.apolloMatrixCount(ibm.length)},
+  (_,i)=>ibm.subarray(assets.apolloMatrixLane(i,0),assets.apolloMatrixLane(i,1)));
  function image(i){
-  const a=json.images[i],v=json.bufferViews[a.bufferView],offset=v.byteOffset??0;
-  if(!assets.apolloRange(bin,offset,v.byteLength))throw Error("Invalid Apollo GLB image.");
-  return new Blob([new Uint8Array(bytes,base+offset,v.byteLength)],{type:a.mimeType});
+  const a=json.images[i],v=json.bufferViews[a.bufferView];
+  const address=assets.apolloImageStart(base,bin,v.byteOffset!=null,v.byteOffset,v.byteLength);
+  if(address<0)throw Error("Invalid Apollo GLB image.");
+  return new Blob([new Uint8Array(bytes,address,v.byteLength)],{type:a.mimeType});
  }
  return {json,bind,image,accessor};
 }

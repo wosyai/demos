@@ -1,22 +1,27 @@
 // One rigid prop in station coordinates, independent of the active camera.
 // Preserve the exact opening position and velocity; visibility never owns its lifetime.
 export function openApple(bytes,radius,policy) {
- const {length,offset:jsonOffset,base}=policy.inspectApple(bytes);
+ const {length,offset:jsonOffset,base,bin}=policy.inspectApple(bytes);
  const j=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,jsonOffset,length)));
- const C={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array},W={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
+ const C={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array};
  function raw(view){
   const offset=view?.byteOffset??0,length=view?.byteLength;
-  const address=policy.appleStart(base,bytes.byteLength-base,typeof offset==='number'?offset:NaN,typeof length==='number'?length:NaN,view?.buffer===0);
+  const address=policy.appleStart(base,bin,typeof offset==='number'?offset:NaN,typeof length==='number'?length:NaN,view?.buffer===0);
   if(address<0)throw Error('Invalid apple buffer view.');
   return new Uint8Array(bytes,address,length);
  }
  function accessor(i){
-  const a=j.accessors[i],v=j.bufferViews[a?.bufferView],Type=C[a?.componentType],n=W[a?.type];
-  if(!policy.appleAccessShape(typeof a?.componentType==='number'?a.componentType:NaN,n,typeof a?.count==='number'?a.count:NaN,!!a?.sparse,!!a?.normalized))throw Error('Unexpected apple accessor.');
-  const blob=raw(v),width=n*Type.BYTES_PER_ELEMENT,stride=v.byteStride??width,offset=a.byteOffset??0;
-  if(!policy.appleAssetAccessor(blob.byteLength,a.count,width,stride,offset))throw Error('Invalid apple accessor range.');
-  const result=new Type(a.count*n);
-  for(let k=0;k<a.count;k++)result.set(new Type(bytes,policy.appleAccessorLane(blob.byteOffset,offset,stride,k,n,0),n),policy.appleAccessorLane(blob.byteOffset,offset,stride,k,n,1));
+  const a=j.accessors[i],v=j.bufferViews[a?.bufferView],Type=C[a?.componentType],n=policy.glbArity(a?.type);
+  const component=typeof a?.componentType==='number'?a.componentType:NaN,count=typeof a?.count==='number'?a.count:NaN;
+  if(!policy.appleAccessShape(component,n,count,!!a?.sparse,!!a?.normalized))throw Error("Unexpected apple accessor.");
+  const blob=raw(v),facts=[blob.byteLength,blob.byteOffset,component,count,a.byteOffset!=null,typeof a.byteOffset==='number'?a.byteOffset:NaN,
+   v.byteStride!=null,typeof v.byteStride==='number'?v.byteStride:NaN,n];
+  const start=policy.appleCheckedAccessor(0,...facts);
+  if(start<0)throw Error("Invalid apple accessor range.");
+  const stride=policy.appleCheckedAccessor(1,...facts);
+  const result=new Type(policy.appleCheckedAccessor(2,...facts));
+  for(let k=0,rows=policy.appleCheckedAccessor(3,...facts);k<rows;k++)
+   result.set(new Type(bytes,policy.appleAccessorLane(start,0,stride,k,n,0),n),policy.appleAccessorLane(start,0,stride,k,n,1));
   return result;
  }
  const roots=j.scenes?.[j.scene??0]?.nodes??[],node=j.nodes?.[roots[0]];
@@ -24,7 +29,7 @@ export function openApple(bytes,radius,policy) {
  const parts=j.meshes[node.mesh].primitives.map(p=>{
   if(!policy.applePrimitive(p.mode===undefined?policy.applePolicy(3,0):typeof p.mode==='number'?p.mode:NaN,typeof p.indices==='number'?p.indices:NaN))throw Error('Expected indexed triangles.');
   const pos=accessor(p.attributes.POSITION),normal=accessor(p.attributes.NORMAL);
-  const uv=policy.applePolicy(2,p.attributes.TEXCOORD_0!==undefined)?accessor(p.attributes.TEXCOORD_0):new Float32Array(pos.length/3*2),indices=accessor(p.indices);
+  const uv=policy.applePolicy(2,p.attributes.TEXCOORD_0!==undefined)?accessor(p.attributes.TEXCOORD_0):new Float32Array(policy.appleUvSpan(0,pos.length)).fill(policy.appleUvSpan(1,pos.length)),indices=accessor(p.indices);
   if(!policy.appleAttributes(pos,normal,uv,indices))
     throw Error('Unexpected apple attribute data.');
   const material=j.materials?.[p.material]?.pbrMetallicRoughness??{},texture=material.baseColorTexture?.index;
