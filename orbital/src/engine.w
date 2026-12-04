@@ -4123,6 +4123,7 @@ i32() hud_view=fn{
     code
 };
 unit() celestial_profile=fn{sky_art.publish();};
+i32(i32) star_anchor_decode=fn(extent){sky_art.decode_anchors(extent)};
 bool drew_view=false;
 bool saw_spin=false;
 bool drew_avatar=false;

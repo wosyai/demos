@@ -119,12 +119,6 @@ function uploadRequiredAsset(asset,upload){
   publish?.();
  }catch(cause){failRequiredAsset(asset,cause);}
 }
-function starAnchorBytes(buffer,width,height){
- const bytes=new Uint8Array(buffer),stride=width*4;
- if(bytes.length!==stride*height)throw Error("The angular star catalogue has the wrong extent.");
- for(let i=stride;i<bytes.length;i++)bytes[i]+=bytes[i-stride];
- return bytes;
-}
 function watchRequiredImage(image,asset,upload){
  image.onload=()=>uploadRequiredAsset(asset,()=>upload(image));
  image.onerror=error=>failRequiredAsset(asset,error);
@@ -278,7 +272,7 @@ void main(){
  armUV=armPose.w<0.?vec2(0.):(vec2(uvHigh%16u,uvHigh/16u)*256.+armUVLow)/4095.;
 }`;
 // Wosy's one Sun drives the station, fitted suit, depth pass and sky.
-let orbitalSun, skyArt,materialArt;
+let orbitalSun, skyArt,materialArt,anchorInput;
 const glslVec=v=>"vec3("+Array.from(v,x=>x.toFixed(7)).join(",")+")";
 const sunShader = profile => `
 const vec3 sunDir=${glslVec(profile.subarray(0,3))};
@@ -2176,6 +2170,11 @@ try{
    indexed:uploadIndexed,hands:()=>{},
    avatar_rig(p,n){rigRow=new Float64Array(engine.memory.buffer,p,n);},
    material_art(p,n){if(n!==132)throw Error("Unexpected station material profile");materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
+   star_anchor_input(p,n){new Uint8Array(engine.memory.buffer,p,n).set(anchorInput);},
+   star_anchor_upload(p,n,w,h){
+    gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,starAnchors);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8UI,w,h,0,gl.RGBA_INTEGER,gl.UNSIGNED_BYTE,new Uint8Array(engine.memory.buffer,p,n));
+   },
    sky_art(p,n){if(n!==51)throw Error("Unexpected celestial profile");skyArt=new Float64Array(engine.memory.buffer,p,n);},
    hud_view(p,n){if(n!==23)throw Error("Unexpected HUD projection");ownedHud.set(hudBorrow(p,n));hudRow=ownedHud;},
    render_budget(p,n){if(n!==3)throw Error("Unexpected renderer plan");renderPlan=new Float64Array(engine.memory.buffer,p,n);},
@@ -2423,10 +2422,9 @@ try{
    return new Response(response.body.pipeThrough(new globalThis.DecompressionStream("gzip"))).arrayBuffer();
   });
   Promise.all([stars.decode(),anchors]).then(([,raw])=>uploadRequiredAsset("The starfield",()=>{
-   const [w,h]=skyArt.subarray(43,45);
-   const bytes=starAnchorBytes(raw,w,h);
-   gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,starAnchors);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8UI,w,h,0,gl.RGBA_INTEGER,gl.UNSIGNED_BYTE,bytes);
+   anchorInput=new Uint8Array(raw);
+   try{if(engine.star_anchor_decode(raw.byteLength)!==1)throw Error("The angular star catalogue is invalid or unavailable.");}
+   finally{anchorInput=undefined;}
    gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,starTexture);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,stars);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
