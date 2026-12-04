@@ -27,8 +27,9 @@ fn(lane,size,base,component,count,offset_set,offset,stride_set,stride,arity,comp
   if(lane==0){base+relative}else{if(lane==1){step}else{if(lane==2){count*arity}else{count}}}
  }
 };
-f64(f64,f64,f64,f64,i32) embedded_start=fn(base,size,offset,length,embedded){
- if(embedded==0||view(size,offset,length)==0){-1.0}else{base+offset}
+f64(f64,f64,i32,f64,f64,i32) embedded_start=fn(base,size,reported,offset,length,embedded){
+ f64 local=if(reported!=0){offset}else{0.0};
+ if(embedded==0||view(size,local,length)==0){-1.0}else{base+local}
 };
 f64(f64,f64,f64,f64,f64,i32) accessor_lane=fn(base,offset,step,index,arity,lane){
  if(lane==0){base+offset+index*step}else{index*arity}

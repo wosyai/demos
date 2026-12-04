@@ -149,12 +149,12 @@ i32(i32) glb_arity=fn(length){
 f64(f64) component_width=fn(component){
  if(component==5121.0){1.0}else{if(component==5123.0){2.0}else{if(component==5125.0||component==5126.0){4.0}else{0.0}}}
 };
-f64(i32,f64,f64,f64,f64,i32,f64,i32,f64,f64,f64,f64) checked_accessor=
-fn(lane,base,bin_size,view_offset,view_size,offset_set,offset,stride_set,stride,count,arity,component){
+f64(i32,f64,f64,i32,f64,f64,i32,f64,i32,f64,f64,f64,f64) checked_accessor=
+fn(lane,base,bin_size,view_set,view_offset,view_size,offset_set,offset,stride_set,stride,count,arity,component){
  f64 relative=if(offset_set!=0){offset}else{0.0};
  f64 step=if(stride_set!=0){stride}else{0.0};
  f64 width=component_width(component)*arity;
- f64 start=accessor_start(base,bin_size,view_offset,view_size,relative,count,width,step);
+ f64 start=accessor_start(base,bin_size,if(view_set!=0){view_offset}else{0.0},view_size,relative,count,width,step);
  if(start<0.0){-1.0}else{if(lane==0){start}else{count*arity}}
 };
 f64(f64,f64,i32,f64,f64) image_start=fn(base,bin_size,offset_set,offset,length){

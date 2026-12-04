@@ -122,7 +122,7 @@ export function openApolloGLB(bytes,assets){
  function accessor(i){
   const a=json.accessors[i],v=json.bufferViews[a.bufferView],C=components[a.componentType],size=assets.glbArity(a.type);
   if(!C||!size)throw Error("Invalid Apollo GLB accessor type.");
-  const facts=[base,bin,v.byteOffset??0,v.byteLength,a.byteOffset!=null,a.byteOffset,v.byteStride!=null,v.byteStride,a.count,size,a.componentType];
+  const facts=[base,bin,v.byteOffset!=null,v.byteOffset,v.byteLength,a.byteOffset!=null,a.byteOffset,v.byteStride!=null,v.byteStride,a.count,size,a.componentType];
   const address=assets.apolloCheckedAccessor(0,...facts);
   if(address<0)throw Error("Invalid Apollo GLB accessor.");
   return new C(bytes,address,assets.apolloCheckedAccessor(1,...facts));

@@ -5,8 +5,8 @@ export function openApple(bytes,radius,policy) {
  const j=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,jsonOffset,length)));
  const C={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array};
  function raw(view){
-  const offset=view?.byteOffset??0,length=view?.byteLength;
-  const address=policy.appleStart(base,bin,typeof offset==='number'?offset:NaN,typeof length==='number'?length:NaN,view?.buffer===0);
+  const offset=view?.byteOffset,length=view?.byteLength;
+  const address=policy.appleStart(base,bin,offset!=null,typeof offset==='number'?offset:NaN,typeof length==='number'?length:NaN,view?.buffer===0);
   if(address<0)throw Error('Invalid apple buffer view.');
   return new Uint8Array(bytes,address,length);
  }
