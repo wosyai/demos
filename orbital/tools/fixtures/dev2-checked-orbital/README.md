@@ -61,3 +61,11 @@ normally; the Node/WASM import received pointer 66575 (not divisible by 4),
 count 4, and lanes `[3.5, 0, 2.425605042272943e-38, 0]` instead of
 `[0.5, 1.5, 2.5, 3.5]`. Successful linking or return value 1 does not
 count as passing this test.
+
+`moved_mutable_reference.w` is a separate **compile-only negative**. A
+normal call consuming `*!Packet` moves the reference per the base-language
+Copy And Move rule. The caller cannot then borrow through that moved binding.
+The a9146a8e toolchain advanced this invalid source to the builder in a
+sentinel test; do not execute it. The corresponding positive is
+`stable_reborrow_after_branch.w`: the caller lends `&!(*packet)` instead of
+moving its original reference.
