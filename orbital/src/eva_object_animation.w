@@ -34,9 +34,9 @@ Motion(Motion,f64,bool,a.Vec,a.Vec,a.Vec,a.Vec,a.Vec,a.Vec,bool,bool,f64,f64,i32
  a.Vec wrist=track(before,goal,dt*(if(held){1.65-load*0.50}else{1.9}));
  a.Vec palm_target=if(aims){local(basis,a.mul(a.normalized(normal),-1.0))}else{a.v(0.0,0.0,1.0)};
  f64 grip=follow(prev.close_amount,if(held){1.0}else{0.0},dt*(if(held){7.0}else{9.0}));
- bool mounted=a.length(a.sub(wrist,local_rest))<=0.00000001;
+ bool mounted=wrist.x==local_rest.x&&wrist.y==local_rest.y&&wrist.z==local_rest.z;
  i32 phase=if(held){2}else{if(prev.phase==2||grip>0.0){3}else{if(aims){1}else{if(thrust>0.0){4}
-  else{if(brace>0.0){5}else{if(mounted){0}else{6}}}}}};
+  else{if(brace>0.04){5}else{if(mounted){0}else{6}}}}}};
  {.wrist_local=wrist;.palm=track(prev.palm,palm_target,dt*6.0);.close_amount=grip;.brace_amount=brace;.push=push;.seq=push_seq;.phase=phase;}
  }};
 f64(Motion) leg_weight=fn(state){
