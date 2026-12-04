@@ -1,8 +1,18 @@
 export async function bindApolloHandPolicy(engine,bytes){
  let stockReachOps,handInput,palette,shift,orientation,held,wire,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls,catalogGroups;
- let digitRows;
+ let digitRows,posePorts;
+ const nativeMatrix=(x,y,z,a,b,c,d,e,f,g,h,i)=>[x,y,z,0,a,b,c,0,d,e,f,0,g,h,i,1];
  const viewBasis=new Float64Array(4);
  const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_stock_view:{op(i){return stockReachOps[i]();}},
+ apollo_solve_view:{
+  read:(...args)=>posePorts.read(...args),joint_index:(...args)=>posePorts.jointIndex(...args),
+  select_contact:kind=>posePorts.selectContact(kind),knuckle_count:side=>posePorts.knuckleCount(side),
+  style:(...args)=>posePorts.style(...args),object_pose:(...args)=>engine.avatar_object_pose(...args),
+  equipment:(...m)=>posePorts.equipment(nativeMatrix(...m)),
+  write:(kind,joint,...m)=>posePorts.write(kind,joint,nativeMatrix(...m)),
+  report_vector:(side,lane,...v)=>posePorts.reportVector(side,lane,v),
+  report_scalar:(...args)=>posePorts.reportScalar(...args)
+ },
  apollo_camera_math:{cos:Math.cos,sin:Math.sin,result(a,b,c,d){viewBasis[0]=a;viewBasis[1]=b;viewBasis[2]=c;viewBasis[3]=d;}},
  apollo_digit_input:{sample(row,index){return digitRows[row][index];}},
  apollo_body_catalog:{
@@ -74,6 +84,11 @@ export async function bindApolloHandPolicy(engine,bytes){
  const v=(id,a,b,p)=>vec(id,a,b,null,null,p);
  const measure=(id,a,b,c)=>{wire.set(a,0);wire.set(b,16);if(c)wire.set(c,32);return wasm.arm_measure(id);};
  return {
+  solvePose(ports,target,stock,contact,wrist,forward,count){
+   posePorts=ports;palette=target;
+   try{return wasm.suit_solve(stock,contact,wrist,forward,count);}
+   finally{posePorts=null;palette=null;}
+  },
   cameraBasis(heading,tilt){wasm.suit_camera_basis(heading,tilt);return viewBasis;},
   legSteps(){return Array.from({length:wasm.suit_leg_step(-1,0)},(_,step)=>[0,1,2,3].map(lane=>wasm.suit_leg_step(step,lane)));},
   helmetAnchor(){return [0,1,2,3].map(wasm.suit_helmet_anchor);},
