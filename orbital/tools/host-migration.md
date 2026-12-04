@@ -207,3 +207,9 @@ Final review should compare exact e080782 semantics except explicitly corrected 
 - Render Scene emits all five grip shader values from the existing WOSY rig packet. Even the inactive shader values come from that receipt. The browser does not decide contact shading or retain an implicit material radius.
 - HUD, hologram and plaque reuse presentation receipts for visibility, copy, thumb displacement and pointer capture projection. DOM measurements, focus/hover and CSS writes are native effects, not a second state authority.
 - Earth publishes residency after the complete native WebGL upload receipt; Visor Text emits full scrim RGBA. Missing or partial WebGL operations do not count as success.
+
+### Opening and timing receipt follow-up
+
+- The inline selector publishes its numeric WOSY result directly; branded HTML attributes are presentation only. The module download error event is bound to the actual entry element, not a CSS state marker.
+- Gameplay pause reads the WOSY interface state, not the dialog element. The browser still performs focus, modal and native cancel effects.
+- WOSY classifies the diagnostic renderer, rounds the recorded timing lanes, and emits a P90 decimal precision or an em dash. The browser captures native timing and serializes the resulting number or presentation text.

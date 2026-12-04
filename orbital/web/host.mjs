@@ -61,7 +61,8 @@ function failRequiredAsset(asset,cause){
  activity(3);
  relayAudio.setActive(false);
  releaseDesktopLook();
- if(pauseDialog.open)pauseDialog.close();
+ engine?.interface_command(2);
+ pauseDialog.close();
  $("launch-settings").append(qualityLabel);
  $("intro").hidden=false;
  $("error").textContent=requiredAssetFailure.message;
@@ -83,6 +84,7 @@ function watchRequiredImage(image,asset,upload){
 const phase=()=>flightSession?.(0,0,0,0)??0;
 const phaseName=()=>["ready","starting","playing"][phase()];
 const canPlay=()=>Boolean(startup?.flight_activity(7));
+const menuPaused=()=>Boolean(engine?.interface_command(0));
 const flightInputLive=()=>Boolean(startup?.flight_input_live());
 function reflectPhase(){
  main.dataset.wosySession=phaseName();invalidate();
@@ -101,7 +103,7 @@ function cancelWosyBoot(){
  reflectPhase();
 }
 function updateWosyLaunch(t){
- const effects=startup.opening_tick(t,active,document.hidden,pauseDialog.open,!!apolloBody?.stockEyeSeat,
+ const effects=startup.opening_tick(t,active,document.hidden,menuPaused(),!!apolloBody?.stockEyeSeat,
    visual?.length,visual?.[42],hudRow?.length,frame?.[15],hudRow?.[15],bootInk);
  const p=flightSession(8,0,0,0);
  bootFrame=p>=0?p:null;bootInk=flightSession(10,0,0,0);
@@ -1139,7 +1141,7 @@ function applyLens(next,notify=true){
  }
 }
 function togglePausedView(){
- if(!engine?.camera_pause_toggle(!!apolloBody,frame?.[15]===1,pauseDialog.open))return;
+ if(!engine?.camera_pause_toggle(!!apolloBody,frame?.[15]===1,menuPaused()))return;
  hideZoom();applyLens(engine.interface_lens(0,0),false);
  clearDriftProjection();invalidatePresentedPick();invalidate(3);hud();
 }
@@ -1182,7 +1184,7 @@ function updateFlightMarkers(){
  if(!markerPolicy)return;
  const waypointData=relayPartsPolicy.waypoint(...renderEye,...renderBasis,...renderRoll,...renderOptics,visorZoom,
    visual[60],visual[61],visual[62],visual[63]);
- markerPolicy.marker_packet(Number(active&&!pauseDialog.open),Number(canPlay()),Number(!document.hidden),
+ markerPolicy.marker_packet(Number(active&&!menuPaused()),Number(canPlay()),Number(!document.hidden),
    ...waypointData,engine.forward_marker(0),engine.forward_marker(1),
    engine.forward_marker(2),visorZoom,hudRow?.[17]??0,hudRow?.[22]??0,markerOverride);
 }
@@ -1489,7 +1491,7 @@ function render(alpha) {
  }
  driftPolicy?.step(bind,depthClip,w/Math.max(1,canvas.clientWidth),
      active,canPlay(),stationView,document.hidden,pose[9],tracked,performance.now(),frame);
- const inkPasses=startup.flight_ink_passes(pauseDialog.open,!!inkState);
+ const inkPasses=startup.flight_ink_passes(menuPaused(),!!inkState);
  if(inkPasses&1)visorInstrument?.render(bootInk);
  if(inkPasses&2)contactInk?.render();
  hologramControls?.render();
@@ -1568,7 +1570,7 @@ async function createFlightHud(bytes){
 function dispatchCoast(request,repeated=false){
  if(!menuPolicy||!engine)return;
  engine.hud_view();
- const command=menuPolicy.coast_command(request,+active,+(canPlay()&&!pauseDialog.open),
+ const command=menuPolicy.coast_command(request,+active,+(canPlay()&&!menuPaused()),
    hudRow[22],engine.kit_status(),engine.input_status(),+repeated);
  if(command)engine.input_action(command);
 }
@@ -1578,7 +1580,7 @@ function hud(){
  const eva=frame[15]===1;
  engine.hud_view();
  const [speed,driftAngle,drift,isEntry,lost,,,flightStatus]=hudRow;
- const {w,labels}=flightHud, r=hudRow, kit=engine.kit_status(), play=+!pauseDialog.open;
+ const {w,labels}=flightHud, r=hudRow, kit=engine.kit_status(), play=+!menuPaused();
  labels.fill("");
  const flags=w.flight_packet(r[15],frame[16],r[16],r[17],r[18],r[19],r[20],r[21],r[22],r[6],r[5],+coarseShadow,r[8],kit,r[4]);
  const display=w.flight_display(r[8],active,flightStatus,lost);
@@ -1683,7 +1685,7 @@ function animate(t){
  engine.quality_adapt(period,Number(active),Number(nativeQuality),Number(rasterSoftware));
  relayAudio.setActive(Boolean(frameGate(Number(active),Number(canPlay()),Number(!document.hidden))&2));
  if(flightSession(14,0,0,0)===1)engine.field_begin(appleElapsed);
- const ticks=flightSession(11,0,Number(active),Number(pauseDialog.open));
+ const ticks=flightSession(11,0,Number(active),Number(menuPaused()));
  const alpha=engine.frame_input_alpha(period,ticks);
  if(frameGate(Number(active),Number(canPlay()),0)&1)gesture(7,0,t);
  updateWosyLaunch(t);
@@ -1925,7 +1927,7 @@ function pauseExercise(){
 function sendEscape(kind,e){
  if(flightFailed())return;
  const packet=menuPolicy?.keyboard_escape(kind,e?keyMods(e):0,Number(Boolean(e?.repeat)),
-   Number(canPlay()),phase(),Number(active),Number(pauseDialog.open),engine?.interface_command(0)??0,performance.now())??0;
+   Number(canPlay()),phase(),Number(active),Number(menuPaused()),engine?.interface_command(0)??0,performance.now())??0;
  if(packet&256)e?.preventDefault();
  const action=packet&255;
  if(action===1){flightSession(4,0,0,0);updateWosyLaunch(performance.now());}
@@ -2317,7 +2319,7 @@ try{
   hud();
  }
  for(const id of ["start","training","reentry"])$(id)?.addEventListener("click",soundSwitch.activate,{capture:true});
- canvas.addEventListener("pointerdown",event=>{if(startup.audio_contact(pauseDialog.open))soundSwitch.activate(event);},{capture:true});
+ canvas.addEventListener("pointerdown",event=>{if(startup.audio_contact(menuPaused()))soundSwitch.activate(event);},{capture:true});
  window.addEventListener("blur",()=>relayAudio.setActive(false));
  requestAnimationFrame(animate);
 }catch(e){$("error").textContent=String(e.message);setOpeningFailure(String(e.message));reportOpeningFailure();console.error(e);}
@@ -2361,7 +2363,7 @@ function updateNetworkVisor(){
  const bounds=canvas.getBoundingClientRect();
  const clip=lastPickCamera?.depthClip;
  warningText=[];warningPose=null;
- const proven=warningPolicy?.warning_packet(Number(active&&!pauseDialog.open),Number(canPlay()),Number(!document.hidden),
+ const proven=warningPolicy?.warning_packet(Number(active&&!menuPaused()),Number(canPlay()),Number(!document.hidden),
     Number(Boolean(clip)),clip?.[0]??0,clip?.[1]??0,bounds.height,warningObjective)??0;
  const visible=Boolean(proven);
  inkWarning=visible?{label:warningText[0],x:warningPose[2],y:warningPose[3],angle:warningPose[4]}:null;
@@ -2432,7 +2434,7 @@ function updateNetworkTouch(){
 
 
 function secondaryInput(kind,receipt=0,event){
- const result=engine?.secondary_input(kind,active,canPlay(),pauseDialog.open,receipt)??0;
+ const result=engine?.secondary_input(kind,active,canPlay(),menuPaused(),receipt)??0;
  if(result&8)event?.preventDefault();
  if(kind&&(result&7)){invalidate();hud();updateNetworkHud();updateNetworkTouch();}
  return result&7;
