@@ -1,7 +1,8 @@
 %%start
 scene=extern wasm "ship_scene" {f32(i32,i32,i32) network_shape; i32(i32) scenery_motion;};
 io=extern wasm "ship_io" {
- unsafe unit(i32,*?u8,i32) storage;
+ unsafe unit(i32,*?u8,i32) asset_section;
+ unsafe unit(i32,*?u8,i32) assembly_section;
  unsafe unit(*?u8,i32,*?u8,i32) mesh;
  unit(i32,i32,i32,f64,f64,f64,f64,f64,f64) range;
  i32(i32) static_index;
@@ -49,14 +50,25 @@ u16[16][16][16] outid185=[outid50,outid50,outid50,outid50,outid50,outid50,outid5
 u16[16][16][16][3] outid341=[outid185,outid185,outid185];
 u16(i32) get_outi=fn(i){outid341[core.int_extend<u64>(i/4096)][core.int_extend<u64>((i/256)%16)][core.int_extend<u64>((i/16)%16)][core.int_extend<u64>(i%16)]};
 unit(i32,u16) put_outi=fn(i,x){outid341[core.int_extend<u64>(i/4096)][core.int_extend<u64>((i/256)%16)][core.int_extend<u64>((i/16)%16)][core.int_extend<u64>(i%16)]=x;};
-unit() expose=fn{unsafe {
-io.storage(0,core.pointer_cast<*?u8>(&?tabled408[0][0][0][0]),1848);
-io.storage(1,core.pointer_cast<*?u8>(&?assetvd443[0][0][0][0]),212608);
-io.storage(2,core.pointer_cast<*?u8>(&?assetid411[0][0][0][0]),19788);
-io.storage(3,core.pointer_cast<*?u8>(&?boundsd443[0][0][0][0]),2016);
-io.storage(4,core.pointer_cast<*?u8>(&?basevd408[0][0][0][0]),65536);
-io.storage(5,core.pointer_cast<*?u8>(&?baseid376[0][0][0][0]),8192);
-};};
+i32(i32) load_static_asset=fn(total){
+ i32 table_bytes=1848;i32 vertex_bytes=212608;i32 element_bytes=19788;i32 bounds_bytes=2016;
+ if(total!=table_bytes+vertex_bytes+element_bytes+bounds_bytes){0}else{
+  unsafe {
+   io.asset_section(0,core.pointer_cast<*?u8>(&?tabled408[0][0][0][0]),table_bytes);
+   io.asset_section(table_bytes,core.pointer_cast<*?u8>(&?assetvd443[0][0][0][0]),vertex_bytes);
+   io.asset_section(table_bytes+vertex_bytes,core.pointer_cast<*?u8>(&?assetid411[0][0][0][0]),element_bytes);
+   io.asset_section(table_bytes+vertex_bytes+element_bytes,core.pointer_cast<*?u8>(&?boundsd443[0][0][0][0]),bounds_bytes);
+  };1
+ }
+};
+i32(i32,i32) load_assembly=fn(vertices_bytes,indices_bytes){
+ if(vertices_bytes<0||vertices_bytes>65536||indices_bytes<0||indices_bytes>8192){0}else{
+  unsafe {
+   io.assembly_section(0,core.pointer_cast<*?u8>(&?basevd408[0][0][0][0]),vertices_bytes);
+   io.assembly_section(1,core.pointer_cast<*?u8>(&?baseid376[0][0][0][0]),indices_bytes);
+  };1
+ }
+};
 i32 cursor_v=0;i32 cursor_i=0;i32 base_at=0;i32 base_words=0;i32 base_indices=0;bool valid=true;
 f64 lo_x=0.0;f64 lo_y=0.0;f64 lo_z=0.0;f64 hi_x=0.0;f64 hi_y=0.0;f64 hi_z=0.0;
 f64(f64,f64) min=fn(a,b){if(a<b){a}else{b}};
