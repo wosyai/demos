@@ -99,6 +99,14 @@ f64(f64) glb_json_length=fn(size){
   }
  }
 };
+f64(f64,i32) glb_section=fn(length,lane){
+ if(lane==0){20.0}else{if(lane==1){length+28.0}else{word(length+20.0)}}
+};
+f64(f64,f64,f64,f64,f64,f64,f64,f64) accessor_start=fn(base,bin_size,view_offset,view_size,offset,count,element_size,stride){
+ if(access(bin_size,view_offset,view_size,offset,count,element_size,stride)==0){-1.0}
+ else{base+view_offset+offset}
+};
+i32(i32,f64) mesh_node=fn(with_mesh,skin){if(with_mesh!=0&&skin==0.0){1}else{0}};
 i32(f64,f64,f64) byte_range=fn(size,offset,length){
  if(integer(offset)&&integer(length)&&offset<=size&&length<=size-offset){1}else{0}
 };

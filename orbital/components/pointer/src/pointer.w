@@ -1,5 +1,5 @@
 %%start
-roster = namespace pointer "contact_roster.w";
+roster = namespace orbital "contact_roster.w";
 math = extern wasm "pointer_math" { f64(f64) pointer_sqrt; };
 browser = extern wasm "pointer_view" {
  i32(i32,f64) camera;

@@ -1,14 +1,14 @@
 // One rigid prop in station coordinates, independent of the active camera.
 // Preserve the exact opening position and velocity; visibility never owns its lifetime.
 export function openApple(bytes,radius,policy) {
- const len=policy.inspectApple(bytes),base=28+len;
- const j=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,len)));
+ const {length,offset:jsonOffset,base}=policy.inspectApple(bytes);
+ const j=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,jsonOffset,length)));
  const C={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array},W={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
  function raw(view){
-  if(!view||view.buffer!==0)throw Error('Expected embedded apple buffers.');
-  const offset=view.byteOffset??0,length=view.byteLength;
-  if(typeof offset!=='number'||typeof length!=='number'||!policy.appleAssetView(bytes.byteLength-base,offset,length))throw Error('Invalid apple buffer view.');
-  return new Uint8Array(bytes,base+offset,length);
+  const offset=view?.byteOffset??0,length=view?.byteLength;
+  const address=policy.appleStart(base,bytes.byteLength-base,typeof offset==='number'?offset:NaN,typeof length==='number'?length:NaN,view?.buffer===0);
+  if(address<0)throw Error('Invalid apple buffer view.');
+  return new Uint8Array(bytes,address,length);
  }
  function accessor(i){
   const a=j.accessors[i],v=j.bufferViews[a?.bufferView],Type=C[a?.componentType],n=W[a?.type];
@@ -16,7 +16,7 @@ export function openApple(bytes,radius,policy) {
   const blob=raw(v),width=n*Type.BYTES_PER_ELEMENT,stride=v.byteStride??width,offset=a.byteOffset??0;
   if(!policy.appleAssetAccessor(blob.byteLength,a.count,width,stride,offset))throw Error('Invalid apple accessor range.');
   const result=new Type(a.count*n);
-  for(let k=0;k<a.count;k++)result.set(new Type(bytes,blob.byteOffset+offset+k*stride,n),k*n);
+  for(let k=0;k<a.count;k++)result.set(new Type(bytes,policy.appleAccessorLane(blob.byteOffset,offset,stride,k,n,0),n),policy.appleAccessorLane(blob.byteOffset,offset,stride,k,n,1));
   return result;
  }
  const roots=j.scenes?.[j.scene??0]?.nodes??[],node=j.nodes?.[roots[0]];

@@ -16,6 +16,13 @@ i32(f64) inspect=fn(length){
         }
     }
 };
+f64(f64,i32) section=fn(length,lane){if(lane==0){20.0}else{length+28.0}};
+f64(f64,f64,f64,f64,i32) embedded_start=fn(base,size,offset,length,embedded){
+ if(embedded==0||view(size,offset,length)==0){-1.0}else{base+offset}
+};
+f64(f64,f64,f64,f64,f64,i32) accessor_lane=fn(base,offset,step,index,arity,lane){
+ if(lane==0){base+offset+index*step}else{index*arity}
+};
 bool(f64) natural=fn(x){
     x>=0.0&&x<=9007199254740991.0&&core.sint_to_float<f64>(core.float_to_sint_trunc<i64>(x))==x
 };

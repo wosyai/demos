@@ -61,7 +61,7 @@ export function createSuitAudio(options = {}) {
     const effect=command(5,running(),haptic);
     if(!effect)return 0;
     const src = ctx.createBufferSource(), gain = ctx.createGain();
-    if (!buffers.has(kind)) buffers.set(kind, bufferFor(kind));
+    if(command(9,buffers.has(kind)))buffers.set(kind,bufferFor(kind));
     src.buffer = buffers.get(kind);
     src.playbackRate.value = synthesis.playback(strength);
     gain.gain.value = synthesis.gain(strength,contact);

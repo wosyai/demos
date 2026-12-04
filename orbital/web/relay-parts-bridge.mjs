@@ -142,10 +142,10 @@ export async function bindRelayParts(engine, bytes) {
   try{
    const length=policy.apple_glb_header(bytes.byteLength);
    if(length<0)throw Error("Invalid apple GLB.");
-   return length;
+   return {length,offset:policy.apple_glb_section(length,0),base:policy.apple_glb_section(length,1)};
   }finally{assetData=null;}
  },applePolicy:policy.apple_asset_policy,appleAssetView:policy.apple_glb_view,appleAssetAccessor:policy.apple_glb_accessor,
- applePrimitive:policy.apple_glb_primitive,appleAccessShape:policy.apple_glb_shape,
+ appleStart:policy.apple_embedded_start,appleAccessorLane:policy.apple_accessor_lane,applePrimitive:policy.apple_glb_primitive,appleAccessShape:policy.apple_glb_shape,
  appleNode(count,n){
   appleNode=[n?.rotation,n?.scale,n?.translation];
   const shape=(v,allowEmpty)=>v===undefined?0:Array.isArray(v)&&(v.length||allowEmpty)?v.length:-1;
@@ -214,10 +214,10 @@ export async function bindRelayParts(engine, bytes) {
   try{
    const json=policy.apollo_glb_json_length(bytes.byteLength);
    if(json<0)throw Error("Invalid Apollo GLB.");
-   return {json,bin:assetData.getUint32(json+20,true)};
+   return {json,offset:policy.apollo_glb_section(json,0),base:policy.apollo_glb_section(json,1),bin:policy.apollo_glb_section(json,2)};
   }finally{assetData=null;}
  },
- apolloRange:policy.apollo_byte_range,apolloAccess:policy.apollo_access,
+ apolloNode:policy.apollo_mesh_node,apolloAccessorStart:policy.apollo_accessor_start,apolloRange:policy.apollo_byte_range,apolloAccess:policy.apollo_access,
  apolloSleeve(names,j,w,i){
   joints=j;weights=w;triangles=i;kept=new i.constructor(i.length);keptLength=0;
   covered=new Uint8Array(Math.floor(j.length/4));

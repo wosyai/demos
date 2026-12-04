@@ -118,15 +118,15 @@ export class ApolloPose {
 const components={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array};
 const arity={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
 export function openApolloGLB(bytes,assets){
- const {json:jsonBytes,bin}=assets.apolloContainer(bytes);
- const json=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,jsonBytes)));
- const base=28+jsonBytes;
+ const {json:jsonBytes,offset:jsonOffset,base,bin}=assets.apolloContainer(bytes);
+ const json=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,jsonOffset,jsonBytes)));
  function accessor(i){
   const a=json.accessors[i],v=json.bufferViews[a.bufferView],C=components[a.componentType],size=arity[a.type];
   const start=v.byteOffset??0,offset=a.byteOffset??0;
-  if(!C||!size||!assets.apolloAccess(bin,start,v.byteLength,offset,a.count,size*C.BYTES_PER_ELEMENT,v.byteStride??0))
-    throw Error('Invalid Apollo GLB accessor.');
-  return new C(bytes,base+start+offset,a.count*size);
+  if(!C||!size)throw Error('Invalid Apollo GLB accessor type.');
+  const address=assets.apolloAccessorStart(base,bin,start,v.byteLength,offset,a.count,size*C.BYTES_PER_ELEMENT,v.byteStride??0);
+  if(address<0)throw Error('Invalid Apollo GLB accessor.');
+  return new C(bytes,address,a.count*size);
  }
  const ibm=accessor(json.skins[0].inverseBindMatrices);
  const bind=Array.from({length:ibm.length/16},(_,i)=>ibm.subarray(i*16,i*16+16));
@@ -344,7 +344,7 @@ export async function loadApolloBody(gl,url,rig,sunVisibility,assets){
  }
  const meshes=[];
  for(const node of asset.json.nodes){
-  if(node.mesh===undefined||node.skin!==0)continue;
+  if(!assets.apolloNode(node.mesh!==undefined,typeof node.skin==="number"?node.skin:NaN))continue;
   const flags=assets.apolloMesh(node.name);
   for(const part of asset.json.meshes[node.mesh].primitives){
    const vao=gl.createVertexArray();gl.bindVertexArray(vao);
