@@ -17,7 +17,7 @@ SHELL = {
 }
 TRAY_TAG = .64625  # Material ABI: station_material.w profile lane 120.
 TRAY = {
-    "cooling": (.28, .38, .40, TRAY_TAG), "relay": (.24, .31, .41, TRAY_TAG),
+    "cooling": (.28, .38, .40, TRAY_TAG), "relay": (.31, .39, .48, TRAY_TAG),
     "power": (.40, .37, .35, TRAY_TAG),
 }
 VENT = (.083, .12, .15, .652)
