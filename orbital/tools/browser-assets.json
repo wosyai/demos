@@ -523,7 +523,7 @@
     "moon-relief.webp": "6f8448744d3387cbf1dd73ae3ec7bc57d321ca89b3bc00ef6016f9226218825f",
     "pressure-skin.jpg": "f4fc5fd5bf75ed8e215b1230902a01ef19caefd095e8763523fdc31c85cb42ca",
     "relay-debris.mesh": "d177323c7df79a7801dd007e1377ed026394629716fa24070aa3f28f8934891d",
-    "spacecraft-art.mesh": "e903b7996a659a583d7faf9651ed8e899d65f674327fa23d098f1f55b6ec1483",
+    "spacecraft-art.mesh": "ff9ba34ba4463c927a1bfd3b15979fd8a4d9d5e3211e5b9b10c48f3058951beb",
     "starfield.jpg": "bd9cae1b80688e99ef79b94cb4e918efabff1cabf815295d6a86e43237b5ba78",
     "surfaces.jpg": "d5d73a93822733a78034061c4abe2bbe6807c57934d1ea792b0074594494d37e",
     "thermal-panel.jpg": "76848c762e6d96ac2fdc9ffa8c20bcd521a95e6bae6253cd9674cecc045f6fc0",
@@ -535,7 +535,7 @@
   "source_assets": {
     "spacecraft-art.mesh": {
       "recipe": "tools/bake-rack-faces.py",
-      "recipe_sha256": "7edd7760cee58742aecbb5854e7115ed840e92ac34bdb4771b26dd4a0bcbe61e",
+      "recipe_sha256": "0625426bcb90dee31247b4b0ef3bd3d6729e6f4385e7d485636ff0a203e5cc50",
       "baseline": "0bf99ed593d2312440c99a8c21dbbf910747a87f",
       "baseline_sha256": "beabad87c0890b62813b91e280ad6d4035ff64f521850fbf9d15144f3d6e57f7"
     },
