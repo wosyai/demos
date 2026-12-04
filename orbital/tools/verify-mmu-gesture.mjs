@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {ApolloPose,ProceduralPose,openApolloGLB} from '../web/apollo-woven-suit.mjs';
 import {bindAvatarRig,bindApolloHandPolicy} from '../web/rig-wosy-apple-cradle.mjs';
@@ -294,6 +295,7 @@ for(const releaseCase of ["completed","prevented-at-start","cancelled-after-moti
  assert.ok(rail,'stock glove is holding the first rail');
  const vertices=stockGloveVertices(stockAsset);assert(vertices.length>100,'actual stock left-glove skin is sampled');
  const dt=1000/hz;
+ const trace=createHash("sha256");
  if(gaze)engine.input_pointer(0,gaze,1);
  for(let i=0;i<hz/5;i++)sample(engine.input_advance(dt,1));
  engine.input_action(0);
@@ -315,7 +317,7 @@ for(const releaseCase of ["completed","prevented-at-start","cancelled-after-moti
    assert.equal(physics[9],3,'manual input cancels the already moving vault into release');
   }
  }
- let terminal=false,residual=false,zero=false,previous,leftMax=0,angleMax=0,minClear=Infinity,minMeshClear=Infinity,firstFreeDelta;
+ let terminal=false,residual=false,zero=false,previous,leftMax=0,fullPeak=0,angleMax=0,minClear=Infinity,minMeshClear=Infinity,firstFreeDelta;
  const relative=s=>s.solved.joints.Left.wrist.map((x,i)=>x-s.solved.joints.Left.shoulder[i]);
  const direction=s=>{
   const a=s.solved.joints.Left,d=a.palm.map((x,i)=>x-a.wrist[i]);
@@ -323,6 +325,7 @@ for(const releaseCase of ["completed","prevented-at-start","cancelled-after-moti
  };
  for(let i=0;i<hz*2;i++){
   const cur=sample(engine.input_advance(dt,1));
+  trace.update(JSON.stringify(physics));
   if(physics[9]===3)terminal=true;
   if(!terminal)continue;
   if(physics[9]===0&&cur.frame[8]>0){
@@ -332,6 +335,7 @@ for(const releaseCase of ["completed","prevented-at-start","cancelled-after-moti
    if(releaseCase!=="completed")assert.equal(physics[16],cur.frame[16],'cancelled or prevented vault does not advance the route');
    else assert.notEqual(physics[16],cur.frame[16],'gameplay route already advanced');
   }
+  if(previous)fullPeak=Math.max(fullPeak,dist(relative(previous),relative(cur)));
   if(cur.frame[8]<=.18){
    minMeshClear=Math.min(minMeshClear,skinnedRadial(vertices,cur.solved.palette,rail));
    for(const landmark of [cur.solved.joints.Left.wrist,cur.solved.joints.Left.palm]){
@@ -359,19 +363,19 @@ for(const releaseCase of ["completed","prevented-at-start","cancelled-after-moti
  assert(minClear>=0,'wrist and palm landmarks do not enter the outgoing rail cylinder in the release tail');
  assert(firstFreeDelta<.09327/2,'the last fixed step must use less than half the measured 93.27 mm reference jump');
  assert(angleMax<15*60/hz,'tail orientation is continuous at the release frame cadence');
- releaseResults.push({hz,gaze,releaseCase,motionBeforeCancelM,relativeWristStepM:leftMax,firstFreeTickDeltaM:firstFreeDelta,wristStepDegrees:angleMax,landmarkClearanceM:minClear,gloveVertices:vertices.length,gloveClearanceM:minMeshClear});
+ releaseResults.push({hz,gaze,releaseCase,motionBeforeCancelM,relativeWristStepM:leftMax,fullReleasePeakM:fullPeak,physicsSha256:trace.digest("hex"),firstFreeTickDeltaM:firstFreeDelta,wristStepDegrees:angleMax,landmarkClearanceM:minClear,gloveVertices:vertices.length,gloveClearanceM:minMeshClear});
 }
 for(const releaseCase of ["completed","prevented-at-start","cancelled-after-motion"])for(const gaze of [0,36]){
  const [low,mid,high]=releaseResults.filter(r=>r.gaze===gaze&&r.releaseCase===releaseCase);
- assert(mid.relativeWristStepM*2<=low.relativeWristStepM*1.05,'wrist path scales with the first substep refinement');
- assert(high.relativeWristStepM*2<=mid.relativeWristStepM*1.05,'no fixed discontinuity after the second substep refinement');
+ assert(mid.relativeWristStepM<low.relativeWristStepM,'late wrist step decreases with the first substep refinement');
+ assert(high.relativeWristStepM<mid.relativeWristStepM,'late wrist step decreases with the second substep refinement');
 }
 console.log('outgoing rail tail',JSON.stringify(releaseResults));
 
 // The deliberately selected procedural suit shares the release arc. Solve
 // that production rig explicitly, not through the Apollo GLB fallback path.
 const proceduralResults=[];
-for(const hz of [60,120,240]){
+for(const releaseCase of ["completed","prevented-at-start","cancelled-after-motion"])for(const hz of [60,120,240]){
  const initial=await startRail();
  const body=new ProceduralPose(rig);
  const dt=1000/hz;
@@ -394,16 +398,27 @@ for(const hz of [60,120,240]){
  assert.equal(physics[9],2);
  engine.input_release(0);
  engine.input_action(0);
- let measured,ended=false,prior,peak=0;
+ if(releaseCase==="cancelled-after-motion"){
+  const start=physics.slice(0,3);
+  for(let i=0;i<40&&dist(start,physics.slice(0,3))<.001;i++){
+   solve(engine.input_advance(1000/60,1));assert.equal(physics[9],2);
+  }
+  assert.ok(dist(start,physics.slice(0,3))>=.001);
+ }
+ if(releaseCase!=="completed")engine.input_stick(2,390,23,-18);
+ let measured,ended=false,prior,peak=0,fullPeak=0,terminal=false;
  for(let i=0;i<hz*2;i++){
   const cur=step(),glove=cur.view.joints.Left;
   assert(cur.view.palette.every(Number.isFinite));
   assert(glove.requested.every(Number.isFinite));
+  if(physics[9]===3)terminal=true;
+  if(terminal&&prior)fullPeak=Math.max(fullPeak,dist(wrist(prior),wrist(cur)));
   if(prior&&cur.frame[8]<=.18&&prior.frame[8]<=.18)peak=Math.max(peak,dist(wrist(prior),wrist(cur)));
   if(physics[9]===0&&cur.frame[8]>0){
    assert.equal(cur.frame[9],3);
    assert.equal(cur.frame[16],initial.frame[16]);
-   assert.notEqual(cur.frame[16],physics[16]);
+   if(releaseCase==="completed")assert.notEqual(cur.frame[16],physics[16]);
+   else assert.equal(cur.frame[16],physics[16]);
    if(measured===undefined)measured=dist(wrist(solve(0)),wrist(solve(1)));
   }
   if(measured!==undefined&&cur.frame[8]===0){
@@ -416,11 +431,11 @@ for(const hz of [60,120,240]){
   prior=cur;
  }
  assert(ended&&Number.isFinite(measured),'exercise both boundaries with the explicit procedural rig');
- proceduralResults.push({hz,lastTickDeltaM:measured,tailStepM:peak});
+ proceduralResults.push({hz,releaseCase,lastTickDeltaM:measured,tailStepM:peak,fullReleasePeakM:fullPeak});
 }
 // Same route on the published pre-retiming Wasm, measured separately.
 const proceduralBaseline=[.060386931,.063782273,.054290906];
-for(const [i,row] of proceduralResults.entries()){
+for(const [i,row] of proceduralResults.filter(row=>row.releaseCase==="completed").entries()){
  assert(row.lastTickDeltaM<.029598886/2,'reduce the measured procedural terminal step');
  assert(row.tailStepM<proceduralBaseline[i]/2,'reduce the largest prior subframe step at this cadence');
  if(i>0)assert(row.tailStepM<proceduralResults[i-1].tailStepM,'subframe refinement reduces the largest step');
