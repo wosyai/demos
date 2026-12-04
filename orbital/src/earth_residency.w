@@ -9,6 +9,7 @@ i32[32][16] tasks=[empty_tasks,empty_tasks,empty_tasks,empty_tasks,empty_tasks,e
 f64[32][16] retry=[empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry];
 i32 pending=0;
 i32 epoch=0;
+bool device_lost=false;
 i32(i32,i32) raster=fn(fine,lane){if(fine==0){if(lane<3){1}else{0}}
     else{if(lane==0){1024}else{if(lane==1){9}else{if(lane==2){4}else{if(lane==3){1}else{2}}}}}};
 i32(i32) mip_side=fn(level){if(level>=0&&level<raster(1,2)){raster(1,0)>>level}else{0}};
@@ -22,7 +23,7 @@ bool(i32,i32) wants=fn(layer,id){
 };
 # OWNERSHIP: probe keeps a desired tile alive; upload promotes only after the full mip load is ready.
 i32(i32,i32,i32) transfer=fn(layer,id,phase){
-    if(phase<0||phase>2||!wants(layer,id)){0}else{if(phase==1){2}else{1}}
+    if(device_lost||phase<0||phase>2||!wants(layer,id)){0}else{if(phase==1){2}else{1}}
 };
 i32(i32,i32,f64) candidates=fn(layer,mask,now){
     if(layer==9){mask}else{
@@ -35,7 +36,7 @@ i32(i32,i32,f64) candidates=fn(layer,mask,now){
     }
 };
 i32(f64) next=fn(now){
-    i32 mask=candidates(0,0,now);i32 layer=scene.request(mask,pending);
+    i32 mask=if(device_lost){0}else{candidates(0,0,now)};i32 layer=scene.request(mask,pending);
     if(slot(layer)&&(mask&(1<<layer))!=0){
         i32 id=desired[core.int_extend<u64>(layer)];
         i32 row=id/32;i32 col=id%32;
@@ -45,19 +46,37 @@ i32(f64) next=fn(now){
         1
     }else{0}
 };
+i32(i32) retire=fn(layer){
+    u64 slot_id=core.int_extend<u64>(layer);
+    if(resident[slot_id]<0){0}else{
+        resident[slot_id]=-1;
+        epoch=epoch+1;views.page(layer,-1);1
+    }
+};
+i32(i32) lose_pages=fn(layer){
+    if(layer>=9){0}else{retire(layer)|lose_pages(layer+1)}
+};
+# OWNERSHIP: Committed pages require receipt 1. A touched layer with errors is no longer resident.
 i32(i32,i32,i32,f64) finish=fn(layer,id,status,now){
+    i32 invalidated=0;
+    if(status== -3&&!device_lost){
+        device_lost=true;invalidated=lose_pages(0);
+    };
     if(slot(layer)&&tile(id)){
         u64 y=core.int_extend<u64>(id/32);u64 x=core.int_extend<u64>(id%32);
         if(tasks[y][x]==layer+1){
             tasks[y][x]=0;pending=pending-1;
-            if(status<0){retry[y][x]=scene.backoff(now);};
-            if(status>0&&wants(layer,id)){
-                resident[core.int_extend<u64>(layer)]=id;
-                epoch=epoch+1;views.page(layer,id);
-                1
-            }else{0}
-        }else{0}
-    }else{0}
+            if(!device_lost){
+                if(status<0){retry[y][x]=scene.backoff(now);};
+                if(status== -2){invalidated=retire(layer);};
+                if(status==1&&wants(layer,id)){
+                    resident[core.int_extend<u64>(layer)]=id;
+                    epoch=epoch+1;views.page(layer,id);invalidated=1;
+                };
+            };
+        };
+    };
+    invalidated
 };
 i32() version=fn{epoch};
 %%end
