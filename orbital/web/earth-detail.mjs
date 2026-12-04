@@ -5,7 +5,7 @@ export function earthDetail(gl,program,invalidate,query,residency) {
  const fineRaster=raster(1),[S,slots,levels]=fineRaster,unit=8;
  const resizeQuality=["pixelated","low","medium","high"][residency.raster(1,4)];
  const [pagesLoc,mapLoc,pixelLoc]=['earthPages[0]','earthFine','earthTexelAngle'].map(k=>gl.getUniformLocation(program,k));
- let gpu=gl.createTexture(),seen=-1,pixelAngle=1;
+ let gpu=gl.createTexture(),pixelAngle=1;
  const bind=(texture=gpu)=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D_ARRAY,texture);};
  const allocate=(texture,w,d,n,mipmapped)=>{bind(texture);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,n,gl.R8,w,w,d);
    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,mipmapped?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
@@ -100,5 +100,5 @@ export function earthDetail(gl,program,invalidate,query,residency) {
    residency.update(row.subarray(1,1+slots));
    pump();
  }
- return {update,bind(){bind();gl.uniform1i(mapLoc,unit);gl.uniform1f(pixelLoc,pixelAngle);const version=residency.version();if(seen!==version){gl.uniform1iv(pagesLoc,residency.pages);seen=version;}}};
+ return {update,bind(){bind();gl.uniform1i(mapLoc,unit);gl.uniform1f(pixelLoc,pixelAngle);if(residency.uniform(0)){gl.uniform1iv(pagesLoc,residency.pages);residency.uniform(1);}}};
 }

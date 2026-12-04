@@ -46,8 +46,10 @@ export async function initApple(gl,program,view,radius,policy) {
   const response=await fetch(new URL('../assets/art/kenney-apple.glb',import.meta.url),{signal:AbortSignal.timeout(policy.applePolicy(0,0))});
   if(!response.ok)throw Error('Apple asset was not available.');
   const model=openApple(await response.arrayBuffer(),radius,policy);
-  for(const {image} of model.parts)if(image!==null&&!pending.has(image))
-   pending.set(image,await createImageBitmap(model.image(image),{colorSpaceConversion:'none'}));
+  for(let part=0;part<model.parts.length;part++){
+   const image=policy.appleImageRequest(model.parts,part);
+   if(image>=0)pending.set(image,await createImageBitmap(model.image(image),{colorSpaceConversion:'none'}));
+  }
   renderer=uploadApple(gl,program,view,model,pending);
  }finally{
   for(const bitmap of pending.values())bitmap.close();

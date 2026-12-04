@@ -9,7 +9,7 @@ export async function bindRelayParts(engine, bytes) {
  const fieldPool=[],fieldRows=[];
  const apple={center:new Float64Array(3),axes:new Float32Array(9),spin:new Float32Array(2)};
  const cargo={position:new Float64Array(3),axis:new Float64Array(3)};
- let ink,appleParts,assetData,assetMeshes,appleNode,appleIndices;
+ let ink,appleParts,appleImages,assetData,assetMeshes,appleNode,appleIndices;
  let name,arms,joints,weights,triangles,covered,kept,keptLength,paletteBases,bodyHash,hierarchy,equipment;
  let hierarchyMemory, hierarchyMatrices=new Map();
  const matrixLane=p=>{
@@ -56,7 +56,7 @@ export async function bindRelayParts(engine, bytes) {
    const bytes=assetData.buffer;
    assetMeshes.set(id,{verts:new Float32Array(bytes,vertexStart,vertexLength),indices:new Uint16Array(bytes,indexStart,indexLength)});
   },
- },apple_asset_buffer:{
+ },apple_image_input:{source:at=>appleImages[at].image??-1},apple_asset_buffer:{
   node_value(which,index){const n=appleNode[which][index];return typeof n==="number"?n:NaN;},
   triangle_index(index){return appleIndices[index];},
   vertices(part){return appleParts[part].pos.length/3;},
@@ -125,7 +125,7 @@ export async function bindRelayParts(engine, bytes) {
  earthPages=new Int32Array(policy.earth_tile_raster(1,1));
  policy.earth_tile_pages();
  const earth={raster:policy.earth_tile_raster,side:policy.earth_tile_mip_side,pages:earthPages,update(ids){for(const [i,id] of ids.entries())policy.earth_tile_wanted(i,id);},
-  current:policy.earth_tile_current,upload:policy.earth_tile_upload,uploadResult:policy.earth_tile_upload_result,uploadCommitted:policy.earth_tile_upload_committed,finish:policy.earth_tile_finish,version:policy.earth_tile_version,
+  current:policy.earth_tile_current,upload:policy.earth_tile_upload,uploadResult:policy.earth_tile_upload_result,uploadCommitted:policy.earth_tile_upload_committed,finish:policy.earth_tile_finish,version:policy.earth_tile_version,uniform:policy.earth_tile_uniform,
   next(now){earthRequest=null;policy.earth_tile_next(now);return earthRequest;}};
  return {poses,cargo,ephemera,apple,earth,
  sceneVisibility:policy.scene_visibility,sceneContactMask:policy.scene_contact_mask,
@@ -159,6 +159,11 @@ export async function bindRelayParts(engine, bytes) {
    pos instanceof Float32Array&&normal instanceof Float32Array&&uv instanceof Float32Array,
    indices instanceof Uint8Array||indices instanceof Uint16Array||indices instanceof Uint32Array);}
   finally{appleIndices=null;}
+ },
+ appleImageRequest(parts,index){
+  appleImages=parts;
+  try{return policy.apple_image_request(index,parts.length);}
+  finally{appleImages=null;}
  },
  materialTint:factor=>[0,1,2,3].map(lane=>policy.glb_color_channel(factor!=null,factor?.[lane])),
  glbArity:entry=>named(entry,policy.glb_arity),

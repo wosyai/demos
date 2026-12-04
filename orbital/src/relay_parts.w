@@ -29,6 +29,17 @@ i32(i32,i32,i32,f64) earth_tile_finish=fn(layer,id,status,now){earth_residency.f
 i32(i32,i32) earth_tile_raster=fn(fine,lane){earth_residency.raster(fine,lane)};
 i32(i32) earth_tile_mip_side=fn(level){earth_residency.mip_side(level)};
 unit() earth_tile_pages=fn{earth_residency.expose_pages(0);};
+i32(i32) earth_tile_uniform=fn(commit){earth_residency.uniform_receipt(commit)};
+apple_image_input=extern wasm "apple_image_input" { i32(i32) source; };
+bool(i32,i32,i32) apple_previous_image=fn(at,end,id){
+ if(at>=end){false}else{apple_image_input.source(at)==id||apple_previous_image(at+1,end,id)}
+};
+i32(i32,i32) apple_image_request=fn(at,total){
+ if(at<0||at>=total){-1}else{
+  i32 id=apple_image_input.source(at);
+  if(id<0||apple_previous_image(0,at,id)){-1}else{id}
+ }
+};
 i32() earth_tile_version=fn{earth_residency.version()};
 apollo_asset=namespace orbital "apollo_asset.w";
 i32(i32) apollo_arm_joint=fn(length){apollo_asset.arm_joint(length)};

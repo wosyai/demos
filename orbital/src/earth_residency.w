@@ -9,6 +9,10 @@ i32[32][16] tasks=[empty_tasks,empty_tasks,empty_tasks,empty_tasks,empty_tasks,e
 f64[32][16] retry=[empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry];
 i32 pending=0;
 i32 epoch=0;
+i32 bound_epoch=-1;
+i32(i32) uniform_receipt=fn(commit){
+ if(commit!=0){bound_epoch=epoch;0}else{if(bound_epoch!=epoch){1}else{0}}
+};
 bool device_lost=false;
 i32(i32,i32) raster=fn(fine,lane){if(fine==0){if(lane<3){1}else{0}}
     else{if(lane==0){1024}else{if(lane==1){9}else{if(lane==2){4}else{if(lane==3){1}else{2}}}}}};

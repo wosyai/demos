@@ -160,6 +160,12 @@ unit(i32) flight_dom_copy=fn(role){
 i32() menu_dom_precision=fn{1};
 unit() coast_copy=fn{slot=0;part=0;emit("Coast ×120");};
 i32(i32,i32) hud_color=fn(layer,mode){art.color(layer,mode)};
+i32 bounds_w=0;i32 bounds_h=0;
+i32(i32,i32,i32) visor_bounds=fn(commit,width,height){
+ if(commit!=0){bounds_w=width;bounds_h=height;0}else{
+  if(width!=bounds_w||height!=bounds_h){1}else{0}
+ }
+};
 i32(i32,i32) interface_copy=fn(value_length,long_length){
  if(long_length!=0){2}else{if(value_length!=0){emit(": ");1}else{0}}
 };
