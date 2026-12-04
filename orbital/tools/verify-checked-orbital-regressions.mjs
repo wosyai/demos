@@ -33,6 +33,8 @@ for (const fixture of requested.length ? requested : expected.keys()) {
   },
  };
  engine = new WebAssembly.Instance(module, imports).exports;
+ assert.equal(typeof engine._start, "function", "fixture exports canonical startup");
+ engine._start();
  assert.equal(typeof engine.result, "function", "fixture exports main as result");
  assert.equal(engine.result(), expected.get(fixture), fixture);
  if (fixture === "owned_array_field_upload") {
