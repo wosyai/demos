@@ -225,4 +225,7 @@ i32(i32,i32) scene_quality=fn(quality_event,quality_option){
  if(quality_event==1){if(quality_option==1){0}else{1}}
  else{if(quality_option==1){1}else{0}}
 };
+i32(i32,i32) scene_timing_renderer=fn(reported,software){
+ if(reported==0){0}else{if(software!=0){1}else{2}}
+};
 %%end

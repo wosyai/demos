@@ -28,7 +28,7 @@ const $ = id => document.getElementById(id);
 const canvas = $("view");
 const main = canvas.parentElement;
 const options=new URLSearchParams(location.search);
-let wosyHome=document.documentElement.hasAttribute("data-wosy-brand");
+let wosyHome=Boolean(globalThis.orbitalOpeningReceipt);
 let openingDebug,openingDiagnostic,nativeQuality,wantsApollo,upgradedSky,upgradedPractical,stationFinish;
 function publishEntry(phase,reason){
  const kind="wosy.orbital.entry.v1";
@@ -1650,7 +1650,7 @@ function setupTiming(){
  start.type=save.type="button";start.textContent=copy(1);save.textContent=copy(2);save.disabled=true;
  panel.append(readout,start,save);document.querySelector("main").append(panel);
  let samples=[];
- const kind=copy(3,Number(!!rendererInfo)*(2-Number(Boolean(rasterSoftware))));
+ const kind=copy(3,sceneRender.timingRenderer(!!rendererInfo,!!rasterSoftware));
  start.onclick=()=>{
    const state=startup.timing_toggle(samples.length);
    if(state===1)samples=[];
@@ -1666,11 +1666,12 @@ function setupTiming(){
  return t=>{
    const event=startup.timing_frame(t,active&&!!frame,samples.length);
    const w=canvas.width,h=canvas.height;
-   if(event&1)samples.push([0,1].map(i=>Math.round(startup.timing_value(i)*10)/10).concat(w,h,frame[15],frame[16],frame[9],frame[17]));
+   if(event&1)samples.push([startup.timing_record(0),startup.timing_record(1)].concat(w,h,frame[15],frame[16],frame[9],frame[17]));
    if(event&2)start.click();
    if(event&4){
     const p=startup.timing_value(2);
-    readout.textContent=w+"×"+h+copy(4)+(p<0?copy(5):p.toFixed(1))+" ms";
+    const display=menuString("timing_readout",p);
+    readout.textContent=w+"×"+h+copy(4)+(display.state<0?display.text:p.toFixed(display.state))+" ms";
    }
  };
 }

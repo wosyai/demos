@@ -186,6 +186,14 @@ f64(i32) timing_value=fn(lane){
   if(timing_count==0){-1.0}else{timing_select(((timing_count-1)*9)/10,0,1000.0)}
  }}
 };
+f64(i32) timing_record=fn(lane){
+ f64 scaled=timing_value(lane)*10.0;
+ if(scaled!=scaled||scaled>=4503599627370496.0||scaled<=-4503599627370496.0){scaled/10.0}else{
+  f64 whole=core.sint_to_float<f64>(core.float_to_sint_trunc<i64>(scaled));
+  f64 fraction=scaled-whole;
+  (if(fraction>=0.5){whole+1.0}else{if(fraction< -0.5){whole-1.0}else{whole}})/10.0
+ }
+};
 bool flight_active=false;
 bool asset_failed=false;
 i32(i32) flight_activity=fn(op){
