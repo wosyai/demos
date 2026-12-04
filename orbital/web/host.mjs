@@ -127,15 +127,15 @@ for(const [kind,button] of Object.entries(plaqueActions)){
  const slot=Object.keys(plaqueActions).indexOf(kind);
  const point=(event,primary=0,touches=0,hidden=0,guard=0,dx=0,dy=0)=>plaquePolicy?.wasm.plaque_pointer(slot,event,primary,touches,hidden,guard,dx,dy)??0;
  function release(){
-  clearTimeout(grace);grace=0;press=null;delete button.dataset.pointerGrip;
+  clearTimeout(grace);grace=0;press=null;wosyWall?.holdLink(button,false);
  }
  button.addEventListener("pointerdown",event=>{
   if(flightFailed())return;
   release();
   const guard=wosyWall?.captureGesture(kind);
-  if(!point(0,event.isPrimary,pointerContacts.touchCount(),button.hidden,!!guard))return;
+  if(!point(0,event.isPrimary,pointerContacts.touchCount(),!wosyWall?.linkVisible(button),!!guard))return;
   press={id:event.pointerId,type:event.pointerType,x:event.clientX,y:event.clientY,guard};
-  button.dataset.pointerGrip="1";
+  wosyWall?.holdLink(button,true);
  });
  window.addEventListener("pointermove",event=>{
   if(press?.id===event.pointerId&&point(1,0,0,0,0,event.clientX-press.x,event.clientY-press.y)===2)release();
@@ -150,7 +150,7 @@ for(const [kind,button] of Object.entries(plaqueActions)){
   if(flightFailed()){event.preventDefault();release();return;}
   const aligned=press?Number(Boolean(wosyWall?.stillAligned(kind,press.guard))):0;
   const face=press?0:Number(Boolean(wosyWall?.hasAdmittedFace(kind)));
-  const action=plaquePolicy?.wasm.plaque_click(slot,Number(active),phase(),Number(button.hidden),Number(!!press),aligned,face,event.detail);
+  const action=plaquePolicy?.wasm.plaque_click(slot,Number(active),phase(),Number(!wosyWall?.linkVisible(button)),Number(!!press),aligned,face,event.detail);
   if(!action)event.preventDefault();
   else if(action===2){soundSwitch.activate(event);beginWosyLaunch();if(startup.opening_capture(1,0,(press?.type??event.pointerType)==="touch",finePointer.matches,phase()))captureDesktopLook();}
   else if(action===3){describePlaque?.();invalidate();}
@@ -2288,7 +2288,7 @@ try{
    const response=await fetch(new URL("../wasm/plaque.wasm",import.meta.url));
    if(!response.ok)throw Error("Plaque policy could not be downloaded.");
    plaquePolicy=await bindPlaquePolicy(await response.arrayBuffer(),coarseShadow);
-   wosyWall=await initWosyWall(canvas,gl,program,view,()=>invalidate(),{policy:plaquePolicy,focused:()=>Object.values(plaqueActions).map(node=>!node.hidden&&(document.activeElement===node||node.matches(":hover")))});}
+   wosyWall=await initWosyWall(canvas,gl,program,view,()=>invalidate(),{policy:plaquePolicy,focused:()=>Object.values(plaqueActions).map(node=>!!wosyWall?.linkVisible(node)&&(document.activeElement===node||node.matches(":hover")))});}
   catch(error){fail("plaque-art",error);}
   const words=plaquePolicy.words;
   describePlaque=()=>{

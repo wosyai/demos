@@ -269,4 +269,8 @@ unit(i32,i32) plaque_art=fn(id,pg){
  action_node(id,1,plaque_page_recipe(pg,7,0),plaque_page_recipe(pg,8,0),16);
  action_node(id,2,plaque_page_recipe(pg,2,0),plaque_page_recipe(pg,8,1),16);
 };
+i32(i32,i32) plaque_projection_effect=fn(held,projected){
+ if(held!=0){0}else{if(projected!=0){2}else{1}}
+};
+i32(i32) plaque_focus_slot=fn(focus){if(focus>0){focus-1}else{0}};
 %%end

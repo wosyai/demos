@@ -45,16 +45,17 @@ export async function bindPlaquePolicy(bytes,coarse){
   return projected;
  }};
 }
-export function positionPlaqueLink(link,projected){
- if(link.dataset.pointerGrip==="1")return;
- if(!projected){link.hidden=true;return;}
+function positionPlaqueLink(link,projected,state,effect){
+ if(!effect)return;
+ state.visible=effect===2;
+ link.hidden=!state.visible;
+ if(!state.visible)return;
  const [x,y,w,h,clip]=projected,px=n=>n.toFixed(2)+"px";
- const next=[px(x),px(y),px(w),px(h),clip];
- if(link.dataset.projection!==next.join("|")){
+ const next=[px(x),px(y),px(w),px(h),clip],key=next.join("|");
+ if(state.key!==key){
    [link.style.left,link.style.top,link.style.width,link.style.height,link.style.clipPath]=next;
-   link.dataset.projection=next.join("|");
+   state.key=key;
  }
- link.hidden=false;
 }
 export const HTML_IN_CANVAS_ERROR='The Wosy spacewalk requires HTML-in-Canvas (Chrome 157 or another browser exposing the feature).';
 export function supportsWosyWall(canvas,gl){
@@ -175,6 +176,15 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  refresh();
  let selected=arts[0];
  const actions=Object.fromEntries(actionKinds.map(kind=>[kind,{kind,request:null,visibility:null,pending:null,queries:Array.from({length:3},()=>gl.createQuery())}]));
+ const linkState=new WeakMap();
+ function linkReceipt(link){
+  if(!linkState.has(link))linkState.set(link,{held:false,visible:false,key:""});
+  return linkState.get(link);
+ }
+ function projectLink(link,projected){
+  const state=linkReceipt(link);
+  positionPlaqueLink(link,projected,state,wasm.plaque_projection_effect(state.held,!!projected));
+ }
  const compatible=(a,b,gesture=0)=>a&&b&&wasm.plaque_compatible(Number(a.gpu===b.gpu&&a.clip===b.clip),gesture,
    a.projected[0]-b.projected[0],a.projected[1]-b.projected[1],a.projected[2]-b.projected[2],a.projected[3]-b.projected[3]);
  const admit=a=>wasm.plaque_face_admitted(Boolean(a.visibility?.clear),Boolean(compatible(a.visibility,a.request)));
@@ -184,7 +194,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
     const samples=a.queries.map(q=>Boolean(gl.getQueryParameter(q,gl.QUERY_RESULT)));
     a.visibility={...a.pending,clear:wasm.plaque_clear(...samples.map(Number)),sampledAt:performance.now()};a.pending=null;
    }
-   if(a.request)positionPlaqueLink(a.request.link,admit(a)?a.request.projected:null);
+   if(a.request)projectLink(a.request.link,admit(a)?a.request.projected:null);
   }
  }
  function needs(a){
@@ -199,12 +209,12 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   for(const [kind,a] of Object.entries(actions)){
    const link=links[kind],projected=(enabled&(1<<actionKinds.indexOf(kind)))?policy.project(gpu.form,camera,box,kind):null;
    a.request=projected?{link,gpu,projected,clip:Array.from(clip).join(",")}:null;
-   if(!a.request)positionPlaqueLink(link,null);
+   if(!a.request)projectLink(link,null);
   }
   poll();
   const focus=wasm.plaque_focus(...focused());
   bind(p);gl.uniform2fv(p.depthClip,clip);gl.uniform3fv(sunUniform,sun);gl.uniform1f(focusUniform,Number(Boolean(focus)));
-  gl.uniform4fv(linkUniform,gpu.form.uv[actionKinds[focus-1]??"link"]);
+  gl.uniform4fv(linkUniform,gpu.form.uv[actionKinds[wasm.plaque_focus_slot(focus)]]);
   gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,selected.tex);gl.uniform1i(artUniform,5);
   gl.bindVertexArray(gpu.vao);gl.drawArrays(gl.TRIANGLES,0,gpu.count);
  };
@@ -227,9 +237,11 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  }
  Object.defineProperty(draw,"textureSize",{get:()=>selected.size});
  return Object.assign(draw,{poll,observe,needsProbe,
+  linkVisible(link){return linkReceipt(link).visible;},
+  holdLink(link,held){linkReceipt(link).held=held;},
   hasAdmittedFace(kind){const a=actions[kind];return Boolean(admit(a));},
   captureGesture(kind){const a=actions[kind];return admit(a)?a.request:null;},
   stillAligned(kind,guard){return Boolean(compatible(guard,actions[kind].request,1));},
-  suppress(links){for(const [kind,a] of Object.entries(actions)){a.request=null;a.visibility=null;positionPlaqueLink(links[kind],null);}}
+  suppress(links){for(const [kind,a] of Object.entries(actions)){a.request=null;a.visibility=null;projectLink(links[kind],null);}}
  });
 }
