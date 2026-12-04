@@ -15,6 +15,8 @@ bool mouse_moved=false;
 bool mouse_suppressed=false;
 bool thumb_left=false;
 bool thumb_right=false;
+f64[2] thumb_display_x=[0.0,0.0];
+f64[2] thumb_display_y=[0.0,0.0];
 bool mouse_owned=false;
 i32 mouse_native=0;
 f64 mouse_x=0.0;
@@ -42,6 +44,7 @@ i32(i32,i32,i32,f64,f64,f64,f64) pointer_event=fn(event,kind,count,x,y,sx,sy){
   free_mode=0;free_moved=false;free_suppressed=false;
   mouse_moved=false;mouse_suppressed=false;thumb_left=false;thumb_right=false;
   mouse_owned=false;stick_owned[0]=false;stick_owned[1]=false;
+  thumb_display_x[0]=0.0;thumb_display_x[1]=0.0;thumb_display_y[0]=0.0;thumb_display_y[1]=0.0;
   browser.camera(0,0.0);0
  }else{if(event==1){
   if(count>1){free_suppressed=true;mouse_suppressed=true;};
@@ -87,7 +90,7 @@ i32(i32,i32,i32,i32,i32) pointer_allowed=fn(kind,active,playing,occupied,others)
 };
 i32(i32,i32,f64,f64,f64) pointer_thumb=fn(event,zone,width,raw_x,y){
  if(event!=3){
-  if(zone==0){thumb_left=false;}else{thumb_right=false;};
+  if(zone==0){thumb_left=false;thumb_display_x[0]=0.0;thumb_display_y[0]=0.0;}else{thumb_right=false;thumb_display_x[1]=0.0;thumb_display_y[1]=0.0;};
   0
  }else{
   f64 x=if(zone==0){raw_x}else{0.0};
@@ -97,12 +100,20 @@ i32(i32,i32,f64,f64,f64) pointer_thumb=fn(event,zone,width,raw_x,y){
    if(zone==0){thumb_left=true;}else{thumb_right=true;};
    f64 radius=max(32.0,min(width*0.105,48.0));
    f64 scale=min(1.0,radius/(if(span==0.0){1.0}else{span}));
-   browser.stick(zone,width,x,y,x*scale*0.55,y*scale*0.55);
+   f64 painted_x=x*scale*0.55;
+   f64 painted_y=y*scale*0.55;
+   u64 display_lane=if(zone==0){0}else{1};
+   thumb_display_x[display_lane]=painted_x;thumb_display_y[display_lane]=painted_y;
+   browser.stick(zone,width,x,y,painted_x,painted_y);
    1
   }else{0}
  }
 };
 # OWNERSHIP: Exactly two fixed flight controls. The browser supplies only pointer facts and capture effects.
+f64(i32,i32) thumb_display=fn(zone,axis){
+ u64 display_lane=if(zone==0){0}else{1};
+ if(axis==0){thumb_display_x[display_lane]}else{thumb_display_y[display_lane]}
+};
 i32(i32,i32,i32,i32,i32,i32,f64,f64,f64) thumb_input=fn(op,zone,native,touch,active,playing,width,x,y){
  if(zone<0||zone>1){0}else{
   u64 lane=core.int_extend<u64>(zone);

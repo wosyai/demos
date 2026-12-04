@@ -113,7 +113,10 @@ std = namespace std "bootstrap.w";
 view = extern wasm "menu_view" { unsafe unit(i32,i32,*?u8,u32) text; unit(i32) integer; };
 i32 slot=0;
 i32 part=0;
+bool record_interface_rows=false;
+i32 interface_rows=0;
 unit(std.utf8) emit=fn(s){
+ if(record_interface_rows&&slot>0){interface_rows=interface_rows|(1<<slot);};
  unsafe {view.text(slot,part,s.data,core.int_trunc<u32>(s.length));};
 };
 unit(i32,i32) timing_copy=fn(line,flag){
@@ -159,7 +162,7 @@ i32(i32) interface_panel=fn(state){
 i32(f64,f64) interface_item_admission=fn(item_width,item_height){
  if(item_width<1.0||item_height<1.0){0}else{1}
 };
-i32(i32,i32,i32,i32,i32,i32,i32,i32) interface_packet=fn(phase,foreground,playing,coarse,camera,quality,audio,active){
+i32(i32,i32,i32,i32,i32,i32,i32,i32) describe_interface=fn(phase,foreground,playing,coarse,camera,quality,audio,active){
  if(foreground==0||playing==0||(phase==0&&active==0)){0}else{
  if(phase==0){
   slot=14;part=0;if(coarse==1){emit("SYSTEM");}else{emit("SYSTEM / ESC");};
@@ -195,6 +198,19 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32) interface_packet=fn(phase,foreground,playin
   }else{0}}}
  }}
 };
+i32(i32,i32,i32,i32,i32,i32,i32,i32) interface_packet=fn(phase,foreground,playing,coarse,camera,quality,audio,active){
+ interface_rows=0;record_interface_rows=true;
+ i32 mode=describe_interface(phase,foreground,playing,coarse,camera,quality,audio,active);
+ record_interface_rows=false;mode
+};
+i32(i32,i32,i32) interface_address=fn(wanted,at,position){
+ if(at>=18){if(wanted<0){position}else{0}}else{
+   if((interface_rows&(1<<at))!=0){
+     if(wanted==position){at}else{interface_address(wanted,at+1,position+1)}
+   }else{interface_address(wanted,at+1,position)}
+ }
+};
+i32(i32) interface_row=fn(ordinal){interface_address(ordinal,1,0)};
 i32(i32) decimal_scale=fn(d){if(d==2){100}else{if(d==1){10}else{1}}};
 i32(i32,f64) decimal_round=fn(d,value){
  f64 clipped=if(value>21474830.0){21474830.0}else{if(value>0.0){value}else{0.0}};

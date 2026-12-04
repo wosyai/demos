@@ -1078,7 +1078,6 @@ let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
 // [27] pre-grip speed², [28..32] altitude/entry/time/fuel/scenario,
 // [33..36] translational and rotational controller commands, [37] simulated orbital seconds.
 const stickNodes=[$("move-stick"),$("elevation-stick")];
-const stickOffsets=new Map(stickNodes.map(node=>[node,[0,0]]));
 let lastPickCamera=null,pickEquipment=null,pickFrame=null;
 function invalidatePresentedPick(){if(sceneRender?.frame(2))invalidate();lastPickCamera=null;pickFrame=null;}
 const equipmentRow=new Float32Array(15);
@@ -1351,7 +1350,11 @@ function readMenu(){
  const state=menuPolicy.interface_packet(engine.interface_command(0),Number(!document.hidden),Number(canPlay()),
    Number(coarseShadow),engine.camera_mode(0),Number(nativeQuality),Number(soundSwitch.enabled()),Number(active));
  const rows=menuRows;menuRows=null;
- return {state,title:rows[0],rows:rows.slice(1).map((r,i)=>[i+1,r]).filter(x=>x[1])};
+ const visible=Array.from({length:menuPolicy.interface_row(-1)},(_,i)=>{
+  const address=menuPolicy.interface_row(i);
+  return [address,rows[address]];
+ });
+ return {state,title:rows[0],rows:visible};
 }
 function bindMenu(packet){
  const byId=new Map(packet.rows);
@@ -1399,7 +1402,7 @@ function prepareHologramInterface(){
   if(!kind)return;
   if(kind===5){position(node,menuLayout.rows[i]);item(node,kind,label,{value,mark,danger:!!(style&8)});}
   if(kind===1){position(node,menuLayout.menu);item(node,kind,label);}
-  if(kind===2)item(node,kind,label,{caption:!!(style&16),motion:stickOffsets.get(node)});
+  if(kind===2)item(node,kind,label,{caption:!!(style&16),motion:[pointerPolicy.thumb_display(slot-15,0),pointerPolicy.thumb_display(slot-15,1)]});
  });
  const shortcuts=[
   [$("push-off"),!!hudEffects.secondary,hudEffects.secondaryCopy],
@@ -1937,12 +1940,10 @@ for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.add
  if(release?.(e,up))tryEquipment(e.clientX,e.clientY);
 });
 function resetStickVisual(node){
- stickOffsets.get(node).fill(0);
  node.style.removeProperty("--stick-x");node.style.removeProperty("--stick-y");
 }
 function applyThumb(zone,width,x,y,cssX,cssY){
- const node=stickNodes[zone],offset=stickOffsets.get(node);
- offset[0]=cssX;offset[1]=cssY;
+ const node=stickNodes[zone];
  node.style.setProperty("--stick-x",`${cssX}px`);
  node.style.setProperty("--stick-y",`${cssY}px`);
  engine.input_stick(zone,width,x,y);
