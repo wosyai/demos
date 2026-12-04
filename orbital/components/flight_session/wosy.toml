@@ -84,3 +84,8 @@ opening_request = "opening_request"
 opening_failure = "opening_failure"
 [targets.shell.profiles.dev]
 main_artifact = "main"
+
+[dependencies]
+[dependencies.std]
+git = "https://github.com/wosyai/lang.git"
+path = "stdlib"
