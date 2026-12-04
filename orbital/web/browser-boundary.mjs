@@ -168,7 +168,7 @@ export function bindSwitch({policy,audio,button,storage,invalidate=()=>{}}) {
 
 // Pointer events are raw browser facts and semantic ownership stays with WOSY.
 export async function bindPointerIntent(bytes,camera,look,stick,useRay,view,pickPoint){
- const wasm=(await WebAssembly.instantiate(bytes,{pointer_view:{camera,look,stick,use_ray:useRay,view,pick_point:pickPoint??(()=>{})}})).instance.exports;
+ const wasm=(await WebAssembly.instantiate(bytes,{pointer_view:{camera,look,stick,use_ray:useRay,view,pick_point:pickPoint??(()=>{})},wasi_snapshot_preview1:nativeWasi("Pointer controls")})).instance.exports;
  wasm._start();
  return wasm;
 }
