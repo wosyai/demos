@@ -44,11 +44,14 @@ const openingReceipt=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningR
 const openingMode=openingReceipt?.value;
 const openingResourceReceipt=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningResource");
 const openingResource=openingResourceReceipt?.value;
+const openingAssetReceipt=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningAssetMask");
+const openingAssets=openingAssetReceipt?.value;
 const openingFault=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningFault");
 const embeddedOpeningFailure=openingFault?.value;
 if(openingReceipt?.writable!==false||openingReceipt.configurable!==false||
    openingResourceReceipt?.writable!==false||openingResourceReceipt.configurable!==false||
    !(Object.is(openingResource,0)||openingResource===1)||
+   openingAssetReceipt?.writable!==false||openingAssetReceipt.configurable!==false||!Number.isInteger(openingAssets)||openingAssets<0||
    !(Object.is(openingMode,0)||openingMode===1)||openingFault?.writable!==false||
    openingFault.configurable!==false||typeof embeddedOpeningFailure!=="function"){
  const error=openingContractError("The WOSY opening selector did not provide a valid route.");
@@ -1334,28 +1337,21 @@ let soundStorage,soundSwitch,soundFeed,relayPartsPolicy;
 try{soundStorage=window.localStorage;}catch{}
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
- const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse,sceneRenderResponse]=await Promise.all([
-  fetch(new URL("../wasm/engine.wasm",import.meta.url)),
-  fetch(new URL("../wasm/mission.wasm",import.meta.url)),
-  fetch(new URL("../wasm/session.wasm",import.meta.url)).catch(cause=>{
+ const endpoint=[
+  "../wasm/engine.wasm","../wasm/mission.wasm","../wasm/session.wasm","../wasm/menu.wasm",
+  "../wasm/audio.wasm","../wasm/marker.wasm","../wasm/flight_hud.wasm","../wasm/pointer.wasm",
+  "../wasm/warning.wasm","../wasm/spacecraft.wasm","../assets/spacecraft-art.mesh","../wasm/relay_parts.wasm",
+  "../wasm/contact_layout.wasm","../wasm/drift.wasm","../wasm/apollo_hand.wasm","../wasm/turned_mesh.wasm",
+  "../wasm/visor_text.wasm","../wasm/render_scene.wasm",
+ ];
+ const fetchAsset=(path,slot)=>{
+  if(!(openingAssets>>slot&1))return null;
+  const response=fetch(new URL(path,import.meta.url));
+  return slot===2?response.catch(cause=>{
    throw openingContractError("The WOSY flight session could not be downloaded.",cause);
-  }),
-  fetch(new URL("../wasm/menu.wasm",import.meta.url)),
-  fetch(new URL("../wasm/audio.wasm",import.meta.url)),
-  fetch(new URL("../wasm/marker.wasm",import.meta.url)),
-  fetch(new URL("../wasm/flight_hud.wasm",import.meta.url)),
-  fetch(new URL("../wasm/pointer.wasm",import.meta.url)),
-  fetch(new URL("../wasm/warning.wasm",import.meta.url)),
-  fetch(new URL("../wasm/spacecraft.wasm",import.meta.url)),
-  fetch(new URL("../assets/spacecraft-art.mesh",import.meta.url)),
-  fetch(new URL("../wasm/relay_parts.wasm",import.meta.url)),
-  fetch(new URL("../wasm/contact_layout.wasm",import.meta.url)),
-  [()=>null,()=>fetch(new URL("../wasm/drift.wasm",import.meta.url))][openingResource](),
-  fetch(new URL("../wasm/apollo_hand.wasm",import.meta.url)),
-  fetch(new URL("../wasm/turned_mesh.wasm",import.meta.url)),
-  fetch(new URL("../wasm/visor_text.wasm",import.meta.url)),
-  fetch(new URL("../wasm/render_scene.wasm",import.meta.url)),
- ]);
+  }):response;
+ };
+ const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse,sceneRenderResponse]=await Promise.all(endpoint.map(fetchAsset));
  let sessionExports,flags;
  try{
   if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");

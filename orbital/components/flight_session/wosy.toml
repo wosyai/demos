@@ -80,6 +80,7 @@ output = "wasm-wasip1"
 [targets.shell.artifacts.main.profiles.dev.exports]
 opening_shell = "opening_shell"
 opening_resource = "opening_resource"
+opening_asset_mask = "opening_asset_mask"
 opening_request = "opening_request"
 opening_failure = "opening_failure"
 [targets.shell.profiles.dev]
