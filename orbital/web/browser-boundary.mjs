@@ -268,9 +268,11 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
 
 // The session provides complete UTF-8 report and HUD streams. This adapter
 // only borrows native frame facts and copies byte spans out of WASM memory.
-export function createFlightTraceTransport(getSession,getFrame){
+export function createFlightTraceTransport(getSession,getFrame,frameHooks={}){
  let target,openingFacts,openingRow,publishOpeningRecord;
- const imports={wasi_snapshot_preview1:nativeWasi("Flight Session"),flight_trace_view:{
+ const imports={wasi_snapshot_preview1:nativeWasi("Flight Session"),flight_frame_browser:{
+  fact:index=>frameHooks.fact(index),effect:(...fields)=>frameHooks.effect(...fields),
+ },flight_trace_view:{
   bytes(address,length){
    if(!target)throw Error("A WOSY timing output was not requested.");
    target.push(new Uint8Array(getSession().memory.buffer,address,length).slice());

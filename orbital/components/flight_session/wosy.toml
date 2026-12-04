@@ -53,6 +53,7 @@ flight_elapsed_frame = "flight_elapsed_frame"
 flight_view_active = "flight_view_active"
 flight_presented = "flight_presented"
 flight_render_frame = "flight_render_frame"
+flight_frame_dispatch = "flight_frame_dispatch"
 exercise_request = "exercise_request"
 [targets.app.profiles.dev]
 main_artifact = "main"

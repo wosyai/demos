@@ -1010,7 +1010,10 @@ function hud(){
 }
 function text(id,value){const node=$(id);if(node.textContent!==value)node.textContent=value;}
 let timing;
-const timingTrace=createFlightTraceTransport(()=>startup,()=>frame);
+const timingTrace=createFlightTraceTransport(()=>startup,()=>frame,{
+ fact:index=>frameFacts[index](),
+ effect:(op,a,b)=>frameEffects[op](a,b)??0
+});
 function setupTiming(){
  const copy=(line,flag=0)=>menuString("timing_copy",line,flag).text;
  const panel=document.createElement("aside");
@@ -1039,38 +1042,36 @@ function setupTiming(){
  };
 
 }
-function animate(t){
+const frameFacts=[()=>Number(active),()=>Number(document.hidden),()=>Number(canPlay()),()=>Number(menuPaused())];
+let cameraMoving=0;
+const renderReceipt=operation=>{
+ try{return Number(Boolean(operation()));}
+ catch(error){failRequiredAsset(4,error);return -1;}
+};
+const frameEffects=[
+ (period,age)=>{appleElapsed=age;engine.quality_adapt(period,Number(active),Number(nativeQuality),Number(rasterSoftware));},
+ enabled=>relayAudio.setActive(Boolean(enabled)),
+ age=>engine.field_begin(age),
+ (period,ticks)=>engine.frame_input_alpha(period,ticks),
+ time=>gesture(7,0,time),
+ time=>updateWosyLaunch(time),
+ (gate,period)=>{cameraMoving=engine.frame_camera_step(gate,period,reducedCameraMotion.matches);},
+ ()=>{
+  if(engine.input_status()&8)hud();
+  const changed=relayPartsPolicy.updateEphemera(active,canPlay(),frame?.[15]??0,engine.kit_status());
+  const {rock,sparks}=relayPartsPolicy.ephemera;relayPose=rock;relayFx=sparks;
+  soundFeed.sample();wosyWall?.poll();
+  sceneRender.motion(cameraMoving,changed,active,!!wosyWall?.needsProbe());
+ },
+ alpha=>renderReceipt(()=>render(alpha)),
+ ()=>renderReceipt(()=>{requireCleanGpu(gl);return true;}),
+ ()=>renderReceipt(()=>{clearOpening();publishEntry("running");}),
+ time=>{updateNetworkHud();updateNetworkVisor();updateNetworkTouch();updateRelayReadiness();timing?.(time);}
+];
+function animate(time){
  if(flightFailed())return;
  requestAnimationFrame(animate);
- const period=frameClock(0,t);
- appleElapsed=startup.flight_elapsed_frame(t,active,document.hidden);
- engine.quality_adapt(period,Number(active),Number(nativeQuality),Number(rasterSoftware));
- relayAudio.setActive(Boolean(frameGate(Number(active),Number(canPlay()),Number(!document.hidden))&2));
- if(flightSession(14,0,0,0)===1)engine.field_begin(appleElapsed);
- const ticks=flightSession(11,0,Number(active),Number(menuPaused()));
- const alpha=engine.frame_input_alpha(period,ticks);
- if(frameGate(Number(active),Number(canPlay()),0)&1)gesture(7,0,t);
- updateWosyLaunch(t);
- const moving=engine.frame_camera_step(frameGate(active,canPlay(),!document.hidden),period,reducedCameraMotion.matches);
- if(engine.input_status()&8)hud();
- const changed=relayPartsPolicy.updateEphemera(active,canPlay(),frame?.[15]??0,engine.kit_status());
- const effects=relayPartsPolicy.ephemera;relayPose=effects.rock;relayFx=effects.sparks;
- soundFeed.sample();
- wosyWall?.poll();
- sceneRender.motion(moving,changed,active,!!wosyWall?.needsProbe());
- const frameOutput=flightSession(20,0,Number(active),0);
- if(startup.flight_render_frame(frameOutput)){
-  try{
-   if(startup.flight_presented(frameOutput,render(alpha))){
-    requireCleanGpu(gl);
-    if(flightSession(17,0,0,0)){clearOpening();publishEntry("running");}
-   }
-  }catch(error){
-   failRequiredAsset(4,error);return;
-  }
- }
- updateNetworkHud();updateNetworkVisor();updateNetworkTouch();updateRelayReadiness();
- if(timing)timing(t);
+ startup.flight_frame_dispatch(time);
 }
 const finePointer=matchMedia("(any-pointer: fine) and (any-hover: hover)");
 

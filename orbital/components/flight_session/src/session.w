@@ -109,6 +109,38 @@ i32(i32,i32) flight_presented=fn(output,rendered){
  if(output==2&&rendered!=0){1}else{0}
 };
 i32(i32) flight_render_frame=fn(kind){if(kind==1||kind==2){1}else{0}};
+# OWNERSHIP: Flight Session issues frame operations synchronously. Native handlers report
+# browser and separately compiled simulation facts; the browser does not schedule game phases.
+frame_io=extern wasm "flight_frame_browser" {
+ i32(i32) fact;
+ f64(i32,f64,f64) effect;
+};
+unit(f64) flight_frame_dispatch=fn(time){
+ f64 period=frame_clock(0,time);
+ i32 active=frame_io.fact(0);
+ i32 hidden=frame_io.fact(1);
+ f64 age=flight_elapsed_frame(time,active,hidden);
+ frame_io.effect(0,period,age);
+ i32 live=frame_gate(frame_io.fact(0),frame_io.fact(2),if(frame_io.fact(1)==0){1}else{0});
+ frame_io.effect(1,core.sint_to_float<f64>(live&2),0.0);
+ if(session(14,0.0,0,0)==1.0){frame_io.effect(2,age,0.0);};
+ f64 ticks=session(11,0.0,frame_io.fact(0),frame_io.fact(3));
+ f64 alpha=frame_io.effect(3,period,ticks);
+ if((frame_gate(frame_io.fact(0),frame_io.fact(2),0)&1)!=0){frame_io.effect(4,time,0.0);};
+ frame_io.effect(5,time,0.0);
+ i32 camera=frame_gate(frame_io.fact(0),frame_io.fact(2),if(frame_io.fact(1)==0){1}else{0});
+ frame_io.effect(6,core.sint_to_float<f64>(camera),period);
+ frame_io.effect(7,0.0,0.0);
+ i32 output=core.float_to_sint_trunc<i32>(session(20,0.0,frame_io.fact(0),0));
+ f64 rendered=if(flight_render_frame(output)!=0){frame_io.effect(8,alpha,0.0)}else{0.0};
+ if(rendered>=0.0){
+  f64 checked=if(flight_presented(output,if(rendered!=0.0){1}else{0})!=0){frame_io.effect(9,0.0,0.0)}else{0.0};
+  if(checked>=0.0){
+   f64 published=if(checked!=0.0&&session(17,0.0,0,0)!=0.0){frame_io.effect(10,0.0,0.0)}else{0.0};
+   if(published>=0.0){frame_io.effect(11,time,0.0);};
+  };
+ };
+};
 f64(i32,i32,i32,i32,f64,f64) exercise_request=fn(reset,engine,branded,playing,entry,deck){
  if(reset!=0&&engine==0){-1.0}
  else{if(reset!=0&&branded!=0&&playing==0){-2.0}
