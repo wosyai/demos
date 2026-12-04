@@ -33,6 +33,24 @@ export function bindCoolingHints(engine) {
   return menu.keyboard_code(code.length,word(0),word(3),word(6),word(9));
  }
  return {
+  checkRelayService(){
+   const packet=engine.mission_message();
+   assert.equal(packet&255,6,'read the normal intact Relay service cue after refill');
+   const reachable=Boolean(packet&16384), job=(packet>>12)&3;
+   for(const coarse of [0,1]){
+    assert.equal(hud.mission_hud_view(coarse,0,1,1,0,0,0,100),1);
+    const [objective,help,compact,prompt]=row.slice(1,5).map(i=>labels[i]);
+    console.log('RELAY CONTROL CUE',JSON.stringify({reachable,job,coarse,objective,help,compact,prompt}));
+    assert.equal(objective,'Service the relay');
+    assert.match(help,job===0?/dish dial/:/dish lock/);
+    if(process.env.ORBITAL_HUD_MEASURE_ONLY)continue;
+    assert.equal(prompt,reachable?(coarse?'Tap a service control within reach.':'Press Space at the service controls.'):(coarse?'Tap “Release berth”.':'Shift+E to release.'));
+    if(reachable&&!coarse){
+     const key=menu.keyboard_flight(keyCode('Space'),1,1,1,0,0,0,engine.kit_status());
+     assert.equal(pointer.keyboard_dispatch(key,1)>>4,5,'promised key dispatches the real nearby equipment action');
+    }
+   }
+  },
   checkWrongRelayPart(docked){
    for(const coarse of [0,1]){
     assert.equal(hud.mission_hud_view(coarse,0,1,1,0,0,0,100),1);

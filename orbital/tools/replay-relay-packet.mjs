@@ -12,7 +12,8 @@ e=new WebAssembly.Instance(w,im).exports;e._start();e.select_deck(1);if(process.
 const verifyPowerHud=process.argv.includes('--verify-power-hud');
 const verifyWrongPart=process.argv.includes('--verify-wrong-part');
 const verifyPowerPrerequisite=process.argv.includes('--verify-power-prerequisite');
-const missionObserver=process.argv.includes('--verify-cooling-hud')||verifyPowerHud||verifyPowerPrerequisite||verifyWrongPart
+const relayCue=process.argv.includes('--verify-relay-service-cue');
+const missionObserver=relayCue||process.argv.includes('--verify-cooling-hud')||verifyPowerHud||verifyPowerPrerequisite||verifyWrongPart
  ? (await import('./verify-cooling-relay-hints.mjs')).bindCoolingHints(e) : null;
 const coolingHud=process.argv.includes('--verify-cooling-hud')?missionObserver:null;
 
@@ -424,7 +425,23 @@ relative(1,[[-.34,-.2,5.5,1.0,.14]]);
 relative(2,[[-1.4,-4.6,7.0,1.6,.14],[-1.4,-4.6,1.77,1.0,.14],[-1.4,-3.19,1.77,.5,.15]]);
 use(201);assert.equal(e.network_route(2),2);goal(201);
 if(process.argv.some(v=>["--ignore","--hold","--deflect"].includes(v))){
-use(201);goal(202);e.network_release();step();goal(4501,0);
+use(201);goal(202);
+if(relayCue){
+ assert.equal(Boolean(e.mission_message()&16384),false,'first Relay berth is outside dial reach');
+ missionObserver.checkRelayService();
+ e.network_release();step();
+ relative(2,[[-1.4,-4.6,1.77,.65,.14],[.04,-4.6,1.77,.65,.12],[.04,-3.14,1.77,.4,.07]]);
+ use(201);assert.equal(e.network_route(2),2);use(201);
+ assert.equal(Boolean(e.mission_message()&16384),true,'redocking at the near end brings the real dial within reach');
+ missionObserver.checkRelayService();
+ const eye=S.slice(0,3),dial=fixture(202);
+ assert.equal(e.world_use_ray(...eye,...dial.map((v,i)=>v-eye[i])),202,'the visible dial is usable with the native pick ray');
+ assert.equal(e.network_route(5),1);
+ missionObserver.checkRelayService();
+ console.log('PASS Relay berth → reach dial → use dial with real pick ray');
+ process.exit(0);
+}
+e.network_release();step();goal(4501,0);
 relative(2,[[-1.4,-4.6,1.77,.6,.14]]);
 relative(2,[[-1.2143,-4.6,.223,.55,.09]]);
 relative(2,[[-1.2143,-3.7976,.223,.55,.035]]);
