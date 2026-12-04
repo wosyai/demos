@@ -1298,6 +1298,16 @@ let visualTelemetry={state:"",speed:null,altitude:null,fuel:null,capacity:null,o
 const hologramLayout=createHologramLayout(()=>menuPolicy);
 let warningPolicy=null,warningObjective=0,warningText=[],warningPose=null;
 let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,missionPolicy=null,missionRows=null;
+const missionDecoder=new TextDecoder();
+let missionMetricText="";
+function missionTextSpan(p,n){
+ missionMetricText+=missionDecoder.decode(new Uint8Array(missionPolicy.memory.buffer,p,n));
+}
+function missionText(action,...facts){
+ missionMetricText="";
+ missionPolicy[action](...facts);
+ return missionMetricText;
+}
 let inkBounds={width:0,height:0,safe:{}};
 let visorCopy={section:"",objective:"",help:"",compact:"",prompt:""},visorBurn=false;
 const hudEffects={touch:false,network:false,relay:false,retry:false,secondary:0,
@@ -2526,15 +2536,6 @@ networkCueLabel.className="visor-warning-label";
 networkCueText.className="visor-ax-only";
 networkCue.append(networkCueIcon,networkCueLabel,networkCueText);
 document.body.append(networkCue);
-let missionMetricText="";
-function missionTextSpan(p,n){
- missionMetricText+=decoder.decode(new Uint8Array(missionPolicy.memory.buffer,p,n));
-}
-function missionText(action,...facts){
- missionMetricText="";
- missionPolicy[action](...facts);
- return missionMetricText;
-}
 function updateNetworkHud(){
  warningObjective=0;
  markerOverride=0;
