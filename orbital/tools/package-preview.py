@@ -44,6 +44,13 @@ def build(root,assets,manifest,out,compiler,entry_name="preview.html"):
     create(root,assets,manifest,out,wasm,sha(compiler.read_bytes()),entry_name)
 def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     subprocess.run([os.environ.get('PYTHON','python3'),str(root/'tools/check-browser-boundary.py')],check=True)
+    # Test the full visor panel through the real browser adapter and the exact Wasm
+    # inputs being packaged. Standalone line wrapping does not exercise field returns.
+    visor_env=dict(os.environ,
+        ORBITAL_MENU_WASM=str(wasm['menu'].resolve(strict=True)),
+        ORBITAL_VISOR_TEXT_WASM=str(wasm['visor_text'].resolve(strict=True)))
+    subprocess.run([os.environ.get('NODE','node'),str(root/'tools/verify-visor-cache.mjs')],
+        cwd=root,env=visor_env,check=True)
     catalog=json.loads(manifest.read_text())
     if catalog['schema']!='orbital-binary-asset-catalog-v1':
         raise ValueError('Expected the canonical binary asset catalog')
