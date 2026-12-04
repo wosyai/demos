@@ -19,6 +19,10 @@ unit(f64,f64,f64,f64,f64,f64,f64) suit_box=fn(x,y,z,a,b,c,r){shell.box_surface(x
 unit(i32,f64,f64,f64,f64,f64,f64) suit_shell=fn(j,x,y,z,a,b,c){shell.surface(j,x,y,z,a,b,c);};
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) avatar_local_trs=fn(tx,ty,tz,x,y,z,w,a,b,c){arm.local_trs(tx,ty,tz,x,y,z,w,a,b,c);};
 suit=namespace orbital "visor/suit_pass.w";
+i32(i32) suit_add_equipment=fn(already_equipped){if(already_equipped==0){1}else{0}};
+i32(i32) suit_plume_joints=fn(lane){if(lane<0){2}else{87+lane}};
+f64(i32,f64) suit_active_grip=fn(mode,weight){if(mode==2){weight}else{0.0}};
+i32(i32) suit_cull=fn(mode){if(mode==2){1}else{0}};
 i32(i32,i32,i32,i32) suit_pass_mode=fn(a,b,c,d){suit.mode(a,b,c,d)};
 i32(i32,i32,i32,i32) suit_pass_mesh=fn(a,b,c,d){suit.mesh(a,b,c,d)};
 i32(i32,i32) suit_detail_range=fn(a,b){suit.detail_range(a,b)};
