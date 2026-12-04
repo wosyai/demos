@@ -420,6 +420,7 @@ unit(i32,i32,i32,i32,i32) flight_lifecycle=fn(event,slot,trusted,touch,fine){
  };
  if(event==14){lifecycle_effect(27);lifecycle_effect(10);};
  if(event==15){lifecycle_value(40,0.0);};
+ if(event==21&&slot!=0&&opening_intro(0)!=0){lifecycle_intro(2);};
  if(event==7){lifecycle_pause();}else{if(flight_activity(6)==0){
   if(event==0){
    i32 branded=lifecycle_flag(2);

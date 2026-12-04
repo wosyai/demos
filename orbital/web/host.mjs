@@ -661,9 +661,7 @@ function render(alpha) {
    }
    case 2:{
     if(introHeld){
-     if(relayPartsPolicy.plaqueDismissal(thirdPerson,...pose.subarray(0,5),...wallView)){
-      dismissWosyIntro();
-     }
+     flightLifecycle(21,Number(relayPartsPolicy.plaqueDismissal(thirdPerson,...pose.subarray(0,5),...wallView)));
     }
     wosyWall(bind,depthClip,orbitalSun,{eye:camera.eye,basis:renderBasis,optics,roll},
       plaqueActions,active,phase());

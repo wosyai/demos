@@ -78,6 +78,15 @@ const back=direct.dispatch(19);assertOrder(back,[51,31]);assert.equal(back.value
 const pauseCamera=direct.dispatch(20);assertOrder(pauseCamera,[52,8,9,5,42,41,14]);assert.deepEqual(pauseCamera.values[52],[1,1,0]);assert.equal(pauseCamera.values[41][0],3);
 const wheel=direct.gesture(6,-32,142);assertOrder(wheel,[53,8,9,14,5,42,23]);assert.equal(wheel.result,2);assert.deepEqual(wheel.values[53],[6,-32,142]);assert.equal(wheel.values[9][2],1);
 
+const plaque=make({brand:1});
+plaque.dispatch(0);
+assertOrder(plaque.dispatch(21,{slot:1}),[]);
+plaque.dispatch(3);
+assertOrder(plaque.dispatch(21,{slot:0}),[]);
+const dismissed=plaque.dispatch(21,{slot:1});
+assertOrder(dismissed,[7]);assert.deepEqual(dismissed.values[7],[0,0,5,0]);
+assertOrder(plaque.dispatch(21,{slot:1}),[]);
+
 const branded=make({brand:1});
 assertOrder(branded.dispatch(0),[]);
 const preview=branded.dispatch(3);
