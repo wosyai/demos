@@ -2,11 +2,12 @@
 const actionKinds=["link","start","controls"];
 export async function bindPlaquePolicy(bytes,coarse){
  const decoder=new TextDecoder(),words=[],palette=[];
- let wasm,profile,rect,projected,wire,drawLayout,write,summary,draw;
+ let wasm,profile,rect,projected,wire,drawLayout,write,summary,draw,surface;
  const read=(p,n)=>decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));
  wasm=(await WebAssembly.instantiate(bytes,{plaque_view:{
   node(parent,p,n,word){draw.node(parent,read(p,n),word<0?"":words[word]);},
   style(p,n){draw.style(read(p,n));}, number(value){draw.style(String(value));},
+  surface(...values){surface=values;},
   paint_color(slot){draw.style(palette[slot]);},
   copy(slot,p,n){words[slot]=decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));},
   color(slot,p,n){palette[slot]=decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));},
@@ -33,7 +34,7 @@ export async function bindPlaquePolicy(bytes,coarse){
   actionKinds.forEach((kind,index)=>{wasm.plaque_rect(id,index);form[kind]=rect;wasm.plaque_uv(id,index);form.uv[kind]=rect;});
   return form;
  });
- return {words,forms,wasm,palette,art(id,page,sink){draw=sink;try{wasm.plaque_art(id,page);}finally{draw=null;}},description(page){summary="";const id=wasm.plaque_description(page);return {action:words[id],summary};},mesh(form){
+ return {words,forms,wasm,palette,surface,art(id,page,sink){draw=sink;try{wasm.plaque_art(id,page);}finally{draw=null;}},description(page){summary="";const id=wasm.plaque_description(page);return {action:words[id],summary};},mesh(form){
   wasm.plaque_mesh(form.id);
   if(write!==wire.length)throw Error("The Wosy plaque mesh wire is incomplete.");
   const mesh={wire,...drawLayout};wire=null;return mesh;
@@ -101,7 +102,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   policy.art(form.id,page,{
    node(parent,tag,text){
     const el=tag==="img"?mascot.cloneNode():document.createElement(tag);
-    if(text)el.textContent=text;
+    if(parent>=0&&tag!=="img")el.textContent=text;
     if(parent>=0)nodes[parent].append(el);
     nodes.push(el);styles.push("");
    },
@@ -113,6 +114,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  };
  const pageCount=wasm.plaque_page_recipe(0,6,0);
  const arts=forms.slice(0,pageCount).flatMap(form=>Array.from({length:pageCount},(_,page)=>({form,page,art:makeArt(form,page)})));
+ const [normalZ,ambient,diffuse,edgeWidth,highlightR,highlightG,highlightB,edgeGray,roleBoundary]=policy.surface.map(v=>Number.isInteger(v)?v.toFixed(1):String(v));
  const p=program(`#version 300 es
  layout(location=0)in vec3 pos;
  layout(location=1)in vec3 tex;
@@ -129,12 +131,12 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  uniform vec4 linkBounds;
  out vec4 pixel;
  void main(){
-   float sun=max(0.,dot(normalize(vec3(1.,0.,.11)),sunDirection));
-   vec3 front=texture(art,info.xy).rgb*(.90+.10*sun);
+   float sun=max(0.,dot(normalize(vec3(1.,0.,${normalZ})),sunDirection));
+   vec3 front=texture(art,info.xy).rgb*(${ambient}+${diffuse}*sun);
    vec2 edge=min(info.xy-linkBounds.xy,linkBounds.zw-info.xy);
    float bound=min(edge.x,edge.y);
-   if(linkFocus>.5&&bound>=0.&&bound<.009)front=vec3(.98,.96,.86);
-   pixel=vec4(mix(vec3(.19),front,step(.5,info.z)),1.);
+   if(linkFocus>.5&&bound>=0.&&bound<${edgeWidth})front=vec3(${highlightR},${highlightG},${highlightB});
+   pixel=vec4(mix(vec3(${edgeGray}),front,step(${roleBoundary},info.z)),1.);
  }`);
  const artUniform=gl.getUniformLocation(p.p,"art"),sunUniform=gl.getUniformLocation(p.p,"sunDirection"),focusUniform=gl.getUniformLocation(p.p,"linkFocus"),linkUniform=gl.getUniformLocation(p.p,"linkBounds");
  const makeGpuMesh=form=>{
