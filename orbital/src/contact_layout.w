@@ -44,13 +44,17 @@ f64(f64) tenths=fn(n){
 struct copy Row {i32 seq;f64 weight;f64 norm;f64 id;f64 x;f64 y;f64 d;f64 slot;f64 peer;f64 group;bool hide;}
 Row nil={.seq=-1;.weight=0.0;.norm=0.0;.id=0.0;.x=0.0;.y=0.0;.d=0.0;.slot=0.0;.peer=0.0;.group=0.0;.hide=false;};
 i32 relay_count=0;
+f64(i32,i32) relay_field=fn(row,lane){
+    f64 value=input.field(row,lane);
+    if(lane>=6&&value!=value){0.0}else{value}
+};
 f64(i32) weight=fn(i){
-    if(i<relay_count){input.field(i,4)}else{
+    if(i<relay_count){relay_field(i,4)}else{
         if(engine.scan_value(i-relay_count+1,4)==2.0){2.0}else{0.0}
     }
 };
 f64(i32,i32) source=fn(i,lane){
-    if(i<relay_count){input.field(i,lane)}else{
+    if(i<relay_count){relay_field(i,lane)}else{
         i32 slot=i-relay_count+1;
         if(lane==5){core.sint_to_float<f64>(slot)}else{
         if(lane==8){1.0}else{
@@ -213,5 +217,14 @@ unit() contact_theme=fn{
  ink_token(6,2,"#d6fff7");ink_token(7,2,"#9de3dd");
  ink_token(0,-1,"730 17px system-ui, sans-serif");ink_token(1,-1,"620 14px ui-monospace, monospace");
 };
-unit(i32,i32) contact_ink=fn(slot,visible){art.contact_ink(slot,visible);};
+unit(i32,i32) paint_contacts=fn(slot,n){
+    if(slot<n){
+        if(texture_items[core.int_extend<u64>(slot)].label){art.contact_ink(slot,1);};
+        paint_contacts(slot+1,n);
+    };
+};
+unit() contact_ink=fn{
+    art.contact_ink(-1,0);
+    paint_contacts(0,texture_count);
+};
 %%end
