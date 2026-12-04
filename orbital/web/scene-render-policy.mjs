@@ -39,20 +39,35 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
 // The session provides complete UTF-8 report and HUD streams. This adapter
 // only borrows native frame facts and copies byte spans out of WASM memory.
 export function createFlightTraceTransport(getSession,getFrame){
- let target;
+ let target,openingFacts,openingRow,publishOpeningRecord;
  const imports={flight_trace_view:{
   bytes(address,length){
    if(!target)throw Error("A WOSY timing output was not requested.");
    target.push(new Uint8Array(getSession().memory.buffer,address,length).slice());
   },
   frame_lane:lane=>getFrame()?.[lane]??NaN,
+  opening_value:lane=>Number(openingFacts[lane]),
+  opening_field(key,keyLength,kind,data,count){
+   const memory=getSession().memory.buffer,decoder=new TextDecoder();
+   const name=decoder.decode(new Uint8Array(memory,key,keyLength));
+   const numeric=()=>new Float64Array(memory,data,count);
+   const wire=[()=>undefined,()=>null,()=>Boolean(numeric()[0]),()=>numeric()[0],
+    ()=>Array.from(numeric()),()=>decoder.decode(new Uint8Array(memory,data,count))];
+   openingRow[name]=wire[kind]();
+  },
+  opening_done(){publishOpeningRecord(openingRow);},
  }};
  function collect(emit){
   const out=[];target=out;
   try{emit();return out;}
   finally{target=null;}
  }
- return {imports,collect,text(emit){
+ return {imports,collect,opening(facts,observe,publish){
+  openingFacts=facts;openingRow={};publishOpeningRecord=publish;
+  try{
+   if(observe()<0)throw Error("WOSY opening diagnostic storage unavailable.");
+  }finally{openingFacts=null;openingRow=null;publishOpeningRecord=null;}
+ },text(emit){
   const decoder=new TextDecoder();
   return collect(emit).map(span=>decoder.decode(span,{stream:true})).join("")+decoder.decode();
  }};

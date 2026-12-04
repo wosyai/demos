@@ -1,6 +1,7 @@
 %%start
 opening=namespace session "opening_shell.w";
 trace=namespace session "trace.w";
+opening_trace=namespace session "opening_trace.w";
 i32 phase=2;
 bool world_ready=true;
 bool skipped=false;
@@ -126,6 +127,11 @@ i32(i32,i32,f64) opening_diagnostic=fn(enabled,frames,age){
    (age>=3.0&&age<3.0+0.065)||(age>=4.95&&age<4.95+0.065)||
    (age>=5.05&&age<5.05+0.065)||(age>=6.0&&age<6.0+0.065)||
    (age>=10.0&&age<10.0+0.065)){1}else{0}
+ }
+};
+i32(i32,f64) opening_observation=fn(enabled,age){
+ if(opening_diagnostic(enabled,opening_trace.size(),age)==0){0}else{
+  if(opening_trace.append()!=0){1}else{-1}
  }
 };
 i32(i32,i32,i32) opening_suit=fn(event,first,second){

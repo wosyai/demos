@@ -40,7 +40,7 @@ if(openingReceipt?.writable!==false||openingReceipt.configurable!==false||
  throw error;
 }
 const wosyHome=openingMode===1;
-let openingDebug,openingDiagnostic,nativeQuality,wantsApollo,upgradedSky,upgradedPractical,stationFinish;
+let openingDebug,nativeQuality,wantsApollo,upgradedSky,upgradedPractical,stationFinish;
 function publishEntry(phase,reason){
  const kind="wosy.orbital.entry.v1";
  if(window.parent!==window)window.parent.postMessage({kind,phase,...(reason?{reason}:{})},location.origin);
@@ -58,7 +58,7 @@ function publishOpeningError(error,reason){
  document.documentElement.dataset.wosyOpening="error";
  publishEntry("error",reason);
 }
-let frameReports=[],wallView=null;
+let wallView=null;
 const plaqueLink=$("wosy-plaque-link"),plaqueSummary=$("wosy-plaque-summary"),plaqueStart=$("wosy-start-action");
 const plaqueControls=$("wosy-controls-action");
 const plaqueActions={link:plaqueLink,start:plaqueStart,controls:plaqueControls};
@@ -1549,11 +1549,15 @@ function render(alpha) {
     break;
    }
    case 11:{
-    if(openingDiagnostic(openingDebug,frameReports.length,appleElapsed)){
-     frameReports.push({reportedAt:performance.now(),tracedAppleSeconds:appleElapsed,appleDraw:appleVisible,appleCenter:applePose?Array.from(applePose.center):null,stockEyeSeat:!!stockDepth,
-      viewport:[canvas.clientWidth,canvas.clientHeight,w,h],wallTexture:wosyWall?.textureSize,eye:Array.from(camera.eye),
-      basis:Array.from(renderBasis),optics:Array.from(optics),roll:Array.from(roll),pose:Array.from(pose.subarray(0,5)),hudHeld:!!startup.opening_intro(0),openingPhase:phaseName(),oxygen:engine.network_status?.(0),fuel:engine.network_status?.(1),leg:pose[16]});
-     window.orbitalEntryDiagnostics=frameReports;
+    if(openingDebug){
+     const texture=wosyWall?.textureSize;
+     timingTrace.opening([performance.now(),appleElapsed,appleVisible,!!applePose,...(applePose?.center??[NaN,NaN,NaN]),
+      !!stockDepth,canvas.clientWidth,canvas.clientHeight,w,h,!!texture,...(texture??[NaN,NaN]),...camera.eye,
+      ...renderBasis,...optics,...roll,...pose.subarray(0,5),!!startup.opening_intro(0),phase(),
+      engine.network_status(0),engine.network_status(1),pose[16]],
+      ()=>startup.opening_observation(openingDebug,appleElapsed),row=>{
+       (window.orbitalEntryDiagnostics??=[]).push(row);
+      });
     }
     break;
    }
@@ -2145,7 +2149,7 @@ try{
  }
  startup=sessionExports;
  openingFailureModel=sessionExports.session_opening_failure;
- ({session:flightSession,frame_clock:frameClock,frame_gate:frameGate,exercise_request:exerciseRequest,opening_diagnostic:openingDiagnostic}=sessionExports);
+ ({session:flightSession,frame_clock:frameClock,frame_gate:frameGate,exercise_request:exerciseRequest}=sessionExports);
  openingDebug=flags&2;nativeQuality=!!(flags&4);
  wantsApollo=!!(flags&8);upgradedSky=!!(flags&16);upgradedPractical=!!(flags&32);
  stationFinish=flags>>6&1;
