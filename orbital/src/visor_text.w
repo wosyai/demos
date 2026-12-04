@@ -112,10 +112,14 @@ panel=extern wasm "visor_panel_canvas" {
     i64(i32,i32) size;
     unsafe unit(i32,i32,*?u8,u32) field;
     f64(i32,i32,f64,f64,f64,f64) art;
-    unit(f64,f64,f64,f64,i32,i32,i32) font;
+    unsafe unit(f64,f64,f64,f64,i32,i32,*?u8,u32) font;
     unit(i32,i32,f64,f64,f64,f64) shape;
     unsafe unit(*?u8,u32,f64,f64) scrim;
     unit(f64,f64,f64,f64,f64) style;
+};
+unit(f64,f64,f64,f64,i32,i32,bool) set_panel_font=fn(x,y,size,weight,tone,accent,mono){
+    std.utf8 family=if(mono){"ui-monospace, Consolas, monospace"}else{"system-ui, sans-serif"};
+    unsafe{panel.font(x,y,size,weight,tone,accent,family.data,core.int_trunc<u32>(family.length));};
 };
 u64(i64) memory_size=fn(n){core.int_extend<u64>(core.int_trunc<u32>(n))};
 i64(*?u8,i64,i64) trim_start=fn(p,n,i){
@@ -156,7 +160,7 @@ f64(i32,i32,f64,f64,f64,bool) type_value=fn(lane,kind,w,n,i,low){
 };
 unit(*?u8,i64,f64,f64,f64,f64,f64,i32,i32,bool) paint=fn(text,length,x,y,size,weight,max,ink,accent,mono){
     if(length>0){
-        panel.font(x,y,size,weight,ink,accent,if(mono){1}else{0});
+        set_panel_font(x,y,size,weight,ink,accent,mono);
         if(measure(text,length)<=max){emit(text,length);}
         else{
             i64 clean=normalize(text,0,length,0,false);
@@ -239,8 +243,8 @@ i32 block_tone=0;
 i32 block_accent=0;
 unit(*?u8,i64) emit_at=fn(data,n){
     i32 r=block_role;
-    panel.font(type_value(0,r,block_width,block_titles,block_line,block_low),type_value(1,r,block_width,block_titles,block_line,block_low),
-        type_value(2,r,block_width,block_titles,block_line,block_low),type_value(4,r,block_width,block_titles,block_line,block_low),block_tone,block_accent,0);
+    set_panel_font(type_value(0,r,block_width,block_titles,block_line,block_low),type_value(1,r,block_width,block_titles,block_line,block_low),
+        type_value(2,r,block_width,block_titles,block_line,block_low),type_value(4,r,block_width,block_titles,block_line,block_low),block_tone,block_accent,false);
     unsafe{canvas.line(data,core.int_trunc<u32>(n));};
     block_line=block_line+1.0;
 };
@@ -254,7 +258,7 @@ f64(*?u8,i64,i32,f64,f64,bool,f64,i32,i32,i32,f64,bool) paint_block=fn(text,size
         if(clean>0){
             f64 weight=if(font_group<0){type_value(4,0,w,0.0,0.0,low)}else{token(font_group,3)};
             f64 font_size=if(font_group<0){type_value(2,0,w,0.0,0.0,low)}else{token(font_group,2)};
-            panel.font(0.0,0.0,font_size,weight,tone,accent,0);
+            set_panel_font(0.0,0.0,font_size,weight,tone,accent,false);
             *?u8 draft=unsafe{core.alloc(memory_size(size)+8,1)};
             laid_out=true;
             wrap(src,clean,draft,0,0,0,lines_for(role,h,start,if(has_prompt){1}else{0}),span(1,w));

@@ -28,9 +28,9 @@ export async function bindVisorText(bytes){
    if(method===2)return art.layoutRule(slot,a,b);
    return art.type(slot,a,b,c,d)[method-3];
   },
-  font(x,y,size,weight,tone,accent,mono){
+  font(x,y,size,weight,tone,accent,address,length){
    state.x=x;state.y=y;
-   ctx.font=weight+' '+size+'px '+(mono?'ui-monospace, Consolas, monospace':'system-ui, sans-serif');
+   ctx.font=weight+' '+size+'px '+decoder.decode(bytesAt(address,length));
    ctx.fillStyle=state.art.color(tone,accent);
   },
   style(lineWidth,lineBlur,dotBlur,segmentBlur,circle){state.style={lineWidth,lineBlur,dotBlur,segmentBlur,circle};},

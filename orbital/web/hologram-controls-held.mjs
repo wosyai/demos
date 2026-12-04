@@ -83,23 +83,24 @@ export function createHologramControls(gl,program,policy,transport,{canvasFactor
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
- let previous="",enabled=false,fade=0,cssWidth=0,cssHeight=0;
+ let previous="",fade=0,cssWidth=0,cssHeight=0;
  const thumbs=new Float32Array(6),nextThumbs=new Float32Array(6);
  return {
   prepare({width,height,visible,panel,items,density}){
-   if(!policy.menu_ink_visible(visible,width,height)){const changed=enabled;enabled=false;previous="";return changed;}
+   const gate=policy.menu_ink_receipt(0,visible,0,width,height);
+   if(gate!==2){previous="";return gate===1;}
    cssWidth=width;cssHeight=height;
    nextThumbs.fill(0);
-   let thumb=0;
    const staticItems=items.map(item=>{
-    if(!policy.hud_choice(0,item.kind,thumb,0,0))return item;
+    const slot=policy.menu_ink_receipt(1,item.kind,0,0,0);
+    if(slot<0)return item;
     const {motion,...rest}=item;
-    transport.knob(policy,nextThumbs,thumb++,rest.rect,motion);
+    transport.knob(policy,nextThumbs,slot,rest.rect,motion);
     return rest;
    });
    const moved=nextThumbs.some((n,i)=>n!==thumbs[i]);thumbs.set(nextThumbs);
    const key=JSON.stringify([width,height,density,panel,staticItems]);
-   const inkPlan=policy.hud_choice(1,enabled,key===previous,moved,0);
+   const inkPlan=policy.menu_ink_receipt(2,key===previous,moved,0,0);
    if(inkPlan!==2)return inkPlan===1;
    const nextFade=policy.ink_veil(panel!==null);
    requireCleanGpu(gl);
@@ -112,11 +113,11 @@ export function createHologramControls(gl,program,policy,transport,{canvasFactor
    gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,texture);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet);
    requireCleanGpu(gl);
-   enabled=true;previous=key;fade=nextFade;
+   policy.menu_ink_receipt(3,0,0,0,0);previous=key;fade=nextFade;
    return true;
   },
   render(){
-   if(!enabled)return;
+   if(!policy.menu_ink_receipt(4,0,0,0,0))return;
    const hadDepth=gl.isEnabled(gl.DEPTH_TEST),hadCull=gl.isEnabled(gl.CULL_FACE),hadBlend=gl.isEnabled(gl.BLEND),depthMask=gl.getParameter(gl.DEPTH_WRITEMASK);
    const old=[gl.BLEND_SRC_RGB,gl.BLEND_DST_RGB,gl.BLEND_SRC_ALPHA,gl.BLEND_DST_ALPHA].map(k=>gl.getParameter(k));
    gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);gl.depthMask(false);

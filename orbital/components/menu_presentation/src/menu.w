@@ -80,6 +80,23 @@ i32(i32,i32,i32) hud_copy=fn(op,a,b){
  else{if(copy_equal){1}else{0}}}}}}}
 };
 i32(i32,f64,f64) menu_ink_visible=fn(enabled,w,h){if(enabled!=0&&w>=1.0&&h>=1.0){1}else{0}};
+bool menu_ink_uploaded=false;
+i32 menu_ink_next_knob=0;
+i32(i32,i32,i32,f64,f64) menu_ink_receipt=fn(op,a,b,w,h){
+ if(op==0){
+  menu_ink_next_knob=0;
+  if(menu_ink_visible(a,w,h)!=0){2}else{
+   bool was=menu_ink_uploaded;menu_ink_uploaded=false;
+   if(was){1}else{0}
+  }
+ }else{if(op==1){
+  if(hud_choice(0,a,menu_ink_next_knob,0,0)!=0){
+   i32 slot=menu_ink_next_knob;menu_ink_next_knob=slot+1;slot
+  }else{-1}
+ }else{if(op==2){hud_choice(1,if(menu_ink_uploaded){1}else{0},a,b,0)}
+ else{if(op==3){menu_ink_uploaded=true;0}
+ else{if(menu_ink_uploaded){1}else{0}}}}}
+};
 i32(f64,f64) menu_ink_pixels=fn(dimension,scale){
  f64 fraction=dimension*scale;
  i32 base=core.float_to_sint_trunc<i32>(fraction);
