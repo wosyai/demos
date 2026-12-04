@@ -2414,7 +2414,7 @@ try{
   stars.src=new URL("../assets/nebula.jpg",import.meta.url).href;
   const anchors=fetch(new URL("../assets/star-anchors.bin",import.meta.url)).then(response=>{
    if(!response.ok||!response.body)throw Error("The angular star catalogue could not be loaded.");
-   return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+   return new Response(response.body.pipeThrough(new globalThis.DecompressionStream("gzip"))).arrayBuffer();
   });
   Promise.all([stars.decode(),anchors]).then(([,raw])=>uploadRequiredAsset("The starfield",()=>{
    const [w,h]=skyArt.subarray(43,45);
