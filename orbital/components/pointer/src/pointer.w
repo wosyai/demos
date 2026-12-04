@@ -239,6 +239,7 @@ i32(f64,i32) equipment_pixel=fn(ndc,size){
 };
 i32(i32,i32) equipment_hit=fn(red,id){if(red==255){id}else{0}};
 # WHY: Touches address the last presented image. A resized canvas invalidates that image instead of aiming through it.
+f64(f64,f64) pointer_center=fn(edge,extent){edge+extent/2.0};
 i32(i32,i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) pick_from_presented=fn(lost,pw,ph,w,h,left,top,width,height,now_left,now_top,now_w,now_h,x,y){
     if(lost!=0||pw!=w||ph!=h||left!=now_left||top!=now_top||width!=now_w||height!=now_h){-1}else{
         if(width<=0.0||height<=0.0||!finite(x)||!finite(y)||x<left||x>=left+width||y<top||y>=top+height){0}else{

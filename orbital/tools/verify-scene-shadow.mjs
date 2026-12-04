@@ -108,3 +108,24 @@ assert.equal(policy.photoStatus(1),5);
 assert.equal(policy.photoStatus(0),5);
 assert.equal(policy.photoStatus(2),7);
 assert.deepEqual([0,1,2,3].map(lane=>policy.photoSeed(3,lane)),[150,128,128,255]);
+
+assert.deepEqual(policy.materialTiles(-1),[
+ [0,0,512,0,0],[512,0,512,1,0],[1024,0,512,2,0],
+ [0,512,512,3,0],[512,512,512,4,0],[1024,512,512,5,0],
+]);
+assert.deepEqual(policy.materialTiles(0),[[0,0,512,6,0],[512,0,512,7,0]]);
+assert.deepEqual(policy.materialTiles(1),[[0,0,512,8,0]]);
+assert.deepEqual(policy.materialTiles(2),[[0,0,512,9,0]]);
+for(const asset of [3,4])assert.deepEqual(policy.materialTiles(asset),
+ Array.from({length:10},(_,mip)=>[0,mip*512,512>>mip,7+asset,mip]));
+assert.equal(policy.materialSeedSize(),44);
+assert.equal(policy.materialShape(7,0),5);
+for(const [kind,step] of [[0,4],[1,7],[2,10]]){
+ assert.equal(policy.drawRecords(kind,step*120),120);
+ assert.equal(policy.drawRecords(kind,step*120+1),0);
+}
+for(const [str,expected] of [['',0],['bad',0],['Infinity',0],['-0',0],['  12px',12],['-.125px',-.125],
+ ['+.5px',.5],['  13.25px ',13.25],['1.25e+2px',125],['1.25e-2px',.0125],['4e+px',4],['.px',0],
+ ['\ufeff3.25px',3.25],['1e500px',0]]){
+ assert.equal(policy.cssInset(str),expected,str);
+}

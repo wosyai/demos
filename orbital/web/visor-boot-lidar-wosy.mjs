@@ -1,4 +1,4 @@
-export function createVisorBoot(gl,program,art){
+export function createVisorBoot(gl,program,art,drawRecords){
  const p0=program(`#version 300 es
  layout(location=0) in vec2 px;
  layout(location=1) in vec2 local;
@@ -51,7 +51,7 @@ export function createVisorBoot(gl,program,art){
   if(!art.bootObserve(width,height,safe,panels)){
    const mesh=art.boot(width,height,safe,panels);
    gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);
-   count=mesh.length/7;art.bootObserved();
+   count=drawRecords(mesh.length);art.bootObserved();
   }
   if(!count)return false;
   gl.useProgram(p);gl.uniform2f(vp,width,height);gl.uniform1f(progress,art.progress(phase));

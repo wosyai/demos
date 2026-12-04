@@ -31,7 +31,7 @@ void main(){
  float alpha=heat*flowUV.z*(.23+band+.34*pow(filament,4.))*pulse;
  pix=vec4(light,alpha);
 }`;
-export function reentryGlow(gl,mesh){
+export function reentryGlow(gl,mesh,count){
  const program=gl.createProgram();
  for(const [kind,source] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
   const s=gl.createShader(kind);gl.shaderSource(s,source);gl.compileShader(s);
@@ -53,7 +53,7 @@ export function reentryGlow(gl,mesh){
   gl.uniform2fv(u.optics,optics);gl.uniform2fv(u.roll,roll);
   gl.uniform1f(u.heat,sample[12]);gl.uniform1f(u.clock,sample[13]);
   gl.bindVertexArray(vao);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
-  gl.drawArrays(gl.TRIANGLES,0,mesh.length/4);
+  gl.drawArrays(gl.TRIANGLES,0,count);
   gl.disable(gl.BLEND);gl.depthMask(true);
  };
 }

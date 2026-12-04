@@ -178,6 +178,54 @@ i32(i32,i32,i32) scene_earth_css=fn(lane,n,sky){
   if(valid){if(lane==1){left+5}else{right-1}}else{0}
  }
 };
+bool(i32) css_digit=fn(c){c>=48&&c<=57};
+(i32,f64)(i32,i32,f64) css_digits=fn(at,end,value){
+ if(at<end){
+  i32 c=browser.earth_css_char(at);
+  if(css_digit(c)){css_digits(at+1,end,value*10.0+core.sint_to_float<f64>(c-48))}else{at,value}
+ }else{at,value}
+};
+f64(i32) css_pow10=fn(exp){
+ if(exp==0){1.0}else{
+  f64 half=css_pow10(exp/2);
+  f64 base=if(exp<0){0.1}else{10.0};
+  if(exp%2==0){half*half}else{half*half*base}
+ }
+};
+f64(i32) scene_css_inset=fn(n){
+ i32 left=css_url_edge(0,n,1);
+ if(left==n){0.0}else{
+  i32 sign=browser.earth_css_char(left);
+  i32 start=if(sign==43||sign==45){left+1}else{left};
+  i32 at, f64 magnitude=css_digits(start,n,0.0);
+  i32 int_digits=at-start;
+  i32 fractional=0;
+  if(at<n&&browser.earth_css_char(at)==46){
+   i32 fraction_start=at+1;
+   at,magnitude=css_digits(fraction_start,n,magnitude);
+   fractional=at-fraction_start;
+  };
+  if(int_digits+fractional==0){0.0}else{
+   i32 exponent=0;
+   if(at<n&&(browser.earth_css_char(at)==69||browser.earth_css_char(at)==101)){
+    i32 exp_start=at+1;
+    i32 exp_sign=if(exp_start<n){browser.earth_css_char(exp_start)}else{0};
+    if(exp_sign==43||exp_sign==45){exp_start=exp_start+1;};
+    i32 exp_end, f64 exp_value=css_digits(exp_start,n,0.0);
+    if(exp_end>exp_start){
+     i32 bounded=if(exp_value>=2147483647.0){2147483647}else{core.float_to_sint_trunc<i32>(exp_value)};
+     exponent=if(exp_sign==45){-bounded}else{bounded};
+    };
+   };
+   i64 shift=core.int_extend<i64>(exponent)-core.int_extend<i64>(fractional);
+   f64 scaled=if(shift< -2147483647||magnitude==0.0){0.0}else{
+    if(shift>=0){magnitude*css_pow10(core.int_trunc<i32>(shift))}
+    else{magnitude/css_pow10(core.int_trunc<i32>(0-shift))}
+   };
+   if(scaled-scaled!=0.0||scaled==0.0){0.0}else{if(sign==45){0.0-scaled}else{scaled}}
+  }
+ }
+};
 i32(i32,i32) scene_photo_seed=fn(asset,lane){
  if(asset!=3){0}else{if(lane==0){150}else{if(lane==3){255}else{128}}}
 };
@@ -203,6 +251,7 @@ i32(i32,i32,i32,i32,i32) scene_selection=fn(op,a,b,c,gpu){
  if(op==1){if(a!=0){1}else{if(b!=0){0}else{if(c!=0&&gpu!=0){2}else{0}}}}
  else{if(op==2){if(a!=0){1}else{0}}else{0}}}
 };
+i32 material_mip_levels=10;
 i32 atlas_side=0;
 i32 atlas_ready=0;
 bool skin_loading=false;
@@ -210,7 +259,7 @@ i32[44] atlas_seed=[211,204,193,255,143,142,139,255,216,207,189,255,207,150,82,2
 i32(i32,i32) scene_material_shape=fn(lane,mip){
  if(lane==0){11}else{if(lane==1){12}else{if(lane==2){2}else{if(lane==3){3}
  else{if(lane==4){2}else{if(lane==5){512}
- else{if(lane==6){if(mip>=0&&mip<10){512>>mip}else{0}}else{0}}}}}}}
+ else{if(lane==6){if(mip>=0&&mip<material_mip_levels){512>>mip}else{0}}else{if(lane==7){5}else{0}}}}}}}}
 };
 i32(i32,i32,i32,i32,i32) scene_material=fn(op,asset,complete,w,h){
  if(op==0){
@@ -231,6 +280,27 @@ i32(i32,i32,i32,i32,i32) scene_material=fn(op,asset,complete,w,h){
  else{if(op==6){if(asset==0){6}else{7+asset}}
  else{if(op==7){if(w<=0){0}else{if(h==0){(asset%w)*complete}else{(asset/w)*complete}}}
  else{0}}}}}}}}
+};
+i32(i32,i32,i32) scene_material_tile=fn(asset,ordinal,lane){
+ i32 side=scene_material_shape(5,0);
+ i32 columns=if(asset<0){scene_material_shape(3,0)}else{if(asset==0){scene_material_shape(4,0)}else{1}};
+ i32 tiles=if(asset== -1){scene_material_shape(2,0)*columns}else{if(asset==0){columns}else{if(asset<3){1}else{material_mip_levels}}};
+ if(lane==0){tiles}else{
+  if(ordinal<0||ordinal>=tiles){0}else{
+   i32 transfer_size=if(asset>=3){scene_material_shape(6,ordinal)}else{side};
+   i32 output_level=if(asset>=3){ordinal}else{0};
+   i32 output_layer=if(asset== -1){ordinal}else{scene_material(6,asset,0,0,0)+(if(asset==0){ordinal}else{0})};
+   if(lane==1){(ordinal%columns)*side}
+   else{if(lane==2){(ordinal/columns)*side}
+   else{if(lane==3){transfer_size}
+   else{if(lane==4){output_layer}else{output_level}}}}
+  }
+ }
+};
+i32() scene_material_seed_size=fn{44};
+i32(i32,i32) scene_draw_records=fn(kind,words){
+ i32 stride=if(kind==0){4}else{if(kind==1){7}else{10}};
+ if(words<0||words%stride!=0){0}else{words/stride}
 };
 i32(i32) lowercase=fn(c){if(c>=65&&c<=90){c+32}else{c}};
 bool(std.utf8,i32,i32,i32) renderer_prefix=fn(token,n,at,lane){

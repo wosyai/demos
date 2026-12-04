@@ -1314,7 +1314,7 @@ function visorCanvasBounds(){
  const width=canvas.clientWidth,height=canvas.clientHeight;
  if(menuPolicy.visor_bounds(0,width,height)){
   const css=getComputedStyle(main);
-  const safe=Object.fromEntries(["top","right","bottom","left"].map(k=>[k,parseFloat(css.getPropertyValue("--ink-"+k))]));
+  const safe=Object.fromEntries(["top","right","bottom","left"].map(k=>[k,sceneRender.cssInset(css.getPropertyValue("--ink-"+k))]));
   inkBounds={width,height,safe};menuPolicy.visor_bounds(1,width,height);
  }
  return inkBounds;
@@ -1620,7 +1620,7 @@ function render(alpha) {
     break;
    }
    case 18:{
-    if(!glow){engine.reentry_shell();glow=reentryGlow(gl,entryMesh);}
+    if(!glow){engine.reentry_shell();glow=reentryGlow(gl,entryMesh,sceneRender.drawRecords(0,entryMesh.length));}
     engine.reentry_visual();
     glow(entrySample,renderBasis,optics,roll);
     break;
@@ -1678,7 +1678,7 @@ function createVisorArtTransport(getPolicy,controlInk){
   type:(i,w,n,k,low)=>row("visor_art_typography",i,w,n,k,low),
   boot(w,h,safe={},panels=[]){
    vertices=[];
-   getPolicy().visor_boot_mesh(w,h,safe.left||0,safe.right||0,safe.top||0,safe.bottom||0,panels.length,...(panels[0]??[0,0,0,0]),...(panels[1]??[0,0,0,0]));
+   getPolicy().visor_boot_mesh(w,h,safe.left,safe.right,safe.top,safe.bottom,panels.length,...(panels[0]??[0,0,0,0]),...(panels[1]??[0,0,0,0]));
    const out=new Float32Array(vertices);vertices=null;return out;
   },
   progress:v=>getPolicy().visor_boot_progress(v),
@@ -1929,7 +1929,7 @@ canvas.addEventListener("pointerdown",e=>{
  const press=pointerPolicy?.pointer_press(active,e.button,e.pointerType==="touch",e.pointerType==="mouse",pointerContacts.canMouse(active),canPlay(),lockedLook());
  if(!press)return;
  if(press===1){if(pointerContacts.beginFree(e,active))canvas.setPointerCapture(e.pointerId);return;}
- if(press===3){const r=canvas.getBoundingClientRect();tryEquipment(r.left+r.width/2,r.top+r.height/2);return;}
+ if(press===3){const r=canvas.getBoundingClientRect();tryEquipment(pointerPolicy.pointer_center(r.left,r.width),pointerPolicy.pointer_center(r.top,r.height));return;}
  if(press===4&&captureDesktopLook())return;
  pointerContacts.beginMouse(e);
  canvas.setPointerCapture(e.pointerId);
@@ -2287,8 +2287,8 @@ try{
  contactInk=await createContactInk(gl,program,engine,await contactResponse.arrayBuffer());
  if(!meshResponse.ok)throw Error("Turned mesh could not be downloaded.");
  turnedMesh=await bindTurnedMesh(await meshResponse.arrayBuffer(),engine);
- cartridgeArt=initCartridgeArt(gl,program,view,turnedMesh);powerArt=createPowerModuleArt(gl,program,view,turnedMesh);
- if(wosyHome)bootRenderer=createVisorBoot(gl,program,visorArt);
+ cartridgeArt=initCartridgeArt(gl,program,view,turnedMesh,sceneRender.drawRecords(2,turnedMesh.cartridge.length));powerArt=createPowerModuleArt(gl,program,view,turnedMesh);
+ if(wosyHome)bootRenderer=createVisorBoot(gl,program,visorArt,length=>sceneRender.drawRecords(1,length));
  hologramControls=createHologramControls(gl,program,menuPolicy,controlInk);
  document.documentElement.dataset.wosyHologram="";
  if(!visorTextResponse.ok)throw Error("Visor text presentation could not be downloaded.");
@@ -2306,30 +2306,32 @@ try{
  surfaceTexture=gl.createTexture();
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
  const mat=sceneRender.material,materialShape=sceneRender.materialShape;
- const placeholderLayers=materialShape(0,0), mapside=materialShape(5,0);
- gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,1,1,placeholderLayers,0,gl.RGBA,gl.UNSIGNED_BYTE,Uint8Array.from({length:placeholderLayers*4},(_,i)=>mat(5,i)));
+ const placeholderLayers=materialShape(0,0);
+ gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,1,1,placeholderLayers,0,gl.RGBA,gl.UNSIGNED_BYTE,Uint8Array.from({length:sceneRender.materialSeedSize()},(_,i)=>mat(5,i)));
  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
- const surfaces=new Image(),maps=Array.from({length:5},()=>new Image());
+ const surfaces=new Image(),maps=Array.from({length:materialShape(7,0)},()=>new Image());
  function bindMaterials(){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);}
- function putLayers(source,start,rows,columns,side){
-  const tile=document.createElement("canvas");tile.width=side;tile.height=side;
-  const ctx=tile.getContext("2d");
-  for(let i=0;i<rows*columns;i++){
-   ctx.clearRect(0,0,side,side);
-   ctx.drawImage(source,mat(7,i,side,columns,0),mat(7,i,side,columns,1),side,side,0,0,side,side);
-   gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,start+i,side,side,1,gl.RGBA,gl.UNSIGNED_BYTE,tile);
+ function putLayers(source,recipe){
+  const tile=document.createElement("canvas"),ctx=tile.getContext("2d");
+  for(const [x,y,size,layer,mip] of recipe){
+   if(tile.width!==size||tile.height!==size){tile.width=tile.height=size;}
+   ctx.clearRect(0,0,size,size);
+   ctx.drawImage(source,x,y,size,size,0,0,size,size);
+   gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,mip,0,0,layer,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,tile);
   }
  }
  function uploaded(id){mat(2,id);invalidate();}
- async function uploadSkin(image,layer){
+ async function uploadSkin(image,recipe){
   try{
    await image.decode();
    const options={premultiplyAlpha:"none",colorSpaceConversion:"none"};
-   const maps=await Promise.all(Array.from({length:materialShape(4,0)},(_,i)=>createImageBitmap(image,mat(7,i,mapside,materialShape(4,0),0),0,mapside,mapside,options)));
-   if(flightFailed()){for(const bitmap of maps)bitmap.close();return;}
+   const maps=await Promise.all(recipe.map(async ([x,y,size,layer,mip])=>({
+    bitmap:await createImageBitmap(image,x,y,size,size,options),size,layer,mip
+   })));
+   if(flightFailed()){for(const {bitmap} of maps)bitmap.close();return;}
    bindMaterials();
-   for(let i=0;i<maps.length;i++){
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer+i,mapside,mapside,1,gl.RGBA,gl.UNSIGNED_BYTE,maps[i]);maps[i].close();
+   for(const {bitmap,size,layer,mip} of maps){
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,mip,0,0,layer,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);bitmap.close();
    }
    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
    requireCleanGpu(gl);
@@ -2340,13 +2342,13 @@ try{
   const plan=mat(1,id,image.complete,image.naturalWidth,image.naturalHeight);
   if(plan===-1){failRequiredAsset(startup.flight_material_asset(id),Error("Invalid material dimensions."));return;}
   if(plan<=0)return;
-  const layer=mat(6,id);
-  if(plan===1)return ()=>{void uploadSkin(image,layer);};
+  const recipe=sceneRender.materialTiles(id);
+  if(plan===1)return ()=>{void uploadSkin(image,recipe);};
   bindMaterials();
-  if(plan===2){putLayers(image,layer,1,1,mapside);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);}
+  if(plan===2){putLayers(image,recipe);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);}
   if(plan===3){
    const tile=document.createElement("canvas"),ctx=tile.getContext("2d");
-   for(let mip=0,side;(side=materialShape(6,mip));mip++){
+   for(const [_sx,_sy,side,layer,mip] of recipe){
     tile.width=tile.height=side;ctx.drawImage(image,0,0,side,side);
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,mip,0,0,layer,side,side,1,gl.RGBA,gl.UNSIGNED_BYTE,tile);
    }
@@ -2358,7 +2360,7 @@ try{
   if(!side)throw Error("Invalid station surface atlas dimensions.");
   bindMaterials();
   gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,side,side,materialShape(1,0),0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-  putLayers(surfaces,0,materialShape(2,0),materialShape(3,0),side);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  putLayers(surfaces,sceneRender.materialTiles(-1));gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   return ()=>{
    mat(0,0,1,surfaces.width,surfaces.height);

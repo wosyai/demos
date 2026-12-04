@@ -53,6 +53,7 @@ equipment_hit = "equipment_hit"
 desktop_capture = "desktop_capture"
 desktop_look_source = "desktop_look_source"
 pointer_press = "pointer_press"
+pointer_center = "pointer_center"
 desktop_motion = "desktop_motion"
 desktop_hint = "desktop_hint"
 [targets.pointer.profiles.dev]

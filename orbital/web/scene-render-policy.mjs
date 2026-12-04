@@ -20,6 +20,15 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]
  ]));
  return {...api,bias:api.shadowBias,
+  cssInset(raw){
+   earthCss=raw;
+   try{return wasm.scene_css_inset(raw.length);}
+   finally{earthCss=undefined;}
+  },
+  materialTiles(asset){
+   const tile=(ordinal,lane)=>wasm.scene_material_tile(asset,ordinal,lane);
+   return Array.from({length:tile(0,0)},(_,ordinal)=>[1,2,3,4,5].map(lane=>tile(ordinal,lane)));
+  },
   earthAsset(raw,sky){
    earthCss=raw;
    try{

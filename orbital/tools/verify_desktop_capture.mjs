@@ -98,3 +98,7 @@ for(let mask=0;mask<16;mask++){
  const [active,touch,canvas,thumb]=Array.from({length:4},(_,i)=>mask>>i&1);
  assert.equal(instance.exports.touch_roster_admit(active,touch,canvas,thumb),Number(active&&touch&&(canvas||thumb)));
 }
+
+for(const [edge,extent] of [[0,800],[-4,21],[10.25,80.5],[0,0]]){
+ assert.equal(instance.exports.pointer_center(edge,extent),edge+extent/2);
+}
