@@ -67,11 +67,10 @@ function resolvePose(suit,frame,options,stock){
  };
  const option=options.contact===undefined?0:options.contact===null?1:2;
  const flags=rig.handPolicy.solvePose(ports,palette,stock,option,options.wrist!=null,options.gripForward!=null,frame.length);
- const joints={Left:arms[0],Right:arms[1]};
- if(!stock)return {palette,joints,detailedHand:Boolean(flags&1),plume};
+ if(!stock)return {palette,joints:{Left:arms[0],Right:arms[1]},detailedHand:Boolean(flags&1),plume};
  suit.skin(suit.globals,suit.joints,palette);
- joints.LeftLeg=legs[0];joints.RightLeg=legs[1];
- return {palette,activeGrip:[flags>>1&1,flags>>2&1],joints,helmetForward,plume};
+ return {palette,activeGrip:[flags>>1&1,flags>>2&1],
+  joints:{LeftLeg:legs[0],RightLeg:legs[1],Left:arms[0],Right:arms[1]},helmetForward,plume};
 }
 
 export class ApolloPose {

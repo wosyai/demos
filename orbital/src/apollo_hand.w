@@ -19,25 +19,6 @@ unit(f64,f64,f64,f64,f64,f64,f64) suit_box=fn(x,y,z,a,b,c,r){shell.box_surface(x
 unit(i32,f64,f64,f64,f64,f64,f64) suit_shell=fn(j,x,y,z,a,b,c){shell.surface(j,x,y,z,a,b,c);};
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) avatar_local_trs=fn(tx,ty,tz,x,y,z,w,a,b,c){arm.local_trs(tx,ty,tz,x,y,z,w,a,b,c);};
 suit=namespace orbital "visor/suit_pass.w";
-stock_pose=extern wasm "apollo_stock_view" {i32(i32) op;};
-# OWNERSHIP: This module selects targets and applies corrections for the stock rig shared with the engine.
-unit() suit_stock_reach=fn(){
- stock_pose.op(1);
- if(stock_pose.op(2)!=0){stock_pose.op(11);}else{stock_pose.op(12);};
- i32 route=stock_pose.op(3);
- i32 wrist=stock_pose.op(4);
- stock_pose.op(13+wrist);
- if(route/4%2!=0){stock_pose.op(17);};
- stock_pose.op(5);
- if(route/8%2!=0){stock_pose.op(18);};
- stock_pose.op(6);
- i32 object=stock_pose.op(7);
- if(object==1){stock_pose.op(19);}else{if(object==2){stock_pose.op(20);};};
- if(stock_pose.op(21)!=0){stock_pose.op(22);};
- if(stock_pose.op(8)!=0){stock_pose.op(23);};
- if(stock_pose.op(24)!=0){stock_pose.op(9);};
- stock_pose.op(10);
-};
 # OWNERSHIP: Draw setup follows the WOSY pose; non-stock poses have no pressure grips.
 f64(i32) suit_draw_defaults=fn(lane){if(lane==0){0.5674}else{if(lane==1){0.611}else{if(lane==2){0.5521}else{if(lane==3){1.0}else{if(lane==4){0.0}else{if(lane==5){1.002}else{0.10}}}}}}};
 i32(i32) suit_frame_flags=fn(mode){if(mode==2){0}else{if(mode==1){3}else{1}}};
