@@ -49,7 +49,7 @@ for(const suit of ['stock','procedural'])for(const hz of [60,120,240])for(const 
  const looked=[];
  for(let j=0;j<4*hz/60;j++)looked.push(sample());
  const head=Math.max(...looked.map(x=>distance(x.head,settled.head)));
- const visual=Math.max(...looked.map(x=>distance(x.axes.slice(2),settled.axes.slice(2))));
+ const displayChange=Math.max(...looked.map(x=>distance(x.axes.slice(2),settled.axes.slice(2))));
  const right=Math.max(...looked.map(x=>distance(x.mounts[1],settled.mounts[1])));
  const left=Math.max(...looked.map(x=>distance(x.mounts[0],settled.mounts[0])));
  const physicsChange=Math.max(...looked.map(x=>distance(x.physical.slice(2),settled.physical.slice(2))));
@@ -64,11 +64,11 @@ for(const suit of ['stock','procedural'])for(const hz of [60,120,240])for(const 
  const changed=Math.max(...physical.map(x=>distance(x.mounts[1],settled.mounts[1])));
  assert(physicalAxes>.1&&changed>.005,'a real control command moves both the displayed axis and its right hand');
  if(!justMeasure){
-  assert(visual<1e-7&&right<1e-7&&left<1e-7,'head rotation alone cannot twitch the hands in body space');
+  assert(displayChange<1e-7&&right<1e-7&&left<1e-7,'head rotation alone cannot twitch the hands in body space');
   const first=physical.find(f=>f.consumed);
   assert(first&&distance(first.axes,settled.axes)>1e-5,'mixed look/physical controls still start following on the first consumed tick');
  }
- measure.push({suit,hz,held,headRadians:head,lookOnlyDisplayAxis:visual,lookOnlyRightWristM:right,lookOnlyLeftWristM:left,physicsChange,manualMoveM:changed,
+ measure.push({suit,hz,held,headRadians:head,lookOnlyDisplayAxis:displayChange,lookOnlyRightWristM:right,lookOnlyLeftWristM:left,physicsChange,manualMoveM:changed,
   settled: settled.axes,lookPhysicalTrace:looked.filter(x=>x.consumed).map(x=>delta(x.physical,settled.physical))});
 }
 console.log(JSON.stringify(measure,null,2));
