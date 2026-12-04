@@ -162,3 +162,41 @@ This pass is source-only until the complete candidate is frozen for one independ
 | Apollo / visor / plaque | See the integrated Apollo WOSY recipes, `visor_panel` and `plaque_art` in source. Inspect whether their receipts fully specify action order, language, layout and style. DOM, Canvas metrics and WebGL resource management are separate API effects. |
 
 Still in the active source sweep: asset residency and audio lifetime adapters; signed import/export command shapes for the integrated pose, visor and plaque changes; and every host fallback/default that can choose gameplay or visual behavior instead of carrying an explicit receipt. The unchanged free-touch Map is the unbounded native pointer roster, not a license to add any gesture policy to it. The excluded growable runtime path is not part of the candidate.
+
+### Integrated review matrix: WebP baseline to this source branch
+
+This matrix covers the 27 live mjs files and the HTML entry. It is a map for a single independent source review, not a verdict or a build receipt. The file-size ratchet is not proof of ownership; neither shader strings nor the native browser adapters are counted as successful ports.
+
+| Browser source | Rule moved here or prior WOSY owner | Remaining browser work |
+| --- | --- | --- |
+| index.html | Compiled opening_shell selector chooses the branded or Orbital entry before first paint. | Decode embedded artifact, HTML/CSS and browser startup error event. |
+| apollo-woven-suit | Hand policy owns stock/procedural pose sequence, typed arm/leg and reach recipes, culling and draw flags. | Load and interpret GLB, bind palettes and WebGL. No alternate suit on stock load failure. |
+| apple-physical | Relay Parts owns asset shape, UV policy, normalization and motion. | Read GLB, decode supplied images and bind declared material. A null texture declaration is valid untextured GLTF; a missing required texture is an error. |
+| audio_bridge | Suit Audio owns persisted mute value, switch and activation effects. | localStorage, Promise settlement and forwarding PCM/native output. |
+| audio_device | Suit Audio owns native gesture acceptance, master/voice gain and requested node lifecycle effects. | Web Audio graphs, buffers, browser gesture/context facts and onended callbacks. |
+| cargo-interaction-mix | No CPU behavior; shared GLSL expression. | Shader source. |
+| contact-ink-cargo-cycle | Contact Layout owns text, palette, atlas shape/capacity, presented layout and painted slots. | Text decoding, native Canvas opcodes and WebGL texture/vertex transfer. |
+| coolant-cartridge-recessed | Turned Mesh and Relay Parts own shape and motion; scene plan chooses the draw pass. | WebGL and metal/glass shader. |
+| drift-projection | Drift WOSY decides active trajectory, impact, tint, count and origin. | Shader receives the packet and draws WebGL points. |
+| earth-detail | Earth Residency owns chosen cells, request admit/retire, atlas promotion, sizes and mip/resize choice. | Image, ImageBitmap and WebGL allocation, Promise and stale receipt transfer. A lower-resolution initial level is policy, not a replacement for a failed mandatory image. |
+| equipment-pick | Render Scene supplies IDs/tags and selection precedence; Pointer owns sampled pixel and hit. | Submit depth/readback passes and bind the unmodified GPU pick shader. |
+| exterior-sky-airglow | Engine WOSY supplies celestial coefficients, texture availability and color pass mode. | Format typed coefficients into GLSL and leave native GPU interpolation, texture sampling and shaders intact. |
+| field-debris-drawing | Relay Parts chooses model roster, pose/visibility and the browser request receipt/deadline. | Fetch/decode, map emitted model IDs to GL handles, upload matrices and draw. |
+| hologram-controls-held | Menu Presentation owns caption/style, layout, density, dirty/visibility and Canvas commands. | Compare native snapshots, execute drawing commands, copy pixel data and bind WebGL. |
+| hologram-interface-layout | Menu Presentation emits complete viewport/zone/placement metadata. | Capture DOM rects/insets and reassemble typed results. |
+| host | Flight Session, Menu, Marker, engine and Render Scene own launch/quality/timing, live input, HUD/copy/motion, geometry routes, pick, passes and publication. Plaque owns click acceptance. | Receive DOM events, focus/timers, decode Wasm rows, allocate/fetch/upload assets, issue native effects and the fixed render shaders. |
+| pointer-intent | Pointer WOSY owns gestures/delta/settle, active thresholds, and action admission. | Map of native IDs and positions only. Peer coordinates are consumed by WOSY only with exactly two contacts; no capped or excluded growable path. |
+| power-module-drawing | Turned Mesh WOSY supplies shape/pose and Scene supplies visibility receipt. | GL buffer and shader calls. |
+| reentry-glow | Engine WOSY supplies shell/pose, Scene supplies active pass. | Shader compilation and GL draw. |
+| relay-effects-continuous | Relay Parts supplies knots and intensity; Render Scene supplies width/detail. | GLSL and restoration of native GPU state after draw. |
+| relay-parts-bridge | Relay Parts owns model routing, pose axes, loading/residency receipts and Apollo hierarchy matrix operations. | Typed views/memory, asset/model wire format and native factual matrix input callbacks. |
+| rig-wosy-apple-cradle | Apollo Hand emits leg/arm layout, dispatch order, grip and pose choices. | Bind callbacks to named GLB joints and typed palette allocations. |
+| scene-render-policy | Render Scene owns passes, readiness, quality choice, culling and camera transfer. | Enumerate Wasm exports, copy typed memory and pass raw renderer facts or native polygon offset. |
+| spacecraft-art | Spacecraft WOSY owns model, packed slices, per-instance color visibility and rack redraw admission. | Borrow typed asset memory and fill requested GPU ranges. |
+| suit-loading | Flight Session supplies deadline and required route. | Promise race with native timer; does not substitute an asset. |
+| turned_mesh_bridge | Turned Mesh determines counts, geometry and local transforms. | Typed arrays for vertex payloads and WebGL transport. |
+| visor-boot-lidar-wosy | Menu Presentation supplies geometry and reuse/reveal rules; Session supplies launch/overlay schedule. | GL shader/draw and viewport comparison; no alternate program binding. |
+| visor-holograph-thin | Visor Text emits panel/language/layout commands and Menu Presentation owns visibility/cache/layout packets. | Canvas TextMetrics, native Unicode and UTF-8 operations, and GL transfers. |
+| wosy-wall-plaque-wosy | Plaque WASM emits layout, styles, pages, art commands and click/gesture admission. | DOM and Canvas/TexImage execution, native projection and GL occlusion-query facts. |
+
+Final review should compare exact e080782 semantics except explicitly corrected missing required resources and admitted user fixes. When the integrated source passes, the one validation uses the normal WOSY target closure followed by the named existing fixture suite, the Kestrel→Cooling→Relay→Power replay and canonical dev/release package. Browser remains a separate explicit capability and must not be inferred from source, Wasm or EGL.
