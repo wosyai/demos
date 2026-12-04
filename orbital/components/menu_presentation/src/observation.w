@@ -85,7 +85,8 @@ i32(i32,i32) normalize_value=fn(field,at){
  if(tag<=3){append_lane(if(tag==0){1.0}else{core.sint_to_float<f64>(tag)});at+1}
  else{if(tag==4){
   f64 n=input.lane(field,at+1);
-  if(n-n!=0.0){append_lane(1.0);}else{append_lane(4.0);append_lane(n);};
+  u64 exponent=9218868437227405312;
+  if((core.bitcast<u64>(n)&exponent)==exponent){append_lane(1.0);}else{append_lane(4.0);append_lane(n);};
   at+2
  }else{if(tag==5){
   i32 width=integer_at(field,at+1);
@@ -112,11 +113,20 @@ i32(i32,i32) changed_slots=fn(group,candidate){
 i32(i32) changed_scratch=fn(group){changed_slots(group,8)};
 unit(i32) publish_scratch=fn(group){transfer_slot(group,8);};
 unit() discard_scratch=fn{dispose_slot(8);};
+bool(f64,f64) same_knob=fn(first,second){
+ u64 magnitude_bits=9223372036854775807;
+ u64 infinity_bits=9218868437227405312;
+ u64 first_bits=core.bitcast<u64>(first);u64 second_bits=core.bitcast<u64>(second);
+ u64 first_mag=first_bits&magnitude_bits;u64 second_mag=second_bits&magnitude_bits;
+ if(first_mag>infinity_bits||second_mag>infinity_bits){false}else{
+  first_bits==second_bits||(first_mag==0&&second_mag==0)
+ }
+};
 i32(i32,i32) knob_delta=fn(field,i){
  if(i>=6){0}else{
   u64 slot=core.int_extend<u64>(i);
   f64 next=input.lane(field,i);
-  bool moved=prev_knobs[slot]!=next;prev_knobs[slot]=next;
+  bool moved=!same_knob(prev_knobs[slot],next);prev_knobs[slot]=next;
   (if(moved){1}else{0})|knob_delta(field,i+1)
  }
 };

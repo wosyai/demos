@@ -31,6 +31,15 @@ assert.equal(menu(object2,moved),0,'unpublished draw never becomes the committed
 assert.equal(w.menu_ink_receipt(0,0,0,390,844),1);
 assert.equal(menu(object2,moved),2);w.menu_observed();
 assert.equal(menu(object2,moved),0);
+for(const nonfinite of [NaN,Infinity,-Infinity]){
+ assert.equal(menu({x:nonfinite}),2);w.menu_observed();
+ assert.equal(menu({x:null}),0,'nonfinite authored observations canonicalize to JSON null');
+ assert.equal(w.menu_ink_receipt(0,0,0,390,844),1);
+}
+assert.equal(menu(object2,[NaN,0,0,0,0,0]),2);w.menu_observed();
+assert.equal(menu(object2,[NaN,0,0,0,0,0]),1,'raw Float32 NaN still differs even from itself');
+assert.equal(menu(object2,[Infinity,0,0,0,0,0]),1);
+assert.equal(menu(object2,[Infinity,0,0,0,0,0]),0,'raw identical infinities retain their native equality');
 
 const boot=x=>wire.observe([x],w.visor_boot_observe);
 assert.equal(boot(object1),0);assert.equal(boot(object2),0);

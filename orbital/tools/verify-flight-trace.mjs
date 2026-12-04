@@ -7,6 +7,9 @@ const transport=createFlightTraceTransport(()=>session,()=>frame);
 session=(await WebAssembly.instantiate(readFileSync(process.argv[2]),transport.imports)).instance.exports;
 const title=transport.text(session.timing_trace_filename);
 assert.equal(title,'orbital-frame-trace.json');
+for(const [id,label] of [[0,"The indexed station mesh"],[5,"The Apollo material"],[12,"The starfield"],[13,"The Moon texture"]]){
+ assert.equal(transport.text(()=>session.flight_required_asset_copy(id)),label+" could not load. Reload to try again.");
+}
 assert.equal(session.timing_trace_toggle(),1);
 frame.set([2,4,1],15);frame[9]=3;
 assert.ok(session.timing_trace_frame(1000,1,1280,720)&1);

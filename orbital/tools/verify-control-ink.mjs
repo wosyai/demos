@@ -32,6 +32,7 @@ function cmp(a,b){
  if(a&&b&&typeof a==='object'&&typeof b==='object'){assert.deepEqual(Object.keys(a),Object.keys(b));for(const k of Object.keys(a))cmp(a[k],b[k]);return;}
  assert.deepEqual(a,b);
 }
+const controlKind={menu:1,stick:2,flight:3,message:4,row:5};
 let count=0;
 for(const x of [0,.19,90,512.513])for(const y of [0,38.99,39,70,844])for(const w of [42,83.3,125,445])for(const h of [19,37,47,91]){
  for(const kind of ['menu','stick','flight','message','row','panel'])for(const enabled of [false,true]){
@@ -40,9 +41,9 @@ for(const x of [0,.19,90,512.513])for(const y of [0,38.99,39,70,844])for(const w
   if(kind==='panel'){
    const panel={rect,tag:'SYSTEM',title:'Flight Controls',status:'Ready'};
    drawPanel(old.ctx,panel);
-   transport.paint(p,now.ctx,{kind,rect,copy:[panel.tag,panel.title,panel.status]});
+   transport.paintPanel(p,now.ctx,panel);
   }else{
-   drawControl(old.ctx,item);transport.paint(p,now.ctx,item);
+   drawControl(old.ctx,item);transport.paint(p,now.ctx,{...item,kind:controlKind[kind]});
   }
   try{cmp(now.data,old.data)}catch(e){e.message=kind+' '+rect+' '+enabled+': '+e.message;throw e;}
   const tgt=new Float32Array(6),motion=[-8.22,3.45],i=enabled?1:0;

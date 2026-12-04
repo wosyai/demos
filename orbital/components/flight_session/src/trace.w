@@ -1,25 +1,16 @@
 %%start
+std=namespace std "bootstrap.w";
 view=extern wasm "flight_trace_view" {unsafe unit(*?u8,i32) bytes; f64(i32) frame_lane;};
-u8[44] trace_open=[123,34,102,111,114,109,97,116,34,58,34,111,114,98,105,116,97,108,45,114,97,102,45,118,49,34,44,34,114,101,110,100,101,114,101,114,67,108,97,115,115,34,58,34];
-unit() trace_open_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_open[0]),44);};};
-u8[13] trace_samples_open=[34,44,34,115,97,109,112,108,101,115,34,58,91];
-unit() trace_samples_open_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_samples_open[0]),13);};};
-u8[100] trace_cols=[93,44,34,99,111,108,117,109,110,115,34,58,91,34,101,108,97,112,115,101,100,77,115,34,44,34,114,97,102,68,101,108,116,97,77,115,34,44,34,98,97,99,107,105,110,103,87,105,100,116,104,34,44,34,98,97,99,107,105,110,103,72,101,105,103,104,116,34,44,34,100,101,99,107,34,44,34,108,101,103,34,44,34,112,104,97,115,101,34,44,34,108,111,99,107,101,100,34,93,125];
-unit() trace_cols_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_cols[0]),100);};};
-u8[19] trace_software=[115,111,102,116,119,97,114,101,32,114,97,115,116,101,114,105,122,101,114];
-unit() trace_software_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_software[0]),19);};};
-u8[35] trace_native=[114,101,110,100,101,114,101,114,32,110,111,116,32,105,100,101,110,116,105,102,105,101,100,32,97,115,32,115,111,102,116,119,97,114,101];
-unit() trace_native_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_native[0]),35);};};
-u8[21] trace_none=[114,101,110,100,101,114,101,114,32,110,111,116,32,114,101,112,111,114,116,101,100];
-unit() trace_none_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_none[0]),21);};};
-u8[20] trace_separator=[32,98,97,99,107,105,110,103,32,194,183,32,114,65,70,32,80,57,48,32];
-unit() trace_separator_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_separator[0]),20);};};
-u8[3] trace_dash=[226,128,148];
-unit() trace_dash_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_dash[0]),3);};};
-u8[3] trace_suffix=[32,109,115];
-unit() trace_suffix_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_suffix[0]),3);};};
-u8[24] trace_filename=[111,114,98,105,116,97,108,45,102,114,97,109,101,45,116,114,97,99,101,46,106,115,111,110];
-unit() trace_filename_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_filename[0]),24);};};
+unit() trace_open_emit=fn{send_text("{\"format\":\"orbital-raf-v1\",\"rendererClass\":\"");};
+unit() trace_samples_open_emit=fn{send_text("\",\"samples\":[");};
+unit() trace_cols_emit=fn{send_text("],\"columns\":[\"elapsedMs\",\"rafDeltaMs\",\"backingWidth\",\"backingHeight\",\"deck\",\"leg\",\"phase\",\"locked\"]}");};
+unit() trace_software_emit=fn{send_text("software rasterizer");};
+unit() trace_native_emit=fn{send_text("renderer not identified as software");};
+unit() trace_none_emit=fn{send_text("renderer not reported");};
+unit() trace_separator_emit=fn{send_text(" backing · rAF P90 ");};
+unit() trace_dash_emit=fn{send_text("—");};
+unit() trace_suffix_emit=fn{send_text(" ms");};
+unit() trace_filename_emit=fn{send_text("orbital-frame-trace.json");};
 f64[8] trace_empty=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
 f64[8][20] trace_x=[trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty];
 f64[8][20][30] trace_y=[trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x];
@@ -35,6 +26,7 @@ unit(u8) emit=fn(value){
  spool[core.int_extend<u64>(spool_len)]=value;spool_len=spool_len+1;
 };
 unit(*?u8,i32) send=fn(p,n){flush();unsafe{view.bytes(p,n);};};
+unit(std.utf8) send_text=fn(value){send(value.data,core.int_trunc<i32>(value.length));};
 i32() size=fn{trace_count};
 unit() clear=fn{trace_count=0;};
 unit(f64,f64,f64,f64,f64,f64,f64,f64) record=fn(a,b,c,d,e,f,g,h){
@@ -74,7 +66,8 @@ i64(f64) exact_tenth=fn(x){
  base+(if(partial>0.5||(partial==0.5&&error>=0.0)){1}else{0})
 };
 unit(f64,bool,bool) number=fn(value,tenth,display){
- if(value-value!=0.0){null_number();}else{
+ u64 exponent=9218868437227405312;
+ if((core.bitcast<u64>(value)&exponent)==exponent){null_number();}else{
   f64 magnitude=if(value<0.0){-value}else{value};
   if(value<0.0){emit(45);};
   if(tenth){
@@ -111,36 +104,21 @@ unit(f64,f64,f64) readout=fn(w,h,p90){
  trace_suffix_emit();flush();
 };
 unit() filename=fn{trace_filename_emit();};
-u8[24] asset_copy_0=[84,104,101,32,105,110,100,101,120,101,100,32,115,116,97,116,105,111,110,32,109,101,115,104];
-unit() asset_emit_0=fn{unsafe{send(core.pointer_cast<*?u8>(&?asset_copy_0[0]),24);};};
-u8[18] asset_copy_1=[84,104,101,32,111,114,98,105,116,32,98,97,99,107,100,114,111,112];
-unit() asset_emit_1=fn{unsafe{send(core.pointer_cast<*?u8>(&?asset_copy_1[0]),18);};};
-u8[21] asset_copy_2=[73,110,112,117,116,32,99,111,110,116,97,99,116,32,115,116,111,114,97,103,101];
-unit() asset_emit_2=fn{unsafe{send(core.pointer_cast<*?u8>(&?asset_copy_2[0]),21);};};
-u8[18] asset_copy_3=[84,104,101,32,82,101,108,97,121,32,114,101,110,100,101,114,101,114];
-unit() asset_emit_3=fn{unsafe{send(core.pointer_cast<*?u8>(&?asset_copy_3[0]),18);};};
-u8[16] asset_copy_4=[84,104,101,32,115,116,97,116,105,111,110,32,118,105,101,119];
-unit() asset_emit_4=fn{unsafe{send(core.pointer_cast<*?u8>(&?asset_copy_4[0]),16);};};
-u8[19] asset_copy_5=[84,104,101,32,65,112,111,108,108,111,32,109,97,116,101,114,105,97,108];
-unit() asset_emit_5=fn{unsafe{send(core.pointer_cast<*?u8>(&?asset_copy_5[0]),19);};};
-u8[17] asset_copy_6=[84,104,101,32,116,104,101,114,109,97,108,32,112,97,110,101,108];
-unit() asset_emit_6=fn{unsafe{send(core.pointer_cast<*?u8>(&?asset_copy_6[0]),17);};};
-u8[17] asset_copy_7=[84,104,101,32,112,114,101,115,115,117,114,101,32,115,107,105,110];
-unit() asset_emit_7=fn{unsafe{send(core.pointer_cast<*?u8>(&?asset_copy_7[0]),17);};};
-u8[16] asset_copy_8=[84,104,101,32,99,97,114,103,111,32,102,97,115,99,105,97];
-unit() asset_emit_8=fn{unsafe{send(core.pointer_cast<*?u8>(&?asset_copy_8[0]),16);};};
-u8[16] asset_copy_9=[84,104,101,32,104,117,108,108,32,99,111,97,116,105,110,103];
-unit() asset_emit_9=fn{unsafe{send(core.pointer_cast<*?u8>(&?asset_copy_9[0]),16);};};
-u8[25] asset_copy_10=[84,104,101,32,115,116,97,116,105,111,110,32,115,117,114,102,97,99,101,32,97,116,108,97,115];
-unit() asset_emit_10=fn{unsafe{send(core.pointer_cast<*?u8>(&?asset_copy_10[0]),25);};};
-u8[17] asset_copy_11=[84,104,101,32,69,97,114,116,104,32,116,101,120,116,117,114,101];
-unit() asset_emit_11=fn{unsafe{send(core.pointer_cast<*?u8>(&?asset_copy_11[0]),17);};};
-u8[13] asset_copy_12=[84,104,101,32,115,116,97,114,102,105,101,108,100];
-unit() asset_emit_12=fn{unsafe{send(core.pointer_cast<*?u8>(&?asset_copy_12[0]),13);};};
-u8[16] asset_copy_13=[84,104,101,32,77,111,111,110,32,116,101,120,116,117,114,101];
-unit() asset_emit_13=fn{unsafe{send(core.pointer_cast<*?u8>(&?asset_copy_13[0]),16);};};
-u8[37] asset_copy_14=[32,99,111,117,108,100,32,110,111,116,32,108,111,97,100,46,32,82,101,108,111,97,100,32,116,111,32,116,114,121,32,97,103,97,105,110,46];
-unit() asset_emit_14=fn{unsafe{send(core.pointer_cast<*?u8>(&?asset_copy_14[0]),37);};};
+unit() asset_emit_0=fn{send_text("The indexed station mesh");};
+unit() asset_emit_1=fn{send_text("The orbit backdrop");};
+unit() asset_emit_2=fn{send_text("Input contact storage");};
+unit() asset_emit_3=fn{send_text("The Relay renderer");};
+unit() asset_emit_4=fn{send_text("The station view");};
+unit() asset_emit_5=fn{send_text("The Apollo material");};
+unit() asset_emit_6=fn{send_text("The thermal panel");};
+unit() asset_emit_7=fn{send_text("The pressure skin");};
+unit() asset_emit_8=fn{send_text("The cargo fascia");};
+unit() asset_emit_9=fn{send_text("The hull coating");};
+unit() asset_emit_10=fn{send_text("The station surface atlas");};
+unit() asset_emit_11=fn{send_text("The Earth texture");};
+unit() asset_emit_12=fn{send_text("The starfield");};
+unit() asset_emit_13=fn{send_text("The Moon texture");};
+unit() asset_emit_14=fn{send_text(" could not load. Reload to try again.");};
 i32(i32) material_asset=fn(slot){if(slot>=0&&slot<5){5+slot}else{-1}};
 unit(i32) required_asset=fn(id){
  if(id==0){asset_emit_0();asset_emit_14();};
