@@ -1,4 +1,6 @@
-export const exteriorSky = profile => `
+export const exteriorSky = profile => {
+const xyz=(i,n,k)=>Array.from(profile.subarray(i,i+n),v=>v.toFixed(k)).join(",");
+return `
 uniform int starReady;
 uniform sampler2D starMap;
 uniform float earthAngle;
@@ -8,9 +10,8 @@ uniform highp sampler2DArray earthFine;
 uniform int earthPages[9];
 uniform float earthTexelAngle;
 vec3 orbitalStars(vec3 ray) {
-  // Fixed world-to-atlas orientation. A turn away from the Sun uncovers
-  // the atlas's dense dust lane; it is never centered on the camera.
-  const mat3 galaxy=mat3(${Array.from(profile.subarray(20,29),v=>v.toFixed(7)).join(",")});
+  // Atlas-locked dust; dark void and bright stellar cores stay ungraded.
+  const mat3 galaxy=mat3(${xyz(20,9,7)});
   vec3 q=galaxy*ray;
   vec2 uv=vec2(atan(q.x,-q.z)*.159154943+.5,acos(clamp(q.y,-1.,1.))*.318309886);
   vec2 gx=dFdx(uv),gy=dFdy(uv);
@@ -19,11 +20,13 @@ vec3 orbitalStars(vec3 ray) {
   float density=dot(plate,vec3(.2126,.7152,.0722));
   float dust=smoothstep(.013,.115,density);
   float exposure=mix(.70,1.38,dust)*(1.-.28*smoothstep(.32,.77,density));
-  return plate*exposure+vec3(.001,.0013,.0018);
+  vec3 tint=mix(vec3(${xyz(37,3,3)}),vec3(${xyz(40,3,3)}),smoothstep(-.5,.5,q.x));
+  float veil=density*dust*(1.-smoothstep(.18,.62,density));
+  return plate*exposure+(1.-plate)*veil*tint+vec3(.001,.0013,.0018);
 }
 vec3 orbitalMoon(vec3 backdrop,vec3 ray,vec3 sun) {
   // Showcase angular size, independent of the orbital dynamics.
-  vec3 M=normalize(vec3(${Array.from(profile.subarray(14,17),v=>v.toFixed(2)).join(",")}));
+  vec3 M=normalize(vec3(${xyz(14,3,2)}));
   vec3 d=ray-M;
   float chord2=dot(d,d);
   const float r2=${profile[17].toFixed(8)};
@@ -71,11 +74,11 @@ vec3 orbitalExterior(vec3 ray, vec3 backdrop, vec3 centerDir, float earthSinRadi
   // Two analytic scales from one reciprocal: broad warm corona, bright inner glare.
   float glareWing=max(0.,1.-s2*.32/.049)/(1.+beyond*410.);
   float glareCut=1.-smoothstep(.016,.049,s2);
-  vec3 glare=(vec3(.40,.24,.13)*glareWing+vec3(${Array.from(profile.subarray(33,36),v=>v.toFixed(4)).join(",")})*glareWing*glareWing*glareWing)*glareCut;
+  vec3 glare=(vec3(.40,.24,.13)*glareWing+vec3(${xyz(33,3,4)})*glareWing*glareWing*glareWing)*glareCut;
   float limbDark=.88+.12*sqrt(max(0.,1.-s2/discRadius2));
   // Composite the opaque photosphere over optical scatter. Adding saturated
   // inner glare to the disk would erase its limb darkening before tone clamp.
-  vec3 disk=vec3(${Array.from(profile.subarray(30,33),v=>v.toFixed(4)).join(",")})*limbDark;
+  vec3 disk=vec3(${xyz(30,3,4)})*limbDark;
   vec3 result=mix(orbitalMoon(backdrop,ray,S)+glare,disk,disc);
 
   // Closest approach: the ground can eclipse low air while leaving
@@ -180,3 +183,4 @@ vec3 orbitalExterior(vec3 ray, vec3 backdrop, vec3 centerDir, float earthSinRadi
   return clamp(result,0.,1.);
 }
 `;
+};
