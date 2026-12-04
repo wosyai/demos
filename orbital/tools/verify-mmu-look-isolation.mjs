@@ -59,7 +59,7 @@ for(const suit of ['stock','procedural'])for(const hz of [60,120,240])for(const 
  assert(physicsChange>.5,'the historical simulation still consumes the native look request');
  engine.input_key(1,1); // ArrowLeft: actual yaw control in addition to the look gesture.
  engine.input_stick(0,390,-19,18);engine.input_stick(1,390,0,22);
- engine.input_pointer(-19,14,1);
+ engine.input_pointer(19,14,1); // Opposes the actual yaw key; the gesture is not a virtual hand command.
  const physical=[];
  for(let j=0;j<4*hz/60;j++)physical.push(sample());
  const physicalAxes=Math.max(...physical.map(x=>distance(x.axes,settled.axes)));
@@ -69,6 +69,8 @@ for(const suit of ['stock','procedural'])for(const hz of [60,120,240])for(const 
   assert(displayChange<1e-7&&right<1e-7&&left<1e-7,'head rotation alone cannot twitch the hands in body space');
   const first=physical.find(f=>f.consumed);
   assert(first&&distance(first.axes,settled.axes)>1e-5,'mixed look/physical controls still start following on the first consumed tick');
+  assert(first.physical[2]>0,'the recorded simulation blends the opposing native look and yaw key');
+  assert(Math.min(...physical.map(x=>x.axes[2]))<-.99,'the visible right MMU follows the physical yaw key, not the opposing look');
  }
  measure.push({suit,hz,held,headRadians:head,lookOnlyDisplayAxis:displayChange,lookOnlyRightWristM:right,lookOnlyLeftWristM:left,physicsChange,manualMoveM:changed,
   physicsAndHeadSha256:digest([settled,...looked,...physical].map(step=>[step.consumed,step.physicsState,step.head])),
