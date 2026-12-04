@@ -82,4 +82,31 @@ assert.equal(instrument.prepare({layout:null}),true);assert.equal(instrument.ren
 assert.equal(instrument.prepare({layout:d,report,density:2}),true);
 instrument.render();assert.deepEqual(glCalls.slice(-3),[['allocate',1024,896],['upload',0,0],['upload',0,448]]);
 assert.equal(sheetCalls.length,6);
+const emitted=[];
+const panelCtx=new Proxy({
+ measureText(text){return {width:[...text].length};},
+ fillText(text,x,y){emitted.push({text,x,y,font:this.font,ink:this.fillStyle});}
+},{get:(o,k)=>o[k]??(()=>{})});
+const draw=(slot,report,layout=d)=>{
+ emitted.length=0;
+ fitText.panel(panelCtx,live.art,slot,layout,report,330,115);
+ return emitted.map(row=>({...row}));
+};
+const raw={state:'FREE FLOAT',speed:'0.1',fuel:'47.4',capacity:'50',oxygen:'600 s',altitude:null,fuelRatio:.948,other:''};
+const compact=draw(1,{telemetry:raw});
+assert.deepEqual(compact.map(row=>row.text),['FREE FLOAT · 0.1 m/s','Propellant 47.4 / 50 m/s','O₂ 600 s']);
+assert.deepEqual(compact.map(row=>row.y),d.low?[11,26,40]:[15,32,48]);
+assert.deepEqual(draw(1,{zoom:'ZOOM',burn:true,telemetry:{...raw,speed:null}}).map(row=>row.text),
+ ['ZOOM','Propellant 47.4 / 50 m/s','O₂ 600 s']);
+assert.deepEqual(draw(1,{burn:true,telemetry:{...raw,capacity:null,altitude:'390',other:'Coast ready'}}).map(row=>row.text),
+ ['THRUST','m/s','0.1','Δv','47.4','O₂','600 s','km','390','Coast ready']);
+const route={section:'EVA',objective:'Reach the station',help:'  Σ  ',prompt:'σ',compact:''};
+assert.deepEqual(draw(0,route).map(row=>row.text),['EVA','Reach the station','Σ']);
+assert.deepEqual(draw(0,{...route,help:'A',compact:'B',prompt:'  C  '},{...d,portrait:true}).map(row=>row.text),['EVA','Reach the station','B','C']);
+assert.deepEqual(draw(0,{...route,contact:'held',prompt:'Do not show'}).map(row=>row.text),['EVA','Reach the station','Thrust sideways']);
+assert.deepEqual(draw(0,{...route,contact:'recoil',prompt:'Do not show'}).map(row=>row.text),['EVA','Reach the station','Match drift']);
+assert.deepEqual(draw(2,{...route,alert:'Relay impact',contact:'recoil'}),[
+ {text:'Relay impact',x:10,y:23,font:'800 16.25px system-ui, sans-serif',ink:'#ffd0a1'}
+]);
+assert.deepEqual(draw(2,route),[]);
 console.log('PASS 8192 cache operations and exact Canvas/WebGL command simulation',{plans,uploads,retirements,reallocs,dropped});
