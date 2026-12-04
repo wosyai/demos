@@ -1,8 +1,9 @@
 export async function bindContactLayout(engine,bytes,sink){
  let rows,policy;
  const decode=new TextDecoder();
- const {instance}=await WebAssembly.instantiate(bytes,{contact_engine:engine,contact_ink:sink.ink??{},contact_scene:{
-  field(i,lane){return Number(rows[i]?.[lane]??0);},
+ const {instance}=await WebAssembly.instantiate(bytes,{contact_engine:engine,contact_ink:sink.ink,contact_scene:{
+  field(i,lane){return Number(rows[i][lane]);},
+  contact_sqrt:Math.sqrt,
  },wasi_snapshot_preview1:{proc_exit(code){throw Error("Contact presentation exited: "+code);}},contact_view:{
   vertices(pointer,count){sink.vertices(new Float32Array(policy.memory.buffer,pointer,count*4));},
   copy(i,lane,pointer,length){
@@ -52,21 +53,20 @@ export async function createContactInk(gl,program,engine,bytes,{canvasFactory=()
  const ink={path(code){ctx[path[code]]();},point(code,x,y){ctx[point[code]](x,y);},
   rect(x,y,w,h){ctx.fillRect(x,y,w,h);},style(i){const [key,value]=styles[i];ctx[properties[key]]=value;},
   width(w){ctx.lineWidth=w;},blur(b){ctx.shadowBlur=b;},
-  text(slot,lane,x,y,max){ctx.font=fonts[lane];ctx.fillText((lane?detail:line)[slot],x,y,max);}
+  text(slot,lane,x,y,max){ctx.font=fonts[lane];ctx.fillText(text[lane][slot],x,y,max);}
  };
  function upload(){
-  ctx.clearRect(0,0,width,height);contactPacket.paint(-1,0);
-  for(let i=0;i<maxSlots;i++)contactPacket.paint(i,!!line[i]);
-  line.fill("");detail.fill("");
+  ctx.clearRect(0,0,width,height);contactPacket.paint();
+  for(const lane of text)lane.fill("");
   gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet);
  }
  const contactPacket=await bindContactLayout(engine,bytes,{ink,
   theme(i,key,value){if(key<0)fonts[i]=value;else styles[i]=[key,value];},
   vertices(data){verts.set(data,cursor*4);cursor+=data.length/4;},
-  text(i,lane,value){if(lane===0)line[i]+=value;else detail[i]+=value;},
+  text(i,lane,value){text[lane][i]+=value;},
  });
- const [width,height,maxSlots]=[0,1,2].map(contactPacket.atlas);
- const verts=new Float32Array(maxSlots*2*6*4),line=new Array(maxSlots).fill(""),detail=new Array(maxSlots).fill("");
+ const [width,height,maxSlots,vertexFloats]=[0,1,2,3].map(contactPacket.atlas);
+ const verts=new Float32Array(vertexFloats),text=[new Array(maxSlots).fill(""),new Array(maxSlots).fill("")];
  sheet.width=width;sheet.height=height;
  gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,verts.byteLength,gl.DYNAMIC_DRAW);
  return {
