@@ -2,7 +2,7 @@ import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {targetSurface} from '../web/equipment-pick.mjs';
+import {targetSurface} from '../web/browser-boundary.mjs';
 
 const [proof,pkg]=process.argv.slice(2);
 const receipt=JSON.parse(readFileSync(join(pkg,'preview-receipt.json')));

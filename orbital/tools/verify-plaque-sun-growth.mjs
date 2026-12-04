@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
-import {bindPlaquePolicy,initWosyWall} from '../web/wosy-wall-plaque-wosy.mjs';
+import {bindPlaquePolicy,initWosyWall} from '../web/browser-boundary.mjs';
 
 const root=new URL(process.argv[2]);
 const manifest=JSON.parse(readFileSync(new URL('preview-receipt.json',root)));

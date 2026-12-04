@@ -2,7 +2,7 @@ import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createDriftProjection as baseRenderer} from './fixtures/drift-overlay-before.mjs';
-import {createDriftProjection as newRenderer,bindDriftPolicy} from '../web/drift-projection.mjs';
+import {createDriftProjection as newRenderer,bindDriftPolicy} from '../web/browser-boundary.mjs';
 const bytes=readFileSync(process.env.ORBITAL_DRIFT_WASM??new URL('../.wosy/artifacts/drift/dev/main/main',import.meta.url));
 function trace(create){
  const state={calls:[],shader:[]};

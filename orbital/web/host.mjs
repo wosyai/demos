@@ -1,4 +1,4 @@
-import {bindBrowserEffects} from "./browser-effects.mjs";
+import {bindBrowserEffects,createContactInk,bindDriftPolicy,createDriftProjection,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
 import {readShader,composeShader,bindShader,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 const [glsl1,glsl2,glsl3,glsl4,glsl5,glsl6,glsl7,glsl8,glsl9,glsl10,glsl11,glsl12,glsl13,glslSky]=await Promise.all([
  readShader(new URL("./shaders/host-view-1.glsl",import.meta.url)),
@@ -16,18 +16,8 @@ const [glsl1,glsl2,glsl3,glsl4,glsl5,glsl6,glsl7,glsl8,glsl9,glsl10,glsl11,glsl1
  readShader(new URL("./shaders/host-skyCopyFS-13.glsl",import.meta.url)),
  readShader(new URL("./shaders/exterior-sky-airglow-exteriorSky-1.glsl",import.meta.url))
 ]);
-import {createContactInk} from "./contact-ink-cargo-cycle.mjs";
-import {createHologramControls,createControlInkTransport} from "./hologram-controls-held.mjs";
-import {bindDriftPolicy,createDriftProjection} from "./drift-projection.mjs";
-import {createVisorBoot} from "./visor-boot-lidar-wosy.mjs";
-import {bindVisorText,createVisorInstrument} from "./visor-holograph-thin.mjs";
-import {bindRelayParts} from "./relay-parts-bridge.mjs";
 let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;
-import {targetSurface,pickFragment,bindEquipment,equipmentPicker} from "./equipment-pick.mjs";
 let flightHud;
-import {earthDetail} from "./earth-detail.mjs";
-import {loadApolloBody,loadProceduralSuit} from "./apollo-woven-suit.mjs";
-import {bindAvatarRig,bindApolloHandPolicy} from "./rig-wosy-apple-cradle.mjs";
 let avatarRig,rigRow;
 const $ = id => document.getElementById(id);
 const canvas = $("view");
@@ -1345,6 +1335,7 @@ let soundStorage,soundSwitch,soundFeed,relayPartsPolicy;
 try{soundStorage=window.localStorage;}catch{}
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
+ await initializeNativePrograms();
  const endpoint=[
   "../wasm/engine.wasm","../wasm/mission.wasm","../wasm/session.wasm","../wasm/menu.wasm",
   "../wasm/audio.wasm","../wasm/marker.wasm","../wasm/flight_hud.wasm","../wasm/pointer.wasm",
@@ -1676,7 +1667,6 @@ try{
   throw Error("The EVA suit could not load. Reload to try again.",{cause});
  }
  if(wosyHome){
-  const {initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy}=await import("./wosy-wall-plaque-wosy.mjs");
   const fail=(reason,error)=>{reportOpeningFailure(reason);throw error;};
   if(!supportsWosyWall(canvas,gl)){
    reportOpeningFailure("html-in-canvas");
@@ -1696,9 +1686,8 @@ try{
   };
   describePlaque();plaqueLink.textContent=words[8];plaqueLink.href=words[9];plaqueStart.textContent=words[5];
   try{
-   const prop=await import("./apple-physical.mjs");
    appleRadius=engine.opening_prop(0,7);
-   apple=await prop.initApple(gl,program,view,appleRadius,relayPartsPolicy);
+   apple=await initApple(gl,program,view,appleRadius,relayPartsPolicy);
   }catch(cause){throw Error("The opening apple could not load. Reload to try again.",{cause});}
  }
  if(flightFailed())throw requiredAssetFailure;

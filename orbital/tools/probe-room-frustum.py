@@ -103,7 +103,7 @@ function verifyRoomNegativeCases(){
  const mainShip=ship;
  if(roomBoundaryFixture)ship=roomBoundaryFixture;
  const host=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
- const picker=readFileSync(new URL('../web/equipment-pick.mjs',import.meta.url),'utf8');
+ const picker=readFileSync(new URL('../web/browser-boundary.mjs',import.meta.url),'utf8');
  assert.match(host,/meshes\(depth,eva\);/);assert.match(host,/meshes\(scene,eva,hullView(?:,stationView)?\);/);
  assert.match(picker,/drawWorld\(program,eva\);/);
  let current,draws=[];const gl={vertexAttrib4f:ghost,uniform4f:ghost,bindVertexArray:v=>current=v,drawElements:()=>draws.push(current)};

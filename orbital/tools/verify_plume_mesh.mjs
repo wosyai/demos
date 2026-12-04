@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindApolloHandPolicy} from '../web/rig-wosy-apple-cradle.mjs';
+import {bindApolloHandPolicy} from '../web/browser-boundary.mjs';
 const wasm=readFileSync(new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url));
 const rig=await bindApolloHandPolicy(new Proxy({}, {get:()=>()=>{throw Error('Unexpected scene read');}}),wasm);
 const bands=[[0,.026],[.26,.043],[.70,.034],[1,.003]], prior=[];

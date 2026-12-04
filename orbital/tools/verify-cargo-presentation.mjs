@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindRelayParts} from '../web/relay-parts-bridge.mjs';
+import {bindRelayParts} from '../web/browser-boundary.mjs';
 
 const bytes=readFileSync(process.env.RELAY_PARTS_WASM??new URL('../.wosy/artifacts/relay_parts/dev/main/main',import.meta.url));
 export async function verifyCargo(engine){

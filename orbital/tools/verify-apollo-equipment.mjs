@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindRelayParts} from '../web/relay-parts-bridge.mjs';
+import {bindRelayParts} from '../web/browser-boundary.mjs';
 const bytes=readFileSync(process.argv[2]),mod=new WebAssembly.Module(bytes);
 const engine=Object.fromEntries(WebAssembly.Module.imports(mod).filter(x=>x.module==='relay_parts_scene').map(x=>[x.name,()=>0]));
 const scene=await bindRelayParts(engine,bytes);

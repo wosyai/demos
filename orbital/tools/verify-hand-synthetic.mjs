@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fitDigits,clearanceShift} from './fixtures/apollo-hand-before.mjs';
-import {bindApolloHandPolicy} from '../web/rig-wosy-apple-cradle.mjs';
+import {bindApolloHandPolicy} from '../web/browser-boundary.mjs';
 const row=[1,100.5,20.6,30.7,.11,.72,-.15,.96,0];
 let prop=8009;
 const policy=await bindApolloHandPolicy({field_grip(side,lane){return side===2?prop:side===1?row[lane]:0;}},readFileSync(process.env.ORBITAL_APOLLO_HAND_WASM??new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url)));

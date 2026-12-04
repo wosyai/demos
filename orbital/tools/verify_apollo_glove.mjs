@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindRelayParts} from '../web/relay-parts-bridge.mjs';
+import {bindRelayParts} from '../web/browser-boundary.mjs';
 const bytes=readFileSync(new URL('../.wosy/artifacts/relay_parts/dev/main/main',import.meta.url));
 const mod=new WebAssembly.Module(bytes);
 const engine=Object.fromEntries(WebAssembly.Module.imports(mod).filter(x=>x.module==='relay_parts_scene').map(x=>[x.name,()=>0]));
@@ -25,7 +25,7 @@ for(const side of ['LeftHand','RightHand','Left','RightGlove','leftHand','','Gea
 assert.equal(p.apolloGloveJoint(undefined),0);
 console.log(n+' stock hand classification comparisons matched legacy JS including malformed and unicode names');
 
-const {bindApolloHandPolicy}=await import('../web/rig-wosy-apple-cradle.mjs');
+const {bindApolloHandPolicy}=await import('../web/browser-boundary.mjs');
 const handBytes=readFileSync(new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url));
 const handMod=new WebAssembly.Module(handBytes);
 const handEngine=Object.fromEntries(WebAssembly.Module.imports(handMod).filter(x=>x.module==='apollo_hand_scene').map(x=>[x.name,()=>0]));

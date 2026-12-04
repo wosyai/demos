@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {align,matrix} from './fixtures/apollo-hand-before.mjs';
-import {bindApolloHandPolicy} from '../web/rig-wosy-apple-cradle.mjs';
+import {bindApolloHandPolicy} from '../web/browser-boundary.mjs';
 
 const wasm = readFileSync(process.argv[2] ?? new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url));
 const unusedScene = new Proxy({}, {get: () => () => {throw Error('Unexpected scene read in joint alignment');}});

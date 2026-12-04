@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {pathToFileURL} from 'node:url';
 const before=await import(pathToFileURL(process.argv[2]));
-import * as after from '../web/wosy-wall-plaque-wosy.mjs';
+import * as after from '../web/browser-boundary.mjs';
 const original=fs.readFileSync(process.argv[3]),candidate=fs.readFileSync(process.argv[4]);
 const kinds=['link','start','controls'];
 function fixture(width,height){

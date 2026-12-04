@@ -1,8 +1,8 @@
 import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindApolloHandPolicy} from '../web/rig-wosy-apple-cradle.mjs';
-import {loadProceduralSuit} from '../web/apollo-woven-suit.mjs';
+import {bindApolloHandPolicy} from '../web/browser-boundary.mjs';
+import {loadProceduralSuit} from '../web/browser-boundary.mjs';
 const bytes=readFileSync(new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url));
 const hand=await bindApolloHandPolicy(new Proxy({}, {get:()=>()=>{throw Error('Unexpected scene callback');}}),bytes);
 const legacy=numericGroups=>{

@@ -2,7 +2,7 @@ import './fixtures/browser-shader-fetch.mjs';
 import {createVisorArtTransport} from './fixtures/visor-art-host.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createControlInkTransport} from '../web/hologram-controls-held.mjs';
+import {createControlInkTransport} from '../web/browser-boundary.mjs';
 import {controlInkDensity,drawControl,drawPanel} from './fixtures/control-ink-reference.mjs';
 const transport=createControlInkTransport();
 const bytes=readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url));

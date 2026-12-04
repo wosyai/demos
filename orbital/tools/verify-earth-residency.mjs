@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindRelayParts} from '../web/relay-parts-bridge.mjs';
+import {bindRelayParts} from '../web/browser-boundary.mjs';
 const bytes=readFileSync(process.env.RELAY_PARTS_WASM??new URL('../.wosy/artifacts/relay_parts/dev/main/main',import.meta.url));
 const module=await WebAssembly.compile(bytes);
 const shell=Object.fromEntries(WebAssembly.Module.imports(module).filter(x=>x.module==='relay_parts_scene').map(x=>[x.name,()=>0]));
@@ -88,7 +88,7 @@ if(run){
  console.log('PASS Earth Wosy residency reuses real engine globe bitmap and request order',reports);
 }
 
-const {earthDetail}=await import('../web/earth-detail.mjs');
+const {earthDetail}=await import('../web/browser-boundary.mjs');
 const fixture=(await bindRelayParts(actualConfig,bytes)).earth;
 const pending=[],uploaded=[],allocated=[],closed=[],filters=[],errors=[];
 let lost=false,faultLevel=-1,faultCode=0;

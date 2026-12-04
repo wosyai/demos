@@ -9,3 +9,6 @@ globalThis.fetch=function(input,init){
  }
  return originalFetch(input,init);
 };
+
+const {initializeNativePrograms}=await import("../../web/browser-boundary.mjs");
+await initializeNativePrograms();

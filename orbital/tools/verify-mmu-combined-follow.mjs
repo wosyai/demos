@@ -1,9 +1,9 @@
 import './fixtures/browser-shader-fetch.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import {ApolloPose,ProceduralPose,openApolloGLB} from '../web/apollo-woven-suit.mjs';
-import {bindAvatarRig,bindApolloHandPolicy} from '../web/rig-wosy-apple-cradle.mjs';
-import {bindRelayParts} from '../web/relay-parts-bridge.mjs';
+import {ApolloPose,ProceduralPose,openApolloGLB} from '../web/browser-boundary.mjs';
+import {bindAvatarRig,bindApolloHandPolicy} from '../web/browser-boundary.mjs';
+import {bindRelayParts} from '../web/browser-boundary.mjs';
 
 const [engineFile,handFile,relayFile,bodyFile,sessionFile]=process.argv.slice(2);
 const mod=new WebAssembly.Module(fs.readFileSync(engineFile));

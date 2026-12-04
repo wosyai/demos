@@ -52,7 +52,7 @@ const scenePolicy=await bindSceneRenderPolicy(readFileSync(process.env.RENDER_WA
 if(process.env.SHIP_CANDIDATE){
  // Exercise the authored GL bridge with a recorder, not a second copy of its mask logic.
  const host=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
- const picker=readFileSync(new URL('../web/equipment-pick.mjs',import.meta.url),'utf8');
+ const picker=readFileSync(new URL('../web/browser-boundary.mjs',import.meta.url),'utf8');
  assert.match(host,/meshes\(depth,eva\);/);assert.match(host,/meshes\(scene,eva,hullView,stationView\);/);
  assert.match(picker,/drawWorld\(program,eva\);/);
  const fixture=await bindSpacecraftArt({...raw,scenery_motion:()=>0},readFileSync(process.env.SHIP_WASM),mesh.buffer.slice(mesh.byteOffset,mesh.byteOffset+mesh.byteLength));

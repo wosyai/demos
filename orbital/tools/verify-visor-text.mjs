@@ -1,5 +1,5 @@
 import './fixtures/browser-shader-fetch.mjs';
-import {bindVisorText} from '../web/visor-holograph-thin.mjs';
+import {bindVisorText} from '../web/browser-boundary.mjs';
 import {referenceWords} from './fixtures/visor-text-reference.mjs';
 const eq=(a,b,msg)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(msg+': '+JSON.stringify({expected:b,actual:a}));};
 const must=(ok,msg)=>{if(!ok)throw Error(msg);};

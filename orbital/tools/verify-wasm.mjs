@@ -1,7 +1,7 @@
 import './fixtures/browser-shader-fetch.mjs';
 import vm from 'node:vm';
-import {ProceduralPose} from '../web/apollo-woven-suit.mjs';
-import {bindAvatarRig} from '../web/rig-wosy-apple-cradle.mjs';
+import {ProceduralPose} from '../web/browser-boundary.mjs';
+import {bindAvatarRig} from '../web/browser-boundary.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -617,8 +617,8 @@ lowHatchReach.set([-0.3595730364,-0.02891877852,-1.90815413,-0.7693254352,-0.150
 lowHatchReach.set([0.5337272882,1,0,1,-0.7766054273,-0.2747149467,-2.586382151,1],8);
 lowHatchReach.set([5,0,0.381921947,-0.07271004468],19);
 captureFrames.push(lowHatchReach);
-const {bindRelayParts}=await import('../web/relay-parts-bridge.mjs');
-const {bindApolloHandPolicy}=await import('../web/rig-wosy-apple-cradle.mjs');
+const {bindRelayParts}=await import('../web/browser-boundary.mjs');
+const {bindApolloHandPolicy}=await import('../web/browser-boundary.mjs');
 const readAppModule=(env,name)=>readFileSync(process.env[env]??new URL('../.wosy/artifacts/'+name+'/dev/main/main',import.meta.url));
 const scene=await bindRelayParts(engine,readAppModule('RELAY_PARTS_WASM','relay_parts'));
 const handPolicy=await bindApolloHandPolicy(engine,readAppModule('ORBITAL_APOLLO_HAND_WASM','apollo_hand'));

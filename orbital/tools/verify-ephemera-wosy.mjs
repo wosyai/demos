@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindRelayParts} from '../web/relay-parts-bridge.mjs';
+import {bindRelayParts} from '../web/browser-boundary.mjs';
 const artifact=process.env.RELAY_PARTS_WASM??new URL('../.wosy/artifacts/relay_parts/dev/main/main',import.meta.url);
 const model=(query,id)=>{
  const [ax,ay,az,bx,by,bz]=[4,5,6,7,8,9].map(query);

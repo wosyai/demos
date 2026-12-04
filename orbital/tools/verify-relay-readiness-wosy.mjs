@@ -1,5 +1,5 @@
 import './fixtures/browser-shader-fetch.mjs';
-import {createControlInkTransport} from '../web/hologram-controls-held.mjs';
+import {createControlInkTransport} from '../web/browser-boundary.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRelayReadiness as legacy} from './fixtures/relay-load-before.mjs';

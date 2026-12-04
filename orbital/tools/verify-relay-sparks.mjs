@@ -2,7 +2,7 @@ import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {bindSceneRenderPolicy} from '../web/browser-boundary.mjs';
-import {bindBrowserEffects} from '../web/browser-effects.mjs';
+import {bindBrowserEffects} from '../web/browser-boundary.mjs';
 
 const wav=readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
 const scene=await bindSceneRenderPolicy(wav,()=>{});

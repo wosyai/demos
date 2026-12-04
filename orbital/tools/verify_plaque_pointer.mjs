@@ -1,7 +1,7 @@
 import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindPlaquePolicy} from '../web/wosy-wall-plaque-wosy.mjs';
+import {bindPlaquePolicy} from '../web/browser-boundary.mjs';
 const {wasm}=await bindPlaquePolicy(readFileSync(process.argv[2]),false);
 let checks=0;
 const ck=(a,b)=>{assert.equal(a,b);checks++};

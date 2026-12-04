@@ -2,7 +2,7 @@ import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createContactInk as oldInk,contactPlacements} from './fixtures/contact-layout-before.mjs';
-import {createContactInk as newInk,bindContactLayout} from '../web/contact-ink-cargo-cycle.mjs';
+import {createContactInk as newInk,bindContactLayout} from '../web/browser-boundary.mjs';
 const bytes=readFileSync(process.env.ORBITAL_CONTACT_WASM??new URL('../.wosy/artifacts/contact_layout/dev/main/main',import.meta.url));
 function fixture(){
  const info={verts:[],lastCount:0,uploadCount:0,labels:[],currentLabels:[],commands:[]};

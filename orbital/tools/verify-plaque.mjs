@@ -1,7 +1,7 @@
 import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {bindPlaquePolicy,initWosyWall} from '../web/wosy-wall-plaque-wosy.mjs';
+import {bindPlaquePolicy,initWosyWall} from '../web/browser-boundary.mjs';
 const base=await readFile(process.argv[2],'utf8');
 const original=await import('data:text/javascript;base64,'+Buffer.from(base
   .replaceAll('import.meta.url','"https://example.invalid/orbital/web/wosy-plaque-full-mission.mjs"')+

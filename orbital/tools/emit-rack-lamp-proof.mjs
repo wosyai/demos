@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {targetSurface} from '../web/equipment-pick.mjs';
+import {targetSurface} from '../web/browser-boundary.mjs';
 import {bindSceneRenderPolicy} from '../web/browser-boundary.mjs';
 const [proof,packagePath,cameraPath,candidatePath]=process.argv.slice(2);
 const cameras=JSON.parse(readFileSync(cameraPath));

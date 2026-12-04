@@ -3,7 +3,7 @@ import {observeTurnedMesh} from './turned-mesh-observer.mjs';
 import {verifyCargo} from './verify-cargo-presentation.mjs';
 import {makeVerifier,targetCamera} from './verify-relay-packet.mjs';
 import {createHash} from "node:crypto";
-import {bindRelayParts} from '../web/relay-parts-bridge.mjs';
+import {bindRelayParts} from '../web/browser-boundary.mjs';
 import {bindPresentedRay} from './verify-presented-ray-wosy.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
