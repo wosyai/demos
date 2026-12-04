@@ -44,6 +44,29 @@ i32(i32,i32,f64,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) scene_plan=fn(viewp
  (if(body&&model!=0&&!entry){512}else{0})+
  (if(body&&sky!=0){1024}else{0})
 };
+# Opaque/depth contributors before occlusion and snapshot publication; overlays last.
+i32(i32,i32,i32,i32,i32,i32) scene_color_step=fn(slot,passes,apple,body,power_pose,pick){
+ i32 command=0;
+ if(slot<0){command=17;};
+ if(slot==0){command=1;};
+ if(slot==1&&(passes&8)!=0){command=2;};
+ if(slot==2&&apple!=0){command=3;};
+ if(slot==3){command=4;};
+ if(slot==4&&(passes&16)!=0){command=5;};
+ if(slot==5){command=6;};
+ if(slot==6&&(passes&64)!=0){command=7;};
+ if(slot==7){command=8;};
+ if(slot==8&&(passes&128)!=0&&power_pose!=0){command=9;};
+ if(slot==9&&(passes&256)!=0){command=10;};
+ if(slot==10){command=11;};
+ if(slot==11&&body!=0){command=12;};
+ if(slot==12){command=if((passes&8)!=0){13}else{14};};
+ if(slot==13&&pick!=0){command=15;};
+ if(slot==14){command=16;};
+ if(slot==15&&body!=0){command=17;};
+ if(slot==16&&(passes&2)!=0){command=18;};
+ command
+};
 unit(i32,f64,f64,f64,f64,f64,f64) scene_grip=fn(passes,valid,x,y,z,progress,radius){
  if((passes&4)!=0&&valid!=0.0){browser.grip_uniforms(x,y,z,progress,radius);}
  else{browser.grip_uniforms(0.0,0.0,0.0,0.0,0.0);};

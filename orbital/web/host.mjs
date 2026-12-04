@@ -1463,75 +1463,123 @@ function render(alpha) {
  gl.uniform1i(scene.routeLens,sceneRender.lens(canPlay(),pose[20]));gl.uniform1i(scene.cargoReady,cargo.ready);gl.uniform1i(scene.routeReach,pose[10]);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(scene.sunMap,2);gl.uniform1i(scene.detailedShadow,Number(detailed));
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,(atlas>>0&1));gl.uniform1i(scene.panelStampReady,(atlas>>1&1));gl.uniform1i(scene.pressureStampReady,(atlas>>2&1));gl.uniform1i(scene.fasciaStampReady,(atlas>>3&1));gl.uniform1i(scene.hullCoatReady,(atlas>>4&1));gl.uniform1i(scene.stationFinish,Number(stationFinish));
- meshes(scene,eva,hullView,stationView);
- if(passes&8){
-  if(introHeld){
-   if(relayPartsPolicy.plaqueDismissal(thirdPerson,...pose.subarray(0,5),...wallView)){
-    dismissWosyIntro();
+ let suitPose=pose,suitOptions=null,powerPart;
+ const pick=sceneRender.pick(active,equipmentRow[8],!!engine.network_shape);
+ const colorCount=sceneRender.colorStep(-1,passes,Number(appleVisible),Number(Boolean(body)),0,pick);
+ for(let slot=0;slot<colorCount;slot++){
+  switch(sceneRender.colorStep(slot,passes,Number(appleVisible),Number(Boolean(body)),Number(Boolean(powerPart)),pick)){
+   case 1:{
+    meshes(scene,eva,hullView,stationView);
+    break;
+   }
+   case 2:{
+    if(introHeld){
+     if(relayPartsPolicy.plaqueDismissal(thirdPerson,...pose.subarray(0,5),...wallView)){
+      dismissWosyIntro();
+     }
+    }
+    wosyWall(bind,depthClip,orbitalSun,{eye:camera.eye,basis:renderBasis,optics,roll},
+      plaqueActions,active,phase());
+    break;
+   }
+   case 3:{
+    apple(bind,depthClip,orbitalSun,applePose);
+    break;
+   }
+   case 4:{
+    sceneRender.appleDrawn(appleVisible,appleElapsed);
+    break;
+   }
+   case 5:{
+    relayDebris(bind,depthClip,orbitalSun,relayPose);
+    break;
+   }
+   case 6:{
+    for(const part of relayParts)relayDebris(bind,depthClip,orbitalSun,part);
+    // Wosy publishes the persistent physical roster and visibility. Drawing
+    // these instances never creates, teleports, or expires a body.
+    for(const prop of relayPartsPolicy.fieldFrame(!!(passes&32),flightInputLive()))relayDebris(bind,depthClip,orbitalSun,prop);
+    break;
+   }
+   case 7:{
+    relaySparks(bind,depthClip,relayFx);
+    break;
+   }
+   case 8:{
+    powerPart=turnedMesh?.powerPose(stationView);
+    break;
+   }
+   case 9:{
+    powerArt(bind,depthClip,orbitalSun,powerPart.position,powerPart.extent,powerPart.reach);
+    break;
+   }
+   case 10:{
+    cartridgeArt(bind,depthClip,orbitalSun,cargo.position,cargo.axis,cargo.spin,cargo.glow,cargo.fill);
+    break;
+   }
+   case 11:{
+    if(openingDiagnostic(openingDebug,frameReports.length,appleElapsed)){
+     frameReports.push({reportedAt:performance.now(),tracedAppleSeconds:appleElapsed,appleDraw:appleVisible,appleCenter:applePose?Array.from(applePose.center):null,stockEyeSeat:!!stockDepth,
+      viewport:[canvas.clientWidth,canvas.clientHeight,w,h],wallTexture:wosyWall?.textureSize,eye:Array.from(camera.eye),
+      basis:Array.from(renderBasis),optics:Array.from(optics),roll:Array.from(roll),pose:Array.from(pose.subarray(0,5)),hudHeld:!!startup.opening_intro(0),openingPhase:phaseName(),oxygen:engine.network_status?.(0),fuel:engine.network_status?.(1),leg:pose[16]});
+     window.orbitalEntryDiagnostics=frameReports;
+    }
+    break;
+   }
+   case 12:{
+    const suit=sceneRender.suit(viewport,visual[53],pose,camera.eye);
+    suitPose=suit.pose;
+    suitOptions={camera:(suit.flags&1)?{eye:suit.eye,yaw:camera.yaw,pitch:camera.pitch}:camera,optics,thirdPerson:!!(suit.flags&2),cameraTransfer:!!(suit.flags&4),roll,sunDirection:orbitalSun,contact:grip,stationSun:!!(passes&512),earthLighting:(passes&1024)?orbit.center:null,shadowDetail:detailed,renderFraction:fraction,depthClip};
+    body.draw(suitPose,suitOptions);
+    break;
+   }
+   case 13:{
+    wosyWall.observe(bind,depthClip);
+    break;
+   }
+   case 14:{
+    wosyWall?.suppress(plaqueActions);
+    break;
+   }
+   case 15:{
+    const q=pickSlots[sceneRender.frame(0)];
+    q.w=w;q.h=h;q.eva=eva;q.body=body;
+    q.pose.set(pose);q.depthClip.set(depthClip);q.eye.set(camera.eye);q.optics.set(optics);q.roll.set(roll);q.equipment.set(equipmentRow);q.basis.set(renderBasis);
+    if(body){
+     const {camera:c,earthLighting}=suitOptions;
+     q.suitPose.set(suitPose);q.camera.eye.set(c.eye);q.camera.yaw=c.yaw;q.camera.pitch=c.pitch;
+     if(earthLighting)q.earth.set(earthLighting);
+     const o=Object.assign(q.options,suitOptions);
+     o.camera=q.camera;o.optics=q.optics;o.roll=q.roll;o.depthClip=q.depthClip;o.earthLighting=earthLighting?q.earth:null;
+    }
+    break;
+   }
+   case 16:{
+    // The background lies behind the mesh; early depth rejects the sky and globe
+    // across the station rather than shading those pixels and drawing over them.
+    gl.depthMask(false);
+    if(cachedBackdrop){
+      gl.useProgram(skyCopy.p);
+      gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,skyTexture);gl.uniform1i(skyCopy.backdrop,3);
+    }else{
+      bind(space);bindOrbit(orbit);
+    }
+    if(stationView){gl.depthRange(1,1);gl.depthFunc(gl.LEQUAL);}
+    gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true);
+    if(stationView){gl.depthRange(0,1);gl.depthFunc(gl.LESS);}
+    break;
+   }
+   case 17:{
+    apolloBody.drawInteriorVisor();
+    break;
+   }
+   case 18:{
+    if(!glow){engine.reentry_shell();glow=reentryGlow(gl,entryMesh);}
+    engine.reentry_visual();
+    glow(entrySample,renderBasis,optics,roll);
+    break;
    }
   }
-  wosyWall(bind,depthClip,orbitalSun,{eye:camera.eye,basis:renderBasis,optics,roll},
-    plaqueActions,active,phase());
- }
- if(appleVisible)apple(bind,depthClip,orbitalSun,applePose);
- sceneRender.appleDrawn(appleVisible,appleElapsed);
- if(passes&16)relayDebris(bind,depthClip,orbitalSun,relayPose);
- for(const part of relayParts)relayDebris(bind,depthClip,orbitalSun,part);
- // Wosy publishes the persistent physical roster and visibility. Drawing
- // these instances never creates, teleports, or expires a body.
- for(const prop of relayPartsPolicy.fieldFrame(!!(passes&32),flightInputLive()))relayDebris(bind,depthClip,orbitalSun,prop);
- if(passes&64)relaySparks(bind,depthClip,relayFx);
- const powerPart=turnedMesh?.powerPose(stationView);
- if((passes&128)&&powerPart)powerArt(bind,depthClip,orbitalSun,powerPart.position,powerPart.extent,powerPart.reach);
-
-
- if(passes&256){
-  cartridgeArt(bind,depthClip,orbitalSun,cargo.position,cargo.axis,cargo.spin,cargo.glow,cargo.fill);
- }
-
- if(openingDiagnostic(openingDebug,frameReports.length,appleElapsed)){
-  frameReports.push({reportedAt:performance.now(),tracedAppleSeconds:appleElapsed,appleDraw:appleVisible,appleCenter:applePose?Array.from(applePose.center):null,stockEyeSeat:!!stockDepth,
-   viewport:[canvas.clientWidth,canvas.clientHeight,w,h],wallTexture:wosyWall?.textureSize,eye:Array.from(camera.eye),
-   basis:Array.from(renderBasis),optics:Array.from(optics),roll:Array.from(roll),pose:Array.from(pose.subarray(0,5)),hudHeld:!!startup.opening_intro(0),openingPhase:phaseName(),oxygen:engine.network_status?.(0),fuel:engine.network_status?.(1),leg:pose[16]});
-  window.orbitalEntryDiagnostics=frameReports;
- }
- let suitPose=pose,suitOptions=null;
- if(body){
-  const suit=sceneRender.suit(viewport,visual[53],pose,camera.eye);
-  suitPose=suit.pose;
-  suitOptions={camera:(suit.flags&1)?{eye:suit.eye,yaw:camera.yaw,pitch:camera.pitch}:camera,optics,thirdPerson:!!(suit.flags&2),cameraTransfer:!!(suit.flags&4),roll,sunDirection:orbitalSun,contact:grip,stationSun:!!(passes&512),earthLighting:(passes&1024)?orbit.center:null,shadowDetail:detailed,renderFraction:fraction,depthClip};
-  body.draw(suitPose,suitOptions);
- }
- if(passes&8)wosyWall.observe(bind,depthClip);else wosyWall?.suppress(plaqueActions);
- if(sceneRender.pick(active,equipmentRow[8],!!engine.network_shape)){
-  const q=pickSlots[sceneRender.frame(0)];
-  q.w=w;q.h=h;q.eva=eva;q.body=body;
-  q.pose.set(pose);q.depthClip.set(depthClip);q.eye.set(camera.eye);q.optics.set(optics);q.roll.set(roll);q.equipment.set(equipmentRow);q.basis.set(renderBasis);
-  if(body){
-   const {camera:c,earthLighting}=suitOptions;
-   q.suitPose.set(suitPose);q.camera.eye.set(c.eye);q.camera.yaw=c.yaw;q.camera.pitch=c.pitch;
-   if(earthLighting)q.earth.set(earthLighting);
-   const o=Object.assign(q.options,suitOptions);
-   o.camera=q.camera;o.optics=q.optics;o.roll=q.roll;o.depthClip=q.depthClip;o.earthLighting=earthLighting?q.earth:null;
-  }
- }
- // The background lies behind the mesh; early depth rejects the sky and globe
- // across the station rather than shading those pixels and drawing over them.
- gl.depthMask(false);
- if(cachedBackdrop){
-   gl.useProgram(skyCopy.p);
-   gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,skyTexture);gl.uniform1i(skyCopy.backdrop,3);
- }else{
-   bind(space);bindOrbit(orbit);
- }
- if(stationView){gl.depthRange(1,1);gl.depthFunc(gl.LEQUAL);}
- gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true);
- if(stationView){gl.depthRange(0,1);gl.depthFunc(gl.LESS);}
- if(body)apolloBody.drawInteriorVisor();
- if(passes&2){
-  if(!glow){engine.reentry_shell();glow=reentryGlow(gl,entryMesh);}
-  engine.reentry_visual();
-  glow(entrySample,renderBasis,optics,roll);
  }
  driftPolicy?.step(bind,depthClip,w/Math.max(1,canvas.clientWidth),
      active,canPlay(),stationView,document.hidden,pose[9],tracked,performance.now(),frame);
