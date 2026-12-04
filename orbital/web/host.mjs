@@ -1,6 +1,9 @@
 import {bindBrowserEffects,createContactInk,bindDriftPolicy,createDriftProjection,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
 import {readShader,composeShader,bindShader,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
-const [glsl1,glsl2,glsl3,glsl4,glsl5,glsl6,glsl7,glsl8,glsl9,glsl10,glsl11,glsl12,glsl13,glslSky]=await Promise.all([
+let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
+let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
+async function initializeStationPrograms(){
+ [view,skinVertex,glsl3,glsl4,glsl5,depthFS,sunCompare,glsl8,glsl9,glsl10,svs,glsl12,skyCopyFS,glslSky]=await Promise.all([
  readShader(new URL("./shaders/host-view-1.glsl",import.meta.url)),
  readShader(new URL("./shaders/host-skinVertex-2.glsl",import.meta.url)),
  readShader(new URL("./shaders/host-vs-3.glsl",import.meta.url)),
@@ -16,6 +19,8 @@ const [glsl1,glsl2,glsl3,glsl4,glsl5,glsl6,glsl7,glsl8,glsl9,glsl10,glsl11,glsl1
  readShader(new URL("./shaders/host-skyCopyFS-13.glsl",import.meta.url)),
  readShader(new URL("./shaders/exterior-sky-airglow-exteriorSky-1.glsl",import.meta.url))
 ]);
+}
+
 let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;
 let flightHud;
 let avatarRig,rigRow;
@@ -212,24 +217,18 @@ const rendererLabel=rendererInfo?String(gl.getParameter(rendererInfo.UNMASKED_RE
 let rasterSoftware,detailHardware;
 // An infinite far plane preserves the physical station silhouette as it shrinks.
 const viewLanes=new Float64Array(4),viewOptics=viewLanes.subarray(0,2),viewClip=viewLanes.subarray(2);
-const view = glsl1;
-const skinVertex=glsl2;
 const vs = material=>bindShader(glsl3,{material},{view,skinVertex});
 // Wosy's one Sun drives the station, fitted suit, depth pass and sky.
 let orbitalSun, skyArt,materialArt,anchorInput;
 const sunShader = sky=>bindShader(glsl4,{sky});
 const depthVS=sun=>composeShader(glsl5,sun,skinVertex);
-const depthFS=glsl6;
-const sunCompare=glsl7;
 const earthLightingShader=material=>bindShader(glsl8,{material});
 const exteriorMaterial=(sun,material)=>
  bindShader(glsl9,{material},{sun,sunCompare,earthLighting:earthLightingShader(material)});
 const fs = (sun,material)=>composeShader(glsl10,view,exteriorMaterial(sun,material),targetSurface);
-const svs=glsl11;
 const sfs=(sun,sky)=>composeShader(glsl12,view,sun,bindShader(glslSky,{sky}));
 // Reproject the static planet only when the helmet turns or the canvas
 // changes size. Most thrust frames keep the same view direction.
-const skyCopyFS=glsl13;
 function program(a,b) {
  const p=gl.createProgram();
  for(const [type,source] of [[gl.VERTEX_SHADER,a],[gl.FRAGMENT_SHADER,b]]) {
@@ -1335,7 +1334,6 @@ let soundStorage,soundSwitch,soundFeed,relayPartsPolicy;
 try{soundStorage=window.localStorage;}catch{}
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
- await initializeNativePrograms();
  const endpoint=[
   "../wasm/engine.wasm","../wasm/mission.wasm","../wasm/session.wasm","../wasm/menu.wasm",
   "../wasm/audio.wasm","../wasm/marker.wasm","../wasm/flight_hud.wasm","../wasm/pointer.wasm",
@@ -1350,7 +1348,7 @@ try{
    throw openingContractError("The WOSY flight session could not be downloaded.",cause);
   }):response;
  };
- const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse,sceneRenderResponse]=await Promise.all(endpoint.map(fetchAsset));
+ const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse,sceneRenderResponse]=await Promise.all([...endpoint.map(fetchAsset),initializeStationPrograms(),initializeNativePrograms()]);
  let sessionExports,flags;
  try{
   if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
