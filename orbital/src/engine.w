@@ -3174,10 +3174,9 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
         if(!before_anchored){
             anchored_head_pitch=pitch;
         }else{
-            f32 head_input=limit(look_y,-2.20*d,2.20*d);
             f32 visor_side=wrap_yaw(yaw-body_yaw);
             f32 visor_drop=held_visor_drop(visor_side);
-            anchored_head_pitch=limit(anchored_head_pitch+head_input,body_pitch-visor_drop,body_pitch+0.37);
+            anchored_head_pitch=limit(anchored_head_pitch+look_y,body_pitch-visor_drop,body_pitch+0.37);
             anchored_head_pitch=limit(anchored_head_pitch,-1.48,1.48);
         };
         anchored_head_offset=anchored_head_pitch-pitch;
@@ -3315,8 +3314,10 @@ unit(f64,f64,i32) project_visual=fn(alpha,aspect,avatar){
         extra_head=start_head+(extra_head-start_head)*alpha;
     };
     f64 head_tilt=tilt;
-    if(eva&&!entry&&extra_head!=0.0){
-        head_tilt=projection.clamp(tilt+extra_head,presentation[22]-0.86,presentation[22]+0.60);
+    bool steady_rail_head=eva&&!entry&&mode==2&&prior_state[9]==2.0&&!vault_active;
+    if(eva&&!entry&&(steady_rail_head||extra_head!=0.0)){
+        f64 aim=if(steady_rail_head){core.float_extend<f64>(anchored_head_pitch)}else{tilt+extra_head};
+        head_tilt=projection.clamp(aim,presentation[22]-0.86,presentation[22]+0.60);
         head_tilt=projection.clamp(head_tilt,-1.48,1.48);
         presentation[4]=head_tilt;
     };
