@@ -29,6 +29,24 @@ export function bindCoolingHints(engine) {
   return menu.keyboard_code(code.length,word(0),word(3),word(6),word(9));
  }
  return {
+  checkPowerRecovery(docked){
+   for(const coarse of [0,1]){
+    assert.equal(hud.mission_hud_view(coarse,0,1,1,0,0,0,100),1);
+    const [objective,help,compact,prompt]=row.slice(1,5).map(i=>labels[i]);
+    assert.equal(objective,'Recover the module');
+    console.log('POWER HUD',JSON.stringify({docked,coarse,objective,help,compact,prompt}));
+    if(process.env.ORBITAL_HUD_MEASURE_ONLY)continue;
+    if(docked){
+     assert.equal(help,'Release the berth before grabbing the loose module.');
+     assert.equal(compact,'Release the berth');
+     assert.equal(prompt,coarse?'Tap “Release berth”.':'Shift+E to release.');
+    }else{
+     assert.equal(help,'Grab the loose module when it glows blue.');
+     assert.equal(compact,'');
+     assert.equal(prompt,'');
+    }
+   }
+  },
   check(which){
    for(const coarse of [0,1]){
     assert.equal(hud.mission_hud_view(coarse,0,1,1,0,0,0,100),1);
@@ -54,15 +72,15 @@ export function bindCoolingHints(engine) {
    assert.equal(engine.secondary_input(2,1,1,0,0),0);
    assert.equal(engine.network_route(2),1,'Q cannot release the Cooling berth');
   },
-  releaseByKeyboard(){
-   assert.equal(engine.network_route(2),1);
+  releaseByKeyboard(site=1){
+   assert.equal(engine.network_route(2),site);
    const packet=menu.keyboard_flight(keyCode('KeyE'),1,1,1,0,8,0,engine.kit_status());
    assert.equal(pointer.keyboard_dispatch(packet,1)>>4,6,'Shift+E routes to berth release');
    engine.network_release(); // browser adapter's mechanical invocation
    assert.equal(engine.network_route(2),0);
   },
-  releaseByTouch(){
-   assert.equal(engine.network_route(2),1);
+  releaseByTouch(site=1){
+   assert.equal(engine.network_route(2),site);
    const options=[0,1].map(i=>hud.mission_hud_touch(1,1,i,0));
    const i=options.findIndex(v=>(v&255)===2);
    assert(i>=0);

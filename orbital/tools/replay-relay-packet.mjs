@@ -9,8 +9,10 @@ import {readFileSync} from 'node:fs';
 const w=new WebAssembly.Module(readFileSync(process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url)));let e,S,V;
 const packets={};const im={};for(const {module,name} of WebAssembly.Module.imports(w)){(im[module]??={})[name]=name==='frame'?(p,n)=>{S=Array.from(new Float32Array(e.memory.buffer,p,n));}:name==='visual'?(p,n)=>{V=Array.from(new Float64Array(e.memory.buffer,p,n));}:()=>0;}
 e=new WebAssembly.Instance(w,im).exports;e._start();e.select_deck(1);if(process.env.SEED_WORLD==="1")e.field_begin(0);
-const coolingHud=process.argv.includes('--verify-cooling-hud')
+const verifyPowerHud=process.argv.includes('--verify-power-hud');
+const missionObserver=process.argv.includes('--verify-cooling-hud')||verifyPowerHud
  ? (await import('./verify-cooling-relay-hints.mjs')).bindCoolingHints(e) : null;
+const coolingHud=process.argv.includes('--verify-cooling-hud')?missionObserver:null;
 
 
 const {bindAudio}=await import('../web/audio_bridge.mjs');
@@ -591,7 +593,17 @@ assert.deepEqual(p(),socket);assert.equal(e.network_shape(3,8,0),0);
 for(let k=0;k<40;k++)step();
 assert(p()[2]>socket[2]+.05);
 use(302);assert.equal(e.power_part(0),2);
-e.network_release();step();
+if(verifyPowerHud){
+ assert.equal(e.network_route(2),3);
+ assert.equal(e.power_part(7),0,'module cannot be focused while tethered');
+ assert.equal(e.power_action(304),0,'module cannot be grabbed before releasing the berth');
+ missionObserver.checkPowerRecovery(true);
+ if(process.argv.includes('--keyboard'))missionObserver.releaseByKeyboard(3);
+ else missionObserver.releaseByTouch(3);
+}else{e.network_release();}
+step();
+assert.equal(e.network_route(2),0);
+if(verifyPowerHud)missionObserver.checkPowerRecovery(false);
 goal(304);
 const moving=p();fly(moving[0],moving[1]+.12,moving[2]+.80,.45,.04);
 const here=S.slice(0,3), ray=p().map((v,k)=>v-here[k]);

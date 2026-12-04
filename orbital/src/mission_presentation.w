@@ -426,7 +426,8 @@ unit() publish_copy=fn{
  emit_caption("Look right\n");
  emit_caption("Look left\n");
  emit_caption("Look up\n");
- emit_caption("Look down");
+ emit_caption("Look down\n");
+ emit_caption("Release the berth before grabbing the loose module.");
 };
 i32(Query) base_1=fn(q){
  i32[4] choices=[1,1,2,3];choices[core.int_extend<u64>((if(q.coarse){2}else{0})+(if(q.mounted!=0){1}else{0}))]
@@ -593,14 +594,17 @@ i32(Query,i32,f64) present=fn(q,packet,now){
   f64 n0=if(q.code>=15&&q.code<=17){q.distance}else{0.0};
   f64 n1=0.0;
   if((q.power_site==3||q.power_phase>=2)&&q.power_phase>=0&&q.power_phase<=5){
-   if(q.power_phase==3){
+   if(q.power_phase==2&&q.power_site!=0){
+    Row next=row_catalog[95];
+    value={.objective=next.objective;.help=252;.compact=165;.prompt=if(q.coarse){6}else{5};.target=value.target;};
+   }else{if(q.power_phase==3){
     i32 tc=(if(q.coarse){7}else{0})+q.power_ready;
     value=row_catalog[core.int_extend<u64>(reseat(tc))];
     n0=centimetres(q.reseat_gap);n1=q.reseat_speed;
    }else{
     Row next=row_catalog[core.int_extend<u64>(power(q.power_phase))];
     value={.objective=next.objective;.help=next.help;.compact=0;.prompt=0;.target=value.target;};
-   };
+   };};
   };
   if(q.intercept_phase>0&&(q.code==3||q.code==10||q.code==14||q.intercept_phase==8)){
    bool is_cm=q.reach<0.5;
