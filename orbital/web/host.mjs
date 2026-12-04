@@ -875,7 +875,7 @@ function createVisorArtTransport(getPolicy,controlInk){
  let vertices,numeric,readLabel;const decoder=new TextDecoder();
  const imports={visor_art_view:{
   label(pointer,length){readLabel=decoder.decode(new Uint8Array(getPolicy().memory.buffer,pointer,length));},
-  vertex(...v){vertices.push(...v);},
+  boot_buffer(address,length){vertices=new Float32Array(getPolicy().memory.buffer,address,length).slice();},
   number(i,a,b,c,d,e){numeric(a,b,c,d,e,i);}
  }};
  function label(i){readLabel="";getPolicy().visor_art_chapter(i);return readLabel;}
@@ -900,9 +900,10 @@ function createVisorArtTransport(getPolicy,controlInk){
   uv:i=>row("visor_atlas_uv",i).slice(0,4),
   type:(i,w,n,k,low)=>row("visor_art_typography",i,w,n,k,low),
   boot(w,h,safe={},panels=[]){
-   vertices=[];
+   vertices=null;
    getPolicy().visor_boot_mesh(w,h,safe.left,safe.right,safe.top,safe.bottom,panels.length,...(panels[0]??[0,0,0,0]),...(panels[1]??[0,0,0,0]));
-   const out=new Float32Array(vertices);vertices=null;return out;
+   if(!vertices)throw Error("WOSY visor mesh did not publish a buffer.");
+   const out=vertices;vertices=null;return out;
   },
   progress:v=>getPolicy().visor_boot_progress(v),
   bootObserve:(...facts)=>controlInk.observe([facts],getPolicy().visor_boot_observe),

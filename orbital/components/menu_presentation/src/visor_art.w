@@ -1,17 +1,27 @@
 %%start
-out=extern wasm "visor_art_view" {unit(f64,f64,f64,f64,f64,f64,f64) vertex; unit(i32,f64,f64,f64,f64,f64) number;};
+out=extern wasm "visor_art_view" {unsafe unit(*?u8,i32) boot_buffer; unit(i32,f64,f64,f64,f64,f64) number;};
 f64(f64,f64) min=fn(a,b){if(a<b){a}else{b}};
 f64(f64,f64) max=fn(a,b){if(a>b){a}else{b}};
 f64(f64,f64,f64) clamp=fn(x,a,b){max(a,min(b,x))};
 f64(f64,f64,i32) root_step=fn(s,v,n){if(n==0){v}else{root_step(s,(v+s/v)*0.5,n-1)}};
 f64(f64) abs=fn(x){if(x<0.0){0.0-x}else{x}};
 f64(f64,f64) norm=fn(x,y){f64 k=max(abs(x),abs(y));if(k<=0.0){0.0}else{k*root_step((x/k)*(x/k)+(y/k)*(y/k),1.0,8)}};
+*?u8 boot_storage=null;
+i32 boot_lanes=0;
+unit(f64) boot_lane=fn(value){
+ *?f32 cells=unsafe{core.pointer_cast<*?f32>(boot_storage)};
+ *!f32 cell=unsafe{core.pointer_cast<*!f32>(core.offset<f32>(cells,core.int_extend<i64>(boot_lanes)))};
+ *cell=core.float_trunc<f32>(value);boot_lanes=boot_lanes+1;
+};
+unit(f64,f64,f64,f64,f64,f64,f64) vertex=fn(x,y,u,v,at,d,t){
+ boot_lane(x);boot_lane(y);boot_lane(u);boot_lane(v);boot_lane(at);boot_lane(d);boot_lane(t);
+};
 unit(f64,f64,f64,f64,f64,f64,f64,f64) segment=fn(x,y,a,b,at,d,w,t){
  f64 dx=a-x;f64 dy=b-y;f64 n=norm(dx,dy);
  if(n>0.0){
   f64 nx=(0.0-dy)/n*w;f64 ny=dx/n*w;
-  out.vertex(x+nx,y+ny,0.0,-1.0,at,d,t);out.vertex(x-nx,y-ny,0.0,1.0,at,d,t);out.vertex(a-nx,b-ny,1.0,1.0,at,d,t);
-  out.vertex(x+nx,y+ny,0.0,-1.0,at,d,t);out.vertex(a-nx,b-ny,1.0,1.0,at,d,t);out.vertex(a+nx,b+ny,1.0,-1.0,at,d,t);
+  vertex(x+nx,y+ny,0.0,-1.0,at,d,t);vertex(x-nx,y-ny,0.0,1.0,at,d,t);vertex(a-nx,b-ny,1.0,1.0,at,d,t);
+  vertex(x+nx,y+ny,0.0,-1.0,at,d,t);vertex(a-nx,b-ny,1.0,1.0,at,d,t);vertex(a+nx,b+ny,1.0,-1.0,at,d,t);
  };
 };
 unit(i32,f64,f64,f64,f64,f64,f64) upper=fn(i,x,j,top,step,w,delay){
@@ -59,13 +69,24 @@ unit(i32,f64,f64,f64,f64) cross=fn(i,m,w,t,h){
  segment(x-5.0,y,x+5.0,y,0.23+k*0.080,0.095,1.75,1.0);segment(x,y-5.0,x,y+5.0,0.275+k*0.080,0.077,1.65,1.0);
  cross(i+1,m,w,t,h);};
 };
-unit(f64,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64) boot=fn(width,height,sl,sr,st,sb,count,x1,y1,w1,h1,x2,y2,w2,h2){
+unit(f64,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64) write_boot=fn(width,height,sl,sr,st,sb,count,x1,y1,w1,h1,x2,y2,w2,h2){
  f64 l=max(12.0,sl+11.0);f64 r=width-max(12.0,sr+11.0);
  f64 t=max(15.0,st+13.0);f64 b=height-max(17.0,sb+13.0);f64 w=r-l;f64 h=b-t;f64 m=(l+r)*0.5;
  if(w>=210.0&&h>=210.0){
   wing(l+w*0.024,-1.0,m,w,t,h,width<650.0);wing(r-w*0.024,1.0,m,w,t,h,width<650.0);
   if(count>0){panel(x1,y1,w1,h1,false);};if(count>1){panel(x2,y2,w2,h2,true);};
   cross(0,m,w,t,h);
+ };
+};
+unit(f64,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64) boot=fn(width,height,sl,sr,st,sb,count,x1,y1,w1,h1,x2,y2,w2,h2){
+ # Two wings with 1+12+8 segments, up to two panels with 2+4+5, four two-segment crosses.
+ u64 segment_count=2*(1+12+8)+2*(2+4+5)+4*2;
+ boot_lanes=0;
+ boot_storage=unsafe{core.alloc(segment_count*6*7*4,4)};
+ if(boot_storage!=null){
+  write_boot(width,height,sl,sr,st,sb,count,x1,y1,w1,h1,x2,y2,w2,h2);
+  unsafe{out.boot_buffer(boot_storage,boot_lanes);core.free(boot_storage);};
+  boot_storage=null;
  };
 };
 f64(f64) unit_phase=fn(x){clamp(x,0.0,1.0)};
