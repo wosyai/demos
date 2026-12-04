@@ -22,7 +22,7 @@ bool(i32,i32) wants=fn(layer,id){
 };
 # OWNERSHIP: probe keeps a desired tile alive; upload promotes only after the full mip load is ready.
 i32(i32,i32,i32) transfer=fn(layer,id,phase){
-    if(!wants(layer,id)){0}else{if(phase==1){2}else{1}}
+    if(phase<0||phase>2||!wants(layer,id)){0}else{if(phase==1){2}else{1}}
 };
 i32(i32,i32,f64) candidates=fn(layer,mask,now){
     if(layer==9){mask}else{
