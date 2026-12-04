@@ -11,9 +11,9 @@ struct OpeningLink { *?u8 previous; u64 present; }
 *?u8 opening_latest=null;
 i32 opening_count=0;
 i32() size=fn{opening_count};
-*?u8(*?u8,i64) opening_address=fn(p,lane){unsafe{core.offset<u8>(p,16+8*lane)}};
-f64(*?u8,i64) get=fn(p,lane){unsafe{core.load<f64>(core.pointer_cast<*?f64>(opening_address(p,lane)))}};
-i32(i64) lane_bank=fn(lane){
+*?u8(*?u8,i32) opening_address=fn(p,lane){unsafe{core.offset<u8>(p,16+8*core.int_extend<i64>(lane))}};
+f64(*?u8,i32) get=fn(p,lane){unsafe{core.load<f64>(core.pointer_cast<*?f64>(opening_address(p,lane)))}};
+i32(i32) lane_bank=fn(lane){
  i32 bank=0;
  if(lane>=3&&lane<7){bank=1;};
  if(lane>=8&&lane<12){bank=2;};
@@ -26,8 +26,8 @@ i32(i64) lane_bank=fn(lane){
  if(lane>=31&&lane<35){bank=9;};
  bank
 };
-i32(i64,i32) lane_index=fn(lane,bank){
- i32 index=core.int_trunc<i32>(lane);
+i32(i32,i32) lane_index=fn(lane,bank){
+ i32 index=lane;
  if(bank==0&&lane==7){index=3;};
  if(bank==1){index=index-4;};
  if(bank==2){index=index-8;};
@@ -40,14 +40,15 @@ i32(i64,i32) lane_index=fn(lane,bank){
  if(bank==9){index=index-31;};
  index
 };
-u64(*?u8,i64) capture=fn(bytes,lane){
+u64(*?u8,i32) capture=fn(bytes,lane){
  if(lane>=36){0}else{
   *!f64 at=unsafe{core.pointer_cast<*!f64>(opening_address(bytes,lane))};
   i32 bank=lane_bank(lane);i32 index=lane_index(lane,bank);
   bool present=if(index<0){true}else{view.opening_present(bank,index)!=0};
   *at=if(index<0){if(view.opening_length(bank)>=0){1.0}else{0.0}}else{if(present){view.opening_value(bank,index)}else{0.0}};
   u64 bit=if(present){1}else{0};
-  (bit<<core.int_extend<u64>(lane))|capture(bytes,lane+1)
+  u64 shift=core.int_extend<u64>(lane);
+  (bit<<shift)|capture(bytes,lane+1)
  }
 };
 unit(std.utf8,i32,*?u8,i32) field=fn(key,kind,data,count){
@@ -62,12 +63,15 @@ unit(std.utf8,f64) phase_field=fn(key,phase){
  else{if(phase==2.0){text_field(key,"playing");}
  else{text_field(key,"");};};};
 };
-i32(u64,i64,i32) lanes=fn(present,lane,count){
+i32(u64,i32,i32) lanes=fn(present,lane,count){
  u64 width=core.int_extend<u64>(count);
+ u64 shift=core.int_extend<u64>(lane);
  u64 one=1;
- core.int_trunc<i32>((present>>core.int_extend<u64>(lane))&((one<<width)-one))
+ u64 mask=(one<<width)-one;
+ u64 selected=(present>>shift)&mask;
+ core.int_trunc<i32>(selected)
 };
-unit(std.utf8,i32,*?u8,u64,i64,i32) numeric_field=fn(key,kind,bytes,present,lane,count){
+unit(std.utf8,i32,*?u8,u64,i32,i32) numeric_field=fn(key,kind,bytes,present,lane,count){
  i32 mask=lanes(present,lane,count);
  i32 wire_kind=if(kind==3&&mask==0){1}else{kind};
  unsafe{view.opening_field(key.data,core.int_trunc<i32>(key.length),wire_kind,opening_address(bytes,lane),count,mask);};
