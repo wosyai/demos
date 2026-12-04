@@ -139,6 +139,12 @@ unit(i32,i32) opening_copy=fn(branded,field){
   if(field==5){emit("Flight systems online.");};
  };
 };
+unit(i32) flight_dom_copy=fn(role){
+ slot=0;part=0;
+ if(role==0){emit("Q");};
+ if(role==1){emit("Flight telemetry");};
+};
+i32() menu_dom_precision=fn{1};
 unit() coast_copy=fn{slot=0;part=0;emit("Coast ×120");};
 i32(i32,i32) hud_color=fn(layer,mode){art.color(layer,mode)};
 i32(i32,i32) interface_copy=fn(value_length,long_length){

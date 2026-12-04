@@ -1352,10 +1352,10 @@ function prepareHologramInterface(){
  const panelPlan=menuPolicy.interface_panel(packet.state),show=!!(panelPlan&1),withPanel=!!(panelPlan&2);
  const held=visorDisplay(width,height,false)&7;
  const box=canvas.getBoundingClientRect();
- const items=[];
+ const items=[],precision=menuPolicy.menu_dom_precision();
  const position=(node,r)=>{
   for(const [key,value] of [["left",r[0]+box.left],["top",r[1]+box.top],["width",r[2]],["height",r[3]]]){
-   const formatted=value.toFixed(1)+"px";if(node.style[key]!==formatted)node.style[key]=formatted;
+   const formatted=value.toFixed(precision)+"px";if(node.style[key]!==formatted)node.style[key]=formatted;
   }
  };
  const item=(node,kind,label,extra={})=>{
@@ -1690,7 +1690,7 @@ function hud(){
  secondButton.hidden=!nextSecondary;
  hudEffects.secondaryCopy=secondaryView.text;
  if(nextSecondary){const text=hudEffects.secondaryCopy;if(secondButton.textContent!==text)secondButton.textContent=text;
-  secondButton.setAttribute("aria-keyshortcuts","Q");}
+  secondButton.setAttribute("aria-keyshortcuts",menuString("flight_dom_copy",0).text);}
 
  hudEffects.coast=!!(buttons&64);
  coastButton.hidden=!hudEffects.coast;
@@ -1705,7 +1705,7 @@ function hud(){
  if(!instrument.hasAttribute("role")){
    instrument.removeAttribute("aria-hidden");
    instrument.setAttribute("role","region");
-   instrument.setAttribute("aria-label","Flight telemetry");
+   instrument.setAttribute("aria-label",menuString("flight_dom_copy",1).text);
    instrument.setAttribute("aria-live","off");
  }
 
