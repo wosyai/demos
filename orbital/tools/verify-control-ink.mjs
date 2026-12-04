@@ -1,10 +1,12 @@
+import {createVisorArtTransport} from './fixtures/visor-art-host.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createControlInkTransport} from '../web/hologram-controls-held.mjs';
 import {controlInkDensity,drawControl,drawPanel} from './fixtures/control-ink-reference.mjs';
 const transport=createControlInkTransport();
 const bytes=readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url));
-const p=(await WebAssembly.instantiate(bytes,{...transport.imports,menu_view:{text(){},integer(){}},
+let p;
+p=(await WebAssembly.instantiate(bytes,{...transport.imports,...createVisorArtTransport(()=>p).imports,menu_view:{text(){},integer(){}},
  menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}})).instance.exports;
 p._start();
 const color=str=>str[0]==='#'?[1,3,5].map(i=>parseInt(str.slice(i,i+2),16)).concat(1):str.slice(5,-1).split(',').map(Number);

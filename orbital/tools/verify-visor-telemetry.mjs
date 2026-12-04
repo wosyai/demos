@@ -1,3 +1,4 @@
+import {createVisorArtTransport} from './fixtures/visor-art-host.mjs';
 import {createControlInkTransport} from '../web/hologram-controls-held.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -6,7 +7,7 @@ const decoder=new TextDecoder('utf-8',{fatal:true});
 let w,text="",slots=[],ratio=null;
 const read=(p,n)=>decoder.decode(new Uint8Array(w.memory.buffer,p,n));
 w=(await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{
- ...createControlInkTransport().imports,menu_view:{text(_i,_k,p,n){text+=read(p,n);},integer(i){text+=String(i);}},
+ ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,menu_view:{text(_i,_k,p,n){text+=read(p,n);},integer(i){text+=String(i);}},
  menu_layout_view:{rect(){}},
  telemetry_view:{text(i,p,n){slots[i]+=read(p,n);},integer(i,n){slots[i]+=String(n);},fuel_ratio(n){ratio=n;}}
 })).instance.exports;
