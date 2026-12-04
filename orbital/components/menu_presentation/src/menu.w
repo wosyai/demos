@@ -390,6 +390,9 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32) keyboard_flight=fn(code,down,active,playing
 i32(i32,i32,i32,i32,i32,i32) keyboard_mission=fn(code,down,modified,blocked,repeat,active){
  keyboard.mission(code,down,modified,blocked,repeat,active)
 };
+i32(i32,f64,f64) keyboard_escape_key=fn(count,first,second){
+ if(count==6&&first==425209299013.0&&second==433799037025.0){1}else{0}
+};
 i32(i32,i32,i32,i32,i32,i32,i32,i32,f64) keyboard_escape=fn(event,modified,repeat,playing,phase,active,dialog,panel,now){
  keyboard.escape(event,modified,repeat,playing,phase,active,dialog,panel,now)
 };

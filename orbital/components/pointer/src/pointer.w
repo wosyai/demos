@@ -287,4 +287,7 @@ i32(i32,i32,i32,f64,f64) free_end=fn(native,up,count,x,y){
 i32(i32,i32,i32,i32) touch_roster_admit=fn(active,touch,canvas,thumb){
  if(active!=0&&touch!=0&&(canvas!=0||thumb!=0)){1}else{0}
 };
+i32(i32,i32) pointer_release_route=fn(native_touch,registered_touch){
+ if(native_touch!=0||registered_touch!=0){1}else{2}
+};
 %%end

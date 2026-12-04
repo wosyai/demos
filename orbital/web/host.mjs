@@ -1895,9 +1895,10 @@ canvas.addEventListener("pointermove",e=>{
  pointerContacts.moveMouse(e,phase());
 });
 for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(event,e=>{
- const tap=e.pointerType==="touch"||pointerContacts.hasTouch(e.pointerId)?
-  pointerContacts.endFree(e,event==="pointerup"):pointerContacts.endMouse(e,event==="pointerup");
- if(tap)tryEquipment(e.clientX,e.clientY);
+ const route=pointerPolicy?.pointer_release_route(e.pointerType==="touch",pointerContacts.hasTouch(e.pointerId));
+ const up=event==="pointerup";
+ const release=[null,pointerContacts.endFree,pointerContacts.endMouse][route];
+ if(release?.(e,up))tryEquipment(e.clientX,e.clientY);
 });
 function resetStickVisual(node){
  stickOffsets.get(node).fill(0);
@@ -1925,10 +1926,13 @@ document.addEventListener("visibilitychange",()=>{
  if(release){releaseDesktopLook();clear();}
  invalidate();
 });
-function keyCode({code}){
- const word=i=>(code.charCodeAt(i)||0)+(code.charCodeAt(i+1)||0)*65536+(code.charCodeAt(i+2)||0)*4294967296;
- return menuPolicy.keyboard_code(code.length,word(0),word(3),word(6),word(9));
+function keyboardWord(value,i){
+ return (value.charCodeAt(i)||0)+(value.charCodeAt(i+1)||0)*65536+(value.charCodeAt(i+2)||0)*4294967296;
 }
+function keyCode({code}){
+ return menuPolicy.keyboard_code(code.length,...[0,3,6,9].map(i=>keyboardWord(code,i)));
+}
+const escapeKey=({key})=>menuPolicy?.keyboard_escape_key(key.length,keyboardWord(key,0),keyboardWord(key,3));
 const keyMods=e=>menuPolicy.keyboard_modifiers(e.altKey,e.ctrlKey,e.metaKey);
 function flightKeyboard(e,down){
  if(!menuPolicy)return;
@@ -2026,9 +2030,9 @@ function sendEscape(kind,e){
  else if(action===3)closePause();
  else if(action===4){engine.interface_command(4);syncPausePanel($("pause-options"));}
 }
-window.addEventListener("keyup",e=>{if(e.key==="Escape")sendEscape(1,e);});
+window.addEventListener("keyup",e=>{if(escapeKey(e))sendEscape(1,e);});
 window.addEventListener("blur",()=>sendEscape(2));
-window.addEventListener("keydown",e=>{if(e.key==="Escape")sendEscape(0,e);});
+window.addEventListener("keydown",e=>{if(escapeKey(e))sendEscape(0,e);});
 pauseDialog.addEventListener("cancel",e=>sendEscape(4,e));
 menuButton.onclick=pauseExercise;
 $("resume").onclick=closePause;
@@ -2043,9 +2047,12 @@ $("quality-toggle").onclick=()=>{
  quality.dispatchEvent(new Event("change"));invalidate();
 };
 $("pause-restart").onclick=()=>{closePause();restartExercise();};
-for(const [name,scenario] of [["start",1],["training",0],["reentry",2]]){
- $(name).onclick=e=>{if(!enter(scenario))return;if(startup.opening_capture(0,e.isTrusted,e.pointerType==="touch",finePointer.matches,0))captureDesktopLook();};
-}
+["start","training","reentry"].forEach((name,slot)=>{
+ $(name).onclick=e=>{
+  if(!startup||!enter(startup.exercise_button(slot)))return;
+  if(startup.opening_capture(0,e.isTrusted,e.pointerType==="touch",finePointer.matches,0))captureDesktopLook();
+ };
+});
 let room,hull,networkHull,hatchMesh;
 function shadowBuffer(size){
    const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);

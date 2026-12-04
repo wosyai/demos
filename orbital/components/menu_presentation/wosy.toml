@@ -88,6 +88,7 @@ keyboard_modifiers = "keyboard_modifiers"
 keyboard_flight = "keyboard_flight"
 keyboard_mission = "keyboard_mission"
 keyboard_escape = "keyboard_escape"
+keyboard_escape_key = "keyboard_escape_key"
 [targets.menu.profiles.dev]
 main_artifact = "main"
 [dependencies]

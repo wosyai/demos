@@ -124,6 +124,9 @@ i32(i32,i32,i32) opening_suit=fn(event,first,second){
  else{if(event==4){if((first==1&&second==2)||((first==2||first==3)&&second!=0)){1}else{0}}else{0}}
  }}}
 };
+i32(i32) exercise_button=fn(slot){
+ if(slot==0){1}else{if(slot==1){0}else{if(slot==2){2}else{-1}}}
+};
 i32(i32,i32,i32) opening_begin=fn(active,renderer,reduced){
  if(phase!=0){0}else{if(session(3,0.0,active,if(renderer==0||reduced!=0){1}else{0})==1.0){1}else{0}}
 };
