@@ -5,7 +5,7 @@ export function earthDetail(gl,program,invalidate,query,residency) {
  const fineRaster=raster(1),[S,slots,levels]=fineRaster,unit=8;
  const resizeQuality=["pixelated","low","medium","high"][residency.raster(1,4)];
  const [pagesLoc,mapLoc,pixelLoc]=['earthPages[0]','earthFine','earthTexelAngle'].map(k=>gl.getUniformLocation(program,k));
- let gpu=gl.createTexture(),atlasFormat=0,seen=-1,pixelAngle=1;
+ let gpu=gl.createTexture(),seen=-1,pixelAngle=1;
  const bind=(texture=gpu)=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D_ARRAY,texture);};
  const allocate=(texture,w,d,n,mipmapped)=>{bind(texture);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,n,gl.R8,w,w,d);
    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,mipmapped?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
@@ -32,12 +32,12 @@ export function earthDetail(gl,program,invalidate,query,residency) {
  function upload(layer,transfer,image,mips){
    // Existing WebGL errors belong to the commands before this transaction.
    const prior=readFault("before tile upload");
-   if(prior)return prior===-3?-3:-4;
+   if(prior)return residency.uploadResult(0,prior===-3,0);
    let candidate=null,mayHaveOverwritten=false;
    try{
      if(transfer===2){
        candidate=gl.createTexture();
-       if(!candidate)return readFault("texture creation")===-3?-3:-1;
+       if(!candidate)return residency.uploadResult(1,readFault("texture creation")===-3,0);
        allocate(candidate,...fineRaster);
        const allocationFault=readFault("atlas allocation");
        if(allocationFault)return allocationFault;
@@ -52,16 +52,17 @@ export function earthDetail(gl,program,invalidate,query,residency) {
        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,m,0,0,layer,w,w,1,gl.RED,gl.UNSIGNED_BYTE,mips[m-1]);
      }
      const fault=readFault("tile mip upload");
-     if(fault)return fault===-3?-3:mayHaveOverwritten?-2:-1;
+     if(fault)return residency.uploadResult(1,fault===-3,mayHaveOverwritten);
      if(candidate){
        const priorTexture=gpu;
-       gpu=candidate;candidate=null;atlasFormat=1;
+       gpu=candidate;candidate=null;
+       residency.uploadCommitted(transfer);
        gl.deleteTexture(priorTexture);
      }
      return 1;
    }catch{
      const fault=readFault("WebGL exception");
-     return fault===-3?-3:mayHaveOverwritten?-2:-1;
+     return residency.uploadResult(1,fault===-3,mayHaveOverwritten);
    }finally{
      if(candidate)gl.deleteTexture(candidate);
    }
@@ -80,7 +81,7 @@ export function earthDetail(gl,program,invalidate,query,residency) {
        // Resize away from the GL path; never rebuild the other eight layers' mips.
        for(let m=1;m<levels;m++){const w=residency.side(m);
          mips.push(await createImageBitmap(image,{resizeWidth:w,resizeHeight:w,resizeQuality}));}
-       const transfer=residency.current(layer,id,1+atlasFormat);
+       const transfer=residency.upload(layer,id);
        if(!transfer)return;
        status=upload(layer,transfer,image,mips);
      }catch{status=gl.isContextLost()?-3:-1;}finally{for(const bmp of mips)bmp.close();finish(status);}

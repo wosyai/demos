@@ -25,6 +25,12 @@ bool(i32,i32) wants=fn(layer,id){
 i32(i32,i32,i32) transfer=fn(layer,id,phase){
     if(device_lost||phase<0||phase>2||!wants(layer,id)){0}else{if(phase==1){2}else{1}}
 };
+bool high_atlas=false;
+i32(i32,i32) upload_plan=fn(layer,id){transfer(layer,id,if(high_atlas){2}else{1})};
+i32(i32,i32,i32) upload_result=fn(stage,lost,wrote){
+ if(lost!=0){-3}else{if(stage==0){-4}else{if(wrote!=0){-2}else{-1}}}
+};
+unit(i32) upload_committed=fn(transfer_plan){if(transfer_plan==2){high_atlas=true;};};
 i32(i32,i32,f64) candidates=fn(layer,mask,now){
     if(layer==9){mask}else{
         u64 slot_id=core.int_extend<u64>(layer);i32 id=desired[slot_id];

@@ -124,7 +124,7 @@ export async function bindRelayParts(engine, bytes) {
  policy._start();
  earthPages=new Int32Array(policy.earth_tile_raster(1,1)).fill(-1);
  const earth={raster:policy.earth_tile_raster,side:policy.earth_tile_mip_side,pages:earthPages,update(ids){for(const [i,id] of ids.entries())policy.earth_tile_wanted(i,id);},
-  current:policy.earth_tile_current,finish:policy.earth_tile_finish,version:policy.earth_tile_version,
+  current:policy.earth_tile_current,upload:policy.earth_tile_upload,uploadResult:policy.earth_tile_upload_result,uploadCommitted:policy.earth_tile_upload_committed,finish:policy.earth_tile_finish,version:policy.earth_tile_version,
   next(now){earthRequest=null;policy.earth_tile_next(now);return earthRequest;}};
  return {poses,cargo,ephemera,apple,earth,
  sceneVisibility:policy.scene_visibility,sceneContactMask:policy.scene_contact_mask,

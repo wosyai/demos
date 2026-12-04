@@ -21,6 +21,9 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) relay_wayp
 earth_residency=namespace orbital "earth_residency.w";
 unit(i32,i32) earth_tile_wanted=fn(layer,id){earth_residency.set(layer,id);};
 i32(i32,i32,i32) earth_tile_current=fn(layer,id,phase){earth_residency.transfer(layer,id,phase)};
+i32(i32,i32) earth_tile_upload=fn(layer,id){earth_residency.upload_plan(layer,id)};
+i32(i32,i32,i32) earth_tile_upload_result=fn(stage,lost,wrote){earth_residency.upload_result(stage,lost,wrote)};
+unit(i32) earth_tile_upload_committed=fn(plan){earth_residency.upload_committed(plan);};
 i32(f64) earth_tile_next=fn(now){earth_residency.next(now)};
 i32(i32,i32,i32,f64) earth_tile_finish=fn(layer,id,status,now){earth_residency.finish(layer,id,status,now)};
 i32(i32,i32) earth_tile_raster=fn(fine,lane){earth_residency.raster(fine,lane)};
