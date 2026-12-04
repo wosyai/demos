@@ -120,37 +120,77 @@ if(!process.argv.includes('--measure-only')){
   assert(dist(firstPose.solved.joints[side].wrist,firstPose.expected[j])<1e-6);
 }
 
-// Repeat the same physical touch input while holding the first training rail.
-// The published game uses this real grip path, not an injected contact/mode.
-engine=new WebAssembly.Instance(mod,imports).exports;
-engine._start();engine.select_deck(1);
-await bindPose();
-engine.input_clear();
-engine.input_advance(0,0);
-const fixed=()=>engine.input_advance(1000/60,1);
-fixed();
-for(let i=0;i<260&&physics[10]!==1;i++)engine.tick(1/60,4,0,0);
-assert.equal(physics[10],1,'reach the first rail');
-engine.tick(1/60,64,0,0);
-for(let i=0;i<64&&physics[9]!==2;i++)engine.tick(1/60,0,0,0);
-assert.equal(physics[9],2,'hold the first rail');
-for(let i=0;i<8;i++)fixed();
-sample(1);
-engine.input_stick(1,390,0,-25);
-engine.input_pointer(0,36,1);
-fixed();
-assert.equal(physics[9],2,'same rail remains held after simultaneous look and stick');
-const heldEnd=sample(1);
-assert.ok(dist(heldEnd.solved.joints.Right.wrist,heldEnd.expected[1])<1e-6,
- 'unoccupied stock glove follows its MMU control while the other glove holds the rail');
-assert(heldEnd.solved.joints.Left.wrist.every(Number.isFinite),'stock left rail grip solves');
+// Use a fresh stock engine/rig for each stream, and approach and grab the
+// actual first rail before delivering the same inputs the browser forwards.
+async function startRail(){
+ engine=new WebAssembly.Instance(mod,imports).exports;
+ engine._start();engine.select_deck(1);
+ await bindPose();
+ engine.input_clear();
+ engine.input_advance(0,0);
+ engine.tick(1/60,0,0,0);
+ for(let i=0;i<260&&physics[10]!==1;i++)engine.tick(1/60,4,0,0);
+ assert.equal(physics[10],1,'reach the first rail');
+ engine.tick(1/60,64,0,0);
+ for(let i=0;i<64&&physics[9]!==2;i++)engine.tick(1/60,0,0,0);
+ assert.equal(physics[9],2,'hold the first rail');
+ for(let i=0;i<8;i++)engine.input_advance(1000/60,1);
+ return sample(1);
+}
+
+const degrees=180/Math.PI;
+const railReport=[];
+for(const hz of [60,120,240]){
+ for(const events of [1,3,9]){
+  const initial=await startRail();
+  const px=36/events;
+  const dt=1000/hz;
+  let current,seen=0;
+  const pitch0=initial.frame[4];
+  engine.input_stick(1,390,0,-25);
+  for(let i=0;i<events;i++){
+   engine.input_pointer(0,px,1);
+   for(let j=0;j<hz/60;j++){
+    const a=engine.input_advance(dt,1);
+    const moved=(engine.input_status()&8)!==0;
+    current=sample(a);
+    if(moved)seen++;
+    if(!process.argv.includes('--measure-only')){
+     const expected=pitch0-px*0.0033*seen;
+     assert(Math.abs(current.frame[4]-expected)<1e-6,'every impulse appears once, in the first eligible frame');
+    }
+    assert.equal(physics[9],2,'look and stick do not disturb rail contact');
+    if(moved)assert.ok(dist(current.solved.joints.Right.wrist,current.expected[1])<1e-6,
+      'unoccupied stock glove follows its MMU control while the other glove holds the rail');
+    assert(current.solved.joints.Left.wrist.every(Number.isFinite),'stock left rail grip solves');
+   }
+  }
+  assert.equal(seen,events);
+  railReport.push({hz,events,firstFrameFollowDeg:(pitch0-current.frame[4])*degrees,
+    endOfTickFollowDeg:(pitch0-sample(1).frame[4])*degrees});
+ }
+}
+const initial=await startRail();
+engine.input_pointer(0,600,1);
+let alpha=engine.input_advance(1000/60,1);
+const bottom=sample(alpha);
+engine.input_pointer(0,-1200,1);
+alpha=engine.input_advance(1000/60,1);
+const top=sample(alpha);
+assert.ok(bottom.frame[4]>=-1.48-1e-6 && bottom.frame[4]>=bottom.frame[22]-.86-1e-6);
+assert.ok(top.frame[4]<=1.48+1e-6 && top.frame[4]<=top.frame[22]+.37+1e-6);
+if(!process.argv.includes('--measure-only')){
+ assert(bottom.frame[4]<initial.frame[4]-.25);
+ assert(top.frame[4]>initial.frame[4]+.25);
+}
 engine.input_release(1);
 engine.input_action(0);
 let leftRail=false;
 for(let i=0;i<64;i++){
- const a=fixed();
+ const a=engine.input_advance(1000/60,1);
  const next=sample(a);
  assert(next.solved.joints.Left.wrist.every(Number.isFinite));
  if(physics[9]!==2){leftRail=true;break;}
 }
 assert(leftRail,'production detach action leaves the latched mode and stock pose still solves');
+console.log('rail gaze timings',JSON.stringify(railReport));
