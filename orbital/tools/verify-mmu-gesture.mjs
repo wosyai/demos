@@ -145,7 +145,7 @@ for(const hz of [60,120,240]){
   const initial=await startRail();
   const px=36/events;
   const dt=1000/hz;
-  let current,seen=0;
+  let current,firstEligible,seen=0;
   const pitch0=initial.frame[4];
   engine.input_stick(1,390,0,-25);
   for(let i=0;i<events;i++){
@@ -154,7 +154,10 @@ for(const hz of [60,120,240]){
     const a=engine.input_advance(dt,1);
     const moved=(engine.input_status()&8)!==0;
     current=sample(a);
-    if(moved)seen++;
+    if(moved){
+     seen++;
+     if(seen===1)firstEligible=current;
+    }
     if(!process.argv.includes('--measure-only')){
      const expected=pitch0-px*0.0033*seen;
      assert(Math.abs(current.frame[4]-expected)<1e-6,'every impulse appears once, in the first eligible frame');
@@ -166,8 +169,10 @@ for(const hz of [60,120,240]){
    }
   }
   assert.equal(seen,events);
-  railReport.push({hz,events,firstFrameFollowDeg:(pitch0-current.frame[4])*degrees,
-    endOfTickFollowDeg:(pitch0-sample(1).frame[4])*degrees});
+  assert.ok(firstEligible,'capture the first frame after a fixed step consumed input');
+  railReport.push({hz,events,firstEligibleFrameDegrees:(pitch0-firstEligible.frame[4])*degrees,
+    finalPresentedDegrees:(pitch0-current.frame[4])*degrees,
+    finalTickDegrees:(pitch0-sample(1).frame[4])*degrees});
  }
 }
 const initial=await startRail();
