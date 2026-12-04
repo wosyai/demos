@@ -437,6 +437,7 @@ run_runner = "visor_text_test"
 [targets.visor_text.artifacts.main.profiles.dev.exports]
 visor_text = "visor_text"
 visor_panel = "visor_panel"
+visor_same_prompt = "visor_same_prompt"
 [targets.visor_text.profiles.dev]
 main_artifact = "main"
 

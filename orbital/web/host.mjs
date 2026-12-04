@@ -1173,7 +1173,7 @@ function bindOrbit(frame,photos){
  fineEarth.bind();
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,earthTexture);gl.uniform1i(space.earth,1);gl.uniform1i(space.photo,photos&1);
  gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,starTexture);gl.uniform1i(space.starMap,7);gl.uniform1i(space.starReady,photos>>1&1);
- gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,starAnchors);gl.uniform1i(space.anchorMap,8);
+ gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,starAnchors);gl.uniform1i(space.anchorMap,10);
  gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);gl.uniform1i(space.moonMap,9);gl.uniform1i(space.moonReady,photos>>2&1);
  gl.uniform1i(space.upgradedSky,Number(upgradedSky));gl.uniform1f(space.earthAngle,frame.spin);gl.uniform4fv(space.orbitCenter,frame.center);
 }
@@ -1616,7 +1616,7 @@ function render(alpha) {
  for(let slot=0,count=sceneRender.overlayStep(-1,0);slot<count;slot++){
   switch(sceneRender.overlayStep(slot,inkPasses)){
    case 1:
-    driftPolicy?.step(bind,depthClip,w/Math.max(1,canvas.clientWidth),
+    driftPolicy?.step(bind,depthClip,pointerPolicy.projected_raster(w,canvas.clientWidth),
       active,canPlay(),stationView,document.hidden,pose[9],tracked,performance.now(),frame);
     break;
    case 2:inkPasses=startup.flight_ink_passes(menuPaused(),!!inkState);break;
@@ -1656,12 +1656,7 @@ function createVisorArtTransport(getPolicy){
   for(let i=0;i<s.length;i++)w(1,s.charCodeAt(i),i);
   return s.slice(w(2),w(3));
  }
- function same(a,b){
-  const w=getPolicy().hud_copy;a=a.toLowerCase();b=b.toLowerCase();
-  w(4,a.length,b.length);for(let i=0;i<a.length;i++)w(5,a.charCodeAt(i),b.charCodeAt(i));
-  return w(6);
- }
- return {imports,label,text,same,
+ return {imports,label,text,
   atlas:i=>row("visor_atlas_size",i).slice(0,4),
   uv:i=>row("visor_atlas_uv",i).slice(0,4),
   type:(i,w,n,k,low)=>row("visor_art_typography",i,w,n,k,low),
@@ -2172,7 +2167,7 @@ try{
    material_art(p,n){if(n!==132)throw Error("Unexpected station material profile");materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
    star_anchor_input(p,n){new Uint8Array(engine.memory.buffer,p,n).set(anchorInput);},
    star_anchor_upload(p,n,w,h){
-    gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,starAnchors);
+    gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,starAnchors);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8UI,w,h,0,gl.RGBA_INTEGER,gl.UNSIGNED_BYTE,new Uint8Array(engine.memory.buffer,p,n));
    },
    sky_art(p,n){if(n!==51)throw Error("Unexpected celestial profile");skyArt=new Float64Array(engine.memory.buffer,p,n);},
@@ -2403,7 +2398,7 @@ try{
  loadEarth(new URL("../assets/earth.jpg?v=2",import.meta.url).href,2);
  starTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,starTexture);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,Uint8Array.from({length:3},(_,lane)=>sceneRender.photoSeed(2,lane)));
- starAnchors=gl.createTexture();gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,starAnchors);
+ starAnchors=gl.createTexture();gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,starAnchors);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8UI,1,1,0,gl.RGBA_INTEGER,gl.UNSIGNED_BYTE,new Uint8Array(4));
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);

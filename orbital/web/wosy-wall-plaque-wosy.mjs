@@ -82,8 +82,8 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  if(!supportsWosyWall(canvas,gl))throw Error(HTML_IN_CANVAS_ERROR);
  // The snapshot uses canvas drawing-buffer pixels, not CSS pixels. A default
  // 300×150 buffer on a wide canvas otherwise compresses a 600×400 sign to ~107×61.
- canvas.width=Math.max(1,canvas.clientWidth);
- canvas.height=Math.max(1,canvas.clientHeight);
+ canvas.width=policy.wasm.plaque_pixels(0,canvas.clientWidth);
+ canvas.height=policy.wasm.plaque_pixels(0,canvas.clientHeight);
  canvas.setAttribute('content','drawable');
  const mascot=await prepareChalkAssets({
   timeout:policy.wasm.plaque_page_recipe(0,0,1),
@@ -158,7 +158,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
      if(!wasm.plaque_binding(4,Number(Boolean(item.size))))continue;
      const {width,height}=canvas.getElementImageDefaultSize(item.art);
      if(!wasm.plaque_art_admitted(width,height))continue;
-     const size=[Math.ceil(width),Math.ceil(height)];
+     const size=[wasm.plaque_pixels(1,width),wasm.plaque_pixels(1,height)];
      requireCleanGpu(gl);
      gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,item.tex);
      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,...size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);

@@ -316,6 +316,7 @@ bool(i32,i32) same_prompt=fn(a,b){
         unsafe{core.free(first);core.free(second);};equal
     }
 };
+i32(i32,i32) visor_same_prompt=fn(a,b){if(same_prompt(a,b)){1}else{0}};
 unit(f64,f64,f64,f64,bool,bool) route_panel=fn(w,h,sw,sh,low,portrait){
     i32 contact=contact_mode();
     scrim("rgba(3,18,27,0.86)",w,h);

@@ -211,6 +211,14 @@ i32(i32) plaque_description=fn(page_index){
  plaque_page_recipe(page_index,2,0)
 };
 i32(i32,i32) plaque_art_index=fn(layout,page_index){(if(layout==0){0}else{2})+page_index};
+i32(i32,f64) plaque_pixels=fn(extent_kind,dimension){
+ if(extent_kind==0){
+  core.float_to_sint_trunc<i32>(if(dimension<1.0){1.0}else{dimension})
+ }else{
+  i32 whole_pixels=core.float_to_sint_trunc<i32>(dimension);
+  if(core.sint_to_float<f64>(whole_pixels)<dimension){whole_pixels+1}else{whole_pixels}
+ }
+};
 i32(f64,f64) plaque_art_admitted=fn(width,height){if(width<300.0||height<180.0){0}else{1}};
 i32(i32,i32) plaque_binding=fn(op,fact){
  if(op==0){2}else{if(op==1){3}else{if(op==2){if(fact==0){600}else{400}}

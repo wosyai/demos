@@ -61,6 +61,11 @@ export async function bindVisorText(bytes){
   try{policy.visor_panel(tile,width,height,layout.status[2],layout.status[3],layout.low,layout.portrait,report.burn,t.fuelRatio??-1);}
   finally{ctx.restore();state=null;}
  };
+ fit.samePrompt=(first,second)=>{
+  state={words:[first,second],encoded:new Map()};
+  try{return Boolean(policy.visor_same_prompt(0,1));}
+  finally{state=null;}
+ };
  return fit;
 }
 function stroke(ctx,pts,color){

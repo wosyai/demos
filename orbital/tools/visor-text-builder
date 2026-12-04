@@ -2,4 +2,4 @@ set -eu
 for src in "$1:main" ./tools/visor-text-start.ll:start "$4:runtime"; do
  clang --target=wasm32-wasi -c -O2 -x ir "${src%:*}" -o "$2/${src##*:}.o"
 done
-wasm-ld --no-entry --allow-undefined --export-memory --export=_start --export=visor_text --export=visor_panel "$2/main.o" "$2/start.o" "$2/runtime.o" -o "$2/main"
+wasm-ld --no-entry --allow-undefined --export-memory --export=_start --export=visor_text --export=visor_panel --export=visor_same_prompt "$2/main.o" "$2/start.o" "$2/runtime.o" -o "$2/main"

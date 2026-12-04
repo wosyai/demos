@@ -54,8 +54,6 @@ const live=await fresh();
 for(const value of ['', '   ', '  Cooling ', String.fromCharCode(160)+'Visor'+String.fromCharCode(8232),String.fromCharCode(65279)+'x'+String.fromCharCode(12288),String.fromCharCode(133)+'X',String.fromCharCode(55296)]){
  assert.equal(live.art.text(value),value.trim());
 }
-for(const [a,b] of [['coolING','Cooling'],['Σ','σ'],['ΟΣ','ος'],['İ','i̇'],['Cool','Coolant'],['á','a'],['','']])
- assert.equal(Boolean(live.art.same(a,b)),a.toLowerCase()===b.toLowerCase());
 for(let i=-1;i<=3;i++)assert.equal(live.art.choice(5,i),i===1||i===2?i:0);
 for(const burn of [0,1])assert.equal(live.art.choice(6,burn),burn);
 for(let mask=0;mask<16;mask++)for(const id of [0,1,2,3,4]){
@@ -69,6 +67,15 @@ const gl=new Proxy({NO_ERROR:0,getError:()=>0,isContextLost:()=>false,getParamet
 const d=live.layout.visor(390,844,true,{},false,0);
 const textBytes=readFileSync(process.env.ORBITAL_VISOR_TEXT_WASM??new URL('../.wosy/artifacts/visor_text/dev/main/main',import.meta.url));
 const fitText=await bindVisorText(textBytes);
+for(const [a,b] of [
+ ['coolING','Cooling'],['Σ','σ'],['ΟΣ','ος'],['ΣΣ','σσ'],['ΣΣ','σς'],
+ ['AΣ\u0301 ','aς\u0301'],['AΣ\u0301B','aσ\u0301b'],
+ ['İ','i̇'],['𐐀','𐐨'],['Cool','Coolant'],['á','a'],['',''],[' Prompt ','prompt'],
+]){
+ assert.equal(fitText.samePrompt(a,b),a.toLowerCase().trim()===b.toLowerCase().trim());
+}
+assert.equal(fitText.samePrompt(undefined,''),false);
+
 const instrument=createVisorInstrument(gl,()=>({p:0}),{
  fitText,art:live.art,canvasFactory:()=>({width:0,height:0,getContext:()=>ctx})
 });

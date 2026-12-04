@@ -175,6 +175,7 @@ f64(f64,f64,f64,f64,f64,f64,f64) viewport_density=fn(w,h,dpr,maxw,maxh,texture,f
  f64 limit=min(texture,fbo);
  min(native,min(min(maxw,limit)/max(1.0,w),min(maxh,limit)/max(1.0,h)))
 };
+f64(f64,f64) projected_raster=fn(w,css){w/max(1.0,css)};
 f64(f64,i32,f64) scroll_pixels=fn(delta,kind,height){
  if(finite(delta)){
   delta*(if(kind==1){16.0}else{if(kind==2){max(1.0,height)}else{1.0}})
