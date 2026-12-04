@@ -288,7 +288,7 @@ const skinnedRadial=(vertices,palette,rail)=>{
  return min;
 };
 const releaseResults=[];
-for(const interrupted of [false,true])for(const hz of [60,120,240])for(const gaze of [0,36]){
+for(const releaseCase of ["completed","prevented-at-start","cancelled-after-motion"])for(const hz of [60,120,240])for(const gaze of [0,36]){
  const initial=await startRail();
  const rail=rig.stationGrip(initial.frame);
  assert.ok(rail,'stock glove is holding the first rail');
@@ -297,7 +297,24 @@ for(const interrupted of [false,true])for(const hz of [60,120,240])for(const gaz
  if(gaze)engine.input_pointer(0,gaze,1);
  for(let i=0;i<hz/5;i++)sample(engine.input_advance(dt,1));
  engine.input_action(0);
- if(interrupted)engine.input_stick(2,390,23,-18);
+ let motionBeforeCancelM=0;
+ if(releaseCase==="cancelled-after-motion"){
+  const start=physics.slice(0,3);
+  for(let i=0;i<40 && motionBeforeCancelM<.001;i++){
+   sample(engine.input_advance(1000/60,1));
+   assert.equal(physics[9],2,'the vault starts moving before manual cancellation, with grip still held');
+   assert.ok(physics[8]>0);
+   motionBeforeCancelM=dist(start,physics.slice(0,3));
+  }
+  assert.ok(motionBeforeCancelM>=.001,'a real vault tick displaced the body before stick input');
+ }
+ if(releaseCase!=="completed"){
+  engine.input_stick(2,390,23,-18);
+  if(releaseCase==="cancelled-after-motion"){
+   sample(engine.input_advance(1000/60,1));
+   assert.equal(physics[9],3,'manual input cancels the already moving vault into release');
+  }
+ }
  let terminal=false,residual=false,zero=false,previous,leftMax=0,angleMax=0,minClear=Infinity,minMeshClear=Infinity,firstFreeDelta;
  const relative=s=>s.solved.joints.Left.wrist.map((x,i)=>x-s.solved.joints.Left.shoulder[i]);
  const direction=s=>{
@@ -312,7 +329,7 @@ for(const interrupted of [false,true])for(const hz of [60,120,240])for(const gaz
    residual=true;
    assert.equal(cur.frame[9],3,'the remaining glove arc still belongs to the outgoing release');
    assert.equal(cur.frame[16],initial.frame[16],'the visible glove cannot switch to the incoming rail');
-   if(interrupted)assert.equal(physics[16],cur.frame[16],'interrupted vault does not advance the route');
+   if(releaseCase!=="completed")assert.equal(physics[16],cur.frame[16],'cancelled or prevented vault does not advance the route');
    else assert.notEqual(physics[16],cur.frame[16],'gameplay route already advanced');
   }
   if(cur.frame[8]<=.18){
@@ -337,15 +354,15 @@ for(const interrupted of [false,true])for(const hz of [60,120,240])for(const gaz
   }
   previous=cur;
  }
- assert(terminal&&residual&&zero,'exercise both interpolation boundaries of a completed vault');
+ assert(terminal&&residual&&zero,'exercise both interpolation boundaries of rail release');
  assert(minMeshClear>=0,'no sampled stock glove vertex enters the outgoing rail cylinder');
  assert(minClear>=0,'wrist and palm landmarks do not enter the outgoing rail cylinder in the release tail');
  assert(firstFreeDelta<.09327/2,'the last fixed step must use less than half the measured 93.27 mm reference jump');
  assert(angleMax<15*60/hz,'tail orientation is continuous at the release frame cadence');
- releaseResults.push({hz,gaze,interrupted,relativeWristStepM:leftMax,firstFreeTickDeltaM:firstFreeDelta,wristStepDegrees:angleMax,landmarkClearanceM:minClear,gloveVertices:vertices.length,gloveClearanceM:minMeshClear});
+ releaseResults.push({hz,gaze,releaseCase,motionBeforeCancelM,relativeWristStepM:leftMax,firstFreeTickDeltaM:firstFreeDelta,wristStepDegrees:angleMax,landmarkClearanceM:minClear,gloveVertices:vertices.length,gloveClearanceM:minMeshClear});
 }
-for(const interrupted of [false,true])for(const gaze of [0,36]){
- const [low,mid,high]=releaseResults.filter(r=>r.gaze===gaze&&r.interrupted===interrupted);
+for(const releaseCase of ["completed","prevented-at-start","cancelled-after-motion"])for(const gaze of [0,36]){
+ const [low,mid,high]=releaseResults.filter(r=>r.gaze===gaze&&r.releaseCase===releaseCase);
  assert(mid.relativeWristStepM*2<=low.relativeWristStepM*1.05,'wrist path scales with the first substep refinement');
  assert(high.relativeWristStepM*2<=mid.relativeWristStepM*1.05,'no fixed discontinuity after the second substep refinement');
 }
