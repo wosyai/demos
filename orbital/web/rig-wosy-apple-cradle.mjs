@@ -1,7 +1,7 @@
 export async function bindApolloHandPolicy(engine,bytes){
- let handInput,palette,shift,orientation,held,wire,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls;
+ let stockReachOps,handInput,palette,shift,orientation,held,wire,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls;
  const viewBasis=new Float64Array(4);
- const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,
+ const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_stock_view:{op(i){stockReachOps[i]();}},
  apollo_camera_math:{cos:Math.cos,sin:Math.sin,result(a,b,c,d){viewBasis[0]=a;viewBasis[1]=b;viewBasis[2]=c;viewBasis[3]=d;}},
  apollo_body_catalog:{
   control(i,lane){const c=catalogControls[i>>1];return (i&1?c.handle:c.stem)[lane];},
@@ -102,6 +102,7 @@ export async function bindApolloHandPolicy(engine,bytes){
   armSteps:path=>Array.from({length:wasm.suit_arm_step(path,-1)},(_,step)=>wasm.suit_arm_step(path,step)),
   poseChoice:wasm.suit_pose_choice, poseBlend:wasm.suit_pose_blend,
   wristRoute:wasm.suit_wrist_route, armExtent:wasm.suit_arm_extent, poseBinding:wasm.suit_pose_binding,
+  stockReach(ops){stockReachOps=ops;try{wasm.suit_stock_reach();}finally{stockReachOps=null;}},
   skeletonSize:wasm.suit_skeleton_size,
   suitPass:{defaults:()=>Array.from({length:7},(_,i)=>wasm.suit_draw_defaults(i)),flags:wasm.suit_frame_flags,seatMode:wasm.suit_seat_mode,equip:wasm.suit_add_equipment,plumes:wasm.suit_plume_joints,grip:wasm.suit_active_grip,cull:wasm.suit_cull,mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,baked:wasm.suit_baked_span,plume:wasm.suit_show_plume},
   arm:{

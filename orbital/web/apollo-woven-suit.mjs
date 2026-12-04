@@ -72,39 +72,43 @@ export class ApolloPose {
    const i=this.rig.handPolicy.rigControl(3,lane),side=i===0?'Left':'Right',s=poseBinding(1,i,0);
    const upper=index(side+'ArmUpper'),lower=index(side+'ArmLower'), wrist=index(side+'HandWrist');
    let a=origin(joints[upper]),b=origin(joints[lower]),c=origin(joints[wrist]);
-   const control=controls[i],fit=control.fit;
-   const hand=arm.transform(gear,control.handle);
-   const controllerForward=arm.control(gear,control.handle,control.stem);
-   const originalRest=arm.rest(hand,controllerForward,1);
-   const authored=this.mmuGrip[side], mountedPose=authored?arm.multiply(control.mount,authored.local):null;
-   const rest=mountedPose?origin(mountedPose):originalRest;
-   const reach=arm.reach(i,grip),route=arm.route(1,i,Number(Boolean(contact)),reach,frame[15]);
-   const published=poseBinding(0,0,options.wrist!=null)?options.wrist:arm.authoredWrist(frame.slice(12,15));
-   const rail=arm.rail(!!contact,i,reach,frame[9]);
-   const wristRoute=this.rig.handPolicy.wristRoute(1,route&3,0,reach);
-   const railTarget=wristRoute===1?this.rig.approach(rest,contact,reach,!!(rail&4)):
-    wristRoute===2?this.rig.trainingWrist(rest,published,body.up,reach):wristRoute===3?arm.mix(rest,published,reach):rest;
-   const debris=route&4?this.rig.debrisReach?.():null;
-   const [lift,slide]=this.rig.apolloHandRoute(reach);
-   const clearTarget=arm.offsetPair(railTarget,body.up,body.right,lift,-slide);
-   const pole=arm.pole(body.right,body.up,s,1);
-   const palm=index(side+'HandPalm');
-   const ambient=route&8?this.rig.ambientGrip(i,arm.distance(origin(joints[palm]),c)):null;
-   const use=arm.grip(route,!!ambient,!!debris,!!mountedPose,fit);
-   activeGrip[i]=use>>2&1;
-   const objectRoute=poseChoice(0,Boolean(ambient),use&1);
-   const objectMotion=objectRoute===1?ambient:objectRoute===2?this.rig.objectPose?.(a,rest,pole,body.forward):null;
-   const mmu=poseChoice(1,use&2,Boolean(objectMotion))?mountedPose:null;
-   const target=arm.carryTarget(clearTarget,objectMotion,debris);
-   const spanError=arm.spanError(Boolean(reach),target,a,b,c);
-   const art=this.rig.railArticulation(reach,spanError,Boolean(contact),i,frame[9],frame[16]);
-   const appleCollar=ambient?this.rig.handPolicy.appleCollar(i,arm.distance(target,a),arm.chain(a,b,c)):0;
-   if(poseChoice(3,art.collar>0,appleCollar>0)){
+   let control,fit,hand,controllerForward,originalRest,authored,mountedPose,rest,reach,route,published,rail,wristRoute,railTarget,debris,lift,slide,clearTarget,pole,palm,ambient,use,objectRoute,objectMotion,mmu,target,spanError,art,appleCollar,M;
+   const reachOperations={
+    1:()=>{control=controls[i],fit=control.fit;
+   hand=arm.transform(gear,control.handle);
+   controllerForward=arm.control(gear,control.handle,control.stem);
+   originalRest=arm.rest(hand,controllerForward,1);},
+    2:()=>{authored=this.mmuGrip[side], mountedPose=authored?arm.multiply(control.mount,authored.local):null;
+   rest=mountedPose?origin(mountedPose):originalRest;},
+    3:()=>{reach=arm.reach(i,grip),route=arm.route(1,i,Number(Boolean(contact)),reach,frame[15]);
+   published=poseBinding(0,0,options.wrist!=null)?options.wrist:arm.authoredWrist(frame.slice(12,15));
+   rail=arm.rail(!!contact,i,reach,frame[9]);},
+    4:()=>{wristRoute=this.rig.handPolicy.wristRoute(1,route&3,0,reach);
+   railTarget=wristRoute===1?this.rig.approach(rest,contact,reach,!!(rail&4)):
+    wristRoute===2?this.rig.trainingWrist(rest,published,body.up,reach):wristRoute===3?arm.mix(rest,published,reach):rest;},
+    5:()=>{debris=route&4?this.rig.debrisReach?.():null;
+   [lift,slide]=this.rig.apolloHandRoute(reach);
+   clearTarget=arm.offsetPair(railTarget,body.up,body.right,lift,-slide);
+   pole=arm.pole(body.right,body.up,s,1);},
+    6:()=>{palm=index(side+'HandPalm');
+   ambient=route&8?this.rig.ambientGrip(i,arm.distance(origin(joints[palm]),c)):null;
+   use=arm.grip(route,!!ambient,!!debris,!!mountedPose,fit);
+   activeGrip[i]=use>>2&1;},
+    7:()=>{objectRoute=poseChoice(0,Boolean(ambient),use&1);
+   objectMotion=objectRoute===1?ambient:objectRoute===2?this.rig.objectPose?.(a,rest,pole,body.forward):null;
+   mmu=poseChoice(1,use&2,Boolean(objectMotion))?mountedPose:null;},
+    8:()=>{target=arm.carryTarget(clearTarget,objectMotion,debris);
+   spanError=arm.spanError(Boolean(reach),target,a,b,c);
+   art=this.rig.railArticulation(reach,spanError,Boolean(contact),i,frame[9],frame[16]);
+   appleCollar=ambient?this.rig.handPolicy.appleCollar(i,arm.distance(target,a),arm.chain(a,b,c)):0;},
+    9:()=>{if(poseChoice(3,art.collar>0,appleCollar>0)){
     const collar=index(side+'Shoulder');
     install(collar,arm.collar(joints[collar],a,target,poseBlend(1,art.collar,appleCollar,0),poseBlend(0,art.collar,appleCollar,art.collarBlend)));
     a=origin(joints[upper]);b=origin(joints[lower]);c=origin(joints[wrist]);
-   }
-   const M=this.rig.elbow(a,target,arm.distance(b,a),arm.distance(c,b),pole);
+   }},
+    10:()=>{M=this.rig.elbow(a,target,arm.distance(b,a),arm.distance(c,b),pole);},
+   };
+   this.rig.handPolicy.stockReach(reachOperations);
    const segments={
     1:()=>install(upper,arm.align(joints[upper],arm.delta(b,a),arm.delta(M.elbow,a))),
     2:()=>{
