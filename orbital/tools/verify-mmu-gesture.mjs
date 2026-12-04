@@ -399,7 +399,11 @@ for(const hz of [60,120,240]){
  assert(ended&&Number.isFinite(measured),'exercise both boundaries with the explicit procedural rig');
  proceduralResults.push({hz,lastTickDeltaM:measured,tailStepM:peak});
 }
-const [pl,pm,ph]=proceduralResults;
-assert(pm.tailStepM*2<=pl.tailStepM*1.06);
-assert(ph.tailStepM*2<=pm.tailStepM*1.06);
+// Same route on the published pre-retiming Wasm, measured separately.
+const proceduralBaseline=[.060386931,.063782273,.054290906];
+for(const [i,row] of proceduralResults.entries()){
+ assert(row.lastTickDeltaM<.029598886/2,'reduce the measured procedural terminal step');
+ assert(row.tailStepM<proceduralBaseline[i]/2,'reduce the largest prior subframe step at this cadence');
+ if(i>0)assert(row.tailStepM<proceduralResults[i-1].tailStepM,'subframe refinement reduces the largest step');
+}
 console.log('procedural outgoing rail tail',JSON.stringify(proceduralResults));
