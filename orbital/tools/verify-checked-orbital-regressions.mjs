@@ -35,7 +35,7 @@ for (const fixture of requested.length ? requested : expected.keys()) {
  engine = new WebAssembly.Instance(module, imports).exports;
  assert.equal(typeof engine._start, "function", "fixture exports canonical startup");
  engine._start();
- assert.equal(typeof engine.result, "function", "fixture exports main as result");
+ assert.equal(typeof engine.result, "function", "fixture exports the observed result");
  assert.equal(engine.result(), expected.get(fixture), fixture);
  if (fixture === "owned_array_field_upload") {
   assert.deepEqual(output, [0.5, 1.5, 2.5, 3.5], "ordered typed field lanes copied before owner scope exit");

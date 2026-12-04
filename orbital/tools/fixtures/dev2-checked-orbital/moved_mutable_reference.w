@@ -6,7 +6,7 @@ i32(*!Packet) invalid = fn(packet) {
  write_packet(packet);
  read_packet(&(*packet))
 };
-i32() main = fn {
+i32() observed_result = fn {
  Packet owner = { .value = 3; };
  invalid(&!owner)
 };

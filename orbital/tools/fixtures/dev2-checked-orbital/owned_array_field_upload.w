@@ -17,5 +17,5 @@ i32(i32) upload = fn(n) {
   1
  }
 };
-i32() main = fn { upload(4) };
+i32() observed_result = fn { upload(4) };
 %%end

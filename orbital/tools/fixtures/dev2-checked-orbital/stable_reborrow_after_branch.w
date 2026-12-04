@@ -6,7 +6,7 @@ i32(*!Packet, i32) edit = fn(packet, choose) {
  if(choose > 0) { write_packet(&!(*packet)); };
  read_packet(&(*packet))
 };
-i32() main = fn {
+i32() observed_result = fn {
  Packet first = { .value = 3; };
  Packet second = { .value = 3; };
  edit(&!first, 1) * 10 + edit(&!second, 0)

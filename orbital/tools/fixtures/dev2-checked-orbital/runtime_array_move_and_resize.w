@@ -5,7 +5,7 @@ unit(u64, u8) refill = fn(count, value) {
  if(count > 0) { next[0] = value; };
  holder = next;
 };
-i32() main = fn {
+i32() observed_result = fn {
  refill(2, 7);
  u64 first = core.array_len(&holder);
  refill(0, 0);

@@ -71,7 +71,7 @@ sentinel test; do not execute it. The corresponding positive is
 moving its original reference.
 
 For the four follow-up positives, build each ordinary WASM fixture with an
-explicit `result = "main"` export. Link the ordinary `tools/start.ll` for
+explicit `result = "observed_result"` export. Leave the reserved `main` name to the initializer. Link the ordinary `tools/start.ll` for
 the module initializers and export `_start`, then put its output at
 `ARTIFACT_DIR/FIXTURE.wasm`. Preserve the ordinary memory export for the
 checked field upload. Then run:
