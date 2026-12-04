@@ -1,5 +1,9 @@
 %%start
 io=extern wasm "debris_asset_buffer" {i32(i32) word;};
+wire=extern wasm "apple_packed_browser" {
+ unsafe unit(*?u8,i32,i32) input;
+ unsafe unit(*?u8,i32,i32) output;
+};
 model=extern wasm "apple_asset_buffer" {f64(i32,i32) node_value;f64(i32) triangle_index;};
 i32 glb_header=1179937895;
 i32 json_header=1313821514;
@@ -26,6 +30,58 @@ fn(lane,size,base,count,offset_set,offset,stride_set,stride,arity,component_widt
  if(component_width<=0.0||accessor(size,count,width,step,relative)==0){-1.0}else{
   if(lane==0){base+relative}else{if(lane==1){step}else{if(lane==2){count*arity}else{count}}}
  }
+};
+unit(*?u8,*?u8,i64,i64,i64,i64,i64) copy_accessor=
+fn(source,target,start,stride,row_size,begin,end){
+ if(end-begin>1){
+  i64 mid=begin+(end-begin)/2;
+  copy_accessor(source,target,start,stride,row_size,begin,mid);
+  copy_accessor(source,target,start,stride,row_size,mid,end);
+ }else{if(end>begin){
+  i64 from=start+(begin/row_size)*stride+begin%row_size;
+  u8 value=unsafe{core.load<u8>(core.offset<u8>(source,from))};
+  *!u8 dest=unsafe{core.pointer_cast<*!u8>(core.offset<u8>(target,begin))};
+  *dest=value;
+ };};
+};
+i32(f64,f64,f64,f64,i32,f64,i32,f64,f64,i32) decode_accessor=
+fn(size,base,count,width,offset_set,offset,stride_set,stride,arity,tag){
+ f64 start=checked_accessor(0,size,0.0,count,offset_set,offset,stride_set,stride,arity,width);
+ f64 step=checked_accessor(1,size,0.0,count,offset_set,offset,stride_set,stride,arity,width);
+ f64 extent=count*width*arity;
+ if(start<0.0||size>2147483647.0||base<0.0||base>2147483647.0||extent>2147483647.0){0}else{
+  i32 bytes=core.float_to_sint_trunc<i32>(size);
+  i32 len=core.float_to_sint_trunc<i32>(extent);
+  *?u8 source=unsafe{core.alloc(core.int_extend<u64>(bytes),4)};
+  if(source==null){0}else{
+   *?u8 output=unsafe{core.alloc(core.int_extend<u64>(len),4)};
+   if(output!=null){
+    unsafe{wire.input(source,core.float_to_sint_trunc<i32>(base),bytes);};
+    copy_accessor(source,output,core.float_to_sint_trunc<i64>(start),core.float_to_sint_trunc<i64>(step),
+     core.float_to_sint_trunc<i64>(arity*width),0,core.int_extend<i64>(len));
+    unsafe{wire.output(output,core.float_to_sint_trunc<i32>(count*arity),tag);core.free(output);};
+   };
+   unsafe{core.free(source);};
+   if(output!=null){1}else{0}
+  }
+ }
+};
+i32(i32) blank_uv=fn(position_lanes){
+ i32 len=uv_span(0,position_lanes);
+ if(len<=0){0}else{
+  u64 bytes=core.int_extend<u64>(len)*4;
+  *?u8 result=unsafe{core.alloc(bytes,4)};
+  if(result==null){0}else{
+   # The untextured glTF case is the zero-filled UV array.
+   zero(result,0,core.int_extend<i64>(bytes));
+   unsafe{wire.output(result,len,5126);core.free(result);};
+   1
+  }
+ }
+};
+unit(*?u8,i64,i64) zero=fn(address,begin,end){
+ if(end-begin>1){i64 mid=begin+(end-begin)/2;zero(address,begin,mid);zero(address,mid,end);}
+ else{if(begin<end){*!u8 dest=unsafe{core.pointer_cast<*!u8>(core.offset<u8>(address,begin))};*dest=0;};};
 };
 f64(f64,f64,i32,f64,f64,i32) embedded_start=fn(base,size,reported,offset,length,embedded){
  f64 local=if(reported!=0){offset}else{0.0};

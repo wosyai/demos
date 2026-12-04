@@ -9,6 +9,7 @@ export async function bindRelayParts(engine, bytes) {
  const fieldPool=[],fieldRows=[];
  const apple={center:new Float64Array(3),axes:new Float32Array(9),spin:new Float32Array(2)};
  const cargo={position:new Float64Array(3),axis:new Float64Array(3)};
+ let packedInput,packedOutput;
  let ink,appleParts,appleImages,assetData,assetMeshes,appleNode,appleIndices;
  let name,arms,joints,weights,triangles,covered,kept,keptLength,paletteBases,bodyHash,hierarchy,equipment;
  let hierarchyMemory, hierarchyMatrices=new Map();
@@ -56,6 +57,12 @@ export async function bindRelayParts(engine, bytes) {
    const bytes=assetData.buffer;
    assetMeshes.set(id,{verts:new Float32Array(bytes,vertexStart,vertexLength),indices:new Uint16Array(bytes,indexStart,indexLength)});
   },
+ },apple_packed_browser:{
+  input(pointer,start,length){new Uint8Array(policy.memory.buffer,pointer,length).set(new Uint8Array(packedInput,start,length));},
+  output(pointer,length,tag){
+   const Type={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[tag];
+   packedOutput=new Type(policy.memory.buffer,pointer,length).slice();
+  }
  },apple_image_input:{source:at=>appleImages[at].image??-1},apple_asset_buffer:{
   node_value(which,index){const n=appleNode[which][index];return typeof n==="number"?n:NaN;},
   triangle_index(index){return appleIndices[index];},
@@ -168,6 +175,20 @@ export async function bindRelayParts(engine, bytes) {
  materialTint:factor=>[0,1,2,3].map(lane=>policy.glb_color_channel(factor!=null,factor?.[lane])),
  glbScene:policy.glb_scene,apolloLocalSource:policy.apollo_local_source,
  glbArity:entry=>named(entry,policy.glb_arity),
+ appleDecodedAccessor(bytes,...fields){
+  packedInput=bytes;packedOutput=null;
+  try{
+   if(!policy.apple_decode_accessor(...fields)||!packedOutput)throw Error("Invalid apple accessor range.");
+   return packedOutput;
+  }finally{packedInput=null;packedOutput=null;}
+ },
+ appleBlankUV(lanes){
+  packedOutput=null;
+  try{
+   if(!policy.apple_blank_uv(lanes)||!packedOutput)throw Error("Invalid apple UV extent.");
+   return packedOutput;
+  }finally{packedOutput=null;}
+ },
  appleCheckedAccessor:policy.apple_checked_accessor,appleUvSpan:policy.apple_uv_span,
  apolloCheckedAccessor:policy.apollo_checked_accessor,apolloImageStart:policy.apollo_image_start,
  apolloMatrixCount:policy.apollo_matrix_count,apolloMatrixLane:policy.apollo_matrix_lane,
