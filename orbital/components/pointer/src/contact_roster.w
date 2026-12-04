@@ -18,7 +18,7 @@ struct ContactBuffer { Contact[] entries; }
 unit(*!ContactBuffer,i32,i32) move_contacts=fn(next,begin,end){
  if(end-begin>1){
   i32 mid=begin+(end-begin)/2;
-  move_contacts(next,begin,mid);move_contacts(next,mid,end);
+  move_contacts(&!(*next),begin,mid);move_contacts(&!(*next),mid,end);
  }else{if(begin<end){
   u64 at=core.int_extend<u64>(begin);
   Contact current=live_contacts[at];

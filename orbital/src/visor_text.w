@@ -26,19 +26,19 @@ bool(i64) space=fn(c){
     (c>=9&&c<=13)||c==32||c==160||c==5760||(c>=8192&&c<=8202)||c==8232||c==8233||c==8239||c==8287||c==12288||c==65279
 };
 unit(*!VisorBytes,i64,*VisorBytes,i64,i64) copy=fn(dst,at,src,offset,n){
-    if(n>0){set(dst,at,byte(src,offset));copy(dst,at+1,src,offset+1,n-1);};
+    if(n>0){set(&!(*dst),at,byte(src,offset));copy(&!(*dst),at+1,src,offset+1,n-1);};
 };
 unit(*!VisorBytes,i64,i64,i64) copy_within=fn(p,at,offset,n){
-    if(n>0){u8 b=byte(&(*p),offset);set(p,at,b);copy_within(p,at+1,offset+1,n-1);};
+    if(n>0){u8 b=byte(&(*p),offset);set(&!(*p),at,b);copy_within(&!(*p),at+1,offset+1,n-1);};
 };
 i64(*!VisorBytes,i64,i64,i64,bool) normalize=fn(p,at,n,written,pending){
     if(at>=n){written}else{
         i64 c=scalar_len(byte(&(*p),at));
-        if(space(scalar(&(*p),at,c))){normalize(p,at+c,n,written,written>0)}else{
+        if(space(scalar(&(*p),at,c))){normalize(&!(*p),at+c,n,written,written>0)}else{
             i64 dst=if(pending){written+1}else{written};
-            if(pending){set(p,written,32);};
-            copy_within(p,dst,at,c);
-            normalize(p,at+c,n,dst+c,false)
+            if(pending){set(&!(*p),written,32);};
+            copy_within(&!(*p),dst,at,c);
+            normalize(&!(*p),at+c,n,dst+c,false)
         }
     }
 };
@@ -61,30 +61,30 @@ bool(*VisorBytes,i64) has_suffix=fn(p,n){
     n>=3&&byte(p,n-3)==226&&byte(p,n-2)==128&&byte(p,n-1)==166
 };
 i64(*!VisorBytes,i64,f64) ellipsize=fn(p,n,max){
-    set(p,n,226);set(p,n+1,128);set(p,n+2,166);
+    set(&!(*p),n,226);set(&!(*p),n+1,128);set(&!(*p),n+2,166);
     if(measure(&(*p),n+3)<=max){n+3}else{
-        if(n>0){ellipsize(p,previous_scalar(&(*p),n),max)}else{0}
+        if(n>0){ellipsize(&!(*p),previous_scalar(&(*p),n),max)}else{0}
     }
 };
 unit(*VisorBytes,i64,*!VisorBytes,i64,i64,i32,i32,f64) wrap=fn(source,n,draft,pos,written,index,limit,max){
     if(pos>=n){emit(&(*draft),written);}else{
         i64 end=token_end(source,pos,n);
         i64 offset=if(written>0){written+1}else{0};
-        if(written>0){set(draft,written,32);};
-        copy(draft,offset,source,pos,end-pos);
+        if(written>0){set(&!(*draft),written,32);};
+        copy(&!(*draft),offset,source,pos,end-pos);
         i64 joined=offset+end-pos;
         if(measure(&(*draft),joined)<=max){
-            wrap(source,n,draft,end+1,joined,index,limit,max);
+            wrap(source,n,&!(*draft),end+1,joined,index,limit,max);
         }else{
             if(written>0&&index+1>=limit){
-                i64 final=if(has_suffix(&(*draft),written)){written}else{ellipsize(draft,written,max)};
+                i64 final=if(has_suffix(&(*draft),written)){written}else{ellipsize(&!(*draft),written,max)};
                 emit(&(*draft),final);
             }else{
                 if(written>0){emit(&(*draft),written);};
                 i32 next=if(written>0){index+1}else{index};
-                copy(draft,0,source,pos,end-pos);
-                i64 count=if(measure(&(*draft),end-pos)<=max){end-pos}else{ellipsize(draft,end-pos,max)};
-                wrap(source,n,draft,end+1,count,next,limit,max);
+                copy(&!(*draft),0,source,pos,end-pos);
+                i64 count=if(measure(&(*draft),end-pos)<=max){end-pos}else{ellipsize(&!(*draft),end-pos,max)};
+                wrap(source,n,&!(*draft),end+1,count,next,limit,max);
             };
         };
     };
@@ -192,8 +192,8 @@ i64(i32[6],u64,u64) parts_length=fn(parts,count,i){
 unit(i32[6],u64,u64,*!VisorBytes,i64) parts_copy=fn(parts,count,i,dst,at){
     if(i<count){
         i32 id=parts[i];i64 n=field_length(id);
-        if(n>0){wire_field(id,dst,at,core.int_trunc<u32>(n));};
-        parts_copy(parts,count,i+1,dst,at+n);
+        if(n>0){wire_field(id,&!(*dst),at,core.int_trunc<u32>(n));};
+        parts_copy(parts,count,i+1,&!(*dst),at+n);
     };
 };
 bool(i32) present=fn(i){field_size(i)>=0};
@@ -209,7 +209,7 @@ unit(*!VisorBytes,i64,f64,f64,f64,f64,f64,i32,i32,bool) paint=fn(text,length,x,y
         set_panel_font(x,y,size,weight,ink,accent,mono);
         if(measure(&(*text),length)<=max){emit(&(*text),length);}
         else{
-            i64 clean=normalize(text,0,length,0,false);
+            i64 clean=normalize(&!(*text),0,length,0,false);
             if(clean>0){
                 u64 extent=memory_size(length)+8;
                 u8[extent] output;

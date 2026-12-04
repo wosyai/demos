@@ -12,68 +12,68 @@ unit(*!BootMesh,f64) boot_lane=fn(mesh,value){
  (*mesh).used=(*mesh).used+1;
 };
 unit(*!BootMesh,f64,f64,f64,f64,f64,f64,f64) vertex=fn(mesh,x,y,u,v,at,d,t){
- boot_lane(mesh,x);boot_lane(mesh,y);boot_lane(mesh,u);boot_lane(mesh,v);boot_lane(mesh,at);boot_lane(mesh,d);boot_lane(mesh,t);
+ boot_lane(&!(*mesh),x);boot_lane(&!(*mesh),y);boot_lane(&!(*mesh),u);boot_lane(&!(*mesh),v);boot_lane(&!(*mesh),at);boot_lane(&!(*mesh),d);boot_lane(&!(*mesh),t);
 };
 unit(*!BootMesh,f64,f64,f64,f64,f64,f64,f64,f64) segment=fn(mesh,x,y,a,b,at,d,w,t){
  f64 dx=a-x;f64 dy=b-y;f64 n=norm(dx,dy);
  if(n>0.0){
   f64 nx=(0.0-dy)/n*w;f64 ny=dx/n*w;
-  vertex(mesh,x+nx,y+ny,0.0,-1.0,at,d,t);vertex(mesh,x-nx,y-ny,0.0,1.0,at,d,t);vertex(mesh,a-nx,b-ny,1.0,1.0,at,d,t);
-  vertex(mesh,x+nx,y+ny,0.0,-1.0,at,d,t);vertex(mesh,a-nx,b-ny,1.0,1.0,at,d,t);vertex(mesh,a+nx,b+ny,1.0,-1.0,at,d,t);
+  vertex(&!(*mesh),x+nx,y+ny,0.0,-1.0,at,d,t);vertex(&!(*mesh),x-nx,y-ny,0.0,1.0,at,d,t);vertex(&!(*mesh),a-nx,b-ny,1.0,1.0,at,d,t);
+  vertex(&!(*mesh),x+nx,y+ny,0.0,-1.0,at,d,t);vertex(&!(*mesh),a-nx,b-ny,1.0,1.0,at,d,t);vertex(&!(*mesh),a+nx,b+ny,1.0,-1.0,at,d,t);
  };
 };
 unit(*!BootMesh,i32,f64,f64,f64,f64,f64,f64) upper=fn(mesh,i,x,j,top,step,w,delay){
  if(i<12){f64 k=core.sint_to_float<f64>(i);f64 q=(k-5.5)/5.5;f64 q2=(k+0.63-5.5)/5.5;f64 y=top+k*step;
-  segment(mesh,x+j*(q*q*w*0.083+w*0.003),y,x+j*(q2*q2*w*0.083+w*0.003),y+step*0.63,0.02+k*0.026+delay,0.12,4.05,0.0);
-  upper(mesh,i+1,x,j,top,step,w,delay);
+  segment(&!(*mesh),x+j*(q*q*w*0.083+w*0.003),y,x+j*(q2*q2*w*0.083+w*0.003),y+step*0.63,0.02+k*0.026+delay,0.12,4.05,0.0);
+  upper(&!(*mesh),i+1,x,j,top,step,w,delay);
  };
 };
 unit(*!BootMesh,i32,f64,f64,f64,f64,f64) lower=fn(mesh,i,m,s,w,y,delay){
  if(i<8){f64 k=core.sint_to_float<f64>(i);f64 a=(k+0.04)/8.0;f64 b=(k+0.70)/8.0;
-  segment(mesh,m+s*(w*(0.42-a*0.43)),y+a*a*10.0,m+s*(w*(0.42-b*0.43)),y+b*b*10.0,0.41+k*0.029+delay,0.11,3.10,1.0);
-  lower(mesh,i+1,m,s,w,y,delay);
+  segment(&!(*mesh),m+s*(w*(0.42-a*0.43)),y+a*a*10.0,m+s*(w*(0.42-b*0.43)),y+b*b*10.0,0.41+k*0.029+delay,0.11,3.10,1.0);
+  lower(&!(*mesh),i+1,m,s,w,y,delay);
  };
 };
 unit(*!BootMesh,f64,f64,f64,f64,f64,f64,bool) wing=fn(mesh,x,s,m,w,t,h,small){
  f64 j=0.0-s;f64 top=t+h*(if(small){0.105}else{0.13});
- segment(mesh,x+j*8.0,top-9.0,x+j*28.0,top-13.0,0.0,0.14,3.4,0.0);
- upper(mesh,0,x,j,top,h*0.035,w,if(s>0.0){0.05}else{0.0});
- lower(mesh,0,m,s,w,t+h*(if(small){0.69}else{0.72}),if(s>0.0){0.032}else{0.0});
+ segment(&!(*mesh),x+j*8.0,top-9.0,x+j*28.0,top-13.0,0.0,0.14,3.4,0.0);
+ upper(&!(*mesh),0,x,j,top,h*0.035,w,if(s>0.0){0.05}else{0.0});
+ lower(&!(*mesh),0,m,s,w,t+h*(if(small){0.69}else{0.72}),if(s>0.0){0.032}else{0.0});
 };
 unit(*!BootMesh,i32,f64,f64,f64,f64,f64) panel_top=fn(mesh,i,x,y,w,j,p){
  if(i<5){f64 k=core.sint_to_float<f64>(i);f64 a=11.0+k*(w-12.0)/5.0;
-  segment(mesh,x+j*a,y,x+j*(a+(w-12.0)*0.113),y,0.675+p*0.04+k*0.018,0.13,2.7,2.0);
-  panel_top(mesh,i+1,x,y,w,j,p);
+  segment(&!(*mesh),x+j*a,y,x+j*(a+(w-12.0)*0.113),y,0.675+p*0.04+k*0.018,0.13,2.7,2.0);
+  panel_top(&!(*mesh),i+1,x,y,w,j,p);
  };
 };
 unit(*!BootMesh,i32,f64,f64,f64,f64,f64,f64) panel_trace=fn(mesh,i,x,y,w,j,h,p){
  if(i<4){f64 k=core.sint_to_float<f64>(i);f64 yy=y+j*(8.0+k*h*0.108);f64 dx=15.0+k*7.0;
-  segment(mesh,x+j*dx,yy,x+j*(dx+w*(0.60+0.07*k)),yy,0.685+p*0.03+k*0.042,0.125,1.6,3.0);
-  panel_trace(mesh,i+1,x,y,w,j,h,p);
+  segment(&!(*mesh),x+j*dx,yy,x+j*(dx+w*(0.60+0.07*k)),yy,0.685+p*0.03+k*0.042,0.125,1.6,3.0);
+  panel_trace(&!(*mesh),i+1,x,y,w,j,h,p);
  };
 };
 unit(*!BootMesh,f64,f64,f64,f64,bool) panel=fn(mesh,xx,yy,ww,h,second){
  f64 p=if(second){1.0}else{0.0};f64 j=if(second){-1.0}else{1.0};
  f64 x=if(second){xx+ww-2.0}else{xx+2.0};f64 y=if(second){yy+h-1.0}else{yy+1.0};
  f64 w=if(second){min(ww*0.50,118.0)}else{min(ww*0.48,134.0)};
- segment(mesh,x,y+j*19.0,x,y+j*6.0,0.60+p*0.05,0.13,2.2,2.0);
- segment(mesh,x,y+j*6.0,x+j*7.0,y,0.63+p*0.05,0.12,2.1,2.0);
- panel_trace(mesh,0,x,y,w,j,h,p);panel_top(mesh,0,x,y,w,j,p);
+ segment(&!(*mesh),x,y+j*19.0,x,y+j*6.0,0.60+p*0.05,0.13,2.2,2.0);
+ segment(&!(*mesh),x,y+j*6.0,x+j*7.0,y,0.63+p*0.05,0.12,2.1,2.0);
+ panel_trace(&!(*mesh),0,x,y,w,j,h,p);panel_top(&!(*mesh),0,x,y,w,j,p);
 };
 f64[4] ticks=[0.21,0.27,0.17,0.24];
 unit(*!BootMesh,i32,f64,f64,f64,f64) cross=fn(mesh,i,m,w,t,h){
  if(i<4){f64 k=core.sint_to_float<f64>(i);
  f64 x=m+(if(i%2==0){-1.0}else{1.0})*w*ticks[core.int_extend<u64>(i)];f64 y=t+h*(0.37+0.045*k);
- segment(mesh,x-5.0,y,x+5.0,y,0.23+k*0.080,0.095,1.75,1.0);segment(mesh,x,y-5.0,x,y+5.0,0.275+k*0.080,0.077,1.65,1.0);
- cross(mesh,i+1,m,w,t,h);};
+ segment(&!(*mesh),x-5.0,y,x+5.0,y,0.23+k*0.080,0.095,1.75,1.0);segment(&!(*mesh),x,y-5.0,x,y+5.0,0.275+k*0.080,0.077,1.65,1.0);
+ cross(&!(*mesh),i+1,m,w,t,h);};
 };
 unit(*!BootMesh,f64,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64) write_boot=fn(mesh,width,height,sl,sr,st,sb,count,x1,y1,w1,h1,x2,y2,w2,h2){
  f64 l=max(12.0,sl+11.0);f64 r=width-max(12.0,sr+11.0);
  f64 t=max(15.0,st+13.0);f64 b=height-max(17.0,sb+13.0);f64 w=r-l;f64 h=b-t;f64 m=(l+r)*0.5;
  if(w>=210.0&&h>=210.0){
-  wing(mesh,l+w*0.024,-1.0,m,w,t,h,width<650.0);wing(mesh,r-w*0.024,1.0,m,w,t,h,width<650.0);
-  if(count>0){panel(mesh,x1,y1,w1,h1,false);};if(count>1){panel(mesh,x2,y2,w2,h2,true);};
-  cross(mesh,0,m,w,t,h);
+  wing(&!(*mesh),l+w*0.024,-1.0,m,w,t,h,width<650.0);wing(&!(*mesh),r-w*0.024,1.0,m,w,t,h,width<650.0);
+  if(count>0){panel(&!(*mesh),x1,y1,w1,h1,false);};if(count>1){panel(&!(*mesh),x2,y2,w2,h2,true);};
+  cross(&!(*mesh),0,m,w,t,h);
  };
 };
 unit(f64,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64) boot=fn(width,height,sl,sr,st,sb,count,x1,y1,w1,h1,x2,y2,w2,h2){

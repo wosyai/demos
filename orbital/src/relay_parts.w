@@ -195,12 +195,12 @@ i32(*!UploadImages,i32,i32,i32,i32) plan_primitives=fn(images,mesh,flags,slot,co
   i32 image=glb_image_at(material);
   if(indices<0||image< -1||!draw_color_valid(material)){0}else{
    i32 format=glb_index_format(1,graph_index(6,indices,0));
-   if(format==0||mark_image(images,image)==0){0}else{
+   if(format==0||mark_image(&!(*images),image)==0){0}else{
     bool sleeve=(flags&2)!=0;
     i32 sleeve_joints=if(sleeve){plan_accessor(mesh,slot,3)}else{-1};
     i32 sleeve_weights=if(sleeve){plan_accessor(mesh,slot,4)}else{-1};
     graph.part(flags,image,indices,format,sleeve_joints,sleeve_weights,draw_color(material,0),draw_color(material,1),draw_color(material,2),draw_color(material,3));
-    if(plan_channels(mesh,slot,0)==0){0}else{plan_primitives(images,mesh,flags,slot+1,count)}
+    if(plan_channels(mesh,slot,0)==0){0}else{plan_primitives(&!(*images),mesh,flags,slot+1,count)}
    }
   }
  }
@@ -210,18 +210,18 @@ i32(*!UploadImages,i32,i32) plan_glb_nodes=fn(images,node,count){
   i32 mesh=graph_index(0,node,0);
   i32 skin=graph_index(1,node,0);
   if(mesh== -2||skin== -2){0}else{
-   if(apollo_asset.mesh_node(if(mesh>=0){1}else{0},core.sint_to_float<f64>(skin))==0){plan_glb_nodes(images,node+1,count)}else{
+   if(apollo_asset.mesh_node(if(mesh>=0){1}else{0},core.sint_to_float<f64>(skin))==0){plan_glb_nodes(&!(*images),node+1,count)}else{
     i32 length=graph.node_name(node);
     i32 flags=apollo_asset.mesh_flags(length);
     i32 primitives=graph_index(2,mesh,0);
-    if(primitives<0||plan_primitives(images,mesh,flags,0,primitives)==0){0}else{plan_glb_nodes(images,node+1,count)}
+    if(primitives<0||plan_primitives(&!(*images),mesh,flags,0,primitives)==0){0}else{plan_glb_nodes(&!(*images),node+1,count)}
    }
   }
  }
 };
 unit(*!UploadImages,i64,i64) clear_upload_images=fn(images,begin,end){
  if(end-begin>1){
-  i64 mid=begin+(end-begin)/2;clear_upload_images(images,begin,mid);clear_upload_images(images,mid,end);
+  i64 mid=begin+(end-begin)/2;clear_upload_images(&!(*images),begin,mid);clear_upload_images(&!(*images),mid,end);
  }else{if(begin<end){
   (*images).visited[core.bitcast<u64>(begin)]=0;
  };};
@@ -239,13 +239,13 @@ i32(*!UploadImages,i32,i32,i32) apple_parts_plan=fn(images,mesh,slot,count){
   bool paint_valid=material== -1||draw_color_valid(material);
   if(mode!=4||indices<0||image< -1||position<0||normals<0||uv== -2||!paint_valid){0}else{
    i32 format=glb_index_format(0,graph_index(6,indices,0));
-   if(format==0||mark_image(images,image)==0){0}else{
+   if(format==0||mark_image(&!(*images),image)==0){0}else{
     f64 red=if(material== -1){1.0}else{draw_color(material,0)};
     f64 green=if(material== -1){1.0}else{draw_color(material,1)};
     f64 blue=if(material== -1){1.0}else{draw_color(material,2)};
     f64 alpha=if(material== -1){1.0}else{draw_color(material,3)};
     graph.apple_part(position,normals,uv,indices,format,image,if(image>=0){1}else{0},red,green,blue,alpha);
-    apple_parts_plan(images,mesh,slot+1,count)
+    apple_parts_plan(&!(*images),mesh,slot+1,count)
    }
   }
  }
@@ -263,7 +263,7 @@ i32(*!UploadImages) apple_scene_plan=fn(images){
      i32 accepted=apple_glb.node(roots,1,graph.apple_node_fact(node,0),graph.apple_node_fact(node,1),
        graph.apple_node_fact(node,2),graph.apple_node_fact(node,3),graph.apple_node_fact(node,4));
      i32 parts=graph_index(2,mesh,0);
-     if(accepted==0||parts<=0){0}else{apple_parts_plan(images,mesh,0,parts)}
+     if(accepted==0||parts<=0){0}else{apple_parts_plan(&!(*images),mesh,0,parts)}
     }
    }
   }

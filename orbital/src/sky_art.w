@@ -21,7 +21,7 @@ unit(*!Anchors,i64,i64,i64) expand_anchors=fn(bytes,begin,end,stride){
    (*bytes).lanes[at]=core.int_trunc<u8>(combined);
   }else{
    i64 mid=begin+(end-begin)/2;
-   expand_anchors(bytes,begin,mid,stride);expand_anchors(bytes,mid,end,stride);
+   expand_anchors(&!(*bytes),begin,mid,stride);expand_anchors(&!(*bytes),mid,end,stride);
   };
  };
 };

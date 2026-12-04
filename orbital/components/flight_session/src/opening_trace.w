@@ -46,7 +46,7 @@ u64(*!OpeningRow,i32) capture=fn(record,lane){
   (*record).values[core.int_extend<u64>(lane)]=if(index<0){if(view.opening_length(bank)>=0){1.0}else{0.0}}else{if(present){view.opening_value(bank,index)}else{0.0}};
   u64 bit=if(present){1}else{0};
   u64 shift=core.int_extend<u64>(lane);
-  (bit<<shift)|capture(record,lane+1)
+  (bit<<shift)|capture(&!(*record),lane+1)
  }
 };
 unit(std.utf8,i32,*?u8,i32) field=fn(key,kind,data,count){
@@ -97,7 +97,7 @@ unit(*OpeningRow) project=fn(record){
 unit(*!OpeningHistory,i32,i32) keep_history=fn(next,start,end){
  if(end-start>1){
   i32 middle=start+(end-start)/2;
-  keep_history(next,start,middle);keep_history(next,middle,end);
+  keep_history(&!(*next),start,middle);keep_history(&!(*next),middle,end);
  }else{if(start<end){
   u64 slot=core.int_extend<u64>(start);
   (*next).rows[slot]=history[slot];

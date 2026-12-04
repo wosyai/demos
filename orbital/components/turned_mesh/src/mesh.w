@@ -18,58 +18,58 @@ unit(*!TurnMesh,f32) lane=fn(buffer,value){
  (*buffer).cursor=(*buffer).cursor+1;
 };
 unit(*!TurnMesh,V,V,i32,f32) put=fn(buffer,p,n,k,glass){
- lane(buffer,narrow(p.x));lane(buffer,narrow(p.y));lane(buffer,narrow(p.z));
- lane(buffer,narrow(n.x));lane(buffer,narrow(n.y));lane(buffer,narrow(n.z));
+ lane(&!(*buffer),narrow(p.x));lane(&!(*buffer),narrow(p.y));lane(&!(*buffer),narrow(p.z));
+ lane(&!(*buffer),narrow(n.x));lane(&!(*buffer),narrow(n.y));lane(&!(*buffer),narrow(n.z));
  if((*buffer).stride==10){
-  V c=palette[core.int_extend<u64>(k)];lane(buffer,narrow(c.x));lane(buffer,narrow(c.y));lane(buffer,narrow(c.z));lane(buffer,glass);
+  V c=palette[core.int_extend<u64>(k)];lane(&!(*buffer),narrow(c.x));lane(&!(*buffer),narrow(c.y));lane(&!(*buffer),narrow(c.z));lane(&!(*buffer),glass);
  };
 };
 unit(*!TurnMesh,V,V,V,V,V,i32) face=fn(buffer,a,b,c,d,n,k){
- put(buffer,a,n,k,0.0);put(buffer,b,n,k,0.0);put(buffer,c,n,k,0.0);put(buffer,a,n,k,0.0);put(buffer,c,n,k,0.0);put(buffer,d,n,k,0.0);
+ put(&!(*buffer),a,n,k,0.0);put(&!(*buffer),b,n,k,0.0);put(&!(*buffer),c,n,k,0.0);put(&!(*buffer),a,n,k,0.0);put(&!(*buffer),c,n,k,0.0);put(&!(*buffer),d,n,k,0.0);
 };
 V(u64,f64,f64) ring=fn(a,z,r){v(0.0+ca[a]*r,0.0+sa[a]*r,z)};
 V(u64,u64) normal=fn(i,j){v(ca[j]/norm[i],sa[j]/norm[i],nz[i]/norm[i])};
 unit(*!TurnMesh,u64,u64) lathe=fn(buffer,i,a){if(a<48){
  u64 b=a+1;f64 z=zpos[i];f64 r=rpos[i];f64 zz=zpos[i+1];f64 rr=rpos[i+1];
  V na=normal(i,a);V nb=normal(i,b);i32 k=finishes[i];
- put(buffer,ring(a,z,r),na,k,0.0);put(buffer,ring(b,z,r),nb,k,0.0);put(buffer,ring(b,zz,rr),nb,k,0.0);
- put(buffer,ring(a,z,r),na,k,0.0);put(buffer,ring(b,zz,rr),nb,k,0.0);put(buffer,ring(a,zz,rr),na,k,0.0);
- lathe(buffer,i,a+1);
+ put(&!(*buffer),ring(a,z,r),na,k,0.0);put(&!(*buffer),ring(b,z,r),nb,k,0.0);put(&!(*buffer),ring(b,zz,rr),nb,k,0.0);
+ put(&!(*buffer),ring(a,z,r),na,k,0.0);put(&!(*buffer),ring(b,zz,rr),nb,k,0.0);put(&!(*buffer),ring(a,zz,rr),na,k,0.0);
+ lathe(&!(*buffer),i,a+1);
 };};
-unit(*!TurnMesh,u64) lathe_all=fn(buffer,i){if(i<16){lathe(buffer,i,0);lathe_all(buffer,i+1);};};
+unit(*!TurnMesh,u64) lathe_all=fn(buffer,i){if(i<16){lathe(&!(*buffer),i,0);lathe_all(&!(*buffer),i+1);};};
 unit(*!TurnMesh,u64,bool) cap=fn(buffer,a,front){if(a<48){
  u64 b=a+1;
  if(front){
   V n=v(0.0,0.0,1.0);f64 z=zpos[16];f64 r=rpos[16];
-  face(buffer,ring(a,z,r),ring(b,z,r),ring(b,z,0.624),ring(a,z,0.624),n,3);
-  face(buffer,ring(a,z,0.624),ring(b,z,0.624),ring(b,0.928,0.552),ring(a,0.928,0.552),n,4);
-  put(buffer,v(0.0,0.0,0.928),n,5,1.0);put(buffer,ring(a,0.928,0.552),n,5,1.0);put(buffer,ring(b,0.928,0.552),n,5,1.0);
+  face(&!(*buffer),ring(a,z,r),ring(b,z,r),ring(b,z,0.624),ring(a,z,0.624),n,3);
+  face(&!(*buffer),ring(a,z,0.624),ring(b,z,0.624),ring(b,0.928,0.552),ring(a,0.928,0.552),n,4);
+  put(&!(*buffer),v(0.0,0.0,0.928),n,5,1.0);put(&!(*buffer),ring(a,0.928,0.552),n,5,1.0);put(&!(*buffer),ring(b,0.928,0.552),n,5,1.0);
  }else{
   V n=v(0.0,0.0,-1.0);f64 z=zpos[0];f64 r=rpos[0];
-  put(buffer,v(0.0,0.0,z),n,3,0.0);put(buffer,ring(b,z,r),n,3,0.0);put(buffer,ring(a,z,r),n,3,0.0);
+  put(&!(*buffer),v(0.0,0.0,z),n,3,0.0);put(&!(*buffer),ring(b,z,r),n,3,0.0);put(&!(*buffer),ring(a,z,r),n,3,0.0);
  };
- cap(buffer,a+1,front);
+ cap(&!(*buffer),a+1,front);
 };};
 unit(*!TurnMesh,f64,f64,f64,f64,f64,f64,i32) block=fn(buffer,x,y,z,dx,dy,dz,k){
  V a=v(x-dx,y-dy,z-dz);V b=v(x+dx,y-dy,z-dz);V d=v(x-dx,y+dy,z-dz);V e=v(x-dx,y-dy,z+dz);
  V f=v(x+dx,y-dy,z+dz);V g=v(x+dx,y+dy,z+dz);V h=v(x-dx,y+dy,z+dz);V j=v(x+dx,y+dy,z-dz);
- face(buffer,e,f,g,h,v(0.0,0.0,1.0),k);face(buffer,b,a,d,j,v(0.0,0.0,-1.0),k);
- face(buffer,a,e,h,d,v(-1.0,0.0,0.0),k);face(buffer,f,b,j,g,v(1.0,0.0,0.0),k);
- face(buffer,d,h,g,j,v(0.0,1.0,0.0),k);face(buffer,e,a,b,f,v(0.0,-1.0,0.0),k);
+ face(&!(*buffer),e,f,g,h,v(0.0,0.0,1.0),k);face(&!(*buffer),b,a,d,j,v(0.0,0.0,-1.0),k);
+ face(&!(*buffer),a,e,h,d,v(-1.0,0.0,0.0),k);face(&!(*buffer),f,b,j,g,v(1.0,0.0,0.0),k);
+ face(&!(*buffer),d,h,g,j,v(0.0,1.0,0.0),k);face(&!(*buffer),e,a,b,f,v(0.0,-1.0,0.0),k);
 };
 unit(*!TurnMesh,f64) cube_side=fn(buffer,s){
- face(buffer,v(s,-1.0,-1.0),v(s,1.0,-1.0),v(s,1.0,1.0),v(s,-1.0,1.0),v(s,0.0,0.0),6);
- face(buffer,v(-1.0,s,-1.0),v(-1.0,s,1.0),v(1.0,s,1.0),v(1.0,s,-1.0),v(0.0,s,0.0),6);
- face(buffer,v(-1.0,-1.0,s),v(1.0,-1.0,s),v(1.0,1.0,s),v(-1.0,1.0,s),v(0.0,0.0,s),6);
+ face(&!(*buffer),v(s,-1.0,-1.0),v(s,1.0,-1.0),v(s,1.0,1.0),v(s,-1.0,1.0),v(s,0.0,0.0),6);
+ face(&!(*buffer),v(-1.0,s,-1.0),v(-1.0,s,1.0),v(1.0,s,1.0),v(1.0,s,-1.0),v(0.0,s,0.0),6);
+ face(&!(*buffer),v(-1.0,-1.0,s),v(1.0,-1.0,s),v(1.0,1.0,s),v(-1.0,1.0,s),v(0.0,0.0,s),6);
 };
 i32(i32,i32) mesh_layout=fn(model_id,layout_field){
  if(model_id==1){if(layout_field==0){5580}else{10}}
  else{if(model_id==2){if(layout_field==0){36}else{6}}else{0}}
 };
 i32(*!TurnMesh,i32) write_model=fn(buffer,id){
- if(id==1){lathe_all(buffer,0);cap(buffer,0,false);cap(buffer,0,true);
- block(buffer,-0.66,0.0,0.91,0.064,0.13,0.065,2);block(buffer,0.66,0.0,0.91,0.064,0.13,0.065,4);block(buffer,0.0,0.68,0.18,0.15,0.23,0.21,2);mesh_layout(id,0)}
- else{if(id==2){cube_side(buffer,-1.0);cube_side(buffer,1.0);mesh_layout(id,0)}else{0}}
+ if(id==1){lathe_all(&!(*buffer),0);cap(&!(*buffer),0,false);cap(&!(*buffer),0,true);
+ block(&!(*buffer),-0.66,0.0,0.91,0.064,0.13,0.065,2);block(&!(*buffer),0.66,0.0,0.91,0.064,0.13,0.065,4);block(&!(*buffer),0.0,0.68,0.18,0.15,0.23,0.21,2);mesh_layout(id,0)}
+ else{if(id==2){cube_side(&!(*buffer),-1.0);cube_side(&!(*buffer),1.0);mesh_layout(id,0)}else{0}}
 };
 i32(i32) mesh_model=fn(id){
  i32 count=mesh_layout(id,0);

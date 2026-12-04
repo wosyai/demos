@@ -103,7 +103,7 @@ i32(i32) blank_uv=fn(position_lanes){
  }
 };
 unit(*!BlankUV,u64,u64) zero=fn(buffer,begin,end){
- if(end-begin>1){u64 mid=begin+(end-begin)/2;zero(buffer,begin,mid);zero(buffer,mid,end);}
+ if(end-begin>1){u64 mid=begin+(end-begin)/2;zero(&!(*buffer),begin,mid);zero(&!(*buffer),mid,end);}
  else{if(begin<end){(*buffer).lanes[begin]=0.0;};};
 };
 f64(f64,f64,i32,f64,f64,i32) embedded_start=fn(base,size,reported,offset,length,embedded){

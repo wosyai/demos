@@ -99,11 +99,11 @@ unit(*!PlaqueMesh,f64) mesh_lane=fn(mesh,value){
  (*mesh).used=(*mesh).used+1;
 };
 unit(*!PlaqueMesh,Point,f64,f64,f64) vertex=fn(mesh,p,u,v,role){
- mesh_lane(mesh,p.x);mesh_lane(mesh,p.y);mesh_lane(mesh,p.z);mesh_lane(mesh,u);mesh_lane(mesh,v);mesh_lane(mesh,role);
+ mesh_lane(&!(*mesh),p.x);mesh_lane(&!(*mesh),p.y);mesh_lane(&!(*mesh),p.z);mesh_lane(&!(*mesh),u);mesh_lane(&!(*mesh),v);mesh_lane(&!(*mesh),role);
 };
 unit(*!PlaqueMesh,Point,Point,Point,Point,f64) quad=fn(mesh,a,b,c,d,role){
- vertex(mesh,a,0.0,0.0,role);vertex(mesh,b,1.0,0.0,role);vertex(mesh,c,1.0,1.0,role);
- vertex(mesh,a,0.0,0.0,role);vertex(mesh,c,1.0,1.0,role);vertex(mesh,d,0.0,1.0,role);
+ vertex(&!(*mesh),a,0.0,0.0,role);vertex(&!(*mesh),b,1.0,0.0,role);vertex(&!(*mesh),c,1.0,1.0,role);
+ vertex(&!(*mesh),a,0.0,0.0,role);vertex(&!(*mesh),c,1.0,1.0,role);vertex(&!(*mesh),d,0.0,1.0,role);
 };
 unit(*!PlaqueMesh,Form,f64) mount=fn(mesh,face,u){
  Point p=rear(point(face,u,0.51));
@@ -112,14 +112,14 @@ unit(*!PlaqueMesh,Form,f64) mount=fn(mesh,face,u){
  Point c={.x=p.x;.y=a.y;.z=p.z+0.047;};
  Point d={.x=a.x;.y=a.y;.z=c.z;};
  Point al=lower_mount(a);Point bl=lower_mount(b);Point cl=lower_mount(c);Point dl=lower_mount(d);
- quad(mesh,a,b,c,d,0.0);quad(mesh,dl,cl,bl,al,0.0);quad(mesh,a,al,bl,b,0.0);quad(mesh,c,cl,dl,d,0.0);
+ quad(&!(*mesh),a,b,c,d,0.0);quad(&!(*mesh),dl,cl,bl,al,0.0);quad(&!(*mesh),a,al,bl,b,0.0);quad(&!(*mesh),c,cl,dl,d,0.0);
 };
 unit(*!PlaqueMesh,Form,UV,f64) probe=fn(mesh,face,uv,fraction){
  Point q=point(face,uv.l+(uv.r-uv.l)*fraction,uv.t+(uv.b-uv.t)*0.50);
  Point projected={.x=q.x+0.010*plane_z;.y=q.y;.z=q.z+0.010*plane_x;};
- vertex(mesh,projected,0.0,0.0,0.0);
+ vertex(&!(*mesh),projected,0.0,0.0,0.0);
 };
-unit(*!PlaqueMesh,Form,UV) probe_row=fn(mesh,face,uv){probe(mesh,face,uv,0.30);probe(mesh,face,uv,0.50);probe(mesh,face,uv,0.70);};
+unit(*!PlaqueMesh,Form,UV) probe_row=fn(mesh,face,uv){probe(&!(*mesh),face,uv,0.30);probe(&!(*mesh),face,uv,0.50);probe(&!(*mesh),face,uv,0.70);};
 unit(i32) plaque_mesh=fn(id){
  Form face=form(id);
  i32 count=6*(6+2*4);
@@ -382,15 +382,15 @@ bool(*PlaqueStyle,i64,i32) plaque_style_same=fn(bytes,base,slot){
 };
 unit(*!PlaqueStyle,i64,i32,i32,i32) plaque_style_copy_units=fn(bytes,base,slot,i,unit_count){
  if(i<unit_count){
-  plaque_style_write(bytes,base+core.int_extend<i64>(i),browser.css_unit(slot,i));
-  plaque_style_copy_units(bytes,base,slot,i+1,unit_count);
+  plaque_style_write(&!(*bytes),base+core.int_extend<i64>(i),browser.css_unit(slot,i));
+  plaque_style_copy_units(&!(*bytes),base,slot,i+1,unit_count);
  };
 };
 unit(*!PlaqueStyle,i64,i32) plaque_style_copy=fn(bytes,base,slot){
  if(slot<5){
-  i32 unit_count=browser.css_length(slot);plaque_style_write(bytes,base,unit_count);
-  plaque_style_copy_units(bytes,base+1,slot,0,unit_count);
-  plaque_style_copy(bytes,base+1+core.int_extend<i64>(unit_count),slot+1);
+  i32 unit_count=browser.css_length(slot);plaque_style_write(&!(*bytes),base,unit_count);
+  plaque_style_copy_units(&!(*bytes),base+1,slot,0,unit_count);
+  plaque_style_copy(&!(*bytes),base+1+core.int_extend<i64>(unit_count),slot+1);
  };
 };
 i32(i32,i32,i32) plaque_style_observe=fn(op,kind,native_same){
