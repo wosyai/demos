@@ -65,9 +65,9 @@ unit(f64) cube_side=fn(s){
  face(v(-1.0,s,-1.0),v(-1.0,s,1.0),v(1.0,s,1.0),v(1.0,s,-1.0),v(0.0,s,0.0),6);
  face(v(-1.0,-1.0,s),v(1.0,-1.0,s),v(1.0,1.0,s),v(-1.0,1.0,s),v(0.0,0.0,s),6);
 };
-i32(i32,i32) mesh_layout=fn(model_id,lane){
- if(model_id==1){if(lane==0){5580}else{10}}
- else{if(model_id==2){if(lane==0){36}else{6}}else{0}}
+i32(i32,i32) mesh_layout=fn(model_id,layout_field){
+ if(model_id==1){if(layout_field==0){5580}else{10}}
+ else{if(model_id==2){if(layout_field==0){36}else{6}}else{0}}
 };
 i32(i32) write_model=fn(id){
  if(id==1){lathe_all(0);cap(0,false);cap(0,true);
