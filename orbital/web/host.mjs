@@ -1834,7 +1834,8 @@ window.addEventListener("keyup",e=>flightKeyboard(e,false));
 const pauseDialog=$("pause"),menuButton=$("menu");
 const quality=$("render-quality"),qualityLabel=quality.parentElement;
 quality.addEventListener("change",()=>{
- nativeQuality=quality.value==="full";
+ if(!sceneRender)return;
+ nativeQuality=!!sceneRender.quality(0,quality.selectedIndex);
  const url=new URL(location.href);
  if(nativeQuality)url.searchParams.set("quality","full");else url.searchParams.delete("quality");
  history.replaceState(null,"",url);
@@ -1917,7 +1918,7 @@ $("pause-back").onclick=()=>{
  if(focus)syncPausePanel($([null,"pause-options","pause-controls"][focus]));
 };
 $("quality-toggle").onclick=()=>{
- quality.value=nativeQuality?"auto":"full";
+ quality.selectedIndex=sceneRender.quality(1,nativeQuality);
  quality.dispatchEvent(new Event("change"));invalidate();
 };
 $("pause-restart").onclick=()=>{closePause();restartExercise();};
@@ -1974,7 +1975,7 @@ try{
  wosyHome=!!(flags&1);openingDebug=flags&2;nativeQuality=!!(flags&4);
  wantsApollo=!!(flags&8);upgradedSky=!!(flags&16);upgradedPractical=!!(flags&32);
  stationFinish=flags>>6&1;
- quality.value=nativeQuality?"full":"auto";
+ quality.selectedIndex=Number(nativeQuality);
  flightSession(1,0,Number(wosyHome),0);
  flightSession(15,0,Number(wosyHome),0);
  if(!sceneRenderResponse.ok)throw Error("Scene render policy could not be downloaded.");

@@ -214,4 +214,8 @@ i32(i32) scene_upload_batch=fn(mesh_kind){
 i32(i32) scene_upload_actuator=fn(mesh_kind){
  if(mesh_kind>=2&&mesh_kind<=6){mesh_kind-2}else{-1}
 };
+i32(i32,i32) scene_quality=fn(quality_event,quality_option){
+ if(quality_event==1){if(quality_option==1){0}else{1}}
+ else{if(quality_option==1){1}else{0}}
+};
 %%end
