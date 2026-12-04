@@ -1045,7 +1045,7 @@ function configureShadow(){
 }
 let visual=null,tileRow=null,entryMesh=null,entrySample=null,renderPlan=null,hudRow=null;
 const invalidate=(event=1)=>sceneRender?.epoch(event);
-let scene,space,skyCopy,depth,shadowFbo,shadowTexture,earthTexture,starTexture,moonTexture,surfaceTexture,earthReady=0,starReady=0,moonReady=0,engine,active=false, frame=null;
+let scene,space,skyCopy,depth,shadowFbo,shadowTexture,earthTexture,starTexture,moonTexture,surfaceTexture,engine,active=false, frame=null;
 let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
 // Wosy frame: [0..4] eye/aim, [5..7] velocity, [8..20] mission/contact;
 // [21..22] body aim, [23..25] applied acceleration, [26] contact,
@@ -1144,15 +1144,15 @@ function meshes(program,eva,hullCamera=null,stationView=false){
 }
 let skyFbo,skyTexture,sceneRender;
 let fineEarth;
-function bindOrbit(frame){
+function bindOrbit(frame,photos){
  fineEarth.bind();
- gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,earthTexture);gl.uniform1i(space.earth,1);gl.uniform1i(space.photo,earthReady);
- gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,starTexture);gl.uniform1i(space.starMap,7);gl.uniform1i(space.starReady,starReady);
- gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);gl.uniform1i(space.moonMap,9);gl.uniform1i(space.moonReady,moonReady);
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,earthTexture);gl.uniform1i(space.earth,1);gl.uniform1i(space.photo,photos&1);
+ gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,starTexture);gl.uniform1i(space.starMap,7);gl.uniform1i(space.starReady,photos>>1&1);
+ gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);gl.uniform1i(space.moonMap,9);gl.uniform1i(space.moonReady,photos>>2&1);
  gl.uniform1i(space.upgradedSky,Number(upgradedSky));gl.uniform1f(space.earthAngle,frame.spin);gl.uniform4fv(space.orbitCenter,frame.center);
 }
-function bakeBackdrop(bind,w,h,orbit){
- const plan=sceneRender.sky(engine.sky_plan(w,h,Number(upgradedSky),earthReady,starReady,moonReady,sceneRender.epoch(2)),w,h);
+function bakeBackdrop(bind,w,h,orbit,photos){
+ const plan=sceneRender.sky(engine.sky_plan(w,h,Number(upgradedSky),photos&1,photos>>1&1,photos>>2&1,sceneRender.epoch(2)),w,h);
  if(plan<2)return plan===1;
  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,skyTexture);
  if(plan===3)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
@@ -1163,18 +1163,18 @@ function bakeBackdrop(bind,w,h,orbit){
   return null;
  }
  gl.disable(gl.DEPTH_TEST);bind(space);
- bindOrbit(orbit);
+ bindOrbit(orbit,photos);
  gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  sceneRender.skyDrawn();return true;
 }
 const zoomHud=$("visor-zoom");
-let visorZoom=1,zoomTimer,zoomCopy="";
+let zoomTimer,zoomCopy="";
 function hideZoom(){clearTimeout(zoomTimer);zoomCopy="";zoomHud.hidden=true;}
 function applyLens(next,notify=true){
- if(!sceneRender.lensUpdate(visorZoom,next))return;
- visorZoom=next;invalidate(3);invalidatePresentedPick();
- const badge=menuString("zoom_packet",Number(notify),visorZoom,Number(flightInputLive()),Number(engine.camera_mode(0)===0));
+ if(!sceneRender.lensApply(next))return;
+ invalidate(3);invalidatePresentedPick();
+ const badge=menuString("zoom_packet",Number(notify),next,Number(flightInputLive()),Number(engine.camera_mode(0)===0));
  if(badge.state){
   zoomCopy=badge.text;zoomHud.textContent=zoomCopy;zoomHud.hidden=false;
   if(menuPolicy.zoom_motion(!!zoomHud.animate,reducedCameraMotion.matches)){
@@ -1226,11 +1226,11 @@ function syncMarkerFrame(target,x,y,edge,marker,fx,fy,alpha,ink,aim,route,aimOrR
 }
 function updateFlightMarkers(){
  if(!markerPolicy)return;
- const waypointData=relayPartsPolicy.waypoint(...renderEye,...renderBasis,...renderRoll,...renderOptics,visorZoom,
+ const waypointData=relayPartsPolicy.waypoint(...renderEye,...renderBasis,...renderRoll,...renderOptics,sceneRender.lensValue(),
    visual[60],visual[61],visual[62],visual[63]);
  markerPolicy.marker_packet(Number(active&&!menuPaused()),Number(canPlay()),Number(!document.hidden),
    ...waypointData,engine.forward_marker(0),engine.forward_marker(1),
-   engine.forward_marker(2),visorZoom,hudRow?.[17]??0,hudRow?.[22]??0,markerOverride);
+   engine.forward_marker(2),sceneRender.lensValue(),hudRow?.[17]??0,hudRow?.[22]??0,markerOverride);
 }
 
 let powerArt=null;
@@ -1401,7 +1401,7 @@ function render(alpha) {
  updateFlightMarkers();
  const pose=renderPose,camera={eye:renderEye,yaw:visual[41],pitch:visual[42]};
  const [x,y,z]=camera.eye;
- const viewport=pointerPolicy.render_view(pose[15],pose[32],visual[43],...renderOptics,visorZoom,!!apolloBody,!!apolloBody?.stockEyeSeat);
+ const viewport=pointerPolicy.render_view(pose[15],pose[32],visual[43],...renderOptics,sceneRender.lensValue(),!!apolloBody,!!apolloBody?.stockEyeSeat);
  const optics=viewOptics,depthClip=viewClip,roll=renderRoll;
  const orbit={spin:visual[48],center:renderCenter};
  const eva=!!(viewport&1);
@@ -1411,8 +1411,9 @@ function render(alpha) {
  const applePose=apple?relayPartsPolicy.apple:null;
  if(sceneRender.appleDirty(appleVisible,appleElapsed))invalidate();
  const introHeld=startup.opening_intro(0);
+ const photos=sceneRender.photoStatus(0);
  const show=relayPartsPolicy.sceneVisibility(active,canPlay(),stationView,!document.hidden,
-   introHeld,eva,upgradedSky,earthReady,engine.camera_mode(0));
+   introHeld,eva,upgradedSky,photos&1,engine.camera_mode(0));
  const scan=!!(show&1),thirdPerson=!!(show&8);
  if(show&4)fineEarth.update(h);
  prepareVisorInk(!!(show&2),thirdPerson);
@@ -1421,7 +1422,7 @@ function render(alpha) {
  const cargo=relayPartsPolicy.cargo;
  const passes=sceneRender.plan(viewport,sceneRender.epoch(6),visual[58],apolloModelActive,upgradedPractical,upgradedSky,!!wosyWall,
    !!relayDebris,!!relayPose,!!relaySparks,!!relayFx?.visible,!!powerArt,!!cartridgeArt,!!cargo.located);
- const tracked=scan?engine.scan_contacts(appleElapsed,relayPartsPolicy.sceneContactMask(appleVisible,!!relayDebris,!!relayPose),visorZoom):0;
+ const tracked=scan?engine.scan_contacts(appleElapsed,relayPartsPolicy.sceneContactMask(appleVisible,!!relayDebris,!!relayPose),sceneRender.lensValue()):0;
  contactRows.length=0;
  if(relayPartsPolicy.packet(!!(passes&32),appleCamera,scan,contactRows))invalidate();
  const relayParts=relayPartsPolicy.poses;
@@ -1446,7 +1447,7 @@ function render(alpha) {
   gl.uniform2fv(o.optics,optics);
   gl.uniform1i(o.eva,Number(eva));gl.uniform1f(o.renderFraction,fraction);gl.uniform2fv(o.roll,roll);
  }
- const cachedBackdrop=bakeBackdrop(bind,w,h,orbit);
+ const cachedBackdrop=bakeBackdrop(bind,w,h,orbit,photos);
  if(cachedBackdrop===null)return false;
  const atlas=sceneRender.material(4);
  gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -1562,7 +1563,7 @@ function render(alpha) {
       gl.useProgram(skyCopy.p);
       gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,skyTexture);gl.uniform1i(skyCopy.backdrop,3);
     }else{
-      bind(space);bindOrbit(orbit);
+      bind(space);bindOrbit(orbit,photos);
     }
     if(stationView){gl.depthRange(1,1);gl.depthFunc(gl.LEQUAL);}
     gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true);
@@ -2356,7 +2357,7 @@ try{
   gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
    return ()=>{
-    engine.globe_photo(3,...facts);earthReady=1;invalidate(3);
+    engine.globe_photo(3,...facts);sceneRender.photoStatus(1);invalidate(3);
    };
   });
   earth.src=url;
@@ -2380,14 +2381,14 @@ try{
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,stars);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);
-   return ()=>{starReady=1;invalidate();};
+   return ()=>{sceneRender.photoStatus(2);invalidate();};
   });
   stars.src=new URL("../assets/starfield.jpg?v=2",import.meta.url).href;
   const moon=new Image();
   watchRequiredImage(moon,"The Moon texture",()=>{
    gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,moon);
-   return ()=>{moonReady=1;invalidate();};
+   return ()=>{sceneRender.photoStatus(3);invalidate();};
   });
   moon.src=new URL("../assets/moon-relief.webp?v=1",import.meta.url).href;
  }

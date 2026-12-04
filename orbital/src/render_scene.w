@@ -152,6 +152,11 @@ unit() scene_sky_drawn=fn{backdrop_valid=true;};
 i32(i32,i32) scene_photo=fn(fallback,sky){
  (if(fallback!=0){1}else{0})+(if(sky!=0){2}else{0})
 };
+i32 celestial_ready=0;
+i32(i32) scene_photo_status=fn(uploaded){
+ if(uploaded>=1&&uploaded<=3){celestial_ready=celestial_ready|(1<<(uploaded-1));};
+ celestial_ready
+};
 i32 world_epoch=0;
 i32 sky_epoch=0;
 bool shadow_pending=true;
@@ -235,6 +240,11 @@ unit(i32,i32,i32,i32) scene_motion=fn(camera,ephemera,active,probe){
 };
 f64(i32,f64) scene_lens=fn(playing,lens){if(playing!=0){lens}else{0.0}};
 i32(f64,f64) scene_lens_update=fn(previous_zoom,next_zoom){if(previous_zoom==next_zoom){0}else{1}};
+f64 lens_presented=1.0;
+i32(f64) scene_lens_apply=fn(next){
+ i32 changed=scene_lens_update(lens_presented,next);if(changed!=0){lens_presented=next;};changed
+};
+f64() scene_lens_value=fn{lens_presented};
 i32(i32,i32) scene_equipment_id=fn(visible,selected){if(visible!=0){selected}else{0}};
 f64(i32,i32) scene_equipment_surface=fn(selected,lane){
  if(lane==0){0.0002}
