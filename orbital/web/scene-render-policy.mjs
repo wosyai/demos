@@ -8,7 +8,10 @@ export function requireCleanGpu(gl){
 
 export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
  let wire,eyeRow,wasm,packet={},gripRow,earthCss;
+ let colorEffect,overlayEffect;
  const {instance}=await WebAssembly.instantiate(bytes,{render_scene_browser:{
+  color_command:command=>colorEffect(command)??0,
+  overlay_command:command=>overlayEffect(command)??0,
   grip_uniforms(...values){gripRow=values;},
   shadow_bias,renderer_char:i=>label.charCodeAt(i),earth_css_char:i=>earthCss.charCodeAt(i),
   suit_wire(p,n,e,m){
@@ -23,6 +26,16 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]
  ]));
  return {...api,bias:api.shadowBias,
+  executeColor(passes,apple,body,pick,effect){
+   colorEffect=effect;
+   try{return wasm.scene_render_color(passes,apple,body,pick);}
+   finally{colorEffect=null;}
+  },
+  executeOverlays(effect){
+   overlayEffect=effect;
+   try{return wasm.scene_render_overlays();}
+   finally{overlayEffect=null;}
+  },
   cssInset(raw){
    earthCss=raw;
    try{return wasm.scene_css_inset(raw.length);}

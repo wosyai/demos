@@ -6,6 +6,8 @@ browser=extern wasm "render_scene_browser" {
  unsafe unit(*?u8,i32,*?u8,i32) suit_wire;
  unit(f64,f64) shadow_bias;
  unit(f64,f64,f64,f64,f64) grip_uniforms;
+ i32(i32) color_command;
+ i32(i32) overlay_command;
 };
 unit(i32) scene_shadow_bias=fn(detailed){
  if(detailed!=0){browser.shadow_bias(1.1,1.3);}else{browser.shadow_bias(1.25,1.8);};
@@ -79,6 +81,22 @@ i32(i32,i32) scene_overlay_step=fn(slot,ink){
  if(slot==5){command=6;};
  command
 };
+i32(i32,i32,i32,i32,i32,i32) render_color=fn(slot,passes,apple,body,power,pick){
+ if(slot>=scene_color_step(-1,passes,apple,body,0,pick)){0}else{
+  i32 cmd=scene_color_step(slot,passes,apple,body,power,pick);
+  i32 fact=if(cmd!=0){browser.color_command(cmd)}else{0};
+  render_color(slot+1,passes,apple,body,if(cmd==8){fact}else{power},pick)
+ }
+};
+i32(i32,i32,i32,i32) scene_render_color=fn(passes,apple,body,pick){render_color(0,passes,apple,body,0,pick)};
+i32(i32,i32) render_overlays=fn(slot,ink){
+ if(slot>=scene_overlay_step(-1,0)){0}else{
+  i32 cmd=scene_overlay_step(slot,ink);
+  i32 fact=if(cmd!=0){browser.overlay_command(cmd)}else{0};
+  render_overlays(slot+1,if(cmd==2){fact}else{ink})
+ }
+};
+i32() scene_render_overlays=fn{render_overlays(0,0)};
 unit(i32,f64,f64,f64,f64,f64,f64) scene_grip=fn(passes,valid,x,y,z,progress,radius){
  if((passes&4)!=0&&valid!=0.0){browser.grip_uniforms(x,y,z,progress,radius);}
  else{browser.grip_uniforms(0.0,0.0,0.0,0.0,0.0);};

@@ -725,9 +725,8 @@ function render(alpha) {
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,(atlas>>0&1));gl.uniform1i(scene.panelStampReady,(atlas>>1&1));gl.uniform1i(scene.pressureStampReady,(atlas>>2&1));gl.uniform1i(scene.fasciaStampReady,(atlas>>3&1));gl.uniform1i(scene.hullCoatReady,(atlas>>4&1));gl.uniform1i(scene.stationFinish,Number(stationFinish));
  let suitPose=pose,suitOptions=null,powerPart;
  const pick=sceneRender.pick(active,equipmentRow[8],!!engine.network_shape);
- const colorCount=sceneRender.colorStep(-1,passes,Number(appleVisible),Number(Boolean(body)),0,pick);
- for(let slot=0;slot<colorCount;slot++){
-  switch(sceneRender.colorStep(slot,passes,Number(appleVisible),Number(Boolean(body)),Number(Boolean(powerPart)),pick)){
+ sceneRender.executeColor(passes,Number(appleVisible),Number(Boolean(body)),pick,command=>{
+  switch(command){
    case 1:{
     meshes(scene,eva,hullView,stationView);
     break;
@@ -767,7 +766,7 @@ function render(alpha) {
    }
    case 8:{
     powerPart=turnedMesh?.powerPose(stationView);
-    break;
+    return Number(Boolean(powerPart));
    }
    case 9:{
     powerArt(bind,depthClip,orbitalSun,powerPart.position,powerPart.extent,powerPart.reach);
@@ -843,15 +842,14 @@ function render(alpha) {
     break;
    }
   }
- }
- let inkPasses=0;
- for(let slot=0,count=sceneRender.overlayStep(-1,0);slot<count;slot++){
-  switch(sceneRender.overlayStep(slot,inkPasses)){
+ });
+ sceneRender.executeOverlays(command=>{
+  switch(command){
    case 1:
     driftPolicy?.step(bind,depthClip,pointerPolicy.projected_raster(w,canvas.clientWidth),
       active,canPlay(),stationView,document.hidden,pose[9],tracked,performance.now(),frame);
     break;
-   case 2:inkPasses=startup.flight_ink_passes(menuPaused(),!!inkState);break;
+   case 2:return startup.flight_ink_passes(menuPaused(),!!inkState);
    case 3:visorInstrument?.render(bootInk);break;
    case 4:contactInk?.render();break;
    case 5:hologramControls?.render();break;
@@ -865,7 +863,7 @@ function render(alpha) {
     break;
    }
   }
- }
+ });
  const shown=pickSlots[sceneRender.frame(1,w,h,gl.isContextLost())];
  if(shown){
   shown.rect=canvas.getBoundingClientRect();
