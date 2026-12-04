@@ -147,38 +147,29 @@ function dismissWosyIntro(){
 }
 for(const [kind,button] of Object.entries(plaqueActions)){
  for(const type of ["focus","blur","pointerenter","pointerleave"])button.addEventListener(type,()=>invalidate());
- let press=null,grace=0;
+ let grace=0;
  const slot=Object.keys(plaqueActions).indexOf(kind);
- const point=(event,primary=0,touches=0,hidden=0,guard=0,dx=0,dy=0)=>plaquePolicy?.wasm.plaque_pointer(slot,event,primary,touches,hidden,guard,dx,dy)??0;
- function release(){
-  clearTimeout(grace);grace=0;press=null;wosyWall?.holdLink(button,false);
- }
+ const dispatch=(op,event)=>plaquePolicy?.wasm.plaque_dispatch(op,slot,event?.pointerId??0,
+  !!event?.isPrimary,pointerContacts.touchCount(),event?.pointerType==="touch",
+  active,phase(),event?.detail??0,event?.clientX??0,event?.clientY??0)??0;
+ function release(){clearTimeout(grace);grace=0;dispatch(5);}
  button.addEventListener("pointerdown",event=>{
   if(flightFailed())return;
-  release();
-  const guard=wosyWall?.captureGesture(kind);
-  if(!point(0,event.isPrimary,pointerContacts.touchCount(),!wosyWall?.linkVisible(button),!!guard))return;
-  press={id:event.pointerId,type:event.pointerType,x:event.clientX,y:event.clientY,guard};
-  wosyWall?.holdLink(button,true);
+  release();dispatch(0,event);
  });
- window.addEventListener("pointermove",event=>{
-  if(press?.id===event.pointerId&&point(1,0,0,0,0,event.clientX-press.x,event.clientY-press.y)===2)release();
- },true);
- window.addEventListener("pointercancel",event=>{
-  if(press?.id===event.pointerId&&point(2)===2)release();
- },true);
+ window.addEventListener("pointermove",event=>{if(dispatch(1,event)===2)release();},true);
+ window.addEventListener("pointercancel",event=>{if(dispatch(2,event)===2)release();},true);
  window.addEventListener("pointerup",event=>{
-  if(press?.id===event.pointerId)grace=setTimeout(release,point(3));
+  const delay=dispatch(3,event);
+  if(delay)grace=setTimeout(release,delay);
  },true);
  button.addEventListener("click",event=>{
   if(flightFailed()){event.preventDefault();release();return;}
-  const aligned=press?Number(Boolean(wosyWall?.stillAligned(kind,press.guard))):0;
-  const face=press?0:Number(Boolean(wosyWall?.hasAdmittedFace(kind)));
-  const action=plaquePolicy?.wasm.plaque_click(slot,Number(active),phase(),Number(!wosyWall?.linkVisible(button)),Number(!!press),aligned,face,event.detail);
+  const receipt=dispatch(4,event),action=receipt&15;
   if(!action)event.preventDefault();
-  else if(action===2){soundSwitch.activate(event);beginWosyLaunch();if(startup.opening_capture(1,0,(press?.type??event.pointerType)==="touch",finePointer.matches,phase()))captureDesktopLook();}
+  else if(action===2){soundSwitch.activate(event);beginWosyLaunch();if(startup.opening_capture(1,0,!!(receipt&16),finePointer.matches,phase()))captureDesktopLook();}
   else if(action===3){describePlaque?.();invalidate();}
-  release();point(5);
+  release();dispatch(6);
  });
 }
 const openingStatus=$("wosy-opening-status");

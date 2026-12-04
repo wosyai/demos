@@ -315,4 +315,37 @@ i32(i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64) plaque_probe=fn(op,kind,mesh,fa
   else{0}}}}}}}}}}}}
  }
 };
+bool[3] plaque_press=[false,false,false];
+bool[3] plaque_press_touch=[false,false,false];
+i32[3] plaque_press_native=[0,0,0];
+f64[3] plaque_press_x=[0.0,0.0,0.0];
+f64[3] plaque_press_y=[0.0,0.0,0.0];
+PlaqueProbe[3] plaque_press_view=[probe_blank,probe_blank,probe_blank];
+i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,f64,f64) plaque_dispatch=fn(op,kind,native,primary,touches,touch,active,phase,detail,x,y){
+ if(kind<0||kind>2){0}else{
+  u64 lane=core.int_extend<u64>(kind);
+  i32 hidden=if(probe_visible[lane]){0}else{1};
+  bool owns=plaque_press[lane]&&plaque_press_native[lane]==native;
+  if(op==0){
+   bool face=probe_open[lane]&&probe_matches(probe_sampled[lane],probe_current[lane],0);
+   i32 result=plaque_pointer(kind,0,primary,touches,hidden,(if(face){1}else{0}),0.0,0.0);
+   if(result!=0){
+    plaque_press[lane]=true;plaque_press_native[lane]=native;plaque_press_touch[lane]=touch!=0;
+    plaque_press_x[lane]=x;plaque_press_y[lane]=y;plaque_press_view[lane]=probe_current[lane];probe_held[lane]=true;
+   };result
+  }else{if(op==1){
+   if(owns){plaque_pointer(kind,1,0,0,0,0,x-plaque_press_x[lane],y-plaque_press_y[lane])}else{0}
+  }else{if(op==2||op==3){
+   if(owns){plaque_pointer(kind,op,0,0,0,0,0.0,0.0)}else{0}
+  }else{if(op==4){
+   bool has_press=plaque_press[lane];
+   bool face=probe_open[lane]&&probe_matches(probe_sampled[lane],probe_current[lane],0);
+   bool aligned=has_press&&probe_matches(plaque_press_view[lane],probe_current[lane],1);
+   bool use_touch=if(has_press){plaque_press_touch[lane]}else{touch!=0};
+   plaque_click(kind,active,phase,hidden,(if(has_press){1}else{0}),(if(aligned){1}else{0}),(if(face){1}else{0}),detail)
+    |(if(use_touch){16}else{0})
+  }else{if(op==5){plaque_press[lane]=false;probe_held[lane]=false;0}
+  else{plaque_pointer(kind,5,0,0,0,0,0.0,0.0)}}}}}
+ }
+};
 %%end
