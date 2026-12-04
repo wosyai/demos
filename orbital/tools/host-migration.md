@@ -148,3 +148,17 @@ Frozen inputs for the one integrated run after review:
 The resumed source pass routes the plaque focus winner, mission touch visibility/reset, suit wrist source/handedness/palette destination and the shared HUD/Canvas presentation packet through WOSY. Native focus/hover and DOM styling are outputs or input facts, not a source of visor text or burn state.
 
 Hologram visibility and secondary/retry dispatch also share the producer receipts. The deleted data-secondary shim had no remaining reader. The stock hand's direction precedence (contact, explicit grip, then head) shares the WOSY pose binding.
+
+### Source pass from e080782
+
+This pass is source-only until the complete candidate is frozen for one independent read-through. Existing historical validation receipts above do not cover this candidate.
+
+| Boundary | WOSY authority / host effect |
+| --- | --- |
+| Entry before first paint | `index.html` decodes the compiled `opening_shell.w` selector from the canonical package and synchronously reflects its mode into DOM attributes/title. The inline error listener reports missing host module or package. Static document copy and CSS are not another game selector. |
+| Session/HUD | `opening_options` owns branded, quality, timing, sky and material modes. `opening_copy` emits runtime branded copy. `flight_activity(7)`, `flight_visibility` and `flight_ink_passes` own play admission, visibility-initiated input release and pause-sensitive visor/contact dispatch. Browser event and focus plumbing remain in `host.mjs`. |
+| Render upload | `scene_upload_batch` emits the destination batch, `scene_upload_actuator` identifies a partial update; the browser verifies physical ranges before issuing a buffer update. `scene_mesh` emits color-cull vs aggregate draw. Shadow and pick keep the aggregate path. `scene_quality` selects the next setting; the DOM form and history update are native effects. |
+| Suit loading | `suit-loading.mjs` binds a promise deadline provided by `opening_suit`. No authored deadline or alternate geometry is chosen in that module. |
+| Apollo / visor / plaque | See the integrated Apollo WOSY recipes, `visor_panel` and `plaque_art` in source. Inspect whether their receipts fully specify action order, language, layout and style. DOM, Canvas metrics and WebGL resource management are separate API effects. |
+
+Still in the active source sweep: asset residency and audio lifetime adapters; signed import/export command shapes for the integrated pose, visor and plaque changes; and every host fallback/default that can choose gameplay or visual behavior instead of carrying an explicit receipt. The unchanged free-touch Map is the unbounded native pointer roster, not a license to add any gesture policy to it. The excluded growable runtime path is not part of the candidate.
