@@ -280,6 +280,10 @@ export function createFlightTraceTransport(getSession,getFrame,frameHooks={}){
  const finitePayload=value=>Number.isFinite(value)?value:0;
  const imports={wasi_snapshot_preview1:nativeWasi("Flight Session"),flight_frame_browser:{
   fact:index=>frameHooks.fact(index),effect:(...fields)=>frameHooks.effect(...fields),
+ },flight_lifecycle_browser:{
+  fact:index=>frameHooks.lifecycleFact(index),effect:(...fields)=>frameHooks.lifecycleEffect(...fields),
+  panel_command:code=>frameHooks.panelCommand(code),panel_back:()=>frameHooks.panelBack(),
+  camera_toggle:(...facts)=>frameHooks.cameraToggle(...facts),camera_gesture:(...facts)=>frameHooks.cameraGesture(...facts),
  },flight_trace_view:{
   bytes(address,length){
    if(!target)throw Error("A WOSY timing output was not requested.");

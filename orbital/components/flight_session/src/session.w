@@ -126,7 +126,7 @@ unit(f64) flight_frame_dispatch=fn(time){
  f64 ticks=session(11,0.0,frame_io.fact(0),frame_io.fact(3));
  f64 alpha=frame_io.effect(3,period,ticks);
  if((frame_gate(frame_io.fact(0),frame_io.fact(2),0)&1)!=0){frame_io.effect(4,time,0.0);};
- frame_io.effect(5,time,0.0);
+ lifecycle_update(time);
  i32 camera=frame_gate(frame_io.fact(0),frame_io.fact(2),if(frame_io.fact(1)==0){1}else{0});
  frame_io.effect(6,core.sint_to_float<f64>(camera),period);
  frame_io.effect(7,0.0,0.0);
@@ -307,5 +307,189 @@ i32(i32) opening_intro=fn(command){
  if(command==1){intro_held=true;};
  if(command==2){intro_held=false;};
  if(intro_held){1}else{0}
+};
+# OWNERSHIP: Portable launch/pause/reset order is a single WOSY program. Native callbacks only read browser facts or perform the requested effect.
+lifecycle_io=extern wasm "flight_lifecycle_browser" {
+ f64(i32) fact;
+ unit(i32,f64,f64,f64,f64) effect;
+ i32(i32) panel_command;
+ i32() panel_back;
+ i32(i32,i32,i32) camera_toggle;
+ i32(i32,f64,f64) camera_gesture;
+};
+unit(i32) lifecycle_effect=fn(operation){lifecycle_io.effect(operation,0.0,0.0,0.0,0.0);};
+unit(i32,f64) lifecycle_value=fn(operation,value){lifecycle_io.effect(operation,value,0.0,0.0,0.0);};
+i32(i32) lifecycle_flag=fn(lane){if(lifecycle_io.fact(lane)!=0.0){1}else{0}};
+unit(i32) lifecycle_activity=fn(operation){
+ i32 receipt=flight_activity(operation);
+ lifecycle_value(12,core.sint_to_float<f64>(receipt&1));
+};
+unit() lifecycle_reset_clock=fn{frame_clock(1,lifecycle_io.fact(18));};
+unit() lifecycle_cancel_opening=fn{
+ session(9,0.0,lifecycle_flag(2),0);
+ lifecycle_value(16,session(10,0.0,0,0));
+ lifecycle_effect(17);
+};
+unit(i32) lifecycle_intro=fn(command){
+ lifecycle_io.effect(7,core.sint_to_float<f64>(opening_intro(command)),0.0,5.0,0.0);
+};
+unit() lifecycle_point_at_wall=fn{
+ lifecycle_value(18,core.sint_to_float<f64>(opening_portrait(lifecycle_io.fact(6),lifecycle_io.fact(7))));
+ lifecycle_intro(1);
+};
+unit(i32) lifecycle_announce=fn(copy){
+ lifecycle_io.effect(32,lifecycle_io.fact(2),core.sint_to_float<f64>(copy),0.0,0.0);
+};
+unit(i32,i32) lifecycle_enter=fn(which,preview){
+ lifecycle_effect(3);
+ lifecycle_io.effect(4,0.0,lifecycle_io.fact(18),0.0,0.0);
+ lifecycle_effect(5);
+ lifecycle_value(6,session(13,0.0,0,0));
+ if(opening_intro(0)!=0){lifecycle_intro(2);};
+ lifecycle_effect(8);
+ lifecycle_io.effect(9,3.0,0.0,0.0,0.0);
+ i32 entry=exercise_entry(which,preview);
+ lifecycle_effect(10);
+ lifecycle_io.effect(11,core.sint_to_float<f64>(entry),core.sint_to_float<f64>(which),0.0,0.0);
+ lifecycle_activity(1);
+ lifecycle_reset_clock();
+ lifecycle_value(13,1.0);
+ lifecycle_effect(14);
+ if((entry&2)!=0){lifecycle_effect(15);};
+};
+unit(i32,i32,i32) lifecycle_resume=fn(trusted,touch,fine){
+ lifecycle_value(20,2.0);
+ lifecycle_effect(21);
+ lifecycle_value(22,0.0);
+ lifecycle_effect(23);
+ lifecycle_activity(2);
+ lifecycle_value(24,3.0);
+ lifecycle_reset_clock();
+ lifecycle_effect(25);
+ lifecycle_effect(14);
+ if(opening_capture(0,trusted,touch,fine,0)!=0){lifecycle_effect(26);};
+};
+unit() lifecycle_pause=fn{
+ lifecycle_io.effect(4,0.0,lifecycle_io.fact(18),0.0,0.0);
+ i32 receipt=flight_activity(4);
+ lifecycle_value(12,core.sint_to_float<f64>(receipt&1));
+ if((receipt&2)!=0){
+  lifecycle_effect(8);
+  lifecycle_effect(27);
+  lifecycle_effect(28);
+  lifecycle_io.effect(29,0.0,2.0,0.0,0.0);
+  lifecycle_effect(14);
+  lifecycle_value(22,1.0);
+  lifecycle_value(20,1.0);
+  lifecycle_effect(30);
+  lifecycle_effect(31);
+ };
+};
+unit(i32,i32) lifecycle_begin=fn(receipt,fine){
+ if(opening_begin(lifecycle_flag(0),lifecycle_flag(8),lifecycle_flag(9))!=0){
+  lifecycle_effect(10);
+  lifecycle_effect(17);
+  lifecycle_announce(4);
+  lifecycle_effect(33);
+  lifecycle_effect(25);
+ };
+ if(opening_capture(1,0,if((receipt&16)!=0){1}else{0},fine,phase)!=0){lifecycle_effect(26);};
+};
+unit(f64) lifecycle_update=fn(time){
+ i32 effect=opening_tick(time,lifecycle_flag(0),lifecycle_flag(10),lifecycle_flag(11),lifecycle_flag(12),
+  core.float_to_sint_trunc<i32>(lifecycle_io.fact(13)),lifecycle_io.fact(14),
+  core.float_to_sint_trunc<i32>(lifecycle_io.fact(15)),lifecycle_io.fact(5),lifecycle_io.fact(16),lifecycle_io.fact(17));
+ f64 progress=session(8,0.0,0,0);
+ lifecycle_io.effect(34,if(progress>=0.0){1.0}else{0.0},progress,session(10,0.0,0,0),0.0);
+ if((effect&2)!=0){lifecycle_effect(23);};
+ if((effect&1)!=0){
+  lifecycle_effect(10);
+  lifecycle_io.effect(29,0.0,0.0,0.0,0.0);
+  frame_clock(1,time);
+  lifecycle_effect(17);
+  lifecycle_intro(2);
+  lifecycle_announce(5);
+  lifecycle_effect(15);
+  lifecycle_effect(14);
+ };
+};
+unit(i32,i32,i32,i32,i32) flight_lifecycle=fn(event,slot,trusted,touch,fine){
+ if(event==13){
+  if(flight_visibility(slot)!=0){lifecycle_effect(27);lifecycle_effect(10);};
+  lifecycle_effect(23);
+ };
+ if(event==14){lifecycle_effect(27);lifecycle_effect(10);};
+ if(event==15){lifecycle_value(40,0.0);};
+ if(event==7){lifecycle_pause();}else{if(flight_activity(6)==0){
+  if(event==0){
+   i32 branded=lifecycle_flag(2);
+   session(1,0.0,branded,0);
+   session(15,0.0,branded,0);
+  };
+  if(event==1){
+   lifecycle_effect(0);
+   lifecycle_value(1,1.0);
+   lifecycle_io.effect(2,0.0,0.0,0.0,0.0);
+  };
+  if(event==2){lifecycle_value(35,1.0);lifecycle_effect(23);lifecycle_effect(14);};
+  if(event==3){
+   lifecycle_effect(36);
+   i32 which=core.float_to_sint_trunc<i32>(session(16,0.0,0,0));
+   if(which!=0){
+    session(9,0.0,lifecycle_flag(2),0);
+    lifecycle_effect(17);
+    lifecycle_enter(which,1);
+    lifecycle_point_at_wall();
+    lifecycle_effect(19);
+    lifecycle_effect(14);
+   };
+  };
+  if(event==4){
+   lifecycle_enter(exercise_button(slot),0);
+   if(opening_capture(0,trusted,touch,fine,0)!=0){lifecycle_effect(26);};
+  };
+  if(event==5){
+   f64 request=exercise_request(1,lifecycle_flag(1),lifecycle_flag(2),flight_activity(7),lifecycle_io.fact(4),lifecycle_io.fact(5));
+   if(request==-2.0){lifecycle_cancel_opening();lifecycle_enter(1,1);lifecycle_point_at_wall();}
+   else{if(request>=0.0){lifecycle_enter(core.float_to_sint_trunc<i32>(request),0);};};
+  };
+  if(event==6){
+   lifecycle_resume(0,0,fine);
+   lifecycle_enter(core.float_to_sint_trunc<i32>(exercise_request(0,1,0,0,lifecycle_io.fact(4),lifecycle_io.fact(5))),0);
+  };
+  if(event==8){lifecycle_resume(trusted,touch,fine);};
+  if(event==9){lifecycle_begin(slot,fine);};
+  if(event==11){session(4,0.0,0,0);lifecycle_update(lifecycle_io.fact(18));};
+  if(event==12){lifecycle_effect(37);lifecycle_effect(38);lifecycle_effect(39);};
+  if(event==16){lifecycle_value(20,4.0);lifecycle_value(31,1.0);};
+  if(event==17){if(lifecycle_io.panel_command(3)==2){lifecycle_value(31,3.0);};};
+  if(event==18){if(lifecycle_io.panel_command(5)==3){lifecycle_value(31,3.0);};};
+  if(event==19){
+   i32 destination=lifecycle_io.panel_back();
+   if(destination!=0){lifecycle_value(31,core.sint_to_float<f64>(destination));};
+  };
+  if(event==20&&lifecycle_flag(1)!=0){
+   if(lifecycle_io.camera_toggle(lifecycle_flag(19),if(lifecycle_io.fact(5)==1.0){1}else{0},lifecycle_flag(11))!=0){
+   lifecycle_effect(8);
+   lifecycle_io.effect(9,0.0,0.0,0.0,0.0);
+   lifecycle_effect(5);
+   lifecycle_effect(42);
+   lifecycle_value(41,3.0);
+   lifecycle_effect(14);
+   };
+  };
+ };};
+};
+i32(i32,f64,f64) flight_gesture=fn(command,value,now){
+ i32 packet=if(lifecycle_flag(1)!=0){lifecycle_io.camera_gesture(command,value,now)}else{0};
+ if((packet&1)!=0){
+  if((packet&2)!=0){lifecycle_effect(8);};
+  lifecycle_io.effect(9,0.0,0.0,if((packet&4)!=0){1.0}else{0.0},0.0);
+  if((packet&8)!=0){lifecycle_effect(14);};
+  lifecycle_effect(5);
+  lifecycle_effect(42);
+  lifecycle_effect(23);
+ };
+ packet>>4
 };
 %%end

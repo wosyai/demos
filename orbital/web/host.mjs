@@ -76,7 +76,7 @@ let driftPolicy=null;
 const contactRows=[];
 let contactInk=null,cartridgeArt=null,turnedMesh=null;
 function clearDriftProjection(){driftPolicy?.clear();}
-let startup,flightSession=null,frameClock=null,frameGate=null,exerciseRequest=null;
+let startup,flightSession=null;
 let openingFailureModel=embeddedOpeningFailure;
 function activity(command){
  const effect=startup?.flight_activity(command)??0;active=!!(effect&1);return effect&2;
@@ -138,39 +138,9 @@ const flightInputLive=()=>Boolean(startup?.flight_input_live());
 function reflectPhase(){
  main.dataset.wosySession=phaseName();invalidate();
 }
-function beginWosyLaunch(){
- if(flightFailed())return;
- if(!startup.opening_begin(active,!!bootRenderer,reducedCameraMotion.matches))return;
- clear();reflectPhase();
- bootAnnouncement.textContent=menuString("opening_copy",wosyHome,4).text;
- engine.hud_view();
- canvas.focus({preventScroll:true});
-}
-function cancelWosyBoot(){
- flightSession(9,0,Number(wosyHome),0);
- bootFrame=null;bootInk=1;bootAnnouncement.textContent="";
- reflectPhase();
-}
-function updateWosyLaunch(t){
- const effects=startup.opening_tick(t,active,document.hidden,menuPaused(),!!apolloBody?.stockEyeSeat,
-   visual?.length,visual?.[42],hudRow?.length,frame?.[15],hudRow?.[15],bootInk);
- const p=flightSession(8,0,0,0);
- bootFrame=p>=0?p:null;bootInk=flightSession(10,0,0,0);
- if(effects&2)invalidate();
- if(effects&1){
-  clear();engine.input_advance(0,0);frameClock(1,t);reflectPhase();dismissWosyIntro();
-  bootAnnouncement.textContent=menuString("opening_copy",wosyHome,5).text;
-  requestRelayAsset();hud();
- }
-}
-
-function holdWosyIntro(){
- wallView=Array.from(frame.subarray(0,5));
- main.toggleAttribute("data-wosy-intro",!!startup.opening_intro(1));
-}
-function dismissWosyIntro(){
- wallView=null;
- main.toggleAttribute("data-wosy-intro",!!startup.opening_intro(2));
+function flightLifecycle(event,slot=0,nativeEvent){
+ startup?.flight_lifecycle(event,slot,Number(Boolean(nativeEvent?.isTrusted)),
+  Number(nativeEvent?.pointerType==="touch"),Number(finePointer.matches));
 }
 for(const [kind,button] of Object.entries(plaqueActions)){
  for(const type of ["focus","blur","pointerenter","pointerleave"])button.addEventListener(type,()=>invalidate());
@@ -194,7 +164,7 @@ for(const [kind,button] of Object.entries(plaqueActions)){
   if(flightFailed()){event.preventDefault();release();return;}
   const receipt=dispatch(4,event),action=receipt&15;
   if(!action)event.preventDefault();
-  else if(action===2){soundSwitch.activate(event);beginWosyLaunch();if(startup.opening_capture(1,0,!!(receipt&16),finePointer.matches,phase()))captureDesktopLook();}
+  else if(action===2){soundSwitch.activate(event);flightLifecycle(9,receipt,event);}
   else if(action===3){describePlaque?.();invalidate();}
   release();dispatch(6);
  });
@@ -403,20 +373,8 @@ function applyLens(next,notify=true){
   clearTimeout(zoomTimer);zoomTimer=setTimeout(hideZoom,badge.state);
  }
 }
-function togglePausedView(){
- if(!engine?.camera_pause_toggle(!!apolloBody,frame?.[15]===1,menuPaused()))return;
- hideZoom();applyLens(engine.interface_lens(0,0),false);
- clearDriftProjection();invalidatePresentedPick();invalidate(3);hud();
-}
 function gesture(command,value=0,now=performance.now()){
- const packet=engine?.camera_gesture_effects(command,value,now)??0;
- if(packet&1){
-  if(packet&2)hideZoom();
-  applyLens(engine.interface_lens(0,0),!!(packet&4));
-  if(packet&8)hud();
-  clearDriftProjection();invalidatePresentedPick();invalidate();
- }
- return packet>>4;
+ return startup?.flight_gesture(command,value,now)??0;
 }
 let pointerPolicy=null;
 const pointerContacts=createPointerContacts(()=>pointerPolicy,()=>failRequiredAsset(2,Error("Cannot register the current native pointer.")));
@@ -997,7 +955,13 @@ function text(id,value){const node=$(id);if(node.textContent!==value)node.textCo
 let timing;
 const timingTrace=createFlightTraceTransport(()=>startup,()=>frame,{
  fact:index=>frameFacts[index](),
- effect:(op,a,b)=>frameEffects[op](a,b)??0
+ effect:(op,a,b)=>frameEffects[op](a,b)??0,
+ lifecycleFact:index=>lifecycleFacts[index](),
+ lifecycleEffect:(op,...fields)=>lifecycleEffects[op](...fields),
+ panelCommand:code=>engine.interface_command(code),
+ panelBack:()=>engine.interface_pause_back(),
+ cameraToggle:(...facts)=>engine.camera_pause_toggle(...facts),
+ cameraGesture:(...facts)=>engine.camera_gesture_effects(...facts)
 });
 function setupTiming(){
  const copy=(line,flag=0)=>menuString("timing_copy",line,flag).text;
@@ -1039,7 +1003,8 @@ const frameEffects=[
  age=>engine.field_begin(age),
  (period,ticks)=>engine.frame_input_alpha(period,ticks),
  time=>gesture(7,0,time),
- time=>updateWosyLaunch(time),
+ // Frame receipt 5 stays in WOSY and uses its separate lifecycle channel.
+ ,
  (gate,period)=>{cameraMoving=engine.frame_camera_step(gate,period,reducedCameraMotion.matches);},
  ()=>{
   if(engine.input_status()&8)hud();
@@ -1173,13 +1138,8 @@ stickNodes.forEach((node,zone)=>{
   if(listen(4,e)){resetStickVisual(node);engine.input_release(zone);}
  });
 });
-window.addEventListener("blur",()=>{releaseDesktopLook();clear();});
-document.addEventListener("visibilitychange",()=>{
- const hidden=document.hidden;
- const release=startup?.flight_visibility(hidden)??hidden;
- if(release){releaseDesktopLook();clear();}
- invalidate();
-});
+window.addEventListener("blur",()=>flightLifecycle(14));
+document.addEventListener("visibilitychange",()=>flightLifecycle(13,Number(document.hidden)));
 function keyboardWord(value,i){
  return (value.charCodeAt(i)||0)+(value.charCodeAt(i+1)||0)*65536+(value.charCodeAt(i+2)||0)*4294967296;
 }
@@ -1223,56 +1183,71 @@ quality.addEventListener("change",()=>{
  if(engine)configureShadow();
  invalidate();
 });
-function enter(which,preview=false){
- if(flightFailed())return;
- soundFeed.reset();
- missionPolicy?.mission_hud_notice(0,performance.now());
- clearDriftProjection();
- appleElapsed=flightSession(13,0,0,0);
- if(startup.opening_intro(0))dismissWosyIntro();
- hideZoom();applyLens(engine.interface_lens(3,0),false);
- const entry=startup.exercise_entry(which,preview);
- clear();engine.frame_enter_exercise(entry,which);
- activity(1);frameClock(1,performance.now());$("intro").hidden=true;hud();
- if(entry&2)requestRelayAsset();
- return true;
-}
-$("camera").onclick=togglePausedView;
+// Flight Session supplies receipt order and all game parameters. This table
+// only performs the browser operations or forwards the chosen native arguments.
+const lifecycleFacts=[
+ ()=>Number(active),()=>Number(Boolean(engine)),()=>Number(wosyHome),
+ ()=>Number(canPlay()),()=>frame?.[32]??0,()=>frame?.[15]??0,
+ ()=>canvas.clientWidth,()=>canvas.clientHeight,()=>Number(Boolean(bootRenderer)),
+ ()=>Number(reducedCameraMotion.matches),()=>Number(document.hidden),()=>Number(menuPaused()),
+ ()=>Number(Boolean(apolloBody?.stockEyeSeat)),()=>visual?.length??0,()=>visual?.[42]??0,
+ ()=>hudRow?.length??0,()=>hudRow?.[15]??0,()=>bootInk,()=>performance.now(),()=>Number(Boolean(apolloBody))
+];
+const lifecycleEffects=[
+ ()=>configureShadow(),
+ deck=>engine.select_deck(deck),
+ (dt,thrust,x,y)=>engine.tick(dt,thrust,x,y),
+ ()=>soundFeed.reset(),
+ (kind,time)=>missionPolicy?.mission_hud_notice(kind,time),
+ ()=>clearDriftProjection(),
+ age=>{appleElapsed=age;},
+ (held,start,end)=>{
+  wallView=held?Array.from(frame.subarray(start,end)):null;
+  main.toggleAttribute("data-wosy-intro",Boolean(held));
+ },
+ ()=>hideZoom(),
+ (operation,value,notify)=>applyLens(engine.interface_lens(operation,value),Boolean(notify)),
+ ()=>clear(),
+ (entry,which)=>engine.frame_enter_exercise(entry,which),
+ next=>{active=Boolean(next);},
+ hidden=>{$("intro").hidden=Boolean(hidden);},
+ ()=>hud(),
+ ()=>requestRelayAsset(),
+ ink=>{bootFrame=null;bootInk=ink;bootAnnouncement.textContent="";},
+ ()=>reflectPhase(),
+ portrait=>engine.opening_attitude(portrait),
+ ()=>{plaqueSummary.hidden=false;},
+ command=>engine.interface_command(command),
+ ()=>pauseDialog.close(),
+ position=>$([ "launch-settings","pause-settings" ][position]).append(qualityLabel),
+ ()=>invalidate(),
+ kind=>captureEvent(kind),
+ ()=>canvas.focus({preventScroll:true}),
+ ()=>captureDesktopLook(),
+ ()=>releaseDesktopLook(),
+ ()=>clearPointers(),
+ (dt,flags)=>engine.input_advance(dt,flags),
+ ()=>pauseDialog.showModal(),
+ focus=>syncPausePanel($(["resume","pause-options","pause-controls","pause-back"][focus])),
+ (branded,slot)=>{bootAnnouncement.textContent=menuString("opening_copy",branded,slot).text;},
+ ()=>engine.hud_view(),
+ (present,progress,ink)=>{bootFrame=present?progress:null;bootInk=ink;},
+ arm=>engine.select_arm(arm),
+ ()=>{for(const id of ["start","training","reentry"])$(id).disabled=false;},
+ ()=>engine._start(),
+ ()=>engine.celestial_profile(),
+ ()=>engine.material_profile(),
+ enabled=>relayAudio.setActive(Boolean(enabled)),
+ flags=>invalidate(flags),
+ ()=>invalidatePresentedPick()
+];
+$("camera").onclick=()=>flightLifecycle(20);
 $("push-off").onclick=()=>secondaryInput(1,hudEffects.secondary);
 $("coast").onclick=()=>dispatchCoast(1);
-$("reset").onclick=()=>{
- if(flightFailed())return;
- const intent=exerciseRequest?.(1,Number(Boolean(engine)),Number(wosyHome),Number(canPlay()),frame?.[32]??0,frame?.[15]??0)??-1;
- if(intent===-1)return;
- if(intent===-2){
-  cancelWosyBoot();enter(1,true);
-  engine.opening_attitude(startup.opening_portrait(canvas.clientWidth,canvas.clientHeight));
-  holdWosyIntro();
-  return;
- }
- enter(intent);
-};
-function restartExercise(){enter(exerciseRequest(0,1,0,0,frame[32],frame[15]));}
+$("reset").onclick=()=>flightLifecycle(5);
 function syncPausePanel(preferred){
  if(menuPolicy)bindMenu(readMenu());
  preferred?.focus();invalidate();
-}
-function closePause(event){
- if(flightFailed())return;
- engine.interface_command(2);
- pauseDialog.close();$("launch-settings").append(qualityLabel);
- invalidate();
- activity(2);captureEvent(3);frameClock(1,performance.now());canvas.focus({preventScroll:true});hud();
- if(startup.opening_capture(0,event?.isTrusted,event?.pointerType==="touch",finePointer.matches,0))captureDesktopLook();
-}
-function pauseExercise(){
- missionPolicy?.mission_hud_notice(0,performance.now());
- if(!activity(4))return;
- hideZoom();releaseDesktopLook();
- clearPointers();engine.input_advance(0,2);hud();
- $("pause-settings").append(qualityLabel);
- engine.interface_command(1);
- pauseDialog.showModal();syncPausePanel($("resume"));
 }
 function sendEscape(kind,e){
  if(flightFailed())return;
@@ -1280,33 +1255,27 @@ function sendEscape(kind,e){
    Number(canPlay()),phase(),Number(active),Number(menuPaused()),engine?.interface_command(0)??0,performance.now())??0;
  if(packet&256)e?.preventDefault();
  const action=packet&255;
- if(action===1){flightSession(4,0,0,0);updateWosyLaunch(performance.now());}
- else if(action===2)pauseExercise();
- else if(action===3)closePause();
- else if(action===4){engine.interface_command(4);syncPausePanel($("pause-options"));}
+ if(action===1)flightLifecycle(11);
+ else if(action===2)flightLifecycle(7);
+ else if(action===3)flightLifecycle(8);
+ else if(action===4)flightLifecycle(16);
 }
 window.addEventListener("keyup",e=>{if(escapeKey(e))sendEscape(1,e);});
 window.addEventListener("blur",()=>sendEscape(2));
 window.addEventListener("keydown",e=>{if(escapeKey(e))sendEscape(0,e);});
 pauseDialog.addEventListener("cancel",e=>sendEscape(4,e));
-menuButton.onclick=pauseExercise;
-$("resume").onclick=closePause;
-$("pause-options").onclick=()=>{if(engine.interface_command(3)===2)syncPausePanel($("pause-back"));};
-$("pause-controls").onclick=()=>{if(engine.interface_command(5)===3)syncPausePanel($("pause-back"));};
-$("pause-back").onclick=()=>{
- const focus=engine.interface_pause_back();
- if(focus)syncPausePanel($([null,"pause-options","pause-controls"][focus]));
-};
+menuButton.onclick=()=>flightLifecycle(7);
+$("resume").onclick=e=>flightLifecycle(8,0,e);
+$("pause-options").onclick=()=>flightLifecycle(17);
+$("pause-controls").onclick=()=>flightLifecycle(18);
+$("pause-back").onclick=()=>flightLifecycle(19);
 $("quality-toggle").onclick=()=>{
  quality.selectedIndex=sceneRender.quality(1,nativeQuality);
  quality.dispatchEvent(new Event("change"));invalidate();
 };
-$("pause-restart").onclick=()=>{closePause();restartExercise();};
+$("pause-restart").onclick=()=>flightLifecycle(6);
 ["start","training","reentry"].forEach((name,slot)=>{
- $(name).onclick=e=>{
-  if(!startup||!enter(startup.exercise_button(slot)))return;
-  if(startup.opening_capture(0,e.isTrusted,e.pointerType==="touch",finePointer.matches,0))captureDesktopLook();
- };
+ $(name).onclick=e=>flightLifecycle(4,slot,e);
 });
 let room,hull,networkHull,hatchMesh;
 function shadowBuffer(size){
@@ -1358,13 +1327,12 @@ try{
  }
  startup=sessionExports;
  openingFailureModel=sessionExports.session_opening_failure;
- ({session:flightSession,frame_clock:frameClock,frame_gate:frameGate,exercise_request:exerciseRequest}=sessionExports);
+ ({session:flightSession}=sessionExports);
  openingDebug=flags&2;nativeQuality=!!(flags&4);
  wantsApollo=!!(flags&8);upgradedSky=!!(flags&16);upgradedPractical=!!(flags&32);
  stationFinish=flags>>6&1;
  quality.selectedIndex=Number(nativeQuality);
- flightSession(1,0,Number(wosyHome),0);
- flightSession(15,0,Number(wosyHome),0);
+ flightLifecycle(0);
  const [response,hints,,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse,sceneRenderResponse]=await Promise.all([
   ...endpoint.map((path,slot)=>slot===2?null:fetchAsset(path,slot)),
   initializeStationPrograms(),initializeNativePrograms()
@@ -1477,7 +1445,7 @@ try{
  for(const key of ["camera_advance","camera_scrub","camera_pause_toggle","camera_gesture_effects","interface_command","interface_actions","context_action","interface_lens","mission_message","mission_target","mission_bearing","visor_alert","visor_alert_value","relay_part_descriptor","relay_part_focus","relay_part_take","cooling_latch_action","cooling_fixture_ready","cargo_cycle","cargo_scene","cargo_guidance","cargo_shell","cargo_cycle_action","cargo_compartment","cargo_event","opening_prop","scan_contacts","scan_value","spare_descriptor","world_use_ray","world_pick_blocked","world_pick_target","field_debris_count","field_debris","field_prop","field_focus","field_ready","field_grip","field_begin","field_event","field_event_strength","secondary_input","interception_guidance","power_part","power_reseat","power_action","avatar_object_pose","avatar_object_motion"])if(typeof engine[key]!=="function")throw Error("The station engine is missing "+key+".");
  if(!apolloHandResponse.ok)throw Error("Apollo hand presentation could not be downloaded.");
  const handPolicy=await bindApolloHandPolicy(engine,await apolloHandResponse.arrayBuffer());
- avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;},handPolicy,relayPartsPolicy);engine._start();engine.celestial_profile();engine.material_profile();
+ avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;},handPolicy,relayPartsPolicy);flightLifecycle(12);
  orbitalSun=skyArt.subarray(0,3);
  const sun=sunShader(skyArt);
  scene=program(vs(materialArt),fs(sun,materialArt));space=program(svs,sfs(sun,skyArt));skyCopy=program(svs,skyCopyFS);depth=program(depthVS(sun),depthFS);room=batch();hull=batch();networkHull=batch();hatchMesh=batch();
@@ -1642,7 +1610,7 @@ try{
   });
   moon.src=new URL("../assets/moon-relief.webp?v=1",import.meta.url).href;
  }
- configureShadow();engine.select_deck(1);engine.tick(0,0,0,0);
+ flightLifecycle(1);
  const suit=sessionExports.opening_suit;
  const mode=suit(0,wosyHome,wantsApollo);
  try{
@@ -1655,7 +1623,7 @@ try{
   const body=await operation();
   const bodyReceipt=Number(Boolean(body))+Number(Boolean(body?.stockEyeSeat));
   if(!suit(4,mode,bodyReceipt))throw Error("Missing required suit geometry.");
-  apolloModelActive=route===1;apolloBody=body;engine.select_arm(1);invalidate();hud();
+  apolloModelActive=route===1;apolloBody=body;flightLifecycle(2);
  }catch(cause){
   reportOpeningFailure("apollo");
   throw Error("The EVA suit could not load. Reload to try again.",{cause});
@@ -1685,20 +1653,10 @@ try{
   }catch(cause){throw Error("The opening apple could not load. Reload to try again.",{cause});}
  }
  if(flightFailed())throw requiredAssetFailure;
- $("start").disabled=false;$("training").disabled=false;$("reentry").disabled=false;
- const which=flightSession(16,0,0,0);
- if(which){
-  flightSession(9,0,Number(wosyHome),0);reflectPhase();enter(which,true);
-  // Turn the astronaut's real initial view toward the near-spawn wall.
-  // Zero simulation time and no thrust: position and momentum are unchanged.
-  engine.opening_attitude(startup.opening_portrait(canvas.clientWidth,canvas.clientHeight));
-  holdWosyIntro();
-  plaqueSummary.hidden=false;
-  hud();
- }
+ flightLifecycle(3);
  for(const id of ["start","training","reentry"])$(id)?.addEventListener("click",soundSwitch.activate,{capture:true});
  canvas.addEventListener("pointerdown",event=>{if(startup.audio_contact(menuPaused()))soundSwitch.activate(event);},{capture:true});
- window.addEventListener("blur",()=>relayAudio.setActive(false));
+ window.addEventListener("blur",()=>flightLifecycle(15));
  requestAnimationFrame(animate);
 }catch(e){
  applyOpeningFailure(openingFailureReceipt(0,e),e);
