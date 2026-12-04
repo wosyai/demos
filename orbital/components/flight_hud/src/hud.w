@@ -7,7 +7,7 @@ unit(i32) section_text=fn(v){if(v==0){emit(4,"TRAINING 01 / HANDRAIL");};if(v==1
 unit(i32) marker_text=fn(v){if(v==0){emit(5,"+");};if(v==1){emit(5,"+");};if(v==2){emit(5,"+");};if(v==3){emit(5,"+");};if(v==4){emit(5,"→");};if(v==5){emit(5,"←");};if(v==6){emit(5,"↑");};if(v==7){emit(5,"↓");};if(v==8){emit(5,"❯");};if(v==9){emit(5,"❮");};};
 unit(i32,i32) first_rail_hint=fn(slot,coarse){
  if(coarse!=0){emit(slot,"Drag to aim at the lit rail. Right stick forward.");}
- else{emit(slot,"Aim at the lit rail. Press ↑ to thrust.");};
+ else{emit(slot,"Mouse to aim at the lit rail. ↑ to thrust.");};
 };
 i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) flight_packet=fn(m,leg,section,marker,aim,vertical,along,side,flags,intent,first,coarse,equipment,kit,lost){
 bool direction=vertical!=0||along!=0||side!=0;

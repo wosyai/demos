@@ -2,15 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 const deck=process.argv[2],receipt=JSON.parse(fs.readFileSync(path.join(deck,'preview-receipt.json')));
-const hudOverride=process.argv[3];
-const mod=id=>new WebAssembly.Module(fs.readFileSync(id==='flight_hud'&&hudOverride?hudOverride:path.join(deck,receipt.files['wasm/'+id+'.wasm'].url)));
+const hudOverride=process.argv[3],engineOverride=process.argv[4];
+const mod=id=>new WebAssembly.Module(fs.readFileSync(id==='flight_hud'&&hudOverride?hudOverride:id==='engine'&&engineOverride?engineOverride:path.join(deck,receipt.files['wasm/'+id+'.wasm'].url)));
 const decode=new TextDecoder();
 function load(id,callbacks={}){
  const m=mod(id),i={};
  for(const {module,name} of WebAssembly.Module.imports(m))(i[module]??={})[name]=(...a)=>callbacks[name]?.(...a)??0;
  const e=new WebAssembly.Instance(m,i).exports;e._start?.();return e;
 }
-const menu=load('menu'),pointer=load('pointer'),session=load('session');
+const menu=load('menu'),session=load('session');
 function keyCode(s){const word=i=>(s.charCodeAt(i)||0)+(s.charCodeAt(i+1)||0)*65536+(s.charCodeAt(i+2)||0)*4294967296;
  return menu.keyboard_code(s.length,word(0),word(3),word(6),word(9));
 }
@@ -18,6 +18,11 @@ const maxSpeed=f=>Math.max(...f.slice(5,8).map(Math.abs));
 function scenario(branded,coarse,attempt){
  let frame,hud,labels, e,w;
  e=load('engine',{frame(p,n){frame=Array.from(new Float32Array(e.memory.buffer,p,n));},hud_view(p,n){hud=Array.from(new Float64Array(e.memory.buffer,p,n));}});
+ const pointer=load('pointer',{
+  look(dx,dy,kind){e.input_pointer(dx,dy,kind);},
+  camera(op,value){return e.camera_gesture(op,value,0);},
+  stick(zone,width,x,y){e.input_stick(zone,width,x,y);}
+ });
  w=load('flight_hud',{text(s,p,n){labels[s]+=decode.decode(new Uint8Array(w.memory.buffer,p,n));}});
  const key=(s,down)=>{
   const packet=menu.keyboard_flight(keyCode(s),Number(down),1,1,0,0,0,e.kit_status());
@@ -41,13 +46,30 @@ function scenario(branded,coarse,attempt){
  const start=[...frame.slice(0,8)],startHint=read();
  for(let i=0;i<90;i++)step();
  const idle=[...frame.slice(0,8)],idleHint=read();
- if(branded&&attempt==='aim-then-forward'){e.input_pointer(coarse?203:212,136,Number(coarse));step();}
- if(coarse)e.input_stick(1,390,0,-42);else key('ArrowUp',true);
+ if(branded&&attempt==='aim-then-forward'){
+  if(coarse){
+   assert.equal(pointer.free_begin(4,1,1,50,50),1);
+   assert.equal(pointer.free_move(4,1,253,186),1,'touch drag enters the real look route');
+   assert.equal(pointer.free_end(4,1,0,253,186),0,'drag is not a tap');
+  }else{
+   for(let i=0;i<5;i++){
+    const source=pointer.desktop_motion(1,1,0,1,0,0,212/5,136/5);
+    assert.ok(source,'desktop mouse motion over the playable canvas is admitted');
+    pointer.pointer_look(2,source-1,212/5,136/5);
+   }
+  }
+  const before=frame.slice(3,5);step();
+  assert.ok(Math.hypot(frame[3]-before[0],frame[4]-before[1])>.1,'the announced input actually turns the head');
+ }
+ if(coarse){
+  assert.equal(pointer.thumb_input(2,1,8,1,1,1,390,300,720),1);
+  assert.equal(pointer.thumb_input(3,1,8,1,1,1,390,300,678),1);
+ }else key('ArrowUp',true);
  let reached=-1,reachHint=[],offer=0;
  for(let i=0;i<240;i++){
   step();if(frame[10]===1){reached=i+1;reachHint=read();offer=hud[8];break;}
  }
- if(coarse)e.input_release(1);else key('ArrowUp',false);
+ if(coarse){assert.equal(pointer.thumb_input(4,1,8,1,1,1,390,300,678),1);e.input_release(1);}else key('ArrowUp',false);
  let selected=0;
  if(reached>0){
   if(coarse){/* After a successful browser pick; this fixture does not render it. */e.equipment_activate(offer);selected=offer;}
@@ -55,8 +77,8 @@ function scenario(branded,coarse,attempt){
   for(let i=0;i<60&&frame[9]!==2;i++)step();
  }
  const reachedGrip=frame[9]===2;
- const hint=coarse?'Drag to aim at the lit rail. Right stick forward.':'Aim at the lit rail. Press ↑ to thrust.';
- assert(startHint.includes(hint)&&idleHint.includes(hint),'launch copy names aim before actual thrust');
+ const hint=coarse?'Drag to aim at the lit rail. Right stick forward.':'Mouse to aim at the lit rail. ↑ to thrust.';
+ if(!process.env.ORBITAL_FIRST_RAIL_MEASURE_ONLY)assert(startHint.includes(hint)&&idleHint.includes(hint),'launch copy names the actual look input before thrust');
  assert(maxSpeed(idle)<1e-12,'fresh EVA does not drift to the rail without an input');
  const expected=!branded||attempt==='aim-then-forward';
  assert.equal(reachedGrip,expected,'the intended first rail accepts the matched desktop/touch route');
