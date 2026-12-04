@@ -210,7 +210,7 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
   handPolicy,
   debrisReach(){return handPolicy.arm.debris();},
   legPosePacket(side){return Array.from({length:13},(_,field)=>instance.eva_leg_sample(side,field));},
-  apolloHandRoute(reach){return rigControl(0,reach)?checked("avatar_grasp_style",2,reach,0,0,2,0,0):[0,0];},
+  apolloHandRoute(reach,phase){return rigControl(0,reach)?checked("avatar_grasp_style",2,reach,0,0,2,phase,0):[0,0];},
   neutralControls(){return neutral??=controlRow(0,0,0,0,0);},
   mmuGrasps(){
    return grasps??=(()=>{

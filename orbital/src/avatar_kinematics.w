@@ -62,6 +62,7 @@ bool(Vec,Vec,f64,f64) hatch_in_reach=fn(eye,shaft,heading,elevation){
     Vec delta=sub(hold.wrist,shoulder);
     dot(delta,delta)<=0.250
 };
+f64 release_clearance_tail=0.18;
 Vec(Vec,Grip,f64,bool) approach=fn(rest,contact,weight,releasing){
     if(!contact.active){rest}else{
         Vec last=sub(contact.wrist,contact.center);Vec start=sub(rest,contact.center);
@@ -71,7 +72,7 @@ Vec(Vec,Grip,f64,bool) approach=fn(rest,contact,weight,releasing){
         else{
             f64 q=smooth(weight/0.69);f64 angle=a+math.wrap(b-a)*q;
             f64 r0=math.norm(0.0,start.y,start.z);
-            f64 rr=r0+(h-r0)*q+0.095*math.sin(3.141592653589793*q)+(if(releasing){0.096}else{0.060})*smooth(weight/0.040)*(1.0-q);
+            f64 rr=r0+(h-r0)*q+0.095*math.sin(3.141592653589793*q)+(if(releasing){0.096}else{0.060})*smooth(weight/(if(releasing){release_clearance_tail}else{0.040}))*(1.0-q);
             radial(contact.center,start.x+(last.x-start.x)*q,rr,angle)
         }
     }
@@ -164,8 +165,8 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) publish_training_wrist=fn(rx,ry,rz
 };
 unit(f64,f64,i32,i32,i32,i32) publish_grasp_style=fn(reach,span_error,registered,left,phase,rail){
     if(left==2){
-        packet[0]=0.12*smooth(reach/0.025)*(1.0-smooth((reach-0.66)/0.32));
-        packet[1]=0.135*smooth(reach/0.07)*(1.0-smooth((reach-0.93)/0.069));
+        packet[0]=0.12*smooth(reach/(if(phase==3){release_clearance_tail}else{0.025}))*(1.0-smooth((reach-0.66)/0.32));
+        packet[1]=0.135*smooth(reach/(if(phase==3){release_clearance_tail}else{0.07}))*(1.0-smooth((reach-0.93)/0.069));
         send(2);
     }else{
     f64 palm=math.clamp(reach/0.69,0.0,1.0);

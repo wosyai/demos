@@ -91,7 +91,7 @@ export class ApolloPose {
     16:()=>{railTarget=arm.mix(rest,published,reach);},
     17:()=>{debris=this.rig.debrisReach();},
     5:()=>{
-   [lift,slide]=this.rig.apolloHandRoute(reach);
+   [lift,slide]=this.rig.apolloHandRoute(reach,frame[9]);
    clearTarget=arm.offsetPair(railTarget,body.up,body.right,lift,-slide);
    pole=arm.pole(body.right,body.up,s,1);},
     18:()=>{ambient=this.rig.ambientGrip(i,arm.distance(origin(joints[palm]),c));},
