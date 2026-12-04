@@ -1,6 +1,7 @@
+import {createFlightTraceTransport} from "../../web/scene-render-policy.mjs";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-const bind=p=>WebAssembly.instantiate(readFileSync(p)).then(x=>x.instance.exports);
+const bind=p=>WebAssembly.instantiate(readFileSync(p),createFlightTraceTransport(()=>null,()=>null).imports).then(x=>x.instance.exports);
 const [previous,next]=await Promise.all([bind(process.argv[2]),bind(process.argv[3])]);
 let last=0,states=0,clock=0,routes=0,gates=0,rand=16367141;
 const random=n=>{rand=(Math.imul(rand,1664525)+1013904223)>>>0;return rand%n;};

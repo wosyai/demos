@@ -4,7 +4,7 @@ import {initCartridgeArt} from "./coolant-cartridge-recessed.mjs";
 import {createHologramControls,createControlInkTransport} from "./hologram-controls-held.mjs";
 import {createHologramLayout} from "./hologram-interface-layout.mjs";
 import {bindDriftPolicy,createDriftProjection} from "./drift-projection.mjs";
-import {bindSceneRenderPolicy,requireCleanGpu} from "./scene-render-policy.mjs";
+import {bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu} from "./scene-render-policy.mjs";
 import {createVisorBoot} from "./visor-boot-lidar-wosy.mjs";
 import {bindSpacecraftArt} from "./spacecraft-art.mjs";
 import {bindVisorText,createVisorInstrument} from "./visor-holograph-thin.mjs";
@@ -1772,6 +1772,7 @@ function hud(){
 }
 function text(id,value){const node=$(id);if(node.textContent!==value)node.textContent=value;}
 let timing;
+const timingTrace=createFlightTraceTransport(()=>startup,()=>frame);
 function setupTiming(){
  const copy=(line,flag=0)=>menuString("timing_copy",line,flag).text;
  const panel=document.createElement("aside");
@@ -1780,31 +1781,25 @@ function setupTiming(){
  const readout=document.createElement("output"), start=document.createElement("button"), save=document.createElement("button");
  start.type=save.type="button";start.textContent=copy(1);save.textContent=copy(2);save.disabled=true;
  panel.append(readout,start,save);document.querySelector("main").append(panel);
- let samples=[];
- const kind=copy(3,sceneRender.timingRenderer(!!rendererInfo,!!rasterSoftware));
+ const renderer=sceneRender.timingRenderer(!!rendererInfo,!!rasterSoftware);
  start.onclick=()=>{
-   const state=startup.timing_toggle(samples.length);
-   if(state===1)samples=[];
+   const state=startup.timing_trace_toggle();
    start.textContent=copy(1,state);save.disabled=state!==2;
  };
  save.onclick=()=>{
-   const url=URL.createObjectURL(new Blob([JSON.stringify({
-     format:"orbital-raf-v1",rendererClass:kind, samples,
-     columns:["elapsedMs","rafDeltaMs","backingWidth","backingHeight","deck","leg","phase","locked"]
-   })],{type:"application/json"}));
-   const a=document.createElement("a");a.href=url;a.download="orbital-frame-trace.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   const bytes=timingTrace.collect(()=>startup.timing_trace_report(renderer));
+   const url=URL.createObjectURL(new Blob(bytes,{type:"application/json"}));
+   const a=document.createElement("a");a.href=url;
+   a.download=timingTrace.text(startup.timing_trace_filename);a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),startup.timing_trace_revoke());
  };
  return t=>{
-   const event=startup.timing_frame(t,startup.flight_view_active(active,0,!!frame),samples.length);
    const w=canvas.width,h=canvas.height;
-   if(event&1)samples.push([startup.timing_record(0),startup.timing_record(1)].concat(w,h,frame[15],frame[16],frame[9],frame[17]));
+   const event=startup.timing_trace_frame(t,startup.flight_view_active(active,0,!!frame),w,h);
    if(event&2)start.click();
-   if(event&4){
-    const p=startup.timing_value(2);
-    const display=menuString("timing_readout",p);
-    readout.textContent=w+"×"+h+copy(4)+(display.state<0?display.text:p.toFixed(display.state))+copy(5);
-   }
+   if(event&4)readout.textContent=timingTrace.text(()=>startup.timing_trace_readout(w,h));
  };
+
 }
 function animate(t){
  if(flightFailed())return;
@@ -2136,7 +2131,7 @@ try{
  let sessionExports,flags;
  try{
   if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
-  sessionExports=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports;
+  sessionExports=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer(),timingTrace.imports)).instance.exports;
   const queryKeys=["entry","suit","entryDebug","quality","sky","practical","stationFinish","debug"];
   const optionFacts=queryKeys.map((name,slot)=>{
    const value=options.get(name)??"";

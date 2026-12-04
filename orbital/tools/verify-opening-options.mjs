@@ -1,7 +1,8 @@
+import {createFlightTraceTransport} from "../web/scene-render-policy.mjs";
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const bytes=readFileSync(process.argv[2]);
-const {instance:{exports:w}}=await WebAssembly.instantiate(bytes);
+const {instance:{exports:w}}=await WebAssembly.instantiate(bytes,createFlightTraceTransport(()=>null,()=>null).imports);
 for(let mask=0;mask<512;mask++){
  const [shell,orbital,procedural,debug,quality,sky,practical,finish,timing]=Array.from({length:9},(_,i)=>Boolean(mask>>i&1));
  const branded=shell&&!orbital&&!procedural;

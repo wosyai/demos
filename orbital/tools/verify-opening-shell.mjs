@@ -1,3 +1,4 @@
+import {createFlightTraceTransport} from "../web/scene-render-policy.mjs";
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -5,7 +6,7 @@ const [entry,sessionFile]=process.argv.slice(2);
 const source=readFileSync(entry,'utf8');
 const [,payload,program]=source.match(/<script data-wosy-shell="([^"]+)">([^]*?)<\/script>/);
 assert(payload.length>0);
-const session=(await WebAssembly.instantiate(readFileSync(sessionFile))).instance.exports;
+const session=(await WebAssembly.instantiate(readFileSync(sessionFile),createFlightTraceTransport(()=>null,()=>null).imports)).instance.exports;
 const cases=[
  ['',true],['?entry=orbital',false],['?suit=procedural',false],['?entry=orbital&suit=procedural',false],
  ['?entry=other&suit=stock',true],['?entry=Orbital',true],['?suit=Procedural',true],['?entry=orbital&entry=other',false],

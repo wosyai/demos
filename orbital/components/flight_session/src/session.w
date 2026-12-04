@@ -217,9 +217,9 @@ i32() timing_trace_toggle=fn{
  if(result==1){trace.clear();};
  result
 };
-i32(f64,i32,f64,f64,f64,f64,f64,f64) timing_trace_frame=fn(t,active,w,h,deck,leg,phase,locked){
+i32(f64,i32,f64,f64) timing_trace_frame=fn(t,active,w,h){
  i32 effect=timing_frame(t,active,trace.size());
- if((effect&1)!=0){trace.record(timing_record(0),timing_record(1),w,h,deck,leg,phase,locked);};
+ if((effect&1)!=0){trace.frame(timing_record(0),timing_record(1),w,h);};
  effect
 };
 unit(i32) timing_trace_report=fn(renderer){trace.report(renderer);};

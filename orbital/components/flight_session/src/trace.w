@@ -1,23 +1,25 @@
 %%start
-view=extern wasm "flight_trace_view" {unsafe unit(*?u8,i32) bytes;};
+view=extern wasm "flight_trace_view" {unsafe unit(*?u8,i32) bytes; f64(i32) frame_lane;};
 u8[44] trace_open=[123,34,102,111,114,109,97,116,34,58,34,111,114,98,105,116,97,108,45,114,97,102,45,118,49,34,44,34,114,101,110,100,101,114,101,114,67,108,97,115,115,34,58,34];
-unit() trace_open_emit=fn{send(core.pointer_cast<*?u8>(&?trace_open[0]),44);};
-u8[111] trace_cols=[34,44,34,99,111,108,117,109,110,115,34,58,91,34,101,108,97,112,115,101,100,77,115,34,44,34,114,97,102,68,101,108,116,97,77,115,34,44,34,98,97,99,107,105,110,103,87,105,100,116,104,34,44,34,98,97,99,107,105,110,103,72,101,105,103,104,116,34,44,34,100,101,99,107,34,44,34,108,101,103,34,44,34,112,104,97,115,101,34,44,34,108,111,99,107,101,100,34,93,44,34,115,97,109,112,108,101,115,34,58,91];
-unit() trace_cols_emit=fn{send(core.pointer_cast<*?u8>(&?trace_cols[0]),111);};
+unit() trace_open_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_open[0]),44);};};
+u8[13] trace_samples_open=[34,44,34,115,97,109,112,108,101,115,34,58,91];
+unit() trace_samples_open_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_samples_open[0]),13);};};
+u8[100] trace_cols=[93,44,34,99,111,108,117,109,110,115,34,58,91,34,101,108,97,112,115,101,100,77,115,34,44,34,114,97,102,68,101,108,116,97,77,115,34,44,34,98,97,99,107,105,110,103,87,105,100,116,104,34,44,34,98,97,99,107,105,110,103,72,101,105,103,104,116,34,44,34,100,101,99,107,34,44,34,108,101,103,34,44,34,112,104,97,115,101,34,44,34,108,111,99,107,101,100,34,93,125];
+unit() trace_cols_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_cols[0]),100);};};
 u8[19] trace_software=[115,111,102,116,119,97,114,101,32,114,97,115,116,101,114,105,122,101,114];
-unit() trace_software_emit=fn{send(core.pointer_cast<*?u8>(&?trace_software[0]),19);};
+unit() trace_software_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_software[0]),19);};};
 u8[35] trace_native=[114,101,110,100,101,114,101,114,32,110,111,116,32,105,100,101,110,116,105,102,105,101,100,32,97,115,32,115,111,102,116,119,97,114,101];
-unit() trace_native_emit=fn{send(core.pointer_cast<*?u8>(&?trace_native[0]),35);};
+unit() trace_native_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_native[0]),35);};};
 u8[21] trace_none=[114,101,110,100,101,114,101,114,32,110,111,116,32,114,101,112,111,114,116,101,100];
-unit() trace_none_emit=fn{send(core.pointer_cast<*?u8>(&?trace_none[0]),21);};
+unit() trace_none_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_none[0]),21);};};
 u8[20] trace_separator=[32,98,97,99,107,105,110,103,32,194,183,32,114,65,70,32,80,57,48,32];
-unit() trace_separator_emit=fn{send(core.pointer_cast<*?u8>(&?trace_separator[0]),20);};
+unit() trace_separator_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_separator[0]),20);};};
 u8[3] trace_dash=[226,128,148];
-unit() trace_dash_emit=fn{send(core.pointer_cast<*?u8>(&?trace_dash[0]),3);};
+unit() trace_dash_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_dash[0]),3);};};
 u8[3] trace_suffix=[32,109,115];
-unit() trace_suffix_emit=fn{send(core.pointer_cast<*?u8>(&?trace_suffix[0]),3);};
+unit() trace_suffix_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_suffix[0]),3);};};
 u8[24] trace_filename=[111,114,98,105,116,97,108,45,102,114,97,109,101,45,116,114,97,99,101,46,106,115,111,110];
-unit() trace_filename_emit=fn{send(core.pointer_cast<*?u8>(&?trace_filename[0]),24);};
+unit() trace_filename_emit=fn{unsafe{send(core.pointer_cast<*?u8>(&?trace_filename[0]),24);};};
 f64[8] trace_empty=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
 f64[8][20] trace_x=[trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty,trace_empty];
 f64[8][20][30] trace_y=[trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x,trace_x];
@@ -40,9 +42,15 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64) record=fn(a,b,c,d,e,f,g,h){
   u64 outer=core.int_extend<u64>(trace_count/600);
   u64 middle=core.int_extend<u64>((trace_count/20)%30);
   u64 inner=core.int_extend<u64>(trace_count%20);
-  trace_rows[outer][middle][inner]=[a,b,c,d,e,f,g,h];
+  trace_rows[outer][middle][inner][0]=a;trace_rows[outer][middle][inner][1]=b;
+  trace_rows[outer][middle][inner][2]=c;trace_rows[outer][middle][inner][3]=d;
+  trace_rows[outer][middle][inner][4]=e;trace_rows[outer][middle][inner][5]=f;
+  trace_rows[outer][middle][inner][6]=g;trace_rows[outer][middle][inner][7]=h;
   trace_count=trace_count+1;
  };
+};
+unit(f64,f64,f64,f64) frame=fn(elapsed,delta,w,h){
+ record(elapsed,delta,w,h,view.frame_lane(15),view.frame_lane(16),view.frame_lane(9),view.frame_lane(17));
 };
 f64(i32,i32) lane=fn(row,col){
  trace_rows[core.int_extend<u64>(row/600)][core.int_extend<u64>((row/20)%30)][core.int_extend<u64>(row%20)][core.int_extend<u64>(col)]
@@ -86,7 +94,7 @@ unit(i32) rows=fn(row){
 unit(i32) report=fn(renderer){
  trace_open_emit();
  if(renderer==0){trace_none_emit();}else{if(renderer==1){trace_software_emit();}else{trace_native_emit();};};
- trace_cols_emit();rows(0);emit(93);emit(125);flush();
+ trace_samples_open_emit();rows(0);trace_cols_emit();flush();
 };
 unit(f64,f64,f64) readout=fn(w,h,p90){
  number(w,false,false);emit(195);emit(151);number(h,false,false);

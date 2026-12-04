@@ -1,6 +1,7 @@
+import {createFlightTraceTransport} from "../../web/scene-render-policy.mjs";
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-const {instance:{exports:{session:s}}}=await WebAssembly.instantiate(readFileSync(process.argv[2]));
+const {instance:{exports:{session:s}}}=await WebAssembly.instantiate(readFileSync(process.argv[2]),createFlightTraceTransport(()=>null,()=>null).imports);
 let n=0;
 const expect=(value,...args)=>{assert.equal(s(...args),value,args.join(','));n++;};
 expect(2,1,0,0,0);expect(1,11,0,1,0);expect(2,11,0,0,1);expect(0,11,0,0,0);
