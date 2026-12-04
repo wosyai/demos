@@ -55,8 +55,8 @@ export class ApolloPose {
   };
   for(const op of this.rig.handPolicy.poseSteps(0))baseOps[op]();
   const debug={};
-  const feet=this.rig.legSamples();
-  for(const [side,row] of [["Left",feet[0]],["Right",feet[1]]]){
+  for(const [lane,side] of [[0,"Left"],[1,"Right"]]){
+   const row=this.rig.legPosePacket(lane);
    const upper=index(side+"UpperLeg"),lower=index(side+"LowerLeg"),ankle=index(side+"FootAnkle"),ball=index(side+"FootBall");
    if([upper,lower,ankle,ball].some(i=>i===undefined))throw Error("Incomplete Apollo lower-body skeleton");
    const aimLeg=(joint,child,a,b)=>arm.legAim(joints[joint],origin(joints[child]),body,row.slice(a,a+3),row.slice(b,b+3));
@@ -137,7 +137,7 @@ export class ApolloPose {
      const wristRest=joints[wrist],spread=arm.delta(origin(joints[little]),origin(joints[left]));
      const across=arm.across(wristRest,m,spread);
      const roll=this.rig.handPolicy.roll(across,forward,swing);
-     if(roll!==0)m=arm.twist(m,forward,roll);
+     if(!poseChoice(2,roll!==0,0))m=arm.twist(m,forward,roll);
     },
     3:()=>{m=arm.mount(m,mmu,fit);},
     4:()=>install(wrist,m),
