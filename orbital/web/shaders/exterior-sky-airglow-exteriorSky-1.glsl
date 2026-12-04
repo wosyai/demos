@@ -11,18 +11,18 @@ uniform highp usampler2D anchorMap;
 
 vec2 cdf(vec2 x){vec2 t=clamp(x,-1.,1.);return .5+t*(1.-.5*abs(t));}
 vec3 restoredCore(vec2 uv,vec2 gx,vec2 gy){
- vec2 p=vec2(fract(uv.x),clamp(uv.y,0.,.99999994))*(2.*vec2({{orbital:0}}));
+ vec2 p=vec2(fract(uv.x),clamp(uv.y,0.,.99999994))*(2.*vec2({{sky:43:2:1}}));
  ivec2 bin=ivec2(p*.5);
  highp uvec4 code=texelFetch(anchorMap,bin,0);
  highp uint w=code.x|(code.y<<8u)|(code.z<<16u)|(code.w<<24u);
  if(w==0u)return vec3(0.);
- vec2 delta=p-(vec2(bin)*2.+1.+vec2(w&63u,(w>>6u)&63u)*{{orbital:1}}-{{orbital:2}});
+ vec2 delta=p-(vec2(bin)*2.+1.+vec2(w&63u,(w>>6u)&63u)*{{sky:45:1:3}}-{{sky:46:1:1}});
  vec3 color=vec3((w>>12u)&31u,(w>>17u)&15u,(w>>21u)&15u)/vec3(31.,15.,15.);
- color=color*color*{{orbital:3}};
- vec2 width=max(vec2(.001),(abs(gx)+abs(gy))*(2.*vec2({{orbital:4}})));
- float r={{orbital:5}}+float((w>>25u)&7u)*{{orbital:6}};
+ color=color*color*{{sky:47:1:9}};
+ vec2 width=max(vec2(.001),(abs(gx)+abs(gy))*(2.*vec2({{sky:43:2:1}})));
+ float r={{sky:48:1:2}}+float((w>>25u)&7u)*{{sky:49:1:2}};
  vec2 cover=(cdf((delta+.5*width)/r)-cdf((delta-.5*width)/r))*r/width;
- const float wide={{orbital:7}};
+ const float wide={{sky:50:1:1}};
  vec2 halo=(cdf((delta+.5*width)/wide)-cdf((delta-.5*width)/wide))*wide/width;
  float sharp=float(w>>28u)/15.;
  return color*(sharp*cover.x*cover.y+(1.-sharp)*halo.x*halo.y*(r/ wide)*(r/ wide));
@@ -30,7 +30,7 @@ vec3 restoredCore(vec2 uv,vec2 gx,vec2 gy){
 
 vec3 orbitalStars(vec3 ray) {
   // Atlas-locked dust; dark void and bright stellar cores stay ungraded.
-  const mat3 galaxy=mat3({{orbital:8}});
+  const mat3 galaxy=mat3({{sky:20:9:7}});
   vec3 q=galaxy*ray;
   vec2 uv=vec2(atan(q.x,-q.z)*.159154943+.5,acos(clamp(q.y,-1.,1.))*.318309886);
   vec2 gx=dFdx(uv),gy=dFdy(uv);
@@ -39,22 +39,22 @@ vec3 orbitalStars(vec3 ray) {
   float density=dot(plate,vec3(.2126,.7152,.0722));
   float dust=smoothstep(.013,.115,density);
   float exposure=mix(.70,1.38,dust)*(1.-.28*smoothstep(.32,.77,density));
-  vec3 tint=mix(vec3({{orbital:9}}),vec3({{orbital:10}}),smoothstep(-.5,.5,q.x));
+  vec3 tint=mix(vec3({{sky:37:3:3}}),vec3({{sky:40:3:3}}),smoothstep(-.5,.5,q.x));
   float veil=density*dust*(1.-smoothstep(.18,.62,density));
   return plate*exposure+(1.-plate)*veil*tint+vec3(.001,.0013,.0018);
 }
 vec3 orbitalMoon(vec3 backdrop,vec3 ray,vec3 sun) {
   // Showcase angular size, independent of the orbital dynamics.
-  vec3 M=normalize(vec3({{orbital:11}}));
+  vec3 M=normalize(vec3({{sky:14:3:2}}));
   vec3 d=ray-M;
   float chord2=dot(d,d);
-  const float r2={{orbital:12}};
+  const float r2={{sky:17:1:8}};
   float edgeAA=max(fwidth(chord2),.000001);
   if(chord2>=r2+edgeAA*.65)return backdrop;
   float cover=1.-smoothstep(r2-edgeAA*.65,r2+edgeAA*.65,chord2);
   vec3 right=normalize(cross(M,vec3(0.,1.,0.)));
   vec3 up=cross(right,M);
-  vec2 disk=vec2(dot(ray,right),dot(ray,up))/{{orbital:13}};
+  vec2 disk=vec2(dot(ray,right),dot(ray,up))/{{sky:18:1:8}};
   float face=sqrt(max(0.,1.-dot(disk,disk)));
   vec3 normal=normalize(right*disk.x+up*disk.y-M*face);
   vec3 rock=moonReady==1?textureLod(moonMap,vec2(.5)+vec2(disk.x,-disk.y)*.495,0.).rgb:vec3(.59,128./255.,128./255.);
@@ -86,18 +86,18 @@ vec3 orbitalExterior(vec3 ray, vec3 backdrop, vec3 centerDir, float earthSinRadi
   // Angle from Sun expressed as half-chord; stable at dot ≈ 1.
   vec3 toSun=ray-S;
   float s2=dot(toSun,toSun);
-  float discRadius2={{orbital:14}};
+  float discRadius2={{sky:19:1:7}};
   float discAA=max(fwidth(s2),.000001);
   float disc=1.-smoothstep(discRadius2-discAA*.55,discRadius2+discAA*.55,s2);
   float beyond=max(0.,s2-discRadius2);
   // Two analytic scales from one reciprocal: broad warm corona, bright inner glare.
   float glareWing=max(0.,1.-s2*.32/.049)/(1.+beyond*410.);
   float glareCut=1.-smoothstep(.016,.049,s2);
-  vec3 glare=(vec3(.40,.24,.13)*glareWing+vec3({{orbital:15}})*glareWing*glareWing*glareWing)*glareCut;
+  vec3 glare=(vec3(.40,.24,.13)*glareWing+vec3({{sky:33:3:4}})*glareWing*glareWing*glareWing)*glareCut;
   float limbDark=.88+.12*sqrt(max(0.,1.-s2/discRadius2));
   // Composite the opaque photosphere over optical scatter. Adding saturated
   // inner glare to the disk would erase its limb darkening before tone clamp.
-  vec3 disk=vec3({{orbital:16}})*limbDark;
+  vec3 disk=vec3({{sky:30:3:4}})*limbDark;
   vec3 result=mix(orbitalMoon(backdrop,ray,S)+glare,disk,disc);
 
   // Closest approach: the ground can eclipse low air while leaving
@@ -107,7 +107,7 @@ vec3 orbitalExterior(vec3 ray, vec3 backdrop, vec3 centerDir, float earthSinRadi
   float tangentDist=max(length(tangent),.000001);
   // Measure optical column in reference Earth-radius units. Changing
   // apparent angular size changes direction, not the atmosphere's scale.
-  const float atmosphereAnchor={{orbital:17}};
+  const float atmosphereAnchor={{sky:29:1:12}};
   float altitude=max(0.,tangentDist-radius)*(atmosphereAnchor/radius);
   if(arc<edge-aa&&altitude>.043)return clamp(result,0.,1.);
   float tangentSun=dot(tangent,S)/tangentDist;
@@ -156,7 +156,7 @@ vec3 orbitalExterior(vec3 ray, vec3 backdrop, vec3 centerDir, float earthSinRadi
       // The antialiased silhouette fringe can extend beyond the sphere.
       // Keep its filtering distance bounded by the genuine nearest point.
       float footprint=earthTexelAngle*max(1.-radius,distanceToSurface)/max(.02,projected);
-      float gain=feather*(1.-smoothstep(5.,{{orbital:18}},footprint));
+      float gain=feather*(1.-smoothstep(5.,{{sky:36:1:1}},footprint));
       if(gain>0.){
         float fine=(textureLod(earthFine,vec3(st,float(layer)),clamp(log2(max(1.,footprint)),0.,3.)).r-128./255.)*.5;
         albedo=clamp(albedo+gain*fine,0.,1.);

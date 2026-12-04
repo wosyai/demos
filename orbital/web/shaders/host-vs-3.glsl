@@ -12,8 +12,8 @@ flat out int metalFinish;
 flat out int cargoCollar;
 out vec3 fittedNormal;
 out vec2 armUV;
-{{orbital:0}}
-{{orbital:1}}
+{{include:view}}
+{{include:skinVertex}}
 vec3 loadNormal(float code){
  uint enc=uint(-code)-1u;
  vec2 v=vec2(float(enc/255u),float(enc%255u))/127.-1.;
@@ -30,13 +30,13 @@ void main(){
  metalFinish=0;
  cargoCollar=abs(material.y-1.20)<.0001?1:0;
  if(cargoCollar==1)material.y=.34;
- if(abs(material.y-{{orbital:2}})<.00010){material.y=.11;metalFinish=1;}
- else if(abs(material.y-{{orbital:3}})<.00010){material.y=.62;metalFinish=2;}
- else if(abs(material.y-{{orbital:4}})<.00010){material.y=.632;metalFinish=3;}
- else if(abs(material.y-{{orbital:5}})<.00010){material.y=.631;metalFinish=3;}
- else if(abs(material.y-{{orbital:6}})<.00010){material.y=.719;metalFinish=4;}
- else if(abs(material.y-{{orbital:7}})<.00010){material.y=.630;metalFinish=5;}
- else if(abs(material.y-{{orbital:8}})<.00010){material.y=.62;metalFinish=5;}
+ if(abs(material.y-{{material:113:1:8}})<.00010){material.y=.11;metalFinish=1;}
+ else if(abs(material.y-{{material:114:1:8}})<.00010){material.y=.62;metalFinish=2;}
+ else if(abs(material.y-{{material:115:1:8}})<.00010){material.y=.632;metalFinish=3;}
+ else if(abs(material.y-{{material:116:1:8}})<.00010){material.y=.631;metalFinish=3;}
+ else if(abs(material.y-{{material:117:1:8}})<.00010){material.y=.719;metalFinish=4;}
+ else if(abs(material.y-{{material:118:1:8}})<.00010){material.y=.630;metalFinish=5;}
+ else if(abs(material.y-{{material:119:1:8}})<.00010){material.y=.62;metalFinish=5;}
 
  fittedNormal=armPose.w<0.?(mat.x<0.?loadNormal(mat.x):vec3(0.)):mix(openNormal,closedNormal,armPose.w);
  uint uvHigh=uint(round(color.a*255.));

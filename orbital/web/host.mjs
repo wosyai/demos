@@ -1,6 +1,6 @@
 import {bindBrowserEffects} from "./browser-effects.mjs";
-import {readShader,composeShader} from "./browser-boundary.mjs";
-const [glsl1,glsl2,glsl3,glsl4,glsl5,glsl6,glsl7,glsl8,glsl9,glsl10,glsl11,glsl12,glsl13]=await Promise.all([
+import {readShader,composeShader,bindShader} from "./browser-boundary.mjs";
+const [glsl1,glsl2,glsl3,glsl4,glsl5,glsl6,glsl7,glsl8,glsl9,glsl10,glsl11,glsl12,glsl13,glslSky]=await Promise.all([
  readShader(new URL("./shaders/host-view-1.glsl",import.meta.url)),
  readShader(new URL("./shaders/host-skinVertex-2.glsl",import.meta.url)),
  readShader(new URL("./shaders/host-vs-3.glsl",import.meta.url)),
@@ -13,7 +13,8 @@ const [glsl1,glsl2,glsl3,glsl4,glsl5,glsl6,glsl7,glsl8,glsl9,glsl10,glsl11,glsl1
  readShader(new URL("./shaders/host-fs-10.glsl",import.meta.url)),
  readShader(new URL("./shaders/host-svs-11.glsl",import.meta.url)),
  readShader(new URL("./shaders/host-sfs-12.glsl",import.meta.url)),
- readShader(new URL("./shaders/host-skyCopyFS-13.glsl",import.meta.url))
+ readShader(new URL("./shaders/host-skyCopyFS-13.glsl",import.meta.url)),
+ readShader(new URL("./shaders/exterior-sky-airglow-exteriorSky-1.glsl",import.meta.url))
 ]);
 import {bindTurnedMesh} from "./turned_mesh_bridge.mjs";
 import {createContactInk} from "./contact-ink-cargo-cycle.mjs";
@@ -32,7 +33,6 @@ import {createPointerContacts,bindPointerIntent} from "./pointer-intent.mjs";
 import {targetSurface,pickFragment,bindEquipment,equipmentPicker} from "./equipment-pick.mjs";
 let flightHud;
 import {earthDetail} from "./earth-detail.mjs";
-import {exteriorSky} from "./exterior-sky-airglow.mjs";
 import {loadApolloBody,loadProceduralSuit} from "./apollo-woven-suit.mjs";
 import {bindAvatarRig,bindApolloHandPolicy} from "./rig-wosy-apple-cradle.mjs";
 let avatarRig,rigRow;
@@ -228,26 +228,19 @@ let rasterSoftware,detailHardware;
 const viewLanes=new Float64Array(4),viewOptics=viewLanes.subarray(0,2),viewClip=viewLanes.subarray(2);
 const view = glsl1;
 const skinVertex=glsl2;
-const vs = profile=>composeShader(glsl3,view,skinVertex,profile[113].toFixed(8),profile[114].toFixed(8),profile[115].toFixed(8),profile[116].toFixed(8),profile[117].toFixed(8),profile[118].toFixed(8),profile[119].toFixed(8));
+const vs = material=>bindShader(glsl3,{material},{view,skinVertex});
 // Wosy's one Sun drives the station, fitted suit, depth pass and sky.
 let orbitalSun, skyArt,materialArt,anchorInput;
-const glslVec=v=>"vec3("+Array.from(v,x=>x.toFixed(7)).join(",")+")";
-const sunShader = profile => composeShader(glsl4,glslVec(profile.subarray(0,3)),glslVec(profile.subarray(9,12)),glslVec(profile.subarray(3,6)),profile[12].toFixed(7),glslVec(profile.subarray(6,9)),profile[12].toFixed(7),profile[13].toFixed(7));
+const sunShader = sky=>bindShader(glsl4,{sky});
 const depthVS=sun=>composeShader(glsl5,sun,skinVertex);
 const depthFS=glsl6;
 const sunCompare=glsl7;
-const earthLightingShader=profile=>{
- const n=i=>profile[i].toFixed(8);
- return composeShader(glsl8,n(109),n(110),n(111),n(103),n(104),n(105),n(112),n(112),n(106),n(107),n(108));
-};
-const exteriorMaterial=(sun,profile)=>{
-const n=i=>profile[i].toFixed(8);
-const v=i=>`vec3(${n(i)},${n(i+1)},${n(i+2)})`;
-return composeShader(glsl9,sun,sunCompare,earthLightingShader(profile),v(5),n(10),n(11),n(12),n(13),n(8),n(9),n(9),n(8),n(14),n(15),n(16),n(17),n(18),n(19),n(20),n(21),n(15),v(22),v(25),n(28),v(29),v(32),n(35),v(36),v(39),n(42),v(43),v(46),n(49),n(85),n(86),n(80),n(85),n(81),n(80),n(81),n(85),n(82),n(81),n(82),n(83),n(86),n(84),n(83),n(84),n(87),n(87),n(87),n(87),n(88),n(88),n(91),n(91),n(89),n(90),n(93),n(93),n(92),n(93),n(93),v(94),v(97),v(100),n(123),n(122),n(120),n(121),n(2),n(1),n(3),n(75),n(3),n(62),n(63),n(64),n(65),n(66),n(69),n(70),n(4),n(71),n(72),n(73),n(67),n(63),n(65),n(68),n(0),n(75),n(75),n(76),n(77),n(78),n(124),n(125),n(3),n(79),n(126),n(127),n(128),n(130),n(131),n(128),n(129));
-};
+const earthLightingShader=material=>bindShader(glsl8,{material});
+const exteriorMaterial=(sun,material)=>
+ bindShader(glsl9,{material},{sun,sunCompare,earthLighting:earthLightingShader(material)});
 const fs = (sun,material)=>composeShader(glsl10,view,exteriorMaterial(sun,material),targetSurface);
 const svs=glsl11;
-const sfs=(sun,profile)=>composeShader(glsl12,view,sun,exteriorSky(profile));
+const sfs=(sun,sky)=>composeShader(glsl12,view,sun,bindShader(glslSky,{sky}));
 // Reproject the static planet only when the helmet turns or the canvas
 // changes size. Most thrust frames keep the same view direction.
 const skyCopyFS=glsl13;

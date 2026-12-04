@@ -1,9 +1,9 @@
 
-const vec3 sunDir={{orbital:0}};
+const vec3 sunDir=vec3({{sky:0:3:7}});
 vec3 lightClip(vec3 p){
- vec3 q=p-{{orbital:1}};
- return vec3(dot(q,{{orbital:2}})/{{orbital:3}},
-             dot(q,{{orbital:4}})/{{orbital:5}},
-            -dot(q,sunDir)/{{orbital:6}});
+ vec3 q=p-vec3({{sky:9:3:7}});
+ return vec3(dot(q,vec3({{sky:3:3:7}}))/{{sky:12:1:7}},
+             dot(q,vec3({{sky:6:3:7}}))/{{sky:12:1:7}},
+            -dot(q,sunDir)/{{sky:13:1:7}});
 }
 

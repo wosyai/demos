@@ -11,3 +11,16 @@ export function composeShader(source,...values) {
   return values[Number(slot)];
  });
 }
+// Declarative shader input holes name the WOSY packet, lanes, and GLSL lexical precision.
+// No coefficient, geometry, mix or choice is implemented by this renderer.
+export function bindShader(source,packets,includes={}){
+ return source.replace(/\{\{([A-Za-z]+):([A-Za-z]+|\d+)(?::(\d+):(\d+))?\}\}/g,(_,kind,lane,length,places)=>{
+  if(kind==="include"){
+   if(typeof includes[lane]!=="string")throw Error("Missing shader include "+lane);
+   return includes[lane];
+  }
+  const packet=packets[kind],count=Number(length),start=Number(lane);
+  if(!packet||!Number.isInteger(start)||!(count>0)||start+count>packet.length)throw Error("Missing shader packet lanes: "+kind+":"+lane);
+  return Array.from(packet.subarray(start,start+count),value=>value.toFixed(Number(places))).join(",");
+ });
+}
