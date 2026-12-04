@@ -1,5 +1,4 @@
 %%start
-std=namespace std "bootstrap.w";
 browser=extern wasm "render_scene_browser" {
  i32(i32) renderer_char;
  i32(i32) earth_css_char;
@@ -357,19 +356,26 @@ i32(i32,i32) scene_draw_records=fn(kind,words){
  if(words<0||words%stride!=0){0}else{words/stride}
 };
 i32(i32) lowercase=fn(c){if(c>=65&&c<=90){c+32}else{c}};
-bool(std.utf8,i32,i32,i32) renderer_prefix=fn(token,n,at,lane){
+struct copy Token { u8[19] data; u64 length; }
+Token basic_render_driver_token={.data=[98,97,115,105,99,32,114,101,110,100,101,114,32,100,114,105,118,101,114];.length=19;};
+Token llvmpipe_token={.data=[108,108,118,109,112,105,112,101,0,0,0,0,0,0,0,0,0,0,0];.length=8;};
+Token software_token={.data=[115,111,102,116,119,97,114,101,0,0,0,0,0,0,0,0,0,0,0];.length=8;};
+Token swiftshader_token={.data=[115,119,105,102,116,115,104,97,100,101,114,0,0,0,0,0,0,0,0];.length=11;};
+Token swrast_token={.data=[115,119,114,97,115,116,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=6;};
+Token warp_token={.data=[119,97,114,112,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=4;};
+bool(Token,i32,i32,i32) renderer_prefix=fn(token,n,at,lane){
  if(core.int_extend<u64>(lane)==token.length){true}else{
   if(at+lane>=n){false}else{
-   i32 c=core.int_extend<i32>(unsafe{core.load<u8>(core.offset<u8>(token.data,core.int_extend<i64>(lane)))});
+   i32 c=core.int_extend<i32>(token.data[core.int_extend<u64>(lane)]);
    if(c==lowercase(browser.renderer_char(at+lane))){renderer_prefix(token,n,at,lane+1)}else{false}
   }
  }
 };
 bool(i32,i32) software_renderer=fn(n,at){
  if(at>=n){false}else{
-  if(renderer_prefix("swiftshader",n,at,0)||renderer_prefix("llvmpipe",n,at,0)||
-   renderer_prefix("swrast",n,at,0)||renderer_prefix("software",n,at,0)||
-   renderer_prefix("warp",n,at,0)||renderer_prefix("basic render driver",n,at,0)){true}
+  if(renderer_prefix(swiftshader_token,n,at,0)||renderer_prefix(llvmpipe_token,n,at,0)||
+   renderer_prefix(swrast_token,n,at,0)||renderer_prefix(software_token,n,at,0)||
+   renderer_prefix(warp_token,n,at,0)||renderer_prefix(basic_render_driver_token,n,at,0)){true}
   else{software_renderer(n,at+1)}
  }
 };

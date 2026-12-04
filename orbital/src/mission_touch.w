@@ -1,6 +1,6 @@
 %%start
 std = namespace std "bootstrap.w";
-bridge=extern wasm "mission_view" { unsafe unit(*?u8,u32) mission_touch_copy; unsafe unit(*?u8,u32) mission_metric_text; };
+bridge=extern wasm "mission_view" { unsafe unit(*?u8,u32) mission_touch_copy; unsafe unit(*?u8,u32,u32) mission_metric_text; };
 unit(std.utf8) emit_button=fn(text){unsafe {bridge.mission_touch_copy(text.data,core.int_trunc<u32>(text.length));};};
 std.utf8 touch_catalog="\nTake EVA kit\nRelease berth\nInstall dish\nStart interception\nHold to grab\nPick up part\nLock cartridge\nPick up dish\nPick up keyboard\nRelease to let go\nKeep holding\nLift to release grip";
 i32[14] touch_offsets=[0,1,14,28,41,60,73,86,101,114,131,149,162,183];
@@ -10,7 +10,7 @@ unit(i32) touch_copy_line=fn(line){
   i32 start=touch_offsets[slot];i32 size=touch_offsets[slot+1]-start-1;
   if(size>0){
    i64 positive_size=core.int_extend<i64>(size);
-   unsafe{bridge.mission_metric_text(core.offset<u8>(touch_catalog.data,core.int_extend<i64>(start)),core.int_trunc<u32>(positive_size));};
+   unsafe{bridge.mission_metric_text(touch_catalog.data,core.int_trunc<u32>(positive_size),core.int_trunc<u32>(start));};
   };
  };
 };

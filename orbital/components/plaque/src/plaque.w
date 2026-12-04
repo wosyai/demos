@@ -93,50 +93,46 @@ Point(Form,f64,f64) point=fn(face,u,v){
 };
 Point(Point) rear=fn(p){{.x=p.x-0.0317;.y=p.y;.z=p.z-0.0244;}};
 Point(Point) lower_mount=fn(p){{.x=p.x;.y=p.y-0.053*2.0;.z=p.z;}};
-*?u8 mesh_bytes=null;
-i32 mesh_lanes=0;
-unit(f64) mesh_lane=fn(value){
- *?f32 rows=unsafe{core.pointer_cast<*?f32>(mesh_bytes)};
- *!f32 slot=unsafe{core.pointer_cast<*!f32>(core.offset<f32>(rows,core.int_extend<i64>(mesh_lanes)))};
- *slot=core.float_trunc<f32>(value);mesh_lanes=mesh_lanes+1;
+struct PlaqueMesh { f32[] rows; u64 used; }
+unit(*!PlaqueMesh,f64) mesh_lane=fn(mesh,value){
+ (*mesh).rows[(*mesh).used]=core.float_trunc<f32>(value);
+ (*mesh).used=(*mesh).used+1;
 };
-unit(Point,f64,f64,f64) vertex=fn(p,u,v,role){
- mesh_lane(p.x);mesh_lane(p.y);mesh_lane(p.z);mesh_lane(u);mesh_lane(v);mesh_lane(role);
+unit(*!PlaqueMesh,Point,f64,f64,f64) vertex=fn(mesh,p,u,v,role){
+ mesh_lane(mesh,p.x);mesh_lane(mesh,p.y);mesh_lane(mesh,p.z);mesh_lane(mesh,u);mesh_lane(mesh,v);mesh_lane(mesh,role);
 };
-unit(Point,Point,Point,Point,f64) quad=fn(a,b,c,d,role){
- vertex(a,0.0,0.0,role);vertex(b,1.0,0.0,role);vertex(c,1.0,1.0,role);
- vertex(a,0.0,0.0,role);vertex(c,1.0,1.0,role);vertex(d,0.0,1.0,role);
+unit(*!PlaqueMesh,Point,Point,Point,Point,f64) quad=fn(mesh,a,b,c,d,role){
+ vertex(mesh,a,0.0,0.0,role);vertex(mesh,b,1.0,0.0,role);vertex(mesh,c,1.0,1.0,role);
+ vertex(mesh,a,0.0,0.0,role);vertex(mesh,c,1.0,1.0,role);vertex(mesh,d,0.0,1.0,role);
 };
-unit(Form,f64) mount=fn(face,u){
+unit(*!PlaqueMesh,Form,f64) mount=fn(mesh,face,u){
  Point p=rear(point(face,u,0.51));
  Point a={.x=-1.618;.y=p.y+0.053;.z=p.z-0.047;};
  Point b={.x=p.x;.y=a.y;.z=a.z;};
  Point c={.x=p.x;.y=a.y;.z=p.z+0.047;};
  Point d={.x=a.x;.y=a.y;.z=c.z;};
  Point al=lower_mount(a);Point bl=lower_mount(b);Point cl=lower_mount(c);Point dl=lower_mount(d);
- quad(a,b,c,d,0.0);quad(dl,cl,bl,al,0.0);quad(a,al,bl,b,0.0);quad(c,cl,dl,d,0.0);
+ quad(mesh,a,b,c,d,0.0);quad(mesh,dl,cl,bl,al,0.0);quad(mesh,a,al,bl,b,0.0);quad(mesh,c,cl,dl,d,0.0);
 };
-unit(Form,UV,f64) probe=fn(face,uv,fraction){
+unit(*!PlaqueMesh,Form,UV,f64) probe=fn(mesh,face,uv,fraction){
  Point q=point(face,uv.l+(uv.r-uv.l)*fraction,uv.t+(uv.b-uv.t)*0.50);
  Point projected={.x=q.x+0.010*plane_z;.y=q.y;.z=q.z+0.010*plane_x;};
- vertex(projected,0.0,0.0,0.0);
+ vertex(mesh,projected,0.0,0.0,0.0);
 };
-unit(Form,UV) probe_row=fn(face,uv){probe(face,uv,0.30);probe(face,uv,0.50);probe(face,uv,0.70);};
+unit(*!PlaqueMesh,Form,UV) probe_row=fn(mesh,face,uv){probe(mesh,face,uv,0.30);probe(mesh,face,uv,0.50);probe(mesh,face,uv,0.70);};
 unit(i32) plaque_mesh=fn(id){
  Form face=form(id);
  i32 count=6*(6+2*4);
  i32 lanes=(count+9)*6;
- mesh_bytes=unsafe{core.alloc(core.int_extend<u64>(lanes)*4,4)};
- mesh_lanes=0;
- if(mesh_bytes!=null){
+ u64 extent=core.int_extend<u64>(lanes);
+ f32[extent] rows;
+ PlaqueMesh mesh={.rows=rows;.used=0;};
  Point a=point(face,0.0,0.0);Point b=point(face,1.0,0.0);Point c=point(face,1.0,1.0);Point d=point(face,0.0,1.0);
  Point ar=rear(a);Point br=rear(b);Point cr=rear(c);Point dr=rear(d);
- quad(a,b,c,d,1.0);quad(ar,br,b,a,0.0);quad(dr,d,c,cr,0.0);quad(b,br,cr,c,0.0);quad(ar,a,d,dr,0.0);quad(br,ar,dr,cr,0.0);
- mount(face,0.22);mount(face,0.78);
- probe_row(face,normalized_rect(face,id,0));probe_row(face,normalized_rect(face,id,1));probe_row(face,normalized_rect(face,id,2));
-  if(mesh_lanes==lanes){unsafe{browser.draw_buffer(mesh_bytes,lanes,count,count,count+3,count+6);};};
-  unsafe{core.free(mesh_bytes);};mesh_bytes=null;
- };
+ quad(&!mesh,a,b,c,d,1.0);quad(&!mesh,ar,br,b,a,0.0);quad(&!mesh,dr,d,c,cr,0.0);quad(&!mesh,b,br,cr,c,0.0);quad(&!mesh,ar,a,d,dr,0.0);quad(&!mesh,br,ar,dr,cr,0.0);
+ mount(&!mesh,face,0.22);mount(&!mesh,face,0.78);
+ probe_row(&!mesh,face,normalized_rect(face,id,0));probe_row(&!mesh,face,normalized_rect(face,id,1));probe_row(&!mesh,face,normalized_rect(face,id,2));
+ if(mesh.used==extent){unsafe{browser.draw_buffer(core.pointer_cast<*?u8>(&?mesh.rows[0]),lanes,count,count,count+3,count+6);};};
 };
 unit(i32,i32) plaque_uv=fn(id,kind){
  UV uv=normalized_rect(form(id),id,kind);
@@ -356,12 +352,12 @@ unit(i32,i32) plaque_art=fn(id,pg){
  action_node(id,1,plaque_page_recipe(pg,7,0),plaque_page_recipe(pg,8,0),16);
  action_node(id,2,plaque_page_recipe(pg,2,0),plaque_page_recipe(pg,8,1),16);
 };
-struct copy PlaqueStyle { *?u8 storage; i64 count; }
-PlaqueStyle link_style={.storage=null;.count=0;};
-PlaqueStyle mission_style={.storage=null;.count=0;};
-PlaqueStyle controls_style={.storage=null;.count=0;};
-PlaqueStyle(i32) plaque_style_state=fn(kind){
- if(kind==0){link_style}else{if(kind==1){mission_style}else{controls_style}}
+struct PlaqueStyle { i32[] storage; i64 count; }
+PlaqueStyle link_style={.storage=[];.count=0;};
+PlaqueStyle mission_style={.storage=[];.count=0;};
+PlaqueStyle controls_style={.storage=[];.count=0;};
+*PlaqueStyle(i32) plaque_style_state=fn(kind){
+ if(kind==0){&link_style}else{if(kind==1){&mission_style}else{&controls_style}}
 };
 unit(i32,PlaqueStyle) plaque_style_install=fn(kind,row){
  if(kind==0){link_style=row;}else{if(kind==1){mission_style=row;}else{controls_style=row;};};
@@ -369,33 +365,28 @@ unit(i32,PlaqueStyle) plaque_style_install=fn(kind,row){
 i64(i32) plaque_style_size=fn(slot){
  if(slot>=5){0}else{1+core.int_extend<i64>(browser.css_length(slot))+plaque_style_size(slot+1)}
 };
-i32(*?u8,i64) plaque_style_read=fn(bytes,at){
- unsafe{core.load<i32>(core.pointer_cast<*?i32>(core.offset<u8>(bytes,at*4)))}
-};
-unit(*?u8,i64,i32) plaque_style_write=fn(bytes,at,unit_value){
- *!i32 cell=unsafe{core.pointer_cast<*!i32>(core.offset<u8>(bytes,at*4))};
- *cell=unit_value;
-};
-bool(*?u8,i64,i32,i32,i32) plaque_style_same_units=fn(bytes,base,slot,i,unit_count){
+i32(*PlaqueStyle,i64) plaque_style_read=fn(bytes,at){(*bytes).storage[core.int_extend<u64>(at)]};
+unit(*!PlaqueStyle,i64,i32) plaque_style_write=fn(bytes,at,unit_value){(*bytes).storage[core.int_extend<u64>(at)]=unit_value;};
+bool(*PlaqueStyle,i64,i32,i32,i32) plaque_style_same_units=fn(bytes,base,slot,i,unit_count){
  if(i>=unit_count){true}else{
   plaque_style_read(bytes,base+core.int_extend<i64>(i))==browser.css_unit(slot,i)
    &&plaque_style_same_units(bytes,base,slot,i+1,unit_count)
  }
 };
-bool(*?u8,i64,i32) plaque_style_same=fn(bytes,base,slot){
+bool(*PlaqueStyle,i64,i32) plaque_style_same=fn(bytes,base,slot){
  if(slot>=5){true}else{
   i32 unit_count=browser.css_length(slot);
   plaque_style_read(bytes,base)==unit_count&&plaque_style_same_units(bytes,base+1,slot,0,unit_count)
    &&plaque_style_same(bytes,base+1+core.int_extend<i64>(unit_count),slot+1)
  }
 };
-unit(*?u8,i64,i32,i32,i32) plaque_style_copy_units=fn(bytes,base,slot,i,unit_count){
+unit(*!PlaqueStyle,i64,i32,i32,i32) plaque_style_copy_units=fn(bytes,base,slot,i,unit_count){
  if(i<unit_count){
   plaque_style_write(bytes,base+core.int_extend<i64>(i),browser.css_unit(slot,i));
   plaque_style_copy_units(bytes,base,slot,i+1,unit_count);
  };
 };
-unit(*?u8,i64,i32) plaque_style_copy=fn(bytes,base,slot){
+unit(*!PlaqueStyle,i64,i32) plaque_style_copy=fn(bytes,base,slot){
  if(slot<5){
   i32 unit_count=browser.css_length(slot);plaque_style_write(bytes,base,unit_count);
   plaque_style_copy_units(bytes,base+1,slot,0,unit_count);
@@ -404,18 +395,17 @@ unit(*?u8,i64,i32) plaque_style_copy=fn(bytes,base,slot){
 };
 i32(i32,i32,i32) plaque_style_observe=fn(op,kind,native_same){
  if(kind<0||kind>2){-1}else{
-  PlaqueStyle previous=plaque_style_state(kind);
   i64 extent=plaque_style_size(0);
   if(op==0){
-   if(native_same!=0&&previous.storage!=null&&previous.count==extent&&plaque_style_same(previous.storage,0,0)){0}else{1}
+   *PlaqueStyle previous=plaque_style_state(kind);
+   if(native_same!=0&&(*previous).count==extent&&extent>0&&plaque_style_same(previous,0,0)){0}else{1}
   }else{if(extent<5||extent>1073741823){-1}else{
-   *?u8 bytes=unsafe{core.alloc(core.int_extend<u64>(core.int_trunc<u32>(extent))*4,4)};
-   if(bytes==null){-1}else{
-    plaque_style_copy(bytes,0,0);
-    plaque_style_install(kind,{.storage=bytes;.count=extent;});
-    if(previous.storage!=null){unsafe{core.free(previous.storage);};};
-    1
-   }
+   u64 capacity=core.int_extend<u64>(core.int_trunc<u32>(extent));
+   i32[capacity] storage;
+   PlaqueStyle row={.storage=storage;.count=extent;};
+   plaque_style_copy(&!row,0,0);
+   plaque_style_install(kind,row);
+   1
   }}
  }
 };

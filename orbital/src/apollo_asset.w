@@ -1,5 +1,4 @@
 %%start
-std=namespace std "bootstrap.w";
 data=extern wasm "apollo_asset_buffer" {
  i32(i32) latin;
  i32(i32) word;
@@ -11,15 +10,60 @@ data=extern wasm "apollo_asset_buffer" {
  i32(i32) covered;
  unit(i32,i32,i32) keep;
 };
-std.utf8 left="Left";
-std.utf8 right="Right";
-std.utf8 lower="ArmLower";
-std.utf8 upper="ArmUpper";
-std.utf8 hand="Hand";
-bool(std.utf8,i32,i32,i32) prefix_at=fn(prefix,offset,length,lane){
+struct copy Token { u8[24] data; u64 length; }
+Token left={.data=[76,101,102,116,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=4;};
+Token right={.data=[82,105,103,104,116,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=5;};
+Token lower={.data=[65,114,109,76,111,119,101,114,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=8;};
+Token upper={.data=[65,114,109,85,112,112,101,114,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=8;};
+Token hand={.data=[72,97,110,100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=4;};
+Token helmet_visor={.data=[104,101,108,109,101,116,95,118,105,115,111,114,0,0,0,0,0,0,0,0,0,0,0,0];.length=12;};
+Token helmet_shell={.data=[104,101,108,109,101,116,95,115,104,101,108,108,0,0,0,0,0,0,0,0,0,0,0,0];.length=12;};
+Token helmet_neck_ring={.data=[104,101,108,109,101,116,95,110,101,99,107,95,114,105,110,103,0,0,0,0,0,0,0,0];.length=16;};
+Token helmet_visor_assembly={.data=[104,101,108,109,101,116,95,118,105,115,111,114,95,97,115,115,101,109,98,108,121,0,0,0];.length=21;};
+Token forearm_body={.data=[102,111,114,101,97,114,109,95,103,97,117,103,101,95,98,111,100,121,0,0,0,0,0,0];.length=18;};
+Token forearm_face={.data=[102,111,114,101,97,114,109,95,103,97,117,103,101,95,102,97,99,101,0,0,0,0,0,0];.length=18;};
+Token forearm_glass={.data=[102,111,114,101,97,114,109,95,103,97,117,103,101,95,103,108,97,115,115,0,0,0,0,0];.length=19;};
+Token forearm_ticks={.data=[102,111,114,101,97,114,109,95,103,97,117,103,101,95,116,105,99,107,115,0,0,0,0,0];.length=19;};
+Token glove_tips={.data=[103,108,111,118,101,95,102,105,110,103,101,114,116,105,112,115,0,0,0,0,0,0,0,0];.length=16;};
+Token glove={.data=[103,108,111,118,101,115,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=6;};
+Token wrist_rings={.data=[119,114,105,115,116,95,114,105,110,103,115,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=11;};
+Token watch={.data=[119,114,105,115,116,119,97,116,99,104,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=10;};
+Token watch_glass={.data=[119,114,105,115,116,119,97,116,99,104,95,103,108,97,115,115,0,0,0,0,0,0,0,0];.length=16;};
+Token torso_arms={.data=[115,117,105,116,95,116,111,114,115,111,95,97,114,109,115,0,0,0,0,0,0,0,0,0];.length=15;};
+Token legs={.data=[115,117,105,116,95,108,101,103,115,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=9;};
+Token thigh_pockets={.data=[116,104,105,103,104,95,112,111,99,107,101,116,115,0,0,0,0,0,0,0,0,0,0,0];.length=13;};
+Token thigh_flap={.data=[116,104,105,103,104,95,112,111,99,107,101,116,95,102,108,97,112,0,0,0,0,0,0,0];.length=17;};
+Token glb_scalar={.data=[83,67,65,76,65,82,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=6;};
+Token glb_v2={.data=[86,69,67,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=4;};
+Token glb_v3={.data=[86,69,67,51,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=4;};
+Token glb_v4={.data=[86,69,67,52,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=4;};
+Token glb_m4={.data=[77,65,84,52,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=4;};
+Token distal_token={.data=[68,105,115,116,97,108,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=6;};
+Token indexdistal_token={.data=[73,110,100,101,120,68,105,115,116,97,108,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=11;};
+Token indexintermediate_token={.data=[73,110,100,101,120,73,110,116,101,114,109,101,100,105,97,116,101,0,0,0,0,0,0,0];.length=17;};
+Token indexproximal_token={.data=[73,110,100,101,120,80,114,111,120,105,109,97,108,0,0,0,0,0,0,0,0,0,0,0];.length=13;};
+Token intermediate_token={.data=[73,110,116,101,114,109,101,100,105,97,116,101,0,0,0,0,0,0,0,0,0,0,0,0];.length=12;};
+Token lefthand_token={.data=[76,101,102,116,72,97,110,100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=8;};
+Token lefthandthumbmetacarpal_token={.data=[76,101,102,116,72,97,110,100,84,104,117,109,98,77,101,116,97,99,97,114,112,97,108,0];.length=23;};
+Token littledistal_token={.data=[76,105,116,116,108,101,68,105,115,116,97,108,0,0,0,0,0,0,0,0,0,0,0,0];.length=12;};
+Token littleintermediate_token={.data=[76,105,116,116,108,101,73,110,116,101,114,109,101,100,105,97,116,101,0,0,0,0,0,0];.length=18;};
+Token littleproximal_token={.data=[76,105,116,116,108,101,80,114,111,120,105,109,97,108,0,0,0,0,0,0,0,0,0,0];.length=14;};
+Token middledistal_token={.data=[77,105,100,100,108,101,68,105,115,116,97,108,0,0,0,0,0,0,0,0,0,0,0,0];.length=12;};
+Token middleintermediate_token={.data=[77,105,100,100,108,101,73,110,116,101,114,109,101,100,105,97,116,101,0,0,0,0,0,0];.length=18;};
+Token middleproximal_token={.data=[77,105,100,100,108,101,80,114,111,120,105,109,97,108,0,0,0,0,0,0,0,0,0,0];.length=14;};
+Token proximal_token={.data=[80,114,111,120,105,109,97,108,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=8;};
+Token righthand_token={.data=[82,105,103,104,116,72,97,110,100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=9;};
+Token righthandthumbmetacarpal_token={.data=[82,105,103,104,116,72,97,110,100,84,104,117,109,98,77,101,116,97,99,97,114,112,97,108];.length=24;};
+Token ringdistal_token={.data=[82,105,110,103,68,105,115,116,97,108,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=10;};
+Token ringintermediate_token={.data=[82,105,110,103,73,110,116,101,114,109,101,100,105,97,116,101,0,0,0,0,0,0,0,0];.length=16;};
+Token ringproximal_token={.data=[82,105,110,103,80,114,111,120,105,109,97,108,0,0,0,0,0,0,0,0,0,0,0,0];.length=12;};
+Token thumb_token={.data=[84,104,117,109,98,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=5;};
+Token thumbdistal_token={.data=[84,104,117,109,98,68,105,115,116,97,108,0,0,0,0,0,0,0,0,0,0,0,0,0];.length=11;};
+Token thumbproximal_token={.data=[84,104,117,109,98,80,114,111,120,105,109,97,108,0,0,0,0,0,0,0,0,0,0,0];.length=13;};
+bool(Token,i32,i32,i32) prefix_at=fn(prefix,offset,length,lane){
  if(core.int_extend<u64>(lane)>=prefix.length){true}else{
   offset+lane<length&&data.latin(offset+lane)==core.int_extend<i32>(
-    unsafe{core.load<u8>(core.offset<u8>(prefix.data,core.int_extend<i64>(lane)))}
+    prefix.data[core.int_extend<u64>(lane)]
   )&&prefix_at(prefix,offset,length,lane+1)
  }
 };
@@ -27,23 +71,23 @@ i32(i32) arm_joint=fn(length){
  i32 offset=if(prefix_at(left,0,length,0)){4}else{if(prefix_at(right,0,length,0)){5}else{0}};
  if(offset!=0&&(prefix_at(lower,offset,length,0)||prefix_at(upper,offset,length,0)||prefix_at(hand,offset,length,0))){1}else{0}
 };
-bool(std.utf8,i32,i32) exact=fn(needle,off,n){core.int_extend<u64>(n-off)==needle.length&&prefix_at(needle,off,n,0)};
-bool(std.utf8,i32) ends=fn(needle,n){
+bool(Token,i32,i32) exact=fn(needle,off,n){core.int_extend<u64>(n-off)==needle.length&&prefix_at(needle,off,n,0)};
+bool(Token,i32) ends=fn(needle,n){
  i32 off=n-core.int_trunc<i32>(needle.length);
  off>=0&&prefix_at(needle,off,n,0)
 };
 bool(i32,i32) contains_thumb=fn(i,n){
- if(i>=n){false}else{prefix_at("Thumb",i,n,0)||contains_thumb(i+1,n)}
+ if(i>=n){false}else{prefix_at(thumb_token,i,n,0)||contains_thumb(i+1,n)}
 };
 i32(i32,i32) bend_slot=fn(off,n){
- if(exact("ThumbProximal",off,n)){1}else{if(exact("ThumbDistal",off,n)){2}else{if(exact("IndexProximal",off,n)){3}else{if(exact("IndexIntermediate",off,n)){4}else{if(exact("IndexDistal",off,n)){5}else{if(exact("MiddleProximal",off,n)){6}else{if(exact("MiddleIntermediate",off,n)){7}else{if(exact("MiddleDistal",off,n)){8}else{if(exact("RingProximal",off,n)){9}else{if(exact("RingIntermediate",off,n)){10}else{if(exact("RingDistal",off,n)){11}else{if(exact("LittleProximal",off,n)){12}else{if(exact("LittleIntermediate",off,n)){13}else{if(exact("LittleDistal",off,n)){14}else{0}}}}}}}}}}}}}}
+ if(exact(thumbproximal_token,off,n)){1}else{if(exact(thumbdistal_token,off,n)){2}else{if(exact(indexproximal_token,off,n)){3}else{if(exact(indexintermediate_token,off,n)){4}else{if(exact(indexdistal_token,off,n)){5}else{if(exact(middleproximal_token,off,n)){6}else{if(exact(middleintermediate_token,off,n)){7}else{if(exact(middledistal_token,off,n)){8}else{if(exact(ringproximal_token,off,n)){9}else{if(exact(ringintermediate_token,off,n)){10}else{if(exact(ringdistal_token,off,n)){11}else{if(exact(littleproximal_token,off,n)){12}else{if(exact(littleintermediate_token,off,n)){13}else{if(exact(littledistal_token,off,n)){14}else{0}}}}}}}}}}}}}}
 };
 i32(i32) glove_joint=fn(n){
- i32 side=if(prefix_at("LeftHand",0,n,0)){1}else{if(prefix_at("RightHand",0,n,0)){2}else{0}};
+ i32 side=if(prefix_at(lefthand_token,0,n,0)){1}else{if(prefix_at(righthand_token,0,n,0)){2}else{0}};
  if(side==0){0}else{
   bool thumb=contains_thumb(0,n);
-  i32 t=if(thumb){if(ends("Proximal",n)){1}else{if(ends("Distal",n)){2}else{0}}}
-   else{if(ends("Proximal",n)){3}else{if(ends("Intermediate",n)){4}else{if(ends("Distal",n)){5}else{0}}}};
+  i32 t=if(thumb){if(ends(proximal_token,n)){1}else{if(ends(distal_token,n)){2}else{0}}}
+   else{if(ends(proximal_token,n)){3}else{if(ends(intermediate_token,n)){4}else{if(ends(distal_token,n)){5}else{0}}}};
   i32 off=if(side==1){8}else{9};
   i32 bend=bend_slot(off,n);
   i32 held=if(bend>=3&&bend<=11){bend-2}else{0};
@@ -51,8 +95,8 @@ i32(i32) glove_joint=fn(n){
  }
 };
 i32(i32) mmu_joint=fn(n){
- if(exact("LeftHandThumbMetacarpal",0,n)){1+8192}
- else{if(exact("RightHandThumbMetacarpal",0,n)){2+8192}else{glove_joint(n)}}
+ if(exact(lefthandthumbmetacarpal_token,0,n)){1+8192}
+ else{if(exact(righthandthumbmetacarpal_token,0,n)){2+8192}else{glove_joint(n)}}
 };
 f32(i32,f32) add_weight=fn(index,total){if(data.joint(index)!=0){total+data.weight(index)}else{total}};
 unit(i32,i32) vertices=fn(start,end){
@@ -116,31 +160,9 @@ i32(f64,f64,f64,f64,f64,f64,f64) access=fn(bin_size,view_offset,view_size,offset
   byte_range(view_size,offset,count*element_size)
  }
 };
-std.utf8 helmet_visor="helmet_visor";
-std.utf8 helmet_shell="helmet_shell";
-std.utf8 helmet_neck_ring="helmet_neck_ring";
-std.utf8 helmet_visor_assembly="helmet_visor_assembly";
-std.utf8 forearm_body="forearm_gauge_body";
-std.utf8 forearm_face="forearm_gauge_face";
-std.utf8 forearm_glass="forearm_gauge_glass";
-std.utf8 forearm_ticks="forearm_gauge_ticks";
-std.utf8 glove_tips="glove_fingertips";
-std.utf8 glove="gloves";
-std.utf8 wrist_rings="wrist_rings";
-std.utf8 watch="wristwatch";
-std.utf8 watch_glass="wristwatch_glass";
-std.utf8 torso_arms="suit_torso_arms";
-std.utf8 legs="suit_legs";
-std.utf8 thigh_pockets="thigh_pockets";
-std.utf8 thigh_flap="thigh_pocket_flap";
-bool(std.utf8,i32) named=fn(token,length){
+bool(Token,i32) named=fn(token,length){
  token.length==core.int_extend<u64>(length)&&prefix_at(token,0,length,0)
 };
-std.utf8 glb_scalar="SCALAR";
-std.utf8 glb_v2="VEC2";
-std.utf8 glb_v3="VEC3";
-std.utf8 glb_v4="VEC4";
-std.utf8 glb_m4="MAT4";
 i32(i32) glb_arity=fn(length){
  if(named(glb_scalar,length)){1}else{if(named(glb_v2,length)){2}else{
  if(named(glb_v3,length)){3}else{if(named(glb_v4,length)){4}else{if(named(glb_m4,length)){16}else{0}}}

@@ -31,17 +31,37 @@ fn(lane,size,base,count,offset_set,offset,stride_set,stride,arity,component_widt
   if(lane==0){base+relative}else{if(lane==1){step}else{if(lane==2){count*arity}else{count}}}
  }
 };
-unit(*?u8,*?u8,i64,i64,i64,i64,i64) copy_accessor=
-fn(source,target,start,stride,row_size,begin,end){
+struct PackedInput { u8[] bytes; }
+struct PackedOutput { u32[] words; }
+struct BlankUV { f32[] lanes; }
+u32(*PackedInput,i64,i64,i64,i64,i64) packed_word=fn(source,start,stride,row_size,begin,count){
+ u32 result=0;
+ if(begin<count){
+  i64 at=start+(begin/row_size)*stride+begin%row_size;
+  result=core.int_extend<u32>((*source).bytes[core.int_extend<u64>(at)]);
+ };
+ if(begin+1<count){
+  i64 i=begin+1;i64 at=start+(i/row_size)*stride+i%row_size;
+  result=result|(core.int_extend<u32>((*source).bytes[core.int_extend<u64>(at)])<<8);
+ };
+ if(begin+2<count){
+  i64 i=begin+2;i64 at=start+(i/row_size)*stride+i%row_size;
+  result=result|(core.int_extend<u32>((*source).bytes[core.int_extend<u64>(at)])<<16);
+ };
+ if(begin+3<count){
+  i64 i=begin+3;i64 at=start+(i/row_size)*stride+i%row_size;
+  result=result|(core.int_extend<u32>((*source).bytes[core.int_extend<u64>(at)])<<24);
+ };
+ result
+};
+unit(*PackedInput,*!PackedOutput,i64,i64,i64,i64,i64,i64) copy_accessor=
+fn(source,target,start,stride,row_size,begin,end,count){
  if(end-begin>1){
   i64 mid=begin+(end-begin)/2;
-  copy_accessor(source,target,start,stride,row_size,begin,mid);
-  copy_accessor(source,target,start,stride,row_size,mid,end);
+  copy_accessor(source,target,start,stride,row_size,begin,mid,count);
+  copy_accessor(source,target,start,stride,row_size,mid,end,count);
  }else{if(end>begin){
-  i64 from=start+(begin/row_size)*stride+begin%row_size;
-  u8 value=unsafe{core.load<u8>(core.offset<u8>(source,from))};
-  *!u8 dest=unsafe{core.pointer_cast<*!u8>(core.offset<u8>(target,begin))};
-  *dest=value;
+  (*target).words[core.int_extend<u64>(begin)]=packed_word(source,start,stride,row_size,begin*4,count);
  };};
 };
 i32(f64,f64,f64,f64,i32,f64,i32,f64,f64,i32) decode_accessor=
@@ -54,39 +74,37 @@ fn(size,base,count,width,offset_set,offset,stride_set,stride,arity,tag){
   i64 absolute=core.float_to_sint_trunc<i64>(base+start);
   i64 step_bytes=core.float_to_sint_trunc<i64>(step);
   if(absolute%alignment!=0||(count>1.0&&step_bytes%alignment!=0)){0}else{
-  i32 bytes=core.float_to_sint_trunc<i32>(size);
-  i32 len=core.float_to_sint_trunc<i32>(extent);
-  *?u8 source=unsafe{core.alloc(core.int_extend<u64>(bytes),4)};
-  if(source==null){0}else{
-   *?u8 output=unsafe{core.alloc(core.int_extend<u64>(len),4)};
-   if(output!=null){
-    unsafe{wire.input(source,core.float_to_sint_trunc<i32>(base),bytes);};
-    copy_accessor(source,output,core.float_to_sint_trunc<i64>(start),core.float_to_sint_trunc<i64>(step),
-     core.float_to_sint_trunc<i64>(arity*width),0,core.int_extend<i64>(len));
-    unsafe{wire.output(output,core.float_to_sint_trunc<i32>(count*arity),tag);core.free(output);};
-   };
-   unsafe{core.free(source);};
-   if(output!=null){1}else{0}
-  }
+   i32 bytes=core.float_to_sint_trunc<i32>(size);
+   i64 output_bytes=core.float_to_sint_trunc<i64>(extent);
+   i64 words=(output_bytes+3)/4;
+   u64 input_capacity=core.int_extend<u64>(bytes);
+   u64 output_capacity=core.int_extend<u64>(words);
+   u8[input_capacity] source_bytes;
+   PackedInput source={.bytes=source_bytes;};
+   u32[output_capacity] output_words;
+   PackedOutput output={.words=output_words;};
+   unsafe{wire.input(&?source.bytes[0],core.float_to_sint_trunc<i32>(base),bytes);};
+   copy_accessor(&source,&!output,core.float_to_sint_trunc<i64>(start),step_bytes,
+    core.float_to_sint_trunc<i64>(arity*width),0,words,output_bytes);
+   unsafe{wire.output(core.pointer_cast<*?u8>(&?output.words[0]),core.float_to_sint_trunc<i32>(count*arity),tag);};
+   1
   }
  }
 };
 i32(i32) blank_uv=fn(position_lanes){
  i32 len=uv_span(0,position_lanes);
  if(len<=0){0}else{
-  u64 bytes=core.int_extend<u64>(len)*4;
-  *?u8 result=unsafe{core.alloc(bytes,4)};
-  if(result==null){0}else{
-   # OWNERSHIP: The untextured glTF case is the zero-filled UV array.
-   zero(result,0,core.int_extend<i64>(bytes));
-   unsafe{wire.output(result,len,5126);core.free(result);};
-   1
-  }
+  u64 capacity=core.int_extend<u64>(len);
+  f32[capacity] lanes;
+  BlankUV uv={.lanes=lanes;};
+  zero(&!uv,0,capacity);
+  unsafe{wire.output(core.pointer_cast<*?u8>(&?uv.lanes[0]),len,5126);};
+  1
  }
 };
-unit(*?u8,i64,i64) zero=fn(address,begin,end){
- if(end-begin>1){i64 mid=begin+(end-begin)/2;zero(address,begin,mid);zero(address,mid,end);}
- else{if(begin<end){*!u8 dest=unsafe{core.pointer_cast<*!u8>(core.offset<u8>(address,begin))};*dest=0;};};
+unit(*!BlankUV,u64,u64) zero=fn(buffer,begin,end){
+ if(end-begin>1){u64 mid=begin+(end-begin)/2;zero(buffer,begin,mid);zero(buffer,mid,end);}
+ else{if(begin<end){(*buffer).lanes[begin]=0.0;};};
 };
 f64(f64,f64,i32,f64,f64,i32) embedded_start=fn(base,size,reported,offset,length,embedded){
  f64 local=if(reported!=0){offset}else{0.0};

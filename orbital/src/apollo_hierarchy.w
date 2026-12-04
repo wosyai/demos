@@ -69,11 +69,9 @@ unit(i32,i32) propagate=fn(start,end){
  if(start<end){
   i32 node=input.node_at(start);
   i32 parent=input.parent(node);
-  unsafe{
-   if(parent<0){input.root_matrix(core.pointer_cast<*?u8>(&?outer[0]));}
-   else{input.world_matrix(parent,core.pointer_cast<*?u8>(&?outer[0]));};
-   input.local_matrix(node,core.pointer_cast<*?u8>(&?inner[0]));
-  };
+  if(parent<0){unsafe{input.root_matrix(core.pointer_cast<*?u8>(&?outer[0]));};}
+  else{unsafe{input.world_matrix(parent,core.pointer_cast<*?u8>(&?outer[0]));};};
+  unsafe{input.local_matrix(node,core.pointer_cast<*?u8>(&?inner[0]));};
   multiply(0);
   unsafe{input.publish(node,core.pointer_cast<*?u8>(&?world[0]));};
   propagate(start+1,end);

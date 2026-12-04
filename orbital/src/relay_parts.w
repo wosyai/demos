@@ -97,7 +97,8 @@ unit(i32) apollo_vertex_layout=fn(slot){
  if(slot<5){
   asset_std.utf8 key=apollo_channels[core.int_extend<u64>(slot)];
   i32 width=if(slot<2){3}else{if(slot==2){2}else{4}};
-  unsafe{material_browser.attribute(slot,key.data,core.int_trunc<i32>(key.length),width,if(slot==3){1}else{0});};
+  i32 integer=if(slot==3){1}else{0};
+  unsafe{material_browser.attribute(slot,key.data,core.int_trunc<i32>(key.length),width,integer);};
   apollo_vertex_layout(slot+1);
  };
 };
@@ -168,12 +169,11 @@ i32(i32,i32,i32) plan_channels=fn(mesh,part,slot){
   }
  }
 };
-*?u8 upload_images=null;
-i32 image_slots=0;
-i32(i32) mark_image=fn(image){
- if(image<0){1}else{if(image>=image_slots){0}else{
-  *!u8 mark=unsafe{core.pointer_cast<*!u8>(core.offset<u8>(upload_images,core.int_extend<i64>(image)))};
-  if(*mark==0){*mark=1;graph.image(image);};
+struct UploadImages { u8[] visited; i32 slots; }
+i32(*!UploadImages,i32) mark_image=fn(images,image){
+ if(image<0){1}else{if(image>=(*images).slots){0}else{
+  u64 at=core.int_extend<u64>(image);
+  if((*images).visited[at]==0){(*images).visited[at]=1;graph.image(image);};
   1
  }}
 };
@@ -188,46 +188,45 @@ bool(i32) draw_color_valid=fn(material){
 f64(i32,i32) draw_color=fn(material,lane){
  if(graph.color_status(material,-1)==0){1.0}else{graph.color_fact(material,lane)}
 };
-i32(i32,i32,i32,i32) plan_primitives=fn(mesh,flags,slot,count){
+i32(*!UploadImages,i32,i32,i32,i32) plan_primitives=fn(images,mesh,flags,slot,count){
  if(slot>=count){1}else{
   i32 indices=graph_index(4,mesh,slot);
   i32 material=graph_index(3,mesh,slot);
   i32 image=glb_image_at(material);
   if(indices<0||image< -1||!draw_color_valid(material)){0}else{
    i32 format=glb_index_format(1,graph_index(6,indices,0));
-   if(format==0||mark_image(image)==0){0}else{
+   if(format==0||mark_image(images,image)==0){0}else{
     bool sleeve=(flags&2)!=0;
     i32 sleeve_joints=if(sleeve){plan_accessor(mesh,slot,3)}else{-1};
     i32 sleeve_weights=if(sleeve){plan_accessor(mesh,slot,4)}else{-1};
     graph.part(flags,image,indices,format,sleeve_joints,sleeve_weights,draw_color(material,0),draw_color(material,1),draw_color(material,2),draw_color(material,3));
-    if(plan_channels(mesh,slot,0)==0){0}else{plan_primitives(mesh,flags,slot+1,count)}
+    if(plan_channels(mesh,slot,0)==0){0}else{plan_primitives(images,mesh,flags,slot+1,count)}
    }
   }
  }
 };
-i32(i32,i32) plan_glb_nodes=fn(node,count){
+i32(*!UploadImages,i32,i32) plan_glb_nodes=fn(images,node,count){
  if(node>=count){1}else{
   i32 mesh=graph_index(0,node,0);
   i32 skin=graph_index(1,node,0);
   if(mesh== -2||skin== -2){0}else{
-   if(apollo_asset.mesh_node(if(mesh>=0){1}else{0},core.sint_to_float<f64>(skin))==0){plan_glb_nodes(node+1,count)}else{
+   if(apollo_asset.mesh_node(if(mesh>=0){1}else{0},core.sint_to_float<f64>(skin))==0){plan_glb_nodes(images,node+1,count)}else{
     i32 length=graph.node_name(node);
     i32 flags=apollo_asset.mesh_flags(length);
     i32 primitives=graph_index(2,mesh,0);
-    if(primitives<0||plan_primitives(mesh,flags,0,primitives)==0){0}else{plan_glb_nodes(node+1,count)}
+    if(primitives<0||plan_primitives(images,mesh,flags,0,primitives)==0){0}else{plan_glb_nodes(images,node+1,count)}
    }
   }
  }
 };
-unit(i64,i64) clear_upload_images=fn(begin,end){
+unit(*!UploadImages,i64,i64) clear_upload_images=fn(images,begin,end){
  if(end-begin>1){
-  i64 mid=begin+(end-begin)/2;clear_upload_images(begin,mid);clear_upload_images(mid,end);
+  i64 mid=begin+(end-begin)/2;clear_upload_images(images,begin,mid);clear_upload_images(images,mid,end);
  }else{if(begin<end){
-  *!u8 slot=unsafe{core.pointer_cast<*!u8>(core.offset<u8>(upload_images,begin))};
-  *slot=0;
+  (*images).visited[core.int_extend<u64>(begin)]=0;
  };};
 };
-i32(i32,i32,i32) apple_parts_plan=fn(mesh,slot,count){
+i32(*!UploadImages,i32,i32,i32) apple_parts_plan=fn(images,mesh,slot,count){
  if(slot>=count){1}else{
   i32 mode_fact=graph_index(9,mesh,slot);
   i32 mode=if(mode_fact== -1){4}else{mode_fact};
@@ -240,18 +239,18 @@ i32(i32,i32,i32) apple_parts_plan=fn(mesh,slot,count){
   bool paint_valid=material== -1||draw_color_valid(material);
   if(mode!=4||indices<0||image< -1||position<0||normals<0||uv== -2||!paint_valid){0}else{
    i32 format=glb_index_format(0,graph_index(6,indices,0));
-   if(format==0||mark_image(image)==0){0}else{
+   if(format==0||mark_image(images,image)==0){0}else{
     f64 red=if(material== -1){1.0}else{draw_color(material,0)};
     f64 green=if(material== -1){1.0}else{draw_color(material,1)};
     f64 blue=if(material== -1){1.0}else{draw_color(material,2)};
     f64 alpha=if(material== -1){1.0}else{draw_color(material,3)};
     graph.apple_part(position,normals,uv,indices,format,image,if(image>=0){1}else{0},red,green,blue,alpha);
-    apple_parts_plan(mesh,slot+1,count)
+    apple_parts_plan(images,mesh,slot+1,count)
    }
   }
  }
 };
-i32() apple_scene_plan=fn{
+i32(*!UploadImages) apple_scene_plan=fn(images){
  f64 stage_tag=graph.fact(7,0,0,0);
  i32 stage=if(stage_tag==0.0||stage_tag==3.0){0}else{wire_index(stage_tag,graph.fact(7,0,0,1))};
  if(stage<0){0}else{
@@ -264,22 +263,21 @@ i32() apple_scene_plan=fn{
      i32 accepted=apple_glb.node(roots,1,graph.apple_node_fact(node,0),graph.apple_node_fact(node,1),
        graph.apple_node_fact(node,2),graph.apple_node_fact(node,3),graph.apple_node_fact(node,4));
      i32 parts=graph_index(2,mesh,0);
-     if(accepted==0||parts<=0){0}else{apple_parts_plan(mesh,0,parts)}
+     if(accepted==0||parts<=0){0}else{apple_parts_plan(images,mesh,0,parts)}
     }
    }
   }
  }
 };
 i32(i32) glb_upload_plan=fn(kind){
- image_slots=glb_index(graph.count(0));
+ i32 slots=glb_index(graph.count(0));
  i32 nodes=glb_index(graph.count(1));
- if(image_slots<0||nodes<0){0}else{
-  upload_images=unsafe{core.alloc(core.int_extend<u64>(if(image_slots==0){1}else{image_slots}),1)};
-  if(upload_images==null){0}else{
-   clear_upload_images(0,core.int_extend<i64>(image_slots));
-   i32 result=if(kind==0){apple_scene_plan()}else{plan_glb_nodes(0,nodes)};
-   unsafe{core.free(upload_images);};upload_images=null;result
-  }
+ if(slots<0||nodes<0){0}else{
+  u64 capacity=core.int_extend<u64>(if(slots==0){1}else{slots});
+  u8[capacity] marks;
+  UploadImages images={.visited=marks;.slots=slots;};
+  clear_upload_images(&!images,0,core.int_extend<i64>(slots));
+  if(kind==0){apple_scene_plan(&!images)}else{plan_glb_nodes(&!images,0,nodes)}
  }
 };
 i32() apollo_upload_plan=fn{glb_upload_plan(1)};

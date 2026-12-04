@@ -8,16 +8,16 @@ bridge = extern wasm "orbital" {
 };
 i32 anchor_width=1280;
 i32 anchor_height=640;
-u8(*?u8,i64) anchor_read=fn(bytes,at){unsafe{core.load<u8>(core.offset<u8>(bytes,at))}};
-unit(*?u8,i64,i64,i64) expand_anchors=fn(bytes,begin,end,stride){
+struct Anchors { u8[] lanes; }
+unit(*!Anchors,i64,i64,i64) expand_anchors=fn(bytes,begin,end,stride){
  if(begin<end){
   i64 span=end-begin;
   if(span==1){
-   u16 a=core.int_extend<u16>(anchor_read(bytes,begin));
-   u16 b=core.int_extend<u16>(anchor_read(bytes,begin-stride));
-   *!u8 dst=unsafe{core.pointer_cast<*!u8>(core.offset<u8>(bytes,begin))};
+   u64 at=core.int_extend<u64>(begin);
+   u16 a=core.int_extend<u16>((*bytes).lanes[at]);
+   u16 b=core.int_extend<u16>((*bytes).lanes[core.int_extend<u64>(begin-stride)]);
    u16 combined=a+b;
-   *dst=core.int_trunc<u8>(combined);
+   (*bytes).lanes[at]=core.int_trunc<u8>(combined);
   }else{
    i64 mid=begin+(end-begin)/2;
    expand_anchors(bytes,begin,mid,stride);expand_anchors(bytes,mid,end,stride);
@@ -27,14 +27,13 @@ unit(*?u8,i64,i64,i64) expand_anchors=fn(bytes,begin,end,stride){
 i32(i32) decode_anchors=fn(extent){
  i32 stride=anchor_width*4;
  if(extent!=stride*anchor_height){0}else{
-  u64 storage=core.int_extend<u64>(extent);
-  *?u8 bytes=unsafe{core.alloc(storage,1)};
-  if(bytes==null){0}else{
-   unsafe{bridge.star_anchor_input(bytes,extent);};
-   expand_anchors(bytes,core.int_extend<i64>(stride),core.int_extend<i64>(extent),core.int_extend<i64>(stride));
-   unsafe{bridge.star_anchor_upload(bytes,extent,anchor_width,anchor_height);core.free(bytes);};
-   1
-  }
+  u64 capacity=core.int_extend<u64>(extent);
+  u8[capacity] storage;
+  Anchors bytes={.lanes=storage;};
+  unsafe{bridge.star_anchor_input(&?bytes.lanes[0],extent);};
+  expand_anchors(&!bytes,core.int_extend<i64>(stride),core.int_extend<i64>(extent),core.int_extend<i64>(stride));
+  unsafe{bridge.star_anchor_upload(&?bytes.lanes[0],extent,anchor_width,anchor_height);};
+  1
  }
 };
 f64() reference_disc=fn{0.7962254705797849};

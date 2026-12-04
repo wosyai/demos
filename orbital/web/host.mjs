@@ -1378,7 +1378,7 @@ try{
  const {instance}=await WebAssembly.instantiate(await response.arrayBuffer(),{
   orbital:{
    indexed:uploadIndexed,hands:()=>{},
-   avatar_rig(p,n){rigRow=new Float64Array(engine.memory.buffer,p,n);},
+   avatar_rig(p,n){rigRow=new Float64Array(engine.memory.buffer,p,n).slice();},
    material_art(p,n){if(n!==132)throw Error("Unexpected station material profile");materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
    star_anchor_input(p,n){new Uint8Array(engine.memory.buffer,p,n).set(anchorInput);},
    star_anchor_upload(p,n,w,h){
@@ -1388,10 +1388,10 @@ try{
    // Persistent sky uniforms must survive the later star-atlas allocation.
    sky_art(p,n){if(n!==51)throw Error("Unexpected celestial profile");skyArt=new Float64Array(engine.memory.buffer,p,n).slice();},
    hud_view(p,n){if(n!==23)throw Error("Unexpected HUD projection");ownedHud.set(hudBorrow(p,n));hudRow=ownedHud;},
-   render_budget(p,n){if(n!==3)throw Error("Unexpected renderer plan");renderPlan=new Float64Array(engine.memory.buffer,p,n);},
-   earth_tiles(p,n){if(n!==19)throw Error("Unexpected globe tile projection");tileRow=new Float64Array(engine.memory.buffer,p,n);},
-   entry_shell(p,n){if(n!==6144)throw Error("Unexpected entry shell");entryMesh=new Float32Array(engine.memory.buffer,p,n);},
-   entry_visual(p,n){if(n!==14)throw Error("Unexpected entry projection");entrySample=new Float64Array(engine.memory.buffer,p,n);},
+   render_budget(p,n){if(n!==3)throw Error("Unexpected renderer plan");renderPlan=new Float64Array(engine.memory.buffer,p,n).slice();},
+   earth_tiles(p,n){if(n!==19)throw Error("Unexpected globe tile projection");tileRow=new Float64Array(engine.memory.buffer,p,n).slice();},
+   entry_shell(p,n){if(n!==6144)throw Error("Unexpected entry shell");entryMesh=new Float32Array(engine.memory.buffer,p,n).slice();},
+   entry_visual(p,n){if(n!==14)throw Error("Unexpected entry projection");entrySample=new Float64Array(engine.memory.buffer,p,n).slice();},
    visual(p,n){if(n!==64)throw Error("Unexpected station projection");visualRow.set(visualBorrow(p,n));visual=visualRow;},
    frame(p,n){if(n!==38)throw Error("Unexpected station frame");frameRow.set(frameBorrow(p,n));frame=frameRow;}
   },
@@ -1418,10 +1418,10 @@ try{
  const hintModule=await WebAssembly.instantiate(await hints.arrayBuffer(),{mission_scene:engine,mission_view:{
   mission_prompt(p,n){
    if(n!==9)throw Error("Unexpected mission prompt");
-   missionRows=new Float64Array(missionPolicy.memory.buffer,p,n);
+   missionRows=new Float64Array(missionPolicy.memory.buffer,p,n).slice();
   },
   mission_copy:missionTextSpan,
-  mission_metric_text:missionTextSpan,
+  mission_metric_text:(base,length,offset)=>missionTextSpan(base+offset,length),
   mission_touch_copy:missionTextSpan
  }});
  missionPolicy=hintModule.instance.exports;

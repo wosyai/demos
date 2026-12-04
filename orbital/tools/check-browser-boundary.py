@@ -1,9 +1,12 @@
 """Check source and artifact ownership for Orbital's native web ports."""
 from pathlib import Path
 import re
+import subprocess
+import sys
 from html.parser import HTMLParser
 
 ROOT=Path(__file__).resolve().parents[1]
+subprocess.run([sys.executable,str(ROOT/"tools/check-wosy-boundary.py")],check=True)
 expected={"web/host.mjs","web/browser-boundary.mjs"}
 js={p.relative_to(ROOT).as_posix() for p in (ROOT/"web").rglob("*")
     if p.is_file() and p.suffix in (".js",".mjs",".cjs",".jsx",".ts",".tsx")}

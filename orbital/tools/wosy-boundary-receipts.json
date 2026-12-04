@@ -1,0 +1,392 @@
+{
+  "components/flight_hud/src/hud.w": {
+    "declared": [
+      "sink.text"
+    ],
+    "transfers": {
+      "sink.text(slot,text.data,core.int_trunc<u32>(text.length))": 1
+    }
+  },
+  "components/flight_session/src/opening_trace.w": {
+    "declared": [
+      "view.opening_field"
+    ],
+    "transfers": {
+      "view.opening_field(key.data,core.int_trunc<i32>(key.length),kind,data,count,-1)": 1,
+      "view.opening_field(key.data,core.int_trunc<i32>(key.length),wire_kind,core.pointer_cast<*?u8>(&?(*record).values[core.int_extend<u64>(lane)]),count,mask)": 1
+    }
+  },
+  "components/flight_session/src/trace.w": {
+    "declared": [
+      "view.bytes"
+    ],
+    "transfers": {
+      "view.bytes(core.pointer_cast<*?u8>(&?spool[0]),spool_len)": 1,
+      "view.bytes(p,n)": 1
+    }
+  },
+  "components/marker/src/marker.w": {
+    "declared": [
+      "view.copy"
+    ],
+    "transfers": {
+      "view.copy(field,s.data,core.int_trunc<u32>(s.length))": 1
+    }
+  },
+  "components/menu_presentation/src/control_ink.w": {
+    "declared": [
+      "canvas.text"
+    ],
+    "transfers": {
+      "canvas.text(id,x,y,s,max,weight,align,face.data,core.int_trunc<u32>(face.length))": 1
+    }
+  },
+  "components/menu_presentation/src/menu.w": {
+    "declared": [
+      "telemetry.text",
+      "view.text"
+    ],
+    "transfers": {
+      "telemetry.text(destination,txt.data,core.int_trunc<u32>(txt.length))": 1,
+      "view.text(slot,4,s.data,core.int_trunc<u32>(s.length))": 1,
+      "view.text(slot,5,s.data,core.int_trunc<u32>(s.length))": 1,
+      "view.text(slot,5,separator.data,core.int_trunc<u32>(separator.length))": 1,
+      "view.text(slot,part,s.data,core.int_trunc<u32>(s.length))": 1
+    }
+  },
+  "components/menu_presentation/src/visor_art.w": {
+    "declared": [
+      "copy.label",
+      "out.boot_buffer",
+      "out.draw_packet"
+    ],
+    "transfers": {
+      "copy.label(s.data,core.int_trunc<u32>(s.length))": 1,
+      "out.boot_buffer(core.pointer_cast<*?u8>(&?buffer.lanes[0]),core.int_trunc<i32>(buffer.used))": 1,
+      "out.draw_packet(core.pointer_cast<*?u8>(&?draw_zone[0]),24,core.pointer_cast<*?u8>(&?draw_uv[0]),24,core.pointer_cast<*?u8>(&?draw_motion[0]),6)": 1
+    }
+  },
+  "components/plaque/src/plaque.w": {
+    "declared": [
+      "browser.color",
+      "browser.copy",
+      "browser.draw_buffer",
+      "browser.node",
+      "browser.projection_text",
+      "browser.style",
+      "browser.summary_separator"
+    ],
+    "transfers": {
+      "browser.color(slot,value.data,core.int_trunc<u32>(value.length))": 1,
+      "browser.copy(slot,value.data,core.int_trunc<u32>(value.length))": 1,
+      "browser.draw_buffer(core.pointer_cast<*?u8>(&?mesh.rows[0]),lanes,count,count,count+3,count+6)": 1,
+      "browser.node(parent,tag.data,core.int_trunc<u32>(tag.length),word)": 1,
+      "browser.projection_text(slot,text.data,core.int_trunc<i32>(text.length))": 1,
+      "browser.style(value.data,core.int_trunc<u32>(value.length))": 1,
+      "browser.summary_separator(s.data,core.int_trunc<u32>(s.length))": 1
+    }
+  },
+  "components/spacecraft/src/spacecraft.w": {
+    "declared": [
+      "io.assembly_section",
+      "io.asset_section",
+      "io.mesh"
+    ],
+    "transfers": {
+      "io.assembly_section(0,core.pointer_cast<*?u8>(&?basevd408[0][0][0][0]),vertices_bytes)": 1,
+      "io.assembly_section(1,core.pointer_cast<*?u8>(&?baseid376[0][0][0][0]),indices_bytes)": 1,
+      "io.asset_section(0,core.pointer_cast<*?u8>(&?tabled408[0][0][0][0]),table_bytes)": 1,
+      "io.asset_section(table_bytes+vertex_bytes+element_bytes,core.pointer_cast<*?u8>(&?boundsd443[0][0][0][0]),bounds_bytes)": 1,
+      "io.asset_section(table_bytes+vertex_bytes,core.pointer_cast<*?u8>(&?assetid411[0][0][0][0]),element_bytes)": 1,
+      "io.asset_section(table_bytes,core.pointer_cast<*?u8>(&?assetvd443[0][0][0][0]),vertex_bytes)": 1,
+      "io.mesh(core.pointer_cast<*?u8>(&?outvd373[0][0][0][0]),cursor_v*8,core.pointer_cast<*?u8>(&?outid341[0][0][0][0]),cursor_i)": 1
+    }
+  },
+  "components/suit_audio/src/audio.w": {
+    "declared": [
+      "device.caption"
+    ],
+    "transfers": {
+      "device.caption(text.data,core.int_trunc<u32>(text.length))": 1
+    }
+  },
+  "components/suit_audio/src/synth.w": {
+    "declared": [
+      "sink.pcm"
+    ],
+    "transfers": {
+      "sink.pcm(offset,core.pointer_cast<*?u8>(&?chunk[0]),count)": 1
+    }
+  },
+  "components/turned_mesh/src/mesh.w": {
+    "declared": [
+      "mesh.buffer"
+    ],
+    "transfers": {
+      "mesh.buffer(core.pointer_cast<*?u8>(&?buffer.lanes[0]),core.int_trunc<i32>(extent),written)": 1
+    }
+  },
+  "src/apollo_equipment.w": {
+    "declared": [
+      "bridge.effect",
+      "bridge.gear_source",
+      "bridge.mount_effect",
+      "bridge.pivot_source"
+    ],
+    "transfers": {
+      "bridge.effect(84,core.pointer_cast<*?u8>(&?gear[0]))": 1,
+      "bridge.effect(slot,core.pointer_cast<*?u8>(&?row[0]))": 1,
+      "bridge.gear_source(core.pointer_cast<*?u8>(&?gear[0]))": 1,
+      "bridge.mount_effect(slot,core.pointer_cast<*?u8>(&?row[0]))": 1,
+      "bridge.pivot_source(slot,core.pointer_cast<*?u8>(&?pivot[0]))": 1
+    }
+  },
+  "src/apollo_hand.w": {
+    "declared": [
+      "pose_io.joint_index"
+    ],
+    "transfers": {
+      "pose_io.joint_index(prefix.data,core.int_trunc<i32>(prefix.length),suffix.data,core.int_trunc<i32>(suffix.length))": 1
+    }
+  },
+  "src/apollo_hierarchy.w": {
+    "declared": [
+      "input.local_matrix",
+      "input.publish",
+      "input.root_matrix",
+      "input.world_matrix"
+    ],
+    "transfers": {
+      "input.local_matrix(node,core.pointer_cast<*?u8>(&?inner[0]))": 1,
+      "input.publish(node,core.pointer_cast<*?u8>(&?world[0]))": 1,
+      "input.root_matrix(core.pointer_cast<*?u8>(&?outer[0]))": 1,
+      "input.world_matrix(parent,core.pointer_cast<*?u8>(&?outer[0]))": 1
+    }
+  },
+  "src/apollo_palette.w": {
+    "declared": [
+      "bridge.banks",
+      "bridge.skin_packet",
+      "bridge.source_joint"
+    ],
+    "transfers": {
+      "bridge.banks(core.pointer_cast<*?u8>(&?skeleton[0][0]),core.pointer_cast<*?u8>(&?inverse[0][0]),core.pointer_cast<*?u8>(&?skin[0][0]),84*16,16)": 1,
+      "bridge.skin_packet(core.pointer_cast<*?u8>(&?skin[0][0]),84*16)": 1,
+      "bridge.source_joint(core.int_trunc<i32>(j),core.pointer_cast<*?u8>(&?skeleton[j][0]),core.pointer_cast<*?u8>(&?inverse[j][0]),16)": 1
+    }
+  },
+  "src/apple_glb.w": {
+    "declared": [
+      "wire.input",
+      "wire.output"
+    ],
+    "transfers": {
+      "wire.input(&?source.bytes[0],core.float_to_sint_trunc<i32>(base),bytes)": 1,
+      "wire.output(core.pointer_cast<*?u8>(&?output.words[0]),core.float_to_sint_trunc<i32>(count*arity),tag)": 1,
+      "wire.output(core.pointer_cast<*?u8>(&?uv.lanes[0]),len,5126)": 1
+    }
+  },
+  "src/arm_pose.w": {
+    "declared": [
+      "out.wire"
+    ],
+    "transfers": {
+      "out.wire(core.pointer_cast<*?u8>(&?input[0][0]),64)": 1
+    }
+  },
+  "src/avatar_kinematics.w": {
+    "declared": [
+      "bridge.avatar_rig"
+    ],
+    "transfers": {
+      "bridge.avatar_rig(core.pointer_cast<*?u8>(&?mmu_grasps[0]),44)": 1,
+      "bridge.avatar_rig(core.pointer_cast<*?u8>(&?packet[0]),n)": 1
+    }
+  },
+  "src/contact_layout.w": {
+    "declared": [
+      "view.copy",
+      "view.theme"
+    ],
+    "transfers": {
+      "view.copy(slot,part,s.data,core.int_trunc<u32>(s.length))": 1,
+      "view.theme(slot,property,value.data,core.int_trunc<u32>(value.length))": 1
+    }
+  },
+  "src/earth_residency.w": {
+    "declared": [
+      "views.launch"
+    ],
+    "transfers": {
+      "views.launch(layer,id,core.pointer_cast<*?u8>(&?tile_key[0]),12)": 1
+    }
+  },
+  "src/engine.w": {
+    "declared": [
+      "host.frame",
+      "host.hands",
+      "host.hud_view",
+      "host.visual"
+    ],
+    "transfers": {
+      "host.frame(core.pointer_cast<*?u8>(&?state[0]),38)": 1,
+      "host.hands(core.pointer_cast<*?u8>(&?mesh[0][0][0][0][0]),count*8)": 2,
+      "host.hud_view(core.pointer_cast<*?u8>(&?hud_view_row[0]),23)": 1,
+      "host.visual(core.pointer_cast<*?u8>(&?presentation[0]),64)": 1
+    }
+  },
+  "src/entry_presentation.w": {
+    "declared": [
+      "bridge.entry_shell",
+      "bridge.entry_visual"
+    ],
+    "transfers": {
+      "bridge.entry_shell(core.pointer_cast<*?u8>(&?shell[0][0][0][0]),6144)": 1,
+      "bridge.entry_visual(core.pointer_cast<*?u8>(&?sample[0]),14)": 1
+    }
+  },
+  "src/globe_tiles.w": {
+    "declared": [
+      "bridge.earth_tiles"
+    ],
+    "transfers": {
+      "bridge.earth_tiles(core.pointer_cast<*?u8>(&?tiles[0]),19)": 1
+    }
+  },
+  "src/indexed_pack.w": {
+    "declared": [
+      "bridge.indexed"
+    ],
+    "transfers": {
+      "bridge.indexed(core.pointer_cast<*?u8>(&?positions[0][0][0][0][0]),-1,core.pointer_cast<*?u8>(&?indices[0][0][0][0]),-1,kind,0,0)": 1,
+      "bridge.indexed(core.pointer_cast<*?u8>(&?positions[v0][v1][v2][v3][0]),n_vert*8,core.pointer_cast<*?u8>(&?indices[i0][i1][i2][i3]),n_element,kind,first_vert,first_element)": 1
+    }
+  },
+  "src/mission_presentation.w": {
+    "declared": [
+      "bridge.mission_copy",
+      "bridge.mission_metric_text",
+      "bridge.mission_prompt"
+    ],
+    "transfers": {
+      "bridge.mission_copy(mission_copy_catalog.data,core.int_trunc<u32>(mission_copy_catalog.length))": 1,
+      "bridge.mission_copy(text.data,core.int_trunc<u32>(text.length))": 1,
+      "bridge.mission_metric_text(core.pointer_cast<*?u8>(&?digit[0]),1,0)": 1,
+      "bridge.mission_metric_text(mission_copy_catalog.data,core.int_trunc<u32>(positive_count),core.int_trunc<u32>(start))": 1,
+      "bridge.mission_metric_text(text.data,core.int_trunc<u32>(text.length),0)": 1,
+      "bridge.mission_prompt(core.pointer_cast<*?u8>(&?prompt_row[0]),9)": 1
+    }
+  },
+  "src/mission_touch.w": {
+    "declared": [
+      "bridge.mission_metric_text",
+      "bridge.mission_touch_copy"
+    ],
+    "transfers": {
+      "bridge.mission_metric_text(touch_catalog.data,core.int_trunc<u32>(positive_size),core.int_trunc<u32>(start))": 1,
+      "bridge.mission_touch_copy(text.data,core.int_trunc<u32>(text.length))": 1
+    }
+  },
+  "src/relay_parts.w": {
+    "declared": [
+      "graph.accessor",
+      "material_browser.attribute",
+      "material_browser.white_pixel"
+    ],
+    "transfers": {
+      "graph.accessor(mesh,part,key.data,core.int_trunc<i32>(key.length),lane)": 1,
+      "material_browser.attribute(slot,key.data,core.int_trunc<i32>(key.length),width,integer)": 1,
+      "material_browser.white_pixel(core.pointer_cast<*?u8>(&?white_texel[0]),4)": 1
+    }
+  },
+  "src/render_budget.w": {
+    "declared": [
+      "bridge.render_budget"
+    ],
+    "transfers": {
+      "bridge.render_budget(core.pointer_cast<*?u8>(&?raster[0]),3)": 1
+    }
+  },
+  "src/render_scene.w": {
+    "declared": [
+      "browser.suit_wire"
+    ],
+    "transfers": {
+      "browser.suit_wire(core.pointer_cast<*?u8>(&?suit[0]),38,core.pointer_cast<*?u8>(&?eye[0]),3)": 1
+    }
+  },
+  "src/sky_art.w": {
+    "declared": [
+      "bridge.sky_art",
+      "bridge.star_anchor_input",
+      "bridge.star_anchor_upload"
+    ],
+    "transfers": {
+      "bridge.sky_art(core.pointer_cast<*?u8>(&?packet[0]),51)": 1,
+      "bridge.star_anchor_input(&?bytes.lanes[0],extent)": 1,
+      "bridge.star_anchor_upload(&?bytes.lanes[0],extent,anchor_width,anchor_height)": 1
+    }
+  },
+  "src/station_material.w": {
+    "declared": [
+      "bridge.material_art"
+    ],
+    "transfers": {
+      "bridge.material_art(core.pointer_cast<*?u8>(&?profile[0]),132)": 1
+    }
+  },
+  "src/visor/contact_art.w": {
+    "declared": [
+      "gpu.vertices"
+    ],
+    "transfers": {
+      "gpu.vertices(effect,core.pointer_cast<*?u8>(&?faces[0][0]),face_vertices*4,face_vertices,width,height)": 1
+    }
+  },
+  "src/visor/plume_mesh.w": {
+    "declared": [
+      "view.mesh"
+    ],
+    "transfers": {
+      "view.mesh(core.pointer_cast<*?u8>(&?vertices[0]),720,144)": 1
+    }
+  },
+  "src/visor/suit_batch.w": {
+    "declared": [
+      "out.packed_elements",
+      "out.vertices"
+    ],
+    "transfers": {
+      "out.packed_elements(core.pointer_cast<*?u8>(&?(*mesh).original[0]),element_count)": 1,
+      "out.packed_elements(core.pointer_cast<*?u8>(&?packed.elements[0]),packed_offset)": 1,
+      "out.vertices(core.pointer_cast<*?u8>(&?scratch.vertices[0]),vertex_count*10,core.pointer_cast<*?u8>(&?scratch.joints[0]),vertex_count)": 1
+    }
+  },
+  "src/visor_text.w": {
+    "declared": [
+      "canvas.fill_source",
+      "canvas.line",
+      "canvas.width",
+      "panel.field",
+      "panel.font",
+      "panel.scrim_color"
+    ],
+    "transfers": {
+      "canvas.fill_source(&?bytes.bytes[0],length)": 1,
+      "canvas.line(&?(*data).bytes[core.int_extend<u64>((*data).start)],core.int_trunc<u32>(n))": 1,
+      "canvas.line(&?(*p).bytes[core.int_extend<u64>((*p).start)],core.int_trunc<u32>(n))": 1,
+      "canvas.width(&?(*p).bytes[core.int_extend<u64>((*p).start)],core.int_trunc<u32>(n))": 1,
+      "panel.field(field_source(id),field_address(id),&?(*p).bytes[core.int_extend<u64>((*p).start+offset)],n)": 1,
+      "panel.font(x,y,size,weight,tone,accent,family.data,core.int_trunc<u32>(family.length))": 1,
+      "panel.scrim_color(color.data,core.int_trunc<u32>(color.length))": 1
+    }
+  },
+  "src/warning.w": {
+    "declared": [
+      "view.text"
+    ],
+    "transfers": {
+      "view.text(channel,s.data,core.int_trunc<u32>(s.length))": 1
+    }
+  }
+}

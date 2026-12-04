@@ -5,7 +5,7 @@ function load(path){
  const module=new WebAssembly.Module(readFileSync(path));let e,text='',catalog='';
  const decoder=new TextDecoder(),decode=(p,n)=>decoder.decode(new Uint8Array(e.memory.buffer,p,n));
  const imports={mission_view:{
-  mission_copy(p,n){catalog+=decode(p,n)},mission_metric_text(p,n){text+=decode(p,n)},mission_metric_integer(n){text+=String(n)}
+  mission_copy(p,n){catalog+=decode(p,n)},mission_metric_text(p,n,offset){text+=decode(p+offset,n)},mission_metric_integer(n){text+=String(n)}
  }};
  for(const {module:owner,name} of WebAssembly.Module.imports(module))(imports[owner]??={})[name]??=()=>0;
  e=new WebAssembly.Instance(module,imports).exports;

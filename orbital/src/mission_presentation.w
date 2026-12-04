@@ -1,6 +1,6 @@
 %%start
 std = namespace std "bootstrap.w";
-bridge=extern wasm "mission_view" { unsafe unit(*?u8,i32) mission_prompt; unsafe unit(*?u8,u32) mission_copy; unsafe unit(*?u8,u32) mission_metric_text; };
+bridge=extern wasm "mission_view" { unsafe unit(*?u8,i32) mission_prompt; unsafe unit(*?u8,u32) mission_copy; unsafe unit(*?u8,u32,u32) mission_metric_text; };
 struct copy Query {
  i32 code; i32 mounted; i32 job; i32 target; i32 power_phase; i32 power_site; i32 power_ready;
  i32 intercept_phase; i32 fixture; i32 bearing;
@@ -203,7 +203,7 @@ unit(i32) mission_copy_line=fn(line){
  if(count>0){
   i64 start=core.int_extend<i64>(mission_copy_offsets[core.int_extend<u64>(line)]);
   i64 positive_count=core.int_extend<i64>(count);
-  unsafe{bridge.mission_metric_text(core.offset<u8>(mission_copy_catalog.data,start),core.int_trunc<u32>(positive_count));};
+  unsafe{bridge.mission_metric_text(mission_copy_catalog.data,core.int_trunc<u32>(positive_count),core.int_trunc<u32>(start));};
  };
 };
 unit() publish_copy=fn{unsafe{bridge.mission_copy(mission_copy_catalog.data,core.int_trunc<u32>(mission_copy_catalog.length));};};
@@ -408,7 +408,7 @@ i32(Query,i32,f64) present=fn(q,packet,now){
  }
 };
 
-unit(std.utf8) metric_text=fn(text){unsafe {bridge.mission_metric_text(text.data,core.int_trunc<u32>(text.length));};};
+unit(std.utf8) metric_text=fn(text){unsafe {bridge.mission_metric_text(text.data,core.int_trunc<u32>(text.length),0);};};
 i32(i32,i32,i32) prompt_recipe=fn(lane,first_length,second_length){
  if(lane==0){5}else{if(lane==1){4}else{
   if(first_length!=0&&second_length!=0){metric_text(" · ");1}else{0}
@@ -420,7 +420,7 @@ unit(i64) metric_int=fn(n){
  i64 remainder_digit=n%ten;
  i64 ascii_digit=48+remainder_digit;
  u8[1] digit=[core.int_trunc<u8>(ascii_digit)];
- unsafe{bridge.mission_metric_text(core.pointer_cast<*?u8>(&?digit[0]),1);};
+ unsafe{bridge.mission_metric_text(core.pointer_cast<*?u8>(&?digit[0]),1,0);};
 };
 unit(i32,f64) metric_fixed=fn(digits,value){
  if(value>= -1000000000000.0&&value<=1000000000000.0){

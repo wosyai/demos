@@ -32,7 +32,8 @@ f32[4][84] faces=[
 i32 face_vertices=0;
 unit() reset_geometry=fn{face_vertices=0;};
 unit(f64,f64) finish_geometry=fn(width,height){
-    unsafe{gpu.vertices(if(face_vertices>0){1}else{0},core.pointer_cast<*?u8>(&?faces[0][0]),face_vertices*4,face_vertices,width,height);};
+    i32 effect=if(face_vertices>0){1}else{0};
+    unsafe{gpu.vertices(effect,core.pointer_cast<*?u8>(&?faces[0][0]),face_vertices*4,face_vertices,width,height);};
 };
 unit(f64,f64,f64,f64) corner=fn(x,y,u,v){
     u64 at=core.int_extend<u64>(face_vertices);

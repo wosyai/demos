@@ -43,6 +43,7 @@ def build(root,assets,manifest,out,compiler,entry_name="preview.html"):
     subprocess.run(['git','-C',str(root),'diff','--quiet','HEAD','--','.'],check=True)
     create(root,assets,manifest,out,wasm,sha(compiler.read_bytes()),entry_name)
 def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
+    subprocess.run([os.environ.get('PYTHON','python3'),str(root/'tools/check-browser-boundary.py')],check=True)
     catalog=json.loads(manifest.read_text())
     if catalog['schema']!='orbital-binary-asset-catalog-v1':
         raise ValueError('Expected the canonical binary asset catalog')

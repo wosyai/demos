@@ -19,7 +19,7 @@ let current,copy="",metric="";const decoder=new TextDecoder();
 const e=new WebAssembly.Instance(mod,{mission_scene:methods,mission_view:{mission_prompt(p,n){
  current=Array.from(new Float64Array(e.memory.buffer,p,n));
 }, mission_copy(p,n){copy+=decoder.decode(new Uint8Array(e.memory.buffer,p,n),{stream:true});},
-mission_touch_copy(){},mission_metric_text(p,n){metric+=new TextDecoder().decode(new Uint8Array(e.memory.buffer,p,n));},
+mission_touch_copy(){},mission_metric_text(p,n,offset){metric+=new TextDecoder().decode(new Uint8Array(e.memory.buffer,p+offset,n));},
 mission_metric_integer(x){metric+=String(x);}
 }}).exports;e._start();
 e.mission_hud_copy();const labels=(copy+decoder.decode()).split('\n');
