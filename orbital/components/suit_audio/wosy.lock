@@ -2,6 +2,6 @@ version = 1
 
 [packages.std]
 git = "https://github.com/wosyai/lang.git"
-rev = "fdb9c219e292d961ae3efa8349e5116eb6c0a28e"
+rev = "132c914f1e13bb2f5c84400126c686bf818428e9"
 path = "stdlib"
-source_hash = "ad5e11677790b563c9a8ae6173e70128bb330d6d28b38335a19ef1c22271db3b"
+source_hash = "c09d487d2fec62ec44d2721a827f9277fc874465b419d49c536a7a1a914a1f81"
