@@ -3,7 +3,7 @@ import {createVisorArtTransport} from './fixtures/visor-art-host.mjs';
 import {createControlInkTransport} from '../web/hologram-controls-held.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createHologramLayout} from '../web/hologram-interface-layout.mjs';
+import {createHologramLayout} from '../web/browser-boundary.mjs';
 import {interfaceLayout} from './fixtures/menu-layout-before.mjs';
 import {visorLayout} from './fixtures/visor-layout-before.mjs';
 

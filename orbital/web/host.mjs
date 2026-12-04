@@ -1,5 +1,5 @@
 import {bindBrowserEffects} from "./browser-effects.mjs";
-import {readShader,composeShader,bindShader,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi} from "./browser-boundary.mjs";
+import {readShader,composeShader,bindShader,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 const [glsl1,glsl2,glsl3,glsl4,glsl5,glsl6,glsl7,glsl8,glsl9,glsl10,glsl11,glsl12,glsl13,glslSky]=await Promise.all([
  readShader(new URL("./shaders/host-view-1.glsl",import.meta.url)),
  readShader(new URL("./shaders/host-skinVertex-2.glsl",import.meta.url)),
@@ -16,13 +16,10 @@ const [glsl1,glsl2,glsl3,glsl4,glsl5,glsl6,glsl7,glsl8,glsl9,glsl10,glsl11,glsl1
  readShader(new URL("./shaders/host-skyCopyFS-13.glsl",import.meta.url)),
  readShader(new URL("./shaders/exterior-sky-airglow-exteriorSky-1.glsl",import.meta.url))
 ]);
-import {bindTurnedMesh} from "./turned_mesh_bridge.mjs";
 import {createContactInk} from "./contact-ink-cargo-cycle.mjs";
 import {createHologramControls,createControlInkTransport} from "./hologram-controls-held.mjs";
-import {createHologramLayout} from "./hologram-interface-layout.mjs";
 import {bindDriftPolicy,createDriftProjection} from "./drift-projection.mjs";
 import {createVisorBoot} from "./visor-boot-lidar-wosy.mjs";
-import {bindSpacecraftArt} from "./spacecraft-art.mjs";
 import {bindVisorText,createVisorInstrument} from "./visor-holograph-thin.mjs";
 import {bindRelayParts} from "./relay-parts-bridge.mjs";
 let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;

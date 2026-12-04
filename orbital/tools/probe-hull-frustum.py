@@ -28,7 +28,7 @@ im.orbital.indexed=(p,n,q,m,k,b,start)=>{
 };
 """)
 insert("const ephemera=process.env.VERIFY_EPHEMERA?",r"""
-const {bindSpacecraftArt}=await import('../web/spacecraft-art.mjs');
+const {bindSpacecraftArt}=await import('../web/browser-boundary.mjs');
 const mesh=readFileSync(process.env.SHIP_MESH);
 const ship=await bindSpacecraftArt(raw,readFileSync(process.env.SHIP_WASM),mesh.buffer.slice(mesh.byteOffset,mesh.byteOffset+mesh.byteLength));
 if(process.env.SHIP_CANDIDATE){

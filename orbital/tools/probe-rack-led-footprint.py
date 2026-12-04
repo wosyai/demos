@@ -41,7 +41,7 @@ im.orbital.indexed=(p,n,q,m,kind)=>{
 };
 """)
 insert('const ephemera=process.env.VERIFY_EPHEMERA?',r"""
-const {bindSpacecraftArt}=await import('../web/spacecraft-art.mjs');
+const {bindSpacecraftArt}=await import('../web/browser-boundary.mjs');
 const {bindPointerIntent}=await import('../web/browser-boundary.mjs');
 const {bindSceneRenderPolicy}=await import('../web/browser-boundary.mjs');
 const rackProbeNoop=()=>{};let rackProbeLens,rackProbeRanges;

@@ -50,7 +50,7 @@ im.orbital.indexed=(p,n,q,m,kind,base,start)=>{
 
 """)
 insert("const ephemera=process.env.VERIFY_EPHEMERA?",r"""
-const {bindSpacecraftArt}=await import('../web/spacecraft-art.mjs');
+const {bindSpacecraftArt}=await import('../web/browser-boundary.mjs');
 const mesh=readFileSync(process.env.SHIP_MESH);
 ship=await bindSpacecraftArt(raw,readFileSync(process.env.SHIP_WASM),mesh.buffer.slice(mesh.byteOffset,mesh.byteOffset+mesh.byteLength));
 if(pendingRoom){ship.captureRoom(...pendingRoom);pendingRoom=undefined;}
@@ -204,7 +204,7 @@ if a.actuator_flow:
     base=(tools/'verify-wasm.mjs').read_text()
     env['ORBITAL_FLIGHT_HUD_WASM']=file('flight_hud.*.wasm')
     insert('engine=new WebAssembly.Instance(wasm,{orbital:{',r"""
-const {bindSpacecraftArt}=await import('../web/spacecraft-art.mjs');
+const {bindSpacecraftArt}=await import('../web/browser-boundary.mjs');
 const asset=readFileSync(process.env.SHIP_MESH);
 const roomCulling=await bindSpacecraftArt({scenery_motion:i=>engine.scenery_motion(i),network_shape:(...x)=>engine.network_shape(...x)},readFileSync(process.env.SHIP_WASM),asset.buffer.slice(asset.byteOffset,asset.byteOffset+asset.byteLength));
 const actuatorCounts={};

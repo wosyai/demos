@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 const {buildSpacecraftArt,visibleSpacecraft}=await import(pathToFileURL(process.argv[2]));
-import {bindSpacecraftArt} from '../web/spacecraft-art.mjs';
+import {bindSpacecraftArt} from '../web/browser-boundary.mjs';
 const ab=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);
 const wasm=ab(fs.readFileSync(process.argv[3])),data=ab(fs.readFileSync(process.argv[4]));
 const game=new WebAssembly.Module(fs.readFileSync(process.argv[5]));

@@ -303,3 +303,115 @@ export function createFlightTraceTransport(getSession,getFrame){
   return collect(emit).map(span=>decoder.decode(span,{stream:true})).join("")+decoder.decode();
  }};
 }
+
+// Typed receipt boundaries: DOM rectangles or native borrowed GPU buffer views.
+
+// Canvas/CSS boundary: collect typed rectangles returned by Wosy.
+export function createHologramLayout(getPolicy) {
+ let rows=null;
+ const view={rect(slot,x,y,w,h){rows[slot]=[x,y,w,h];}};
+ const insets=s=>[Number(s.left),Number(s.right),Number(s.top),Number(s.bottom)];
+ return {
+  view,
+  waypoint(layout,target){
+   rows=[];
+   getPolicy().waypoint_zone(layout.width,layout.height,target.edge,target.x,target.y,...layout.route,...layout.status);
+   const [rect]=rows;
+   rows=null;
+   return rect;
+  },
+  menu(width,height,safe,count){
+   rows=[];
+   getPolicy().menu_zones(width,height,...insets(safe),count);
+   const [menu,panel,...all]=rows;
+   rows=null;
+   return {menu,panel,rows:all};
+  },
+  visor(width,height,coarse,safe,leaveWindow,statusSlot){
+   rows=[];
+   const ok=getPolicy()?.visor_zones(width,height,coarse,...insets(safe),leaveWindow,statusSlot);
+   const [route,status,meta]=rows;
+   rows=null;
+   if(!ok)return null;
+   const [alertW,alertH,portrait,low]=meta;
+   return {route,status,alertW,alertH,width,height,portrait:!!portrait,low:!!low};
+  }
+ };
+}
+
+// Browser boundary: immutable asset/memory transfer and receipt binding only.
+export async function bindSpacecraftArt(engine,wasm,bytes){
+ let e,mesh,ranges=[],verticesView,elementsView;
+ let assemblyViews,rangeSource,visibleRows;
+ const {instance}=await WebAssembly.instantiate(wasm,{ship_scene:engine,ship_io:{
+  range_bound:(i,lane)=>rangeSource[i].bounds[lane<3?0:1][lane%3],
+  select_range:i=>visibleRows.push(rangeSource[i]),
+  static_index:i=>elementsView[i],
+  static_word:i=>verticesView[i],
+  asset_section(offset,p,n){new Uint8Array(e.memory.buffer,p,n).set(new Uint8Array(bytes,offset,n));},
+  assembly_section(tag,p,n){const source=assemblyViews[tag];new Uint8Array(e.memory.buffer,p,n).set(new Uint8Array(source.buffer,source.byteOffset,n));},
+  mesh(p,n,q,m){mesh={vertices:new Float32Array(e.memory.buffer,p,n),elements:new Uint16Array(e.memory.buffer,q,m)};},
+  range(site,start,count,lx,ly,lz,hx,hy,hz){ranges[site-1]={start,count,bounds:[[lx,ly,lz],[hx,hy,hz]]};}
+ },wasi_snapshot_preview1:{proc_exit(code){throw Error("Spacecraft exited: "+code);}}});
+ e=instance.exports;e._start();
+ if(e.load_static_asset(bytes.byteLength)!==1)throw Error("Unexpected spacecraft mesh bytes");
+ function capture(vertices,elements,receipt,label,...layout){
+  verticesView=vertices;elementsView=elements;
+  try{if(!receipt(...layout,vertices.length,elements.length))throw Error(`Invalid Wosy ${label} extent`);}
+  finally{verticesView=elementsView=undefined;}
+ }
+ return {
+  assemble(vertices,elements){
+   assemblyViews=[vertices,elements];
+   try{if(e.load_assembly(vertices.byteLength,elements.byteLength)!==1)throw Error("Spacecraft input exceeds transfer buffer");}
+   finally{assemblyViews=undefined;}
+   mesh=null;ranges=[];
+   if(e.assemble(vertices.length,elements.length)!==1||!mesh)throw Error("Invalid Wosy spacecraft assembly receipt");
+   return {...mesh,ranges};
+  },
+  captureHull:(vertices,elements)=>capture(vertices,elements,e.capture_hull,"hull"),
+  captureRoom:(vertices,elements)=>capture(vertices,elements,e.capture_room,"room"),
+  captureRoomSlice:(id,base,start,vertices,elements)=>capture(vertices,elements,e.capture_room_slice,"room slice",id,base,start),
+  invalidateRoom:()=>e.invalidate_room(),
+  roomVisible(station,{eye,basis,optics,roll}){
+   return e.room_visible(station,...eye,...basis,...optics,...roll)===1;
+  },
+  hullVisible({eye,basis,optics,roll}){
+   return e.hull_visible(...eye,...basis,...optics,...roll)===1;
+  },
+  rackRedraw(exterior,changed,{eye,basis,optics,roll}){
+   return e.rack_redraw(exterior,changed,...eye,...basis,...optics,...roll)===1;
+  },
+  visible(ranges,{eye,basis,optics,roll}){
+   rangeSource=ranges;visibleRows=[];
+   try{e.collect_visible_ranges(ranges.length,...eye,...basis,...optics,...roll);return visibleRows;}
+   finally{rangeSource=visibleRows=null;}
+  }
+ };
+}
+
+export async function bindTurnedMesh(bytes,engine){
+ let model,power=null;
+ const output={
+  buffer(pointer,length,count){
+   model={data:new Float32Array(api.memory.buffer,pointer,length).slice(),count};
+  },
+  power(_tag,x,y,z,sx,sy,sz,reach){
+   position[0]=x;position[1]=y;position[2]=z;extent[0]=sx;extent[1]=sy;extent[2]=sz;
+   power={position,extent,reach};
+  },
+  turn(c,s){rotation[0]=c;rotation[1]=s;}
+ };
+ const position=new Float32Array(3),extent=new Float32Array(3),rotation=new Float32Array(2);
+ const {instance}=await WebAssembly.instantiate(bytes,{scene:{power_part:i=>engine.power_part(i)},mesh:output});
+ const api=instance.exports;api.__original_main();
+ function read(id){
+  model=null;
+  const count=api.mesh_model(id);
+  if(!model||count!==model.count)throw Error("Unexpected turned mesh schema");
+  return model.data;
+ }
+ return {cartridge:read(1),power:read(2),powerVertices:api.mesh_layout(2,0),
+  rotation(yaw){api.cartridge_turn(yaw);return rotation;},
+  powerPose(visible){power=null;api.power_pose(Number(visible));return power;}};
+}

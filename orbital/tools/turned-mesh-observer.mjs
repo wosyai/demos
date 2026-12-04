@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindTurnedMesh} from '../web/turned_mesh_bridge.mjs';
+import {bindTurnedMesh} from '../web/browser-boundary.mjs';
 export async function observeTurnedMesh(engine,artifact){
  const turned=await bindTurnedMesh(readFileSync(artifact),engine);
  let powerRows=0,cartridgeRows=0,maxAngularError=0;

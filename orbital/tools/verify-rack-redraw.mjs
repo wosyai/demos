@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindSpacecraftArt} from '../web/spacecraft-art.mjs';
+import {bindSpacecraftArt} from '../web/browser-boundary.mjs';
 const [enginePath,shipPath,artPath]=process.argv.slice(2);
 const raw=readFileSync(artPath), asset=raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength);
 const engineModule=new WebAssembly.Module(readFileSync(enginePath)),imports={};
