@@ -23,6 +23,7 @@ run_runner = "test"
 [targets.menu.artifacts.main.profiles.dev.exports]
 interface_packet = "interface_packet"
 interface_copy = "interface_copy"
+opening_copy = "opening_copy"
 hud_color = "hud_color"
 interface_panel = "interface_panel"
 interface_item_admission = "interface_item_admission"

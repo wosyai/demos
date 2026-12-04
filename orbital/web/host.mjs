@@ -1966,24 +1966,17 @@ try{
  const sessionExports=startup=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports;
  ({session:flightSession,frame_clock:frameClock,frame_gate:frameGate,exercise_request:exerciseRequest,opening_diagnostic:openingDiagnostic}=sessionExports);
  const flags=sessionExports.opening_options(wosyHome,options.get("entry")==="orbital",options.get("suit")==="procedural",
-    options.get("entryDebug")==="1",options.get("quality")==="full",options.get("sky")==="legacy",options.get("practical")==="legacy",options.get("stationFinish")==="legacy");
+    options.get("entryDebug")==="1",options.get("quality")==="full",options.get("sky")==="legacy",options.get("practical")==="legacy",options.get("stationFinish")==="legacy",options.get("debug")==="timing");
  wosyHome=!!(flags&1);openingDebug=flags&2;nativeQuality=!!(flags&4);
  wantsApollo=!!(flags&8);upgradedSky=!!(flags&16);upgradedPractical=!!(flags&32);
  stationFinish=flags>>6&1;
  quality.value=nativeQuality?"full":"auto";
- if(wosyHome){
-  main.setAttribute("aria-label","Wosy station simulation");
-  const intro=$("intro");
-  intro.querySelector("small").textContent="KESTREL STATION";
-  intro.querySelector("h1").textContent="Wosy";
-  intro.querySelector("p").textContent="A language for agents. Explore the station and its flight systems.";
- }
  flightSession(1,0,Number(wosyHome),0);
  flightSession(15,0,Number(wosyHome),0);
  if(!sceneRenderResponse.ok)throw Error("Scene render policy could not be downloaded.");
  sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),gl.polygonOffset.bind(gl),rendererLabel);
  const hardware=sceneRender.renderer(rendererLabel.length);rasterSoftware=hardware&1;detailHardware=hardware&2;
- if(options.get("debug")==="timing")timing=setupTiming();
+ if(flags&128)timing=setupTiming();
  if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
  if(!response.ok)throw Error("The station engine could not be downloaded.");
  const {instance}=await WebAssembly.instantiate(await response.arrayBuffer(),{
@@ -2053,6 +2046,13 @@ try{
   fuel_ratio(value){visualFuelRatio=value;}
  }})).instance.exports;
  menuPolicy._start();
+ const openingText=lane=>menuString("opening_copy",wosyHome,lane).text;
+ const openingTitle=openingText(0);
+ if(openingTitle){
+  main.setAttribute("aria-label",openingTitle);
+  const intro=$("intro");
+  ["small","h1","p"].forEach((tag,i)=>{intro.querySelector(tag).textContent=openingText(i+1);});
+ }
  if(!markerResponse.ok)throw Error("Flight marker policy could not be downloaded.");
  markerPolicy=(await WebAssembly.instantiate(await markerResponse.arrayBuffer(),{marker_out:{
   copy(id,p,n){

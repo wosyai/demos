@@ -102,11 +102,11 @@ f64(i32,i32,i32,i32,f64,f64) exercise_request=fn(reset,engine,branded,playing,en
  else{if(reset!=0&&branded!=0&&playing==0){-2.0}
  else{if(entry==1.0){2.0}else{deck}}}
 };
-i32(i32,i32,i32,i32,i32,i32,i32,i32) opening_options=fn(shell,orbital,procedural,diagnostics,quality,sky,practical,finish){
+i32(i32,i32,i32,i32,i32,i32,i32,i32,i32) opening_options=fn(shell,orbital,procedural,diagnostics,quality,sky,practical,finish,timing){
  i32 branded=if(shell!=0){opening.opening_shell(orbital,procedural)}else{0};
  branded+(if(branded!=0&&diagnostics!=0){2}else{0})+
  (if(quality!=0){4}else{0})+(if(procedural==0){8}else{0})+
- (if(sky==0){16}else{0})+(if(practical==0){32}else{0})+(if(finish==0){64}else{0})
+ (if(sky==0){16}else{0})+(if(practical==0){32}else{0})+(if(finish==0){64}else{0})+(if(timing!=0){128}else{0})
 };
 i32(i32,i32,f64) opening_diagnostic=fn(enabled,frames,age){
  if(enabled==0){0}else{

@@ -22,7 +22,21 @@ for(let mask=0;mask<16;mask++)for(let state=0;state<=7;state++){
   slots=new Array(7).fill("");ratio=null;w.visor_telemetry(...inputs);
   const refs=[p.state,p.speed===null?"":p.speed.toFixed(1),p.altitude??"",p.fuel??"",p.capacity??"",p.oxygen?.replace(/([0-9])(s|min)$/u,'$1 $2')??"",p.other];
   assert.deepEqual(slots,refs,JSON.stringify(inputs));assert.equal(ratio,p.fuelRatio);
+  if((filters&255)===0){
+   const raw=inputs.slice();raw[9]*=1000;raw[10]*=1000;
+   const metric=raw.slice();metric[9]/=1000;metric[10]/=1000;
+   text="";w.telemetry_packet(...metric);const expectedText=text;
+   slots=new Array(7).fill("");ratio=null;w.visor_telemetry(...metric);
+   const expectedSlots=slots,expectedRatio=ratio;
+   text="";slots=new Array(7).fill("");ratio=null;w.telemetry_world(...raw);
+   assert.equal(text,expectedText);assert.deepEqual(slots,expectedSlots);assert.equal(ratio,expectedRatio);
+  }
   filters++;
  }
 }
 console.log('PASS byte-exact human-visible telemetry fields without parsing text, including O₂, safe zero and warp/reentry/EVA',filters);
+
+for(const [i,label] of ["Wosy station simulation","KESTREL STATION","Wosy","A language for agents. Explore the station and its flight systems."].entries()){
+ text="";w.opening_copy(0,i);assert.equal(text,"");
+ w.opening_copy(1,i);assert.equal(text,label);
+}

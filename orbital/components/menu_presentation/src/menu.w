@@ -99,6 +99,15 @@ i32 part=0;
 unit(std.utf8) emit=fn(s){
  unsafe {view.text(slot,part,s.data,core.int_trunc<u32>(s.length));};
 };
+unit(i32,i32) opening_copy=fn(branded,field){
+ if(branded!=0){
+  slot=0;part=0;
+  if(field==0){emit("Wosy station simulation");}
+  else{if(field==1){emit("KESTREL STATION");}
+  else{if(field==2){emit("Wosy");}
+  else{if(field==3){emit("A language for agents. Explore the station and its flight systems.");}}}};
+ };
+};
 i32(i32,i32) hud_color=fn(layer,mode){art.color(layer,mode)};
 i32(i32,i32) interface_copy=fn(value_length,long_length){
  if(long_length!=0){2}else{if(value_length!=0){emit(": ");1}else{0}}
