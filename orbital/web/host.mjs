@@ -28,7 +28,17 @@ const $ = id => document.getElementById(id);
 const canvas = $("view");
 const main = canvas.parentElement;
 const options=new URLSearchParams(location.search);
-let wosyHome=Boolean(globalThis.orbitalOpeningReceipt);
+const openingReceipt=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningReceipt");
+const openingMode=openingReceipt?.value;
+if(openingReceipt?.writable!==false||openingReceipt.configurable!==false||
+   !(Object.is(openingMode,0)||openingMode===1)){
+ const error=Error("The WOSY opening selector did not provide a valid route. Reload the packaged game.");
+ $("error").textContent=error.message;
+ $("wosy-opening-status").textContent=error.message;
+ publishEntry("error","opening-selector");
+ throw error;
+}
+const wosyHome=openingMode===1;
 let openingDebug,openingDiagnostic,nativeQuality,wantsApollo,upgradedSky,upgradedPractical,stationFinish;
 function publishEntry(phase,reason){
  const kind="wosy.orbital.entry.v1";
@@ -2002,7 +2012,9 @@ try{
  ({session:flightSession,frame_clock:frameClock,frame_gate:frameGate,exercise_request:exerciseRequest,opening_diagnostic:openingDiagnostic}=sessionExports);
  const flags=sessionExports.opening_options(wosyHome,options.get("entry")==="orbital",options.get("suit")==="procedural",
     options.get("entryDebug")==="1",options.get("quality")==="full",options.get("sky")==="legacy",options.get("practical")==="legacy",options.get("stationFinish")==="legacy",options.get("debug")==="timing");
- wosyHome=!!(flags&1);openingDebug=flags&2;nativeQuality=!!(flags&4);
+ if(!Number.isInteger(flags)||flags<0||flags>255||(flags&1)!==openingMode)
+  throw Error("The WOSY flight session did not confirm the opening route. Reload the packaged game.");
+ openingDebug=flags&2;nativeQuality=!!(flags&4);
  wantsApollo=!!(flags&8);upgradedSky=!!(flags&16);upgradedPractical=!!(flags&32);
  stationFinish=flags>>6&1;
  quality.selectedIndex=Number(nativeQuality);
