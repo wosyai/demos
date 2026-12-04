@@ -107,6 +107,10 @@ i32(i32,i32,i32) scene_pick=fn(active,equipment_target,world_target){
 i32 shown_slot=0;
 i32 pending_slot=0;
 bool frame_visible=false;
+i32(i32,i32,i32,i32) scene_backing=fn(width,height,bound_width,bound_height){
+ (if(width!=bound_width||height!=bound_height){1}else{0})+
+ (if(width>0&&height>0){2}else{0})
+};
 i32(i32,i32,i32,i32) scene_frame=fn(op,w,h,lost){
  if(op==0){pending_slot=if(shown_slot==2){1}else{2};pending_slot}
  else{if(op==1){

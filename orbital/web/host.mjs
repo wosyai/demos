@@ -1436,10 +1436,11 @@ function render(alpha) {
  engine.quality_plan(cssWidth,cssHeight,density,Number(nativeQuality));
  const [w,h,fraction]=renderPlan;
  if(sceneRender.shade(fraction))invalidate();
- if(w!==canvas.width || h!==canvas.height){canvas.width=w;canvas.height=h;invalidatePresentedPick();}
+ const backing=sceneRender.backing(w,h,canvas.width,canvas.height);
+ if(backing&1){canvas.width=w;canvas.height=h;invalidatePresentedPick();}
  gl.viewport(0,0,w,h);
  // One owned presentation row; Wasm can grow or republish independently of WebGL.
- engine.project_visual(alpha,w/h,sceneRender.avatarView(!!apolloBody,!!apolloBody?.stockEyeSeat));
+ engine.project_viewport(alpha,w,h,sceneRender.avatarView(!!apolloBody,!!apolloBody?.stockEyeSeat));
  updateFlightMarkers();
  const pose=renderPose,camera={eye:renderEye,yaw:visual[41],pitch:visual[42]};
  const [x,y,z]=camera.eye;
@@ -1654,7 +1655,7 @@ function render(alpha) {
   shown.rect=canvas.getBoundingClientRect();
   lastPickCamera=shown;pickFrame=shown.equipment;
  }else invalidatePresentedPick();
- return w>0&&h>0;
+ return Boolean(backing&2);
 }
 function createVisorArtTransport(getPolicy,controlInk){
  let vertices,numeric,readLabel;const decoder=new TextDecoder();

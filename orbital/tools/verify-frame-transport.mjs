@@ -17,12 +17,21 @@ for(const {module,name} of WebAssembly.Module.imports(wasm))(imports[module]??={
  name==="visual"?(p,len)=>{visual.set(v(p,len));assert.deepEqual(visual,new Float64Array(engine.memory.buffer,p,len));}:()=>0;
 engine=new WebAssembly.Instance(wasm,imports).exports;io.engine=engine;engine._start();engine.select_deck(1);
 for(let i=0;i<1000;i++)engine.tick(.01,0,0,0);
-engine.project_visual(1,390/844,2);
+const projectPair=(alpha,w,h,avatar)=>{
+ engine.project_visual(alpha,w/h,avatar);
+ const expected=visual.slice();
+ engine.project_viewport(alpha,w,h,avatar);
+ assert.deepEqual(visual,expected,'raw backing projection retains all 64 aspect-ABI lanes');
+};
+for(const [w,h] of [[390,844],[844,390],[1920,1080],[1,1],[0,844],[390,0],[0,0]]){
+ for(const avatar of [0,1,2])for(const alpha of [0,.63,1])projectPair(alpha,w,h,avatar);
+}
+projectPair(1,390,844,2);
 assert.equal(scene.frame(1,390,844,0),0);
 const q=slots[scene.frame(0)];q.pose.set(visual.subarray(0,38));q.equipment[8]=2;
 Object.assign(q.rect,{left:5,top:8,width:390,height:844});
 const shown=slots[scene.frame(1,390,844,0)],before=shown.pose.slice();
-const original=frameView;engine.memory.grow(1);assert.equal(original.byteLength,0);engine.tick(.01,0,0,0);engine.project_visual(1,410/828,2);
+const original=frameView;engine.memory.grow(1);assert.equal(original.byteLength,0);engine.tick(.01,0,0,0);projectPair(1,410,828,2);
 assert.notEqual(frameView,original);assert.deepEqual(shown.pose,before);
 const next=slots[scene.frame(0)];next.pose.fill(42);assert.deepEqual(shown.pose,before);assert.equal(shown.equipment[8],2);
 assert.equal(slots[scene.frame(1,390,844,0)],next);assert.equal(slots[scene.frame(0)],shown);
@@ -34,6 +43,10 @@ assert.equal(slots[scene.frame(0)],shown);
 assert.equal(scene.frame(1,390,0,0),0);
 assert.equal(slots[scene.frame(0)],shown);
 assert.equal(scene.frame(17,390,844,0),0);
+assert.equal(scene.backing(390,844,390,844),2);
+assert.equal(scene.backing(390,844,400,845),3);
+assert.equal(scene.backing(390,0,390,844),1);
+assert.equal(scene.backing(0,0,0,0),0);
 assert.equal(slots[scene.frame(1,390,844,0)],shown);
 assert.equal(scene.frame(1,390,844,0),0);
 assert.equal(scene.frame(2),1);assert.equal(scene.frame(2),0);

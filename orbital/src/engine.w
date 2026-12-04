@@ -3454,6 +3454,7 @@ unit(f64,f64,i32) project_visual=fn(alpha,aspect,avatar){
     };
     unsafe {host.visual(core.pointer_cast<*?u8>(&?presentation[0]),64);};
 };
+unit(f64,f64,f64,i32) project_viewport=fn(alpha,width,height,avatar){project_visual(alpha,width/height,avatar);};
 i32(f64,f64) globe_tiles=fn(now,height){
     bool scanned=globe.scan(now,height,presentation[49],presentation[50],presentation[51],presentation[52],presentation[48],
         presentation[54],presentation[55],presentation[56],presentation[57],presentation[44],presentation[45],presentation[46],presentation[47]);
