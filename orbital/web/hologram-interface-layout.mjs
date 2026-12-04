@@ -2,7 +2,7 @@
 export function createHologramLayout(getPolicy) {
  let rows=null;
  const view={rect(slot,x,y,w,h){rows[slot]=[x,y,w,h];}};
- const insets=s=>[s.left??0,s.right??0,s.top??0,s.bottom??0];
+ const insets=s=>[Number(s.left),Number(s.right),Number(s.top),Number(s.bottom)];
  return {
   view,
   waypoint(layout,target){
