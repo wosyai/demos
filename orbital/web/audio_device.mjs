@@ -46,8 +46,8 @@ export function createSuitAudio(options = {}) {
     if(command(1,value))silence();
   }
   async function unlock(evt) {
-    if(!command(3,unlockEvents.indexOf(evt?.type),!!evt?.isTrusted,
-      !evt?.repeat&&browser.navigator?.userActivation?.isActive!==false))return false;
+    const activation=browser.navigator?.userActivation?.isActive;
+    if(!command(3,unlockEvents.indexOf(evt?.type),!!evt?.isTrusted,!!evt?.repeat,activation==null?-1:+activation))return false;
     try {
       if (!ctx) {
         ctx = createContext(); master = ctx.createGain();

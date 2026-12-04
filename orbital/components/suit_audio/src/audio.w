@@ -19,6 +19,10 @@ f64[7] last=[-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0];
 unit(i32) clear_last=fn(i){if(i<7){last[core.int_extend<u64>(i)]=-1.0;clear_last(i+1);};};
 unit(std.utf8) label=fn(text){unsafe{device.caption(text.data,core.int_trunc<u32>(text.length));};};
 i32(i32) audio_mute=fn(op){if(op==0||op==1){muted=op==1;};if(op==2){muted=!muted;};if(op>=0&&op<=2){if(muted){label("Enable suit sound");}else{label("Mute suit sound");};};if(muted){1}else{0}};
+i32(i32,i32,i32) audio_preference=fn(op,length,first){
+    if(op==0){audio_mute(if(length==1&&first==49){1}else{0})}
+    else{if(op==1){if(muted){49}else{48}}else{if(muted){0}else{1}}}
+};
 unit(i32) clear_lanes=fn(i){if(i<22){u64 k=core.int_extend<u64>(i);previous[k]=-1.0;pending[k]=-1.0;clear_lanes(i+1);};};
 unit() audio_reset=fn{clear_lanes(0);clear_last(0);arc_seen=false;device.continuous(0.0);};
 f64(i32) stamp=fn(i){
@@ -74,7 +78,7 @@ i32(i32,i32,i32,i32,f64) audio_output=fn(op,x,y,z,level){
  if(op==0){output_muted=x!=0;if(output_muted){1}else{0}}
  else{if(op==1){output_active=x!=0;if(output_active){0}else{1}}
  else{if(op==2){if(output_disposed){0}else{output_disposed=true;1}}
- else{if(op==3){if(output_active&&!output_disposed&&x>=1&&x<=5&&y!=0&&z!=0){1}else{0}}
+ else{if(op==3){if(output_active&&!output_disposed&&x>=1&&x<=5&&y!=0&&z==0&&level!=0.0){1}else{0}}
  else{if(op==4){
    if(output_open()&&x!=0&&level>0.0){if(y!=0){1}else{if(z!=0){2}else{3}}}else{0}
  }else{if(op==5){if(output_open()&&x!=0){if(y!=0){2}else{1}}else{0}}
