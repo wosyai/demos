@@ -681,8 +681,9 @@ unit(f32) cargo_fascia = fn(dy){
     paint(0.24,0.30,0.31,0.66);
     fascia_ring(dy,1.03,1.0,-6.671,-6.614,0);
     f32 tagged=material_scene.cargo_fascia()-dy*material_scene.fascia_step();
-    paint(0.62,0.64,0.63,tagged);
+    paint(0.45,0.55,0.59,tagged);
     fascia_ring(dy,1.0,0.94,-6.614,-6.579,0);
+    paint(0.62,0.64,0.63,tagged);
     fascia_ring(dy,0.94,0.79,-6.579,-6.577,0);
     paint(0.38,0.43,0.46,0.66);
     fascia_ring(dy,0.79,0.753,-6.577,-6.595,0);
