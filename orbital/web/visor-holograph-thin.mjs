@@ -2,6 +2,14 @@ export async function bindVisorText(bytes){
  let policy,ctx,encoded,lines,state;
  const encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});
  const bytesAt=(address,length)=>new Uint8Array(policy.memory.buffer,address,length);
+ function fieldBytes(id,unicodeLower){
+  const cache=state.encoded[unicodeLower];
+  if(cache.has(id))return cache.get(id);
+  const raw=id>=20?state.art.label(id-20):state.words[id];
+  const value=raw==null?null:encoder.encode(unicodeLower===1?String(raw).toLowerCase():String(raw));
+  cache.set(id,value);
+  return value;
+ }
  const {instance}=await WebAssembly.instantiate(bytes,{visor_text_canvas:{
   fill_source(address,length){bytesAt(address,length).set(encoded);},
   width(address,length){return ctx.measureText(decoder.decode(bytesAt(address,length))).width;},
@@ -10,29 +18,29 @@ export async function bindVisorText(bytes){
    if(state)ctx.fillText(text,state.x,state.y);else lines.push(text);
   },
  },visor_panel_canvas:{
-  size(id){return BigInt(state.words[id]?.byteLength??-1);},
-  field(id,address,length){bytesAt(address,length).set(state.words[id]);},
+  size(id,unicodeLower){return BigInt(fieldBytes(id,unicodeLower)?.byteLength??-1);},
+  field(id,unicodeLower,address,length){bytesAt(address,length).set(fieldBytes(id,unicodeLower));},
   art(method,slot,a,b,c,d){
    const art=state.art;
    if(method===0)return art.inkMetrics(slot)[a];
    if(method===1)return art.textWidth(slot,a);
    if(method===2)return art.layoutRule(slot,a,b);
-   return art.type(slot,a,b,c,d)[method-4];
+   return art.type(slot,a,b,c,d)[method-3];
   },
   font(x,y,size,weight,tone,accent,mono){
    state.x=x;state.y=y;
    ctx.font=weight+' '+size+'px '+(mono?'ui-monospace, Consolas, monospace':'system-ui, sans-serif');
    ctx.fillStyle=state.art.color(tone,accent);
   },
+  style(lineWidth,lineBlur,dotBlur,segmentBlur,circle){state.style={lineWidth,lineBlur,dotBlur,segmentBlur,circle};},
   shape(kind,tone,a,b,c,d){
    const art=state.art;
    switch(kind){
     case 0:scrim(ctx,art,a,b,c);break;
     case 1:stroke(ctx,art.path(tone,a,b),art.color(c,d));break;
-    case 2:hairline(ctx,art.path(tone,a,b),art.color(c,d));break;
-    case 3:hairline(ctx,art.path(3,a,b),art.color(5,tone));break;
-    case 4:dotAt(ctx,a,b,c,art.color(tone,d));break;
-    case 5:segmented(ctx,art,a,b,c,d,art.color(5,tone));break;
+    case 2:hairline(ctx,art.path(tone,a,b),art.color(c,d),state.style);break;
+    case 4:dotAt(ctx,a,b,c,art.color(tone,d),state.style);break;
+    case 5:segmented(ctx,art,a,b,c,d,art.color(5,tone),state.style);break;
    }
   },
  },wasi_snapshot_preview1:{proc_exit(code){throw Error("Visor text presentation exited: "+code);}}});
@@ -47,9 +55,7 @@ export async function bindVisorText(bytes){
   const t=report.telemetry??{};
   const words=[report.section,report.objective,report.help,report.compact,report.prompt,report.contact,report.alert,report.zoom,
    t.state,t.speed,t.fuel,t.oxygen,t.altitude,t.capacity,t.other];
-  words.length=20;
-  for(let id=0;id<12;id++)words.push(art.label(id));
-  state={art,words:words.map(value=>value==null?null:encoder.encode(String(value)))};
+  state={art,words,encoded:[new Map(),new Map()]};
   ctx.save();
   try{policy.visor_panel(tile,width,height,layout.status[2],layout.status[3],layout.low,layout.portrait,report.burn,t.fuelRatio??-1);}
   finally{ctx.restore();state=null;}
@@ -60,23 +66,23 @@ function stroke(ctx,pts,color){
  ctx.beginPath();pts.forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));
  ctx.strokeStyle=color;ctx.stroke();
 }
-function hairline(ctx,pts,tone,weight=.78){
- ctx.save();ctx.lineWidth=weight;ctx.shadowColor=tone;ctx.shadowBlur=2.6;
+function hairline(ctx,pts,tone,{lineWidth,lineBlur}){
+ ctx.save();ctx.lineWidth=lineWidth;ctx.shadowColor=tone;ctx.shadowBlur=lineBlur;
  stroke(ctx,pts,tone);
  ctx.restore();
 }
-function dotAt(ctx,x,y,r,tone){
- ctx.save();ctx.fillStyle=tone;ctx.shadowColor=tone;ctx.shadowBlur=4;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore();
+function dotAt(ctx,x,y,r,tone,{dotBlur,circle}){
+ ctx.save();ctx.fillStyle=tone;ctx.shadowColor=tone;ctx.shadowBlur=dotBlur;ctx.beginPath();ctx.arc(x,y,r,0,circle);ctx.fill();ctx.restore();
 }
-function segmented(ctx,art,x,y,width,ratio,tone){
+function segmented(ctx,art,x,y,width,ratio,tone,{segmentBlur}){
  ctx.save();ctx.shadowColor=tone;
  art.segments(x,y,width,ratio,(pos,top,cell,height,active)=>{
   ctx.fillStyle=art.color(10,0);ctx.fillRect(pos,top,cell,height);
-  if(active>0){ctx.shadowBlur=3;ctx.fillStyle=tone;ctx.fillRect(pos,top,active,height);ctx.shadowBlur=0;}
+  if(active>0){ctx.shadowBlur=segmentBlur;ctx.fillStyle=tone;ctx.fillRect(pos,top,active,height);ctx.shadowBlur=0;}
  });
  ctx.restore();
 }
-function scrim(ctx,art,w,h,opacity=.86){
+function scrim(ctx,art,w,h,opacity){
  ctx.fillStyle='rgba(3,18,27,'+opacity+')';
  ctx.beginPath();art.path(0,w,h).forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));ctx.closePath();ctx.fill();
 }
@@ -188,7 +194,8 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  const coords=new Float32Array(24),zones=new Float32Array(24),motion=new Float32Array(6);
  for(let i=0;i<3;i++)coords.set(art.uv(i),i*4);
- const hardware=gl.getParameter(gl.MAX_TEXTURE_SIZE)||2048;
+ const hardware=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+ if(!Number.isInteger(hardware)||hardware<1)throw Error("Visor texture limit is unavailable");
  let positionMemo='',drawLayout=null;
  function prepare({layout,report,detached=false,density=1}){
   if(!layout)return Boolean(art.cache(0)&8);
