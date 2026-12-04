@@ -1152,18 +1152,18 @@ const waypoint=$("waypoint"),forwardMarker=$("reticle");
 let markerPolicy=null, markerOverride=0;
 const markerTarget={on:false,x:0,y:0,edge:0};
 const markerForward={on:false,x:0,y:0,aim:false};
-function syncMarkerFrame(target,x,y,edge,marker,fx,fy,alpha,ink,aim,route){
+function syncMarkerFrame(target,x,y,edge,marker,fx,fy,alpha,ink,aim,route,aimOrRoute,px,py,mx,my){
  markerTarget.on=Boolean(target);markerTarget.x=x;markerTarget.y=y;markerTarget.edge=edge;
- markerForward.on=Boolean(ink);markerForward.x=fx;markerForward.y=fy;markerForward.aim=Boolean(aim||route);
+ markerForward.on=Boolean(ink);markerForward.x=fx;markerForward.y=fy;markerForward.aim=Boolean(aimOrRoute);
  waypoint.hidden=!target;forwardMarker.hidden=!marker;
  const place=(node,a,b)=>{
-  const left=(50+50*a)+"%",top=(50-50*b)+"%";
+  const left=a+"%",top=b+"%";
   if(node.style.left!==left)node.style.left=left;
   if(node.style.top!==top)node.style.top=top;
  };
- if(target)place(waypoint,x,y);
+ if(target)place(waypoint,px,py);
  if(marker){
-  place(forwardMarker,fx,fy);
+  place(forwardMarker,mx,my);
   const opacity=String(alpha);
   if(forwardMarker.style.opacity!==opacity)forwardMarker.style.opacity=opacity;
  }

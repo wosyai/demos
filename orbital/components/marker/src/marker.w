@@ -2,7 +2,7 @@
 std = namespace std "bootstrap.w";
 view = extern wasm "marker_out" {
  unsafe unit(i32,*?u8,u32) copy;
- unit(i32,f64,f64,i32,i32,f64,f64,f64,i32,i32,i32) frame;
+ unit(i32,f64,f64,i32,i32,f64,f64,f64,i32,i32,i32,i32,f64,f64,f64,f64) frame;
 };
 i32 field=0;
 unit(std.utf8) text=fn(s){
@@ -34,7 +34,8 @@ unit(i32,i32,i32,i32,f64,f64,i32,f64,f64,f64,f64,i32,i32,i32) marker_packet=fn(a
  i32 marker=if(live){1}else{0};
  i32 visible=if(live&&alpha>0.2){1}else{0};
  i32 use_flags=if(override==0){flags}else{0};
- view.frame(target,px,py,edge,marker,x,y,alpha,visible,use_flags&1,(use_flags>>1)&1);
+ view.frame(target,px,py,edge,marker,x,y,alpha,visible,use_flags&1,(use_flags>>1)&1,
+  if((use_flags&3)!=0){1}else{0},50.0+50.0*px,50.0-50.0*py,50.0+50.0*x,50.0-50.0*y);
  if(target==1){waypoint_text(edge);};
  if(marker==1){reticle_text(if(override==0){reticle}else{0});};
 };

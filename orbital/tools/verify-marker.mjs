@@ -12,7 +12,7 @@ function parity(a){
  const present=Boolean(active&&playing&&shown);
  const oldFx=fx*zoom,oldFy=fy*zoom,oldAlpha=zoom!==1&&Math.max(Math.abs(oldFx),Math.abs(oldFy))>1?0:alpha;
  copy=[];receipt=null;m.marker_packet(...a);
- assert.deepEqual(receipt,[Number(present&&route>0),x,y,edge,Number(present),oldFx,oldFy,oldAlpha,Number(present&&oldAlpha>.2),override?0:flags&1,override?0:flags>>1&1]);
+ assert.deepEqual(receipt,[Number(present&&route>0),x,y,edge,Number(present),oldFx,oldFy,oldAlpha,Number(present&&oldAlpha>.2),override?0:flags&1,override?0:flags>>1&1,Number(!override&&!!(flags&3)),50+50*x,50-50*y,50+50*oldFx,50-50*oldFy]);
  assert.equal(copy[0],present&&route>0?glyph[edge]:undefined);
  assert.equal(copy[1],present?(override?'+':ret[k]):undefined);
 }
