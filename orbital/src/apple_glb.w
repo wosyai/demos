@@ -4,7 +4,7 @@ wire=extern wasm "apple_packed_browser" {
  unsafe unit(*?u8,i32,i32) input;
  unsafe unit(*?u8,i32,i32) output;
 };
-model=extern wasm "apple_asset_buffer" {f64(i32,i32) node_value;f64(i32) triangle_index;};
+model=extern wasm "apple_asset_buffer" {i32(i32,i32) node_finite;f64(i32,i32) node_value;f64(i32) triangle_index;};
 i32 glb_header=1179937895;
 i32 json_header=1313821514;
 i32 binary_header=5130562;
@@ -108,7 +108,7 @@ i32(f64,f64,f64,f64,f64) accessor=fn(size,count,width,stride,offset){
 bool(i32,i32,i32) known_transform=fn(which,n,lane){
     if(lane==n){true}else{
         f64 expected=if(which==1||(which==0&&lane==3)){1.0}else{0.0};
-        model.node_value(which,lane)==expected&&known_transform(which,n,lane+1)
+        model.node_finite(which,lane)!=0&&model.node_value(which,lane)==expected&&known_transform(which,n,lane+1)
     }
 };
 i32(i32,i32,i32,i32,i32,i32,i32) node=fn(nodes,mesh,children,matrix,q,s,t){

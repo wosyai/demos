@@ -55,3 +55,16 @@ for(const node of asset.json.nodes){
 }
 assert.deepEqual(planned.primitives,expected);
 assert.deepEqual(planned.images,[...new Set(expected.map(p=>p.image).filter(i=>i>=0))]);
+
+const missingOptional=structuredClone(asset.json);
+missingOptional.nodes.push({name:"fixture meshless node"});
+assert.deepEqual(policy.stockUploadPlan(missingOptional),planned);
+const invalidOptional=structuredClone(asset.json);
+invalidOptional.nodes.push({name:"fixture invalid mesh",mesh:Infinity,skin:0});
+assert.throws(()=>policy.stockUploadPlan(invalidOptional),/invalid/i);
+const implicitColor=structuredClone(asset.json);
+for(const material of implicitColor.materials)delete material.pbrMetallicRoughness?.baseColorFactor;
+assert.deepEqual(policy.stockUploadPlan(implicitColor).primitives.map(p=>p.color),expected.map(()=>[1,1,1,1]));
+const invalidColor=structuredClone(asset.json);
+for(const material of invalidColor.materials)if(material.pbrMetallicRoughness)material.pbrMetallicRoughness.baseColorFactor=[1,Infinity,1,1];
+assert.throws(()=>policy.stockUploadPlan(invalidColor),/invalid/i);

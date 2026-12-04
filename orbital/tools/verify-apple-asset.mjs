@@ -77,3 +77,21 @@ for(const Type of [Uint8Array,Uint16Array,Uint32Array])assert.equal(policy.apple
 for(const k of [new Uint16Array([]),new Uint16Array([0,1]),new Uint16Array([0,1,3]),new Float32Array([0,1,2])])assert.equal(policy.appleAttributes(p,n,uv,k),false);
 assert.equal(policy.appleAttributes(p,n,emptyAttrs,new Uint16Array([0,1,2])),false);
 console.log('PASS actual Apple GLB normalized positions bit-identical and multi-part 43776 vertices; invalid nonfinite/empty inputs are never written');
+
+const appleHeader=policy.inspectApple(bytes);
+const appleGraph=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,appleHeader.offset,appleHeader.length)));
+const applePlan=policy.appleUploadPlan(appleGraph);
+assert.equal(applePlan.primitives.length,now.parts.length);
+assert.deepEqual(applePlan.images,now.images);
+const missingOptionals=structuredClone(appleGraph);
+const sceneId=missingOptionals.scene??0,rootId=missingOptionals.scenes[sceneId].nodes[0];
+const firstMesh=missingOptionals.meshes[missingOptionals.nodes[rootId].mesh];
+delete firstMesh.primitives[0].attributes.TEXCOORD_0;
+delete firstMesh.primitives[0].material;
+const first=policy.appleUploadPlan(missingOptionals).primitives[0];
+assert.equal(first.uv,-1);
+assert.equal(first.texture,-1);
+assert.equal(first.painted,0);
+assert.deepEqual(first.shade,[1,1,1,1]);
+const invalidScene=structuredClone(appleGraph);invalidScene.scene=Infinity;
+assert.throws(()=>policy.appleUploadPlan(invalidScene),/invalid/i);

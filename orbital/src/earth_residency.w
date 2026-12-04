@@ -1,6 +1,6 @@
 %%start
 scene=extern wasm "earth_residency_scene" {i32(i32,i32) request;f64(f64) backoff;};
-views=extern wasm "earth_residency_view" {unit(i32,i32,i32,i32) launch;unit(i32,i32) page;};
+views=extern wasm "earth_residency_view" {unsafe unit(i32,i32,*?u8,i32) launch;unit(i32,i32) page;};
 i32[9] desired=[-1,-1,-1,-1,-1,-1,-1,-1,-1];
 i32[9] resident=[-1,-1,-1,-1,-1,-1,-1,-1,-1];
 i32[32] empty_tasks=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
@@ -51,6 +51,15 @@ i32(i32,i32,f64) candidates=fn(layer,mask,now){
         }else{candidates(layer+1,mask,now)}
     }
 };
+# OWNERSHIP: The browser only resolves this WOSY-issued key against the packaged tile mount.
+u8[12] tile_key=[46,47,48,48,45,48,48,46,97,118,105,102];
+unit(i32,i32,i32,i32) launch_tile=fn(layer,id,col,row){
+ tile_key[2]=core.int_trunc<u8>(48+row/10);
+ tile_key[3]=core.int_trunc<u8>(48+row%10);
+ tile_key[5]=core.int_trunc<u8>(48+col/10);
+ tile_key[6]=core.int_trunc<u8>(48+col%10);
+ unsafe{views.launch(layer,id,core.pointer_cast<*?u8>(&?tile_key[0]),12);};
+};
 i32(f64) next=fn(now){
     i32 mask=if(device_lost){0}else{candidates(0,0,now)};i32 layer=scene.request(mask,pending);
     if(slot(layer)&&(mask&(1<<layer))!=0){
@@ -58,7 +67,7 @@ i32(f64) next=fn(now){
         i32 row=id/32;i32 col=id%32;
         tasks[core.int_extend<u64>(row)][core.int_extend<u64>(col)]=layer+1;
         pending=pending+1;
-        views.launch(layer,id,col,row);
+        launch_tile(layer,id,col,row);
         1
     }else{0}
 };

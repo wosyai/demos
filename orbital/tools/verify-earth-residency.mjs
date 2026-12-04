@@ -29,7 +29,7 @@ async function compare(config,chooser,retry,nextDesired){
   let mask=0;for(const [i,id] of desired.entries())if(id>=0&&id!==loaded[i]&&!waiting.has(id)&&(cooldown.get(id)||0)<=tick)mask|=1<<i;
   const slot=chooser(mask,waiting.size);
   if(slot<0)return null;
-  const id=desired[slot];waiting.set(id,[slot,id]);return [slot,id,id%32,Math.floor(id/32)];
+  const id=desired[slot];waiting.set(id,[slot,id]);return [slot,id,"./"+String(Math.floor(id/32)).padStart(2,"0")+"-"+String(id%32).padStart(2,"0")+".avif"];
  };
  const pump=()=>{
   for(;;){

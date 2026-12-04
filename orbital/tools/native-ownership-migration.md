@@ -21,6 +21,12 @@ Parent baseline: ba527e5ad00df587e6c01b5a8b7bd37a132364be, including restored le
 * Stock Apollo enumerates and validates ordered GLB primitive/attribute/index/image requests in WOSY before native image/GL allocation. WOSY deduplicates only used texture image requests. Typed GLB accessors and referenced image bytes go straight to the native browser. Procedural suit layout and Apple layout/material/paint flags are WOSY-issued GPU receipts.
 * Added source fixtures for forced arm-memory growth, the canonical stock upload plan against the reference traversal, procedural GPU layout and neutral opening recovery markup. Not run prior to review.
 
+## Finite graph and canonical resource follow-up
+* Native GLB graph reports separate integer status and integer payload for optional identifiers. Ordinary absence is distinguishable from invalid/nonfinite input. A present color validates all four finite lanes before WOSY requests them; absent colors use the WOSY material rule. Neighboring buffer and transform reads do not pass undefined or NaN over the wire.
+* WOSY emits the full tile key relative to the hashed Earth atlas directory, including directory-relative spelling, digits and extension. Browser resolves the returned key against the installed atlas mount.
+* Apple shares the WOSY glTF graph plan. WOSY selects scene/root/primitive/semantic accessors and texture/material, and emits the ordered image requests and packed-bind plan. Browser code retrieves the indexed source bytes and executes GPU writes, including the WOSY-selected intentionally untextured material.
+* Added source fixtures for absent versus invalid stock optionals, exact Earth keys, and Apple source/material variants. No build or fixture was run before independent review.
+
 ## Independent review first; then Linux acceptance
 1. Review the two entire authored ports, WOSY import/exports and source diffs independently against the baseline. If any substantive rule remains in JS or any candidate changes original behavior, fail the review and name exact lines. The file-count guard is not evidence of semantic ownership.
 2. On PASS, compile from the pinned WOSY/Dev2 revision; report a genuine unsupported valid form with its source line and exact compiler output instead of finding a different form or moving it to JS. No fallback.
