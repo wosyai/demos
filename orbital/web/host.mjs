@@ -104,7 +104,7 @@ function watchRequiredImage(image,asset,upload){
  image.onerror=error=>failRequiredAsset(asset,error);
 }
 const phase=()=>flightSession?.(0,0,0,0)??0;
-const phaseName=()=>["ready","starting","playing"][phase()];
+const phaseName=()=>menuString("flight_dom_copy",2+phase()).text;
 const canPlay=()=>Boolean(startup?.flight_activity(7));
 const menuPaused=()=>Boolean(engine?.interface_command(0));
 const flightInputLive=()=>Boolean(startup?.flight_input_live());
@@ -2338,7 +2338,7 @@ try{
   return {row:tileRow,scanned};
  },relayPartsPolicy.earth);
  earthTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,earthTexture);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0]));
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,Uint8Array.from({length:3},(_,lane)=>sceneRender.photoSeed(1,lane)));
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
  function loadEarth(url,quality){
   const earth=new Image();
@@ -2366,9 +2366,9 @@ try{
  if(photos&1)loadEarth(low,1);
  loadEarth(new URL("../assets/earth.jpg?v=2",import.meta.url).href,2);
  starTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,starTexture);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0]));
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,Uint8Array.from({length:3},(_,lane)=>sceneRender.photoSeed(2,lane)));
  moonTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([150,128,128,255]));
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,Uint8Array.from({length:4},(_,lane)=>sceneRender.photoSeed(3,lane)));
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);

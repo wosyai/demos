@@ -143,6 +143,9 @@ unit(i32) flight_dom_copy=fn(role){
  slot=0;part=0;
  if(role==0){emit("Q");};
  if(role==1){emit("Flight telemetry");};
+ if(role==2){emit("ready");};
+ if(role==3){emit("starting");};
+ if(role==4){emit("playing");};
 };
 i32() menu_dom_precision=fn{1};
 unit() coast_copy=fn{slot=0;part=0;emit("Coast ×120");};

@@ -152,6 +152,9 @@ unit() scene_sky_drawn=fn{backdrop_valid=true;};
 i32(i32,i32) scene_photo=fn(fallback,sky){
  (if(fallback!=0){1}else{0})+(if(sky!=0){2}else{0})
 };
+i32(i32,i32) scene_photo_seed=fn(asset,lane){
+ if(asset!=3){0}else{if(lane==0){150}else{if(lane==3){255}else{128}}}
+};
 i32 celestial_ready=0;
 i32(i32) scene_photo_status=fn(uploaded){
  if(uploaded>=1&&uploaded<=3){celestial_ready=celestial_ready|(1<<(uploaded-1));};
