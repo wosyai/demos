@@ -41,8 +41,9 @@ function publishEntry(phase,reason){
  if(window.parent!==window)window.parent.postMessage({kind,phase,...(reason?{reason}:{})},location.origin);
  window.dispatchEvent(new CustomEvent(kind,{detail:phase}));
 }
-function openingContractError(message){
- const error=Error(message+" Reload the packaged game.");
+function openingContractError(message,cause){
+ const error=Error(message+" Reload the packaged game.",{cause});
+ error.name="OpeningContractError";
  $("error").textContent=error.message;
  $("wosy-opening-status").textContent=error.message;
  document.documentElement.dataset.wosyOpening="error";
@@ -2003,7 +2004,9 @@ try{
  const [response,hints,sessionResponse,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse,sceneRenderResponse]=await Promise.all([
   fetch(new URL("../wasm/engine.wasm",import.meta.url)),
   fetch(new URL("../wasm/mission.wasm",import.meta.url)),
-  fetch(new URL("../wasm/session.wasm",import.meta.url)),
+  fetch(new URL("../wasm/session.wasm",import.meta.url)).catch(cause=>{
+   throw openingContractError("The WOSY flight session could not be downloaded.",cause);
+  }),
   fetch(new URL("../wasm/menu.wasm",import.meta.url)),
   fetch(new URL("../wasm/audio.wasm",import.meta.url)),
   fetch(new URL("../wasm/marker.wasm",import.meta.url)),
@@ -2020,13 +2023,18 @@ try{
   fetch(new URL("../wasm/visor_text.wasm",import.meta.url)),
   fetch(new URL("../wasm/render_scene.wasm",import.meta.url)),
  ]);
- if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
- const sessionExports=startup=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports;
- ({session:flightSession,frame_clock:frameClock,frame_gate:frameGate,exercise_request:exerciseRequest,opening_diagnostic:openingDiagnostic}=sessionExports);
- const flags=sessionExports.opening_options(1,options.get("entry")==="orbital",options.get("suit")==="procedural",
+ let sessionExports,flags;
+ try{
+  if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
+  sessionExports=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports;
+  flags=sessionExports.opening_options(1,options.get("entry")==="orbital",options.get("suit")==="procedural",
     options.get("entryDebug")==="1",options.get("quality")==="full",options.get("sky")==="legacy",options.get("practical")==="legacy",options.get("stationFinish")==="legacy",options.get("debug")==="timing");
- if(!Number.isInteger(flags)||flags<0||flags>255||(flags&1)!==openingMode)
-  throw openingContractError("The WOSY flight session did not confirm the opening route.");
+  if(!Number.isInteger(flags)||flags<0||flags>255||(flags&1)!==openingMode)throw Error("Invalid opening route receipt.");
+ }catch(cause){
+  throw openingContractError("The WOSY flight session did not confirm the opening route.",cause);
+ }
+ startup=sessionExports;
+ ({session:flightSession,frame_clock:frameClock,frame_gate:frameGate,exercise_request:exerciseRequest,opening_diagnostic:openingDiagnostic}=sessionExports);
  openingDebug=flags&2;nativeQuality=!!(flags&4);
  wantsApollo=!!(flags&8);upgradedSky=!!(flags&16);upgradedPractical=!!(flags&32);
  stationFinish=flags>>6&1;
@@ -2353,7 +2361,12 @@ try{
  canvas.addEventListener("pointerdown",event=>{if(startup.audio_contact(menuPaused()))soundSwitch.activate(event);},{capture:true});
  window.addEventListener("blur",()=>relayAudio.setActive(false));
  requestAnimationFrame(animate);
-}catch(e){$("error").textContent=String(e.message);setOpeningFailure(String(e.message));reportOpeningFailure();console.error(e);}
+}catch(e){
+ if(e.name!=="OpeningContractError"){
+  $("error").textContent=String(e.message);setOpeningFailure(String(e.message));reportOpeningFailure();
+ }
+ console.error(e);
+}
 
 const networkCue=document.createElement("div");
 networkCue.setAttribute("role","note");

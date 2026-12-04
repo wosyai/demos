@@ -570,7 +570,7 @@ function createPlume(gl,source){
 export function loadProceduralSuit(gl,rig){
  const hand=rig.handPolicy, {groups,shell,box,tube}=metalShop(hand);
  hand.bodyCatalog({shell,box,tube});
- return renderAvatar(gl,new ProceduralPose(rig),rigidMesh(gl,rig.handPolicy,[...groups,...createEquipment(rig.neutralControls(),rig.handPolicy)]),true);
+ return requireApolloGraphics(gl,renderAvatar(gl,new ProceduralPose(rig),rigidMesh(gl,rig.handPolicy,[...groups,...createEquipment(rig.neutralControls(),rig.handPolicy)]),true));
 }
 
 export class ProceduralPose{
