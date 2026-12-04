@@ -200,3 +200,10 @@ This matrix covers the 28 live mjs files plus the inline script in index.html. T
 | wosy-wall-plaque-wosy | Plaque WASM emits layout, styles, pages, art commands and click/gesture admission. | DOM and Canvas/TexImage execution, native projection and GL occlusion-query facts. |
 
 Final review should compare exact e080782 semantics except explicitly corrected missing required resources and admitted user fixes. When the integrated source passes, the one validation uses the normal WOSY target closure followed by the named existing fixture suite, the Kestrel→Cooling→Relay→Power replay and canonical dev/release package. Browser remains a separate explicit capability and must not be inferred from source, Wasm or EGL.
+
+### Integrated receipt corrections after 37d5f0a
+
+- Opening visual state is owned by the Flight Session `opening_intro` receipt, which also drives the HTML attribute. Rendering and diagnostics do not read the attribute back.
+- Render Scene emits all five grip shader values from the existing WOSY rig packet. Even the inactive shader values come from that receipt. The browser does not decide contact shading or retain an implicit material radius.
+- HUD, hologram and plaque reuse presentation receipts for visibility, copy, thumb displacement and pointer capture projection. DOM measurements, focus/hover and CSS writes are native effects, not a second state authority.
+- Earth publishes residency after the complete native WebGL upload receipt; Visor Text emits full scrim RGBA. Missing or partial WebGL operations do not count as success.
