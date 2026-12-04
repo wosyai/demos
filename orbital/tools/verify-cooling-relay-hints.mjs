@@ -8,7 +8,7 @@ export function bindCoolingHints(engine) {
   const mod=new WebAssembly.Module(load(env)), imports={};
   for(const {module,name} of WebAssembly.Module.imports(mod))
    (imports[module]??={})[name]=module==='menu_view'&&name==='text'
-    ? (slot,p,n)=>{secondaryCopy+=new TextDecoder().decode(new Uint8Array(menu.memory.buffer,p,n));}
+    ? (slot,part,p,n)=>{secondaryCopy+=new TextDecoder().decode(new Uint8Array(menu.memory.buffer,p,n));}
     : ()=>{throw Error('Unexpected keyboard import: '+name)};
   return new WebAssembly.Instance(mod,imports).exports;
  };
