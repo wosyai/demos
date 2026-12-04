@@ -223,6 +223,44 @@ i32(i32,f64) plaque_pixels=fn(extent_kind,dimension){
   if(core.sint_to_float<f64>(whole_pixels)<dimension){whole_pixels+1}else{whole_pixels}
  }
 };
+i32() plaque_art_count=fn{
+ i32 pages=plaque_page_recipe(0,6,0);
+ pages*pages
+};
+i32(i32,i32) plaque_art_variant=fn(index,lane){
+ i32 pages=plaque_page_recipe(0,6,0);
+ if(lane==0){index/pages}else{index%pages}
+};
+i32[4] texture_w=[0,0,0,0];
+i32[4] texture_h=[0,0,0,0];
+bool[4] texture_uploaded=[false,false,false,false];
+i32 textures_ready=0;
+bool texture_failed=false;
+i32(i32,i32) plaque_upload_size=fn(slot,axis){
+ if(slot<0||slot>=plaque_art_count()){0}else{
+  u64 at=core.int_extend<u64>(slot);
+  if(axis==0){texture_w[at]}else{texture_h[at]}
+ }
+};
+i32(i32,i32,f64,f64) plaque_upload=fn(op,slot,w,h){
+ if(op==4){texture_failed=true;0}else{
+ if(texture_failed){0}else{
+ if(op==3){if(textures_ready==plaque_art_count()){1}else{0}}else{
+ if(slot<0||slot>=plaque_art_count()){0}else{
+  u64 at=core.int_extend<u64>(slot);
+  if(texture_uploaded[at]){0}else{
+   if(op==0){1}else{
+    if(op==1){
+     if(plaque_art_admitted(w,h)==0){0}else{
+      texture_w[at]=plaque_pixels(1,w);texture_h[at]=plaque_pixels(1,h);1
+     }
+    }else{if(op==2&&texture_w[at]>0&&texture_h[at]>0){
+     texture_uploaded[at]=true;textures_ready=textures_ready+1;1
+    }else{0}}
+   }
+  }
+ }}}}
+};
 i32(f64,f64) plaque_art_admitted=fn(width,height){if(width<300.0||height<180.0){0}else{1}};
 i32(i32,i32) plaque_binding=fn(op,fact){
  if(op==0){2}else{if(op==1){3}else{if(op==2){if(fact==0){600}else{400}}

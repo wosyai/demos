@@ -126,8 +126,10 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   const art=nodes[0];art.setAttribute("drawable","");art.setAttribute("aria-hidden","true");
   canvas.append(art);return art;
  };
- const pageCount=wasm.plaque_page_recipe(0,6,0);
- const arts=forms.slice(0,pageCount).flatMap(form=>Array.from({length:pageCount},(_,page)=>({form,page,art:makeArt(form,page)})));
+ const arts=Array.from({length:wasm.plaque_art_count()},(_,slot)=>{
+  const form=forms[wasm.plaque_art_variant(slot,0)],page=wasm.plaque_art_variant(slot,1);
+  return {slot,form,page,art:makeArt(form,page)};
+ });
  const [normalZ,ambient,diffuse,edgeWidth,highlightR,highlightG,highlightB,edgeGray,roleBoundary]=policy.surface.map(v=>Number.isInteger(v)?v.toFixed(1):String(v));
  const p=program(`#version 300 es
  layout(location=0)in vec3 pos;
@@ -168,10 +170,10 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   function paint(){
    try{
     for(const item of arts){
-     if(!wasm.plaque_binding(4,Number(Boolean(item.size))))continue;
+     if(!wasm.plaque_upload(0,item.slot,0,0))continue;
      const {width,height}=canvas.getElementImageDefaultSize(item.art);
-     if(!wasm.plaque_art_admitted(width,height))continue;
-     const size=[wasm.plaque_pixels(1,width),wasm.plaque_pixels(1,height)];
+     if(!wasm.plaque_upload(1,item.slot,width,height))continue;
+     const size=[wasm.plaque_upload_size(item.slot,0),wasm.plaque_upload_size(item.slot,1)];
      requireCleanGpu(gl);
      gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,item.tex);
      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,...size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
@@ -181,12 +183,12 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
      requireCleanGpu(gl);
-     item.size=size;
+     wasm.plaque_upload(2,item.slot,0,0);
     }
-    if(wasm.plaque_binding(3,arts.reduce((count,item)=>count+Number(Boolean(item.size)),0))){stop();for(const item of arts)item.art.remove();resolve();}
-   }catch(error){stop();reject(error);}
+    if(wasm.plaque_upload(3,0,0,0)){stop();for(const item of arts)item.art.remove();resolve();}
+   }catch(error){wasm.plaque_upload(4,0,0,0);stop();reject(error);}
   }
-  const timer=setTimeout(()=>{stop();reject(Error("The HTML-in-Canvas station sign did not paint."));},wasm.plaque_page_recipe(0,0,0));
+  const timer=setTimeout(()=>{wasm.plaque_upload(4,0,0,0);stop();reject(Error("The HTML-in-Canvas station sign did not paint."));},wasm.plaque_page_recipe(0,0,0));
   canvas.addEventListener("paint",paint);canvas.requestPaint();
  });
  refresh();
@@ -249,7 +251,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
    }
   }finally{gl.depthFunc(gl.LESS);gl.depthMask(true);gl.colorMask(true,true,true,true);}
  }
- Object.defineProperty(draw,"textureSize",{get:()=>selected.size});
+ Object.defineProperty(draw,"textureSize",{get:()=>[wasm.plaque_upload_size(selected.slot,0),wasm.plaque_upload_size(selected.slot,1)]});
  return Object.assign(draw,{poll,observe,needsProbe,
   linkVisible(link){const a=linkIndex.get(link);return !!a&&Boolean(probe(10,a));},
   holdLink(link,held){const a=linkIndex.get(link);if(a)probe(8,a,Number(held));},

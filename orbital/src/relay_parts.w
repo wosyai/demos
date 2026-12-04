@@ -54,6 +54,8 @@ f64(f64,f64,i32) apple_glb_section=fn(t,n,k){apple_glb.section(t,n,k)};
 f64(f64,f64,i32,f64,f64,i32) apple_embedded_start=fn(b,s,r,o,n,e){apple_glb.embedded_start(b,s,r,o,n,e)};
 f64(f64,f64,f64,f64,f64,i32) apple_accessor_lane=fn(b,o,s,i,a,l){apple_glb.accessor_lane(b,o,s,i,a,l)};
 f64(i32,f64) glb_color_channel=fn(specified,value){if(specified==0){1.0}else{value}};
+i32(i32,i32) glb_scene=fn(declared,scene_id){if(declared!=0){scene_id}else{0}};
+i32(i32) apollo_local_source=fn(declared_matrix){if(declared_matrix!=0){1}else{0}};
 i32(i32,i32,i32,i32) glb_shape_fact=fn(present,valid_array,array_length,allow_empty){
  if(present==0){0}else{if(valid_array!=0&&(array_length!=0||allow_empty!=0)){array_length}else{-1}}
 };

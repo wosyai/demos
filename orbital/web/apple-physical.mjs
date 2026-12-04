@@ -24,7 +24,7 @@ export function openApple(bytes,radius,policy) {
    result.set(new Type(bytes,policy.appleAccessorLane(start,0,stride,k,n,0),n),policy.appleAccessorLane(start,0,stride,k,n,1));
   return result;
  }
- const roots=j.scenes?.[j.scene??0]?.nodes??[],node=j.nodes?.[roots[0]];
+ const roots=j.scenes?.[policy.glbScene(j.scene!=null,j.scene)]?.nodes??[],node=j.nodes?.[roots[0]];
  if(!policy.appleNode(roots.length,node))throw Error('Expected the original static apple mesh.');
  const parts=j.meshes[node.mesh].primitives.map(p=>{
   if(!policy.applePrimitive(p.mode===undefined?policy.applePolicy(3,0):typeof p.mode==='number'?p.mode:NaN,typeof p.indices==='number'?p.indices:NaN))throw Error('Expected indexed triangles.');

@@ -86,10 +86,13 @@ export class ApolloPose {
   const {localTRS,axis}=rig.handPolicy.arm;
   this.skin=assets.apolloSkin(asset.bind);
   this.nodes=asset.json.nodes;
-  this.local=this.nodes.map(n=>n.matrix||localTRS(n.translation,n.rotation,n.scale));
+  this.local=this.nodes.map(n=>{
+   const source=assets.apolloLocalSource(Boolean(n.matrix));
+   return source===1?n.matrix:localTRS(n.translation,n.rotation,n.scale);
+  });
   this.names=new Map(this.nodes.map((n,i)=>[n.name,i]));
   this.joints=asset.json.skins[0].joints;
-  this.hierarchy=assets.apolloHierarchy(this.nodes,asset.json.scenes[asset.json.scene||0].nodes,this.local,this.joints);
+  this.hierarchy=assets.apolloHierarchy(this.nodes,asset.json.scenes[assets.glbScene(Boolean(asset.json.scene),asset.json.scene)].nodes,this.local,this.joints);
   this.globals=this.hierarchy.world;
   this.palette=new Float32Array(rig.handPolicy.skeletonSize(0)*16);
   const mmuProfiles=rig.mmuGrasps();

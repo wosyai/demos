@@ -166,6 +166,7 @@ export async function bindRelayParts(engine, bytes) {
   finally{appleImages=null;}
  },
  materialTint:factor=>[0,1,2,3].map(lane=>policy.glb_color_channel(factor!=null,factor?.[lane])),
+ glbScene:policy.glb_scene,apolloLocalSource:policy.apollo_local_source,
  glbArity:entry=>named(entry,policy.glb_arity),
  appleCheckedAccessor:policy.apple_checked_accessor,appleUvSpan:policy.apple_uv_span,
  apolloCheckedAccessor:policy.apollo_checked_accessor,apolloImageStart:policy.apollo_image_start,
