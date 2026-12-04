@@ -220,6 +220,7 @@ run_runner = "visor_warning_test"
 
 [targets.visor_warning.artifacts.main.profiles.dev.exports]
 warning_packet = "warning_packet"
+warning_dom_anchor = "warning_dom_anchor"
 
 [targets.visor_warning.profiles.dev]
 main_artifact = "main"

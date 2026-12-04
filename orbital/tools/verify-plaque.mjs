@@ -147,3 +147,20 @@ for(const coarse of [false,true])for(const [width,height] of [[320,568],[390,844
  assert.deepEqual(a.draws,b.draws,'same draw VAO commands/texture');
 }
 console.log(JSON.stringify({cases,projections,shown,activation,paints,exact:true,remaining:'native HTML-in-Canvas paint and driver depth-query validation not run'}));
+
+const {wasm:upload}=await bindPlaquePolicy(bytes,false);
+const count=upload.plaque_art_count();
+assert.equal(count,4);
+assert.deepEqual(Array.from({length:count},(_,i)=>[upload.plaque_art_variant(i,0),upload.plaque_art_variant(i,1)]),[[0,0],[0,1],[1,0],[1,1]]);
+assert.equal(upload.plaque_upload(2,0,0,0),0,'an unplanned native receipt does not become ready');
+for(let i=0;i<count;i++){
+ assert.equal(upload.plaque_upload(3,0,0,0),0,'startup cannot finish before the last confirmed upload');
+ assert.equal(upload.plaque_upload(1,i,299,179),0);
+ assert.equal(upload.plaque_upload(1,i,320.125,240.125),1);
+ assert.deepEqual([upload.plaque_upload_size(i,0),upload.plaque_upload_size(i,1)],[321,241]);
+ assert.equal(upload.plaque_upload(2,i,0,0),1);
+ assert.equal(upload.plaque_upload(2,i,0,0),0,'duplicate receipts do not advance readiness');
+}
+assert.equal(upload.plaque_upload(3,0,0,0),1);
+upload.plaque_upload(4,0,0,0);
+assert.equal(upload.plaque_upload(3,0,0,0),0,'terminal GPU failure cannot publish readiness');

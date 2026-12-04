@@ -1384,7 +1384,7 @@ function prepareHologramInterface(){
  const box=canvas.getBoundingClientRect();
  const items=[],precision=menuPolicy.menu_dom_precision();
  const position=(node,r)=>{
-  for(const [key,value] of [["left",r[0]+box.left],["top",r[1]+box.top],["width",r[2]],["height",r[3]]]){
+  for(const [key,value] of [["left",menuPolicy.menu_dom_coordinate(1,box.left,r[0])],["top",menuPolicy.menu_dom_coordinate(1,box.top,r[1])],["width",r[2]],["height",r[3]]]){
    const formatted=value.toFixed(precision)+"px";if(node.style[key]!==formatted)node.style[key]=formatted;
   }
  };
@@ -1392,7 +1392,7 @@ function prepareHologramInterface(){
   if(!node)return;
   const r=node.getBoundingClientRect();
   if(!menuPolicy.interface_item_admission(r.width,r.height))return;
-  items.push({kind,label,rect:[r.left-box.left,r.top-box.top,r.width,r.height],focus:document.activeElement===node,hover:node.matches(":hover"),...extra});
+  items.push({kind,label,rect:[menuPolicy.menu_dom_coordinate(0,box.left,r.left),menuPolicy.menu_dom_coordinate(0,box.top,r.top),r.width,r.height],focus:document.activeElement===node,hover:node.matches(":hover"),...extra});
  };
  const facts=[held,hudEffects.touch,hudEffects.network,hudEffects.relay,hudEffects.retry];
  const recipe=slot=>menuPolicy.menu_ink_recipe(packet.state,slot,...facts);
@@ -2549,8 +2549,8 @@ function updateNetworkVisor(){
  if(networkCueText.textContent!==warningText[1])networkCueText.textContent=warningText[1];
  if(networkCueIcon.textContent!==warningText[2])networkCueIcon.textContent=warningText[2];
  if(networkCueLabel.textContent!==warningText[0])networkCueLabel.textContent=warningText[0];
- networkCue.style.left=bounds.left+bounds.width*warningPose[0]+"px";
- networkCue.style.top=bounds.top+bounds.height*warningPose[1]+"px";
+ networkCue.style.left=warningPolicy.warning_dom_anchor(bounds.left,bounds.width,warningPose[0])+"px";
+ networkCue.style.top=warningPolicy.warning_dom_anchor(bounds.top,bounds.height,warningPose[1])+"px";
  networkCueIcon.style.transform="rotate("+warningPose[4]+"deg)";
 }
 function forwardMissionShortcut(intent){

@@ -158,6 +158,9 @@ unit(i32) flight_dom_copy=fn(role){
  if(role==4){emit("playing");};
 };
 i32() menu_dom_precision=fn{1};
+f64(i32,f64,f64) menu_dom_coordinate=fn(to_page,origin,point){
+ if(to_page!=0){point+origin}else{point-origin}
+};
 unit() coast_copy=fn{slot=0;part=0;emit("Coast ×120");};
 i32(i32,i32) hud_color=fn(layer,mode){art.color(layer,mode)};
 i32 bounds_w=0;i32 bounds_h=0;

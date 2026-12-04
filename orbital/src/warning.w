@@ -12,6 +12,7 @@ view=extern wasm "warning_view" {
 };
 i32 channel=0;
 unit(std.utf8) emit=fn(s){unsafe{view.text(channel,s.data,core.int_trunc<u32>(s.length));};};
+f64(f64,f64,f64) warning_dom_anchor=fn(origin,size,point){origin+size*point};
 i32(i32,i32,i32,i32,f64,f64,f64,i32) warning_packet=fn(active,playing,visible,camera,depth_a,depth_b,height,objective){
  if(active!=1||playing!=1||visible!=1||camera!=1||!(height>0.0)){0}else{
  i32 kind=scene.visor_alert(depth_b/(1.0+depth_a));
