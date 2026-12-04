@@ -110,7 +110,7 @@ unit(u64) reserve_history=fn(capacity){
  history=next.rows;
 };
 i32() append=fn{
- OpeningRow record;
+ OpeningRow record={.present=0;.values=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];};
  record.present=capture(&!record,0);
  u64 slot=core.int_extend<u64>(opening_count);
  if(slot==core.array_len(&history)){reserve_history(slot*2+1);};
