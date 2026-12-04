@@ -253,6 +253,11 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32) held_hud_packet=fn(coarse,first,active,held
  if(coarse!=1||first!=1||active!=1||held<8001||held>8013||width>=650||height<550||width>=height){0}
  else{if(left==1&&right==0){3}else{if(right==1&&left==0){5}else{0}}}
 };
+unit(i32,i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64) telemetry_world=fn(active,entry,eva,far,status,speed,propellant,capacity,oxygen,metres,metres_per_sec,warp){
+ f64 altitude=metres/1000.0;f64 rate=metres_per_sec/1000.0;
+ telemetry_packet(active,entry,eva,far,status,speed,propellant,capacity,oxygen,altitude,rate,warp);
+ visor_telemetry(active,entry,eva,far,status,speed,propellant,capacity,oxygen,altitude,rate,warp);
+};
 i32(i32,i32,i32,i32,i32,i32,i32,i32,f64,f64) held_telemetry_packet=fn(coarse,first,active,held,left,right,width,height,phase,model){
  i32 existing=held_hud_packet(coarse,first,active,held,left,right,width,height);
  if(coarse==1&&first==1&&active==1&&width>=260&&width<650&&height>=550&&width<height&&phase==7.0&&(model==1.0||model==6.0)){

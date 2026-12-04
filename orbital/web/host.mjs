@@ -82,7 +82,7 @@ function watchRequiredImage(image,asset,upload){
 }
 const phase=()=>flightSession?.(0,0,0,0)??0;
 const phaseName=()=>["ready","starting","playing"][phase()];
-const canPlay=()=>!flightFailed()&&phase()===2;
+const canPlay=()=>Boolean(startup?.flight_activity(7));
 function reflectPhase(){
  main.dataset.wosySession=phaseName();invalidate();
 }
@@ -1069,7 +1069,7 @@ function uploadIndexed(p,n,e,ne,kind,base,start){
  }
  invalidate(4);
 }
-function meshes(program,eva,visibleHull=null){
+function meshes(program,eva,hullCamera=null){
  // The body uses an integer joint default in generic slot 3. Station
  // VAOs disable that slot, but their shared float shader still reads it.
  gl.vertexAttrib4f(3,0,0,0,1);
@@ -1077,13 +1077,13 @@ function meshes(program,eva,visibleHull=null){
  gl.bindVertexArray(room.vao);
  if(room.indices)gl.drawElements(gl.TRIANGLES,room.num,gl.UNSIGNED_SHORT,0);
  else gl.drawArrays(gl.TRIANGLES,0,room.num);
- const mask=sceneRender.mesh(eva,!!hull.num,!!hatchMesh.num,!!networkHull.num,!!visibleHull,1,0);
+ const mask=sceneRender.mesh(eva,!!hull.num,!!hatchMesh.num,!!networkHull.num,Boolean(hullCamera&&networkHull.art),1,0);
  if(mask&1){gl.bindVertexArray(hull.vao);gl.drawElements(gl.TRIANGLES,hull.num,gl.UNSIGNED_SHORT,0);}
  if(mask&2){gl.bindVertexArray(hatchMesh.vao);gl.drawElements(gl.TRIANGLES,hatchMesh.num,gl.UNSIGNED_SHORT,0);}
  if(mask&12){
   gl.bindVertexArray(networkHull.vao);
   if(mask&4){
-   for(const p of visibleHull)
+   for(const p of spacecraftArt.visible(networkHull.art,hullCamera))
     gl.drawElements(gl.TRIANGLES,p.count,gl.UNSIGNED_SHORT,p.start*2);
   }else gl.drawElements(gl.TRIANGLES,networkHull.num,gl.UNSIGNED_SHORT,0);
  }
@@ -1394,7 +1394,7 @@ function render(alpha) {
  gl.uniform1i(scene.routeLens,sceneRender.lens(canPlay(),pose[20]));gl.uniform1i(scene.cargoReady,cargo.ready);gl.uniform1i(scene.routeReach,pose[10]);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(scene.sunMap,2);gl.uniform1i(scene.detailedShadow,Number(detailed));
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,(atlas>>0&1));gl.uniform1i(scene.panelStampReady,(atlas>>1&1));gl.uniform1i(scene.pressureStampReady,(atlas>>2&1));gl.uniform1i(scene.fasciaStampReady,(atlas>>3&1));gl.uniform1i(scene.hullCoatReady,(atlas>>4&1));gl.uniform1i(scene.stationFinish,Number(stationFinish));
- meshes(scene,eva,eva&&networkHull.art?spacecraftArt.visible(networkHull.art,hullView):null);
+ meshes(scene,eva,hullView);
  if(passes&8){
   if(wallView){
    if(relayPartsPolicy.plaqueDismissal(thirdPerson,...pose.subarray(0,5),...wallView)){
@@ -1602,10 +1602,9 @@ function hud(){
  text("systems",labels[7]);
  main.classList.toggle("signal-lost",!!(display&4));
  const facts=[+active,+(isEntry===1),+eva,flags>>5&1,
-    flightStatus,speed,frame[31],engine.network_status(4),engine.network_status(0),frame[28]/1000,engine.entry_flow(5)/1000,frame[30]];
- text("flight-speed",menuString("telemetry_packet",...facts).text);
+    flightStatus,speed,frame[31],engine.network_status(4),engine.network_status(0),frame[28],engine.entry_flow(5),frame[30]];
  visualTelemetrySlots.fill("");visualFuelRatio=null;
- menuPolicy.visor_telemetry(...facts);
+ text("flight-speed",menuString("telemetry_world",...facts).text);
  const [state,speedLabel,altitude,fuel,capacity,oxygen,other]=visualTelemetrySlots;
  visualTelemetry={state,speed:speedLabel||null,altitude:altitude||null,fuel:fuel||null,capacity:capacity||null,
    oxygen:oxygen||null,other,fuelRatio:visualFuelRatio};
@@ -1678,9 +1677,7 @@ function animate(t){
     if(flightSession(17,0,0,0)){clearOpening();publishEntry("running");}
    }
   }catch(error){
-   activity(3);
-   $("intro").hidden=false;$("error").textContent=String(error.message);
-   setOpeningFailure("Wosy could not prepare the station view. Reload to try again.");reportOpeningFailure();console.error(error);
+   failRequiredAsset("The station view",error);
   }
  }
  updateNetworkHud();updateNetworkVisor();updateNetworkTouch();updateRelayReadiness();
