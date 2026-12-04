@@ -33,10 +33,10 @@ export async function bindVisorText(bytes){
    ctx.fillStyle=state.art.color(tone,accent);
   },
   style(lineWidth,lineBlur,dotBlur,segmentBlur,circle){state.style={lineWidth,lineBlur,dotBlur,segmentBlur,circle};},
+  scrim(address,length,w,h){scrim(ctx,state.art,w,h,decoder.decode(bytesAt(address,length)));},
   shape(kind,tone,a,b,c,d){
    const art=state.art;
    switch(kind){
-    case 0:scrim(ctx,art,a,b,c);break;
     case 1:stroke(ctx,art.path(tone,a,b),art.color(c,d));break;
     case 2:hairline(ctx,art.path(tone,a,b),art.color(c,d),state.style);break;
     case 4:dotAt(ctx,a,b,c,art.color(tone,d),state.style);break;
@@ -82,8 +82,8 @@ function segmented(ctx,art,x,y,width,ratio,tone,{segmentBlur}){
  });
  ctx.restore();
 }
-function scrim(ctx,art,w,h,opacity){
- ctx.fillStyle='rgba(3,18,27,'+opacity+')';
+function scrim(ctx,art,w,h,color){
+ ctx.fillStyle=color;
  ctx.beginPath();art.path(0,w,h).forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));ctx.closePath();ctx.fill();
 }
 function contents(ctx,paint,layout,report,tile,rect,art){
