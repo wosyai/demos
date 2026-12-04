@@ -41,6 +41,11 @@ i32(i32,f64) apollo_mesh_node=fn(m,s){apollo_asset.mesh_node(m,s)};
 f64(f64,i32) apple_glb_section=fn(n,k){apple_glb.section(n,k)};
 f64(f64,f64,f64,f64,i32) apple_embedded_start=fn(b,s,o,n,e){apple_glb.embedded_start(b,s,o,n,e)};
 f64(f64,f64,f64,f64,f64,i32) apple_accessor_lane=fn(b,o,s,i,a,l){apple_glb.accessor_lane(b,o,s,i,a,l)};
+f64(i32,f64) glb_color_channel=fn(specified,value){if(specified==0){1.0}else{value}};
+i32(i32,i32,i32,i32) glb_shape_fact=fn(present,valid_array,array_length,allow_empty){
+ if(present==0){0}else{if(valid_array!=0&&(array_length!=0||allow_empty!=0)){array_length}else{-1}}
+};
+i32(i32) apollo_sleeve_vertices=fn(joint_values){joint_values/4};
 f64(f64) apollo_glb_json_length=fn(size){apollo_asset.glb_json_length(size)};
 i32(f64,f64,f64) apollo_byte_range=fn(s,o,n){apollo_asset.byte_range(s,o,n)};
 i32(f64,f64,f64,f64,f64,f64,f64) apollo_access=fn(bin,a,b,c,d,e,s){apollo_asset.access(bin,a,b,c,d,e,s)};

@@ -28,7 +28,7 @@ export function openApple(bytes,radius,policy) {
   if(!policy.appleAttributes(pos,normal,uv,indices))
     throw Error('Unexpected apple attribute data.');
   const material=j.materials?.[p.material]?.pbrMetallicRoughness??{},texture=material.baseColorTexture?.index;
-  return {pos,normal,uv,indices,shade:material.baseColorFactor??[1,1,1,1],image:texture===undefined?null:j.textures[texture].source};
+  return {pos,normal,uv,indices,shade:policy.materialTint(material.baseColorFactor),image:texture===undefined?null:j.textures[texture].source};
  });
  if(!policy.normalizeApple(parts,radius))throw Error('Invalid or empty apple geometry.');
  return {parts,radius,image:i=>{const a=j.images[i];return new Blob([raw(j.bufferViews[a.bufferView])],{type:a.mimeType})}};

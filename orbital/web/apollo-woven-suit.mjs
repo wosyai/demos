@@ -70,7 +70,7 @@ function resolvePose(suit,frame,options,stock){
    else legs[side-3].mode=value;
   }
  };
- const option=options.contact===undefined?0:options.contact===null?1:2;
+ const option=rig.handPolicy.contactOption(options.contact!==undefined,options.contact!==null);
  const flags=rig.handPolicy.solvePose(ports,palette,stock,option,options.wrist!=null,options.gripForward!=null,frame.length);
  if(!stock)return {palette,joints:{Left:arms[0],Right:arms[1]},detailedHand:Boolean(flags&1),plume};
  suit.skin(suit.globals,suit.joints,palette);
@@ -368,7 +368,7 @@ export async function loadApolloBody(gl,url,rig,sunVisibility,assets){
    }
    const mat=asset.json.materials[part.material].pbrMetallicRoughness;
    const tex=mat.baseColorTexture?textures[asset.json.textures[mat.baseColorTexture.index].source]:null;
-   const mesh={flags,vao,first:(flags&1)!==0,elements,nearElements,nearCount,len:indices.length,kind:indices instanceof Uint16Array?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,tex,color:mat.baseColorFactor??[1,1,1,1]};
+   const mesh={flags,vao,first:(flags&1)!==0,elements,nearElements,nearCount,len:indices.length,kind:indices instanceof Uint16Array?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,tex,color:assets.materialTint(mat.baseColorFactor)};
    meshes.push(mesh);
   }
  }

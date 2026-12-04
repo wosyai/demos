@@ -148,7 +148,7 @@ export async function bindRelayParts(engine, bytes) {
  appleStart:policy.apple_embedded_start,appleAccessorLane:policy.apple_accessor_lane,applePrimitive:policy.apple_glb_primitive,appleAccessShape:policy.apple_glb_shape,
  appleNode(count,n){
   appleNode=[n?.rotation,n?.scale,n?.translation];
-  const shape=(v,allowEmpty)=>v===undefined?0:Array.isArray(v)&&(v.length||allowEmpty)?v.length:-1;
+  const shape=(v,allowEmpty)=>policy.glb_shape_fact(v!==undefined,Array.isArray(v),v?.length,allowEmpty);
   try{return !!policy.apple_glb_node(count,Number.isInteger(n?.mesh)&&n.mesh>=0,shape(n?.children,true),n?.matrix!==undefined,...appleNode.map(v=>shape(v,false)));}
   finally{appleNode=null;}
  },
@@ -159,6 +159,7 @@ export async function bindRelayParts(engine, bytes) {
    indices instanceof Uint8Array||indices instanceof Uint16Array||indices instanceof Uint32Array);}
   finally{appleIndices=null;}
  },
+ materialTint:factor=>[0,1,2,3].map(lane=>policy.glb_color_channel(factor!=null,factor?.[lane])),
  apolloMesh:entry=>named(entry,policy.apollo_mesh_flags),
  apolloGloveJoint:(entry,mmu)=>named(entry,policy.apollo_glove_joint,mmu),
  apolloStock(digest){
@@ -220,7 +221,7 @@ export async function bindRelayParts(engine, bytes) {
  apolloNode:policy.apollo_mesh_node,apolloAccessorStart:policy.apollo_accessor_start,apolloRange:policy.apollo_byte_range,apolloAccess:policy.apollo_access,
  apolloSleeve(names,j,w,i){
   joints=j;weights=w;triangles=i;kept=new i.constructor(i.length);keptLength=0;
-  covered=new Uint8Array(Math.floor(j.length/4));
+  covered=new Uint8Array(policy.apollo_sleeve_vertices(j.length));
   try{
    arms=Uint8Array.from(names,entry=>{
     name=typeof entry==="string"?entry:"";return policy.apollo_arm_joint(name.length);

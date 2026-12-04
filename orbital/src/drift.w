@@ -7,7 +7,7 @@ arithmetic = extern wasm "drift_numeric" {
     f64(f64) drift_sqrt;
 };
 view = extern wasm "drift_view" {
-    unit(f64,f64,f64,f64,f64,f64,f64,i32,i32,f64,f64,f64) draw;
+    unit(f64,f64,f64,f64,f64,f64,f64,i32,i32,f64,f64,f64,i32) draw;
 };
 f64(f64) abs=fn(x){if(x<0.0){-x}else{x}};
 f64(f64,f64) max=fn(a,b){if(a>b){a}else{b}};
@@ -37,7 +37,7 @@ unit(Motion,f64,bool) publish=fn(m,h,tracked){
         i32 contact=if(h<0.0){1}else{0};
         if(dots>0||contact!=0){
             view.draw(m.x,m.y,m.z,m.vx,m.vy,m.vz,horizon,dots,contact,
-                if(tracked){1.0}else{0.48},if(tracked){0.74}else{0.90},if(tracked){0.38}else{1.0});
+                if(tracked){1.0}else{0.48},if(tracked){0.74}else{0.90},if(tracked){0.38}else{1.0},dots+contact);
         };
     };
 };

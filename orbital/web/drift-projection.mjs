@@ -2,8 +2,8 @@
 export async function bindDriftPolicy(engine,bytes,draw){
  let currentBind,currentClip,rasterScale;
  const {instance}=await WebAssembly.instantiate(bytes,{drift_scene:engine,drift_view:{
-  draw(x,y,z,vx,vy,vz,horizon,count,contact,r,g,b){
-   draw(currentBind,currentClip,rasterScale,x,y,z,vx,vy,vz,horizon,count,contact,r,g,b);
+  draw(x,y,z,vx,vy,vz,horizon,count,contact,r,g,b,vertexCount){
+   draw(currentBind,currentClip,rasterScale,x,y,z,vx,vy,vz,horizon,count,contact,r,g,b,vertexCount);
   }
  }});
  const policy=instance.exports;policy._start();
@@ -64,7 +64,7 @@ void main(){
   o[k]=gl.getUniformLocation(p,k);
  const vao=gl.createVertexArray();
  if(!vao)throw Error("Drift projection VAO unavailable");
- return function draw(bind,clip,rasterScale,x,y,z,vx,vy,vz,horizon,count,contact,r,g,b){
+ return function draw(bind,clip,rasterScale,x,y,z,vx,vy,vz,horizon,count,contact,r,g,b,vertexCount){
   bind(o);
   gl.uniform2fv(o.depthClip,clip);gl.uniform3f(o.origin,x,y,z);
   gl.uniform3f(o.drift,vx,vy,vz);
@@ -73,7 +73,7 @@ void main(){
   gl.uniform3f(o.tint,r,g,b);
   gl.bindVertexArray(vao);gl.depthMask(false);gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-  gl.drawArrays(gl.POINTS,0,count+contact);
+  gl.drawArrays(gl.POINTS,0,vertexCount);
   gl.disable(gl.BLEND);gl.depthMask(true);gl.bindVertexArray(null);
  };
 }
