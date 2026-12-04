@@ -14,13 +14,10 @@ export async function bindVisorText(bytes){
   field(id,address,length){bytesAt(address,length).set(state.words[id]);},
   art(method,slot,a,b,c,d){
    const art=state.art;
-   const rows=[
-    ()=>art.inkMetrics(slot)[a],
-    ()=>art.textWidth(slot,a),
-    ()=>art.layoutRule(slot,a,b),
-    ()=>art.type(slot,a,b,c,d)[0],
-   ];
-   return method<4?rows[method]():art.type(slot,a,b,c,d)[method-4];
+   if(method===0)return art.inkMetrics(slot)[a];
+   if(method===1)return art.textWidth(slot,a);
+   if(method===2)return art.layoutRule(slot,a,b);
+   return art.type(slot,a,b,c,d)[method-4];
   },
   font(x,y,size,weight,tone,accent,mono){
    state.x=x;state.y=y;
@@ -50,7 +47,8 @@ export async function bindVisorText(bytes){
   const t=report.telemetry??{};
   const words=[report.section,report.objective,report.help,report.compact,report.prompt,report.contact,report.alert,report.zoom,
    t.state,t.speed,t.fuel,t.oxygen,t.altitude,t.capacity,t.other];
-  words.push("held","recoil",...Array(3),...[0,1,2,3,4,5,6,7,8,9,10,11].map(art.label));
+  words.length=20;
+  for(let id=0;id<12;id++)words.push(art.label(id));
   state={art,words:words.map(value=>value==null?null:encoder.encode(String(value)))};
   ctx.save();
   try{policy.visor_panel(tile,width,height,layout.status[2],layout.status[3],layout.low,layout.portrait,report.burn,t.fuelRatio??-1);}

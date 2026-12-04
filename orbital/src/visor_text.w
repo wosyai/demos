@@ -115,41 +115,34 @@ panel=extern wasm "visor_panel_canvas" {
     unit(f64,f64,f64,f64,i32,i32,i32) font;
     unit(i32,i32,f64,f64,f64,f64) shape;
 };
-struct copy Words { *?u8 data; i64 length; }
-Words(Words) trim=fn(w){
-    i64 start=trim_start(w,0);
-    i64 end=trim_end(w,start,start);
-    {.data=unsafe{core.offset<u8>(w.data,start)};.length=end-start;}
-};
-i64(Words,i64) trim_start=fn(w,i){
-    if(i>=w.length){i}else{
-        i64 c=scalar_len(byte(w.data,i));
-        if(space(scalar(w.data,i,c))){trim_start(w,i+c)}else{i}
+u64(i64) memory_size=fn(n){core.int_extend<u64>(core.int_trunc<u32>(n))};
+i64(*?u8,i64,i64) trim_start=fn(p,n,i){
+    if(i>=n){i}else{
+        i64 c=scalar_len(byte(p,i));
+        if(space(scalar(p,i,c))){trim_start(p,n,i+c)}else{i}
     }
 };
-i64(Words,i64,i64) trim_end=fn(w,i,last){
-    if(i>=w.length){last}else{
-        i64 c=scalar_len(byte(w.data,i));
-        trim_end(w,i+c,if(space(scalar(w.data,i,c))){last}else{i+c})
+i64(*?u8,i64,i64,i64) trim_end=fn(p,n,i,last){
+    if(i>=n){last}else{
+        i64 c=scalar_len(byte(p,i));
+        trim_end(p,n,i+c,if(space(scalar(p,i,c))){last}else{i+c})
     }
 };
-Words(i32) field=fn(id){
-    i64 count=panel.size(id);
-    i64 n=if(count<0){0}else{count};
-    *?u8 p=unsafe{core.alloc(core.int_extend<u64>(core.int_trunc<u32>(n))+1,1)};
+i64(i32) field_length=fn(id){i64 n=panel.size(id);if(n<0){0}else{n}};
+*?u8(i32,i64) field=fn(id,n){
+    *?u8 p=unsafe{core.alloc(memory_size(n)+1,1)};
     if(n>0){unsafe{panel.field(id,p,core.int_trunc<u32>(n));};};
-    {.data=p;.length=n;}
+    p
 };
-unit(Words) free_words=fn(w){unsafe{core.free(w.data);};};
-Words(Words,Words) join=fn(a,b){
-    i64 n=a.length+b.length;
-    *?u8 p=unsafe{core.alloc(core.int_extend<u64>(core.int_trunc<u32>(n))+1,1)};
-    copy(p,0,a.data,0,a.length);copy(p,a.length,b.data,0,b.length);
-    {.data=p;.length=n;}
+i64(i32[6],u64,u64) parts_length=fn(parts,count,i){
+    if(i>=count){0}else{field_length(parts[i])+parts_length(parts,count,i+1)}
 };
-Words(Words,i32) glue=fn(a,field_id){
-    Words b=field(field_id);
-    Words joined=join(a,b);free_words(a);free_words(b);joined
+unit(i32[6],u64,u64,*?u8,i64) parts_copy=fn(parts,count,i,dst,at){
+    if(i<count){
+        i32 id=parts[i];i64 n=field_length(id);
+        if(n>0){unsafe{panel.field(id,core.offset<u8>(dst,at),core.int_trunc<u32>(n));};};
+        parts_copy(parts,count,i+1,dst,at+n);
+    };
 };
 bool(i32) present=fn(i){panel.size(i)>=0};
 bool(i32) nonempty=fn(i){panel.size(i)>0};
@@ -159,29 +152,33 @@ f64(i32,bool,f64) layout=fn(group,flag,w){panel.art(2,group,if(flag){1.0}else{0.
 f64(i32,i32,f64,f64,f64,bool) type_value=fn(lane,kind,w,n,i,low){
     panel.art(4+lane,kind,w,n,i,if(low){1.0}else{0.0})
 };
-unit(Words,f64,f64,f64,f64,f64,i32,i32,bool) paint=fn(words,x,y,size,weight,max,ink,accent,mono){
-    if(words.length>0){
+unit(*?u8,i64,f64,f64,f64,f64,f64,i32,i32,bool) paint=fn(text,length,x,y,size,weight,max,ink,accent,mono){
+    if(length>0){
         panel.font(x,y,size,weight,ink,accent,if(mono){1}else{0});
-        if(measure(words.data,words.length)<=max){emit(words.data,words.length);}
+        if(measure(text,length)<=max){emit(text,length);}
         else{
-            i64 clean=normalize(words.data,0,words.length,0,false);
+            i64 clean=normalize(text,0,length,0,false);
             if(clean>0){
-                *?u8 draft=unsafe{core.alloc(core.int_extend<u64>(core.int_trunc<u32>(words.length))+8,1)};
-                wrap(words.data,clean,draft,0,0,0,1,max);unsafe{core.free(draft);};
+                *?u8 draft=unsafe{core.alloc(memory_size(length)+8,1)};
+                wrap(text,clean,draft,0,0,0,1,max);unsafe{core.free(draft);};
             };
         };
     };
 };
 unit(i32,f64,f64,f64,f64,f64,i32,i32,bool) paint_field=fn(id,x,y,size,weight,max,ink,accent,mono){
-    Words content=field(id);paint(content,x,y,size,weight,max,ink,accent,mono);free_words(content);
+    i64 n=field_length(id);*?u8 content=field(id,n);
+    paint(content,n,x,y,size,weight,max,ink,accent,mono);
+    unsafe{core.free(content);};
 };
-i32(i32,Words) text_equals=fn(key,words){
-    Words p=field(key);
-    i32 equal=if(p.length==words.length&&bytes_equal(p,words,0)){1}else{0};
-    free_words(p);equal
+unit(i32[6],u64,f64,f64,f64,f64,f64,i32,i32,bool) paint_parts=fn(parts,count,x,y,size,weight,max,ink,accent,mono){
+    i64 n=parts_length(parts,count,0);
+    *?u8 p=unsafe{core.alloc(memory_size(n)+1,1)};
+    parts_copy(parts,count,0,p,0);
+    paint(p,n,x,y,size,weight,max,ink,accent,mono);
+    unsafe{core.free(p);};
 };
-bool(Words,Words,i64) bytes_equal=fn(a,b,i){
-    if(i>=a.length){true}else{byte(a.data,i)==byte(b.data,i)&&bytes_equal(a,b,i+1)}
+bool(*?u8,*?u8,i64,i64) bytes_equal=fn(a,b,n,i){
+    if(i>=n){true}else{byte(a,i)==byte(b,i)&&bytes_equal(a,b,n,i+1)}
 };
 unit(i32,f64,f64,bool,f64,i32) metric=fn(id,x,w,low,ratio,burn){
     f64 y=type_value(1,2,0.0,1.0,0.0,low);
@@ -210,18 +207,13 @@ unit(f64,f64,bool,bool,f64) status_panel=fn(w,h,low,thrust,ratio){
     panel.shape(4,6,token(2,0)+2.0,token(4,1)-3.0,1.6,core.sint_to_float<f64>(burn));
     i32 state=if(nonempty(7)){7}else{if(thrust){22}else{8}};
     if(present(10)&&present(13)){
-        Words header=if(present(9)){
-            glue(glue(glue(glue(field(state),29),9),31),25)
-        }else{field(state)};
-        paint(header,token(4,0),layout(0,low,w),token(1,2),token(1,3),span(2,w),1,0,true);
-        free_words(header);
-        Words fuel=glue(glue(glue(glue(glue(field(23),10),30),13),31),25);
-        paint(fuel,token(2,0),layout(1,low,w),token(2,2),token(2,3),span(3,w),0,0,false);
-        free_words(fuel);
+        i32[6] header=[state,29,9,31,25,0];
+        paint_parts(header,if(present(9)){5}else{1},token(4,0),layout(0,low,w),token(1,2),token(1,3),span(2,w),1,0,true);
+        i32[6] fuel=[23,10,30,13,31,25];
+        paint_parts(fuel,6,token(2,0),layout(1,low,w),token(2,2),token(2,3),span(3,w),0,0,false);
         if(present(11)){
-            Words oxygen=glue(field(24),11);
-            paint(oxygen,token(3,0),layout(2,low,w),token(3,2),token(3,3),span(4,w),0,0,false);
-            free_words(oxygen);
+            i32[6] oxygen=[24,11,0,0,0,0];
+            paint_parts(oxygen,2,token(3,0),layout(2,low,w),token(3,2),token(3,3),span(4,w),0,0,false);
         };
         if(ratio>=0.0){
             panel.shape(5,burn,type_value(0,3,w,0.0,0.0,low),type_value(1,3,w,0.0,0.0,low),type_value(2,3,w,0.0,0.0,low),ratio);
@@ -247,19 +239,18 @@ unit(*?u8,i64) emit_at=fn(data,n){
     unsafe{canvas.line(data,core.int_trunc<u32>(n));};
     block_line=block_line+1.0;
 };
-f64(Words,i32,f64,f64,bool,f64,i32,i32,i32,f64,bool) paint_block=fn(words,role,w,h,low,titles,tone,accent,font_group,start,has_prompt){
+f64(*?u8,i64,i32,f64,f64,bool,f64,i32,i32,i32,f64,bool) paint_block=fn(text,size,role,w,h,low,titles,tone,accent,font_group,start,has_prompt){
     block_role=role-1;block_width=w;block_low=low;block_titles=titles;
     block_line=0.0;block_tone=tone;block_accent=accent;
-    i64 size=words.length;
     if(size>0){
-        *?u8 src=unsafe{core.alloc(core.int_extend<u64>(core.int_trunc<u32>(size)),1)};
-        copy(src,0,words.data,0,size);
+        *?u8 src=unsafe{core.alloc(memory_size(size),1)};
+        copy(src,0,text,0,size);
         i64 clean=normalize(src,0,size,0,false);
         if(clean>0){
             f64 weight=if(font_group<0){type_value(4,0,w,0.0,0.0,low)}else{token(font_group,3)};
             f64 font_size=if(font_group<0){type_value(2,0,w,0.0,0.0,low)}else{token(font_group,2)};
             panel.font(0.0,0.0,font_size,weight,tone,accent,0);
-            *?u8 draft=unsafe{core.alloc(core.int_extend<u64>(core.int_trunc<u32>(size))+8,1)};
+            *?u8 draft=unsafe{core.alloc(memory_size(size)+8,1)};
             laid_out=true;
             wrap(src,clean,draft,0,0,0,lines_for(role,h,start,if(has_prompt){1}else{0}),span(1,w));
             laid_out=false;
@@ -269,17 +260,21 @@ f64(Words,i32,f64,f64,bool,f64,i32,i32,i32,f64,bool) paint_block=fn(words,role,w
     };
     block_line
 };
+std.utf8 contact_held="held";
+std.utf8 contact_recoil="recoil";
 i32() contact_mode=fn{
-    Words raw=field(5);
-    i32 kind=if(text_equals(15,raw)!=0){1}else{if(text_equals(16,raw)!=0){2}else{0}};
-    free_words(raw);kind
+    i64 n=field_length(5);*?u8 raw=field(5,n);
+    i32 kind=if(n==4&&bytes_equal(contact_held.data,raw,n,0)){1}else{
+        if(n==6&&bytes_equal(contact_recoil.data,raw,n,0)){2}else{0}
+    };
+    unsafe{core.free(raw);};kind
 };
 i32(u8) fold_ascii=fn(raw){
     i32 code=core.int_extend<i32>(raw);
     if(code>=65&&code<=90){code+32}else{code}
 };
-bool(Words,Words,i64) same_copy=fn(a,b,i){
-    if(i>=a.length){true}else{fold_ascii(byte(a.data,i))==fold_ascii(byte(b.data,i))&&same_copy(a,b,i+1)}
+bool(*?u8,*?u8,i64,i64) same_copy=fn(a,b,n,i){
+    if(i>=n){true}else{fold_ascii(byte(a,i))==fold_ascii(byte(b,i))&&same_copy(a,b,n,i+1)}
 };
 unit(f64,f64,f64,f64,bool,bool) route_panel=fn(w,h,sw,sh,low,portrait){
     i32 contact=contact_mode();
@@ -290,27 +285,27 @@ unit(f64,f64,f64,f64,bool,bool) route_panel=fn(w,h,sw,sh,low,portrait){
     if(nonempty(0)){
         paint_field(0,token(0,0),token(0,1),token(0,2),token(0,3),span(0,w),1,0,true);
     };
-    Words title=field(1);
-    f64 titles=paint_block(title,1,w,h,low,0.0,3,contact,-1,0.0,false);
-    free_words(title);
+    i64 title_n=field_length(1);*?u8 title=field(1,title_n);
+    f64 titles=paint_block(title,title_n,1,w,h,low,0.0,3,contact,-1,0.0,false);
+    unsafe{core.free(title);};
     i32 help_slot=if(contact!=0){19+contact}else{
         if((portrait&&nonempty(3))||!nonempty(2)){3}else{2}
     };
-    Words help=field(help_slot);Words help_text=trim(help);
-    Words prompt=field(4);Words prompt_text=trim(prompt);
-    bool show=contact==0&&prompt_text.length>0&&
-        (help_text.length!=prompt_text.length||!same_copy(help_text,prompt_text,0));
+    i64 help_n=field_length(help_slot);*?u8 help=field(help_slot,help_n);
+    i64 prompt_n=field_length(4);*?u8 prompt=field(4,prompt_n);
+    i64 help_start=trim_start(help,help_n,0);i64 help_len=trim_end(help,help_n,help_start,help_start)-help_start;
+    i64 prompt_start=trim_start(prompt,prompt_n,0);i64 prompt_len=trim_end(prompt,prompt_n,prompt_start,prompt_start)-prompt_start;
+    *?u8 help_text=unsafe{core.offset<u8>(help,help_start)};
+    *?u8 prompt_text=unsafe{core.offset<u8>(prompt,prompt_start)};
+    bool show=contact==0&&prompt_len>0&&(help_len!=prompt_len||!same_copy(help_text,prompt_text,prompt_len,0));
     f64 start=type_value(1,1,w,titles,0.0,low);
-    f64 lines=paint_block(help_text,2,w,h,low,titles,1,0,9,start,show);
+    f64 lines=paint_block(help_text,help_len,2,w,h,low,titles,1,0,9,start,show);
     f64 y=type_value(1,1,w,titles,lines,low);
     if(show&&y<=h-6.0){
-        *?u8 draft=unsafe{core.alloc(core.int_extend<u64>(core.int_trunc<u32>(prompt_text.length)),1)};
-        copy(draft,0,prompt_text.data,0,prompt_text.length);
-        Words value={.data=draft;.length=prompt_text.length;};
-        paint(value,token(0,0),y,12.0,710.0,span(1,w),0,0,false);
-        free_words(value);
+        paint(prompt_text,prompt_len,token(0,0),y,12.0,710.0,span(1,w),0,0,false);
     };
-    free_words(help);free_words(prompt);
+    unsafe{core.free(help);core.free(prompt);};
+
 };
 unit(f64,f64,f64,f64) alert_panel=fn(w,h,sw,sh){
     if(nonempty(6)){
