@@ -21,6 +21,7 @@ output = "wasm-wasip1"
 builder = "web"
 run_runner = "test"
 [targets.plaque.artifacts.main.profiles.dev.exports]
+plaque_art = "plaque_art"
 plaque_mesh = "plaque_mesh"
 plaque_uv = "plaque_uv"
 plaque_profile = "plaque_profile"

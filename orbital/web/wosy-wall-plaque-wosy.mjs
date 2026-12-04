@@ -2,8 +2,12 @@
 const actionKinds=["link","start","controls"];
 export async function bindPlaquePolicy(bytes,coarse){
  const decoder=new TextDecoder(),words=[],palette=[];
- let wasm,profile,rect,projected,wire,drawLayout,write,summary;
+ let wasm,profile,rect,projected,wire,drawLayout,write,summary,draw;
+ const read=(p,n)=>decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));
  wasm=(await WebAssembly.instantiate(bytes,{plaque_view:{
+  node(parent,p,n,word){draw.node(parent,read(p,n),word<0?"":words[word]);},
+  style(p,n){draw.style(read(p,n));}, number(value){draw.style(String(value));},
+  paint_color(slot){draw.style(palette[slot]);},
   copy(slot,p,n){words[slot]=decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));},
   color(slot,p,n){palette[slot]=decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));},
   summary_word(slot){summary+=words[slot];},
@@ -29,7 +33,7 @@ export async function bindPlaquePolicy(bytes,coarse){
   actionKinds.forEach((kind,index)=>{wasm.plaque_rect(id,index);form[kind]=rect;wasm.plaque_uv(id,index);form.uv[kind]=rect;});
   return form;
  });
- return {words,forms,wasm,palette,description(page){summary="";const id=wasm.plaque_description(page);return {action:words[id],summary};},mesh(form){
+ return {words,forms,wasm,palette,art(id,page,sink){draw=sink;try{wasm.plaque_art(id,page);}finally{draw=null;}},description(page){summary="";const id=wasm.plaque_description(page);return {action:words[id],summary};},mesh(form){
   wasm.plaque_mesh(form.id);
   if(write!==wire.length)throw Error("The Wosy plaque mesh wire is incomplete.");
   const mesh={wire,...drawLayout};wire=null;return mesh;
@@ -91,43 +95,20 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
    await sprite.decode();return sprite;
   }
  });
- const {forms,words,wasm,palette}=policy;
- const [board,white,yellow,frame,dim]=palette;
+ const {forms,wasm}=policy;
  const makeArt=(form,page)=>{
-  const measure=key=>wasm.plaque_measure(form.id,key),art=document.createElement("div");
-  art.setAttribute("drawable","");art.setAttribute("aria-hidden","true");
-  art.style.cssText=`width:${form.w}px;height:${form.h}px;box-sizing:border-box;position:relative;background:${board};color:${white};border:0;font:600 36px/1.12 "Plaque Wosy Sans",sans-serif;pointer-events:none;background-image:radial-gradient(ellipse at 27% 45%,#24242455,transparent 67%),radial-gradient(ellipse at 76% 14%,#24242482,transparent 74%);box-shadow:inset 0 0 0 12px #454545,inset 0 0 0 15px #7775,inset 0 0 64px #0008;`;
-  const add=(tag,content,style,into=art)=>{
-   const node=document.createElement(tag);node.textContent=content;node.style.cssText=style;into.append(node);return node;
-  };
-  const pin=(x,y,w,css="")=>`position:absolute;left:${x}px;top:${y}px;width:${w}px;margin:0;${css}`;
-  const sprite=mascot.cloneNode();
-  sprite.style.cssText=pin(measure(0),measure(1),measure(2),"height:"+measure(3)+"px;object-fit:contain");
-  art.append(sprite);
-  const [lx,ly,lw,lh]=form.link;
-  add("h1",words[7],pin(lx,ly,lw,`height:${lh}px;display:flex;align-items:center;font-size:${measure(4)}px;letter-spacing:-.07em;line-height:1;color:${yellow};text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px`));
-  const side=measure(5);
-  const content=add("div","",pin(side,wasm.plaque_page_recipe(page,4,0),form.w-side*2,
-    `display:flex;flex-direction:column;gap:${measure(6)}px;letter-spacing:-.017em`));
-  if(!wasm.plaque_page_recipe(page,3,0)){
-   add("p",words[wasm.plaque_page_recipe(page,1,0)],`margin:0;font-size:${measure(7)}px;line-height:1.11;text-wrap:balance;color:${white}`,content);
-   add("p",words[wasm.plaque_page_recipe(page,1,1)],`margin:0;font-size:${measure(8)}px;line-height:1.12;text-wrap:balance;color:${dim}`,content);
-   add("p",words[wasm.plaque_page_recipe(page,1,2)],`margin:0;max-width:${measure(9)}px;font-size:${measure(10)}px;line-height:1.05;text-wrap:balance;color:${yellow};letter-spacing:-.028em`,content);
-  }else{
-   add("h2",words[wasm.plaque_page_recipe(page,1,0)],`font-size:${measure(11)}px;margin:0 0 7px;color:${white};letter-spacing:-.04em`,content);
-   for(let lane=0,slot;(slot=wasm.plaque_page_recipe(page,5,lane))<words.length;lane++){
-    const [key,verb]=[words[slot],words[slot+1]];
-    const row=add("div","",`display:grid;grid-template-columns:${measure(12)+"%"} minmax(0,1fr);gap:12px;min-height:${measure(13)}px;align-items:baseline;font-size:${measure(14)}px`,content);
-    add("span",key,`color:${yellow}`,row);add("span",verb,`color:${white}`,row);
-   }
-   add("p",words[wasm.plaque_page_recipe(page,1,1)],`margin:6px 0 0;font-size:${measure(15)}px;color:${dim}`,content);
-  }
-  const divider=form.start[1];
-  add("div","",pin(side,divider,form.w-side*2,`height:2px;background:repeating-linear-gradient(90deg,${frame} 0 24px,#343434 24px 29px)`));
-  for(const [lane,[kind,label]] of [["start",words[wasm.plaque_page_recipe(page,7,0)]],["controls",words[wasm.plaque_page_recipe(page,2,0)]]].entries()){
-   const [x,y,w,h]=form[kind];
-   add("span",label,pin(x,y,w,`height:${h}px;display:grid;place-items:center;font-size:${measure(16)}px;letter-spacing:-.046em;color:${palette[wasm.plaque_page_recipe(page,8,lane)]};text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px`));
-  }
+  const nodes=[],styles=[];
+  policy.art(form.id,page,{
+   node(parent,tag,text){
+    const el=tag==="img"?mascot.cloneNode():document.createElement(tag);
+    if(text)el.textContent=text;
+    if(parent>=0)nodes[parent].append(el);
+    nodes.push(el);styles.push("");
+   },
+   style(fragment){styles[styles.length-1]+=fragment;}
+  });
+  for(let i=0;i<nodes.length;i++)nodes[i].style.cssText=styles[i];
+  const art=nodes[0];art.setAttribute("drawable","");art.setAttribute("aria-hidden","true");
   canvas.append(art);return art;
  };
  const pageCount=wasm.plaque_page_recipe(0,6,0);
