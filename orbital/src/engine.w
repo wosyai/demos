@@ -3303,8 +3303,6 @@ unit() project_waypoint=fn{
 unit(f64,f64,i32) project_visual=fn(alpha,aspect,avatar){
     bool blend=present_history&&state[15]==prior_state[15]&&state[32]==prior_state[32];
     bool snap=projection.discrete_contact(state[19])||projection.discrete_contact(prior_state[19]);
-    // The unbound helmet and camera use the same newest sampled aim. Interpolate
-    // the MMU and its attached wrists together, without blending contact edges.
     bool free_eva=deck==1&&!reentry_exercise&&!atmosphere&&!compute_docked
         &&mode==0&&prior_state[9]==0.0&&state[8]==0.0&&prior_state[8]==0.0;
     project_frame(0,blend,snap,free_eva,alpha);
