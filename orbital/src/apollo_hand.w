@@ -20,8 +20,7 @@ unit(i32,f64,f64,f64,f64,f64,f64) suit_shell=fn(j,x,y,z,a,b,c){shell.surface(j,x
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) avatar_local_trs=fn(tx,ty,tz,x,y,z,w,a,b,c){arm.local_trs(tx,ty,tz,x,y,z,w,a,b,c);};
 suit=namespace orbital "visor/suit_pass.w";
 stock_pose=extern wasm "apollo_stock_view" {i32(i32) op;};
-# Stock suit targets share their rig with the engine. Every branch selecting a
-# target or applying a correction is owned here, not in the WebGL draw loop.
+# OWNERSHIP: This module selects targets and applies corrections for the stock rig shared with the engine.
 unit() suit_stock_reach=fn(){
  stock_pose.op(1);
  if(stock_pose.op(2)!=0){stock_pose.op(11);}else{stock_pose.op(12);};
@@ -39,7 +38,7 @@ unit() suit_stock_reach=fn(){
  if(stock_pose.op(24)!=0){stock_pose.op(9);};
  stock_pose.op(10);
 };
-# Draw setup travels with the WOSY pose. Non-stock poses have no pressure grips.
+# OWNERSHIP: Draw setup follows the WOSY pose; non-stock poses have no pressure grips.
 f64(i32) suit_draw_defaults=fn(lane){if(lane==0){0.5674}else{if(lane==1){0.611}else{if(lane==2){0.5521}else{if(lane==3){1.0}else{if(lane==4){0.0}else{if(lane==5){1.002}else{0.10}}}}}}};
 i32(i32) suit_frame_flags=fn(mode){if(mode==2){0}else{if(mode==1){3}else{1}}};
 i32(i32) suit_skeleton_size=fn(stock){if(stock!=0){84}else{89}};
