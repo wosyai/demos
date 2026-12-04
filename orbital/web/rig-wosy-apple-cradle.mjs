@@ -1,7 +1,7 @@
 export async function bindApolloHandPolicy(engine,bytes){
  let stockReachOps,handInput,palette,shift,orientation,held,wire,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls;
  const viewBasis=new Float64Array(4);
- const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_stock_view:{op(i){stockReachOps[i]();}},
+ const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_stock_view:{op(i){return stockReachOps[i]();}},
  apollo_camera_math:{cos:Math.cos,sin:Math.sin,result(a,b,c,d){viewBasis[0]=a;viewBasis[1]=b;viewBasis[2]=c;viewBasis[3]=d;}},
  apollo_body_catalog:{
   control(i,lane){const c=catalogControls[i>>1];return (i&1?c.handle:c.stem)[lane];},
