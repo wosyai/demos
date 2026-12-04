@@ -72,3 +72,36 @@ assert.equal(render.stationDraw(0,1,0,1,1),2);
 assert.equal(render.stationDraw(1,0,0,0,1),0);
 assert.equal(render.stationDraw(1,0,1,0,0),1);
 assert.equal(render.stationDraw(1,0,1,1,0),0);
+
+// Compare the render-observable command stream, including the callback receipt
+// which is not available until the power module or overlay has been prepared.
+for(let passes=0;passes<512;passes++)for(const apple of [0,1])for(const body of [0,1])for(const power of [0,1])for(const pick of [0,1]){
+ const actual=[];
+ render.executeColor(passes,apple,body,pick,cmd=>{
+  actual.push(cmd);
+  return cmd===8?power:0;
+ });
+ const expected=[1];
+ if(passes&8)expected.push(2);
+ if(apple)expected.push(3);
+ expected.push(4);
+ if(passes&16)expected.push(5);
+ expected.push(6);
+ if(passes&64)expected.push(7);
+ expected.push(8);
+ if(power&&(passes&128))expected.push(9);
+ if(passes&256)expected.push(10);
+ expected.push(11);
+ if(body)expected.push(12);
+ expected.push(passes&8?13:14);
+ if(pick)expected.push(15);
+ expected.push(16);
+ if(body)expected.push(17);
+ if(passes&2)expected.push(18);
+ assert.deepEqual(actual,expected);
+}
+for(let ink=0;ink<4;ink++){
+ const actual=[];
+ render.executeOverlays(cmd=>{actual.push(cmd);return cmd===2?ink:0;});
+ assert.deepEqual(actual,[1,2,...(ink&1?[3]:[]),...(ink&2?[4]:[]),5,6]);
+}
