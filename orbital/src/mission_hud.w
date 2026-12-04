@@ -50,7 +50,7 @@ i32(i32,i32,i32,i32,f64,f64,f64,f64) mission_hud_view=fn(compact,pointer_capture
             .intercept_phase=interception;.fixture=if(code==19||code==20){scene.cooling_fixture_ready()}else{0};
             .bearing=if(camera_ready!=0&&target!=0){scene.mission_bearing(target)}else{0};
             .reachable=(packet&16384)!=0;.coarse=compact!=0;.pointer=pointer_captured!=0;
-            .latch=code==20&&scene.cooling_latch_action(0)==103;.cartridge=cartridge;.fill=code==25&&scene.cargo_guidance(4)==4202.0;
+            .power_waits_for_relay=(packet&32768)!=0;.latch=code==20&&scene.cooling_latch_action(0)==103;.cartridge=cartridge;.fill=code==25&&scene.cargo_guidance(4)==4202.0;
             .distance=if(code>=15&&code<=17){scene.mission_target(target,3)}else{0.0};
             .reseat_gap=if(show_reseat){scene.power_reseat(4)}else{0.0};
             .reseat_speed=if(show_reseat){scene.power_reseat(5)}else{0.0};

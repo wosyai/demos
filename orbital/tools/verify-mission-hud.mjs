@@ -24,7 +24,7 @@ mission_metric_integer(x){metric+=String(x);}
 }}).exports;e._start();
 e.mission_hud_copy();const labels=(copy+decoder.decode()).split('\n');
 assert.equal(labels[0],"");assert.equal(labels[1],"EVA / NETWORK SERVICE");
-assert.equal(labels.length,253);
+assert.equal(labels.length,255);
 const data=(now=100)=>{const p=e.mission_hud_view(1,0,1,1,0,0,0,now);return p?current:null;};
 assert.equal(data(),null);
 packet=15|(1<<10);const travel=data();assert.equal(travel[7],33.4);assert(travel[5]>0);assert.equal(e.mission_metrics_render(travel[1],travel[7],travel[8]),1);assert.equal(metric,"Cooling station · 33 m");

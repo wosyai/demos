@@ -3934,7 +3934,8 @@ i32() mission_message=fn{
             else{if(mounted_site!=1){target=1;code=if(cooling_spare==2){21}else{22};}
             else{if(berth_refilled){target=0;code=if(cooling_spare==2){19}else{20};};};};
         };
-        code|(mounted_site<<8)|(target<<10)|(relay_job<<12)|(if(reachable){16384}else{0})
+        bool power_waits_for_relay=code==7&&power_stage==0&&cooling_spare==4&&!relay_job_done();
+        code|(mounted_site<<8)|(target<<10)|(relay_job<<12)|(if(reachable){16384}else{0})|(if(power_waits_for_relay){32768}else{0})
     }}}}}}}}
 };
 i32() field_debris_count=fn{if(deck==1&&!atmosphere){ambient.total}else{0}};

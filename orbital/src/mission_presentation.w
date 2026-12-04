@@ -4,7 +4,7 @@ bridge=extern wasm "mission_view" { unsafe unit(*?u8,i32) mission_prompt; unsafe
 struct copy Query {
  i32 code; i32 mounted; i32 job; i32 target; i32 power_phase; i32 power_site; i32 power_ready;
  i32 intercept_phase; i32 fixture; i32 bearing;
- bool reachable; bool coarse; bool pointer; bool latch; bool cartridge; bool fill;
+ bool reachable; bool power_waits_for_relay; bool coarse; bool pointer; bool latch; bool cartridge; bool fill;
  f64 distance; f64 reseat_gap; f64 reseat_speed; f64 reach; f64 relative; f64 closing;
 }
 struct copy Row { i32 objective; i32 help; i32 compact; i32 prompt; i32 target; }
@@ -427,7 +427,9 @@ unit() publish_copy=fn{
  emit_caption("Look left\n");
  emit_caption("Look up\n");
  emit_caption("Look down\n");
- emit_caption("Release the berth before grabbing the loose module.");
+ emit_caption("Release the berth before grabbing the loose module.\n");
+ emit_caption("Relay service incomplete\n");
+ emit_caption("Release the berth and return to Relay. Power unlocks after Relay is secured.");
 };
 i32(Query) base_1=fn(q){
  i32[4] choices=[1,1,2,3];choices[core.int_extend<u64>((if(q.coarse){2}else{0})+(if(q.mounted!=0){1}else{0}))]
@@ -594,7 +596,9 @@ i32(Query,i32,f64) present=fn(q,packet,now){
   f64 n0=if(q.code>=15&&q.code<=17){q.distance}else{0.0};
   f64 n1=0.0;
   if((q.power_site==3||q.power_phase>=2)&&q.power_phase>=0&&q.power_phase<=5){
-   if(q.power_phase==2&&q.power_site!=0){
+   if(q.power_waits_for_relay){
+    value={.objective=253;.help=254;.compact=51;.prompt=if(q.coarse){6}else{5};.target=value.target;};
+   }else{if(q.power_phase==2&&q.power_site!=0){
     Row next=row_catalog[95];
     value={.objective=next.objective;.help=252;.compact=167;.prompt=if(q.coarse){6}else{5};.target=value.target;};
    }else{if(q.power_phase==3){
@@ -604,7 +608,7 @@ i32(Query,i32,f64) present=fn(q,packet,now){
    }else{
     Row next=row_catalog[core.int_extend<u64>(power(q.power_phase))];
     value={.objective=next.objective;.help=next.help;.compact=0;.prompt=0;.target=value.target;};
-   };};
+   };};};
   };
   if(q.intercept_phase>0&&(q.code==3||q.code==10||q.code==14||q.intercept_phase==8)){
    bool is_cm=q.reach<0.5;

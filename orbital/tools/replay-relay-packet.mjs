@@ -10,7 +10,8 @@ const w=new WebAssembly.Module(readFileSync(process.env.ORBITAL_TEST_WASM??new U
 const packets={};const im={};for(const {module,name} of WebAssembly.Module.imports(w)){(im[module]??={})[name]=name==='frame'?(p,n)=>{S=Array.from(new Float32Array(e.memory.buffer,p,n));}:name==='visual'?(p,n)=>{V=Array.from(new Float64Array(e.memory.buffer,p,n));}:()=>0;}
 e=new WebAssembly.Instance(w,im).exports;e._start();e.select_deck(1);if(process.env.SEED_WORLD==="1")e.field_begin(0);
 const verifyPowerHud=process.argv.includes('--verify-power-hud');
-const missionObserver=process.argv.includes('--verify-cooling-hud')||verifyPowerHud
+const verifyPowerPrerequisite=process.argv.includes('--verify-power-prerequisite');
+const missionObserver=process.argv.includes('--verify-cooling-hud')||verifyPowerHud||verifyPowerPrerequisite
  ? (await import('./verify-cooling-relay-hints.mjs')).bindCoolingHints(e) : null;
 const coolingHud=process.argv.includes('--verify-cooling-hud')?missionObserver:null;
 
@@ -585,7 +586,17 @@ use(301);
 assert.equal(e.network_route(2),3);
 use(301);goal(302);
 use(303);assert.equal(e.power_part(0),0);
-if(process.argv.includes("--unattempted")){use(302);assert.equal(e.power_part(0),0);assert.equal(e.power_part(8),0);console.log("PASS unfired Relay never unlocks Power");process.exit(0);}
+const relayUnattempted=process.argv.includes("--unattempted");
+if(verifyPowerPrerequisite)missionObserver.checkPowerPrerequisite(relayUnattempted);
+if(relayUnattempted){
+ use(302);assert.equal(e.power_part(0),0);assert.equal(e.power_part(8),0);
+ if(verifyPowerPrerequisite){
+  if(process.argv.includes('--keyboard'))missionObserver.releaseByKeyboard(3);
+  else missionObserver.releaseByTouch(3);
+  assert.equal((e.mission_message()>>10)&3,2,'after releasing an unavailable Power berth, the mission points back to Relay');
+ }
+ console.log("PASS unfired Relay never unlocks Power");process.exit(0);
+}
 use(302);assert.equal(e.power_part(0),1);goal(303);
 use(302);assert.equal(e.power_part(0),1);
 use(303);assert.equal(e.power_part(0),2);goal(301);

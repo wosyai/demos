@@ -29,6 +29,25 @@ export function bindCoolingHints(engine) {
   return menu.keyboard_code(code.length,word(0),word(3),word(6),word(9));
  }
  return {
+  checkPowerPrerequisite(locked){
+   for(const coarse of [0,1]){
+    assert.equal(hud.mission_hud_view(coarse,0,1,1,0,0,0,100),1);
+    const [objective,help,compact,prompt]=row.slice(1,5).map(i=>labels[i]);
+    console.log('POWER PREREQUISITE',JSON.stringify({locked,coarse,objective,help,compact,prompt}));
+    if(process.env.ORBITAL_HUD_MEASURE_ONLY)continue;
+    assert.equal(Boolean(engine.mission_message()&32768),locked);
+    if(locked){
+     assert.equal(objective,'Relay service incomplete');
+     assert.equal(help,'Release the berth and return to Relay. Power unlocks after Relay is secured.');
+     assert.equal(compact,'Release for Relay');
+     assert.equal(prompt,coarse?'Tap “Release berth”.':'Shift+E to release.');
+    }else{
+     assert.equal(objective,'Isolate Power');
+     assert.equal(help,'Open the breaker before touching the module.');
+     assert.equal(prompt,'');
+    }
+   }
+  },
   checkPowerRecovery(docked){
    for(const coarse of [0,1]){
     assert.equal(hud.mission_hud_view(coarse,0,1,1,0,0,0,100),1);
