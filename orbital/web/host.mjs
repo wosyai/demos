@@ -2327,13 +2327,17 @@ try{
  const {waitForSuit}=await import("./suit-loading.mjs");
  const suit=sessionExports.opening_suit;
  const mode=suit(0,wosyHome,wantsApollo);
- const stock=mode!==3;
  try{
-  const body=stock
-   ?await waitForSuit(loadApolloBody(gl,new URL("../assets/apollo-body.glb?v=1",import.meta.url),avatarRig,sun+sunCompare+earthLightingShader(materialArt),relayPartsPolicy),suit(2,0,0))
-   :loadProceduralSuit(gl,avatarRig);
-  if(!body||(mode===1&&!suit(1,!!body.stockEyeSeat,0)))throw Error("Missing required suit geometry.");
-  apolloModelActive=stock;apolloBody=body;engine.select_arm(1);invalidate();hud();
+  const load={
+   1:()=>waitForSuit(loadApolloBody(gl,new URL("../assets/apollo-body.glb?v=1",import.meta.url),avatarRig,sun+sunCompare+earthLightingShader(materialArt),relayPartsPolicy),suit(2,0,0)),
+   2:()=>loadProceduralSuit(gl,avatarRig)
+  };
+  const route=suit(3,mode,0),operation=load[route];
+  if(!operation)throw Error("Invalid Wosy suit load receipt.");
+  const body=await operation();
+  const bodyReceipt=Number(Boolean(body))+Number(Boolean(body?.stockEyeSeat));
+  if(!suit(4,mode,bodyReceipt))throw Error("Missing required suit geometry.");
+  apolloModelActive=route===1;apolloBody=body;engine.select_arm(1);invalidate();hud();
  }catch(cause){
   reportOpeningFailure("apollo");
   throw Error("The EVA suit could not load. Reload to try again.",{cause});

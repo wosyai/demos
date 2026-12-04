@@ -119,7 +119,10 @@ i32(i32,i32,f64) opening_diagnostic=fn(enabled,frames,age){
 i32(i32,i32,i32) opening_suit=fn(event,first,second){
  if(event==0){if(first!=0){1}else{if(second!=0){2}else{3}}}
  else{if(event==1){if(first!=0){1}else{0}}
- else{if(event==2){12000}else{0}}}
+ else{if(event==2){12000}else{
+ if(event==3){if(first==1||first==2){1}else{if(first==3){2}else{0}}}
+ else{if(event==4){if((first==1&&second==2)||((first==2||first==3)&&second!=0)){1}else{0}}else{0}}
+ }}}
 };
 i32(i32,i32,i32) opening_begin=fn(active,renderer,reduced){
  if(phase!=0){0}else{if(session(3,0.0,active,if(renderer==0||reduced!=0){1}else{0})==1.0){1}else{0}}
