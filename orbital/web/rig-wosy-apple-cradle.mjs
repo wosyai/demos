@@ -6,16 +6,16 @@ export async function bindApolloHandPolicy(engine,bytes){
  apollo_body_catalog:{
   control(i,lane){const c=catalogControls[i>>1];return (i&1?c.handle:c.stem)[lane];},
   material(i,a,b,c,d){catalogMaterials[i]=[a,b,c,d];},
-  ellipsoid(j,m,f,d,x,y,z,a,b,c){catalogRows.push(["shell",j,[x,y,z],a,b,c,catalogMaterials[m],visibility[f],detail[d]]);},
-  bevel(j,m,f,x,y,z,a,b,c,r){catalogRows.push(["box",j,[x,y,z],[a,b,c],catalogMaterials[m],visibility[f],r]);},
-  tube_begin(j,m,f,s,c){catalogTube=["tube",j,[],[],catalogMaterials[m],visibility[f],s,Boolean(c)];},
+  ellipsoid(j,m,f,d,x,y,z,a,b,c){catalogRows.push(["shell",j,[x,y,z],a,b,c,catalogMaterials[m],f,d]);},
+  bevel(j,m,f,x,y,z,a,b,c,r){catalogRows.push(["box",j,[x,y,z],[a,b,c],catalogMaterials[m],f,r]);},
+  tube_begin(j,m,f,s,c){catalogTube=["tube",j,[],[],catalogMaterials[m],f,s,Boolean(c)];},
   tube_point(x,y,z,r){catalogTube[2].push([x,y,z]);catalogTube[3].push(r);},
   tube_end(){catalogRows.push(catalogTube);catalogTube=null;},
  },apollo_batch_view:{
   info(i,field){
    const g=batchGroups[i];
-   if(field===0)return g.first==="close"?0:g.first?1:2;
-   if(field===1)return g.detail==="all"?0:g.detail==="rest"?1:2;
+   if(field===0)return g.first;
+   if(field===1)return g.detail;
    return g.buf.length/6;
   },
   lane(g,i,k){return batchGroups[g].buf[6*i+k];},
@@ -54,7 +54,6 @@ export async function bindApolloHandPolicy(engine,bytes){
    held={handle:[hx,hy,hz],wrist:[x,y,z],palm:[px,py,pz],weight,closure,phase};
   }
  }});
- const visibility=["close",true,false],detail=["all","rest","grip"];
  const wasm=instance.exports;wasm._start();wasm.arm_wire();
  function receiveCatalog(emit,sink,controls){
   const rows=catalogRows=[];catalogMaterials=[];catalogControls=controls;

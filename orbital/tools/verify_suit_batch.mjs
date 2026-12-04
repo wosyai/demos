@@ -4,7 +4,8 @@ import {bindApolloHandPolicy} from '../web/rig-wosy-apple-cradle.mjs';
 import {loadProceduralSuit} from '../web/apollo-woven-suit.mjs';
 const bytes=readFileSync(new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url));
 const hand=await bindApolloHandPolicy(new Proxy({}, {get:()=>()=>{throw Error('Unexpected scene callback');}}),bytes);
-const legacy=groups=>{
+const legacy=numericGroups=>{
+ const groups=numericGroups.map(g=>({...g,first:["close",true,false][g.first],detail:["all","rest","grip"][g.detail]}));
  const vertices=[],indices=[],joints=[],sourceRanges=[[],[],[],[]];
  let nearCount=0,closeCount=0;
  for(const {joint,color,buf,first,detail} of [...groups.filter(g=>g.first==='close'),...groups.filter(g=>g.first===true),...groups.filter(g=>!g.first)]){
@@ -45,14 +46,20 @@ assert.deepEqual(result,legacy(groups));
 console.log('Full procedural suit parity: '+groups.length+' groups, '+result.joints.length+' unique vertices, '+result.indices.length+' indices and all 4 draw ranges');
 const color=[1,0,1,1];
 const row=(n)=>[n,.000005,-.000005,.000015,-.000015,1];
-const first=[false,true,'close'];
+const first=[2,1,0];
 for(let i=0;i<16;i++){
- const input=Array.from({length:19},(_,j)=>({joint:j,color,first:first[(i+j)%3],detail:['all','rest','grip'][j%3],
+ const input=Array.from({length:19},(_,j)=>({joint:j,color,first:first[(i+j)%3],detail:j%3,
   buf:[...row(i*.00001),...row(i*.00001+.000001),...row((j%9)*.00001)]}));
  assert.deepEqual(hand.packSuit(input),legacy(input));
 }
 assert.deepEqual(hand.packSuit([]),legacy([]));
-assert.deepEqual(hand.packSuit(groups.map(g=>({...g, detail:'all'}))),legacy(groups.map(g=>({...g,detail:'all'}))));
+assert.deepEqual(hand.packSuit(groups.map(g=>({...g, detail:0}))),legacy(groups.map(g=>({...g,detail:0}))));
+assert.deepEqual([0,1].map(hand.suitPass.equip),[1,0]);
+assert.deepEqual([-1,0,1].map(hand.suitPass.plumes),[2,87,88]);
+for(const mode of [0,1,2]){
+ assert.equal(hand.suitPass.cull(mode),Number(mode===2));
+ for(const weight of [0,.375,1])assert.equal(hand.suitPass.grip(mode,weight),mode===2?weight:0);
+}
 const packed=new Uint16Array(result.packed),source=Uint16Array.from(result.indices);
 for(const [offset,count,dest] of result.copies)packed.set(source.subarray(offset,offset+count),dest);
 assert.equal(result.ranges.length,4);

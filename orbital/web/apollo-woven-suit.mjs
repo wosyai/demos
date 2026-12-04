@@ -530,10 +530,10 @@ function rigidMesh(gl,hand,groups){
 }
 function metalShop(hand){
  const groups=[];
- const get=(joint,color,first,detail='all')=>{let g=groups.find(g=>g.joint===joint&&g.color===color&&g.first===first&&g.detail===detail);
+ const get=(joint,color,first,detail=0)=>{let g=groups.find(g=>g.joint===joint&&g.color===color&&g.first===first&&g.detail===detail);
   if(!g){g={joint,color,first,detail,buf:[]};groups.push(g);}return g.buf;};
- const box=(j,c,h,k,first=true,r=.007)=>hand.boxInto(get(j,k,first),c,h,r);
- const tube=(j,pts,rad,mat,first=true,sides=12,caps=false)=>
+ const box=(j,c,h,k,first,r)=>hand.boxInto(get(j,k,first),c,h,r);
+ const tube=(j,pts,rad,mat,first,sides,caps)=>
   hand.tubeInto(get(j,mat,first),pts,Array.isArray(rad)?rad:Array(pts.length).fill(rad),sides,caps);
  const shell=(joint,center,rx,ry,rz,color,visibility,detail)=>
   hand.shellInto(get(joint,color,visibility,detail),joint,center,rx,ry,rz);
