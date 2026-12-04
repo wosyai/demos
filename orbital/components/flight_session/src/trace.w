@@ -55,7 +55,13 @@ unit(f64,f64,f64,f64) frame=fn(elapsed,delta,w,h){
 f64(i32,i32) lane=fn(row,col){
  trace_rows[core.int_extend<u64>(row/600)][core.int_extend<u64>((row/20)%30)][core.int_extend<u64>(row%20)][core.int_extend<u64>(col)]
 };
-unit(i64) digits=fn(n){if(n>=10){digits(n/10);};emit(core.int_trunc<u8>(48+n%10));};
+unit(i64) digits=fn(n){
+ i64 ten=10;
+ if(n>=ten){digits(n/ten);};
+ i64 remainder_digit=n%ten;
+ i64 ascii_digit=48+remainder_digit;
+ emit(core.int_trunc<u8>(ascii_digit));
+};
 unit() null_number=fn{emit(110);emit(117);emit(108);emit(108);};
 i64(f64) exact_tenth=fn(x){
  f64 split=134217729.0*x;
@@ -73,8 +79,10 @@ unit(f64,bool,bool) number=fn(value,tenth,display){
   if(value<0.0){emit(45);};
   if(tenth){
    i64 t=exact_tenth(magnitude);
-   digits(t/10);
-   if(display||t%10!=0){emit(46);digits(t%10);};
+   i64 display_ten=10;
+   i64 fraction_digit=t%display_ten;
+   digits(t/display_ten);
+   if(display||fraction_digit!=0){emit(46);digits(fraction_digit);};
   }else{digits(core.float_to_sint_trunc<i64>(magnitude));};
  };
 };

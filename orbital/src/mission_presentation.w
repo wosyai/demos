@@ -202,7 +202,8 @@ unit(i32) mission_copy_line=fn(line){
  i32 count=mission_copy_length(line);
  if(count>0){
   i64 start=core.int_extend<i64>(mission_copy_offsets[core.int_extend<u64>(line)]);
-  unsafe{bridge.mission_metric_text(core.offset<u8>(mission_copy_catalog.data,start),core.int_extend<u32>(count));};
+  i64 positive_count=core.int_extend<i64>(count);
+  unsafe{bridge.mission_metric_text(core.offset<u8>(mission_copy_catalog.data,start),core.int_trunc<u32>(positive_count));};
  };
 };
 unit() publish_copy=fn{unsafe{bridge.mission_copy(mission_copy_catalog.data,core.int_trunc<u32>(mission_copy_catalog.length));};};
@@ -414,8 +415,11 @@ i32(i32,i32,i32) prompt_recipe=fn(lane,first_length,second_length){
  }}
 };
 unit(i64) metric_int=fn(n){
- if(n>=10){metric_int(n/10);};
- u8[1] digit=[core.int_trunc<u8>(48+n%10)];
+ i64 ten=10;
+ if(n>=ten){metric_int(n/ten);};
+ i64 remainder_digit=n%ten;
+ i64 ascii_digit=48+remainder_digit;
+ u8[1] digit=[core.int_trunc<u8>(ascii_digit)];
  unsafe{bridge.mission_metric_text(core.pointer_cast<*?u8>(&?digit[0]),1);};
 };
 unit(i32,f64) metric_fixed=fn(digits,value){

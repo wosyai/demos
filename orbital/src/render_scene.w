@@ -186,7 +186,12 @@ bool(i32) css_digit=fn(c){c>=48&&c<=57};
 (i32,f64)(i32,i32,f64) css_digits=fn(at,end,value){
  if(at<end){
   i32 c=browser.earth_css_char(at);
-  if(css_digit(c)){css_digits(at+1,end,value*10.0+core.sint_to_float<f64>(c-48))}else{at,value}
+  if(css_digit(c)){
+   i32 digit_code=c-48;
+   f64 next_value=value*10.0+core.sint_to_float<f64>(digit_code);
+   i32 next_at, f64 next_magnitude=css_digits(at+1,end,next_value);
+   next_at,next_magnitude
+  }else{at,value}
  }else{at,value}
 };
 f64(i32) css_pow10=fn(exp){
@@ -224,7 +229,11 @@ f64(i32) scene_css_inset=fn(n){
    i64 shift=core.int_extend<i64>(exponent)-core.int_extend<i64>(fractional);
    f64 scaled=if(shift< -2147483647||magnitude==0.0){0.0}else{
     if(shift>=0){magnitude*css_pow10(core.int_trunc<i32>(shift))}
-    else{magnitude/css_pow10(core.int_trunc<i32>(0-shift))}
+    else{
+     i64 shift_zero=0;
+     i64 shift_magnitude=shift_zero-shift;
+     magnitude/css_pow10(core.int_trunc<i32>(shift_magnitude))
+    }
    };
    if(scaled-scaled!=0.0||scaled==0.0){0.0}else{if(sign==45){0.0-scaled}else{scaled}}
   }

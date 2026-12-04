@@ -11,11 +11,13 @@ i32 anchor_height=640;
 u8(*?u8,i64) anchor_read=fn(bytes,at){unsafe{core.load<u8>(core.offset<u8>(bytes,at))}};
 unit(*?u8,i64,i64,i64) expand_anchors=fn(bytes,begin,end,stride){
  if(begin<end){
-  if(end-begin==1){
+  i64 span=end-begin;
+  if(span==1){
    u16 a=core.int_extend<u16>(anchor_read(bytes,begin));
    u16 b=core.int_extend<u16>(anchor_read(bytes,begin-stride));
    *!u8 dst=unsafe{core.pointer_cast<*!u8>(core.offset<u8>(bytes,begin))};
-   *dst=core.int_trunc<u8>(a+b);
+   u16 combined=a+b;
+   *dst=core.int_trunc<u8>(combined);
   }else{
    i64 mid=begin+(end-begin)/2;
    expand_anchors(bytes,begin,mid,stride);expand_anchors(bytes,mid,end,stride);

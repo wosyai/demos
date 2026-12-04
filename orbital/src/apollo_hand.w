@@ -347,7 +347,10 @@ i32(i32) suit_helmet_palette_bound=fn(edge){
  (joint+edge)*16
 };
 i32(i32,i32,i32,i32,i32,i32) suit_baked_bytes=fn(t,n,a,b,s,c){suit.baked_span(1,t,n,a,b,s,c)*2};
-f64(i32) suit_unlit_earth=fn(lane){0.0};
+f64[4] unlit_earth_lanes=[0.0,0.0,0.0,0.0];
+f64(i32) suit_unlit_earth=fn(lane){
+ if(lane>=0&&lane<4){unlit_earth_lanes[core.int_extend<u64>(lane)]}else{0.0}
+};
 digit_input=extern wasm "apollo_digit_input" {f64(i32,i32) sample;};
 f64(i32,i32,f64,f64) suit_digit_input=fn(tag,mounted,closure,fit){
  i32 joint=tag/4%8-1;

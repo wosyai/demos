@@ -18,8 +18,8 @@ i32(f64) inspect=fn(length){
 };
 f64(f64,f64,i32) section=fn(total,length,lane){if(lane==0){20.0}else{if(lane==1){length+28.0}else{total-length-28.0}}};
 i32(i32,i32) uv_span=fn(lane,position_values){if(lane==0){(2*position_values)/3}else{0}};
-f64(i32,f64,f64,f64,f64,i32,f64,i32,f64,f64,f64) checked_accessor=
-fn(lane,size,base,component,count,offset_set,offset,stride_set,stride,arity,component_width){
+f64(i32,f64,f64,f64,i32,f64,i32,f64,f64,f64) checked_accessor=
+fn(lane,size,base,count,offset_set,offset,stride_set,stride,arity,component_width){
  f64 width=arity*component_width;
  f64 relative=if(offset_set!=0){offset}else{0.0};
  f64 step=if(stride_set!=0){stride}else{width};

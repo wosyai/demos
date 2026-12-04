@@ -79,7 +79,7 @@ f64(i32,f64,f64,i32,f64,f64,i32,f64,i32,f64,f64,f64,f64) apollo_checked_accessor
 f64(f64,f64,i32,f64,f64) apollo_image_start=fn(b,s,os,o,n){apollo_asset.image_start(b,s,os,o,n)};
 i32(f64) apollo_matrix_count=fn(n){apollo_asset.matrix_count(n)};
 i32(i32,i32) apollo_matrix_lane=fn(i,k){apollo_asset.matrix_lane(i,k)};
-f64(i32,f64,f64,f64,f64,i32,f64,i32,f64,f64) apple_checked_accessor=fn(k,s,b,p,c,os,o,ss,t,a){apple_glb.checked_accessor(k,s,b,p,c,os,o,ss,t,a,apollo_asset.component_width(p))};
+f64(i32,f64,f64,f64,f64,i32,f64,i32,f64,f64) apple_checked_accessor=fn(k,s,b,p,c,os,o,ss,t,a){apple_glb.checked_accessor(k,s,b,c,os,o,ss,t,a,apollo_asset.component_width(p))};
 i32(i32,i32) apple_uv_span=fn(k,n){apple_glb.uv_span(k,n)};
 f64(f64) apollo_glb_json_length=fn(size){apollo_asset.glb_json_length(size)};
 i32(f64,f64,f64) apollo_byte_range=fn(s,o,n){apollo_asset.byte_range(s,o,n)};

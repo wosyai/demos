@@ -8,7 +8,10 @@ unit(i32) touch_copy_line=fn(line){
  if(line>=0&&line<13){
   u64 slot=core.int_extend<u64>(line);
   i32 start=touch_offsets[slot];i32 size=touch_offsets[slot+1]-start-1;
-  if(size>0){unsafe{bridge.mission_metric_text(core.offset<u8>(touch_catalog.data,core.int_extend<i64>(start)),core.int_extend<u32>(size));};};
+  if(size>0){
+   i64 positive_size=core.int_extend<i64>(size);
+   unsafe{bridge.mission_metric_text(core.offset<u8>(touch_catalog.data,core.int_extend<i64>(start)),core.int_trunc<u32>(positive_size));};
+  };
  };
 };
 unit() emit_copy=fn{emit_button(touch_catalog);};
