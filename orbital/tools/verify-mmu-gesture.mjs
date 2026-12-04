@@ -246,7 +246,7 @@ for(const hz of [60,120,240])for(const neutralize of [0,4]){
   assert(Math.abs(pitchDelta-(look?36*.0033:0))<1e-6);
   assert.equal(actual.frame[35],0,'vertical look does not originate a horizontal MMU command');
   if(physicalStick){
-   assert(actual.frame[36]>.40&&actual.frame[36]<.50,'actual signed elevation reaches the right MMU with or without gaze');
+   assert(Math.abs(actual.frame[36]-(23/(390*.105)-.10)/.90)<1e-6,'actual signed elevation reaches the right MMU with or without gaze');
   }else{
    assert.equal(actual.frame[36],0,'look-only must not move the visible right MMU');
    assert(dist(actual.solved.joints.Right.wrist,initial.solved.joints.Right.wrist)<.005,'look-only must not tug the loaded right glove');
