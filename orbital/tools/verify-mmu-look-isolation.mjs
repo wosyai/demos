@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {ApolloPose,ProceduralPose,openApolloGLB} from '../web/apollo-woven-suit.mjs';
 import {bindAvatarRig,bindApolloHandPolicy} from '../web/rig-wosy-apple-cradle.mjs';
 import {bindRelayParts} from '../web/relay-parts-bridge.mjs';
@@ -11,6 +12,7 @@ const glb=raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength);
 const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 const local=(v,b)=>[0,4,8].map(l=>[0,1,2].reduce((sum,k)=>sum+(v[k]-b[12+k])*b[l+k],0));
 const delta=(to,from)=>to.map((v,i)=>v-from[i]);
+const digest=x=>createHash("sha256").update(JSON.stringify(x)).digest("hex");
 const measure=[];
 for(const suit of ['stock','procedural'])for(const hz of [60,120,240])for(const held of [false,true]){
  let engine,visual,physics,rigPacket;
@@ -37,7 +39,7 @@ for(const suit of ['stock','procedural'])for(const hz of [60,120,240])for(const 
   engine.project_visual(alpha,16/9,2);
   const frame=visual.slice(0,38),gear=hand.arm.worldBasis(false,frame.slice(0,3),rig.axes(frame).body);
   const {joints}=body.solve(frame);
-  return {consumed,axes:frame.slice(33,37),head:frame.slice(3,5),physical:physics.slice(33,37),
+  return {consumed,axes:frame.slice(33,37),head:frame.slice(3,5),physical:physics.slice(33,37),physicsState:physics,
    mounts:Object.values(joints).filter(r=>r.wrist).map(r=>local(r.wrist,gear))};
  };
  engine.input_clear();engine.frame_input_alpha(0,0);
@@ -69,6 +71,7 @@ for(const suit of ['stock','procedural'])for(const hz of [60,120,240])for(const 
   assert(first&&distance(first.axes,settled.axes)>1e-5,'mixed look/physical controls still start following on the first consumed tick');
  }
  measure.push({suit,hz,held,headRadians:head,lookOnlyDisplayAxis:displayChange,lookOnlyRightWristM:right,lookOnlyLeftWristM:left,physicsChange,manualMoveM:changed,
+  physicsAndHeadSha256:digest([settled,...looked,...physical].map(step=>[step.consumed,step.physicsState,step.head])),
   settled: settled.axes,lookPhysicalTrace:looked.filter(x=>x.consumed).map(x=>delta(x.physical,settled.physical))});
 }
 console.log(JSON.stringify(measure,null,2));
