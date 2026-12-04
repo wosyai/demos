@@ -12,6 +12,19 @@ f64(i32) suit_helmet_anchor=fn(lane){
  if(lane==0){5.0}else{if(lane==1){0.215}else{if(lane==2){1.675}else{0.0}}}
 };
 batch=namespace orbital "visor/suit_batch.w";
+i32(i32,i32) suit_vertex_binding=fn(row,lane){
+ if(row<0){4}else{
+  if(lane==0){if(row==2){5}else{row}}else{
+   if(lane==1){if(row==2){4}else{if(row==3){1}else{3}}}else{
+    if(lane==2){if(row==3){5121}else{5126}}else{
+     if(lane==3){if(row==3){1}else{40}}else{
+      if(lane==4){if(row==3){0}else{12*row}}else{if(row==3){1}else{0}}
+     }
+    }
+   }
+  }
+ }
+};
 i32(i32) suit_batch=fn(n){batch.pack(n)};
 shell=namespace orbital "visor/suit_shell.w";
 unit(i32,i32,i32) suit_tube=fn(c,s,p){shell.tube_surface(c,s,p);};

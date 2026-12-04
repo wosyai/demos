@@ -205,7 +205,7 @@ export function requireCleanGpu(gl){
 }
 
 export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
- let wire,eyeRow,wasm,packet={},gripRow,earthCss;
+ let suitAddress,eyeAddress,wasm,packet={},gripRow,earthCss;
  let colorEffect,overlayEffect;
  const {instance}=await WebAssembly.instantiate(bytes,{render_scene_browser:{
   color_command:command=>colorEffect(command)??0,
@@ -214,8 +214,7 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
   shadow_bias,renderer_char:i=>label.charCodeAt(i),earth_css_char:i=>earthCss.charCodeAt(i),
   suit_wire(p,n,e,m){
    if(n!==38||m!==3)throw Error("Bad suit packet");
-   wire=new Float64Array(wasm.memory.buffer,p,n);
-   eyeRow=new Float64Array(wasm.memory.buffer,e,m);
+   suitAddress=p;eyeAddress=e;
   }
  }});
  wasm=instance.exports;
@@ -257,8 +256,11 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
   suit(viewport,transfer,pose,eye){
    const flags=wasm.scene_suit_packet(viewport,transfer);
    if(flags&1){
-    wire.set(pose);eyeRow.set(eye);wasm.scene_suit_rebase();
-    pose=wire;eye=eyeRow;
+    new Float64Array(wasm.memory.buffer,suitAddress,38).set(pose);
+    new Float64Array(wasm.memory.buffer,eyeAddress,3).set(eye);
+    wasm.scene_suit_rebase();
+    pose=new Float64Array(wasm.memory.buffer,suitAddress,38).slice();
+    eye=new Float64Array(wasm.memory.buffer,eyeAddress,3).slice();
    }
    packet.flags=flags;packet.pose=pose;packet.eye=eye;return packet;
   }
@@ -352,7 +354,7 @@ export async function bindSpacecraftArt(engine,wasm,bytes){
   static_word:i=>verticesView[i],
   asset_section(offset,p,n){new Uint8Array(e.memory.buffer,p,n).set(new Uint8Array(bytes,offset,n));},
   assembly_section(tag,p,n){const source=assemblyViews[tag];new Uint8Array(e.memory.buffer,p,n).set(new Uint8Array(source.buffer,source.byteOffset,n));},
-  mesh(p,n,q,m){mesh={vertices:new Float32Array(e.memory.buffer,p,n),elements:new Uint16Array(e.memory.buffer,q,m)};},
+  mesh(p,n,q,m){mesh={vertices:new Float32Array(e.memory.buffer,p,n).slice(),elements:new Uint16Array(e.memory.buffer,q,m).slice()};},
   range(site,start,count,lx,ly,lz,hx,hy,hz){ranges[site-1]={start,count,bounds:[[lx,ly,lz],[hx,hy,hz]]};}
  },wasi_snapshot_preview1:{proc_exit(code){throw Error("Spacecraft exited: "+code);}}});
  e=instance.exports;e._start();
@@ -538,7 +540,7 @@ export async function bindContactLayout(engine,bytes,sink){
   contact_sqrt:Math.sqrt,
  },wasi_snapshot_preview1:{proc_exit(code){throw Error("Contact presentation exited: "+code);}},contact_view:{
   vertices(effect,pointer,length,count,w,h){
-   sink.vertices({effect,span:new Float32Array(policy.memory.buffer,pointer,length),count,w,h});
+   sink.vertices({effect,span:new Float32Array(policy.memory.buffer,pointer,length).slice(),count,w,h});
   },
   copy(i,lane,pointer,length){
    sink.text(i,lane,decode.decode(new Uint8Array(policy.memory.buffer,pointer,length)));
@@ -1176,7 +1178,7 @@ export async function bindRelayParts(engine, bytes) {
  const fieldPool=[],fieldRows=[];
  const apple={center:new Float64Array(3),axes:new Float32Array(9),spin:new Float32Array(2)};
  const cargo={position:new Float64Array(3),axis:new Float64Array(3)};
- let packedInput,packedOutput,materialFacts,vertexLayout,whitePixel,skinPorts;
+ let packedInput,packedOutput,materialFacts,vertexLayout,whitePixel,skinPorts,assetGraph,stockUpload,activePrimitive;
  let ink,appleParts,appleImages,assetData,assetMeshes,appleNode,appleIndices;
  let name,arms,joints,weights,triangles,covered,kept,keptLength,paletteBases,bodyHash,hierarchy,equipment;
  let hierarchyMemory, hierarchyMatrices=new Map();
@@ -1187,6 +1189,16 @@ export async function bindRelayParts(engine, bytes) {
   return row;
  };
  const index=value=>policy.glb_index(typeof value==="number"?value:NaN);
+ const scalar=value=>typeof value==="number"?value:NaN;
+ const materialPBR=(json,index)=>json.materials?.[index]?.pbrMetallicRoughness;
+ const materialProbe=(json,part,op,index)=>{
+  if(op===0)return scalar(part.material);
+  if(op===1)return Number(materialPBR(json,index)?.baseColorTexture!=null);
+  if(op===2)return scalar(materialPBR(json,index)?.baseColorTexture?.index);
+  if(op===3)return scalar(json.textures?.[index]?.source);
+  return Number(json.images?.[index]!==undefined);
+ };
+ const graphText=new TextDecoder();
  const {instance}=await WebAssembly.instantiate(bytes,{relay_parts_scene:engine,earth_residency_scene:{
   request(mask,inFlight){return engine.globe_request(mask,inFlight);},
   backoff(now){return engine.globe_retry(now);},
@@ -1224,6 +1236,33 @@ export async function bindRelayParts(engine, bytes) {
    const bytes=assetData.buffer;
    assetMeshes.set(id,{verts:new Float32Array(bytes,vertexStart,vertexLength),indices:new Uint16Array(bytes,indexStart,indexLength)});
   },
+ },apollo_upload_graph:{
+  count(op){return (op===0?assetGraph.images:assetGraph.nodes)?.length??0;},
+  fact(op,index,slot){
+   const json=assetGraph;
+   if(op===0)return scalar(json.nodes?.[index]?.mesh);
+   if(op===1)return scalar(json.nodes?.[index]?.skin);
+   if(op===2)return json.meshes?.[index]?.primitives?.length??NaN;
+   if(op===3)return scalar(json.meshes?.[index]?.primitives?.[slot]?.material);
+   if(op===4)return scalar(json.meshes?.[index]?.primitives?.[slot]?.indices);
+   if(op===6)return scalar(json.accessors?.[index]?.componentType);
+   throw Error("Unknown native glTF graph fact.");
+  },
+  node_name(index){name=assetGraph.nodes[index].name??"";return name.length;},
+  accessor(mesh,primitive,address,length){
+   const key=graphText.decode(new Uint8Array(policy.memory.buffer,address,length));
+   return scalar(assetGraph.meshes[mesh].primitives[primitive].attributes[key]);
+  },
+  color_fact(material,lane){
+   const factor=materialPBR(assetGraph,material)?.baseColorFactor;
+   return lane<0?Number(factor!=null):scalar(factor?.[lane]);
+  },
+  image(index){stockUpload.images.push(index);},
+  part(flags,image,accessor,format,sleeveJoints,sleeveWeights,...color){
+   activePrimitive={flags,image,accessor,format,sleeveJoints,sleeveWeights,color,attributes:[]};
+   stockUpload.primitives.push(activePrimitive);
+  },
+  vertex(slot,accessor,width,format,integer){activePrimitive.attributes.push({slot,accessor,width,format,integer});},
  },glb_material_browser:{
   fact(op,index){return materialFacts(op,index);},
   attribute(slot,p,n,width,integer){
@@ -1236,7 +1275,7 @@ export async function bindRelayParts(engine, bytes) {
    const Type={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[tag];
    packedOutput=new Type(policy.memory.buffer,pointer,length).slice();
   }
- },apple_image_input:{source:at=>appleImages[at].image??-1},apple_asset_buffer:{
+ },apple_image_input:{source:at=>appleImages[at].texture},apple_asset_buffer:{
   node_value(which,index){const n=appleNode[which][index];return typeof n==="number"?n:NaN;},
   triangle_index(index){return appleIndices[index];},
   position_words(part){return appleParts[part].pos.length;},
@@ -1351,20 +1390,28 @@ export async function bindRelayParts(engine, bytes) {
   try{return policy.apple_image_request(index,parts.length);}
   finally{appleImages=null;}
  },
+ stockUploadPlan(json){
+  assetGraph=json;stockUpload={images:[],primitives:[]};
+  materialFacts=(op,index)=>materialProbe(json,null,op,index);
+  try{
+   if(!policy.apollo_upload_plan()||!stockUpload.primitives.length)throw Error("Invalid or empty Apollo upload plan.");
+   return stockUpload;
+  }finally{assetGraph=null;stockUpload=null;activePrimitive=null;materialFacts=null;name=null;}
+ },
  materialImage(json,part,kind){
-  const raw=(value)=>typeof value==="number"?value:NaN;
-  materialFacts=(op,index)=>{
-   if(op===0)return raw(part.material);
-   if(op===1)return Number(json.materials?.[index]?.pbrMetallicRoughness?.baseColorTexture!=null);
-   if(op===2)return raw(json.materials?.[index]?.pbrMetallicRoughness?.baseColorTexture?.index);
-   if(op===3)return raw(json.textures?.[index]?.source);
-   return Number(json.images?.[index]!==undefined);
-  };
+  materialFacts=(op,index)=>materialProbe(json,part,op,index);
   try{
    const image=policy.glb_material_image(kind,part.material!==undefined);
    if(image===-2)throw Error("Invalid glTF material texture linkage.");
    return image;
   }finally{materialFacts=null;}
+ },
+ appleLayout(){
+  const count=policy.apple_vertex_layout(-1,0);
+  return Array.from({length:count},(_,slot)=>({slot:policy.apple_vertex_layout(slot,0),width:policy.apple_vertex_layout(slot,1),type:policy.apple_vertex_layout(slot,2)}));
+ },
+ appleMaterial(image){
+  return {texture:policy.apple_material_binding(image,0),painted:policy.apple_material_binding(image,1)};
  },
  apolloVertexLayout(){
   vertexLayout=[];
@@ -1480,7 +1527,7 @@ export async function bindRelayParts(engine, bytes) {
 // Typed browser-facing Apollo ports.
 
 export async function bindApolloHandPolicy(engine,bytes){
- let handInput,palette,shift,orientation,held,wire,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls,catalogGroups;
+ let handInput,palette,shift,orientation,held,wireAddress,wireLanes,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls,catalogGroups;
  let digitRows,posePorts,gloveTags,gloveWords;
  const nameDecoder=new TextDecoder();
  const viewBasis=new Float64Array(4);
@@ -1536,9 +1583,9 @@ export async function bindApolloHandPolicy(engine,bytes){
   vertex(x,y,z,a,b,c){shellTarget.push(x,y,z,a,b,c);},
   tube_input(i,lane){return lane===3?tubeRadii[i]:tubePoints[i][lane];},
  },apollo_plume_view:{
-  mesh(p,n,count){plume={span:new Float32Array(wasm.memory.buffer,p,n),count};},
+  mesh(p,n,count){plume={span:new Float32Array(wasm.memory.buffer,p,n).slice(),count};},
  },apollo_arm_view:{
-  wire(p,n){if(n!==64)throw Error("Invalid Apollo arm packet");wire=new Float64Array(wasm.memory.buffer,p,n);},
+  wire(p,n){if(n!==64)throw Error("Invalid Apollo arm packet");wireAddress=p;wireLanes=n;},
   vector(x,y,z){armResult=[x,y,z];},
   matrix(...values){armResult=values;},
  },apollo_hand_input:{
@@ -1554,6 +1601,7 @@ export async function bindApolloHandPolicy(engine,bytes){
   }
  }});
  const wasm=instance.exports;wasm._start();wasm.arm_wire();
+ const armWire=()=>new Float64Array(wasm.memory.buffer,wireAddress,wireLanes);
  function receiveCatalog(emit,sink,controls){
   const rows=catalogRows=[],groups=catalogGroups=[];catalogMaterials=[];catalogControls=controls;
   try{emit();}finally{catalogRows=null;catalogMaterials=null;catalogTube=null;catalogControls=null;catalogGroups=null;}
@@ -1561,13 +1609,14 @@ export async function bindApolloHandPolicy(engine,bytes){
   for(const [kind,...args] of rows)sink[kind](...args);
  }
  function call(fn,id,a,b,c,d,p=0,q=0,r=0){
+  const wire=armWire();
   if(a)wire.set(a,0);if(b)wire.set(b,16);if(c)wire.set(c,32);if(d)wire.set(d,48);
   fn(id,p,q,r);
   return armResult;
  }
  const vec=(...args)=>call(wasm.arm_vector,...args),mat=(...args)=>call(wasm.arm_matrix,...args);
  const v=(id,a,b,p)=>vec(id,a,b,null,null,p);
- const measure=(id,a,b,c)=>{wire.set(a,0);wire.set(b,16);if(c)wire.set(c,32);return wasm.arm_measure(id);};
+ const measure=(id,a,b,c)=>{const wire=armWire();wire.set(a,0);wire.set(b,16);if(c)wire.set(c,32);return wasm.arm_measure(id);};
  return {
   solvePose(ports,target,stock,contact,wrist,forward,count){
    posePorts=ports;palette=target;
@@ -1590,6 +1639,10 @@ export async function bindApolloHandPolicy(engine,bytes){
   tubeInto(target,points,radii,sides,caps){
    shellTarget=target;tubePoints=points;tubeRadii=radii;
    try{wasm.suit_tube(points.length,sides,caps);}finally{shellTarget=null;tubePoints=null;tubeRadii=null;}
+  },
+  suitVertexBindings(){
+   const size=wasm.suit_vertex_binding(-1,0);
+   return Array.from({length:size},(_,row)=>Array.from({length:6},(_,lane)=>wasm.suit_vertex_binding(row,lane)));
   },
   packSuit(groups){
    batchGroups=groups;
@@ -1620,6 +1673,7 @@ export async function bindApolloHandPolicy(engine,bytes){
   arm:{
    affine(...values){wasm.arm_affine(...values);return armResult;},
    carryTarget(rest,object,debris){
+    const wire=armWire();
     wire.set(rest,0);
     if(object)wire.set(object.wrist,16);
     if(debris)wire.set(debris.target,32);
@@ -1627,6 +1681,7 @@ export async function bindApolloHandPolicy(engine,bytes){
     return armResult;
    },
    carryDirection(controller,object,rail,railActive,railWeight){
+    const wire=armWire();
     wire.set(controller,0);
     if(object)wire.set(object.palm,16);
     if(railActive)wire.set(rail,32);
@@ -1635,6 +1690,7 @@ export async function bindApolloHandPolicy(engine,bytes){
    },
    gripStrength:wasm.avatar_grip_strength,
    legAim(joint,child,axes,first,second){
+    const wire=armWire();
     wire.set(joint,0);wire.set(child,16);
     wire.set(axes.right,32);wire.set(axes.up,35);wire.set(axes.forward,38);
     wire.set(first,48);wire.set(second,51);
@@ -1642,6 +1698,7 @@ export async function bindApolloHandPolicy(engine,bytes){
     return armResult;
    },
    worldBasis(grounded,eye,{right,up,forward}){
+    const wire=armWire();
     wire.set(eye,0);wire.set(right,16);wire.set(up,32);wire.set(forward,48);
     wasm.avatar_world_basis(grounded?0:1);
     return armResult;
@@ -1952,46 +2009,39 @@ export async function loadApolloBody(gl,url,rig,sunVisibility,assets){
  const hash=await globalThis.crypto.subtle.digest("SHA-256",raw);
  if(!assets.apolloStock(hash))throw Error("Unexpected Apollo suit asset.");
  const asset=openApolloGLB(raw,assets), pose=new ApolloPose(asset,rig,assets);
- const textures=[];
+ const plan=assets.stockUploadPlan(asset.json),textures=new Map([[-1,null]]);
  const TEX=8;
- for(let i=0;i<asset.json.images.length;i++){
+ for(const i of plan.images){
   const pixels=await createImageBitmap(asset.image(i),{colorSpaceConversion:'none'});
   const tex=gl.createTexture();
   gl.activeTexture(gl.TEXTURE0+TEX);gl.bindTexture(gl.TEXTURE_2D,tex);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.SRGB8_ALPHA8,gl.RGBA,gl.UNSIGNED_BYTE,pixels);pixels.close();
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);
-  textures.push(tex);
+  textures.set(i,tex);
  }
  const meshes=[];
- for(const node of asset.json.nodes){
-  if(!assets.apolloNode(node.mesh!==undefined,typeof node.skin==="number"?node.skin:NaN))continue;
-  const flags=assets.apolloMesh(node.name);
-  for(const part of asset.json.meshes[node.mesh].primitives){
-   const vao=gl.createVertexArray();gl.bindVertexArray(vao);
-   for(const {slot:i,key,width:dim,integer} of assets.apolloVertexLayout()){
-    const data=asset.accessor(part.attributes[key]);
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(i);
-    if(integer)gl.vertexAttribIPointer(i,dim,asset.json.accessors[part.attributes[key]].componentType,0,0);
-    else gl.vertexAttribPointer(i,dim,gl.FLOAT,false,0,0);
-   }
-   const indices=asset.accessor(part.indices);
-   const elements=gl.createBuffer();
-   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
-   let nearElements=null,nearCount=0;
-   if(flags&2){
-    const names=asset.json.skins[0].joints.map(i=>asset.json.nodes[i].name);
-    const sleeve=assets.apolloSleeve(names,asset.accessor(part.attributes.JOINTS_0),
-      asset.accessor(part.attributes.WEIGHTS_0),indices);
-    nearElements=gl.createBuffer();nearCount=sleeve.length;
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,nearElements);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,sleeve,gl.STATIC_DRAW);
-   }
-   const mat=asset.json.materials[part.material].pbrMetallicRoughness;
-   const image=assets.materialImage(asset.json,part,1);
-   const tex=image<0?null:textures[image];
-   const mesh={flags,vao,first:(flags&1)!==0,elements,nearElements,nearCount,len:indices.length,kind:assets.indexFormat(1,asset.json.accessors[part.indices].componentType),tex,color:assets.materialTint(mat.baseColorFactor)};
-   meshes.push(mesh);
+ for(const part of plan.primitives){
+  const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+  for(const {slot,accessor,width,format,integer} of part.attributes){
+   const data=asset.accessor(accessor);
+   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+   gl.enableVertexAttribArray(slot);
+   if(integer)gl.vertexAttribIPointer(slot,width,format,0,0);
+   else gl.vertexAttribPointer(slot,width,format,false,0,0);
   }
+  const indices=asset.accessor(part.accessor);
+  const elements=gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+  let nearElements=null,nearCount=0;
+  if(part.sleeveJoints>=0){
+   const names=asset.json.skins[0].joints.map(i=>asset.json.nodes[i].name);
+   const sleeve=assets.apolloSleeve(names,asset.accessor(part.sleeveJoints),asset.accessor(part.sleeveWeights),indices);
+   nearElements=gl.createBuffer();nearCount=sleeve.length;
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,nearElements);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,sleeve,gl.STATIC_DRAW);
+  }
+  if(!textures.has(part.image))throw Error("WOSY Apollo upload plan refers to a missing native texture.");
+  meshes.push({flags:part.flags,vao,first:!!(part.flags&1),elements,nearElements,nearCount,len:indices.length,
+   kind:part.format,tex:textures.get(part.image),color:part.color});
  }
  if(!meshes.length)throw Error("Missing Apollo suit meshes.");
  return requireApolloGraphics(gl,renderAvatar(gl,pose,meshes,false,sunVisibility,true));
@@ -2105,12 +2155,16 @@ function rigidMesh(gl,hand,groups){
  const vao=gl.createVertexArray();gl.bindVertexArray(vao);
  const {vertices,indices,joints,elements,ranges,nearCount,closeCount}=hand.packSuit(groups);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,elements,gl.STATIC_DRAW);
- gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
- for(const [i,n,offset] of [[0,3,0],[1,3,12],[5,4,24]]){
-  gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,offset);
+ const streams=[vertices,joints].map(values=>{
+  const buffer=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,values,gl.STATIC_DRAW);
+  return buffer;
+ });
+ for(const [slot,width,type,stride,offset,stream] of hand.suitVertexBindings()){
+  gl.bindBuffer(gl.ARRAY_BUFFER,streams[stream]);gl.enableVertexAttribArray(slot);
+  if(type===gl.FLOAT)gl.vertexAttribPointer(slot,width,type,false,stride,offset);
+  else gl.vertexAttribIPointer(slot,width,type,stride,offset);
  }
- gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,joints,gl.STATIC_DRAW);
- gl.enableVertexAttribArray(3);gl.vertexAttribIPointer(3,1,gl.UNSIGNED_BYTE,1,0);
  return [{vao,len:indices.length,nearCount,closeCount,first:true,baked:true,ranges}];
 }
 function meshCatalog(hand,emit,controls){
@@ -2177,7 +2231,7 @@ export function openApple(bytes,radius,policy) {
     throw Error('Unexpected apple attribute data.');
   const material=j.materials?.[p.material]?.pbrMetallicRoughness??{};
   const image=policy.materialImage(j,p,0),kind=policy.indexFormat(0,j.accessors[p.indices].componentType);
-  return {pos,normal,uv,indices,kind,shade:policy.materialTint(material.baseColorFactor),image:image<0?null:image};
+  return {pos,normal,uv,indices,kind,shade:policy.materialTint(material.baseColorFactor),image:image<0?null:image,...policy.appleMaterial(image)};
  });
  if(!policy.normalizeApple(parts,radius))throw Error('Invalid or empty apple geometry.');
  return {parts,radius,image:i=>{const a=j.images[i];return new Blob([raw(j.bufferViews[a.bufferView])],{type:a.mimeType})}};
@@ -2198,14 +2252,14 @@ export async function initApple(gl,program,view,radius,policy) {
    const image=policy.appleImageRequest(model.parts,part);
    if(image>=0)pending.set(image,await createImageBitmap(model.image(image),{colorSpaceConversion:'none'}));
   }
-  renderer=uploadApple(gl,program,view,model,pending,policy.whitePixel());
+  renderer=uploadApple(gl,program,view,model,pending,policy.whitePixel(),policy.appleLayout());
  }finally{
   for(const bitmap of pending.values())bitmap.close();
  }
  return renderer;
 }
 
-function uploadApple(gl,program,view,model,bitmaps,whitePixel) {
+function uploadApple(gl,program,view,model,bitmaps,whitePixel,attributes) {
  const images=new Map(), resources=[];
  const allocate=kind=>{
    const handle=gl['create'+kind]();
@@ -2222,21 +2276,22 @@ function uploadApple(gl,program,view,model,bitmaps,whitePixel) {
  gl.activeTexture(gl.TEXTURE5);
  const white=allocate("Texture");if(!white)throw Error("Apple GL untextured sampler allocation failed.");gl.bindTexture(gl.TEXTURE_2D,white);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,whitePixel);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);images.set(-1,white);
  for(const [image,bitmap] of bitmaps) {
   const tex=allocate("Texture");if(!tex)throw Error("Apple GL texture allocation failed.");gl.bindTexture(gl.TEXTURE_2D,tex);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
   gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   images.set(image,tex);
  }
- const meshes=model.parts.map(({pos,normal,uv,indices,kind,shade,image})=>{
+ const meshes=model.parts.map(({pos,normal,uv,indices,kind,shade,texture:materialTexture,painted})=>{
   const vao=allocate("VertexArray");if(!vao)throw Error("Apple GL mesh allocation failed.");gl.bindVertexArray(vao);
-  for(const [i,values,n] of [[0,pos,3],[1,normal,3],[2,uv,2]]) {
-   const buf=allocate("Buffer");if(!buf)throw Error("Apple GL buffer allocation failed.");gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,values,gl.STATIC_DRAW);
-   gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,0,0);
+  const values=[pos,normal,uv];
+  for(const {slot:i,width:n,type} of attributes) {
+   const buf=allocate("Buffer");if(!buf)throw Error("Apple GL buffer allocation failed.");gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,values[i],gl.STATIC_DRAW);
+   gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,type,false,0,0);
   }
   const index=allocate("Buffer");if(!index)throw Error("Apple GL index allocation failed.");gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
-  const painted=image!==null,texture=painted?images.get(image):white;
+  const texture=images.get(materialTexture);
   if(!texture)throw Error("A required Apple material texture was not uploaded.");
   return {vao,num:indices.length,type:kind,shade,texture,painted};
  });
@@ -2611,7 +2666,7 @@ export async function bootOrbitalPage(document,page,loadHost){
   Object.defineProperty(globalThis,name,{value});
  }
  if(route===0){document.title="Orbital / Kestrel Station";delete root.dataset.wosyOpening;}
- else root.dataset.wosyBrand="";
+ else{root.dataset.wosyBrand="";root.dataset.wosyOpening="loading";}
  try{await loadHost();}
  catch{if(root.dataset.wosyOpening!=="error"&&!document.getElementById("error").textContent)writeFailure(opening.opening_failure(3,route,0,0,0),"WOSY could not load the station view. Reload to try again.");}
 }

@@ -36,3 +36,22 @@ for(const name of ['helmet_shell','helmet_visor_assembly','helmet_neck_ring','he
 }
 assert(poses.has(0)&&poses.has(1)&&poses.has(7)&&poses.has(8));
 console.log('PASS authored astronaut digest and every one-bit mutation position, plus '+comparisons+' exact stock/synthetic mesh classifications');
+
+const planned=policy.stockUploadPlan(asset.json);
+const props=["POSITION","NORMAL","TEXCOORD_0","JOINTS_0","WEIGHTS_0"],widths=[3,3,2,4,4];
+const expected=[];
+for(const node of asset.json.nodes){
+ if(node.mesh===undefined||node.skin!==0)continue;
+ for(const part of asset.json.meshes[node.mesh].primitives){
+  const mat=asset.json.materials[part.material].pbrMetallicRoughness;
+  const image=mat.baseColorTexture?asset.json.textures[mat.baseColorTexture.index].source:-1;
+  const flags=meshFlags(node.name);
+  expected.push({flags,image,accessor:part.indices,format:asset.json.accessors[part.indices].componentType,
+   sleeveJoints:flags&2?part.attributes.JOINTS_0:-1,sleeveWeights:flags&2?part.attributes.WEIGHTS_0:-1,
+   color:mat.baseColorFactor??[1,1,1,1],
+   attributes:props.map((key,slot)=>({slot,accessor:part.attributes[key],width:widths[slot],format:asset.json.accessors[part.attributes[key]].componentType,integer:Number(slot===3)}))
+  });
+ }
+}
+assert.deepEqual(planned.primitives,expected);
+assert.deepEqual(planned.images,[...new Set(expected.map(p=>p.image).filter(i=>i>=0))]);

@@ -4,7 +4,15 @@ import {readFileSync} from 'node:fs';
 import {bindApolloHandPolicy} from '../web/browser-boundary.mjs';
 import {loadProceduralSuit} from '../web/browser-boundary.mjs';
 const bytes=readFileSync(new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url));
-const hand=await bindApolloHandPolicy(new Proxy({}, {get:()=>()=>{throw Error('Unexpected scene callback');}}),bytes);
+let armWasm,hand;
+const instantiate=WebAssembly.instantiate;
+try{
+ WebAssembly.instantiate=async (...args)=>{
+  const value=await instantiate(...args);armWasm=value.instance.exports;return value;
+ };
+ hand=await bindApolloHandPolicy(new Proxy({}, {get:()=>()=>{throw Error('Unexpected scene callback');}}),bytes);
+}finally{WebAssembly.instantiate=instantiate;}
+
 const legacy=numericGroups=>{
  const groups=numericGroups.map(g=>({...g,first:["close",true,false][g.first],detail:["all","rest","grip"][g.detail]}));
  const vertices=[],indices=[],joints=[],sourceRanges=[[],[],[],[]];
@@ -78,3 +86,12 @@ for(const [third,mode] of [[0,0],[0,1],[1,2]])for(const held of [0,1]){
  }
 }
 console.log('PASS 18 repeated/empty/canonical cases, four packed offsets and',n,'exact draw ranges');
+
+const identity=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+const before=hand.arm.transform(identity,[1.25,-2.5,3.75]);
+assert.deepEqual(before,[1.25,-2.5,3.75]);
+const oldBuffer=armWasm.memory.buffer;
+armWasm.memory.grow(1);
+assert.notEqual(armWasm.memory.buffer,oldBuffer);
+assert.deepEqual(hand.arm.transform(identity,[1.25,-2.5,3.75]),before);
+assert.deepEqual(hand.suitVertexBindings(),[[0,3,5126,40,0,0],[1,3,5126,40,12,0],[5,4,5126,40,24,0],[3,1,5121,1,0,1]]);

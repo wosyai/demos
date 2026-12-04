@@ -9,13 +9,16 @@ assert.match(entryTag,/src="[^"]+browser-boundary\.[^"]+\.mjs"/);
 const bridge=readFileSync(new URL('../web/browser-boundary.mjs',import.meta.url),'utf8');
 const boot=bridge.slice(bridge.indexOf('export async function bootOrbitalPage'),bridge.indexOf('const openingNode=')).replace('export ','');
 assert(payload.length>0);
+assert.match(source,/<html[^>]+data-wosy-opening="selecting"/);
+assert.match(source,/@keyframes orbital-opening-delay/);
+assert.match(source,/id="opening-transport-warning"/);
 const session=(await WebAssembly.instantiate(readFileSync(sessionFile),createFlightTraceTransport(()=>null,()=>null).imports)).instance.exports;
 const cases=[
  ['',true],['?entry=orbital',false],['?suit=procedural',false],['?entry=orbital&suit=procedural',false],
  ['?entry=other&suit=stock',true],['?entry=Orbital',true],['?suit=Procedural',true],['?entry=orbital&entry=other',false],
 ];
 for(const [search,branded] of cases){
- const root={dataset:{wosyOpening:"loading"}},general={textContent:""},brand={textContent:""};
+ const root={dataset:{wosyOpening:"selecting"}},general={textContent:""},brand={textContent:""};
  const document={currentScript:{dataset:{wosyShell:payload}},documentElement:root,title:'Wosy — A language for agents',
    getElementById:id=>({"error":general,"wosy-opening-status":brand})[id]};
  const scope={URLSearchParams,location:{search},WebAssembly,Uint8Array,atob,document,Error};

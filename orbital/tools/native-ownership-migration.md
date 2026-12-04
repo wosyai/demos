@@ -15,6 +15,12 @@ Parent baseline: ba527e5ad00df587e6c01b5a8b7bd37a132364be, including restored le
 * WOSY now owns suit attribute layouts, both stock/Apple material-to-texture linkage and index-format receipts, the Apple neutral texel, menu position commands and the completed sequence of plaque CSS/clip-path tokens. Native fixed decimal formatting is only a browser wire operation, using the precision specified by WOSY.
 * The package source gate establishes both native boundaries are reachable and rejects inline executable HTML, including inline handlers. Review must inspect GPU source specialization and reference fixtures after these ownership changes.
 
+## Opening, lifetime and glTF follow-up
+* Initial HTML shows a neutral selector screen. CSS exposes a reload message after 12 seconds if the module fails before it can run; WOSY selects the branded shell only for the branded route. Direct Orbital/procedural entry never shows that board before the selector. Errors after module startup retain route-specific reporting.
+* Apollo arm ABI keeps address/extent and resolves current linear memory on every operation. Plume or mesh packets which can outlive a receipt are copied at transfer; normalized geometry, projections, and suit visual rebase receipts own their escaping data explicitly.
+* Stock Apollo enumerates and validates ordered GLB primitive/attribute/index/image requests in WOSY before native image/GL allocation. WOSY deduplicates only used texture image requests. Typed GLB accessors and referenced image bytes go straight to the native browser. Procedural suit layout and Apple layout/material/paint flags are WOSY-issued GPU receipts.
+* Added source fixtures for forced arm-memory growth, the canonical stock upload plan against the reference traversal, procedural GPU layout and neutral opening recovery markup. Not run prior to review.
+
 ## Independent review first; then Linux acceptance
 1. Review the two entire authored ports, WOSY import/exports and source diffs independently against the baseline. If any substantive rule remains in JS or any candidate changes original behavior, fail the review and name exact lines. The file-count guard is not evidence of semantic ownership.
 2. On PASS, compile from the pinned WOSY/Dev2 revision; report a genuine unsupported valid form with its source line and exact compiler output instead of finding a different form or moving it to JS. No fallback.
