@@ -4,6 +4,7 @@ import {bindAvatarRig} from '../web/rig-wosy-apple-cradle.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {sourceStarAnchors,starAnchorFixture} from './fixtures/star-anchor-wire.mjs';
 const path=process.argv[2] ?? new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url);
 const wasm=new WebAssembly.Module(readFileSync(path));
 const flightHudPath=process.env.ORBITAL_FLIGHT_HUD_WASM??new URL('../components/flight_hud/.wosy/artifacts/menu/dev/main/main',import.meta.url);
@@ -41,7 +42,7 @@ console.log(displayCases+' HUD invalidation/contact/signal cases');
 const STATUS={"FREE FLOAT":0,"DRIFT":1,"ANCHORED":2,"TAKING HOLD":3,"RELEASING":4,"THRUST":5,"HULL CONTACT":6};
 const imports=WebAssembly.Module.imports(wasm);
 const actual=imports.map(({module,name,kind})=>`${module}.${name}:${kind}`).sort();
-const orbitalImports=['orbital.avatar_rig:function','orbital.earth_tiles:function','orbital.entry_shell:function','orbital.entry_visual:function','orbital.frame:function','orbital.hands:function','orbital.hud_view:function','orbital.indexed:function','orbital.material_art:function','orbital.render_budget:function','orbital.sky_art:function','orbital.visual:function'];
+const orbitalImports=['orbital.avatar_rig:function','orbital.earth_tiles:function','orbital.entry_shell:function','orbital.entry_visual:function','orbital.frame:function','orbital.hands:function','orbital.hud_view:function','orbital.indexed:function','orbital.material_art:function','orbital.render_budget:function','orbital.sky_art:function','orbital.star_anchor_input:function','orbital.star_anchor_upload:function','orbital.visual:function'];
 const procExit='wasi_snapshot_preview1.proc_exit:function';
 assert.deepEqual(actual,actual.includes(procExit)?[...orbitalImports,procExit]:orbitalImports,
  'expected the exact browser import contract (Orbital callbacks and optional WASI proc_exit)');
@@ -50,7 +51,9 @@ let materialArt,roomVertices,roomElements,skyArt,hudView,rendererPlan,entryMesh,
 let rigRow;
 const roomPatches=[];
 function read(p,n){assert.equal(p%4,0);return new Float32Array(engine.memory.buffer,p,n).slice();}
+const starAnchors=starAnchorFixture(sourceStarAnchors(process.env.ORBITAL_STAR_ANCHORS_ASSET),()=>engine);
 engine=new WebAssembly.Instance(wasm,{orbital:{
+ ...starAnchors.bindings,
  indexed(p,n,e,ne,kind,base,first){
   assert.ok(n>0&&n%8===0&&ne>0&&ne%3===0&&e%2===0);
   const vertices=read(p,n),elements=new Uint16Array(engine.memory.buffer,e,ne).slice();
@@ -110,7 +113,7 @@ engine=new WebAssembly.Instance(wasm,{orbital:{
  }
 },wasi_snapshot_preview1:{proc_exit(n){throw Error("Station exited: "+n);}}}).exports;
 engine._start();
-engine.celestial_profile();engine.material_profile();
+engine.celestial_profile();engine.material_profile();starAnchors.validate();
 assert.deepEqual([...materialArt.slice(113,120)],[.11225,.62225,.63325,.63425,.71225,.63275,.62325]);
 assert.deepEqual([...materialArt.slice(120,126)],[.64625,.00006,.24,.38,.17,.08]);
 assert.deepEqual([...materialArt.slice(126)],[.652,.00006,.042,.56,.22,.48]);

@@ -32,7 +32,7 @@ unit() clear_menu=fn{
 };
 i32(i64) start=fn(capacity){
  count=0;
- output=if(capacity>0){unsafe{core.alloc(core.int_extend<u64>(capacity)*8,8)}}else{null};
+ output=if(capacity>0&&capacity<=536870911){unsafe{core.alloc(core.int_extend<u64>(core.int_trunc<u32>(capacity))*8,8)}}else{null};
  if(output!=null){1}else{0}
 };
 f64(*?u8,i64) read_lane=fn(storage,i){
