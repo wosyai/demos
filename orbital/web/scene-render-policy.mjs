@@ -4,10 +4,10 @@ export function requireCleanGpu(gl){
 }
 
 export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
- let wire,eyeRow,wasm,packet={},gripRow;
+ let wire,eyeRow,wasm,packet={},gripRow,earthCss;
  const {instance}=await WebAssembly.instantiate(bytes,{render_scene_browser:{
   grip_uniforms(...values){gripRow=values;},
-  shadow_bias,renderer_char:i=>label.charCodeAt(i),
+  shadow_bias,renderer_char:i=>label.charCodeAt(i),earth_css_char:i=>earthCss.charCodeAt(i),
   suit_wire(p,n,e,m){
    if(n!==38||m!==3)throw Error("Bad suit packet");
    wire=new Float64Array(wasm.memory.buffer,p,n);
@@ -20,6 +20,13 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]
  ]));
  return {...api,bias:api.shadowBias,
+  earthAsset(raw,sky){
+   earthCss=raw;
+   try{
+    const receipt=lane=>wasm.scene_earth_css(lane,raw.length,+sky);
+    return {effects:receipt(0),url:raw.slice(receipt(1),receipt(2))};
+   }finally{earthCss=undefined;}
+  },
   grip(passes,p){
    wasm.scene_grip(passes,p[0],p[1],p[2],p[3],p[12],p[4]);
    return gripRow;

@@ -54,6 +54,20 @@ f64(f64,f64,i32) apple_glb_section=fn(t,n,k){apple_glb.section(t,n,k)};
 f64(f64,f64,i32,f64,f64,i32) apple_embedded_start=fn(b,s,r,o,n,e){apple_glb.embedded_start(b,s,r,o,n,e)};
 f64(f64,f64,f64,f64,f64,i32) apple_accessor_lane=fn(b,o,s,i,a,l){apple_glb.accessor_lane(b,o,s,i,a,l)};
 f64(i32,f64) glb_color_channel=fn(specified,value){if(specified==0){1.0}else{value}};
+i32(f64) glb_index=fn(raw){
+ if(raw>=0.0&&raw<=2147483647.0){
+  i32 as_index=core.float_to_sint_trunc<i32>(raw);
+  if(core.sint_to_float<f64>(as_index)==raw){as_index}else{-1}
+ }else{-1}
+};
+i32(f64) glb_mesh_fact=fn(raw){
+ if(raw>=0.0&&raw-raw==0.0){
+  if(raw>=4503599627370496.0){1}else{
+   i64 whole=core.float_to_sint_trunc<i64>(raw);
+   if(core.sint_to_float<f64>(whole)==raw){1}else{0}
+  }
+ }else{0}
+};
 i32(i32,i32) glb_scene=fn(declared,scene_id){if(declared!=0){scene_id}else{0}};
 i32(i32) apollo_local_source=fn(declared_matrix){if(declared_matrix!=0){1}else{0}};
 i32(i32,i32,i32,i32) glb_shape_fact=fn(present,valid_array,array_length,allow_empty){

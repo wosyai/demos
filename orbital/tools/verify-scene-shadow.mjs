@@ -29,6 +29,12 @@ for(const low of [0,1,111456])for(const sky of [0,1])
 const css=readFileSync(new URL('../web/style.css',import.meta.url),'utf8');
 const fallback=css.match(/--earth-fallback:url\("data:image\/jpeg;base64,([A-Za-z0-9+/=]+)"\)/);
 assert(fallback);
+assert.deepEqual(policy.earthAsset('   url("data:image/jpeg;base64,'+fallback[1]+'")\n',1),
+ {effects:3,url:'data:image/jpeg;base64,'+fallback[1]});
+assert.deepEqual(policy.earthAsset("url('earth.jpg')",0),{effects:1,url:'earth.jpg'});
+for(const raw of ['', '  ', 'none', 'url("")', 'earth.jpg', 'url("unfinished)']){
+ assert.deepEqual(policy.earthAsset(raw,1),{effects:2,url:''});
+}
 const jpeg=Buffer.from(fallback[1],'base64');
 assert.equal(jpeg.length,83592);
 assert.equal(createHash('sha256').update(jpeg).digest('hex'),'10e3e4dd601d150dc847d20d3d28e81ede99d02366a0c16524cd1a7adc393a98');

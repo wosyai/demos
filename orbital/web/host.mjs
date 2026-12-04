@@ -1297,7 +1297,7 @@ let visualFuelRatio=null;
 let visualTelemetry={state:"",speed:null,altitude:null,fuel:null,capacity:null,oxygen:null,other:"",fuelRatio:null};
 const hologramLayout=createHologramLayout(()=>menuPolicy);
 let warningPolicy=null,warningObjective=0,warningText=[],warningPose=null;
-let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,missionPolicy=null,missionRows=null,missionCopy=[],missionTouchCopy=[];
+let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,missionPolicy=null,missionRows=null;
 let inkBounds={width:0,height:0,safe:{}};
 let visorCopy={section:"",objective:"",help:"",compact:"",prompt:""},visorBurn=false;
 const hudEffects={touch:false,network:false,relay:false,retry:false,secondary:0,
@@ -1314,7 +1314,7 @@ function visorCanvasBounds(){
  const width=canvas.clientWidth,height=canvas.clientHeight;
  if(menuPolicy.visor_bounds(0,width,height)){
   const css=getComputedStyle(main);
-  const safe=Object.fromEntries(["top","right","bottom","left"].map(k=>[k,parseFloat(css.getPropertyValue("--ink-"+k))||0]));
+  const safe=Object.fromEntries(["top","right","bottom","left"].map(k=>[k,parseFloat(css.getPropertyValue("--ink-"+k))]));
   inkBounds={width,height,safe};menuPolicy.visor_bounds(1,width,height);
  }
  return inkBounds;
@@ -2211,23 +2211,17 @@ try{
   }
  })).instance.exports;
  warningPolicy._start();
- let copy="",touchCopy="";
  const hintModule=await WebAssembly.instantiate(await hints.arrayBuffer(),{mission_scene:engine,mission_view:{
   mission_prompt(p,n){
    if(n!==9)throw Error("Unexpected mission prompt");
    missionRows=new Float64Array(missionPolicy.memory.buffer,p,n);
   },
-  mission_copy(p,n){copy+=decoder.decode(new Uint8Array(missionPolicy.memory.buffer,p,n),{stream:true});},
-  mission_metric_text(p,n){missionMetricText+=decoder.decode(new Uint8Array(missionPolicy.memory.buffer,p,n));},
-  mission_metric_integer(n){missionMetricText+=String(n);},
-  mission_touch_copy(p,n){touchCopy+=decoder.decode(new Uint8Array(missionPolicy.memory.buffer,p,n),{stream:true});}
+  mission_copy:missionTextSpan,
+  mission_metric_text:missionTextSpan,
+  mission_touch_copy:missionTextSpan
  }});
  missionPolicy=hintModule.instance.exports;
  missionPolicy._start();
- missionPolicy.mission_hud_copy();
- missionCopy=(copy+decoder.decode()).split("\n");
- missionPolicy.mission_hud_touch_labels();
- missionTouchCopy=(touchCopy+decoder.decode()).split("\n");
  const controlInk=createControlInkTransport();
  const visorArt=createVisorArtTransport(()=>menuPolicy,controlInk);
  if(!menuResponse.ok)throw Error("Menu presentation could not be downloaded.");
@@ -2407,8 +2401,8 @@ try{
   });
   earth.src=url;
  }
- const low=getComputedStyle(main).getPropertyValue("--earth-fallback").trim().slice(5,-2),photos=sceneRender.photo(low.length,upgradedSky);
- if(photos&1)loadEarth(low,1);
+ const low=sceneRender.earthAsset(getComputedStyle(main).getPropertyValue("--earth-fallback"),upgradedSky),photos=low.effects;
+ if(photos&1)loadEarth(low.url,1);
  loadEarth(new URL("../assets/earth.jpg?v=2",import.meta.url).href,2);
  starTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,starTexture);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,Uint8Array.from({length:3},(_,lane)=>sceneRender.photoSeed(2,lane)));
@@ -2528,6 +2522,14 @@ networkCueText.className="visor-ax-only";
 networkCue.append(networkCueIcon,networkCueLabel,networkCueText);
 document.body.append(networkCue);
 let missionMetricText="";
+function missionTextSpan(p,n){
+ missionMetricText+=decoder.decode(new Uint8Array(missionPolicy.memory.buffer,p,n));
+}
+function missionText(action,...facts){
+ missionMetricText="";
+ missionPolicy[action](...facts);
+ return missionMetricText;
+}
 function updateNetworkHud(){
  warningObjective=0;
  markerOverride=0;
@@ -2536,18 +2538,10 @@ function updateNetworkHud(){
     Number(Boolean(lastPickCamera)),Number(Boolean(cartridgeArt)),visual?.[38]??0,visual?.[39]??0,visual?.[40]??0,performance.now());
  if(!ptr)return;
  const row=missionRows;
- const read=i=>{
-   missionMetricText="";
-   return missionPolicy.mission_metrics_render(row[i],row[7],row[8])?missionMetricText:(missionCopy[row[i]]??"");
- };
+ const read=field=>missionText("mission_hud_line",field,row[field],row[5],row[7],row[8]);
  markerOverride=Number(Boolean(row[6]));
  warningObjective=row[1];
- const objective=read(1),help=read(2);
- const short=read(3),first=read(missionPolicy.mission_prompt_recipe(0,0,0)),second=read(missionPolicy.mission_prompt_recipe(1,0,0));
- missionMetricText="";
- missionPolicy.mission_prompt_recipe(2,first.length,second.length);
- const prompt=first+missionMetricText+second;
- presentVisorCopy(read(0),objective,help,short,prompt);
+ presentVisorCopy(read(0),read(1),read(2),read(3),read(4));
 }
 
 function updateNetworkVisor(){
@@ -2616,7 +2610,7 @@ function updateNetworkTouch(){
   present[i]=packet;touchReceipts[i]=packet;
   hudEffects.networkVisible[i]=!!(effects&1);button.hidden=!hudEffects.networkVisible[i];
   if(effects&2){networkInput(i,3);continue;}
-  const label=hudEffects.networkCopy[i]=missionTouchCopy[packet>>>8&255]??"";
+  const label=hudEffects.networkCopy[i]=missionText("mission_hud_touch_label",packet);
   if(button.textContent!==label)button.textContent=label;
  }
  hudEffects.network=!!missionPolicy.mission_touch_group(...present);networkTouch.hidden=!hudEffects.network;

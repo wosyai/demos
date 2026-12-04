@@ -10,7 +10,10 @@ function load(path){
  for(const {module:owner,name} of WebAssembly.Module.imports(module))(imports[owner]??={})[name]??=()=>0;
  e=new WebAssembly.Instance(module,imports).exports;
  e._start();e.mission_hud_copy();
- return {catalog, render(id,x,y){text='';return [e.mission_metrics_render(id,x,y),text]}};
+ return {catalog, render(id,x,y){text='';return [e.mission_metrics_render(id,x,y),text]},
+  line(field,id,direction,x,y){text='';e.mission_hud_line(field,id,direction,x,y);return text;},
+  touch(packet){text='';e.mission_hud_touch_label(packet);return text;}};
+
 }
 const a=load(oldPath),b=load(newPath),cases=Object.entries(JSON.parse(readFileSync(casesPath,'utf8')));
 assert.equal(b.catalog,a.catalog,'accessible UTF-8 catalog byte identity');
@@ -35,4 +38,17 @@ for(const [id,msg] of cases)for(let i=0;i<values.length;i++){
 }
 for(const id of [2,-1])assert.deepEqual(b.render(id,1,2),[0,'']);
 for(const x of [NaN,Infinity,-Infinity,1e14])assert.equal(b.render(80,x,0)[1], 'Cooling station · — m');
+const captions=a.catalog.split('\n');
+const original=(id,x,y)=>{const [dynamic,txt]=a.render(id,x,y);return dynamic?txt:(captions[id]??'');};
+for(const id of [-1,...captions.keys(),captions.length]){
+ for(const [x,y] of [[33.4,.125],[NaN,Infinity],[-.001,-1.005]]){
+  assert.equal(b.line(0,id,0,x,y),original(id,x,y));
+  for(const direction of [0,240,241,242,243,244,245]){
+   assert.equal(b.line(4,id,direction,x,y),[original(direction,x,y),original(id,x,y)].filter(Boolean).join(' · '));
+  }
+ }
+}
+assert.equal(b.touch(7|(7<<8)),'Lock cartridge');
+assert.equal(b.touch(5|(11<<8)),'Keep holding');
+assert.equal(b.touch(0),'');
 console.log(JSON.stringify({catalogBytes:Buffer.byteLength(b.catalog),matches,nonfiniteSafe:true}));

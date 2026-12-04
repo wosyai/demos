@@ -2,6 +2,7 @@
 std=namespace std "bootstrap.w";
 browser=extern wasm "render_scene_browser" {
  i32(i32) renderer_char;
+ i32(i32) earth_css_char;
  unsafe unit(*?u8,i32,*?u8,i32) suit_wire;
  unit(f64,f64) shadow_bias;
  unit(f64,f64,f64,f64,f64) grip_uniforms;
@@ -155,6 +156,27 @@ i32(i32,i32,i32) scene_sky=fn(plan,width,height){
 unit() scene_sky_drawn=fn{backdrop_valid=true;};
 i32(i32,i32) scene_photo=fn(fallback,sky){
  (if(fallback!=0){1}else{0})+(if(sky!=0){2}else{0})
+};
+bool(i32) css_edge_space=fn(c){
+ (c>=9&&c<=13)||c==32||c==160||c==5760||(c>=8192&&c<=8202)||c==8232||
+ c==8233||c==8239||c==8287||c==12288||c==65279
+};
+i32(i32,i32,i32) css_url_edge=fn(note,stop,step){
+ if(note==stop){note}else{if(css_edge_space(browser.earth_css_char(note))){css_url_edge(note+step,stop,step)}else{note}}
+};
+i32(i32,i32,i32) scene_earth_css=fn(lane,n,sky){
+ i32 left=css_url_edge(0,n,1);
+ i32 right=css_url_edge(n-1,left-1,-1);
+ bool valid=false;
+ if(right-left>=7){
+  i32 quote=browser.earth_css_char(left+4);
+  valid=browser.earth_css_char(left)==117&&browser.earth_css_char(left+1)==114&&
+   browser.earth_css_char(left+2)==108&&browser.earth_css_char(left+3)==40&&
+   (quote==34||quote==39)&&browser.earth_css_char(right-1)==quote&&browser.earth_css_char(right)==41;
+ };
+ if(lane==0){scene_photo(if(valid){right-left-6}else{0},sky)}else{
+  if(valid){if(lane==1){left+5}else{right-1}}else{0}
+ }
 };
 i32(i32,i32) scene_photo_seed=fn(asset,lane){
  if(asset!=3){0}else{if(lane==0){150}else{if(lane==3){255}else{128}}}

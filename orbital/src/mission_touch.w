@@ -1,22 +1,17 @@
 %%start
 std = namespace std "bootstrap.w";
-bridge=extern wasm "mission_view" { unsafe unit(*?u8,u32) mission_touch_copy; };
+bridge=extern wasm "mission_view" { unsafe unit(*?u8,u32) mission_touch_copy; unsafe unit(*?u8,u32) mission_metric_text; };
 unit(std.utf8) emit_button=fn(text){unsafe {bridge.mission_touch_copy(text.data,core.int_trunc<u32>(text.length));};};
-unit() emit_copy=fn{
- emit_button("\n");
- emit_button("Take EVA kit\n");
- emit_button("Release berth\n");
- emit_button("Install dish\n");
- emit_button("Start interception\n");
- emit_button("Hold to grab\n");
- emit_button("Pick up part\n");
- emit_button("Lock cartridge\n");
- emit_button("Pick up dish\n");
- emit_button("Pick up keyboard\n");
- emit_button("Release to let go\n");
- emit_button("Keep holding\n");
- emit_button("Lift to release grip");
+std.utf8 touch_catalog="\nTake EVA kit\nRelease berth\nInstall dish\nStart interception\nHold to grab\nPick up part\nLock cartridge\nPick up dish\nPick up keyboard\nRelease to let go\nKeep holding\nLift to release grip";
+i32[14] touch_offsets=[0,1,14,28,41,60,73,86,101,114,131,149,162,183];
+unit(i32) touch_copy_line=fn(line){
+ if(line>=0&&line<13){
+  u64 slot=core.int_extend<u64>(line);
+  i32 start=touch_offsets[slot];i32 size=touch_offsets[slot+1]-start-1;
+  if(size>0){unsafe{bridge.mission_metric_text(core.offset<u8>(touch_catalog.data,core.int_extend<i64>(start)),core.int_extend<u32>(size));};};
+ };
 };
+unit() emit_copy=fn{emit_button(touch_catalog);};
 i32(i32) first_action=fn(mask){if((mask&1)!=0){1}else{if((mask&2)!=0){2}else{if((mask&4)!=0){3}else{if((mask&8)!=0){4}else{if((mask&16)!=0){5}else{if((mask&128)!=0){6}else{if((mask&256)!=0){7}else{0}}}}}}}};
 i32(i32) first_bit=fn(mask){if((mask&1)!=0){1}else{if((mask&2)!=0){2}else{if((mask&4)!=0){4}else{if((mask&8)!=0){8}else{if((mask&16)!=0){16}else{if((mask&128)!=0){128}else{if((mask&256)!=0){256}else{0}}}}}}}};
 i32(i32,i32) ranked=fn(mask,rank){

@@ -61,6 +61,8 @@ i32(i32,i32,i32,i32,f64,f64,f64,f64) mission_hud_view=fn(compact,pointer_capture
         mission_ui.present(query,packet,now)
     }
 };
+unit(i32,i32,i32,f64,f64) mission_hud_line=fn(field,first,second,n0,n1){mission_ui.render_hud_line(field,first,second,n0,n1);};
+unit(i32) mission_hud_touch_label=fn(packet){touch_ui.touch_copy_line((packet>>8)&255);};
 unit() mission_hud_touch_labels=fn{touch_ui.emit_copy();};
 i32(i32,i32,i32,i32) mission_hud_touch=fn(active,deck,index,captured){
     i32 bits=scene.interface_actions();

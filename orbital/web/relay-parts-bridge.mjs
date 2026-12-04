@@ -18,7 +18,7 @@ export async function bindRelayParts(engine, bytes) {
   if(!row){row=new Float64Array(hierarchyMemory,p,16);hierarchyMatrices.set(p,row);}
   return row;
  };
- const index=value=>Number.isSafeInteger(value)&&value>=0&&value<=0x7fffffff?value:-1;
+ const index=value=>policy.glb_index(typeof value==="number"?value:NaN);
  const {instance}=await WebAssembly.instantiate(bytes,{relay_parts_scene:engine,earth_residency_scene:{
   request(mask,inFlight){return engine.globe_request(mask,inFlight);},
   backoff(now){return engine.globe_retry(now);},
@@ -150,7 +150,7 @@ export async function bindRelayParts(engine, bytes) {
  appleNode(count,n){
   appleNode=[n?.rotation,n?.scale,n?.translation];
   const shape=(v,allowEmpty)=>policy.glb_shape_fact(v!==undefined,Array.isArray(v),v?.length,allowEmpty);
-  try{return !!policy.apple_glb_node(count,Number.isInteger(n?.mesh)&&n.mesh>=0,shape(n?.children,true),n?.matrix!==undefined,...appleNode.map(v=>shape(v,false)));}
+  try{return !!policy.apple_glb_node(count,policy.glb_mesh_fact(typeof n?.mesh==="number"?n.mesh:NaN),shape(n?.children,true),n?.matrix!==undefined,...appleNode.map(v=>shape(v,false)));}
   finally{appleNode=null;}
  },
  appleAttributes(pos,normal,uv,indices){

@@ -1,6 +1,6 @@
 %%start
 std = namespace std "bootstrap.w";
-bridge=extern wasm "mission_view" { unsafe unit(*?u8,i32) mission_prompt; unsafe unit(*?u8,u32) mission_copy; unsafe unit(*?u8,u32) mission_metric_text; unit(i64) mission_metric_integer; };
+bridge=extern wasm "mission_view" { unsafe unit(*?u8,i32) mission_prompt; unsafe unit(*?u8,u32) mission_copy; unsafe unit(*?u8,u32) mission_metric_text; };
 struct copy Query {
  i32 code; i32 mounted; i32 job; i32 target; i32 power_phase; i32 power_site; i32 power_ready;
  i32 intercept_phase; i32 fixture; i32 bearing;
@@ -174,263 +174,38 @@ std.utf8 caption_185_2=" m/s relative";
 std.utf8 caption_207_1=" cm to glove · ";
 std.utf8 caption_207_2=" m/s relative";
 
-unit() publish_copy=fn{
- emit_caption("\n");
- emit_caption("EVA / NETWORK SERVICE\n");
- emit_caption("Maintenance complete\n");
- emit_caption("Power is restored. Stay at the berth to refill, or release to fly freely.\n");
- emit_caption("Power restored\n");
- emit_caption("Shift+E to release.\n");
- emit_caption("Tap “Release berth”.\n");
- emit_caption("Release from Kestrel\n");
- emit_caption("Kit secured. Use the console again to push outboard. The cooling station is your first stop.\n");
- emit_caption("Push off from the console\n");
- emit_caption("Press Space at the console.\n");
- emit_caption("Tap the highlighted console.\n");
- emit_caption("Inbound debris\n");
- emit_caption("Release the berth. Hold G near the object, match its drift, then thrust sideways.\n");
- emit_caption("Release, grab, thrust sideways\n");
- emit_caption("Follow the visor warning.\n");
- emit_caption("Tap “Release berth”. Hold “Hold to grab” when close and moving together, then thrust sideways.\n");
- emit_caption("Relay dish missing\n");
- emit_caption("Shift+E to release, move closer to the dish dial, and dock again. Then restore the dish while docked.\n");
- emit_caption("Repair the relay dish\n");
- emit_caption("Use the dish dial within reach. Then restore the dish while docked.\n");
- emit_caption("Shift+E to release, move closer to the dish lock, and dock again. Then restore the dish while docked.\n");
- emit_caption("Use the dish lock within reach. Then restore the dish while docked.\n");
- emit_caption("Tap “Release berth”, move closer to the dish dial, and dock again. Then restore the dish while docked.\n");
- emit_caption("Tap “Release berth”, move closer to the dish lock, and dock again. Then restore the dish while docked.\n");
- emit_caption("Press R while docked to restore the dish.\n");
- emit_caption("Press R\n");
- emit_caption("Tap “Install dish” while docked to restore the dish.\n");
- emit_caption("Tap “Install dish”\n");
- emit_caption("undefined berth secured\n");
- emit_caption("Use the same coupler again to refill propellant and oxygen.\n");
- emit_caption("Use the coupler to refill\n");
- emit_caption("Refill at the docked coupler.\n");
- emit_caption("Cooling berth secured\n");
- emit_caption("Relay berth secured\n");
- emit_caption("Power berth secured\n");
- emit_caption("Service the relay\n");
- emit_caption("Shift+E to release, move closer to the dish dial, and dock again. For interception, release first and look down and outboard.\n");
- emit_caption("Adjust and lock the dish\n");
- emit_caption("Use the dish dial within reach. For interception, release first and look down and outboard.\n");
- emit_caption("Shift+E to release, move closer to the dish lock, and dock again. For interception, release first and look down and outboard.\n");
- emit_caption("Use the dish lock within reach. For interception, release first and look down and outboard.\n");
- emit_caption("Tap “Release berth”, move closer to the dish dial, and dock again. For interception, release first and look down and outboard.\n");
- emit_caption("Tap “Release berth”, move closer to the dish lock, and dock again. For interception, release first and look down and outboard.\n");
- emit_caption("Restore power\n");
- emit_caption("Seat the isolator, then throw the breaker.\n");
- emit_caption("Seat the isolator and throw the breaker\n");
- emit_caption("Press Space at the service controls.\n");
- emit_caption("Tap a service control within reach.\n");
- emit_caption("Ready for the relay\n");
- emit_caption("Release the berth, then follow the visor marker to Relay.\n");
- emit_caption("Release for Relay\n");
- emit_caption("Ready for the power station\n");
- emit_caption("After Relay, follow the direction cue to Power and use its isolator and breaker.\n");
- emit_caption("Deflect the debris\n");
- emit_caption("Thrust sideways to move the object away from the relay before letting go.\n");
- emit_caption("Thrust sideways\n");
- emit_caption("Release G to let go.\n");
- emit_caption("Lift your finger to let go.\n");
- emit_caption("Return to the relay coupler. Dock, adjust the dish dial, and lock it before restoring the dish.\n");
- emit_caption("Dock at the relay for repair\n");
- emit_caption("Use the relay coupler within reach.\n");
- emit_caption("Power station\n");
- emit_caption("Continue to the power station, or press b for another pass.\n");
- emit_caption("Continue to Power\n");
- emit_caption("Press B for another pass.\n");
- emit_caption("Continue to the power station, or tap “start interception” for another pass.\n");
- emit_caption("Tap “Start interception” for another pass.\n");
- emit_caption("Relay interception\n");
- emit_caption("Check the open space below the berth. Press B when ready, follow the visor, and match the object's drift.\n");
- emit_caption("Press B\n");
- emit_caption("Look below the relay.\n");
- emit_caption("Check the open space below the berth. Tap “Start interception” when ready, follow the visor, and match the object's drift.\n");
- emit_caption("Tap “Start interception”\n");
- emit_caption("Match drift and hold G when close.\n");
- emit_caption("Hold to grab when close\n");
- emit_caption("Match drift and hold “Hold to grab” when close.\n");
- emit_caption(caption_77_0); emit_caption("{0:0}"); emit_caption(caption_77_1); emit_caption("\n");
- emit_caption("Follow the visor to the marked station.\n");
- emit_caption("Transfer at 1×\n");
- emit_caption(caption_80_0); emit_caption("{0:0}"); emit_caption(caption_80_1); emit_caption("\n");
- emit_caption(caption_81_0); emit_caption("{0:0}"); emit_caption(caption_81_1); emit_caption("\n");
- emit_caption(caption_82_0); emit_caption("{0:0}"); emit_caption(caption_82_1); emit_caption("\n");
- emit_caption("Slow down before selecting the coupler.\n");
- emit_caption("Slow for docking\n");
- emit_caption("Get close to the front of the coupler and use it to dock.\n");
- emit_caption("Use the coupler\n");
- emit_caption("Collect the coolant cartridge\n");
- emit_caption("The filled cartridge is drifting out of the compartment. Approach gently and wait for the blue outline.\n");
- emit_caption("Collect cartridge\n");
- emit_caption("Watch just below the lever as the cartridge coasts out.\n");
- emit_caption("Click the cartridge or press Space.\n");
- emit_caption("Tap the blue cartridge.\n");
- emit_caption("Seat the coolant cartridge\n");
- emit_caption("Fit the Kestrel cartridge into Cooling’s open socket.\n");
- emit_caption("Seat the cartridge\n");
- emit_caption("Press Space at the socket.\n");
- emit_caption("Tap the socket.\n");
- emit_caption("Lock the coolant cartridge\n");
- emit_caption("Close the latch. Cooling restarts only when the cartridge is secured.\n");
- emit_caption("Lock the cartridge\n");
- emit_caption("Move closer to the latch.\n");
- emit_caption("Press Space to lock it.\n");
- emit_caption("Tap “Lock cartridge”.\n");
- emit_caption("Deliver the coolant cartridge\n");
- emit_caption("Take the cartridge to Cooling. Dock at the coupler, use it again to refill, then seat and lock the cartridge.\n");
- emit_caption("Deliver to Cooling\n");
- emit_caption("Dock with the front coupler.\n");
- emit_caption("Return to Cooling\n");
- emit_caption("The cartridge is seated. Dock again to close its latch.\n");
- emit_caption("Return to lock it\n");
- emit_caption("Find the replacement dish\n");
- emit_caption("Look under the relay. Pick up the dish, not the keyboard.\n");
- emit_caption("Check the equipment below the relay\n");
- emit_caption("Press Space near the dish.\n");
- emit_caption("Replacement dish missing\n");
- emit_caption("Release the berth. Look under the relay for the replacement dish among the loose equipment.\n");
- emit_caption("Explore below the relay\n");
- emit_caption("Tap the dish when close.\n");
- emit_caption("Wrong part\n");
- emit_caption("Drop the keyboard and pick up the dish under the relay.\n");
- emit_caption("Ditch the keyboard\n");
- emit_caption("Press Q to drop the keyboard.\n");
- emit_caption("Release the berth, then drop the keyboard. Pick up the dish under Relay.\n");
- emit_caption("Release, then drop the keyboard\n");
- emit_caption("Tap “Drop part”.\n");
- emit_caption("Approach the fill control\n");
- emit_caption("Follow the marker around the rail. The control lights blue when you can use it.\n");
- emit_caption("Get within reach of the fill control\n");
- emit_caption("Move closer until it lights blue.\n");
- emit_caption("Fill the coolant cartridge\n");
- emit_caption("Use the blue control to pump coolant into the cartridge.\n");
- emit_caption("Use the blue fill control\n");
- emit_caption("Click it or press Space.\n");
- emit_caption("Tap the blue control.\n");
- emit_caption("Filling coolant\n");
- emit_caption("Watch the coolant rise in the cartridge above the fill control.\n");
- emit_caption("Wait for the chamber to fill\n");
- emit_caption("Open the cargo compartment\n");
- emit_caption("The cartridge is in the forward hatch. Use the adjacent release lever.\n");
- emit_caption("Use the forward release lever\n");
- emit_caption("Click it or press Space within reach.\n");
- emit_caption("Tap it when blue.\n");
- emit_caption("Releasing the cartridge\n");
- emit_caption("Watch the port just below the lever. The cartridge will coast out slowly.\n");
- emit_caption("Watch the open compartment\n");
- emit_caption("Transferring coolant\n");
- emit_caption("The cartridge is moving through the enclosed cargo tunnel. Follow it to the forward release lever.\n");
- emit_caption("Follow the tunnel to the forward lever.\n");
- emit_caption("Clear the Kestrel\n");
- emit_caption("Cross the open lane beside the ship. Hold your depth until you clear the hull.\n");
- emit_caption("Strafe beside the hull\n");
- emit_caption("Leave the Kestrel\n");
- emit_caption("Follow the marker around the outer edge before turning toward Cooling.\n");
- emit_caption("Fly past the outer edge\n");
- emit_caption("Isolate Power\n");
- emit_caption("Open the breaker before touching the module.\n");
- emit_caption("Unlatch the module\n");
- emit_caption("Pull the physical release latch.\n");
- emit_caption("Recover the module\n");
- emit_caption("Grab the loose module when it glows blue.\n");
- emit_caption("Restore Power\n");
- emit_caption("Close the breaker after the module is seated.\n");
- emit_caption("All stations restored\n");
- emit_caption("Cooling, Relay, and Power are ready.\n");
- emit_caption("Reseat the module\n");
- emit_caption("Follow the socket marker.\n");
- emit_caption("Release the berth\n");
- emit_caption("You’re tethered. Release berth before moving the module.\n");
- emit_caption("Release berth to move the module.\n");
- emit_caption("Move toward the socket.\n");
- emit_caption("{0:0}"); emit_caption(caption_171_1); emit_caption("{1:2}"); emit_caption(caption_171_2); emit_caption("\n");
- emit_caption("Move around the obstruction for a clear view.\n");
- emit_caption("Get a clear view of the socket.\n");
- emit_caption("Bring the module within 6 cm.\n");
- emit_caption("Steady the module to 0.20 m/s or less.\n");
- emit_caption("Socket aligned\n");
- emit_caption("Module aligned and steady.\n");
- emit_caption("Press Space or click the latch.\n");
- emit_caption("Tap the socket latch.\n");
- emit_caption("Release the berth first. Follow the warning to the incoming debris.\n");
- emit_caption("Release berth before intercepting.\n");
- emit_caption("Close the gap\n");
- emit_caption("Follow the warning and align your path with the debris.\n");
- emit_caption("Align your path with the incoming debris.\n");
- emit_caption("{0:1}"); emit_caption(caption_185_1); emit_caption("{1:2}"); emit_caption(caption_185_2); emit_caption("\n");
- emit_caption("Clear the path\n");
- emit_caption("Move around the structure so your glove has a clear path.\n");
- emit_caption("Move clear of the obstruction.\n");
- emit_caption("Match its drift\n");
- emit_caption("Use short burns to bring your motion in line with the object.\n");
- emit_caption("Match the object’s drift.\n");
- emit_caption("Within reach\n");
- emit_caption("Your glove can reach the debris at this drift.\n");
- emit_caption("Glove within reach.\n");
- emit_caption("Hold G to grab.\n");
- emit_caption("Glove extending\n");
- emit_caption("Keep holding while your glove extends.\n");
- emit_caption("Keep your grip held.\n");
- emit_caption("Thrust sideways away from the relay as you hold the debris.\n");
- emit_caption("Thrust sideways.\n");
- emit_caption("Glove slipped\n");
- emit_caption("Recover from the impact, then match its drift again.\n");
- emit_caption("Steady the suit after impact.\n");
- emit_caption("Oxygen depleted\n");
- emit_caption("The suit cannot grip.\n");
- emit_caption("Follow the debris trail, then match its drift.\n");
- emit_caption("{0:0}"); emit_caption(caption_207_1); emit_caption("{1:2}"); emit_caption(caption_207_2); emit_caption("\n");
- emit_caption("Hold “Hold to grab”.\n");
- emit_caption("Use Let go to release.\n");
- emit_caption("Move within 1.2 m of the coupler.\n");
- emit_caption("Close to 1.2 m\n");
- emit_caption("Thrust opposite your drift until speed is 0.3 m/s or less.\n");
- emit_caption("Thrust against drift\n");
- emit_caption("Approach the front of the coupler.\n");
- emit_caption("Use the front\n");
- emit_caption("Dock at Cooling before using the coupler.\n");
- emit_caption("Dock at Cooling first\n");
- emit_caption("The suit is out of oxygen. This berth cannot capture it.\n");
- emit_caption("No oxygen to dock\n");
- emit_caption("Bring the Kestrel cartridge to this socket.\n");
- emit_caption("Bring the cartridge\n");
- emit_caption("Seat the cartridge before locking the latch.\n");
- emit_caption("Seat cartridge first\n");
- emit_caption("This berth has already refilled the suit.\n");
- emit_caption("Suit already refilled\n");
- emit_caption("Move until the coupler is clear of the hull.\n");
- emit_caption("Find a clear approach\n");
- emit_caption("Move within 1.2 m of the cartridge socket.\n");
- emit_caption("Approach the front of the cartridge socket.\n");
- emit_caption("Dock at Cooling before using the cartridge socket.\n");
- emit_caption("The cartridge is already seated.\n");
- emit_caption("Cartridge already seated\n");
- emit_caption("Move until the cartridge socket is clear of the hull.\n");
- emit_caption("Move within 1.2 m of the latch.\n");
- emit_caption("Approach the front of the latch.\n");
- emit_caption("Dock at Cooling before using the latch.\n");
- emit_caption("The latch is already locked.\n");
- emit_caption("Latch already locked\n");
- emit_caption("Move until the latch is clear of the hull.\n");
- emit_caption("Release the berth. Move along the station front toward the marked socket, then dock again.\n");
- emit_caption("Release and dock nearer the socket.\n");
- emit_caption("Shift+E to release.\n");
- emit_caption("Release the berth. Move along the station front toward the marked latch, then dock again.\n");
- emit_caption("Release and dock nearer the latch.\n");
- emit_caption("Tap “Release berth”.\n");
- emit_caption("Turn around\n");
- emit_caption("Ahead\n");
- emit_caption("Look right\n");
- emit_caption("Look left\n");
- emit_caption("Look up\n");
- emit_caption("Look down\n");
- emit_caption("Release the berth before grabbing the loose module.\n");
- emit_caption("Relay service incomplete\n");
- emit_caption("Release the berth and return to Relay. Power unlocks after Relay is secured.");
+std.utf8 mission_copy_catalog="\nEVA / NETWORK SERVICE\nMaintenance complete\nPower is restored. Stay at the berth to refill, or release to fly freely.\nPower restored\nShift+E to release.\nTap “Release berth”.\nRelease from Kestrel\nKit secured. Use the console again to push outboard. The cooling station is your first stop.\nPush off from the console\nPress Space at the console.\nTap the highlighted console.\nInbound debris\nRelease the berth. Hold G near the object, match its drift, then thrust sideways.\nRelease, grab, thrust sideways\nFollow the visor warning.\nTap “Release berth”. Hold “Hold to grab” when close and moving together, then thrust sideways.\nRelay dish missing\nShift+E to release, move closer to the dish dial, and dock again. Then restore the dish while docked.\nRepair the relay dish\nUse the dish dial within reach. Then restore the dish while docked.\nShift+E to release, move closer to the dish lock, and dock again. Then restore the dish while docked.\nUse the dish lock within reach. Then restore the dish while docked.\nTap “Release berth”, move closer to the dish dial, and dock again. Then restore the dish while docked.\nTap “Release berth”, move closer to the dish lock, and dock again. Then restore the dish while docked.\nPress R while docked to restore the dish.\nPress R\nTap “Install dish” while docked to restore the dish.\nTap “Install dish”\nundefined berth secured\nUse the same coupler again to refill propellant and oxygen.\nUse the coupler to refill\nRefill at the docked coupler.\nCooling berth secured\nRelay berth secured\nPower berth secured\nService the relay\nShift+E to release, move closer to the dish dial, and dock again. For interception, release first and look down and outboard.\nAdjust and lock the dish\nUse the dish dial within reach. For interception, release first and look down and outboard.\nShift+E to release, move closer to the dish lock, and dock again. For interception, release first and look down and outboard.\nUse the dish lock within reach. For interception, release first and look down and outboard.\nTap “Release berth”, move closer to the dish dial, and dock again. For interception, release first and look down and outboard.\nTap “Release berth”, move closer to the dish lock, and dock again. For interception, release first and look down and outboard.\nRestore power\nSeat the isolator, then throw the breaker.\nSeat the isolator and throw the breaker\nPress Space at the service controls.\nTap a service control within reach.\nReady for the relay\nRelease the berth, then follow the visor marker to Relay.\nRelease for Relay\nReady for the power station\nAfter Relay, follow the direction cue to Power and use its isolator and breaker.\nDeflect the debris\nThrust sideways to move the object away from the relay before letting go.\nThrust sideways\nRelease G to let go.\nLift your finger to let go.\nReturn to the relay coupler. Dock, adjust the dish dial, and lock it before restoring the dish.\nDock at the relay for repair\nUse the relay coupler within reach.\nPower station\nContinue to the power station, or press b for another pass.\nContinue to Power\nPress B for another pass.\nContinue to the power station, or tap “start interception” for another pass.\nTap “Start interception” for another pass.\nRelay interception\nCheck the open space below the berth. Press B when ready, follow the visor, and match the object's drift.\nPress B\nLook below the relay.\nCheck the open space below the berth. Tap “Start interception” when ready, follow the visor, and match the object's drift.\nTap “Start interception”\nMatch drift and hold G when close.\nHold to grab when close\nMatch drift and hold “Hold to grab” when close.\nundefined station · {0:0} m\nFollow the visor to the marked station.\nTransfer at 1×\nCooling station · {0:0} m\nRelay station · {0:0} m\nPower station · {0:0} m\nSlow down before selecting the coupler.\nSlow for docking\nGet close to the front of the coupler and use it to dock.\nUse the coupler\nCollect the coolant cartridge\nThe filled cartridge is drifting out of the compartment. Approach gently and wait for the blue outline.\nCollect cartridge\nWatch just below the lever as the cartridge coasts out.\nClick the cartridge or press Space.\nTap the blue cartridge.\nSeat the coolant cartridge\nFit the Kestrel cartridge into Cooling’s open socket.\nSeat the cartridge\nPress Space at the socket.\nTap the socket.\nLock the coolant cartridge\nClose the latch. Cooling restarts only when the cartridge is secured.\nLock the cartridge\nMove closer to the latch.\nPress Space to lock it.\nTap “Lock cartridge”.\nDeliver the coolant cartridge\nTake the cartridge to Cooling. Dock at the coupler, use it again to refill, then seat and lock the cartridge.\nDeliver to Cooling\nDock with the front coupler.\nReturn to Cooling\nThe cartridge is seated. Dock again to close its latch.\nReturn to lock it\nFind the replacement dish\nLook under the relay. Pick up the dish, not the keyboard.\nCheck the equipment below the relay\nPress Space near the dish.\nReplacement dish missing\nRelease the berth. Look under the relay for the replacement dish among the loose equipment.\nExplore below the relay\nTap the dish when close.\nWrong part\nDrop the keyboard and pick up the dish under the relay.\nDitch the keyboard\nPress Q to drop the keyboard.\nRelease the berth, then drop the keyboard. Pick up the dish under Relay.\nRelease, then drop the keyboard\nTap “Drop part”.\nApproach the fill control\nFollow the marker around the rail. The control lights blue when you can use it.\nGet within reach of the fill control\nMove closer until it lights blue.\nFill the coolant cartridge\nUse the blue control to pump coolant into the cartridge.\nUse the blue fill control\nClick it or press Space.\nTap the blue control.\nFilling coolant\nWatch the coolant rise in the cartridge above the fill control.\nWait for the chamber to fill\nOpen the cargo compartment\nThe cartridge is in the forward hatch. Use the adjacent release lever.\nUse the forward release lever\nClick it or press Space within reach.\nTap it when blue.\nReleasing the cartridge\nWatch the port just below the lever. The cartridge will coast out slowly.\nWatch the open compartment\nTransferring coolant\nThe cartridge is moving through the enclosed cargo tunnel. Follow it to the forward release lever.\nFollow the tunnel to the forward lever.\nClear the Kestrel\nCross the open lane beside the ship. Hold your depth until you clear the hull.\nStrafe beside the hull\nLeave the Kestrel\nFollow the marker around the outer edge before turning toward Cooling.\nFly past the outer edge\nIsolate Power\nOpen the breaker before touching the module.\nUnlatch the module\nPull the physical release latch.\nRecover the module\nGrab the loose module when it glows blue.\nRestore Power\nClose the breaker after the module is seated.\nAll stations restored\nCooling, Relay, and Power are ready.\nReseat the module\nFollow the socket marker.\nRelease the berth\nYou’re tethered. Release berth before moving the module.\nRelease berth to move the module.\nMove toward the socket.\n{0:0} cm offset · {1:2} m/s\nMove around the obstruction for a clear view.\nGet a clear view of the socket.\nBring the module within 6 cm.\nSteady the module to 0.20 m/s or less.\nSocket aligned\nModule aligned and steady.\nPress Space or click the latch.\nTap the socket latch.\nRelease the berth first. Follow the warning to the incoming debris.\nRelease berth before intercepting.\nClose the gap\nFollow the warning and align your path with the debris.\nAlign your path with the incoming debris.\n{0:1} m to glove · {1:2} m/s relative\nClear the path\nMove around the structure so your glove has a clear path.\nMove clear of the obstruction.\nMatch its drift\nUse short burns to bring your motion in line with the object.\nMatch the object’s drift.\nWithin reach\nYour glove can reach the debris at this drift.\nGlove within reach.\nHold G to grab.\nGlove extending\nKeep holding while your glove extends.\nKeep your grip held.\nThrust sideways away from the relay as you hold the debris.\nThrust sideways.\nGlove slipped\nRecover from the impact, then match its drift again.\nSteady the suit after impact.\nOxygen depleted\nThe suit cannot grip.\nFollow the debris trail, then match its drift.\n{0:0} cm to glove · {1:2} m/s relative\nHold “Hold to grab”.\nUse Let go to release.\nMove within 1.2 m of the coupler.\nClose to 1.2 m\nThrust opposite your drift until speed is 0.3 m/s or less.\nThrust against drift\nApproach the front of the coupler.\nUse the front\nDock at Cooling before using the coupler.\nDock at Cooling first\nThe suit is out of oxygen. This berth cannot capture it.\nNo oxygen to dock\nBring the Kestrel cartridge to this socket.\nBring the cartridge\nSeat the cartridge before locking the latch.\nSeat cartridge first\nThis berth has already refilled the suit.\nSuit already refilled\nMove until the coupler is clear of the hull.\nFind a clear approach\nMove within 1.2 m of the cartridge socket.\nApproach the front of the cartridge socket.\nDock at Cooling before using the cartridge socket.\nThe cartridge is already seated.\nCartridge already seated\nMove until the cartridge socket is clear of the hull.\nMove within 1.2 m of the latch.\nApproach the front of the latch.\nDock at Cooling before using the latch.\nThe latch is already locked.\nLatch already locked\nMove until the latch is clear of the hull.\nRelease the berth. Move along the station front toward the marked socket, then dock again.\nRelease and dock nearer the socket.\nShift+E to release.\nRelease the berth. Move along the station front toward the marked latch, then dock again.\nRelease and dock nearer the latch.\nTap “Release berth”.\nTurn around\nAhead\nLook right\nLook left\nLook up\nLook down\nRelease the berth before grabbing the loose module.\nRelay service incomplete\nRelease the berth and return to Relay. Power unlocks after Relay is secured.";
+i32[256] mission_copy_offsets=[
+ 0,1,23,44,118,133,153,178,199,292,318,346,375,390,472,503,
+ 529,632,651,753,775,843,945,1013,1120,1227,1269,1277,1334,1357,1381,1441,
+ 1467,1497,1519,1539,1559,1577,1703,1728,1820,1946,2038,2169,2300,2314,2357,2397,
+ 2434,2470,2490,2548,2566,2594,2675,2694,2768,2784,2805,2833,2929,2958,2994,3008,
+ 3068,3086,3112,3193,3240,3259,3365,3373,3395,3522,3551,3586,3610,3662,3691,3731,
+ 3747,3774,3799,3824,3864,3881,3939,3955,3985,4089,4107,4163,4199,4223,4250,4306,
+ 4325,4352,4368,4395,4465,4484,4510,4534,4560,4590,4700,4719,4748,4766,4822,4840,
+ 4866,4924,4960,4987,5012,5104,5128,5153,5164,5220,5239,5269,5342,5374,5395,5421,
+ 5501,5538,5572,5599,5656,5682,5707,5729,5745,5809,5838,5865,5936,5966,6004,6022,
+ 6046,6120,6147,6168,6267,6307,6325,6404,6427,6445,6516,6540,6554,6599,6618,6651,
+ 6670,6712,6726,6772,6794,6831,6849,6875,6893,6952,6986,7010,7039,7085,7117,7147,
+ 7186,7201,7228,7260,7282,7350,7385,7399,7455,7497,7536,7551,7609,7640,7656,7718,
+ 7746,7759,7806,7826,7842,7858,7897,7918,7978,7995,8009,8062,8092,8108,8130,8177,
+ 8217,8242,8265,8299,8314,8373,8394,8429,8443,8485,8507,8564,8582,8626,8646,8691,
+ 8712,8754,8776,8821,8843,8886,8930,8981,9014,9039,9093,9125,9158,9198,9227,9248,
+ 9291,9382,9418,9438,9528,9563,9588,9600,9606,9617,9627,9635,9645,9697,9722,9799
+];
+i32(i32) mission_copy_length=fn(line){
+ if(line<0||line>=255){0}else{
+  u64 index=core.int_extend<u64>(line);mission_copy_offsets[index+1]-mission_copy_offsets[index]-1
+ }
 };
+unit(i32) mission_copy_line=fn(line){
+ i32 count=mission_copy_length(line);
+ if(count>0){
+  i64 start=core.int_extend<i64>(mission_copy_offsets[core.int_extend<u64>(line)]);
+  unsafe{bridge.mission_metric_text(core.offset<u8>(mission_copy_catalog.data,start),core.int_extend<u32>(count));};
+ };
+};
+unit() publish_copy=fn{unsafe{bridge.mission_copy(mission_copy_catalog.data,core.int_trunc<u32>(mission_copy_catalog.length));};};
 i32(Query) base_1=fn(q){
  i32[4] choices=[1,1,2,3];choices[core.int_extend<u64>((if(q.coarse){2}else{0})+(if(q.mounted!=0){1}else{0}))]
 };
@@ -638,7 +413,11 @@ i32(i32,i32,i32) prompt_recipe=fn(lane,first_length,second_length){
   if(first_length!=0&&second_length!=0){metric_text(" · ");1}else{0}
  }}
 };
-unit(i64) metric_int=fn(n){bridge.mission_metric_integer(n);};
+unit(i64) metric_int=fn(n){
+ if(n>=10){metric_int(n/10);};
+ u8[1] digit=[core.int_trunc<u8>(48+n%10)];
+ unsafe{bridge.mission_metric_text(core.pointer_cast<*?u8>(&?digit[0]),1);};
+};
 unit(i32,f64) metric_fixed=fn(digits,value){
  if(value>= -1000000000000.0&&value<=1000000000000.0){
    f64 v=if(value<0.0){0.0-value}else{value};
@@ -674,4 +453,14 @@ i32(i32,f64,f64) render_metric=fn(code,n0,n1){
  } } } } } } }
 };
 
+unit(i32,f64,f64) render_caption=fn(line,n0,n1){
+ if(render_metric(line,n0,n1)==0){mission_copy_line(line);};
+};
+unit(i32,i32,i32,f64,f64) render_hud_line=fn(field,primary,direction,n0,n1){
+ if(field==4){
+  render_caption(direction,n0,n1);
+  prompt_recipe(2,mission_copy_length(direction),mission_copy_length(primary));
+ };
+ render_caption(primary,n0,n1);
+};
 %%end
