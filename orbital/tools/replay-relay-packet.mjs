@@ -14,7 +14,8 @@ const verifyPowerHud=process.argv.includes('--verify-power-hud');
 const verifyWrongPart=process.argv.includes('--verify-wrong-part');
 const verifyPowerPrerequisite=process.argv.includes('--verify-power-prerequisite');
 const relayCue=process.argv.includes('--verify-relay-service-cue');
-const missionObserver=relayCue||process.argv.includes('--verify-cooling-hud')||verifyPowerHud||verifyPowerPrerequisite||verifyWrongPart
+const dockBrake=process.argv.includes('--verify-brake-controls');
+const missionObserver=dockBrake||relayCue||process.argv.includes('--verify-cooling-hud')||verifyPowerHud||verifyPowerPrerequisite||verifyWrongPart
  ? (await import('./verify-cooling-relay-hints.mjs')).bindCoolingHints(e) : null;
 const coolingHud=process.argv.includes('--verify-cooling-hud')?missionObserver:null;
 
@@ -360,7 +361,23 @@ if(process.argv.includes('--receipt')){
  assert.equal(hit(101),reject(101,2));
  assert.equal(e.context_action(),reject(101,2));
  assert.equal(e.network_route(2),0);assert.deepEqual(events(),none);
- e.set_thrust(0,-1);until(()=>Math.hypot(...S.slice(5,8))<=.27,0,90);e.set_thrust(0,0);
+ if(dockBrake){
+  missionObserver.checkDockBrake(hit(101));
+  const speed=()=>Math.hypot(...S.slice(5,8));
+  const coast=speed();
+  for(let i=0;i<3;i++)e.input_advance(1000/60,1);
+  assert.ok(Math.abs(speed()-coast)<.001,'releasing thrust does not brake in free flight');
+  const keyboard=process.argv.includes('--keyboard');
+  if(keyboard)missionObserver.reverseKey(true);else e.input_stick(1,390,0,42);
+  const yaw=S[3];
+  e.input_pointer(4,0,Number(!keyboard));
+  let ticks=0;
+  while(speed()>.27&&ticks<90){e.input_advance(1000/60,1);ticks++;}
+  if(keyboard)missionObserver.reverseKey(false);else e.input_release(1);
+  assert.ok(Math.abs(S[3]-yaw)>.001,'look and reverse thrust were consumed simultaneously');
+  assert.ok(speed()<=.27);
+  console.log('DOCK BRAKE INPUT',JSON.stringify({keyboard,coast,speed:speed(),ticks}));
+ }else{e.set_thrust(0,-1);until(()=>Math.hypot(...S.slice(5,8))<=.27,0,90);e.set_thrust(0,0);}
  const dock=process.argv.includes('--keyboard')?e.context_action():hit(101);
  assert.equal(dock,101);assert.equal(e.network_route(2),1);assert.notEqual(e.suit_event(3),none[0]);
   assert.equal(e.cooling_latch_action(0),0);

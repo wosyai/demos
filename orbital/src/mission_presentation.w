@@ -387,8 +387,8 @@ unit() publish_copy=fn{
  emit_caption("Use Let go to release.\n");
  emit_caption("Move within 1.2 m of the coupler.\n");
  emit_caption("Close to 1.2 m\n");
- emit_caption("Brake to 0.3 m/s or less before docking.\n");
- emit_caption("Brake to ≤0.3 m/s\n");
+ emit_caption("Thrust opposite your drift until speed is 0.3 m/s or less.\n");
+ emit_caption("Thrust against drift\n");
  emit_caption("Approach the front of the coupler.\n");
  emit_caption("Use the front\n");
  emit_caption("Dock at Cooling before using the coupler.\n");

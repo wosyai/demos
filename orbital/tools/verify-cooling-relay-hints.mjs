@@ -51,6 +51,23 @@ export function bindCoolingHints(engine) {
     }
    }
   },
+  checkDockBrake(result){
+   assert.equal(hud.mission_hud_notice(result,100),1);
+   for(const coarse of [0,1]){
+    assert.equal(hud.mission_hud_view(coarse,0,1,1,0,0,0,110),1);
+    const [objective,help,compact,prompt]=row.slice(1,5).map(i=>labels[i]);
+    console.log('DOCK BRAKE CUE',JSON.stringify({coarse,objective,help,compact,prompt}));
+    if(!process.env.ORBITAL_HUD_MEASURE_ONLY){
+     assert.equal(help,'Thrust opposite your drift until speed is 0.3 m/s or less.');
+     assert.equal(compact,'Thrust against drift');
+    }
+   }
+  },
+  reverseKey(down){
+   const action=pointer.keyboard_dispatch(menu.keyboard_flight(keyCode('ArrowDown'),Number(down),1,1,0,0,0,engine.kit_status()),Number(down));
+   assert.equal(action>>4,down?1:2);
+   engine.input_key(action&15,Number(down));
+  },
   checkWrongRelayPart(docked){
    for(const coarse of [0,1]){
     assert.equal(hud.mission_hud_view(coarse,0,1,1,0,0,0,100),1);
