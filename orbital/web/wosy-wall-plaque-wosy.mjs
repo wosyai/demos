@@ -3,9 +3,10 @@ import {requireCleanGpu} from "./scene-render-policy.mjs";
 const actionKinds=["link","start","controls"];
 export async function bindPlaquePolicy(bytes,coarse){
  const decoder=new TextDecoder(),words=[],palette=[];
- let wasm,profile,rect,projected,wire,drawLayout,write,summary,draw,surface;
+ let wasm,profile,rect,projected,wire,drawLayout,write,summary,draw,surface,cssValues;
  const read=(p,n)=>decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));
  wasm=(await WebAssembly.instantiate(bytes,{plaque_view:{
+  css_length:slot=>cssValues[slot].length,css_unit:(slot,i)=>cssValues[slot].charCodeAt(i),
   node(parent,p,n,word){draw.node(parent,read(p,n),word<0?"":words[word]);},
   style(p,n){draw.style(read(p,n));}, number(value){draw.style(String(value));},
   surface(...values){surface=values;},
@@ -35,7 +36,16 @@ export async function bindPlaquePolicy(bytes,coarse){
   actionKinds.forEach((kind,index)=>{wasm.plaque_rect(id,index);form[kind]=rect;wasm.plaque_uv(id,index);form.uv[kind]=rect;});
   return form;
  });
- return {words,forms,wasm,palette,surface,art(id,page,sink){draw=sink;try{wasm.plaque_art(id,page);}finally{draw=null;}},description(page){summary="";const id=wasm.plaque_description(page);return {action:words[id],summary};},mesh(form){
+ return {words,forms,wasm,palette,surface,
+ style(slot,values,same,apply){
+  cssValues=values;
+  try{
+   if(wasm.plaque_style_observe(0,slot,same)===1){
+    apply();
+    if(wasm.plaque_style_observe(1,slot,same)!==1)throw Error("WOSY plaque style observation storage unavailable.");
+   }
+  }finally{cssValues=null;}
+ },art(id,page,sink){draw=sink;try{wasm.plaque_art(id,page);}finally{draw=null;}},description(page){summary="";const id=wasm.plaque_description(page);return {action:words[id],summary};},mesh(form){
   wasm.plaque_mesh(form.id);
   if(write!==wire.length)throw Error("The Wosy plaque mesh wire is incomplete.");
   const mesh={wire,...drawLayout};wire=null;return mesh;
@@ -46,16 +56,13 @@ export async function bindPlaquePolicy(bytes,coarse){
   return projected;
  }};
 }
-function positionPlaqueLink(link,projected,state,effect,changed,precision){
+function positionPlaqueLink(link,projected,effect,write,precision){
  if(!effect)return;
  link.hidden=effect!==2;
  if(effect!==2)return;
  const [x,y,w,h,clip]=projected,px=n=>n.toFixed(precision)+"px";
- const next=[px(x),px(y),px(w),px(h),clip],key=next.join("|");
- if(changed(state.key===key)){
-   [link.style.left,link.style.top,link.style.width,link.style.height,link.style.clipPath]=next;
-   state.key=key;
- }
+ const next=[px(x),px(y),px(w),px(h),clip];
+ write(next,()=>{[link.style.left,link.style.top,link.style.width,link.style.height,link.style.clipPath]=next;});
 }
 export const HTML_IN_CANVAS_ERROR='The Wosy spacewalk requires HTML-in-Canvas (Chrome 157 or another browser exposing the feature).';
 export function supportsWosyWall(canvas,gl){
@@ -179,14 +186,15 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  refresh();
  let selected=arts[0];
  const actions=actionKinds.map((kind,slot)=>({kind,slot,request:null,queries:Array.from({length:3},()=>gl.createQuery())}));
- const linkIndex=new WeakMap(),linkWrites=new WeakMap();
+ const linkIndex=new WeakMap();
  const probe=(op,a,fact=0,row=null,now=0)=>wasm.plaque_probe(op,a.slot,row?.gpu.form.id??0,fact,
    ...(row?.projected.slice(0,4)??[0,0,0,0]),...(row?.clip??[0,0]),now);
  function projectLink(a,link,projected){
   linkIndex.set(link,a);
-  if(!linkWrites.has(link))linkWrites.set(link,{key:""});
-  positionPlaqueLink(link,projected,linkWrites.get(link),probe(9,a,Number(!!projected)),
-    same=>probe(11,a,Number(same)),wasm.plaque_binding(0,0));
+  positionPlaqueLink(link,projected,probe(9,a,Number(!!projected)),(values,apply)=>{
+   policy.style(a.slot,values,a.lastStyled===link,apply);
+   a.lastStyled=link;
+  },wasm.plaque_binding(0,0));
  }
  const admit=a=>Boolean(probe(5,a));
  function poll(){

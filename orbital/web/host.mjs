@@ -1667,7 +1667,8 @@ function createVisorArtTransport(getPolicy,controlInk){
    const out=new Float32Array(vertices);vertices=null;return out;
   },
   progress:v=>getPolicy().visor_boot_progress(v),
-  bootReuse:(...facts)=>getPolicy().visor_boot_reuse(...facts),
+  bootObserve:(...facts)=>controlInk.observe([facts],getPolicy().visor_boot_observe),
+  bootObserved:()=>getPolicy().visor_boot_observed(),
   color(...args){readLabel="";getPolicy().hud_color(...args);return readLabel;},
   inkMetrics:id=>[0,1,2,3].map(lane=>getPolicy().hud_ink_token(id,lane)),
   metricOrder:flags=>[0,1,2,3,4].map(order=>getPolicy().hud_metric(order,...flags)),

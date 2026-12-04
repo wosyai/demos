@@ -17,6 +17,8 @@ browser = extern wasm "plaque_view" {
  unit(f64,f64,f64,f64,f64,f64) vertex;
  unit(i32,i32,i32,i32,i32) draw_layout;
  unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) projection;
+ i32(i32) css_length;
+ i32(i32,i32) css_unit;
 };
 unit(i32,std.utf8) text=fn(slot,value){unsafe {browser.copy(slot,value.data,core.int_trunc<u32>(value.length));};};
 unit(i32,std.utf8) tint=fn(slot,value){unsafe {browser.color(slot,value.data,core.int_trunc<u32>(value.length));};};
@@ -280,6 +282,69 @@ unit(i32,i32) plaque_art=fn(id,pg){
  node(0,"div",-1);pin(side,start.y,face.width-side*2.0);css("height:2px;background:repeating-linear-gradient(90deg,");browser.paint_color(3);css(" 0 24px,#343434 24px 29px)");
  action_node(id,1,plaque_page_recipe(pg,7,0),plaque_page_recipe(pg,8,0),16);
  action_node(id,2,plaque_page_recipe(pg,2,0),plaque_page_recipe(pg,8,1),16);
+};
+struct copy PlaqueStyle { *?u8 storage; i64 count; }
+PlaqueStyle link_style={.storage=null;.count=0;};
+PlaqueStyle mission_style={.storage=null;.count=0;};
+PlaqueStyle controls_style={.storage=null;.count=0;};
+PlaqueStyle(i32) plaque_style_state=fn(kind){
+ if(kind==0){link_style}else{if(kind==1){mission_style}else{controls_style}}
+};
+unit(i32,PlaqueStyle) plaque_style_install=fn(kind,row){
+ if(kind==0){link_style=row;}else{if(kind==1){mission_style=row;}else{controls_style=row;};};
+};
+i64(i32) plaque_style_size=fn(slot){
+ if(slot>=5){0}else{1+core.int_extend<i64>(browser.css_length(slot))+plaque_style_size(slot+1)}
+};
+i32(*?u8,i64) plaque_style_read=fn(bytes,at){
+ unsafe{core.load<i32>(core.pointer_cast<*?i32>(core.offset<u8>(bytes,at*4)))}
+};
+unit(*?u8,i64,i32) plaque_style_write=fn(bytes,at,unit_value){
+ *!i32 cell=unsafe{core.pointer_cast<*!i32>(core.offset<u8>(bytes,at*4))};
+ *cell=unit_value;
+};
+bool(*?u8,i64,i32,i32,i32) plaque_style_same_units=fn(bytes,base,slot,i,n){
+ if(i>=n){true}else{
+  plaque_style_read(bytes,base+core.int_extend<i64>(i))==browser.css_unit(slot,i)
+   &&plaque_style_same_units(bytes,base,slot,i+1,n)
+ }
+};
+bool(*?u8,i64,i32) plaque_style_same=fn(bytes,base,slot){
+ if(slot>=5){true}else{
+  i32 n=browser.css_length(slot);
+  plaque_style_read(bytes,base)==n&&plaque_style_same_units(bytes,base+1,slot,0,n)
+   &&plaque_style_same(bytes,base+1+core.int_extend<i64>(n),slot+1)
+ }
+};
+unit(*?u8,i64,i32,i32,i32) plaque_style_copy_units=fn(bytes,base,slot,i,n){
+ if(i<n){
+  plaque_style_write(bytes,base+core.int_extend<i64>(i),browser.css_unit(slot,i));
+  plaque_style_copy_units(bytes,base,slot,i+1,n);
+ };
+};
+unit(*?u8,i64,i32) plaque_style_copy=fn(bytes,base,slot){
+ if(slot<5){
+  i32 n=browser.css_length(slot);plaque_style_write(bytes,base,n);
+  plaque_style_copy_units(bytes,base+1,slot,0,n);
+  plaque_style_copy(bytes,base+1+core.int_extend<i64>(n),slot+1);
+ };
+};
+i32(i32,i32,i32) plaque_style_observe=fn(op,kind,native_same){
+ if(kind<0||kind>2){-1}else{
+  PlaqueStyle previous=plaque_style_state(kind);
+  i64 extent=plaque_style_size(0);
+  if(op==0){
+   if(native_same!=0&&previous.storage!=null&&previous.count==extent&&plaque_style_same(previous.storage,0,0)){0}else{1}
+  }else{if(extent<5||extent>1073741823){-1}else{
+   *?u8 bytes=unsafe{core.alloc(core.int_extend<u64>(core.int_trunc<u32>(extent))*4,4)};
+   if(bytes==null){-1}else{
+    plaque_style_copy(bytes,0,0);
+    plaque_style_install(kind,{.storage=bytes;.count=extent;});
+    if(previous.storage!=null){unsafe{core.free(previous.storage);};};
+    1
+   }
+  }}
+ }
 };
 i32(i32,i32) plaque_projection_effect=fn(held,projected){
  if(held!=0){0}else{if(projected!=0){2}else{1}}

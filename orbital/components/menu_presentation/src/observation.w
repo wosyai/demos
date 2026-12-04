@@ -9,12 +9,14 @@ Observation status_memo={.storage=null;.count=0;};
 Observation alert_memo={.storage=null;.count=0;};
 Observation pose_memo={.storage=null;.count=0;};
 Observation menu_memo={.storage=null;.count=0;};
+Observation boot_memo={.storage=null;.count=0;};
+Observation boot_pending={.storage=null;.count=0;};
 Observation pending={.storage=null;.count=0;};
 f64[6] prev_knobs=[0.0,0.0,0.0,0.0,0.0,0.0];
 *?u8 output=null;
 i64 count=0;
 Observation(i32) read_memo=fn(group){
- if(group==0){route_memo}else{if(group==1){status_memo}else{if(group==2){alert_memo}else{if(group==3){pose_memo}else{menu_memo}}}}
+ if(group==0){route_memo}else{if(group==1){status_memo}else{if(group==2){alert_memo}else{if(group==3){pose_memo}else{if(group==4){menu_memo}else{boot_memo}}}}}
 };
 unit(Observation) dispose=fn(record){
  if(record.storage!=null){unsafe{core.free(record.storage);};};
@@ -24,7 +26,7 @@ unit(i32,Observation) write_memo=fn(group,record){
  if(group==0){route_memo=record;}
  else{if(group==1){status_memo=record;}
  else{if(group==2){alert_memo=record;}
- else{if(group==3){pose_memo=record;}else{menu_memo=record;};};};};
+ else{if(group==3){pose_memo=record;}else{if(group==4){menu_memo=record;}else{boot_memo=record;};};};};};
 };
 unit() clear_menu=fn{
  write_memo(4,{.storage=null;.count=0;});
@@ -107,5 +109,17 @@ i32() prepare_menu=fn{
 };
 unit() publish_menu=fn{
  write_memo(4,pending);pending={.storage=null;.count=0;};
+};
+i32() prepare_boot=fn{
+ dispose(boot_pending);boot_pending={.storage=null;.count=0;};
+ if(start(capacity(0))==0){-1}else{
+  field(0);boot_pending=take();
+  if(changed(5,boot_pending)==0){
+   dispose(boot_pending);boot_pending={.storage=null;.count=0;};1
+  }else{0}
+ }
+};
+unit() publish_boot=fn{
+ write_memo(5,boot_pending);boot_pending={.storage=null;.count=0;};
 };
 %%end
