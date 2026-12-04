@@ -62,7 +62,7 @@ bool(Vec,Vec,f64,f64) hatch_in_reach=fn(eye,shaft,heading,elevation){
     Vec delta=sub(hold.wrist,shoulder);
     dot(delta,delta)<=0.250
 };
-f64 release_clearance_tail=0.30;
+f64 release_clearance_tail=0.38;
 Vec(Vec,Grip,f64,bool) approach=fn(rest,contact,weight,releasing){
     if(!contact.active){rest}else{
         Vec last=sub(contact.wrist,contact.center);Vec start=sub(rest,contact.center);

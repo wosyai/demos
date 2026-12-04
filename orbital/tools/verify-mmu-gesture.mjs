@@ -363,6 +363,7 @@ for(const releaseCase of ["completed","prevented-at-start","cancelled-after-moti
  assert(minMeshClear>=0,'no sampled stock glove vertex enters the outgoing rail cylinder');
  assert(minClear>=0,'wrist and palm landmarks do not enter the outgoing rail cylinder in the release tail');
  assert(firstFreeDelta<.09327/2,'the last fixed step must use less than half the measured 93.27 mm reference jump');
+ assert(leftMax<0.047*60/hz,'stock release tail advances at most 47 mm per 60 Hz frame');
  assert(angleMax<15*60/hz,'tail orientation is continuous at the release frame cadence');
  releaseResults.push({hz,gaze,releaseCase,motionBeforeCancelM,relativeWristStepM:leftMax,fullReleasePeakM:fullPeak,physicsSha256:trace.digest("hex"),firstFreeTickDeltaM:firstFreeDelta,wristStepDegrees:angleMax,landmarkClearanceM:minClear,gloveVertices:vertices.length,gloveClearanceM:minMeshClear});
 }
