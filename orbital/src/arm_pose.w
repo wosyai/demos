@@ -46,6 +46,53 @@ M(M,rig.Vec,rig.Vec) align=fn(m,from,to){
 unit(M) emit=fn(m){out.matrix(m.x.x,m.x.y,m.x.z,m.y.x,m.y.y,m.y.z,m.z.x,m.z.y,m.z.z,m.at.x,m.at.y,m.at.z);};
 unit(rig.Vec) emit_vec=fn(p){out.vector(p.x,p.y,p.z);};
 rig.Vec(rig.Vec,rig.Vec) tangent=fn(a,n){rig.normalized(rig.sub(a,rig.mul(n,rig.dot(a,n))))};
+M(rig.Vec,rig.Vec,rig.Vec,rig.Vec) aim_basis=fn(origin,target,up,right){
+ rig.Vec z=rig.normalized(rig.sub(target,origin));
+ rig.Vec guide=if(math.abs(rig.dot(up,z))>0.92){right}else{up};
+ rig.Vec x=rig.normalized(rig.cross(guide,z));
+ packet(x,rig.cross(z,x),z,origin)
+};
+M(M,M,f64) mount_basis=fn(m,target,weight){
+ rig.Vec x=rig.normalized(rig.mix(m.x,target.x,weight));
+ rig.Vec y=tangent(rig.mix(m.y,target.y,weight),x);
+ packet(x,y,rig.cross(x,y),m.at)
+};
+M(M,rig.Vec,rig.Vec,f64,f64) collar_basis=fn(m,a,target,lift,weight){
+ rig.Vec d=rig.sub(a,m.at);
+ rig.Vec offset=rig.mix(d,rig.sub(rig.add(a,rig.mul(rig.normalized(rig.sub(target,a)),lift)),m.at),weight);
+ align(m,d,offset)
+};
+M(rig.Vec,rig.Vec,rig.Vec,rig.Vec,f64,bool) palm_basis=fn(at,hand,up,right,weight,rail){
+ M open=aim_basis(at,rig.add(at,hand),up,right);
+ if(rail){
+  rig.Vec x=tangent(rig.mix(open.x,rig.v(-1.0,0.0,0.0),weight),hand);
+  packet(x,rig.cross(hand,x),hand,at)
+ }else{open}
+};
+rig.Vec(rig.Vec,rig.Vec,f64,bool,f64) extend_shoulder=fn(a,target,weight,rail,stage){
+ rig.Vec delta=rig.sub(target,a);f64 deficit=rig.length(delta)-0.496;
+ if(weight>0.0&&deficit>0.0){
+  f64 limit=if(rail&&stage>=5.0){0.242}else{if(rail&&stage>=1.0){0.182}else{0.17}};
+  f64 amount=math.clamp(deficit,0.0,limit)*math.clamp(weight*2.1,0.0,1.0);
+  rig.add(a,rig.mul(rig.normalized(delta),amount))
+ }else{a}
+};
+rig.Vec(M,M,rig.Vec) spread_direction=fn(rest,rotated,spread){
+ rig.Vec coords=rig.v(rig.dot(rig.normalized(rest.x),spread),rig.dot(rig.normalized(rest.y),spread),rig.dot(rig.normalized(rest.z),spread));
+ rig.sub(transform(rotated,coords),rotated.at)
+};
+M(i32,rig.Vec,rig.Axes) placed_body=fn(kind,eye,axes){
+ if(kind==0){
+  rig.Vec origin=rig.sub(eye,rig.add(rig.mul(axes.up,1.623),rig.mul(axes.forward,-0.095)));
+  packet(axes.forward,axes.up,axes.right,origin)
+ }else{packet(axes.right,axes.up,rig.mul(axes.forward,-1.0),eye)}
+};
+rig.Vec(rig.Vec,rig.Vec,bool) control_rest=fn(at,direction,stock){
+ rig.sub(at,rig.mul(direction,if(stock){0.061}else{0.064}))
+};
+rig.Vec(rig.Axes,f64,bool) elbow_pole=fn(axes,side,stock){
+ rig.add(rig.mul(axes.right,side*(if(stock){0.51}else{0.46})),rig.mul(axes.up,-1.0))
+};
 unit(i32,f64,f64,f64) arm_matrix=fn(kind,p,q,r){
  M m=if(kind==3||kind==7){packet(zero,zero,zero,zero)}else{load(0)};
  if(kind==0){emit(align(m,v(1,0),v(2,0)));}
@@ -100,7 +147,7 @@ unit(i32,f64,f64,f64) arm_vector=fn(kind,p,q,r){
   rig.Vec coords=rig.v(rig.dot(rig.normalized(rest.x),spread),rig.dot(rig.normalized(rest.y),spread),rig.dot(rig.normalized(rest.z),spread));
   emit_vec(rig.sub(transform(rotated,coords),rotated.at));
  }else{if(kind==8){emit_vec(rig.sub(v(0,0),v(1,0)));}
- else{if(kind==9){emit_vec(rig.sub(v(0,0),rig.mul(v(1,0),if(p==0.0){0.064}else{0.061})));}
+ else{if(kind==9){emit_vec(control_rest(v(0,0),v(1,0),p!=0.0));}
  else{if(kind==10){emit_vec(transform(load(0),rig.v(p*0.228,-0.177,-0.076)));}
  else{if(kind==11){
   f64 span=if(q==0.0){0.46}else{0.51};

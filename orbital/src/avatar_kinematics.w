@@ -157,10 +157,12 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) publish_elbow=fn(sx,sy,sz,wx,w
     Arm arm=elbow(v(sx,sy,sz),v(wx,wy,wz),upper,fore,v(px,py,pz));
     write_vec(0,arm.elbow);write_vec(3,arm.wrist);packet[6]=arm.error;send(7);
 };
-unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) publish_training_wrist=fn(rx,ry,rz,ax,ay,az,ux,uy,uz,reach){
+Vec(Vec,Vec,Vec,f64) training_wrist=fn(rest,endpoint,up,reach){
     f64 lift=0.075*smooth(reach/0.012)*(1.0-smooth((reach-0.15)/0.24));
-    Vec rest=v(rx,ry,rz);Vec endpoint=v(ax,ay,az);
-    write_vec(0,add(add(rest,mul(sub(endpoint,rest),reach)),mul(v(ux,uy,uz),lift)));
+    add(add(rest,mul(sub(endpoint,rest),reach)),mul(up,lift))
+};
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) publish_training_wrist=fn(rx,ry,rz,ax,ay,az,ux,uy,uz,reach){
+    write_vec(0,training_wrist(v(rx,ry,rz),v(ax,ay,az),v(ux,uy,uz),reach));
     send(3);
 };
 unit(f64,f64,i32,i32,i32,i32) publish_grasp_style=fn(reach,span_error,registered,left,phase,rail){
