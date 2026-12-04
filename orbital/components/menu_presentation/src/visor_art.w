@@ -188,15 +188,18 @@ fn(w,h,aw,ah,ax,ay,awidth,aheight,bx,by,bwidth,bheight,marker,mx,my,aim,target,t
  }else{hide(4);};
  if(warning!=0){projection(1,wx,wy,w,h,aw,ah,ay+aheight,angle,0);}else{hide(2);hide(5);};
 };
+unit(i32,f64,f64) path_point=fn(i,x,y){
+ out.number(i,x,y,if(i==0){0.0}else{1.0},0.0,0.0);
+};
 unit(i32,f64,f64) path=fn(kind,w,h){
  if(kind==0){
-  out.number(0,10.0,0.0,0.0,0.0,0.0);out.number(1,w,0.0,0.0,0.0,0.0);out.number(2,w,h-9.0,0.0,0.0,0.0);
-  out.number(3,w-9.0,h,0.0,0.0,0.0);out.number(4,0.0,h,0.0,0.0,0.0);out.number(5,0.0,10.0,0.0,0.0,0.0);
+  path_point(0,10.0,0.0);path_point(1,w,0.0);path_point(2,w,h-9.0);
+  path_point(3,w-9.0,h);path_point(4,0.0,h);path_point(5,0.0,10.0);
  };
- if(kind==1){out.number(0,2.0,27.0,0.0,0.0,0.0);out.number(1,2.0,9.0,0.0,0.0,0.0);out.number(2,8.0,3.0,0.0,0.0,0.0);out.number(3,39.0,3.0,0.0,0.0,0.0);};
- if(kind==2){out.number(0,2.0,29.0,0.0,0.0,0.0);out.number(1,2.0,9.0,0.0,0.0,0.0);out.number(2,8.0,3.0,0.0,0.0,0.0);out.number(3,51.0,3.0,0.0,0.0,0.0);};
- if(kind==3){out.number(0,w-43.0,h-2.0,0.0,0.0,0.0);out.number(1,w-8.0,h-2.0,0.0,0.0,0.0);out.number(2,w-2.0,h-9.0,0.0,0.0,0.0);out.number(3,w-2.0,h-25.0,0.0,0.0,0.0);};
- if(kind==4){out.number(0,2.0,25.0,0.0,0.0,0.0);out.number(1,2.0,14.0,0.0,0.0,0.0);out.number(2,7.0,8.0,0.0,0.0,0.0);};
+ if(kind==1){path_point(0,2.0,27.0);path_point(1,2.0,9.0);path_point(2,8.0,3.0);path_point(3,39.0,3.0);};
+ if(kind==2){path_point(0,2.0,29.0);path_point(1,2.0,9.0);path_point(2,8.0,3.0);path_point(3,51.0,3.0);};
+ if(kind==3){path_point(0,w-43.0,h-2.0);path_point(1,w-8.0,h-2.0);path_point(2,w-2.0,h-9.0);path_point(3,w-2.0,h-25.0);};
+ if(kind==4){path_point(0,2.0,25.0);path_point(1,2.0,14.0);path_point(2,7.0,8.0);};
 };
 std=namespace std "bootstrap.w";
 copy=extern wasm "visor_art_view" {unsafe unit(*?u8,u32) label;};

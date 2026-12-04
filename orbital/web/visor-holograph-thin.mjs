@@ -3,10 +3,10 @@ export async function bindVisorText(bytes){
  let policy,ctx,encoded,lines,state;
  const encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});
  const bytesAt=(address,length)=>new Uint8Array(policy.memory.buffer,address,length);
- function fieldBytes(id){
-  const cache=state.encoded;
+ function fieldBytes(source,id){
+  const cache=state.encoded[source];
   if(cache.has(id))return cache.get(id);
-  const raw=id>=20?state.art.label(id-20):state.words[id];
+  const raw=[()=>state.words[id],()=>state.art.label(id)][source]();
   const value=raw==null?null:encoder.encode(String(raw));
   cache.set(id,value);
   return value;
@@ -19,8 +19,8 @@ export async function bindVisorText(bytes){
    if(state)ctx.fillText(text,state.x,state.y);else lines.push(text);
   },
  },visor_panel_canvas:{
-  size(id,unicodeLower){return BigInt(fieldBytes(id)?.byteLength??-1);},
-  field(id,unicodeLower,address,length){bytesAt(address,length).set(fieldBytes(id));},
+  size(source,id){return BigInt(fieldBytes(source,id)?.byteLength??-1);},
+  field(source,id,address,length){bytesAt(address,length).set(fieldBytes(source,id));},
   art(method,slot,a,b,c,d){
    const art=state.art;
    if(method===0)return art.inkMetrics(slot)[a];
@@ -41,14 +41,11 @@ export async function bindVisorText(bytes){
     ()=>ctx.save(),()=>ctx.restore(),
     ()=>tracePath(ctx,state.art.path(a,b,c)),()=>ctx.stroke(),
     ()=>{ctx.lineWidth=a;},()=>{ctx.shadowBlur=a;},
-    ()=>{ctx.beginPath();ctx.arc(a,b,c,0,d);ctx.fill();}
+    ()=>ctx.arc(a,b,c,0,d),()=>ctx.closePath(),()=>ctx.fill(),()=>ctx.beginPath()
    ];
    actions[op]();
   },
-  scrim(address,length,w,h){
-   ctx.fillStyle=decoder.decode(bytesAt(address,length));
-   tracePath(ctx,state.art.path(0,w,h));ctx.closePath();ctx.fill();
-  },
+  scrim_color(address,length){ctx.fillStyle=decoder.decode(bytesAt(address,length));},
   bar(...facts){
    state.art.segments(...facts,(x,y,w,h,_reserved,op)=>{
     const actions=[
@@ -71,20 +68,20 @@ export async function bindVisorText(bytes){
   const t=report.telemetry??{};
   const words=[report.section,report.objective,report.help,report.compact,report.prompt,report.contact,report.alert,report.zoom,
    t.state,t.speed,t.fuel,t.oxygen,t.altitude,t.capacity,t.other];
-  state={art,words,encoded:new Map()};
+  state={art,words,encoded:[new Map(),new Map()]};
   ctx.save();
   try{policy.visor_panel(tile,width,height,layout.status[2],layout.status[3],layout.low,layout.portrait,report.burn,t.fuelRatio??-1);}
   finally{ctx.restore();state=null;}
  };
  fit.samePrompt=(first,second)=>{
-  state={words:[first,second],encoded:new Map()};
+  state={words:[first,second],encoded:[new Map(),new Map()]};
   try{return Boolean(policy.visor_same_prompt(0,1));}
   finally{state=null;}
  };
  return fit;
 }
 function tracePath(ctx,pts){
- ctx.beginPath();pts.forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));
+ ctx.beginPath();for(const [x,y,op] of pts)ctx[["moveTo","lineTo"][op]](x,y);
 }
 function contents(ctx,paint,layout,report,tile,art){
  const {width,height,clearWidth,clearHeight,sx,sy}=art.tile(tile,layout);

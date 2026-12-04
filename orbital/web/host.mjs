@@ -1704,7 +1704,7 @@ function createVisorArtTransport(getPolicy,controlInk){
   layoutRule:(id,flag=false,width=0)=>getPolicy().hud_layout(id,flag,width),
   choice:(...a)=>getPolicy().hud_choice(...a),blocks:(...a)=>getPolicy().hud_blocks(...a),
   cache:(...a)=>getPolicy().visor_cache(...a),
-  path(k,w,h){const out=[];receive("visor_art_path",[k,w,h],(x,y)=>out.push([x,y]));return out;},
+  path(k,w,h){const out=[];receive("visor_art_path",[k,w,h],(x,y,op)=>out.push([x,y,op]));return out;},
   compose(d,{marker:m,target:t,warning:a},emit){
    receive("visor_art_compose",[d.width,d.height,d.alertW,d.alertH,...d.route,...d.status,
     m?.on,m?.x??0,m?.y??0,m?.aim,t?.on,t?.x,t?.y,t?.edge,!!a,a?.x??0,a?.y??0,a?.angle??0],emit);
@@ -2395,7 +2395,7 @@ try{
     src=document.createElement("canvas");
     src.width=engine.globe_photo(1,...facts);src.height=engine.globe_photo(2,...facts);
     const ctx=src.getContext("2d");
-    ctx.imageSmoothingQuality="high";ctx.drawImage(earth,0,0,src.width,src.height);
+    ctx.imageSmoothingQuality=["low","medium","high"][engine.globe_photo(4,...facts)];ctx.drawImage(earth,0,0,src.width,src.height);
    }
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src);
   gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);

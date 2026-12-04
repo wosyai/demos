@@ -140,4 +140,18 @@ assert.deepEqual(draw(2,{...route,alert:'Relay impact',contact:'recoil'}),[
 ]);
 assert.equal(scrims.at(-1),'rgba(3,18,27,0.94)');
 assert.deepEqual(draw(2,route),[]);
+const profileCalls=[];
+const nativePath=live.art.path;
+live.art.path=(profile,w,h)=>{
+ const points=nativePath(profile,w,h);
+ profileCalls.push({profile,points});
+ return points;
+};
+const silhouette=[[10,0,0],[330,0,1],[330,106,1],[321,115,1],[0,115,1],[0,10,1]];
+for(const [tile,report,styles] of [[0,route,[0,1,2]],[1,{telemetry:raw},[0,3]],[2,{alert:'Relay impact'},[0,4]]]){
+ profileCalls.length=0;draw(tile,report);
+ assert.deepEqual(profileCalls.map(v=>v.profile),styles);
+ assert.deepEqual(profileCalls[0].points,silhouette);
+ for(const {points} of profileCalls)assert.deepEqual(points.map(v=>v[2]),[0,...points.slice(1).map(()=>1)]);
+}
 console.log('PASS 8192 cache operations and exact Canvas/WebGL command simulation',{plans,uploads,retirements,reallocs,dropped});
