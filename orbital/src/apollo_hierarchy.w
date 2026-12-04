@@ -12,7 +12,9 @@ input=extern wasm "apollo_hierarchy_input" {
  unit(i32,i32,i32) entered;
  unit(i32,i32) advanced;
  unit(i32,i32) completed;
- unsafe unit(i32,i32,*?u8,*?u8) matrices;
+ unsafe unit(*?u8) root_matrix;
+ unsafe unit(i32,*?u8) world_matrix;
+ unsafe unit(i32,*?u8) local_matrix;
  unsafe unit(i32,*?u8) publish;
 };
 bool(i32,i32) unused_node=fn(n,limit){n>=0&&n<limit&&input.row_of(n)== -1};
@@ -68,7 +70,9 @@ unit(i32,i32) propagate=fn(start,end){
   i32 node=input.node_at(start);
   i32 parent=input.parent(node);
   unsafe{
-   input.matrices(parent,node,core.pointer_cast<*?u8>(&?outer[0]),core.pointer_cast<*?u8>(&?inner[0]));
+   if(parent<0){input.root_matrix(core.pointer_cast<*?u8>(&?outer[0]));}
+   else{input.world_matrix(parent,core.pointer_cast<*?u8>(&?outer[0]));};
+   input.local_matrix(node,core.pointer_cast<*?u8>(&?inner[0]));
   };
   multiply(0);
   unsafe{input.publish(node,core.pointer_cast<*?u8>(&?world[0]));};
