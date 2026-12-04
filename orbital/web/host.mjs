@@ -491,8 +491,8 @@ float rackSatin(vec3 normal,vec3 halfway){
   return exp(-dot(slope,slope));
 }
 vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
- if(material.y>1.105&&material.y<1.145){
-   int lane=int(floor((material.y-1.105)*100.));
+ if(material.y>1.015&&material.y<1.055){
+   int lane=int(floor((material.y-1.015)*100.));
    float signal=(rackLightMask&(1<<lane))!=0?.96:.16;
    return surface*signal;
  }

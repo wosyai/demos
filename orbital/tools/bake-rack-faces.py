@@ -79,8 +79,8 @@ def rack(record, style, rows, frame_count):
             panel(2, side, (.41, y+height*.21, .67, y+height*.60), .025, POWER_BUS if style == "power" else FRAME)
             group = (ident + row + (1 if side > 0 else 3)) % 4
             color = LED[style] if row % 3 else (.18, .88, .49)
-            # Fit the brighter window inside the existing service channel.
-            panel(2, side, (.678, y+height*.29, .794, y+height*.60), .006, (*color, 1.11+.01*group))
+            # Rack materials 1.02–1.05 are below the separate 1.098 navigation band.
+            panel(2, side, (.678, y+height*.29, .794, y+height*.60), .006, (*color, 1.02+.01*group))
         if ident == 218 and side > 0:
             panel(2, side, (-.27, .875, .56, .93), .019, FRAME)
     return vertex, index
