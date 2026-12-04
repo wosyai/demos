@@ -596,7 +596,7 @@ i32(Query,i32,f64) present=fn(q,packet,now){
   if((q.power_site==3||q.power_phase>=2)&&q.power_phase>=0&&q.power_phase<=5){
    if(q.power_phase==2&&q.power_site!=0){
     Row next=row_catalog[95];
-    value={.objective=next.objective;.help=252;.compact=165;.prompt=if(q.coarse){6}else{5};.target=value.target;};
+    value={.objective=next.objective;.help=252;.compact=167;.prompt=if(q.coarse){6}else{5};.target=value.target;};
    }else{if(q.power_phase==3){
     i32 tc=(if(q.coarse){7}else{0})+q.power_ready;
     value=row_catalog[core.int_extend<u64>(reseat(tc))];
