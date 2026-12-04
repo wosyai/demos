@@ -1,6 +1,6 @@
 %%start
 bridge=extern wasm "apollo_palette_view" {
- unsafe unit(*?u8,*?u8,*?u8) banks;
+ unsafe unit(*?u8,*?u8,*?u8,i32,i32) banks;
 };
 f64[16] zero64=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
 f32[16] zero32=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
@@ -8,7 +8,7 @@ f64[16][84] skeleton=[zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,ze
 f64[16][84] inverse=[zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64,zero64];
 f32[16][84] skin=[zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32,zero32];
 unit() banks=fn{
- unsafe{bridge.banks(core.pointer_cast<*?u8>(&?skeleton[0][0]),core.pointer_cast<*?u8>(&?inverse[0][0]),core.pointer_cast<*?u8>(&?skin[0][0]));};
+ unsafe{bridge.banks(core.pointer_cast<*?u8>(&?skeleton[0][0]),core.pointer_cast<*?u8>(&?inverse[0][0]),core.pointer_cast<*?u8>(&?skin[0][0]),84*16,16);};
 };
 unit(u64,u64) fill=fn(j,lane){
  if(lane<16){

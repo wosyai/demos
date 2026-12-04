@@ -14,6 +14,12 @@ i32(i32,i32) raster=fn(fine,lane){if(fine==0){if(lane<3){1}else{0}}
     else{if(lane==0){1024}else{if(lane==1){9}else{if(lane==2){4}else{if(lane==3){1}else{2}}}}}};
 i32(i32) mip_side=fn(level){if(level>=0&&level<raster(1,2)){raster(1,0)>>level}else{0}};
 bool(i32) slot=fn(layer){layer>=0&&layer<9};
+unit(i32) expose_pages=fn(layer){
+ if(slot(layer)){
+  views.page(layer,resident[core.int_extend<u64>(layer)]);
+  expose_pages(layer+1);
+ };
+};
 bool(i32) tile=fn(id){id>=0&&id<512};
 unit(i32,i32) set=fn(layer,id){
     if(slot(layer)){desired[core.int_extend<u64>(layer)]=if(tile(id)){id}else{-1};};

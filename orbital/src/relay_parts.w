@@ -28,6 +28,7 @@ i32(f64) earth_tile_next=fn(now){earth_residency.next(now)};
 i32(i32,i32,i32,f64) earth_tile_finish=fn(layer,id,status,now){earth_residency.finish(layer,id,status,now)};
 i32(i32,i32) earth_tile_raster=fn(fine,lane){earth_residency.raster(fine,lane)};
 i32(i32) earth_tile_mip_side=fn(level){earth_residency.mip_side(level)};
+unit() earth_tile_pages=fn{earth_residency.expose_pages(0);};
 i32() earth_tile_version=fn{earth_residency.version()};
 apollo_asset=namespace orbital "apollo_asset.w";
 i32(i32) apollo_arm_joint=fn(length){apollo_asset.arm_joint(length)};

@@ -1271,7 +1271,7 @@ function requestRelayAsset(event=1,fact=0){
   const draw=await initRelayDebris(gl,program,view,new URL("../assets/relay-debris.mesh",import.meta.url),relayPartsPolicy.decodeDebris,{reload:!!(packet&2),deadline:menuPolicy.relay_asset_deadline()});
   if(flightFailed())return;
   if(typeof draw!=="function"||gl.isContextLost())throw Error("Relay renderer unavailable");
-  relaySparks=initRelaySparks(gl,program,view,sceneRender.spark);
+  relaySparks=initRelaySparks(gl,program,view,sceneRender.spark,sceneRender.sparkCount);
   if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Relay WebGL initialization failed.");
   relayDebris=draw;invalidate();
   menuPolicy.relay_asset(3,0);engine?.relay_render_ready(relayAssetReady());

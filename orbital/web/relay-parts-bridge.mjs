@@ -122,7 +122,8 @@ export async function bindRelayParts(engine, bytes) {
  }});
  const policy=instance.exports;
  policy._start();
- earthPages=new Int32Array(policy.earth_tile_raster(1,1)).fill(-1);
+ earthPages=new Int32Array(policy.earth_tile_raster(1,1));
+ policy.earth_tile_pages();
  const earth={raster:policy.earth_tile_raster,side:policy.earth_tile_mip_side,pages:earthPages,update(ids){for(const [i,id] of ids.entries())policy.earth_tile_wanted(i,id);},
   current:policy.earth_tile_current,upload:policy.earth_tile_upload,uploadResult:policy.earth_tile_upload_result,uploadCommitted:policy.earth_tile_upload_committed,finish:policy.earth_tile_finish,version:policy.earth_tile_version,
   next(now){earthRequest=null;policy.earth_tile_next(now);return earthRequest;}};
@@ -195,9 +196,9 @@ export async function bindRelayParts(engine, bytes) {
  },
  apolloSkin(bind){
   policy.apollo_palette_banks();
-  const [source,relative,dest]=paletteBases;
-  const count=84*16,inverse=new Float64Array(count);
-  bind.forEach((m,i)=>inverse.set(m,16*i));
+  const [source,relative,dest,count,stride]=paletteBases;
+  const inverse=new Float64Array(count);
+  bind.forEach((m,i)=>inverse.set(m,stride*i));
   let memory,src,inv,out;
   return (joints,order,output)=>{
    if(memory!==policy.memory.buffer){
@@ -205,7 +206,7 @@ export async function bindRelayParts(engine, bytes) {
     inv=new Float64Array(memory,relative,count);out=new Float32Array(memory,dest,count);
    }
    inv.set(inverse);
-   for(let i=0;i<order.length;i++)src.set(joints[order[i]],16*i);
+   for(let i=0;i<order.length;i++)src.set(joints[order[i]],stride*i);
    policy.apollo_palette_skin();
    output.set(out);
   };

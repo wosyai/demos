@@ -1,4 +1,4 @@
-export function initRelaySparks(gl,program,view,stroke) {
+export function initRelaySparks(gl,program,view,stroke,count) {
  const p=program(`#version 300 es
  uniform vec3 knots[20];
  uniform vec2 depthClip;
@@ -45,8 +45,8 @@ export function initRelaySparks(gl,program,view,stroke) {
   const oldDepthMask=gl.getParameter(gl.DEPTH_WRITEMASK);
   const hadCull=gl.isEnabled(gl.CULL_FACE);
   gl.depthMask(false);if(hadCull)gl.disable(gl.CULL_FACE);
-  gl.uniform1i(edge,1);gl.uniform1f(width,stroke(1,px,css));gl.drawArrays(gl.TRIANGLES,0,96);
-  gl.uniform1i(edge,0);gl.uniform1f(width,stroke(0,px,css));gl.drawArrays(gl.TRIANGLES,0,96);
+  gl.uniform1i(edge,1);gl.uniform1f(width,stroke(1,px,css));gl.drawArrays(gl.TRIANGLES,0,count());
+  gl.uniform1i(edge,0);gl.uniform1f(width,stroke(0,px,css));gl.drawArrays(gl.TRIANGLES,0,count());
   gl.depthMask(oldDepthMask);if(hadCull)gl.enable(gl.CULL_FACE);
  };
 }
