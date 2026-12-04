@@ -2,6 +2,7 @@
 import argparse
 import base64
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -45,6 +46,23 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     if catalog['schema']!='orbital-binary-asset-catalog-v1':
         raise ValueError('Expected the canonical binary asset catalog')
     digests=catalog['sha256']
+    authored=catalog.get('source_assets',{})
+    unknown=set(authored)-{'spacecraft-art.mesh'}
+    if unknown:raise ValueError('Unrecognized source-authored browser assets '+repr(sorted(unknown)))
+    source_assets={}
+    if 'spacecraft-art.mesh' in authored:
+        spec=authored['spacecraft-art.mesh']
+        if spec['recipe']!='tools/bake-rack-faces.py' or not re.fullmatch(r'[0-9a-f]{40}',spec['baseline']):
+            raise ValueError('Unrecognized spacecraft bake recipe or baseline commit')
+        path=root/'tools/bake-rack-faces.py'
+        if sha(path.read_bytes())!=spec['recipe_sha256']:raise ValueError('Spacecraft bake recipe digest mismatch')
+        old=subprocess.check_output(['git','-C',str(root),'show',spec['baseline']+':orbital/assets/spacecraft-art.mesh'])
+        if sha(old)!=spec['baseline_sha256']:raise ValueError('Spacecraft bake baseline digest mismatch')
+        module=importlib.util.module_from_spec(loader:=importlib.util.spec_from_file_location('orbital_rack_bake',path))
+        loader.loader.exec_module(module)
+        built=bytes(module.bake(old))
+        if sha(built)!=digests['spacecraft-art.mesh']:raise ValueError('Regenerated spacecraft asset digest mismatch')
+        source_assets['spacecraft-art.mesh']=built
     entry='index.html'
     stack=set()
     done={}
@@ -65,7 +83,7 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
                 raise ValueError('Invalid WOSY output '+logical)
         elif logical.startswith('assets/'):
             key=logical.removeprefix('assets/')
-            src=(assets/key).read_bytes()
+            src=source_assets[key] if key in source_assets else (assets/key).read_bytes()
             if sha(src)!=digests[key]:raise ValueError('Asset digest mismatch '+logical)
         else:
             source=(root/logical).read_text()
@@ -103,6 +121,7 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         subprocess.run([os.environ.get('NODE','node'),'--expose-internals',str(check),*modules],check=True)
     rev=subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],text=True).strip()
     index={'source_wosy':rev,'binary_assets_source':catalog['source'],'opening_shell_sha256':sha(shell),'compiler_sha256':compiler_digest,'files':done}
+    if authored:index['source_assets']=authored
     write(out,'preview-receipt.json',(json.dumps(index,sort_keys=True,indent=2)+'\n').encode())
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)

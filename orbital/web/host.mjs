@@ -315,6 +315,7 @@ uniform int lightingUpgrade;
 uniform bool practicalLighting;
 
 uniform vec4 gripContact;
+uniform int rackLightMask;
 uniform float gripRadius;
 uniform float renderFraction;
 uniform highp sampler2DArray surfaceTile;
@@ -449,6 +450,11 @@ vec4 clothFinish(vec2 p,vec2 pixel){
   return vec4(bend+strand,seam,fade*(thread.x*(.63+.37*odd.y)+thread.y*(.63+.37*odd.x))*.5);
 }
 vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
+ if(material.y>1.105&&material.y<1.145){
+   int lane=int(floor((material.y-1.105)*100.));
+   float signal=(rackLightMask&(1<<lane))!=0?.96:.16;
+   return surface*signal;
+ }
  bool steel=material.y>.56 && material.y<.69;
  bool emitter=material.y>.8;
  bool upperBlanket=abs(material.y-${n(2)})<.0007;
@@ -984,7 +990,7 @@ function program(a,b) {
  }
  gl.linkProgram(p);
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
- return {p, equipmentId:gl.getUniformLocation(p,"equipmentId"), equipmentRailCue:gl.getUniformLocation(p,"equipmentRailCue"), equipmentSurfaceEpsilon:gl.getUniformLocation(p,"equipmentSurfaceEpsilon"), equipmentSurfaceTags:gl.getUniformLocation(p,"equipmentSurfaceTags"), equipmentLow:gl.getUniformLocation(p,"equipmentLow"), equipmentHigh:gl.getUniformLocation(p,"equipmentHigh"), depthClip:gl.getUniformLocation(p,"depthClip"), eye:gl.getUniformLocation(p,"eye"), basis:gl.getUniformLocation(p,"basis"), optics:gl.getUniformLocation(p,"optics"), roll:gl.getUniformLocation(p,"roll"), eva:gl.getUniformLocation(p,"eva"), photo:gl.getUniformLocation(p,"photo"), earth:gl.getUniformLocation(p,"earthMap"),starMap:gl.getUniformLocation(p,"starMap"),starReady:gl.getUniformLocation(p,"starReady"),moonMap:gl.getUniformLocation(p,"moonMap"),moonReady:gl.getUniformLocation(p,"moonReady"),upgradedSky:gl.getUniformLocation(p,"upgradedSky"),orbitCenter:gl.getUniformLocation(p,"orbitCenter"),earthAngle:gl.getUniformLocation(p,"earthAngle"), backdrop:gl.getUniformLocation(p,"backdrop"), sunMap:gl.getUniformLocation(p,"sunMap"),armPose:gl.getUniformLocation(p,"armPose"),armSurfaceReady:gl.getUniformLocation(p,"armSurfaceReady"),panelStampReady:gl.getUniformLocation(p,"panelStampReady"),pressureStampReady:gl.getUniformLocation(p,"pressureStampReady"),fasciaStampReady:gl.getUniformLocation(p,"fasciaStampReady"), hullCoatReady:gl.getUniformLocation(p,"hullCoatReady"), stationFinish:gl.getUniformLocation(p,"stationFinish"), renderFraction:gl.getUniformLocation(p,"renderFraction"),surfaceTile:gl.getUniformLocation(p,"surfaceTile"), routeLens:gl.getUniformLocation(p,"routeLens"),cargoReady:gl.getUniformLocation(p,"cargoReady"), routeReach:gl.getUniformLocation(p,"routeReach"), detailedShadow:gl.getUniformLocation(p,"detailedShadow"),lightingUpgrade:gl.getUniformLocation(p,"lightingUpgrade"),practicalLighting:gl.getUniformLocation(p,"practicalLighting"),earthLighting:gl.getUniformLocation(p,"earthLighting"),gripContact:gl.getUniformLocation(p,"gripContact"),gripRadius:gl.getUniformLocation(p,"gripRadius")};
+ return {p, equipmentId:gl.getUniformLocation(p,"equipmentId"), equipmentRailCue:gl.getUniformLocation(p,"equipmentRailCue"), equipmentSurfaceEpsilon:gl.getUniformLocation(p,"equipmentSurfaceEpsilon"), equipmentSurfaceTags:gl.getUniformLocation(p,"equipmentSurfaceTags"), equipmentLow:gl.getUniformLocation(p,"equipmentLow"), equipmentHigh:gl.getUniformLocation(p,"equipmentHigh"), depthClip:gl.getUniformLocation(p,"depthClip"), eye:gl.getUniformLocation(p,"eye"), basis:gl.getUniformLocation(p,"basis"), optics:gl.getUniformLocation(p,"optics"), roll:gl.getUniformLocation(p,"roll"), eva:gl.getUniformLocation(p,"eva"), photo:gl.getUniformLocation(p,"photo"), earth:gl.getUniformLocation(p,"earthMap"),starMap:gl.getUniformLocation(p,"starMap"),starReady:gl.getUniformLocation(p,"starReady"),moonMap:gl.getUniformLocation(p,"moonMap"),moonReady:gl.getUniformLocation(p,"moonReady"),upgradedSky:gl.getUniformLocation(p,"upgradedSky"),orbitCenter:gl.getUniformLocation(p,"orbitCenter"),earthAngle:gl.getUniformLocation(p,"earthAngle"), backdrop:gl.getUniformLocation(p,"backdrop"), sunMap:gl.getUniformLocation(p,"sunMap"),armPose:gl.getUniformLocation(p,"armPose"),armSurfaceReady:gl.getUniformLocation(p,"armSurfaceReady"),panelStampReady:gl.getUniformLocation(p,"panelStampReady"),pressureStampReady:gl.getUniformLocation(p,"pressureStampReady"),fasciaStampReady:gl.getUniformLocation(p,"fasciaStampReady"), hullCoatReady:gl.getUniformLocation(p,"hullCoatReady"), stationFinish:gl.getUniformLocation(p,"stationFinish"), renderFraction:gl.getUniformLocation(p,"renderFraction"),rackLightMask:gl.getUniformLocation(p,"rackLightMask"),surfaceTile:gl.getUniformLocation(p,"surfaceTile"), routeLens:gl.getUniformLocation(p,"routeLens"),cargoReady:gl.getUniformLocation(p,"cargoReady"), routeReach:gl.getUniformLocation(p,"routeReach"), detailedShadow:gl.getUniformLocation(p,"detailedShadow"),lightingUpgrade:gl.getUniformLocation(p,"lightingUpgrade"),practicalLighting:gl.getUniformLocation(p,"practicalLighting"),earthLighting:gl.getUniformLocation(p,"earthLighting"),gripContact:gl.getUniformLocation(p,"gripContact"),gripRadius:gl.getUniformLocation(p,"gripRadius")};
 }
 const coarseShadow=matchMedia("(pointer:coarse)").matches;
 const maxShadow=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):1024;
@@ -1063,7 +1069,7 @@ function uploadIndexed(p,n,e,ne,kind,base,start){
  }
  invalidate(4);
 }
-function meshes(program,eva,viewCamera=null){
+function meshes(program,eva,visibleHull=null){
  // The body uses an integer joint default in generic slot 3. Station
  // VAOs disable that slot, but their shared float shader still reads it.
  gl.vertexAttrib4f(3,0,0,0,1);
@@ -1071,13 +1077,13 @@ function meshes(program,eva,viewCamera=null){
  gl.bindVertexArray(room.vao);
  if(room.indices)gl.drawElements(gl.TRIANGLES,room.num,gl.UNSIGNED_SHORT,0);
  else gl.drawArrays(gl.TRIANGLES,0,room.num);
- const mask=sceneRender.mesh(eva,!!hull.num,!!hatchMesh.num,!!networkHull.num,!!(viewCamera&&networkHull.art),1,0);
+ const mask=sceneRender.mesh(eva,!!hull.num,!!hatchMesh.num,!!networkHull.num,!!visibleHull,1,0);
  if(mask&1){gl.bindVertexArray(hull.vao);gl.drawElements(gl.TRIANGLES,hull.num,gl.UNSIGNED_SHORT,0);}
  if(mask&2){gl.bindVertexArray(hatchMesh.vao);gl.drawElements(gl.TRIANGLES,hatchMesh.num,gl.UNSIGNED_SHORT,0);}
  if(mask&12){
   gl.bindVertexArray(networkHull.vao);
   if(mask&4){
-   for(const p of spacecraftArt.visible(networkHull.art,viewCamera))
+   for(const p of visibleHull)
     gl.drawElements(gl.TRIANGLES,p.count,gl.UNSIGNED_SHORT,p.start*2);
   }else gl.drawElements(gl.TRIANGLES,networkHull.num,gl.UNSIGNED_SHORT,0);
  }
@@ -1353,6 +1359,8 @@ function render(alpha) {
  if(relayPartsPolicy.packet(!!(passes&32),appleCamera,scan,contactRows))invalidate();
  const relayParts=relayPartsPolicy.poses;
  if(contactInk?.prepare(contactRows,canvas.clientWidth,canvas.clientHeight,scan,cargo.scan))invalidate();
+ const hullView={eye:camera.eye,basis:renderBasis,roll,optics};
+ if(spacecraftArt.rackRedraw(eva,sceneRender.rackLights(0,frame[37]),hullView))invalidate();
  const draw=engine.draw_plan(sceneRender.epoch(0),w,h,Number(Boolean(apolloBody)),Number(upgradedSky));
  if(draw===0)return;
  if(hudRow)equipmentRow.set(equipmentSource);
@@ -1375,6 +1383,7 @@ function render(alpha) {
  const atlas=sceneRender.material(4);
  gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);bind(scene);gl.uniform2fv(scene.depthClip,depthClip);
+ gl.uniform1i(scene.rackLightMask,sceneRender.rackLights(1,0));
  bindEquipment(gl,scene,equipmentRow,active&&canPlay(),sceneRender);
  gl.uniform1i(scene.practicalLighting,Number(upgradedPractical));gl.uniform1i(scene.lightingUpgrade,Number(upgradedSky));gl.uniform4fv(scene.earthLighting,orbit.center);
  // Both suit solvers use this same Wosy-derived rail anchor; shade only in contact.
@@ -1385,7 +1394,7 @@ function render(alpha) {
  gl.uniform1i(scene.routeLens,sceneRender.lens(canPlay(),pose[20]));gl.uniform1i(scene.cargoReady,cargo.ready);gl.uniform1i(scene.routeReach,pose[10]);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(scene.sunMap,2);gl.uniform1i(scene.detailedShadow,Number(detailed));
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,(atlas>>0&1));gl.uniform1i(scene.panelStampReady,(atlas>>1&1));gl.uniform1i(scene.pressureStampReady,(atlas>>2&1));gl.uniform1i(scene.fasciaStampReady,(atlas>>3&1));gl.uniform1i(scene.hullCoatReady,(atlas>>4&1));gl.uniform1i(scene.stationFinish,Number(stationFinish));
- meshes(scene,eva,{eye:[x,y,z],basis:renderBasis,roll,optics});
+ meshes(scene,eva,eva&&networkHull.art?spacecraftArt.visible(networkHull.art,hullView):null);
  if(passes&8){
   if(wallView){
    if(relayPartsPolicy.plaqueDismissal(thirdPerson,...pose.subarray(0,5),...wallView)){

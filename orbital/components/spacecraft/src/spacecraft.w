@@ -163,4 +163,20 @@ i32(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) visible
  clip({.x=x;.y=y;.z=z;.a=a;.b=b;.c=c;.d=d;.ox=ox;.oy=oy;.r=r;.s=s;},{.lx=lx;.ly=ly;.lz=lz;.hx=hx;.hy=hy;.hz=hz;},0,31)
 };
 
+i32[6] rack_records=[1,2,3,20,24,28];
+i32(View,i32) rack_clip=fn(v,lane){
+ if(lane>=6){0}else{
+  i32 b=rack_records[core.int_extend<u64>(lane)]*6;
+  Bounds limits={.lx=get_bounds(b);.ly=get_bounds(b+1);.lz=get_bounds(b+2);
+   .hx=get_bounds(b+3);.hy=get_bounds(b+4);.hz=get_bounds(b+5);};
+  if(clip(v,limits,0,31)!=0){1}else{rack_clip(v,lane+1)}
+ }
+};
+i32(i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) rack_redraw=
+fn(exterior,phase_changed,x,y,z,a,b,c,d,ox,oy,r,s){
+ if(exterior==0||phase_changed==0||!valid||cursor_v==0){0}else{
+  rack_clip({.x=x;.y=y;.z=z;.a=a;.b=b;.c=c;.d=d;.ox=ox;.oy=oy;.r=r;.s=s;},0)
+ }
+};
+
 %%end
