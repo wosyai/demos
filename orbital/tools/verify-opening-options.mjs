@@ -75,8 +75,10 @@ assert.equal(failed.flight_activity(6),4);
 assert.equal((await fresh()).flight_activity(6),0);
 
 const live=await fresh();
+live.session(1,0,0,0);
 assert.equal(live.flight_activity(7),1);
-live.session(1,0,1,0);
-assert.equal(live.flight_activity(7),0);
+const branded=await fresh();
+branded.session(1,0,1,0);
+assert.equal(branded.flight_activity(7),0);
 failed.session(1,0,0,0);
 assert.equal(failed.flight_activity(7),0,'terminal load failure prevents playable receipt');
