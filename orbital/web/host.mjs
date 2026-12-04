@@ -1440,7 +1440,7 @@ function render(alpha) {
   body.draw(suitPose,suitOptions);
  }
  if(passes&8)wosyWall.observe(bind,depthClip);else wosyWall?.suppress(plaqueActions);
- if(sceneRender.pick(active,!!(equipmentRow[8]||engine.network_shape))){
+ if(sceneRender.pick(active,equipmentRow[8],!!engine.network_shape)){
   const q=pickSlots[sceneRender.frame(0)];
   q.w=w;q.h=h;q.eva=eva;q.body=body;
   q.pose.set(pose);q.depthClip.set(depthClip);q.eye.set(camera.eye);q.optics.set(optics);q.roll.set(roll);q.equipment.set(equipmentRow);q.basis.set(renderBasis);
@@ -1744,7 +1744,7 @@ function tryEquipment(clientX,clientY){
  const x=pickNdc[0],y=pickNdc[1];
  const {eye,basis,optics,roll}=lastPickCamera;
  const result=pointerPolicy.presented_ray(x,y,...eye,...basis,...optics,...roll);
- const effect=sceneRender.selection(1,result,engine.world_pick_blocked(),!!(pickFrame?.[8]&&pickEquipment));
+ const effect=sceneRender.selection(1,result,engine.world_pick_blocked(),pickFrame?.[8]??0,!!pickEquipment);
  if(effect===1)receiveFixtureAction(result);
  if(effect===2){
   const selected=pickEquipment(x,y,lastPickCamera,pickFrame);

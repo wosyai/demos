@@ -61,7 +61,9 @@ unit() scene_suit_rebase=fn{
  eye[0]=eye[0]-suit[0];eye[1]=eye[1]-suit[1];eye[2]=eye[2]-suit[2];
  suit[0]=0.0;suit[1]=0.0;suit[2]=0.0;
 };
-i32(i32,i32) scene_pick=fn(active,destination){if(active!=0&&destination!=0){1}else{0}};
+i32(i32,i32,i32) scene_pick=fn(active,equipment_target,world_target){
+ if(active!=0&&(equipment_target!=0||world_target!=0)){1}else{0}
+};
 i32 shown_slot=0;
 i32 pending_slot=0;
 bool frame_visible=false;
@@ -122,9 +124,9 @@ i32(i32) scene_epoch=fn(op){
  if(op==5){shadow_pending=false;};
  if(op==2){sky_epoch}else{if(op==6){if(shadow_pending){1}else{0}}else{world_epoch}}
 };
-i32(i32,i32,i32,i32) scene_selection=fn(op,a,b,c){
+i32(i32,i32,i32,i32,i32) scene_selection=fn(op,a,b,c,gpu){
  if(op==0){if(a!=0&&b!=0&&c!=0){1}else{0}}else{
- if(op==1){if(a!=0){1}else{if(b!=0){0}else{if(c!=0){2}else{0}}}}
+ if(op==1){if(a!=0){1}else{if(b!=0){0}else{if(c!=0&&gpu!=0){2}else{0}}}}
  else{if(op==2){if(a!=0){1}else{0}}else{0}}}
 };
 i32 atlas_side=0;
