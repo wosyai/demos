@@ -70,9 +70,9 @@ export class ApolloPose {
   const activeGrip=[0,0];
   for(let lane=0;lane<2;lane++){
    const i=this.rig.handPolicy.rigControl(3,lane),side=i===0?'Left':'Right',s=poseBinding(1,i,0);
-   const upper=index(side+'ArmUpper'),lower=index(side+'ArmLower'), wrist=index(side+'HandWrist');
+   const upper=index(side+'ArmUpper'),lower=index(side+'ArmLower'),wrist=index(side+'HandWrist'),palm=index(side+'HandPalm');
    let a=origin(joints[upper]),b=origin(joints[lower]),c=origin(joints[wrist]);
-   let control,fit,hand,controllerForward,originalRest,authored,mountedPose,rest,reach,route,published,rail,railTarget,debris=null,lift,slide,clearTarget,pole,palm,ambient=null,use,objectMotion=null,mmu=null,target,spanError,art,appleCollar=0,M;
+   let control,fit,hand,controllerForward,originalRest,authored,mountedPose,rest,reach,route,published,rail,railTarget,debris=null,lift,slide,clearTarget,pole,ambient=null,use,objectMotion=null,mmu=null,target,spanError,art,appleCollar=0,M;
    const reachOperations={
     1:()=>{control=controls[i],fit=control.fit;
    hand=arm.transform(gear,control.handle);
@@ -94,7 +94,7 @@ export class ApolloPose {
    [lift,slide]=this.rig.apolloHandRoute(reach);
    clearTarget=arm.offsetPair(railTarget,body.up,body.right,lift,-slide);
    pole=arm.pole(body.right,body.up,s,1);},
-    18:()=>{palm=index(side+'HandPalm');ambient=this.rig.ambientGrip(i,arm.distance(origin(joints[palm]),c));},
+    18:()=>{ambient=this.rig.ambientGrip(i,arm.distance(origin(joints[palm]),c));},
     6:()=>{
    use=arm.grip(route,!!ambient,!!debris,!!mountedPose,fit);
    activeGrip[i]=use>>2&1;},

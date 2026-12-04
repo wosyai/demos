@@ -15,11 +15,15 @@ for(const {module,name} of WebAssembly.Module.imports(mod))
 engine=new WebAssembly.Instance(mod,imports).exports;
 engine._start();engine.select_deck(1);
 engine.camera_mode(2);engine.camera_advance(1/60,0);
-const scene=await bindRelayParts(engine,fs.readFileSync(relayFile));
-const hand=await bindApolloHandPolicy(engine,fs.readFileSync(handFile));
-const rig=bindAvatarRig(engine,read=>{packet=null;read();return packet},hand,scene);
+let scene,hand,rig,pose;
 const raw=fs.readFileSync(bodyFile);
-const pose=new ApolloPose(openApolloGLB(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),scene),rig,scene);
+async function bindPose(){
+ scene=await bindRelayParts(engine,fs.readFileSync(relayFile));
+ hand=await bindApolloHandPolicy(engine,fs.readFileSync(handFile));
+ rig=bindAvatarRig(engine,read=>{packet=null;read();return packet},hand,scene);
+ pose=new ApolloPose(openApolloGLB(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),scene),rig,scene);
+}
+await bindPose();
 const dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
 const angle=(a,b)=>2*Math.asin(Math.min(1,dist(a,b)/2))*180/Math.PI;
 const trs=hand.arm.localTRS;
@@ -30,7 +34,7 @@ function sample(alpha){
  engine.project_visual(alpha,16/9,2);
  const frame=visual.slice(0,38);
  const controls=rig.controls(frame);
- const solved=pose.solve(frame,{contact:null});
+ const solved=pose.solve(frame,{contact:rig.stationGripContact(rig.stationGripPacket(frame))});
  const gear=hand.arm.worldBasis(false,frame.slice(0,3),rig.axes(frame).body);
  const expected=controls.map((c,i)=>{
   const p=rig.mmuGrasps()[i];
@@ -115,3 +119,38 @@ if(!process.argv.includes('--measure-only')){
  for(const [j,side] of ['Left','Right'].entries())
   assert(dist(firstPose.solved.joints[side].wrist,firstPose.expected[j])<1e-6);
 }
+
+// Repeat the same physical touch input while holding the first training rail.
+// The published game uses this real grip path, not an injected contact/mode.
+engine=new WebAssembly.Instance(mod,imports).exports;
+engine._start();engine.select_deck(1);
+await bindPose();
+engine.input_clear();
+engine.input_advance(0,0);
+const fixed=()=>engine.input_advance(1000/60,1);
+fixed();
+for(let i=0;i<260&&physics[10]!==1;i++)engine.tick(1/60,4,0,0);
+assert.equal(physics[10],1,'reach the first rail');
+engine.tick(1/60,64,0,0);
+for(let i=0;i<64&&physics[9]!==2;i++)engine.tick(1/60,0,0,0);
+assert.equal(physics[9],2,'hold the first rail');
+for(let i=0;i<8;i++)fixed();
+sample(1);
+engine.input_stick(1,390,0,-25);
+engine.input_pointer(0,36,1);
+fixed();
+assert.equal(physics[9],2,'same rail remains held after simultaneous look and stick');
+const heldEnd=sample(1);
+assert.ok(dist(heldEnd.solved.joints.Right.wrist,heldEnd.expected[1])<1e-6,
+ 'unoccupied stock glove follows its MMU control while the other glove holds the rail');
+assert(heldEnd.solved.joints.Left.wrist.every(Number.isFinite),'stock left rail grip solves');
+engine.input_release(1);
+engine.input_action(0);
+let leftRail=false;
+for(let i=0;i<64;i++){
+ const a=fixed();
+ const next=sample(a);
+ assert(next.solved.joints.Left.wrist.every(Number.isFinite));
+ if(physics[9]!==2){leftRail=true;break;}
+}
+assert(leftRail,'production detach action leaves the latched mode and stock pose still solves');
