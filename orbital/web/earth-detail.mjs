@@ -1,13 +1,14 @@
 // Ground truth is the same VIIRS acquisition at two scales. Only the visible
 // fine luminance pages live on the GPU; the base photograph owns global color.
 export function earthDetail(gl,program,invalidate,query,residency) {
- const raster=fine=>[0,1,2].map(lane=>residency.raster(fine,lane));
- const [S,slots,levels]=raster(1),unit=8;
+ const raster=fine=>[0,1,2,3].map(lane=>residency.raster(fine,lane));
+ const fineRaster=raster(1),[S,slots,levels]=fineRaster,unit=8;
+ const resizeQuality=["pixelated","low","medium","high"][residency.raster(1,4)];
  const [pagesLoc,mapLoc,pixelLoc]=['earthPages[0]','earthFine','earthTexelAngle'].map(k=>gl.getUniformLocation(program,k));
- let gpu=gl.createTexture(),large=false,seen=-1,pixelAngle=1;
+ let gpu=gl.createTexture(),atlasFormat=0,seen=-1,pixelAngle=1;
  const bind=()=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D_ARRAY,gpu);};
- const allocate=(w,d,n)=>{bind();gl.texStorage3D(gl.TEXTURE_2D_ARRAY,n,gl.R8,w,w,d);
-   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,n===1?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);
+ const allocate=(w,d,n,mipmapped)=>{bind();gl.texStorage3D(gl.TEXTURE_2D_ARRAY,n,gl.R8,w,w,d);
+   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,mipmapped?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAX_LEVEL,n-1);
    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
    for(const dir of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D_ARRAY,dir,gl.CLAMP_TO_EDGE);
@@ -22,9 +23,10 @@ export function earthDetail(gl,program,invalidate,query,residency) {
        if(!residency.current(layer,id))return;
        // Resize away from the GL path; never rebuild the other eight layers' mips.
        for(let m=1;m<levels;m++){const w=residency.side(m);
-         mips.push(await createImageBitmap(image,{resizeWidth:w,resizeHeight:w,resizeQuality:"medium"}));}
-       if(!residency.current(layer,id))return;
-       if(!large){gl.deleteTexture(gpu);gpu=gl.createTexture();allocate(S,slots,levels);large=true;}
+         mips.push(await createImageBitmap(image,{resizeWidth:w,resizeHeight:w,resizeQuality}));}
+       const transfer=residency.current(layer,id,1+atlasFormat);
+       if(!transfer)return;
+       if(transfer===2){gl.deleteTexture(gpu);gpu=gl.createTexture();allocate(...fineRaster);atlasFormat=1;}
        bind();gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer,S,S,1,gl.RED,gl.UNSIGNED_BYTE,image);
        for(let m=1;m<levels;m++){const w=residency.side(m);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,m,0,0,layer,w,w,1,gl.RED,gl.UNSIGNED_BYTE,mips[m-1]);}
        status=1;

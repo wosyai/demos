@@ -9,7 +9,8 @@ i32[32][16] tasks=[empty_tasks,empty_tasks,empty_tasks,empty_tasks,empty_tasks,e
 f64[32][16] retry=[empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry,empty_retry];
 i32 pending=0;
 i32 epoch=0;
-i32(i32,i32) raster=fn(fine,lane){if(fine==0){1}else{if(lane==0){1024}else{if(lane==1){9}else{4}}}};
+i32(i32,i32) raster=fn(fine,lane){if(fine==0){if(lane<3){1}else{0}}
+    else{if(lane==0){1024}else{if(lane==1){9}else{if(lane==2){4}else{if(lane==3){1}else{2}}}}}};
 i32(i32) mip_side=fn(level){if(level>=0&&level<raster(1,2)){raster(1,0)>>level}else{0}};
 bool(i32) slot=fn(layer){layer>=0&&layer<9};
 bool(i32) tile=fn(id){id>=0&&id<512};
@@ -18,6 +19,10 @@ unit(i32,i32) set=fn(layer,id){
 };
 bool(i32,i32) wants=fn(layer,id){
     if(slot(layer)&&tile(id)){desired[core.int_extend<u64>(layer)]==id}else{false}
+};
+# OWNERSHIP: probe keeps a desired tile alive; upload promotes only after the full mip load is ready.
+i32(i32,i32,i32) transfer=fn(layer,id,phase){
+    if(!wants(layer,id)){0}else{if(phase==1){2}else{1}}
 };
 i32(i32,i32,f64) candidates=fn(layer,mask,now){
     if(layer==9){mask}else{
