@@ -48,6 +48,7 @@ f32[8][16][16][16][5] mesh = [page2,page2,page2,page2,page2];
 f32[38] state = [0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
 f32[38] prior_state=state;
 bool present_history=false;
+f64 free_control_lead=0.0;
 f64[64] presentation=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
 bool third_person=false;
 f64 chase_progress=0.0;
@@ -2152,7 +2153,7 @@ f64(i32,f64) interface_lens=fn(cmd,reading){
 };
 unit() reset = fn {
     visor_phase=0;visor_lens=1.0;
-    present_history=false;
+    present_history=false;free_control_lead=0.0;
     anchored_head_offset=0.0;prior_head_offset=0.0;anchored_head_pitch=0.0;
     forward_marker_handoff=false;
     if(deck==0){third_person=false;};
@@ -3207,7 +3208,8 @@ unit(u64,bool,bool,bool,f64) project_frame=fn(i,blend,snap,free_eva,alpha){
         f64 value=if(!blend||(free_eva&&(i==3||i==4))){curr}
         else{if(i==3||i==21){old+projection.wrap(curr-old)*alpha}
             else{if(i<5||i==8||i==22||(!snap&&i>=12&&i<=14)||((free_eva||seat_in)&&i>=33&&i<=36)){
-                old+(curr-old)*alpha
+                f64 pose_alpha=if(free_eva&&i>=33&&i<=36){alpha+(1.0-alpha)*free_control_lead}else{alpha};
+                old+(curr-old)*pose_alpha
             }else{curr}}};
         presentation[i]=core.float_extend<f64>(core.float_trunc<f32>(value));
         project_frame(i+1,blend,snap,free_eva,alpha);
@@ -3498,7 +3500,11 @@ f64(f64,i32) input_advance=fn(period,requested){
     };
     projection.clamp(pending_time*60.0,0.0,1.0)
 };
-f64(f64,i32) frame_input_alpha=fn(period,lease){if(lease<0){1.0}else{input_advance(period,lease)}};
+f64(f64,i32) frame_input_alpha=fn(period,lease){
+    f64 alpha=if(lease<0){1.0}else{input_advance(period,lease)};
+    if(lease==1&&did_tick){free_control_lead=projection.clamp(period*0.03,0.0,0.5);};
+    alpha
+};
 i32(i32,f64,i32) frame_camera_step=fn(gate,period,reduced){if((gate&2)!=0){camera_advance(period/1000.0,reduced)}else{0}};
 unit(f64,i32,i32,i32) quality_adapt=fn(period,live,full,software){
     if(live==1&&state[15]==1.0){
