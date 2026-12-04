@@ -48,6 +48,24 @@ const {bindPointerIntent}=await import('../web/pointer-intent.mjs');
 const ptr=await bindPointerIntent(readFileSync(process.env.ORBITAL_POINTER_WASM),()=>0,ghost,ghost,ghost,()=>0,ghost);
 const {bindSceneRenderPolicy}=await import('../web/scene-render-policy.mjs');
 const scenePolicy=await bindSceneRenderPolicy(readFileSync(process.env.RENDER_WASM),ghost);
+if(process.env.SHIP_CANDIDATE){
+ // Exercise the authored GL bridge with a recorder, not a second copy of its mask logic.
+ const host=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
+ const picker=readFileSync(new URL('../web/equipment-pick.mjs',import.meta.url),'utf8');
+ assert.match(host,/meshes\(depth,eva\);/);assert.match(host,/meshes\(scene,eva,hullView\);/);
+ assert.match(picker,/drawWorld\(program,eva\);/);
+ let current,draws=[];const gl={vertexAttrib4f:ghost,uniform4f:ghost,bindVertexArray:v=>current=v,drawElements:()=>draws.push(current)};
+ const batch=vao=>({num:3,indices:true,vao});
+ const source=host.slice(host.indexOf('function meshes('),host.indexOf('let skyFbo'));
+ const draw=Function('gl','room','hull','hatchMesh','networkHull','sceneRender','spacecraftArt',source+'\nreturn meshes;')
+  (gl,batch('room'),batch('hull'),batch('hatch'),batch('network'),scenePolicy,ship);
+ const cam={eye:[100,0,0],basis:[1,0,1,0],optics:[1,1],roll:[1,0]};
+ const pass=(program,view)=>{draws=[];draw(program,true,view);return draws;};
+ const color={},depth={},pick={};
+ assert.deepEqual(pass(color,cam),['room','hatch','network']);
+ assert.deepEqual(pass(depth),['room','hull','hatch','network']);
+ assert.deepEqual(pass(pick),['room','hull','hatch','network']);
+}
 function checkHull(){
  if(!V||!hull)return;
  const cam={eye:V.slice(38,41),basis:V.slice(54,58),optics:V.slice(44,46),roll:V.slice(46,48)};
