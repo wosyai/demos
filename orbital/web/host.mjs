@@ -142,8 +142,9 @@ for(const [kind,button] of Object.entries(plaqueActions)){
  },true);
  button.addEventListener("click",event=>{
   if(flightFailed()){event.preventDefault();release();return;}
-  const admitted=!button.hidden&&(press?wosyWall?.stillAligned(kind,press.guard):wosyWall?.hasAdmittedFace(kind));
-  const action=plaquePolicy?.wasm.plaque_state(2+slot,Number(active),phase(),Number(admitted),Number(event.detail>0&&point(4)));
+  const aligned=press?Number(Boolean(wosyWall?.stillAligned(kind,press.guard))):0;
+  const face=press?0:Number(Boolean(wosyWall?.hasAdmittedFace(kind)));
+  const action=plaquePolicy?.wasm.plaque_click(slot,Number(active),phase(),Number(button.hidden),Number(!!press),aligned,face,event.detail);
   if(!action)event.preventDefault();
   else if(action===2){soundSwitch.activate(event);beginWosyLaunch();if(startup.opening_capture(1,0,(press?.type??event.pointerType)==="touch",finePointer.matches,phase()))captureDesktopLook();}
   else if(action===3){describePlaque?.();invalidate();}
