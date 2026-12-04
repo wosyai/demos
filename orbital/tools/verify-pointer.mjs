@@ -176,3 +176,6 @@ for(const id of [0,1,-1,-2147483648,2147483647]){
  assert.equal(stick(2,0,id),1);native.clear();assert.equal(stick(4,0,id),0);
 }
 console.log('PASS five native pointer-ID ranges, two fixed sticks remain independent, wrong ID and clear are exact');
+
+for(const touch of [false,true])for(const roster of [false,true])
+ assert.equal(wasm.pointer_release_route(touch,roster),touch||roster?1:2);

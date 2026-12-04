@@ -74,3 +74,13 @@ for(let i=0;i<6;i++){
  assert.equal(policy.material(7,i,512,3,1),Math.floor(i/3)*512);
 }
 console.log('PASS integrated renderer labels, atlas defer/reject/duplicate/upload outcomes, material readiness and shadow lifecycle');
+
+// Compare the WOSY traversal with the actual former order across every optional draw.
+for(let flags=0;flags<2048;flags++)for(let facts=0;facts<16;facts++){
+ const [apple,body,power,pick]=[1,2,4,8].map(bit=>Number(Boolean(facts&bit)));
+ const count=policy.colorStep(-1,flags,apple,body,power,pick);
+ const actual=Array.from({length:count},(_,slot)=>policy.colorStep(slot,flags,apple,body,power,pick)).filter(Boolean);
+ const baseline=[1,flags&8?2:0,apple?3:0,4,flags&16?5:0,6,flags&64?7:0,8,
+  (flags&128)&&power?9:0,flags&256?10:0,11,body?12:0,flags&8?13:14,pick?15:0,16,body?17:0,flags&2?18:0].filter(Boolean);
+ assert.deepEqual(actual,baseline,{flags,facts});
+}

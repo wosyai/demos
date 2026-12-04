@@ -21,7 +21,13 @@ for(const [search,branded] of cases){
  assert.equal(events.length,Number(branded),search);
  assert.equal(document.title,branded?'Wosy — A language for agents':'Orbital / Kestrel Station');
  const q=new URLSearchParams(search);
- const pack=session.opening_options(1,q.get('entry')==='orbital',q.get('suit')==='procedural',0,0,0,0,0);
+ const option=(key,slot)=>{
+  const v=q.get(key)??"";
+  return session.session_option_value(slot,v.length,...[0,3,6,9].map(i=>(v.charCodeAt(i)||0)+(v.charCodeAt(i+1)||0)*65536+(v.charCodeAt(i+2)||0)*4294967296));
+ };
+ assert.equal(option("entry",0),Number(q.get("entry")==="orbital"),search);
+ assert.equal(option("suit",1),Number(q.get("suit")==="procedural"),search);
+ const pack=session.opening_options(1,option('entry',0),option('suit',1),0,0,0,0,0,0);
  assert.equal(Boolean(pack&1),branded,search);
 }
 console.log('PASS same first-paint and session route in eight packaged URL cases');
