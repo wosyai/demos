@@ -29,10 +29,10 @@ export class ApolloPose {
    const tag=flags[ib],side=(tag&3)-1;
    if(side<0)return;
    this.gloveMasks[side][ib>>>5]|=1<<(ib&31);
-   const jointType=(tag>>>2&7)-1,bend=tag>>>5&15,held=tag>>>9&15;
+   const jointType=(tag>>>2&7)-1;
    if(jointType<0)return;
    const inv=asset.bind[ib];
-   this.knuckles[side?'Right':'Left'].push([node,jointType,axis(inv.slice(0,3)),bend?bend-1:undefined,held?held-1:undefined]);
+   this.knuckles[side?'Right':'Left'].push([node,tag,axis(inv.slice(0,3))]);
   });
  }
  solve(frame,options={}){
@@ -146,9 +146,9 @@ export class ApolloPose {
      install(thumb,arm.bend(joints[thumb],axis,poseBlend(2,authored.opposition,fit,0)));
     },
     6:()=>{
-     for(const [joint,jointType,axis,bendIndex,heldLane] of this.knuckles[side]){
-      const bend=arm.finger(art.flex[jointType],heldLane===undefined?0:art.heldFingerFlex[heldLane],
-       objectMotion?.closure??0,mmu&&bendIndex!==undefined?authored.bends[bendIndex]:0,fit);
+     const rows=[art.flex,art.heldFingerFlex,authored?.bends];
+     for(const [joint,tag,axis] of this.knuckles[side]){
+      const bend=arm.digit(tag,Boolean(mmu),objectMotion?.closure??0,fit,rows);
       install(joint,arm.bend(joints[joint],axis,bend));
      }
     }

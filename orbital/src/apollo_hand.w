@@ -320,5 +320,15 @@ unit() debris_reach=fn{
  if(w>0.0){out.debris(scene.debris_status(8),scene.debris_status(10),scene.debris_status(9),w);};
 };
 f64(f64,f64,f64,f64,f64) finger_bend=fn(open,rail,closure,controller,fit){open+rail+0.58*closure+controller*fit};
+digit_input=extern wasm "apollo_digit_input" {f64(i32,i32) sample;};
+f64(i32,i32,f64,f64) suit_digit_input=fn(tag,mounted,closure,fit){
+ i32 joint=tag/4%8-1;
+ i32 bend=tag/32%16;
+ i32 held_index=tag/512%16;
+ f64 opened=digit_input.sample(0,joint);
+ f64 held=if(held_index==0){0.0}else{digit_input.sample(1,held_index-1)};
+ f64 controller=if(mounted!=0&&bend!=0){digit_input.sample(2,bend-1)}else{0.0};
+ finger_bend(opened,held,closure,controller,fit)
+};
 
 %%end

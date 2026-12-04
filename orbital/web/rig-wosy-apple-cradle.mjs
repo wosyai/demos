@@ -1,10 +1,12 @@
 export async function bindApolloHandPolicy(engine,bytes){
  let stockReachOps,handInput,palette,shift,orientation,held,wire,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls;
+ let digitRows;
  const viewBasis=new Float64Array(4);
  const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_stock_view:{op(i){return stockReachOps[i]();}},
  apollo_camera_math:{cos:Math.cos,sin:Math.sin,result(a,b,c,d){viewBasis[0]=a;viewBasis[1]=b;viewBasis[2]=c;viewBasis[3]=d;}},
+ apollo_digit_input:{sample(row,index){return digitRows[row][index];}},
  apollo_body_catalog:{
-  control(i,lane){const c=catalogControls[i>>1];return (i&1?c.handle:c.stem)[lane];},
+  control(side,part,lane){const {stem,handle}=catalogControls[side];return [stem,handle][part][lane];},
   material(i,a,b,c,d){catalogMaterials[i]=[a,b,c,d];},
   ellipsoid(j,m,f,d,x,y,z,a,b,c){catalogRows.push(["shell",j,[x,y,z],a,b,c,catalogMaterials[m],f,d]);},
   bevel(j,m,f,x,y,z,a,b,c,r){catalogRows.push(["box",j,[x,y,z],[a,b,c],catalogMaterials[m],f,r]);},
@@ -139,6 +141,10 @@ export async function bindApolloHandPolicy(engine,bytes){
    },
    reach:wasm.arm_reach,route:wasm.arm_route,contact:wasm.pose_contact,grip:wasm.pose_grip,rail:wasm.pose_rail,
    finger:wasm.finger_bend,
+   digit(tag,mounted,closure,fit,rows){
+    digitRows=rows;
+    try{return wasm.suit_digit_input(tag,Number(mounted),closure,fit);}finally{digitRows=null;}
+   },
    object(){held=null;wasm.object_grip();return held;},
    debris(){held=null;wasm.debris_reach();return held;},
    transform:(m,p)=>vec(0,m,p),
