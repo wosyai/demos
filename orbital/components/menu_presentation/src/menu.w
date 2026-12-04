@@ -393,6 +393,18 @@ i32(i32,f64,f64,f64,f64) keyboard_code=fn(n,a,b,c,d){
  result
 };
 i32(i32,i32,i32) keyboard_modifiers=fn(alt,control,meta){if(alt!=0||control!=0||meta!=0){1}else{0}};
+i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) keyboard_focus=
+fn(mode,select_target,input_target,text_target,editable_target,plaque_link,plaque_start,plaque_controls,
+   button_ancestor,select_ancestor,input_ancestor,dialog_ancestor,text_ancestor,editable_ancestor,anchor_ancestor,shift){
+ if(mode==0){
+  (if(select_target!=0||input_target!=0||text_target!=0||editable_target!=0||plaque_link!=0||plaque_start!=0||plaque_controls!=0){1}else{0})+
+  (if(button_ancestor!=0||select_ancestor!=0||input_ancestor!=0||dialog_ancestor!=0||editable_ancestor!=0){2}else{0})+
+  (if(anchor_ancestor!=0){4}else{0})+(if(shift!=0){8}else{0})
+ }else{
+  (if(button_ancestor!=0||input_ancestor!=0||dialog_ancestor!=0||text_ancestor!=0||editable_ancestor!=0){1}else{0})+
+  (if(select_ancestor!=0){2}else{0})
+ }
+};
 i32(i32,i32,i32,i32,i32,i32,i32,i32) keyboard_flight=fn(code,down,active,playing,modified,blocked,repeat,kit){
  keyboard.flight(code,down,active,playing,modified,blocked,repeat,kit)
 };

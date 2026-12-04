@@ -213,6 +213,9 @@ i32(i32) flight_activity=fn(op){
  else{if(op==3){flight_active=false;0}
  else{if(op==4&&flight_active&&phase==2){flight_active=false;2}else{if(flight_active){1}else{0}}}}}}}}
 };
+i32(i32,i32) flight_fatal_step=fn(slot,branded){
+ if(slot<0){11}else{if(slot==8&&branded==0){0}else{slot+1}}
+};
 i32(f64,f64) opening_portrait=fn(w,h){if(w/h<1.12){1}else{0}};
 i32(i32) audio_contact=fn(paused){
  if(flight_active&&phase==2&&paused==0){1}else{0}

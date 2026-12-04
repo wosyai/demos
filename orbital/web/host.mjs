@@ -78,17 +78,22 @@ const flightFailed=()=>Boolean(startup?.flight_activity(6));
 function failRequiredAsset(asset,cause){
  if(!(startup.flight_activity(5)&4))return;
  requiredAssetFailure=Error(asset+" could not load. Reload to try again.",{cause});
- activity(3);
- relayAudio.setActive(false);
- releaseDesktopLook();
- engine?.interface_command(2);
- pauseDialog.close();
- $("launch-settings").append(qualityLabel);
- $("intro").hidden=false;
- $("error").textContent=requiredAssetFailure.message;
- for(const id of ["start","training","reentry"])$(id).disabled=true;
- setOpeningFailure(requiredAssetFailure.message);reportOpeningFailure();
- console.error(requiredAssetFailure);
+ const count=startup.flight_fatal_step(-1,wosyHome);
+ for(let slot=0;slot<count;slot++){
+  switch(startup.flight_fatal_step(slot,wosyHome)){
+   case 1:activity(3);break;
+   case 2:relayAudio.setActive(false);break;
+   case 3:releaseDesktopLook();break;
+   case 4:engine?.interface_command(2);pauseDialog.close();break;
+   case 5:$("launch-settings").append(qualityLabel);break;
+   case 6:$("intro").hidden=false;break;
+   case 7:$("error").textContent=requiredAssetFailure.message;break;
+   case 8:for(const id of ["start","training","reentry"])$(id).disabled=true;break;
+   case 9:setOpeningFailure(requiredAssetFailure.message);break;
+   case 10:reportOpeningFailure();break;
+   case 11:console.error(requiredAssetFailure);break;
+  }
+ }
 }
 function uploadRequiredAsset(asset,upload){
  if(flightFailed())return;
@@ -1944,14 +1949,15 @@ function keyCode({code}){
 }
 const escapeKey=({key})=>menuPolicy?.keyboard_escape_key(key.length,keyboardWord(key,0),keyboardWord(key,3));
 const keyMods=e=>menuPolicy.keyboard_modifiers(e.altKey,e.ctrlKey,e.metaKey);
+function keyboardFocus(mode,node,shift){
+ const targets=["select","input","textarea","[contenteditable]"].map(tag=>Boolean(node?.matches(tag)));
+ const ancestors=["button","select","input","dialog","textarea","[contenteditable]","a"].map(tag=>Boolean(node?.closest(tag)));
+ return menuPolicy.keyboard_focus(mode,...targets,node===plaqueLink,node===plaqueStart,node===plaqueControls,...ancestors,shift);
+}
 function flightKeyboard(e,down){
  if(!menuPolicy)return;
  const node=e.target instanceof HTMLElement?e.target:null;
- const editing=Boolean(node?.matches("select,input,textarea,[contenteditable]"));
- const introControl=node===plaqueLink||node===plaqueStart||node===plaqueControls;
- const blocked=Number(editing||introControl)
-  |(Number(Boolean(node?.closest("button,select,input,dialog,[contenteditable]")))<<1)
-  |(Number(Boolean(node?.closest("a")))<<2)|(Number(e.shiftKey)<<3);
+ const blocked=keyboardFocus(0,node,e.shiftKey);
  const packet=menuPolicy.keyboard_flight(keyCode(e),Number(down),Number(active),Number(canPlay()),
    keyMods(e),blocked,Number(e.repeat),engine?.kit_status?.()??0);
  if(pointerPolicy?.keyboard_effect(packet))e.preventDefault();
@@ -2523,8 +2529,7 @@ function forwardMissionShortcut(intent){
 }
 function missionKeyboard(e,down){
  const node=e.target instanceof HTMLElement?e.target:null;
- const blocked=Number(Boolean(node?.closest("button,input,dialog,textarea,[contenteditable]")))
-    |(Number(Boolean(node?.closest("select")))<<1);
+ const blocked=menuPolicy?keyboardFocus(1,node,e.shiftKey):0;
  const intent=menuPolicy?.keyboard_mission(keyCode(e),Number(down),keyMods(e),
     blocked,Number(e.repeat),Number(flightInputLive()))??0;
  if(intent===6){

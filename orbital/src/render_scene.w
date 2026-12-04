@@ -44,7 +44,6 @@ i32(i32,i32,f64,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) scene_plan=fn(viewp
  (if(body&&model!=0&&!entry){512}else{0})+
  (if(body&&sky!=0){1024}else{0})
 };
-# Opaque/depth contributors before occlusion and snapshot publication; overlays last.
 i32(i32,i32,i32,i32,i32,i32) scene_color_step=fn(slot,passes,apple,body,power_pose,pick){
  i32 command=0;
  if(slot<0){command=17;};
@@ -67,7 +66,6 @@ i32(i32,i32,i32,i32,i32,i32) scene_color_step=fn(slot,passes,apple,body,power_po
  if(slot==16&&(passes&2)!=0){command=18;};
  command
 };
-# The late scene observes the post-drift HUD state before projecting overlays.
 i32(i32,i32) scene_overlay_step=fn(slot,ink){
  i32 command=0;
  if(slot<0){command=6;};

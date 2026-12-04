@@ -2,7 +2,6 @@
 i32(i32,i32) opening_shell=fn(orbital,procedural){
  if(orbital!=0||procedural!=0){0}else{1}
 };
-# Query names are the browser wire. Recognized values and their meaning live here.
 i32(i32,i32,f64,f64,f64,f64) opening_value=fn(option,n,a,b,c,d){
  i32 matched=0;
  if((option==0)&&n==7&&a==420914266223.0&&b==416619429993.0&&c==108.0&&d==0.0){matched=1;};

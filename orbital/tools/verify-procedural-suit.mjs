@@ -80,6 +80,8 @@ assert.equal(hand.proceduralDigits().length,12);
 const poses=[],uploads=[],draws=[],constants=new Map();
 const gl=new Proxy({},{
  get(_,k){
+  if(k==="NO_ERROR")return 0;
+  if(k==="isContextLost")return ()=>false;
   if(/^[_A-Z]+$/.test(k)){if(!constants.has(k))constants.set(k,constants.size+1);return constants.get(k);}
   if(k==='bufferData')return (_,payload)=>{if(ArrayBuffer.isView(payload))uploads.push(payload);};
   if(k==='bufferSubData')return (_,__,data)=>{poses.push(data);};
@@ -98,4 +100,4 @@ engine.project_visual(1,1,1);
 body.draw(frame,{camera:{eye:view.subarray(38,41),yaw:view[41],pitch:view[42]},optics:[1,1],thirdPerson:true});
 assert(draws.length>0,'procedural body rendered rather than backing off to a baked arm');
 assert(poses.length>0&&poses[0].every(Number.isFinite));
-console.log('PASS actual Wosy rig builds and draws the full fallback EVA suit, including all 12 articulated digit joints');
+console.log('PASS actual Wosy rig builds and draws the full explicitly selected procedural EVA suit, including all 12 articulated digit joints');

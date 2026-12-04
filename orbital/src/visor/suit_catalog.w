@@ -10,7 +10,6 @@ bridge=extern wasm "apollo_body_catalog" {
  i32(i32,i32) group_field;
  unit(i32,i32,i32,i32,i32) group_create;
 };
-# Group order is first appearance of the exact catalog identity, not RGB equality.
 i32 groups=0;
 unit() catalog_start=fn{groups=0;};
 i32(i32,i32,i32,i32,i32) group_index=fn(i,j,m,f,d){

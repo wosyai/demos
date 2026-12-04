@@ -212,7 +212,6 @@ i32(i32) plaque_description=fn(page_index){
 };
 i32(i32,i32) plaque_art_index=fn(layout,page_index){(if(layout==0){0}else{2})+page_index};
 i32(f64,f64) plaque_art_admitted=fn(width,height){if(width<300.0||height<180.0){0}else{1}};
-# Artwork count and precision are part of the visual recipe, not WebGL constraints.
 i32(i32,i32) plaque_binding=fn(op,fact){
  if(op==0){2}else{if(op==1){3}else{if(op==2){if(fact==0){600}else{400}}
  else{if(op==3){i32 n=plaque_page_recipe(0,6,0);if(fact==n*n){1}else{0}}else{if(fact==0){1}else{0}}}}}
