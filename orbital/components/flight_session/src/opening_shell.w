@@ -15,6 +15,7 @@ i32(i32,i32,f64,f64,f64,f64) opening_value=fn(option,n,a,b,c,d){
 i32(i32,f64,f64,f64,f64,i32,f64,f64,f64,f64) opening_request=fn(en,ea,eb,ec,ed,sn,sa,sb,sc,sd){
  opening_shell(opening_value(0,en,ea,eb,ec,ed),opening_value(1,sn,sa,sb,sc,sd))
 };
+i32(i32) opening_resource=fn(route){if(route==1){1}else{if(route==0){0}else{-1}}};
 i32(i32,i32,i32,i32,i32) opening_failure=fn(operation,branded,selector_error,installed,reported){
  if(operation==0){
   if(selector_error!=0){7}else{if(installed==0){11}else{

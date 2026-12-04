@@ -22,6 +22,8 @@ builder = "web"
 run_runner = "test"
 [targets.menu.artifacts.main.profiles.dev.exports]
 interface_packet = "interface_packet"
+interface_dom_packet = "interface_dom_packet"
+timing_save_disabled = "timing_save_disabled"
 interface_row = "interface_row"
 visor_bounds = "visor_bounds"
 interface_copy = "interface_copy"

@@ -120,10 +120,19 @@ view = extern wasm "menu_view" { unsafe unit(i32,i32,*?u8,u32) text; unit(i32) i
 i32 slot=0;
 i32 part=0;
 bool record_interface_rows=false;
+bool interface_dom_copy=false;
 i32 interface_rows=0;
 unit(std.utf8) emit=fn(s){
  if(record_interface_rows&&slot>0){interface_rows=interface_rows|(1<<slot);};
  unsafe {view.text(slot,part,s.data,core.int_trunc<u32>(s.length));};
+ if(interface_dom_copy&&slot>0){
+  if(part==0||part==3){unsafe{view.text(slot,4,s.data,core.int_trunc<u32>(s.length));};};
+  if(part==1&&s.length>0){
+   std.utf8 separator=": ";
+   unsafe{view.text(slot,5,separator.data,core.int_trunc<u32>(separator.length));};
+   unsafe{view.text(slot,5,s.data,core.int_trunc<u32>(s.length));};
+  };
+ };
 };
 unit(i32,i32) timing_copy=fn(line,flag){
  slot=0;part=0;
@@ -219,6 +228,12 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32) interface_packet=fn(phase,foreground,playin
  i32 mode=describe_interface(phase,foreground,playing,coarse,camera,quality,audio,active);
  record_interface_rows=false;mode
 };
+i32(i32,i32,i32,i32,i32,i32,i32,i32) interface_dom_packet=fn(phase,foreground,playing,coarse,camera,quality,audio,active){
+ interface_dom_copy=true;
+ i32 dom_mode=interface_packet(phase,foreground,playing,coarse,camera,quality,audio,active);
+ interface_dom_copy=false;dom_mode
+};
+i32(i32) timing_save_disabled=fn(state){if(state==2){0}else{1}};
 i32(i32,i32,i32) interface_address=fn(wanted,at,position){
  if(at>=18){if(wanted<0){position}else{0}}else{
    if((interface_rows&(1<<at))!=0){

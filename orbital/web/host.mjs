@@ -30,9 +30,13 @@ const main = canvas.parentElement;
 const options=new URLSearchParams(location.search);
 const openingReceipt=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningReceipt");
 const openingMode=openingReceipt?.value;
+const openingResourceReceipt=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningResource");
+const openingResource=openingResourceReceipt?.value;
 const openingFault=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningFault");
 const embeddedOpeningFailure=openingFault?.value;
 if(openingReceipt?.writable!==false||openingReceipt.configurable!==false||
+   openingResourceReceipt?.writable!==false||openingResourceReceipt.configurable!==false||
+   !(Object.is(openingResource,0)||openingResource===1)||
    !(Object.is(openingMode,0)||openingMode===1)||openingFault?.writable!==false||
    openingFault.configurable!==false||typeof embeddedOpeningFailure!=="function"){
  const error=openingContractError("The WOSY opening selector did not provide a valid route.");
@@ -1108,43 +1112,50 @@ function uploadIndexed(...args){
  uploadRequiredAsset(0,()=>uploadIndexedBatch(...args));
 }
 function uploadIndexedBatch(p,n,e,ne,kind,base,start){
- if(n<0||n%8||ne<=0||ne%3||ne/3>=6680||kind<0||kind>8||base<0||start<0)
-  throw Error("Invalid Wosy indexed mesh");
+ const header=sceneRender.uploadHeader(n,ne,kind,base,start);
+ if(!header)throw Error("Invalid Wosy indexed mesh");
+ if(header<0)throw Error("Invalid full indexed batch");
  let vertices=new Float32Array(engine.memory.buffer,p,n),elements=new Uint16Array(engine.memory.buffer,e,ne);
- const slot=sceneRender.uploadBatch(kind),id=sceneRender.uploadActuator(kind);
+ const nativeMotion=[0,1,2].map(lane=>{
+  const field=sceneRender.uploadMotion(kind,lane);
+  return field<0?NaN:engine.scenery_motion(field);
+ });
+ const receipt=(lane,bufferReady=0)=>sceneRender.uploadReceipt(n,ne,kind,base,start,bufferReady,lane,...nativeMotion);
+ const slot=receipt(1),id=receipt(2);
+ const batch=[room,hull,hatchMesh,networkHull][slot];
+ const transfer=receipt(0,+Boolean(batch.indices));
+ if(!transfer)throw Error("Unmatched Wosy actuator slice");
  let artRanges;
- if(slot===3){
+ if(receipt(5)){
   const art=spacecraftArt.assemble(vertices,elements);
   vertices=art.vertices;elements=art.elements;n=vertices.length;ne=elements.length;
   artRanges=art.ranges;
  }
- const batch=[room,hull,hatchMesh,networkHull][slot];
+ const captures=[
+  ()=>{},()=>spacecraftArt.captureRoom(vertices,elements),
+  ()=>spacecraftArt.captureHull(vertices,elements),
+  ()=>spacecraftArt.captureRoomSlice(id,base,start,vertices,elements)
+ ];
  gl.bindVertexArray(batch.vao);gl.bindBuffer(gl.ARRAY_BUFFER,batch.buffer);
- if(id<0){
-  if(base||start)throw Error("Invalid full indexed batch");
+ const transferNative=[null,()=>{
   gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
   batch.indices??=gl.createBuffer();
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,batch.indices);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,elements,gl.STATIC_DRAW);
   return ()=>{
-   if(slot===0)spacecraftArt.captureRoom(vertices,elements);
-   if(slot===1)spacecraftArt.captureHull(vertices,elements);
-   batch.num=ne;batch.vertexCapacity=n/8;
-   if(slot===3)batch.art=artRanges;
+   captures[receipt(4)]();
+   sceneRender.uploadCommit(kind,n,ne);
+   batch.num=receipt(3);
+   if(receipt(5))batch.art=artRanges;
    invalidate(4);
   };
- }else{
-  if(!batch.indices||base!==engine.scenery_motion(11+id)||n/8>ne||base+n/8>batch.vertexCapacity||
-    start*8!==engine.scenery_motion(2*id)||ne*8!==engine.scenery_motion(2*id+1)||start+ne>batch.num)
-   throw Error("Unmatched Wosy actuator slice");
-  gl.bufferSubData(gl.ARRAY_BUFFER,base*32,vertices);
+ },()=>{
+  gl.bufferSubData(gl.ARRAY_BUFFER,sceneRender.uploadOffset(0,base),vertices);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,batch.indices);
-  gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,start*2,elements);
- }
- return ()=>{
-  spacecraftArt.captureRoomSlice(id,base,start,vertices,elements);
-  invalidate(4);
- };
+  gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,sceneRender.uploadOffset(1,start),elements);
+  return ()=>{captures[receipt(4)]();invalidate(4);};
+ }];
+ return transferNative[transfer]();
 }
 function meshes(program,eva,hullCamera=null,stationView=false){
  // The body uses an integer joint default in generic slot 3. Station
@@ -1152,10 +1163,13 @@ function meshes(program,eva,hullCamera=null,stationView=false){
  gl.vertexAttrib4f(3,0,0,0,1);
  gl.uniform4f(program.armPose,0,0,0,-1);
  gl.bindVertexArray(room.vao);
- if(room.indices){
-  if(!hullCamera||spacecraftArt.roomVisible(stationView,hullCamera))gl.drawElements(gl.TRIANGLES,room.num,gl.UNSIGNED_SHORT,0);
- }else gl.drawArrays(gl.TRIANGLES,0,room.num);
- const hasHull=!!hull.num&&(!hullCamera||spacecraftArt.hullVisible(hullCamera));
+ const cameraPresent=Boolean(hullCamera);
+ const roomDraw=sceneRender.stationDraw(0,Boolean(room.indices),0,cameraPresent,
+  cameraPresent?spacecraftArt.roomVisible(stationView,hullCamera):0);
+ if(roomDraw===2)gl.drawElements(gl.TRIANGLES,room.num,gl.UNSIGNED_SHORT,0);
+ if(roomDraw===1)gl.drawArrays(gl.TRIANGLES,0,room.num);
+ const hasHull=sceneRender.stationDraw(1,0,Boolean(hull.num),cameraPresent,
+  cameraPresent?spacecraftArt.hullVisible(hullCamera):0);
  const mask=sceneRender.mesh(eva,hasHull,!!hatchMesh.num,!!networkHull.num,Boolean(hullCamera&&networkHull.art),1,0);
  if(mask&1){gl.bindVertexArray(hull.vao);gl.drawElements(gl.TRIANGLES,hull.num,gl.UNSIGNED_SHORT,0);}
  if(mask&2){gl.bindVertexArray(hatchMesh.vao);gl.drawElements(gl.TRIANGLES,hatchMesh.num,gl.UNSIGNED_SHORT,0);}
@@ -1163,7 +1177,7 @@ function meshes(program,eva,hullCamera=null,stationView=false){
   gl.bindVertexArray(networkHull.vao);
   if(mask&4){
    for(const p of spacecraftArt.visible(networkHull.art,hullCamera))
-    gl.drawElements(gl.TRIANGLES,p.count,gl.UNSIGNED_SHORT,p.start*2);
+    gl.drawElements(gl.TRIANGLES,p.count,gl.UNSIGNED_SHORT,sceneRender.uploadOffset(1,p.start));
   }else gl.drawElements(gl.TRIANGLES,networkHull.num,gl.UNSIGNED_SHORT,0);
  }
 }
@@ -1348,7 +1362,7 @@ const menuIds=[null,"resume","pause-options","pause-controls","pause-restart","p
 const menuNode=slot=>slot===9?relaySound:$(menuIds[slot]);
 function readMenu(){
  menuRows=[];
- const state=menuPolicy.interface_packet(engine.interface_command(0),Number(!document.hidden),Number(canPlay()),
+ const state=menuPolicy.interface_dom_packet(engine.interface_command(0),Number(!document.hidden),Number(canPlay()),
    Number(coarseShadow),engine.camera_mode(0),Number(nativeQuality),Number(soundSwitch.enabled()),Number(active));
  const rows=menuRows;menuRows=null;
  const visible=Array.from({length:menuPolicy.interface_row(-1)},(_,i)=>{
@@ -1362,9 +1376,7 @@ function bindMenu(packet){
  for(const slot of [1,2,3,4,5,6,7,8,9,10,11,12,13,17]){
   const node=menuNode(slot),parts=byId.get(slot);node.hidden=!parts;
   if(!parts)continue;
-  const [label,value,,long]=parts;
-  const recipe=menuString("interface_copy",value?.length??0,long?.length??0);
-  const copy=[label,label+recipe.text+value,long][recipe.state];
+  const copy=parts[4];
   if(node.textContent!==copy)node.textContent=copy;
  }
  if(packet.title?.[1]&&$("pause-heading").textContent!==packet.title[1])$("pause-heading").textContent=packet.title[1];
@@ -1787,7 +1799,7 @@ function setupTiming(){
  const renderer=sceneRender.timingRenderer(!!rendererInfo,!!rasterSoftware);
  start.onclick=()=>{
    const state=startup.timing_trace_toggle();
-   start.textContent=copy(1,state);save.disabled=state!==2;
+   start.textContent=copy(1,state);save.disabled=Boolean(menuPolicy.timing_save_disabled(state));
  };
  save.onclick=()=>{
    const bytes=timingTrace.collect(()=>startup.timing_trace_report(renderer));
@@ -2125,7 +2137,7 @@ try{
   fetch(new URL("../assets/spacecraft-art.mesh",import.meta.url)),
   fetch(new URL("../wasm/relay_parts.wasm",import.meta.url)),
   fetch(new URL("../wasm/contact_layout.wasm",import.meta.url)),
-  wosyHome?fetch(new URL("../wasm/drift.wasm",import.meta.url)):null,
+  [()=>null,()=>fetch(new URL("../wasm/drift.wasm",import.meta.url))][openingResource](),
   fetch(new URL("../wasm/apollo_hand.wasm",import.meta.url)),
   fetch(new URL("../wasm/turned_mesh.wasm",import.meta.url)),
   fetch(new URL("../wasm/visor_text.wasm",import.meta.url)),
@@ -2222,8 +2234,11 @@ try{
  menuPolicy=(await WebAssembly.instantiate(await menuResponse.arrayBuffer(),{...controlInk.imports,...visorArt.imports,menu_view:{
   text(slot,part,p,n){
    const text=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));
-   if(menuRows)(menuRows[slot]??=[])[part]=text;
-   else menuText+=text;
+   if(menuRows){
+    const row=menuRows[slot]??=[];
+    if(part===5)row[4]+=text;
+    else row[part]=text;
+   }else menuText+=text;
   },
   integer(n){menuText+=String(n);}
  },menu_layout_view:hologramLayout.view,telemetry_view:{
@@ -2270,8 +2285,8 @@ try{
  scene=program(vs(materialArt),fs(sun,materialArt));space=program(svs,sfs(sun,skyArt));skyCopy=program(svs,skyCopyFS);depth=program(depthVS(sun),depthFS);room=batch();hull=batch();networkHull=batch();hatchMesh=batch();
  // Standard Canvas2D text into existing WebGL; does not ask Chrome for
  // experimental HTML-in-Canvas. The independent world plaque startup remains exact.
- if(wosyHome){
-  if(!driftResponse?.ok)throw Error("Drift presentation could not be downloaded.");
+ if(driftResponse!==null){
+  if(!driftResponse.ok)throw Error("Drift presentation could not be downloaded.");
   driftPolicy=await bindDriftPolicy(engine,await driftResponse.arrayBuffer(),createDriftProjection(gl,program,view));
  }
  if(!contactResponse.ok)throw Error("Contact presentation could not be downloaded.");

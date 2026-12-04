@@ -10,15 +10,17 @@
  if(!bytes){hardFailure("Build the WOSY browser package before serving this page.");return;}
  const q=new URLSearchParams(location.search);
  const wire=key=>{const s=q.get(key)??"";const c=i=>s.charCodeAt(i)||0;return[s.length,...[0,3,6,9].map(i=>c(i)+65536*c(i+1)+4294967296*c(i+2))];};
- let openingFailure,receipt;
+ let openingFailure,receipt,resource;
  try{
   const wasm=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))));
   openingFailure=wasm.exports.opening_failure;
   receipt=wasm.exports.opening_request(...wire("entry"),...wire("suit"));
-  if(!(Object.is(receipt,0)||receipt===1)||typeof openingFailure!=="function")throw Error("Invalid WOSY opening receipt.");
+  resource=wasm.exports.opening_resource(receipt);
+  if(!(Object.is(receipt,0)||receipt===1)||!(Object.is(resource,0)||resource===1)||typeof openingFailure!=="function")throw Error("Invalid WOSY opening receipt.");
  }catch{hardFailure("The WOSY opening selector did not load. Reload the packaged game.");return;}
  Object.defineProperty(globalThis,"orbitalOpeningFault",{value:openingFailure});
  Object.defineProperty(globalThis,"orbitalOpeningReceipt",{value:receipt});
+ Object.defineProperty(globalThis,"orbitalOpeningResource",{value:resource});
  if(receipt===0)document.title="Orbital / Kestrel Station";
  else{root.dataset.wosyBrand="";root.dataset.wosyOpening="loading";}
  document.addEventListener("error",event=>{

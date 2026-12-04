@@ -34,3 +34,35 @@ for(let i=0;i<20000;i++){
  checks++;
 }
 console.log('PASS complete scene visibility/scan masks and plaque exit boundary',checks);
+
+// The real WOSY GPU receipt owns header, destination, bounds, and byte offsets.
+assert.equal(app.scene_upload_header(800,120,1,0,0),1);
+assert.equal(app.scene_upload_header(800,120,1,1,0),-1);
+for(const args of [[799,120,1,0,0],[800,0,1,0,0],[800,121,1,0,0],[800,20040,1,0,0],[800,120,9,0,0],[800,120,1,0,-1]]){
+ assert.equal(app.scene_upload_header(...args),0);
+}
+const receipt=(args,lane,ready=1,...facts)=>app.scene_upload_receipt(...args,ready,lane,...facts);
+const slice=[24,6,4,4,3], facts=[4,24,48];
+assert.equal(receipt(slice,0,1,...facts),0,'room capacity must come from the successful full commit');
+app.scene_upload_commit(1,800,120);
+assert.equal(receipt(slice,0,1,...facts),2);
+assert.equal(receipt(slice,0,0,...facts),0);
+assert.equal(receipt(slice,0,1,5,24,48),0);
+assert.equal(receipt(slice,0,1,4,32,48),0);
+assert.equal(receipt(slice,0,1,4,24,56),0);
+assert.equal(receipt([32,6,4,97,3],0,1,97,24,48),0);
+assert.equal(receipt([24,6,4,4,116],0,1,4,928,48),0);
+assert.equal(receipt([56,6,4,4,3],0,1,...facts),0);
+assert.deepEqual([0,1,2].map(lane=>app.scene_upload_motion(4,lane)),[13,4,5]);
+assert.equal(app.scene_upload_offset(0,4),128);
+assert.equal(app.scene_upload_offset(1,3),6);
+assert.equal(app.scene_upload_offset(0,134217728),4294967296);
+assert.deepEqual([0,1,2,3,4,5].map(lane=>receipt([800,120,7,0,0],lane,0,NaN,NaN,NaN)),[1,3,-1,120,0,1]);
+assert.deepEqual([0,1,2,3,4,5].map(lane=>receipt(slice,lane,1,...facts)),[2,0,2,6,3,0]);
+assert.equal(app.scene_station_draw(0,0,0,1,0),1);
+assert.equal(app.scene_station_draw(0,1,0,0,0),2);
+assert.equal(app.scene_station_draw(0,1,0,1,0),0);
+assert.equal(app.scene_station_draw(0,1,0,1,1),2);
+assert.equal(app.scene_station_draw(1,0,0,0,1),0);
+assert.equal(app.scene_station_draw(1,0,1,0,0),1);
+assert.equal(app.scene_station_draw(1,0,1,1,0),0);

@@ -113,6 +113,11 @@ i32(i32,i32,i32,i32) scene_frame=fn(op,w,h,lost){
   else{pending_slot=0;0}
  }else{if(op==2){bool was=frame_visible;frame_visible=false;if(was){1}else{0}}else{0}}}
 };
+i32(i32,i32,i32,i32,i32) scene_station_draw=fn(lane,indexed,present,camera,test_result){
+ if(lane==0){
+  if(indexed==0){1}else{if(camera==0||test_result!=0){2}else{0}}
+ }else{if(present!=0&&(camera==0||test_result!=0)){1}else{0}}
+};
 i32(i32,i32,i32,i32,i32,i32,i32) scene_mesh=fn(eva,hull,hatch,network,view,static_only,imported_arm){
  (if(eva!=0&&hull!=0){1}else{0})+
  (if(eva!=0&&hatch!=0){2}else{0})+
@@ -267,6 +272,41 @@ i32(i32) scene_upload_batch=fn(mesh_kind){
 };
 i32(i32) scene_upload_actuator=fn(mesh_kind){
  if(mesh_kind>=2&&mesh_kind<=6){mesh_kind-2}else{-1}
+};
+i32 room_upload_vertices=0;
+i32 room_upload_indices=0;
+i32(i32,i32,i32,i32,i32) scene_upload_header=fn(words,indices,kind,base,start){
+ if(words<0||words%8!=0||indices<=0||indices%3!=0||indices/3>=6680||kind<0||kind>8||base<0||start<0){0}
+ else{if(scene_upload_actuator(kind)<0&&(base!=0||start!=0)){-1}else{1}}
+};
+i32(i32,i32) scene_upload_motion=fn(kind,lane){
+ i32 actuator=scene_upload_actuator(kind);
+ if(actuator<0){-1}else{if(lane==0){11+actuator}else{2*actuator+lane-1}}
+};
+i32(i32,i32,i32,i32,i32,i32,i32,f64,f64,f64) scene_upload_receipt=fn(words,indices,kind,base,start,buffer_ready,lane,motion_base,motion_start,motion_size){
+ i32 actuator=scene_upload_actuator(kind);
+ i32 slot=scene_upload_batch(kind);
+ if(lane==0){
+  if(actuator<0){1}else{
+   i32 vertices=words/8;
+   i64 vertex_end=core.int_extend<i64>(base)+core.int_extend<i64>(vertices);
+   i64 index_end=core.int_extend<i64>(start)+core.int_extend<i64>(indices);
+   if(buffer_ready==0||core.sint_to_float<f64>(base)!=motion_base||vertices>indices||
+      vertex_end>core.int_extend<i64>(room_upload_vertices)||
+      core.sint_to_float<f64>(start)*8.0!=motion_start||core.sint_to_float<f64>(indices)*8.0!=motion_size||
+      index_end>core.int_extend<i64>(room_upload_indices)){0}else{2}
+  }
+ }else{if(lane==1){slot}else{if(lane==2){actuator}else{if(lane==3){indices}else{
+  if(lane==4){if(actuator>=0){3}else{if(slot==0){1}else{if(slot==1){2}else{0}}}}else{
+   if(lane==5){if(slot==3){1}else{0}}else{0}
+  }
+ }}}}
+};
+f64(i32,i32) scene_upload_offset=fn(lane,entry){core.sint_to_float<f64>(entry)*(if(lane==0){32.0}else{2.0})};
+unit(i32,i32,i32) scene_upload_commit=fn(kind,words,indices){
+ if(scene_upload_actuator(kind)<0&&scene_upload_batch(kind)==0){
+  room_upload_vertices=words/8;room_upload_indices=indices;
+ };
 };
 i32(i32,i32) scene_quality=fn(quality_event,quality_option){
  if(quality_event==1){if(quality_option==1){0}else{1}}
