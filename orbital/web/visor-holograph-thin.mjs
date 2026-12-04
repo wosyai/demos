@@ -50,10 +50,10 @@ export async function bindVisorText(bytes){
   const t=report.telemetry??{};
   const words=[report.section,report.objective,report.help,report.compact,report.prompt,report.contact,report.alert,report.zoom,
    t.state,t.speed,t.fuel,t.oxygen,t.altitude,t.capacity,t.other];
-  words.push(...Array(5),...[0,1,2,3,4,5,6,7,8,9,10,11].map(art.label));
+  words.push("held","recoil",...Array(3),...[0,1,2,3,4,5,6,7,8,9,10,11].map(art.label));
   state={art,words:words.map(value=>value==null?null:encoder.encode(String(value)))};
   ctx.save();
-  try{policy.visor_panel(tile,width,height,layout.low,report.burn,t.fuelRatio??-1);}
+  try{policy.visor_panel(tile,width,height,layout.status[2],layout.status[3],layout.low,layout.portrait,report.burn,t.fuelRatio??-1);}
   finally{ctx.restore();state=null;}
  };
  return fit;
@@ -61,14 +61,6 @@ export async function bindVisorText(bytes){
 function stroke(ctx,pts,color){
  ctx.beginPath();pts.forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));
  ctx.strokeStyle=color;ctx.stroke();
-}
-function ink(ctx,fitText,string,x,y,size,weight,color,maxWidth,mono=false){
- ctx.save();
- ctx.font=weight+' '+size+'px '+(mono?'ui-monospace, Consolas, monospace':'system-ui, sans-serif');
- ctx.fillStyle=color;
- const [fitted]=fitText(ctx,string,maxWidth);
- if(fitted)ctx.fillText(fitted,x,y);
- ctx.restore();
 }
 function hairline(ctx,pts,tone,weight=.78){
  ctx.save();ctx.lineWidth=weight;ctx.shadowColor=tone;ctx.shadowBlur=2.6;
@@ -90,49 +82,12 @@ function scrim(ctx,art,w,h,opacity=.86){
  ctx.fillStyle='rgba(3,18,27,'+opacity+')';
  ctx.beginPath();art.path(0,w,h).forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));ctx.closePath();ctx.fill();
 }
-function contents(ctx,fitText,layout,report,only,atlas,art){
- const [routeTex,statusTex,alertTex]=atlas;
- const [,,w,H]=layout.route,[,,sW,sH]=layout.status;
- const contact=art.choice(5,['','held','recoil'].indexOf(report.contact));
- const {section,alert}=report;
- const pfill=art.color(0,0),minor=art.color(1,0),ember=art.color(2,0);
- const tone=art.color(3,contact),blocks=art.blocks(!!section,false,!!alert,0,false);
- function tile(rect,width,height,fn){
-  if(rect!==only)return;
-  const [,,tw,th]=rect;
-  ctx.clearRect(0,0,tw,th);
-  ctx.save();ctx.scale(tw/width,th/height);fn();ctx.restore();
- }
- tile(routeTex,w,H,()=>{
-  scrim(ctx,art,w,H);
-  const [x,header,sectionSize,sectionWeight]=art.inkMetrics(0);
-  stroke(ctx,art.path(1,sW,sH),art.color(7,0));
-  hairline(ctx,art.path(2,sW,sH),art.color(8,0));
-  dotAt(ctx,7,header-2,1.2,art.color(4,contact));
-  if(blocks&1)ink(ctx,fitText,section,x,header,sectionSize,sectionWeight,minor,art.textWidth(0,w),true);
-  const [,,headline,,headlineWeight]=art.type(0,w,0,0,layout.low);
-  ctx.font=headlineWeight+' '+headline+'px system-ui, sans-serif';
-  const titles=fitText(ctx,report.objective,art.textWidth(1,w),1,H);
-  titles.forEach((value,i)=>{const [x,y,size,range,weight]=art.type(0,w,0,i,layout.low);ink(ctx,fitText,value,x,y,size,weight,tone,range);});
-  const lead=art.choice(2,contact,layout.portrait,Boolean(report.compact),Boolean(report.help));
-  const line1=lead===1?art.label(0):lead===2?art.label(1):lead===3?report.help:report.compact;
-  const [,,body,bodyWeight]=art.inkMetrics(9);
-  ctx.font=bodyWeight+' '+body+'px system-ui, sans-serif';
-  const start=art.type(1,w,titles.length,0,layout.low)[1];
-  const help=art.text(line1),prompt=art.text(report.prompt);
-  const showPrompt=art.choice(3,contact,Boolean(prompt),!art.same(help,prompt),0);
-  const lines=fitText(ctx,help,art.textWidth(1,w),2,H,start,Boolean(showPrompt));
-  lines.forEach((value,i)=>{const [x,y,size,range,weight]=art.type(1,w,titles.length,i,layout.low);ink(ctx,fitText,value,x,y,size,weight,minor,range);});
-  const promptY=art.type(1,w,titles.length,lines.length,layout.low)[1];
-  if(art.promptFits(showPrompt,promptY,H))ink(ctx,fitText,prompt,x,promptY,12,710,pfill,art.textWidth(1,w));
- });
- tile(statusTex,sW,sH,()=>fitText.panel(ctx,art,1,layout,report,sW,sH));
- if(blocks&4)tile(alertTex,layout.alertW,layout.alertH,()=>{
-  const width=layout.alertW,[x,alertY]=art.inkMetrics(8);
-  scrim(ctx,art,width,layout.alertH,.94);
-  hairline(ctx,art.path(4,sW,sH),art.color(9,0));
-  ink(ctx,fitText,alert,x,alertY,art.layoutRule(3,contact),art.layoutRule(4,contact),ember,art.textWidth(6,width));
- });
+function contents(ctx,paint,layout,report,tile,rect,art){
+ const [,,tw,th]=rect;
+ const [width,height]=[layout.route.slice(2),layout.status.slice(2),[layout.alertW,layout.alertH]][tile];
+ ctx.clearRect(0,0,tw,th);
+ ctx.save();ctx.scale(tw/width,th/height);
+ try{paint.panel(ctx,art,tile,layout,report,width,height);}finally{ctx.restore();}
 }
 
 // One WebGL draw for curved visor glass and WOSY direction marks.
@@ -263,7 +218,7 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
     l.sheet.width=l.rect[2]*raster;l.sheet.height=l.rect[3]*raster;
     l.ctx.setTransform(raster,0,0,raster,0,0);
    }
-   if(plan&(1<<i))contents(l.ctx,fitText,layout,r,l.rect,atlasZones,art);
+   if(plan&(1<<i))contents(l.ctx,fitText,layout,r,i,l.rect,art);
   }
   if(plan&8){positionMemo=pos;drawLayout={...layout,detached};art.compose(drawLayout,r,putProjected);}
   return Boolean(plan&8);
