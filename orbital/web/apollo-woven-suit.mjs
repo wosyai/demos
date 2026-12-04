@@ -421,10 +421,10 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
  const UBO=3, TEX=8, palette=gl.createBuffer();
  gl.uniformBlockBinding(p,gl.getUniformBlockIndex(p,'ApolloJoints'),UBO);
  gl.bindBuffer(gl.UNIFORM_BUFFER,palette);gl.bufferData(gl.UNIFORM_BUFFER,89*64,gl.DYNAMIC_DRAW);
- if(!hasEquipment)meshes.push(...rigidMesh(gl,pose.rig.handPolicy,createEquipment(pose.rig.neutralControls(),pose.rig.handPolicy)));
  const pass=pose.rig.handPolicy.suitPass;
+ if(pass.equip(hasEquipment))meshes.push(...rigidMesh(gl,pose.rig.handPolicy,createEquipment(pose.rig.neutralControls(),pose.rig.handPolicy)));
  const plume=createPlume(gl,pose.rig.handPolicy.plumeMesh());
- const plumes=[{...plume,joint:87},{...plume,joint:88}];
+ const plumes=Array.from({length:pass.plumes(-1)},(_,i)=>({...plume,joint:pass.plumes(i)}));
  gl.bindVertexArray(null);
  let last=null,visor=null;
  return {
@@ -432,7 +432,8 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
   draw(frame,{camera, optics, thirdPerson=false, sunDirection=[.5674,.611,.5521], roll=[1,0],stationSun=false,earthLighting,shadowDetail=false,renderFraction=1,depthClip=[1.002,.10],...opts}){
    last=pose.solve(frame,opts);visor=null;
    gl.useProgram(p);gl.uniform3fv(U.eye,camera.eye);
-   gl.uniform2f(U.activeGrip,thirdPerson?(last.activeGrip?.[0]??0):0,thirdPerson?(last.activeGrip?.[1]??0):0);
+   const mode=pass.mode(thirdPerson,Boolean(opts.cameraTransfer),stock,frame[32]===1);
+   gl.uniform2f(U.activeGrip,pass.grip(mode,last.activeGrip?.[0]??0),pass.grip(mode,last.activeGrip?.[1]??0));
    if(S){
     gl.uniform1i(S.sunMap,2);
     gl.uniform1i(S.stationSun,Number(stationSun));
@@ -447,7 +448,6 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
    gl.uniform1i(U.albedo,TEX);gl.uniform1f(U.plume,0);gl.uniform1i(U.firstPerson,!thirdPerson);
    gl.bindBuffer(gl.UNIFORM_BUFFER,palette);gl.bufferSubData(gl.UNIFORM_BUFFER,0,last.palette);
    gl.bindBufferBase(gl.UNIFORM_BUFFER,UBO,palette);gl.activeTexture(gl.TEXTURE0+TEX);
-   const mode=pass.mode(thirdPerson,Boolean(opts.cameraTransfer),stock,frame[32]===1);
    const fullInterior=mode===1;
    gl.uniform1i(U.stockEyeSeat,Number(fullInterior));
    gl.uniform1i(U.interiorOptic,0);gl.uniform1i(U.helmetInteriorPart,0);
@@ -473,7 +473,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
     gl.uniform1i(U.mapped,Boolean(m.tex));gl.uniform1i(U.baked,Boolean(m.baked));
     if(m.baked){
      gl.vertexAttrib4f(4,1,0,0,0);
-     const cull=thirdPerson&&!gl.isEnabled(gl.CULL_FACE);
+     const cull=pass.cull(mode)&&!gl.isEnabled(gl.CULL_FACE);
      if(cull)gl.enable(gl.CULL_FACE);
      const range=m.ranges?.[pass.range(mode,Boolean(last.detailedHand))];
      const args=[thirdPerson,m.len,m.nearCount,m.closeCount,range?.[0]??-1,range?.[1]??0];
