@@ -1,5 +1,6 @@
 %%start
 opening=namespace session "opening_shell.w";
+trace=namespace session "trace.w";
 i32 phase=2;
 bool world_ready=true;
 bool skipped=false;
@@ -211,6 +212,20 @@ f64(i32) timing_record=fn(lane){
   (if(fraction>=0.5){whole+1.0}else{if(fraction< -0.5){whole-1.0}else{whole}})/10.0
  }
 };
+i32() timing_trace_toggle=fn{
+ i32 result=timing_toggle(trace.size());
+ if(result==1){trace.clear();};
+ result
+};
+i32(f64,i32,f64,f64,f64,f64,f64,f64) timing_trace_frame=fn(t,active,w,h,deck,leg,phase,locked){
+ i32 effect=timing_frame(t,active,trace.size());
+ if((effect&1)!=0){trace.record(timing_record(0),timing_record(1),w,h,deck,leg,phase,locked);};
+ effect
+};
+unit(i32) timing_trace_report=fn(renderer){trace.report(renderer);};
+unit(f64,f64) timing_trace_readout=fn(w,h){trace.readout(w,h,timing_value(2));};
+unit() timing_trace_filename=fn{trace.filename();};
+i32() timing_trace_revoke=fn{1000};
 bool flight_active=false;
 bool asset_failed=false;
 i32(i32) flight_activity=fn(op){
