@@ -50,6 +50,8 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     recipes={
         'spacecraft-art.mesh':('tools/bake-rack-faces.py','assets/spacecraft-art.mesh'),
         'apollo-material.webp':('tools/bake-apollo-webp.py','assets/apollo-material.png'),
+        'nebula.jpg':('tools/bake-anchored-stars.py','assets/starfield.jpg'),
+        'star-anchors.bin':('tools/bake-anchored-stars.py','assets/starfield.jpg'),
     }
     unknown=set(authored)-set(recipes)
     if unknown:raise ValueError('Unrecognized source-authored browser assets '+repr(sorted(unknown)))
@@ -65,7 +67,8 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         recipe_spec=importlib.util.spec_from_file_location('orbital_authored_bake',path)
         module=importlib.util.module_from_spec(recipe_spec)
         recipe_spec.loader.exec_module(module)
-        built=bytes(module.bake(old))
+        baker=module.bake_descriptors if name=='star-anchors.bin' else module.bake
+        built=bytes(baker(old))
         if sha(built)!=digests[name]:raise ValueError('Regenerated asset digest mismatch: '+name)
         source_assets[name]=built
     entry='index.html'

@@ -9,6 +9,27 @@ uniform int moonReady;
 uniform highp sampler2DArray earthFine;
 uniform int earthPages[9];
 uniform float earthTexelAngle;
+uniform highp usampler2D anchorMap;
+
+vec2 cdf(vec2 x){vec2 t=clamp(x,-1.,1.);return .5+t*(1.-.5*abs(t));}
+vec3 restoredCore(vec2 uv,vec2 gx,vec2 gy){
+ vec2 p=vec2(fract(uv.x),clamp(uv.y,0.,.99999994))*(2.*vec2(${xyz(43,2,1)}));
+ ivec2 bin=ivec2(p*.5);
+ highp uvec4 code=texelFetch(anchorMap,bin,0);
+ highp uint w=code.x|(code.y<<8u)|(code.z<<16u)|(code.w<<24u);
+ if(w==0u)return vec3(0.);
+ vec2 delta=p-(vec2(bin)*2.+1.+vec2(w&63u,(w>>6u)&63u)*${profile[45].toFixed(3)}-${profile[46].toFixed(1)});
+ vec3 color=vec3((w>>12u)&31u,(w>>17u)&15u,(w>>21u)&15u)/vec3(31.,15.,15.);
+ color=color*color*${profile[47].toFixed(9)};
+ vec2 width=max(vec2(.001),(abs(gx)+abs(gy))*(2.*vec2(${xyz(43,2,1)})));
+ float r=${xyz(48,1,2)}+float((w>>25u)&7u)*${profile[49].toFixed(2)};
+ vec2 cover=(cdf((delta+.5*width)/r)-cdf((delta-.5*width)/r))*r/width;
+ const float wide=${profile[50].toFixed(1)};
+ vec2 halo=(cdf((delta+.5*width)/wide)-cdf((delta-.5*width)/wide))*wide/width;
+ float sharp=float(w>>28u)/15.;
+ return color*(sharp*cover.x*cover.y+(1.-sharp)*halo.x*halo.y*(r/ wide)*(r/ wide));
+}
+
 vec3 orbitalStars(vec3 ray) {
   // Atlas-locked dust; dark void and bright stellar cores stay ungraded.
   const mat3 galaxy=mat3(${xyz(20,9,7)});
@@ -16,7 +37,7 @@ vec3 orbitalStars(vec3 ray) {
   vec2 uv=vec2(atan(q.x,-q.z)*.159154943+.5,acos(clamp(q.y,-1.,1.))*.318309886);
   vec2 gx=dFdx(uv),gy=dFdy(uv);
   gx.x-=round(gx.x); gy.x-=round(gy.x);
-  vec3 plate=textureGrad(starMap,uv,gx,gy).rgb;
+  vec3 plate=textureGrad(starMap,uv,gx,gy).rgb+restoredCore(uv,gx,gy);
   float density=dot(plate,vec3(.2126,.7152,.0722));
   float dust=smoothstep(.013,.115,density);
   float exposure=mix(.70,1.38,dust)*(1.-.28*smoothstep(.32,.77,density));
