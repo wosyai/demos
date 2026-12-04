@@ -37,8 +37,10 @@ unit(f64,f64,f64,f64,f64) chamfer=fn(x,y,w,h,c){
     canvas.op(0);canvas.point(0,x+c,y);canvas.point(1,x+w,y);canvas.point(1,x+w,y+h-c);
     canvas.point(1,x+w-c,y+h);canvas.point(1,x,y+h);canvas.point(1,x,y+c);canvas.op(1);
 };
+std.utf8 control_sans_family="system-ui, sans-serif";
+std.utf8 control_mono_family="ui-monospace, Consolas, monospace";
 unit(i32,f64,f64,f64,f64,i32,i32,i32,Tone) word=fn(id,x,y,s,max,weight,mono,align,t){
-    std.utf8 face=if(mono==0){"system-ui, sans-serif"}else{"ui-monospace, Consolas, monospace"};
+    std.utf8 face=if(mono==0){control_sans_family}else{control_mono_family};
     color(0,t);unsafe{canvas.text(id,x,y,s,max,weight,align,face.data,core.int_trunc<u32>(face.length));};
 };
 unit(i32,f64,f64,f64) ring=fn(i,cx,cy,r){

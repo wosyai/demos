@@ -91,7 +91,7 @@ i32(i32,i32,i32,f64,f64) menu_ink_receipt=fn(op,a,b,w,h){
   }
  }else{if(op==1){
   if(hud_choice(0,a,menu_ink_next_knob,0,0)!=0){
-   i32 slot=menu_ink_next_knob;menu_ink_next_knob=slot+1;slot
+   i32 assigned_knob=menu_ink_next_knob;menu_ink_next_knob=assigned_knob+1;assigned_knob
   }else{-1}
  }else{if(op==2){hud_choice(1,if(menu_ink_uploaded){1}else{0},a,b,0)}
  else{if(op==3){menu_ink_uploaded=true;0}

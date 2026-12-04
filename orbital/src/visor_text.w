@@ -117,8 +117,10 @@ panel=extern wasm "visor_panel_canvas" {
     unsafe unit(*?u8,u32,f64,f64) scrim;
     unit(f64,f64,f64,f64,f64) style;
 };
+std.utf8 panel_sans_family="system-ui, sans-serif";
+std.utf8 panel_mono_family="ui-monospace, Consolas, monospace";
 unit(f64,f64,f64,f64,i32,i32,bool) set_panel_font=fn(x,y,size,weight,tone,accent,mono){
-    std.utf8 family=if(mono){"ui-monospace, Consolas, monospace"}else{"system-ui, sans-serif"};
+    std.utf8 family=if(mono){panel_mono_family}else{panel_sans_family};
     unsafe{panel.font(x,y,size,weight,tone,accent,family.data,core.int_trunc<u32>(family.length));};
 };
 u64(i64) memory_size=fn(n){core.int_extend<u64>(core.int_trunc<u32>(n))};
