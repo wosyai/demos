@@ -6,14 +6,62 @@ export function earthDetail(gl,program,invalidate,query,residency) {
  const resizeQuality=["pixelated","low","medium","high"][residency.raster(1,4)];
  const [pagesLoc,mapLoc,pixelLoc]=['earthPages[0]','earthFine','earthTexelAngle'].map(k=>gl.getUniformLocation(program,k));
  let gpu=gl.createTexture(),atlasFormat=0,seen=-1,pixelAngle=1;
- const bind=()=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D_ARRAY,gpu);};
- const allocate=(w,d,n,mipmapped)=>{bind();gl.texStorage3D(gl.TEXTURE_2D_ARRAY,n,gl.R8,w,w,d);
+ const bind=(texture=gpu)=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D_ARRAY,texture);};
+ const allocate=(texture,w,d,n,mipmapped)=>{bind(texture);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,n,gl.R8,w,w,d);
    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,mipmapped?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAX_LEVEL,n-1);
    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
    for(const dir of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D_ARRAY,dir,gl.CLAMP_TO_EDGE);
  };
- allocate(...raster(0));
+ function readFault(){
+   if(gl.isContextLost())return -3;
+   let hadError=false;
+   for(let error=gl.getError();error!==gl.NO_ERROR;error=gl.getError()){
+     if(error===gl.CONTEXT_LOST_WEBGL||gl.isContextLost())return -3;
+     hadError=true;
+   }
+   return gl.isContextLost()?-3:hadError?-1:0;
+ }
+ if(!gpu||readFault())throw Error("Earth texture initialization started with a WebGL error");
+ allocate(gpu,...raster(0));
+ if(readFault())throw Error("Earth texture initialization failed");
+ function upload(layer,transfer,image,mips){
+   // Existing WebGL errors belong to the commands before this transaction.
+   const prior=readFault();
+   if(prior)return prior===-3?-3:-4;
+   let candidate=null,mayHaveOverwritten=false;
+   try{
+     if(transfer===2){
+       candidate=gl.createTexture();
+       if(!candidate)return readFault()===-3?-3:-1;
+       allocate(candidate,...fineRaster);
+       const allocationFault=readFault();
+       if(allocationFault)return allocationFault;
+     }
+     bind(candidate??gpu);
+     const bindingFault=readFault();
+     if(bindingFault)return bindingFault;
+     mayHaveOverwritten=candidate===null;
+     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer,S,S,1,gl.RED,gl.UNSIGNED_BYTE,image);
+     for(let m=1;m<levels;m++){
+       const w=residency.side(m);
+       gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,m,0,0,layer,w,w,1,gl.RED,gl.UNSIGNED_BYTE,mips[m-1]);
+     }
+     const fault=readFault();
+     if(fault)return fault===-3?-3:mayHaveOverwritten?-2:-1;
+     if(candidate){
+       const priorTexture=gpu;
+       gpu=candidate;candidate=null;atlasFormat=1;
+       gl.deleteTexture(priorTexture);
+     }
+     return 1;
+   }catch{
+     const fault=readFault();
+     return fault===-3?-3:mayHaveOverwritten?-2:-1;
+   }finally{
+     if(candidate)gl.deleteTexture(candidate);
+   }
+ }
  function load(layer,id,x,y) {
    const image=new Image();
    const finish=(status)=>{if(residency.finish(layer,id,status,performance.now()))invalidate();pump();};
@@ -26,11 +74,8 @@ export function earthDetail(gl,program,invalidate,query,residency) {
          mips.push(await createImageBitmap(image,{resizeWidth:w,resizeHeight:w,resizeQuality}));}
        const transfer=residency.current(layer,id,1+atlasFormat);
        if(!transfer)return;
-       if(transfer===2){gl.deleteTexture(gpu);gpu=gl.createTexture();allocate(...fineRaster);atlasFormat=1;}
-       bind();gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer,S,S,1,gl.RED,gl.UNSIGNED_BYTE,image);
-       for(let m=1;m<levels;m++){const w=residency.side(m);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,m,0,0,layer,w,w,1,gl.RED,gl.UNSIGNED_BYTE,mips[m-1]);}
-       status=1;
-     }catch{status=-1;}finally{for(const bmp of mips)bmp.close();finish(status);}
+       status=upload(layer,transfer,image,mips);
+     }catch{status=gl.isContextLost()?-3:-1;}finally{for(const bmp of mips)bmp.close();finish(status);}
    };
    image.onerror=()=>finish(-1);
    image.src=new URL('../assets/earth-detail/'+String(y).padStart(2,'0')+'-'+String(x).padStart(2,'0')+'.avif',import.meta.url).href;
