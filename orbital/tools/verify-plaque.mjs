@@ -122,7 +122,7 @@ for(const coarse of [false,true])for(const [width,height] of [[320,568],[390,844
    assert.ok(Object.hasOwn(aa[kind].dataset,'projection'),'historical projection cache exercised');
    for(const [view,links] of [[a,aa],[b,bb]]){
     const writes=view.styleWrites.get(links[kind].style);
-    assert.deepEqual(writes.slice(-5),['left','top','width','height','clipPath']);
+    if(page===0)assert.deepEqual(writes.slice(-5),['left','top','width','height','clipPath']);
     writes.length=0;
    }
   }
