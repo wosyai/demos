@@ -212,11 +212,10 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
    for(let layer=0;layer<keys.length;layer++)if(membership&(1<<layer))keys[layer].push(value);
   }
   const pos=JSON.stringify(keys[3]);
-  const dirty=layers.map((l,i)=>{
-   const key=JSON.stringify(keys[i]),different=l.key!==key;
-   if(different)l.key=key;
-   return different;
-  });
+  const observed=keys.slice(0,layers.length).map(key=>JSON.stringify(key));
+  const dirty=layers.map((layer,i)=>layer.key!==observed[i]);
+  // This is the native serialization mirror, not an admission or paint gate.
+  layers.forEach((layer,i)=>{layer.key=observed[i];});
   const changed=art.dirtyLayers(...dirty,0);
   const plan=art.cache(0,1,density,hardware,changed,pos!==positionMemo,!!r.alert),raster=plan>>>8;
   for(const [i,l] of layers.entries()){

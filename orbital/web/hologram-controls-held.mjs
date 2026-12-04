@@ -1,10 +1,10 @@
 import {requireCleanGpu} from "./scene-render-policy.mjs";
-const FONT_FACE=["system-ui, sans-serif","ui-monospace, Consolas, monospace"];
 const ALIGN=["left","center","right"];
 const color=(r,g,b,a)=>"rgba("+r+","+g+","+b+","+a+")";
 
 export function createControlInkTransport(){
- let ctx,copy,gradient,knobs;
+ let ctx,copy,gradient,knobs,memory;
+ const decoder=new TextDecoder();
  const view={
   op(code){
    if(code===0)ctx.beginPath();
@@ -20,16 +20,17 @@ export function createControlInkTransport(){
   stroke(width){ctx.lineWidth=width;ctx.stroke();},
   gradient(x,y,x1,y1){gradient=ctx.createLinearGradient(x,y,x1,y1);},
   stop(frac,r,g,b,a){gradient.addColorStop(frac,color(r,g,b,a));},
-  text(slot,x,y,size,max,weight,mono,align){
-   ctx.font=weight+" "+size+"px "+FONT_FACE[mono];ctx.textAlign=ALIGN[align];
+  text(slot,x,y,size,max,weight,align,address,length){
+   const face=decoder.decode(new Uint8Array(memory.buffer,address,length));
+   ctx.font=weight+" "+size+"px "+face;ctx.textAlign=ALIGN[align];
    ctx.fillText(copy[slot],x,y,max);
   },
   thumb(index,x,y,r){knobs.set([x,y,r],index*3);},
  };
  function paint(policy,canvas,kind,rect,words,focus,hover,caption,danger,value,mark){
-  ctx=canvas;copy=words;
+  ctx=canvas;copy=words;memory=policy.memory;
   try{policy.ink_item(kind,...rect,focus,hover,caption,danger,value,mark);}
-  finally{ctx=null;copy=null;gradient=null;}
+  finally{ctx=null;copy=null;gradient=null;memory=null;}
  }
  return {imports:{menu_ink_view:view,menu_ink_math:{sqrt:Math.sqrt}},
  paint(policy,canvas,item){

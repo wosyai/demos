@@ -1,4 +1,5 @@
 %%start
+std=namespace std "bootstrap.w";
 canvas=extern wasm "menu_ink_view" {
     unit(i32) op;
     unit(i32,f64,f64) point;
@@ -7,7 +8,7 @@ canvas=extern wasm "menu_ink_view" {
     unit(f64) stroke;
     unit(f64,f64,f64,f64) gradient;
     unit(f64,i32,i32,i32,f64) stop;
-    unit(i32,f64,f64,f64,f64,i32,i32,i32) text;
+    unsafe unit(i32,f64,f64,f64,f64,i32,i32,*?u8,u32) text;
     unit(i32,f64,f64,f64) thumb;
 };
 system=extern wasm "menu_ink_math" {f64(f64) sqrt;};
@@ -37,7 +38,8 @@ unit(f64,f64,f64,f64,f64) chamfer=fn(x,y,w,h,c){
     canvas.point(1,x+w-c,y+h);canvas.point(1,x,y+h);canvas.point(1,x,y+c);canvas.op(1);
 };
 unit(i32,f64,f64,f64,f64,i32,i32,i32,Tone) word=fn(id,x,y,s,max,weight,mono,align,t){
-    color(0,t);canvas.text(id,x,y,s,max,weight,mono,align);
+    std.utf8 face=if(mono==0){"system-ui, sans-serif"}else{"ui-monospace, Consolas, monospace"};
+    color(0,t);unsafe{canvas.text(id,x,y,s,max,weight,align,face.data,core.int_trunc<u32>(face.length));};
 };
 unit(i32,f64,f64,f64) ring=fn(i,cx,cy,r){
     if(i<4){
