@@ -3,7 +3,7 @@ out=extern wasm "apollo_batch_view" {
  i32(i32,i32) info;
  f64(i32,i32) lane;
  f64(i32,i32) material;
- unsafe unit(*?u8,*?u8,i32) vertices;
+ unsafe unit(*?u8,i32,*?u8,i32) vertices;
  unit(i32) index;
  unsafe unit(*?u8,i32) packed_elements;
  unit(i32,i32,i32) range_span;
@@ -166,7 +166,7 @@ i32(i32) pack=fn(total){
    vertex_buffer=unsafe{core.alloc(core.int_extend<u64>(capacity)*40,4)};
    joint_buffer=unsafe{core.alloc(core.int_extend<u64>(capacity),1)};
    i32 status=if(vertex_buffer==null||joint_buffer==null){0}else{pack_rows(total)};
-   if(status!=0){unsafe{out.vertices(vertex_buffer,joint_buffer,vertex_count);};};
+   if(status!=0){unsafe{out.vertices(vertex_buffer,vertex_count*10,joint_buffer,vertex_count);};};
    unsafe{core.free(original_elements);};
    if(vertex_buffer!=null){unsafe{core.free(vertex_buffer);};};
    if(joint_buffer!=null){unsafe{core.free(joint_buffer);};};
