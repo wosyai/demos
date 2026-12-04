@@ -79,3 +79,35 @@ if(!process.argv.includes('--measure-only')){
   assert(Math.max(...metrics['ik'+side+'M'])<1e-6,'MMU endpoint must remain within the arm span');
  }
 }
+
+// Use the same WOSY ingress as browser touch controls, with two presentation
+// samples per fixed simulation step. The touch look and thrust events coincide.
+engine.select_deck(1);
+engine.input_clear();
+engine.input_advance(0,0);
+engine.input_advance(1000/60,1);
+const before=sample(1),beforeTick=[...physics];
+engine.input_stick(0,390,20,-20);
+engine.input_stick(1,390,0,-23);
+engine.input_pointer(36,-17,1);
+const early=engine.input_advance(1000/120,1);
+assert.equal(engine.input_status()&8,0);
+assert.deepEqual(physics,beforeTick,'a half-step render must not advance physics');
+assert.ok(angle(sample(early).solved.helmetForward,before.solved.helmetForward)<1e-6);
+const first=engine.input_advance(1000/120,1);
+assert.equal(engine.input_status()&8,8);
+const firstPose=sample(first);
+const end=sample(1);
+const visibleAngle=angle(firstPose.solved.helmetForward,before.solved.helmetForward);
+const result={fixedTicksUntilFirstVisibleAim:visibleAngle>1e-6?1:2,inputToFirstPoseMs:visibleAngle>1e-6?1000/60:1000/40,
+ firstVisibleDegrees:visibleAngle,remainingDegrees:angle(firstPose.solved.helmetForward,end.solved.helmetForward),
+ leftFixedTick:physics.slice(33,35),rightFixedTick:physics.slice(35,37)};
+console.log('touch',JSON.stringify(result));
+if(!process.argv.includes('--measure-only')){
+ assert.equal(result.fixedTicksUntilFirstVisibleAim,1);
+ assert(visibleAngle>7);
+ assert(result.remainingDegrees<1e-6);
+ assert(Math.hypot(...result.leftFixedTick)>0&&Math.hypot(...result.rightFixedTick)>0);
+ for(const [j,side] of ['Left','Right'].entries())
+  assert(dist(firstPose.solved.joints[side].wrist,firstPose.expected[j])<1e-6);
+}

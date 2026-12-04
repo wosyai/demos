@@ -812,7 +812,10 @@ for(const aspect of [390/844,16/9]){
 }
 engine.tick(1/60,4,.05,.02);
 const mid=visualOf(.5,16/9);
-assert.equal(mid[3],Math.fround(still[3]+(state[3]-still[3])*.5),'visual interpolation preserves the legacy f32 pose row');
+assert.equal(mid[3],state[3],'free EVA presents latest fixed-tick head yaw');
+assert.equal(mid[4],state[4],'free EVA presents latest fixed-tick head pitch');
+assert.equal(mid[21],Math.fround(still[21]+(state[21]-still[21])*.5),'torso remains interpolated');
+assert.equal(mid[34],Math.fround(still[34]+(state[34]-still[34])*.5),'left control travel is interpolated');
 assert.equal(mid[15],state[15]);
 engine.select_reentry();engine.tick(0,0,0,0);
 const entry=visualOf(.2,390/844);
