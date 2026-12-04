@@ -69,8 +69,11 @@ def extract(data):
     wide=2.7
     lo=(energy@weight)/wide**2
     hi=peak@weight
-    # Per-anchor maximum observed core intensity defines the core/halo energy split.
-    fraction=np.clip(((natural@weight)*1.08-lo)/np.maximum(.001,hi-lo),0,1)
+    # Calibrate per-anchor peak response for footprint filtering; the two lobes
+    # still divide the same extracted total, leaving the residual atlas untouched.
+    core_signal=natural@weight
+    projected_gain=np.interp(core_signal,[10.,65.,180.],[1.27,1.29,1.34])
+    fraction=np.clip((core_signal*projected_gain-lo)/np.maximum(.001,hi-lo),0,1)
     ratio=np.rint(fraction*15).clip(0,15).astype('uint32')
     # Companded linear intensity; retaining RGB ratios near the noise floor.
     color=np.rint(np.sqrt(peak[anchor]/512)*[31,15,15]).clip(0,31).astype('uint32')
