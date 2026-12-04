@@ -99,12 +99,16 @@ assert.equal(engine.input_status()&8,8);
 const firstPose=sample(first);
 const end=sample(1);
 const visibleAngle=angle(firstPose.solved.helmetForward,before.solved.helmetForward);
-const result={fixedTicksUntilFirstVisibleAim:visibleAngle>1e-6?1:2,inputToFirstPoseMs:visibleAngle>1e-6?1000/60:1000/40,
+const after=engine.input_advance(1000/120,1);
+assert.equal(engine.input_status()&8,0);
+const laterAngle=angle(sample(after).solved.helmetForward,before.solved.helmetForward);
+const interval=1000/120;
+const result={sampledInputToFirstPoseMs:visibleAngle>1e-6?2*interval:laterAngle>1e-6?3*interval:null,
  firstVisibleDegrees:visibleAngle,remainingDegrees:angle(firstPose.solved.helmetForward,end.solved.helmetForward),
  leftFixedTick:physics.slice(33,35),rightFixedTick:physics.slice(35,37)};
 console.log('touch',JSON.stringify(result));
 if(!process.argv.includes('--measure-only')){
- assert.equal(result.fixedTicksUntilFirstVisibleAim,1);
+ assert.equal(result.sampledInputToFirstPoseMs,2*interval);
  assert(visibleAngle>7);
  assert(result.remainingDegrees<1e-6);
  assert(Math.hypot(...result.leftFixedTick)>0&&Math.hypot(...result.rightFixedTick)>0);
