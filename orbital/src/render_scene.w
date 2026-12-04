@@ -208,4 +208,10 @@ f64(i32,i32) scene_zoom_key=fn(lane,key){
  if(lane==0){if(key==2){0.0}else{1.0}}
  else{if(key==0){0.0}else{if(key==1){0.60}else{1.0}}}
 };
+i32(i32) scene_upload_batch=fn(mesh_kind){
+ if(mesh_kind==7){3}else{if(mesh_kind==8){2}else{if(mesh_kind==0){1}else{0}}}
+};
+i32(i32) scene_upload_actuator=fn(mesh_kind){
+ if(mesh_kind>=2&&mesh_kind<=6){mesh_kind-2}else{-1}
+};
 %%end

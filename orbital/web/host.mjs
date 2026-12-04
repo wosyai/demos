@@ -1044,14 +1044,15 @@ function uploadIndexed(p,n,e,ne,kind,base,start){
  if(n<0||n%8||ne<=0||ne%3||ne/3>=6680||kind<0||kind>8||base<0||start<0)
   throw Error("Invalid Wosy indexed mesh");
  let vertices=new Float32Array(engine.memory.buffer,p,n),elements=new Uint16Array(engine.memory.buffer,e,ne);
- if(kind===7){
+ const slot=sceneRender.uploadBatch(kind),id=sceneRender.uploadActuator(kind);
+ if(slot===3){
   const art=spacecraftArt.assemble(vertices,elements);
   vertices=art.vertices;elements=art.elements;n=vertices.length;ne=elements.length;
   networkHull.art=art.ranges;
  }
- const batch=kind===7?networkHull:kind===8?hatchMesh:kind===0?hull:room;
+ const batch=[room,hull,hatchMesh,networkHull][slot];
  gl.bindVertexArray(batch.vao);gl.bindBuffer(gl.ARRAY_BUFFER,batch.buffer);
- if(kind<2||kind===7||kind===8){
+ if(id<0){
   if(base||start)throw Error("Invalid full indexed batch");
   gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
   batch.indices??=gl.createBuffer();
@@ -1059,7 +1060,6 @@ function uploadIndexed(p,n,e,ne,kind,base,start){
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,elements,gl.STATIC_DRAW);
   batch.num=ne;batch.vertexCapacity=n/8;
  }else{
-  const id=kind-2;
   if(!batch.indices||base!==engine.scenery_motion(11+id)||n/8>ne||base+n/8>batch.vertexCapacity||
     start*8!==engine.scenery_motion(2*id)||ne*8!==engine.scenery_motion(2*id+1)||start+ne>batch.num)
    throw Error("Unmatched Wosy actuator slice");
