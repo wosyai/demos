@@ -78,6 +78,23 @@ i32(i32,i32,i32,i32,i32,i32,i32) scene_mesh=fn(eva,hull,hatch,network,view,stati
  (if(eva!=0&&network!=0){if(view!=0){4}else{8}}else{0})+
  (if(static_only==0){if(eva!=0&&imported_arm!=0){16}else{32}}else{0})
 };
+i32 rack_mask=0;
+bool(i64,i64,i64,i64) rack_bank=fn(tick,period,offset,on){
+ i64 shifted=tick%period+offset;
+ i64 phase_slot=shifted%period;
+ phase_slot<on
+};
+i32(i32,f64) scene_rack_lights=fn(op,seconds){
+ if(op==1){rack_mask}
+ else{if(!(seconds>=0.0&&seconds<2305843009213693952.0)){0}else{
+  i64 tick=core.float_to_sint_trunc<i64>(seconds*4.0);
+  i32 next=(if(rack_bank(tick,8,0,5)){1}else{0})+
+   (if(rack_bank(tick,11,3,4)){2}else{0})+
+   (if(rack_bank(tick,7,1,4)){4}else{0})+
+   (if(rack_bank(tick,13,6,5)){8}else{0});
+  if(next!=rack_mask){rack_mask=next;1}else{0}
+ }}
+};
 i32 sky_width=0;i32 sky_height=0;
 bool backdrop_valid=false;
 i32(i32,i32,i32) scene_sky=fn(plan,width,height){

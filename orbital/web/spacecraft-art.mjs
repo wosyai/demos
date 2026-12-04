@@ -25,6 +25,9 @@ export async function bindSpacecraftArt(engine,wasm,bytes){
    if(e.assemble(vertices.length,elements.length)!==1||!mesh)throw Error("Invalid Wosy spacecraft assembly receipt");
    return {...mesh,ranges};
   },
+  rackRedraw(exterior,changed,{eye,basis,optics,roll}){
+   return e.rack_redraw(exterior,changed,...eye,...basis,...optics,...roll)===1;
+  },
   visible(ranges,{eye,basis,optics,roll}){
    return ranges.filter(({bounds:[min,max]})=>e.visible(...eye,...basis,...optics,...roll,...min,...max)===1);
   }
