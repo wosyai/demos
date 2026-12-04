@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {createControlInkTransport} from '../web/hologram-controls-held.mjs';
 import {createHologramLayout} from '../web/hologram-interface-layout.mjs';
 import {createVisorArtTransport} from './fixtures/visor-art-host.mjs';
-import {createVisorInstrument} from '../web/visor-holograph-thin.mjs';
+import {bindVisorText,createVisorInstrument} from '../web/visor-holograph-thin.mjs';
 
 const bytes=readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url));
 async function fresh(){
@@ -63,12 +63,14 @@ for(let mask=0;mask<16;mask++)for(const id of [0,1,2,3,4]){
  assert.equal(live.art.blocks(section,other,alert,id,ratio),section+2*other+4*alert+8*(id===2&&ratio));
 }
 const glCalls=[],sheetCalls=[];
-const ctx=new Proxy({setTransform(...v){sheetCalls.push(v);}}, {get:(o,k)=>o[k]??(()=>{})});
+const ctx=new Proxy({setTransform(...v){sheetCalls.push(v);},measureText(text){return {width:[...text].length*8};}}, {get:(o,k)=>o[k]??(()=>{})});
 const gl=new Proxy({getParameter(){return 2048;},texImage2D(...a){glCalls.push(['allocate',a[3],a[4]]);},
  texSubImage2D(...a){glCalls.push(['upload',a[2],a[3]]);}},{get:(o,k)=>o[k]??(()=>0)});
 const d=live.layout.visor(390,844,true,{},false,0);
+const textBytes=readFileSync(process.env.ORBITAL_VISOR_TEXT_WASM??new URL('../.wosy/artifacts/visor_text/dev/main/main',import.meta.url));
+const fitText=await bindVisorText(textBytes);
 const instrument=createVisorInstrument(gl,()=>({p:0}),{
- fitText:(_,v)=>[String(v??'')],art:live.art,canvasFactory:()=>({width:0,height:0,getContext:()=>ctx})
+ fitText,art:live.art,canvasFactory:()=>({width:0,height:0,getContext:()=>ctx})
 });
 const report={objective:'Cooling',telemetry:{speed:null,altitude:null,fuel:null,capacity:null,oxygen:null}};
 assert.equal(instrument.prepare({layout:d,report,density:1}),true);
