@@ -49,6 +49,11 @@ f32[38] state = [0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
 f32[38] prior_state=state;
 bool present_history=false;
 f64 free_control_lead=0.0;
+bool native_pose_tick=false;
+f32 mmu_control_x=0.0;
+f32 mmu_control_y=0.0;
+f32 prior_mmu_control_x=0.0;
+f32 prior_mmu_control_y=0.0;
 f64[64] presentation=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
 bool third_person=false;
 f64 chase_progress=0.0;
@@ -2154,6 +2159,7 @@ f64(i32,f64) interface_lens=fn(cmd,reading){
 unit() reset = fn {
     visor_phase=0;visor_lens=1.0;
     present_history=false;free_control_lead=0.0;
+    mmu_control_x=0.0;mmu_control_y=0.0;prior_mmu_control_x=0.0;prior_mmu_control_y=0.0;
     anchored_head_offset=0.0;prior_head_offset=0.0;anchored_head_pitch=0.0;
     forward_marker_handoff=false;
     if(deck==0){third_person=false;};
@@ -2845,6 +2851,7 @@ unit(f32) cargo_move=fn(dt){
 };
 unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
     prior_state=state;present_history=dt>0.0;
+    prior_mmu_control_x=mmu_control_x;prior_mmu_control_y=mmu_control_y;
     prior_head_offset=anchored_head_offset;
     bool before_anchored=deck==1&&!reentry_exercise&&mode==2;
     bool vault_pose=false;
@@ -3193,6 +3200,9 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
     state[31]=delta_v;state[32]=if(reentry_exercise){1.0}else{0.0};
     state[33]=if(!atmosphere&&(mode==0 || mode==3)){ax}else{0.0};state[34]=if(!atmosphere&&(mode==0 || mode==3)){forward}else{0.0};
     state[35]=if(mode==1){0.0}else{rotation_x};state[36]=if(mode==1){0.0}else{if(stick_elevation!=0.0){stick_elevation}else{rotation_y}};
+    # OWNERSHIP: The committed view uses the physical MMU commands, not look deltas.
+    mmu_control_x=if(native_pose_tick){core.float_trunc<f32>(control.rotation_key())}else{state[35]};
+    mmu_control_y=if(native_pose_tick){stick_elevation}else{state[36]};
     state[37]=core.float_trunc<f32>(orbital_seconds);
     bool thruster_running=deck==1&&thrust_x*thrust_x+thrust_y*thrust_y+thrust_z*thrust_z>0.04;
     if(thruster_running&&!thruster_audible){suit_signal(7);};thruster_audible=thruster_running;
@@ -3203,7 +3213,9 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
 };
 unit(u64,bool,bool,bool,f64) project_frame=fn(i,blend,snap,free_eva,alpha){
     if(i<38){
-        f64 curr=core.float_extend<f64>(state[i]);f64 old=core.float_extend<f64>(prior_state[i]);
+        f32 latest_axis=if(free_eva&&i==35){mmu_control_x}else{if(free_eva&&i==36){mmu_control_y}else{state[i]}};
+        f32 earlier_axis=if(free_eva&&i==35){prior_mmu_control_x}else{if(free_eva&&i==36){prior_mmu_control_y}else{prior_state[i]}};
+        f64 curr=core.float_extend<f64>(latest_axis);f64 old=core.float_extend<f64>(earlier_axis);
         bool seat_in=deck==1&&!reentry_exercise&&prior_state[9]==0.0&&state[9]==1.0;
         f64 value=if(!blend||(free_eva&&(i==3||i==4))){curr}
         else{if(i==3||i==21){old+projection.wrap(curr-old)*alpha}
@@ -3473,7 +3485,9 @@ unit(i32) advance_fixed=fn(mask){
         bool rail_look=deck==1&&mode==2&&!vault_active&&!reentry_exercise;
         if(rail_look){set_rotator(core.float_trunc<f32>(control.rotation_key()),0.0);}
         else{set_rotator(core.float_trunc<f32>(control.axis(2)),core.float_trunc<f32>(control.axis(3)));};
+        native_pose_tick=true;
         tick(0.016666666666666666,mask|pulse,core.float_trunc<f32>(control.axis(4)),core.float_trunc<f32>(control.axis(5)));
+        native_pose_tick=false;
         control.consume_pointer();
         pending_time=pending_time-0.016666666666666666;
         advance_fixed(mask);
