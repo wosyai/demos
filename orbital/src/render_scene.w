@@ -189,8 +189,7 @@ bool(i32) css_digit=fn(c){c>=48&&c<=57};
   if(css_digit(c)){
    i32 digit_code=c-48;
    f64 next_value=value*10.0+core.sint_to_float<f64>(digit_code);
-   i32 next_at, f64 next_magnitude=css_digits(at+1,end,next_value);
-   next_at,next_magnitude
+   css_digits(at+1,end,next_value)
   }else{at,value}
  }else{at,value}
 };

@@ -58,18 +58,14 @@ i32(*?u8,*?u8,i32,i32) detach=fn(prev,cell,key,mask){
  }
 };
 i32(i32,i32) remove=fn(key,mask){detach(null,first_contact,key,mask)};
-unit() destroy=fn{
- *?u8 cell=first_contact;
+unit(*?u8) destroy=fn(cell){
  if(cell!=null){
-  *?u8 following_cell=following(cell);
-  first_contact=following_cell;
-  unsafe{core.free(cell);};
-  destroy();
+  *?u8 next=following(cell);unsafe{core.free(cell);};destroy(next);
  };
 };
 unit() clear=fn{
- touch_contacts=0;free_contacts=0;
- destroy();
+ *?u8 old=first_contact;first_contact=null;touch_contacts=0;free_contacts=0;
+ destroy(old);
 };
 i32() free_count=fn{free_contacts};
 i32() touch_count=fn{touch_contacts};

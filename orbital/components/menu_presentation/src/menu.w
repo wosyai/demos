@@ -495,8 +495,8 @@ i32(i32) observe_layers=fn(group){
  if(group>=3){0}else{
   if(observe.begin_observation(observed_capacity(group,0))==0){-1}else{
    observe_fields(group,0);
-   i32 delta=observe.changed_scratch(group);
-   observe.publish_scratch(group);
+   observe.Observation snapshot=observe.take_observation();i32 delta=observe.changed(group,snapshot);
+   observe.write_memo(group,snapshot);
    i32 rest=observe_layers(group+1);if(rest<0){-1}else{(delta<<group)|rest}
   }
  }
@@ -504,9 +504,9 @@ i32(i32) observe_layers=fn(group){
 i32(f64,f64,i32) visor_observe=fn(density,hardware,alert){
  i32 changed=observe_layers(0);
  if(changed<0||observe.begin_observation(observed_capacity(3,0))==0){-1}else{
-  observe_fields(3,0);
-  i32 plan=visor_cache(0,1,density,hardware,changed,observe.changed_scratch(3),alert);
-  if((plan&8)!=0){observe.publish_scratch(3);}else{observe.discard_scratch();};
+  observe_fields(3,0);observe.Observation motion=observe.take_observation();
+  i32 plan=visor_cache(0,1,density,hardware,changed,observe.changed(3,motion),alert);
+  if((plan&8)!=0){observe.write_memo(3,motion);}else{observe.dispose(motion);};
   plan
  }
 };
