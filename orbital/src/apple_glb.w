@@ -58,8 +58,8 @@ unit(*PackedInput,*!PackedOutput,i64,i64,i64,i64,i64,i64) copy_accessor=
 fn(source,target,start,stride,row_size,begin,end,count){
  if(end-begin>1){
   i64 mid=begin+(end-begin)/2;
-  copy_accessor(source,target,start,stride,row_size,begin,mid,count);
-  copy_accessor(source,target,start,stride,row_size,mid,end,count);
+  copy_accessor(source,&!(*target),start,stride,row_size,begin,mid,count);
+  copy_accessor(source,&!(*target),start,stride,row_size,mid,end,count);
  }else{if(end>begin){
   (*target).words[core.bitcast<u64>(begin)]=packed_word(source,start,stride,row_size,begin*4,count);
  };};
