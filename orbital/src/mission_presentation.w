@@ -225,8 +225,8 @@ unit() publish_copy=fn{
  emit_caption("Press Space at the service controls.\n");
  emit_caption("Tap a service control within reach.\n");
  emit_caption("Ready for the relay\n");
- emit_caption("The relay ring is outboard. Release the berth when ready.\n");
- emit_caption("Release for the next station\n");
+ emit_caption("Release the berth, then follow the visor marker to Relay.\n");
+ emit_caption("Release for Relay\n");
  emit_caption("Ready for the power station\n");
  emit_caption("After Relay, follow the direction cue to Power and use its isolator and breaker.\n");
  emit_caption("Deflect the debris\n");
@@ -417,10 +417,10 @@ unit() publish_copy=fn{
  emit_caption("Move until the latch is clear of the hull.\n");
  emit_caption("Release the berth. Move along the station front toward the marked socket, then dock again.\n");
  emit_caption("Release and dock nearer the socket.\n");
- emit_caption("Press Q to release the berth.\n");
+ emit_caption("Shift+E to release.\n");
  emit_caption("Release the berth. Move along the station front toward the marked latch, then dock again.\n");
  emit_caption("Release and dock nearer the latch.\n");
- emit_caption("Tap Release berth.\n");
+ emit_caption("Tap “Release berth”.\n");
  emit_caption("Turn around\n");
  emit_caption("Ahead\n");
  emit_caption("Look right\n");

@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+export function bindCoolingHints(engine) {
+ const load=env=>readFileSync(process.env[env]);
+ const keyboardOnly=env=>{
+  const mod=new WebAssembly.Module(load(env)), imports={};
+  for(const {module,name} of WebAssembly.Module.imports(mod))
+   (imports[module]??={})[name]=()=>{throw Error('Unexpected keyboard import: '+name)};
+  return new WebAssembly.Instance(mod,imports).exports;
+ };
+ const menu=keyboardOnly('ORBITAL_MENU_WASM'),pointer=keyboardOnly('ORBITAL_POINTER_WASM');
+ menu._start?.();pointer._start?.();
+ const strings=[],touch=[];
+ const copy=(buffer,p,n)=>buffer.push(new TextDecoder().decode(new Uint8Array(hud.memory.buffer,p,n)));
+ let hud,row;
+ hud=new WebAssembly.Instance(new WebAssembly.Module(load('ORBITAL_MISSION_WASM')),{
+  mission_scene:engine,
+  mission_view:{
+   mission_prompt:(p,n)=>row=Array.from(new Float64Array(hud.memory.buffer,p,n)),
+   mission_copy:(p,n)=>copy(strings,p,n),mission_touch_copy:(p,n)=>copy(touch,p,n),
+   mission_metric_text(){},mission_metric_integer(){}
+  }
+ }).exports;
+ hud._start?.();hud.mission_hud_copy();hud.mission_hud_touch_labels();
+ const labels=strings.join('').split('\n'),buttons=touch.join('').split('\n');
+ function keyCode(code){
+  const word=i=>(code.charCodeAt(i)||0)+(code.charCodeAt(i+1)||0)*65536+(code.charCodeAt(i+2)||0)*4294967296;
+  return menu.keyboard_code(code.length,word(0),word(3),word(6),word(9));
+ }
+ return {
+  check(which){
+   for(const coarse of [0,1]){
+    assert.equal(hud.mission_hud_view(coarse,0,1,1,0,0,0,100),1);
+    const [objective,help,compact,prompt]=row.slice(1,5).map(i=>labels[i]);
+    console.log('COOLING HUD',JSON.stringify({which,coarse,objective,help,compact,prompt}));
+    if(process.env.ORBITAL_HUD_MEASURE_ONLY)continue;
+    assert.equal(prompt,coarse?'Tap “Release berth”.':'Shift+E to release.');
+    if(which==='ready-relay'){
+     assert.equal(objective,'Ready for the relay');
+     assert.match(help,/follow the visor marker to Relay/);
+     assert.equal(compact,'Release for Relay');
+    }else{
+     const object=which==='socket-remote'?'socket':'latch';
+     assert.match(help,new RegExp('toward the marked '+object));
+     assert.equal(compact,'Release and dock nearer the '+object+'.');
+    }
+   }
+  },
+  rejectQ(){
+   assert.equal(engine.network_route(2),1);
+   const intent=menu.keyboard_mission(keyCode('KeyQ'),1,0,0,0,1);
+   assert.equal(intent,6,'Q routes to a secondary action');
+   assert.equal(engine.secondary_input(2,1,1,0,0),0);
+   assert.equal(engine.network_route(2),1,'Q cannot release the Cooling berth');
+  },
+  releaseByKeyboard(){
+   assert.equal(engine.network_route(2),1);
+   const packet=menu.keyboard_flight(keyCode('KeyE'),1,1,1,0,8,0,engine.kit_status());
+   assert.equal(pointer.keyboard_dispatch(packet,1)>>4,6,'Shift+E routes to berth release');
+   engine.network_release(); // browser adapter's mechanical invocation
+   assert.equal(engine.network_route(2),0);
+  },
+  releaseByTouch(){
+   assert.equal(engine.network_route(2),1);
+   const options=[0,1].map(i=>hud.mission_hud_touch(1,1,i,0));
+   const i=options.findIndex(v=>(v&255)===2);
+   assert(i>=0);
+   assert.equal(buttons[(options[i]>>8)&255],'Release berth');
+   assert.equal(hud.mission_hud_apply_touch(2,1,1,i,options[i],1),1);
+   assert.equal(engine.network_route(2),0);
+  }
+ };
+}

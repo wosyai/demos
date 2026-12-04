@@ -9,6 +9,9 @@ import {readFileSync} from 'node:fs';
 const w=new WebAssembly.Module(readFileSync(process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url)));let e,S,V;
 const packets={};const im={};for(const {module,name} of WebAssembly.Module.imports(w)){(im[module]??={})[name]=name==='frame'?(p,n)=>{S=Array.from(new Float32Array(e.memory.buffer,p,n));}:name==='visual'?(p,n)=>{V=Array.from(new Float64Array(e.memory.buffer,p,n));}:()=>0;}
 e=new WebAssembly.Instance(w,im).exports;e._start();e.select_deck(1);if(process.env.SEED_WORLD==="1")e.field_begin(0);
+const coolingHud=process.argv.includes('--verify-cooling-hud')
+ ? (await import('./verify-cooling-relay-hints.mjs')).bindCoolingHints(e) : null;
+
 
 const {bindAudio}=await import('../web/audio_bridge.mjs');
 let soundGain=0,mounted=0,visible=0,lateArc=0,cut=0,prior=0,isolated=0;
@@ -298,6 +301,8 @@ function hit(id,cam=2){
  return e.world_use_ray(...eye,...dir);
 }
 const coupler=fixture(101);
+function coolFixture(ready){assert.equal(e.cooling_fixture_ready(),ready);}
+
 if(process.argv.includes('--receipt')){
  const events=()=>[3,4,5].map(e.suit_event), none=events();
  fly(coupler[0],coupler[1],coupler[2]+2.2,.4,.05);
@@ -326,11 +331,18 @@ if(process.argv.includes('--receipt')){
  const refill=process.argv.includes('--keyboard')?e.context_action():hit(101);
  assert.equal(refill,101);assert.equal(e.network_status(1),50);assert.equal(e.network_status(0),600);
  const postRefill=events();assert.notEqual(e.suit_event(4),none[1]);
+ if(coolingHud){
+  coolFixture(-102);
+  coolingHud.check('socket-remote');
+  coolingHud.rejectQ();
+ }
+
  for(let i=0;i<30;i++)step();
  const remaining=e.network_status(0);assert.ok(remaining<600);
  assert.equal(hit(101),reject(101,8));assert.equal(e.network_status(0),remaining);assert.deepEqual(events(),postRefill);
  assert.equal(e.network_route(2),1);
- e.network_release();step();assert.equal(e.network_route(2),0);
+ if(coolingHud)coolingHud.releaseByKeyboard();else e.network_release();
+ step();assert.equal(e.network_route(2),0);
  fly(coupler[0],coupler[1],coupler[2]+2.4,.55,.05);
  relative(1, [[-.34,-.20,4.3,1.6,.10],[-.34,-.20,2.36,.38,.08]]);
  assert.equal(hit(103),reject(103,4),'can see actual latch, but not docked');
@@ -342,7 +354,20 @@ if(process.argv.includes('--receipt')){
  // The following physical maintenance is naturally reachable from this offset berth.
 
  assert.equal(e.context_action(),102,'keyboard seats actual physical cartridge');
- assert.equal(stage(),3);assert.equal(e.context_action(),103,'keyboard locks actual physical latch');assert.equal(stage(),4);
+ assert.equal(stage(),3);
+ if(coolingHud){
+  coolingHud.releaseByKeyboard();
+  fly(coupler[0]-.20,coupler[1]-.14,coupler[2]+1.05,.50,.05);
+  assert.equal(hit(101),101);assert.equal(hit(101),101);
+  coolFixture(-103);
+  coolingHud.check('latch-remote');
+  coolingHud.rejectQ();
+  coolingHud.releaseByTouch();
+  fly(coupler[0],coupler[1],coupler[2]+2.4,.55,.05);
+  relative(1, [[-.34,-.20,4.3,1.6,.10],[-.34,-.20,2.36,.38,.08]]);
+  assert.equal(e.context_action(),101);use(101);
+ }
+ assert.equal(e.context_action(),103,'keyboard locks actual physical latch');assert.equal(stage(),4);
  assert.equal(hit(103),reject(103,8));
  assert.equal(e.mission_message()&255,8);
  const finished=events();
@@ -369,7 +394,14 @@ if(empty){assert.equal(e.cooling_latch_action(0),0);assert.equal(e.cooling_latch
  e.interface_command(2);assert.equal(stage(),3);
  assert.equal(e.cooling_latch_action(1),103);assert.equal(e.cooling_latch_action(1),0);assert.equal(e.interface_actions()&256,0);
 }assert.equal(e.mission_message()&255,empty?18:8);assert.equal(stage(),empty?1:4);assert.equal(e.network_status(3),empty?0:2);use(103);assert.equal(stage(),empty?1:4);
-if(!empty){goal(101,0);console.log("CARGO GUIDE",JSON.stringify(seen));}e.network_release();if(!empty)goal(201);assert.equal(stage(),empty?1:4);e.spare_take();assert.equal(stage(),empty?1:4);
+if(!empty){goal(101,0);console.log("CARGO GUIDE",JSON.stringify(seen));}
+if(coolingHud&&!empty){
+ coolingHud.check('ready-relay');
+ coolingHud.releaseByTouch();
+ assert.equal(e.network_route(2),0);
+ assert.equal((e.mission_message()>>10)&3,2,'leaving Cooling targets Relay');
+}else{e.network_release();}
+if(!empty)goal(201);assert.equal(stage(),empty?1:4);e.spare_take();assert.equal(stage(),empty?1:4);
 e.relay_render_ready(1);
 
 for (const n of [1,2,3]){
