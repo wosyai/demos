@@ -109,8 +109,7 @@ i32(i32,i32) flight_presented=fn(output,rendered){
  if(output==2&&rendered!=0){1}else{0}
 };
 i32(i32) flight_render_frame=fn(kind){if(kind==1||kind==2){1}else{0}};
-# OWNERSHIP: Flight Session issues frame operations synchronously. Native handlers report
-# browser and separately compiled simulation facts; the browser does not schedule game phases.
+# OWNERSHIP: Flight Session issues frame operations synchronously. The browser supplies native and simulation facts without scheduling game phases.
 frame_io=extern wasm "flight_frame_browser" {
  i32(i32) fact;
  f64(i32,f64,f64) effect;

@@ -157,7 +157,7 @@ i32(i32) pack_rows=fn(total){
 };
 i32(i32) pack=fn(total){
  i64 count=input_size(0,total);
- # WHY: Every packed variant is a subset of these input elements. Four variants share a single signed offset ABI.
+ # OWNERSHIP: Every packed variant is a subset of these input elements. Four variants share a single signed offset ABI.
  if(count<0||count>536870911){0}else{
   u64 bytes=core.int_extend<u64>(count)*2;
   original_elements=unsafe{core.alloc(if(bytes==0){2}else{bytes},2)};

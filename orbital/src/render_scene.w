@@ -27,16 +27,15 @@ i32(i32,i32,i32) scene_fx_layout=fn(role,ordinal,lane){
   if(lane==0){ordinal}else{if(lane==1){if(role==0){4}else{if(role==2&&ordinal==3){1}else{3}}}else{ordinal*12}}
  }
 };
-# Commands 1–10 are native depth, blend, cull and draw effects; the host restores observed native state only on request.
+# OWNERSHIP: These commands specify native depth, blend, cull and draw effects. The host restores state only on request.
 i32(i32,i32) scene_fx_step=fn(role,step){
- if(step<0){if(role==0){5}else{if(role==1){3}else{if(role==2||role==3){1}else{6}}}}
- else{if(role==0){
+ if(step<0){if(role==0){5}else{if(role==1){3}else{if(role==2||role==3){1}else{6}}}}else{if(role==0){
   if(step==0){1}else{if(step==1){2}else{if(step==2){3}else{if(step==3){4}else{5}}}}
  }else{if(role==1){
   if(step==0){6}else{if(step==1){3}else{7}}
  }else{if(role==2){3}else{if(role==3){8}else{
   if(step==0){1}else{if(step==1){6}else{if(step==2){9}else{if(step==3){10}else{if(step==4){11}else{7}}}}}
- }}}}
+ }}}}}
 };
 f64 previous_shade=-1.0;
 i32(f64) scene_shade=fn(fraction){

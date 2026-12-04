@@ -26,8 +26,7 @@ i32() opening_native_request=fn{
   incoming.length(1),opening_word(1,0),opening_word(1,3),opening_word(1,6),opening_word(1,9))
 };
 i32(i32) opening_resource=fn(route){if(route==1){1}else{if(route==0){0}else{-1}}};
-# Browser load slots: engine, mission, session, menu, audio, marker, HUD, pointer, warning,
-# spacecraft program and art, parts, contact, drift, hand, turned mesh, visor and render.
+# OWNERSHIP: Slot order is engine, mission, session, menu, audio, marker, HUD, pointer, warning, spacecraft program and art, parts, contact, drift, hand, turned mesh, visor and render.
 i32(i32) opening_asset_mask=fn(route){
  if(route==1){262143}else{if(route==0){262143-8192}else{-1}}
 };

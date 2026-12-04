@@ -101,7 +101,7 @@ unit(i32) apollo_vertex_layout=fn(slot){
   apollo_vertex_layout(slot+1);
  };
 };
-// Raw host tags: absent, finite numeric, other present value, or explicit null.
+# OWNERSHIP: Host reports absent, finite numeric, other present value, or explicit null. WOSY admits indices.
 i32(f64,f64) wire_index=fn(tag,value){
  if(tag==0.0){-1}else{if(tag==1.0){
   i32 index=glb_index(value);

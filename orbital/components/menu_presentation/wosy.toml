@@ -3,7 +3,7 @@ name = "menu_presentation"
 source_root = "src"
 default_target = "menu"
 [comments]
-categories = []
+categories = ["OWNERSHIP"]
 [builders.web]
 command = ["sh","./builder"]
 args = []

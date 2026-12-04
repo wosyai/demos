@@ -3,7 +3,7 @@ name = "session"
 source_root = "src"
 default_target = "app"
 [comments]
-categories = []
+categories = ["OWNERSHIP"]
 [targets.app]
 root = "src/session.w"
 [targets.app.artifacts.main]

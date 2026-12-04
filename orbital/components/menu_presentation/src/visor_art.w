@@ -79,7 +79,7 @@ unit(f64,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64) write_boot=fn(
  };
 };
 unit(f64,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64) boot=fn(width,height,sl,sr,st,sb,count,x1,y1,w1,h1,x2,y2,w2,h2){
- # Two wings with 1+12+8 segments, up to two panels with 2+4+5, four two-segment crosses.
+ # OWNERSHIP: Two wings with 1+12+8 segments, up to two panels with 2+4+5, four two-segment crosses.
  u64 segment_count=2*(1+12+8)+2*(2+4+5)+4*2;
  boot_lanes=0;
  boot_storage=unsafe{core.alloc(segment_count*6*7*4,4)};

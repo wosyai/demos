@@ -77,7 +77,7 @@ i32(i32) blank_uv=fn(position_lanes){
   u64 bytes=core.int_extend<u64>(len)*4;
   *?u8 result=unsafe{core.alloc(bytes,4)};
   if(result==null){0}else{
-   # The untextured glTF case is the zero-filled UV array.
+   # OWNERSHIP: The untextured glTF case is the zero-filled UV array.
    zero(result,0,core.int_extend<i64>(bytes));
    unsafe{wire.output(result,len,5126);core.free(result);};
    1
