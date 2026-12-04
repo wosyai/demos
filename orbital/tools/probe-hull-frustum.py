@@ -41,11 +41,12 @@ if(process.env.SHIP_CANDIDATE){
  }
  assert.throws(()=>ship.captureHull(tri(0,-5),new Uint16Array([0,1,4])),/Invalid Wosy hull extent/);
  assert.throws(()=>ship.captureHull(tri(NaN,-5),ix),/Invalid Wosy hull extent/);
- if(hullPayload){ship.captureHull(...hullPayload);hullPayload=undefined;}
+
 }
 const ghost=()=>{};const rnd=Math.fround;
 const {bindPointerIntent}=await import('../web/pointer-intent.mjs');
-const ptr=await bindPointerIntent(readFileSync(process.env.ORBITAL_POINTER_WASM),()=>0,ghost,ghost,ghost,()=>0,ghost);
+let optics;
+const ptr=await bindPointerIntent(readFileSync(process.env.ORBITAL_POINTER_WASM),()=>0,ghost,ghost,()=>0,(x,y)=>optics=[x,y],ghost);
 const {bindSceneRenderPolicy}=await import('../web/scene-render-policy.mjs');
 const scenePolicy=await bindSceneRenderPolicy(readFileSync(process.env.RENDER_WASM),ghost);
 if(process.env.SHIP_CANDIDATE){
@@ -62,9 +63,13 @@ if(process.env.SHIP_CANDIDATE){
  const cam={eye:[100,0,0],basis:[1,0,1,0],optics:[1,1],roll:[1,0]};
  const pass=(program,view)=>{draws=[];draw(program,true,view);return draws;};
  const color={},depth={},pick={};
+ const tri=new Float32Array([-.1,0,-5,0,0,0,0,0,.1,0,-5,0,0,0,0,0,0,.1,-5,0,0,0,0,0]);
+ ship.captureHull(tri,new Uint16Array([0,1,2]));
  assert.deepEqual(pass(color,cam),['room','hatch','network']);
+ assert.deepEqual(pass(color,{...cam,eye:[0,0,0]}),['room','hull','hatch','network']);
  assert.deepEqual(pass(depth),['room','hull','hatch','network']);
  assert.deepEqual(pass(pick),['room','hull','hatch','network']);
+ if(hullPayload){ship.captureHull(...hullPayload);hullPayload=undefined;}
 }
 function checkHull(){
  if(!V||!hull)return;
