@@ -25,7 +25,7 @@ for(const suit of ['stock','procedural'])for(const hz of [60,120,240])for(const 
   (imports[domain]??={})[name]=['frame','visual','avatar_rig'].includes(name)?receive:()=>0;
  }
  engine=new WebAssembly.Instance(module,imports).exports;
- engine._start();engine.select_deck(1);
+ engine._start();engine.select_deck(1);engine.tick(0,0,0,0);
  const hand=await bindApolloHandPolicy(engine,handBytes);
  const scene=await bindRelayParts(engine,relayBytes);
  const rig=bindAvatarRig(engine,produce=>{rigPacket=null;produce();return rigPacket;},hand,scene);
