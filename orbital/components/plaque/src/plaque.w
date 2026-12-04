@@ -19,6 +19,8 @@ browser = extern wasm "plaque_view" {
  unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) projection;
  i32(i32) css_length;
  i32(i32,i32) css_unit;
+ i32(i32) query_fact;
+ f64() probe_now;
 };
 unit(i32,std.utf8) text=fn(slot,value){unsafe {browser.copy(slot,value.data,core.int_trunc<u32>(value.length));};};
 unit(i32,std.utf8) tint=fn(slot,value){unsafe {browser.color(slot,value.data,core.int_trunc<u32>(value.length));};};
@@ -395,12 +397,12 @@ i32(i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64) plaque_probe=fn(op,kind,mesh,fa
   else{0}}}}}}}}}}}}
  }
 };
-i32(f64) plaque_probe_needed=fn(now){
- if(plaque_probe(4,0,0,0,0.0,0.0,0.0,0.0,0.0,0.0,now)!=0||
-    plaque_probe(4,1,0,0,0.0,0.0,0.0,0.0,0.0,0.0,now)!=0||
-    plaque_probe(4,2,0,0,0.0,0.0,0.0,0.0,0.0,0.0,now)!=0){1}else{0}
+i32() plaque_probe_needed=fn{
+ if(plaque_probe(4,0,0,0,0.0,0.0,0.0,0.0,0.0,0.0,browser.probe_now())!=0||
+    plaque_probe(4,1,0,0,0.0,0.0,0.0,0.0,0.0,0.0,browser.probe_now())!=0||
+    plaque_probe(4,2,0,0,0.0,0.0,0.0,0.0,0.0,0.0,browser.probe_now())!=0){1}else{0}
 };
-i32(i32,i32,i32) plaque_query_ready=fn(first,second,third){if(first!=0&&second!=0&&third!=0){1}else{0}};
+i32() plaque_query_ready=fn{if(browser.query_fact(0)!=0&&browser.query_fact(1)!=0&&browser.query_fact(2)!=0){1}else{0}};
 bool[3] plaque_press=[false,false,false];
 bool[3] plaque_press_touch=[false,false,false];
 i32[3] plaque_press_native=[0,0,0];

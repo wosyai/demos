@@ -3,9 +3,10 @@ import {requireCleanGpu} from "./scene-render-policy.mjs";
 const actionKinds=["link","start","controls"];
 export async function bindPlaquePolicy(bytes,coarse){
  const decoder=new TextDecoder(),words=[],palette=[];
- let wasm,profile,rect,projected,wire,drawLayout,write,summary,draw,surface,cssValues;
+ let wasm,profile,rect,projected,wire,drawLayout,write,summary,draw,surface,cssValues,queryFact;
  const read=(p,n)=>decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));
  wasm=(await WebAssembly.instantiate(bytes,{plaque_view:{
+  query_fact:index=>Number(queryFact(index)),probe_now:()=>performance.now(),
   css_length:slot=>cssValues[slot].length,css_unit:(slot,i)=>cssValues[slot].charCodeAt(i),
   node(parent,p,n,word){draw.node(parent,read(p,n),word<0?"":words[word]);},
   style(p,n){draw.style(read(p,n));}, number(value){draw.style(String(value));},
@@ -37,6 +38,11 @@ export async function bindPlaquePolicy(bytes,coarse){
   return form;
  });
  return {words,forms,wasm,palette,surface,
+ queriesReady(queries,read){
+  queryFact=index=>read(queries[index]);
+  try{return Boolean(wasm.plaque_query_ready());}
+  finally{queryFact=null;}
+ },
  style(slot,values,same,apply){
   cssValues=values;
   try{
@@ -199,7 +205,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  const admit=a=>Boolean(probe(5,a));
  function poll(){
   for(const a of actions){
-   if(probe(3,a)&&wasm.plaque_query_ready(...a.queries.map(q=>gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE)))){
+   if(probe(3,a)&&policy.queriesReady(a.queries,q=>gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE))){
     const samples=a.queries.map(q=>Number(Boolean(gl.getQueryParameter(q,gl.QUERY_RESULT))));
     probe(2,a,wasm.plaque_clear(...samples),null,performance.now());
    }
@@ -207,7 +213,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   }
  }
  function needs(a){return Boolean(probe(4,a,0,null,performance.now()));}
- function needsProbe(){return Boolean(wasm.plaque_probe_needed(performance.now()));}
+ function needsProbe(){return Boolean(wasm.plaque_probe_needed());}
  const draw=(bind,clip,sun,camera,links,active,phase)=>{
   const id=wasm.plaque_layout(canvas.clientWidth,canvas.clientHeight);
   selected=arts[wasm.plaque_art_index(id,wasm.plaque_state(0,0,0,0,0))];
@@ -232,7 +238,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   gl.colorMask(false,false,false,false);gl.depthMask(false);gl.depthFunc(gl.LEQUAL);
   try{
    for(const a of actions){
-    if(!needs(a)||!wasm.plaque_query_ready(...a.queries.map(Boolean)))continue;
+    if(!needs(a)||!policy.queriesReady(a.queries,Boolean))continue;
     const {gpu}=a.request;gl.bindVertexArray(gpu.vao);
     for(let i=0;i<a.queries.length;i++){
      gl.beginQuery(gl.ANY_SAMPLES_PASSED,a.queries[i]);
