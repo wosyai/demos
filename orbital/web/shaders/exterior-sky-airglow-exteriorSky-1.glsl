@@ -10,7 +10,12 @@ uniform float earthTexelAngle;
 uniform highp usampler2D anchorMap;
 
 vec2 cdf(vec2 x){vec2 t=clamp(x,-1.,1.);return .5+t*(1.-.5*abs(t));}
-vec3 restoredCore(vec2 uv,vec2 gx,vec2 gy){
+float pixelTent(vec2 delta,vec2 width,float radius){
+ vec2 cover=(cdf((delta+.5*width)/radius)-cdf((delta-.5*width)/radius))*radius/width;
+ return cover.x*cover.y;
+}
+vec3 restoredCore(vec2 uv,vec2 gx,vec2 gy,out vec3 opticalDelta){
+ opticalDelta=vec3(0.);
  vec2 p=vec2(fract(uv.x),clamp(uv.y,0.,.99999994))*(2.*vec2({{sky:43:2:1}}));
  ivec2 bin=ivec2(p*.5);
  highp uvec4 code=texelFetch(anchorMap,bin,0);
@@ -21,11 +26,36 @@ vec3 restoredCore(vec2 uv,vec2 gx,vec2 gy){
  color=color*color*{{sky:47:1:9}};
  vec2 width=max(vec2(.001),(abs(gx)+abs(gy))*(2.*vec2({{sky:43:2:1}})));
  float r={{sky:48:1:2}}+float((w>>25u)&7u)*{{sky:49:1:2}};
- vec2 cover=(cdf((delta+.5*width)/r)-cdf((delta-.5*width)/r))*r/width;
  const float wide={{sky:50:1:1}};
- vec2 halo=(cdf((delta+.5*width)/wide)-cdf((delta-.5*width)/wide))*wide/width;
  float sharp=float(w>>28u)/15.;
- return color*(sharp*cover.x*cover.y+(1.-sharp)*halo.x*halo.y*(r/ wide)*(r/ wide));
+ // Concentrate the fitted lobe only where its angular width is resolved.
+ // Each lobe has the same integrated energy; the catalog halo is unchanged.
+ const float scale={{sky:51:1:3}};
+ const float amount={{sky:52:1:3}};
+ const vec2 resolution=vec2({{sky:53:2:3}});
+ const vec2 headroom=vec2({{sky:55:2:3}});
+ const vec2 extent=2.*vec2({{sky:43:2:1}});
+ vec2 du=gx*extent,dv=gy*extent;
+ float determinant=du.x*dv.y-du.y*dv.x;
+ float area=abs(determinant);
+ float sampling=max(width.x,width.y)/r;
+ float core=pixelTent(delta,width,r);
+ if(area>.000001&&sampling<resolution.y){
+  float alignment=area/max(dot(abs(du),abs(dv).yx),.000001);
+  float quality=smoothstep(0.,resolution.x,alignment);
+  // Invert the local sky projection so wide-angle perspective does not
+  // stretch the sharp lobe. Integrate it over the real framebuffer pixel.
+  vec2 offset=vec2(dv.y*delta.x-dv.x*delta.y,du.x*delta.y-du.y*delta.x)/determinant;
+  float radius=max(scale,r*scale/sqrt(area));
+  float gain=(r*r)/(area*radius*radius);
+  float intensity=sharp*max(color.r,max(color.g,color.b))*sqrt(gain);
+  float transfer=amount*quality*(1.-smoothstep(resolution.x,resolution.y,sampling))
+                               *(1.-smoothstep(headroom.x,headroom.y,intensity));
+  // Redistribute optical energy after nonlinear grading so subpixel motion preserves flux.
+  opticalDelta=color*sharp*transfer*(pixelTent(offset,vec2(1.),radius)*gain-core);
+ }
+ float halo=pixelTent(delta,width,wide)*(r/wide)*(r/wide);
+ return color*(sharp*core+(1.-sharp)*halo);
 }
 
 vec3 orbitalStars(vec3 ray) {
@@ -35,13 +65,14 @@ vec3 orbitalStars(vec3 ray) {
   vec2 uv=vec2(atan(q.x,-q.z)*.159154943+.5,acos(clamp(q.y,-1.,1.))*.318309886);
   vec2 gx=dFdx(uv),gy=dFdy(uv);
   gx.x-=round(gx.x); gy.x-=round(gy.x);
-  vec3 plate=textureGrad(starMap,uv,gx,gy).rgb+restoredCore(uv,gx,gy);
+  vec3 opticalDelta;
+  vec3 plate=textureGrad(starMap,uv,gx,gy).rgb+restoredCore(uv,gx,gy,opticalDelta);
   float density=dot(plate,vec3(.2126,.7152,.0722));
   float dust=smoothstep(.013,.115,density);
   float exposure=mix(.70,1.38,dust)*(1.-.28*smoothstep(.32,.77,density));
   vec3 tint=mix(vec3({{sky:37:3:3}}),vec3({{sky:40:3:3}}),smoothstep(-.5,.5,q.x));
   float veil=density*dust*(1.-smoothstep(.18,.62,density));
-  return plate*exposure+(1.-plate)*veil*tint+vec3(.001,.0013,.0018);
+  return opticalDelta+plate*exposure+(1.-plate)*veil*tint+vec3(.001,.0013,.0018);
 }
 vec3 orbitalMoon(vec3 backdrop,vec3 ray,vec3 sun) {
   // Showcase angular size, independent of the orbital dynamics.

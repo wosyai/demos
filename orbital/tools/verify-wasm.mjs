@@ -100,7 +100,7 @@ engine=new WebAssembly.Instance(wasm,{orbital:{
  },hands(p,n){hand=read(p,n);handLoads++;},
  avatar_rig(p,n){assert.equal(p%8,0);rigRow=new Float64Array(engine.memory.buffer,p,n);},
  material_art(p,n){assert.equal(n,materialLanes);assert.equal(p%8,0);materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
- sky_art(p,n){assert.equal(n,51);assert.equal(p%8,0);skyArt=new Float64Array(engine.memory.buffer,p,n).slice();},
+ sky_art(p,n){assert.equal(n,57);assert.equal(p%8,0);skyArt=new Float64Array(engine.memory.buffer,p,n).slice();},
  hud_view(p,n){assert.equal(n,23);assert.equal(p%8,0);hudView=new Float64Array(engine.memory.buffer,p,n).slice();},
  render_budget(p,n){assert.equal(n,3);assert.equal(p%8,0);rendererPlan=new Float64Array(engine.memory.buffer,p,n).slice();},
  earth_tiles(p,n){assert.equal(n,19);assert.equal(p%8,0);earthTiles=new Float64Array(engine.memory.buffer,p,n).slice();},
@@ -120,7 +120,8 @@ assert.deepEqual([...materialArt.slice(120,126)],[.64625,.00006,.24,.38,.17,.08]
 assert.deepEqual([...materialArt.slice(126)],[.652,.00006,.042,.56,.22,.48]);
 assert.deepEqual([...materialArt.slice(0,10)],[.6205,.18375,.18525,.752,.75625,-1.10,.20,-6.39,.926,.378]);
 assert.deepEqual([...materialArt.slice(22,29)],[-.001,.646,.177,0,-.77,-.64,.108]);
-assert.deepEqual([...skyArt.slice(43)],[1280,640,.125,4,2.007843137,1.07,.15,2.7]);
+assert.deepEqual([...skyArt.slice(43,51)],[1280,640,.125,4,2.007843137,1.07,.15,2.7]);
+assert.deepEqual([...skyArt.slice(51)],[.63,.87,.55,1.45,.45,.89]);
 assert.ok(Math.abs(Math.hypot(...skyArt.slice(0,3))-1)<1e-12,'one normalized Sun before drawing');
 assert.deepEqual([...skyArt.slice(9,20)],[0,.3,-5,6.4,14,.76,.57,-.31,.00372906,.06104854,.0009869]);
 assert.deepEqual([...skyArt.slice(0,9)].map(x=>x.toFixed(7)),[
@@ -859,6 +860,9 @@ for(let mask=0;mask<512;mask++){
 }
 assert.equal(engine.globe_retry(237.5),60237.5);
 assert.equal(skyArt[36],10);
+const [coreScale,coreTransfer,footprintLow,footprintHigh,headroomLow,headroomHigh]=skyArt.slice(51);
+assert.ok(0<coreScale&&coreScale<1&&0<coreTransfer&&coreTransfer<=1);
+assert.ok(0<footprintLow&&footprintLow<footprintHigh&&0<headroomLow&&headroomLow<headroomHigh&&headroomHigh<=1);
 assert.equal(engine.globe_tiles(381,342),1,'a coarse raster immediately retires detail demand');
 assert.ok(earthTiles[0]*(1-globeView[52])/globeView[52]>skyArt[36]+.001);
 assert.deepEqual([...earthTiles.slice(1,10)],Array(9).fill(-1));

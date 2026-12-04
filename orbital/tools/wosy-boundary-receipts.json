@@ -322,7 +322,7 @@
       "bridge.star_anchor_upload"
     ],
     "transfers": {
-      "bridge.sky_art(core.pointer_cast<*?u8>(&?packet[0]),51)": 1,
+      "bridge.sky_art(core.pointer_cast<*?u8>(&?packet[0]),57)": 1,
       "bridge.star_anchor_input(&?bytes.lanes[0],extent)": 1,
       "bridge.star_anchor_upload(&?bytes.lanes[0],extent,anchor_width,anchor_height)": 1
     }
