@@ -47,7 +47,9 @@ async function compare(config,chooser,retry,nextDesired){
   if(waiting.size&&i%4!==0){
    const [slot,id]=[...waiting.values()][i%waiting.size];
    const wanted=desired[slot]===id;
-   assert.equal(Boolean(p.current(slot,id)),wanted);
+   assert.equal(Boolean(p.current(slot,id,0)),wanted);
+   assert.equal(p.current(slot,id,1),wanted?2:0,'first complete page requests full atlas allocation');
+   assert.equal(p.current(slot,id,2),wanted?1:0,'a subsequent complete page reuses the full atlas');
    const status=i%7===2?-1:wanted?1:0;
    if(status<0){cooldown.set(id,retry(tick));failed++;}
    if(status===1){loaded[slot]=id;ready++;}
@@ -88,18 +90,22 @@ if(run){
 
 const {earthDetail}=await import('../web/earth-detail.mjs');
 const fixture=(await bindRelayParts(actualConfig,bytes)).earth;
-const pending=[],uploaded=[],allocated=[],closed=[];
+const pending=[],uploaded=[],allocated=[],closed=[],filters=[];
 let time=0,invalidations=0,stamp=0,strata=[];
 Object.defineProperty(globalThis,'performance',{value:{now:()=>time},configurable:true});
 globalThis.Image=class {
  set src(value){this.uri=value;pending.push(this);}
 };
-globalThis.createImageBitmap=async(image,{resizeWidth})=>({image,resizeWidth,close(){closed.push(resizeWidth);}});
+globalThis.createImageBitmap=async(image,{resizeWidth,resizeQuality})=>{
+ assert.equal(resizeQuality,"medium");
+ return {image,resizeWidth,close(){closed.push(resizeWidth);}};
+};
 const gl=new Proxy({TEXTURE0:33000},{
  get(target,name){
   if(name==='createTexture')return ()=>({stamp:++stamp});
   if(name==='texStorage3D')return (...x)=>allocated.push(x);
   if(name==='texSubImage3D')return (...x)=>uploaded.push(x);
+  if(name==='texParameteri')return (_,field,value)=>{if(field==='TEXTURE_MIN_FILTER')filters.push(value);};
   if(name==='uniform1iv')return (loc,values)=>strata.push([...values]);
   if(name==='getUniformLocation')return (_,n)=>n;
   if(name in target)return target[name];
@@ -121,6 +127,7 @@ assert(pending[2].uri.endsWith('/earth-detail/00-06.avif'));
 await pending[1].onload();await pending[2].onload();
 assert.equal(uploaded.length,8);assert.equal(closed.length,6);assert.equal(invalidations,2);
 assert.equal(allocated.length,2,'one lazy upgrade from placeholder to full tile strata');
+assert.deepEqual(filters,['LINEAR','LINEAR_MIPMAP_LINEAR']);
 texture.bind();texture.bind();
 assert.deepEqual(strata,[[6,4,-1,-1,-1,-1,-1,-1,-1]]);
 assert.deepEqual(uploaded.map(a=>[a[1],a[4],a[5]]),[[0,1,1024],[1,1,512],[2,1,256],[3,1,128],[0,0,1024],[1,0,512],[2,0,256],[3,0,128]]);

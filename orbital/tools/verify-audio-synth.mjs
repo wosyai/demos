@@ -8,13 +8,27 @@ for(const rate of [44100,48000]){
  const ctx={sampleRate:rate,state:'running',currentTime:0,destination:{},createBuffer,
    createBufferSource(){const o={stops:0,playbackRate:{},connect:x=>x,disconnect(){},start(){played.push(o)},stop(){o.stops++;o.onended()}};nodes.push(o);return o;},
    createGain(){const g={gain:{value:0},connect:x=>x,disconnect(){}};gains.push(g);return g;},close:async()=>{}};
- const device=createSuitAudio({browser:{navigator:{userActivation:{isActive:true}}},createContext:()=>(contexts++,ctx)});
+ const userActivation={isActive:true};
+ const device=createSuitAudio({browser:{navigator:{userActivation}},createContext:()=>(contexts++,ctx)});
  const originalSet=device.setSynthesis;device.setSynthesis=value=>{synthesis=value;originalSet(value)};
  let cargo=0,mount=0,live=1;
  const scene={network_route:()=>mount,cargo_event:i=>i===8?cargo:0,field_event:()=>0,suit_event:()=>0,field_event_strength:()=>0,power_part:()=>0,relay_effects:i=>({3:1,4:live,5:0,12:.12}[i]??0)};
  const p=await bindAudio({module:wasm,engine:()=>scene,device,continuousRelay:true});p.sample();
  assert.equal(await device.unlock({type:'pointerdown',isTrusted:false}),false);assert.equal(contexts,0);
+ userActivation.isActive=false;
+ assert.equal(await device.unlock({type:'pointerdown',isTrusted:true}),false);
+ assert.equal(contexts,0);
+ delete userActivation.isActive;
  assert.equal(await device.unlock({type:'pointerdown',isTrusted:true}),true);assert.equal(gains[0].gain.value,.65);
+ userActivation.isActive=true;
+ assert.equal(p.preference(0,1,49),1);
+ assert.equal(p.preference(1,0,0),49);
+ assert.equal(p.preference(2,0,0),0);
+ for(const [n,value] of [[0,0],[1,48],[2,49],[1,121]]){
+  assert.equal(p.preference(0,n,value),0);
+  assert.equal(p.preference(1,0,0),48);
+  assert.equal(p.preference(2,0,0),1);
+ }
  const pcmArc=()=>synthesis.output(8,0,0,0,0);
  const historicalIds=["","detent","valve","unlatch","impact","reattach","arc","fracture"];
  const sep={};let max=0,nonExact=0,samples=0;
