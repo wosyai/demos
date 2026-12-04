@@ -8,6 +8,14 @@ const path=process.argv[2] ?? new URL('../.wosy/artifacts/app/dev/main/main',imp
 const wasm=new WebAssembly.Module(readFileSync(path));
 const flightHudPath=process.env.ORBITAL_FLIGHT_HUD_WASM??new URL('../components/flight_hud/.wosy/artifacts/menu/dev/main/main',import.meta.url);
 const host=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
+const materialSource=readFileSync(new URL('../src/station_material.w',import.meta.url),'utf8');
+const profileDeclaration=materialSource.match(/^f64\[(\d+)\] profile=/m);
+assert.ok(profileDeclaration,'canonical WOSY station material wire declaration');
+const materialLanes=Number(profileDeclaration[1]);
+assert.ok(Number.isSafeInteger(materialLanes)&&materialLanes>0);
+const materialConsumer=host.match(/material_art\(p,n\)\{if\(n!==(\d+)\)/);
+assert.ok(materialConsumer,'browser station material wire size guard');
+assert.equal(Number(materialConsumer[1]),materialLanes,'browser guard must match the canonical WOSY profile width');
 const adapter=host.slice(host.indexOf('async function createFlightHud('),host.indexOf('function dispatchCoast('));
 const createFlightHud=vm.runInNewContext(adapter+'\ncreateFlightHud',{TextDecoder,WebAssembly});
 const {w:flight,labels}=await createFlightHud(readFileSync(flightHudPath));
@@ -87,7 +95,7 @@ engine=new WebAssembly.Instance(wasm,{orbital:{
   }
  },hands(p,n){hand=read(p,n);handLoads++;},
  avatar_rig(p,n){assert.equal(p%8,0);rigRow=new Float64Array(engine.memory.buffer,p,n);},
- material_art(p,n){assert.equal(n,126);assert.equal(p%8,0);materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
+ material_art(p,n){assert.equal(n,materialLanes);assert.equal(p%8,0);materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
  sky_art(p,n){assert.equal(n,43);assert.equal(p%8,0);skyArt=new Float64Array(engine.memory.buffer,p,n).slice();},
  hud_view(p,n){assert.equal(n,23);assert.equal(p%8,0);hudView=new Float64Array(engine.memory.buffer,p,n).slice();},
  render_budget(p,n){assert.equal(n,3);assert.equal(p%8,0);rendererPlan=new Float64Array(engine.memory.buffer,p,n).slice();},
@@ -104,7 +112,8 @@ engine=new WebAssembly.Instance(wasm,{orbital:{
 engine._start();
 engine.celestial_profile();engine.material_profile();
 assert.deepEqual([...materialArt.slice(113,120)],[.11225,.62225,.63325,.63425,.71225,.63275,.62325]);
-assert.deepEqual([...materialArt.slice(120)],[.64625,.00006,.24,.38,.17,.08]);
+assert.deepEqual([...materialArt.slice(120,126)],[.64625,.00006,.24,.38,.17,.08]);
+assert.deepEqual([...materialArt.slice(126)],[.652,.00006,.042,.56,.22,.48]);
 assert.deepEqual([...materialArt.slice(0,10)],[.6205,.18375,.18525,.752,.75625,-1.10,.20,-6.39,.926,.378]);
 assert.deepEqual([...materialArt.slice(22,29)],[-.001,.646,.177,0,-.77,-.64,.108]);
 assert.ok(Math.abs(Math.hypot(...skyArt.slice(0,3))-1)<1e-12,'one normalized Sun before drawing');
