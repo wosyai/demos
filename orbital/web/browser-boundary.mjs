@@ -123,7 +123,7 @@ export async function bindAudio({module,engine,device,continuousRelay=false,pres
  const names=["network_route","cargo_event","field_event","field_event_strength","suit_event","power_part","relay_effects"];
  let policy, target, nativeEventType;
  const scene=Object.fromEntries(names.map(name=>[name,(n)=>engine()[name](n)]));
- const instance=await WebAssembly.instantiate(module,{scene,audio_event:{unit_at:index=>nativeEventType.charCodeAt(index)},sound:{
+ const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Suit audio"),scene,audio_event:{unit_at:index=>nativeEventType.charCodeAt(index)},sound:{
    caption:(p,n)=>present(new TextDecoder().decode(new Uint8Array(policy.memory.buffer,p,n))),voices:device.voices,clock:device.clock,continuous:v=>device.setArc(v),
    pcm:(offset,p,count)=>{
     target.set(new Float32Array(policy.memory.buffer,p,count),offset);
