@@ -69,3 +69,15 @@ The a9146a8e toolchain advanced this invalid source to the builder in a
 sentinel test; do not execute it. The corresponding positive is
 `stable_reborrow_after_branch.w`: the caller lends `&!(*packet)` instead of
 moving its original reference.
+
+For the four follow-up positives, build each ordinary WASM fixture with an
+explicit `result = "main"` export and put its output at
+`ARTIFACT_DIR/FIXTURE.wasm`. Preserve the ordinary memory export for the
+checked field upload. Then run:
+
+```sh
+node tools/verify-checked-orbital-regressions.mjs ARTIFACT_DIR
+```
+
+Pass fixture names after the directory to run a subset. The moved mutable
+reference negative is intentionally not runnable by this command.
