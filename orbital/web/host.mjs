@@ -32,11 +32,7 @@ const openingReceipt=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningR
 const openingMode=openingReceipt?.value;
 if(openingReceipt?.writable!==false||openingReceipt.configurable!==false||
    !(Object.is(openingMode,0)||openingMode===1)){
- const error=Error("The WOSY opening selector did not provide a valid route. Reload the packaged game.");
- $("error").textContent=error.message;
- $("wosy-opening-status").textContent=error.message;
- publishEntry("error","opening-selector");
- throw error;
+ throw openingContractError("The WOSY opening selector did not provide a valid route.");
 }
 const wosyHome=openingMode===1;
 let openingDebug,openingDiagnostic,nativeQuality,wantsApollo,upgradedSky,upgradedPractical,stationFinish;
@@ -44,6 +40,14 @@ function publishEntry(phase,reason){
  const kind="wosy.orbital.entry.v1";
  if(window.parent!==window)window.parent.postMessage({kind,phase,...(reason?{reason}:{})},location.origin);
  window.dispatchEvent(new CustomEvent(kind,{detail:phase}));
+}
+function openingContractError(message){
+ const error=Error(message+" Reload the packaged game.");
+ $("error").textContent=error.message;
+ $("wosy-opening-status").textContent=error.message;
+ document.documentElement.dataset.wosyOpening="error";
+ publishEntry("error","opening-selector");
+ return error;
 }
 let frameReports=[],wallView=null;
 const plaqueLink=$("wosy-plaque-link"),plaqueSummary=$("wosy-plaque-summary"),plaqueStart=$("wosy-start-action");
@@ -80,11 +84,16 @@ function failRequiredAsset(asset,cause){
  setOpeningFailure(requiredAssetFailure.message);reportOpeningFailure();
  console.error(requiredAssetFailure);
 }
+function requireCleanGpu(){
+ if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR||gl.isContextLost())throw Error("WebGL upload failed.");
+}
 function uploadRequiredAsset(asset,upload){
  if(flightFailed())return;
  try{
-  upload();
-  if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("WebGL upload failed.");
+  requireCleanGpu();
+  const publish=upload();
+  requireCleanGpu();
+  publish?.();
  }catch(cause){failRequiredAsset(asset,cause);}
 }
 function watchRequiredImage(image,asset,upload){
@@ -2010,10 +2019,10 @@ try{
  if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
  const sessionExports=startup=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer())).instance.exports;
  ({session:flightSession,frame_clock:frameClock,frame_gate:frameGate,exercise_request:exerciseRequest,opening_diagnostic:openingDiagnostic}=sessionExports);
- const flags=sessionExports.opening_options(wosyHome,options.get("entry")==="orbital",options.get("suit")==="procedural",
+ const flags=sessionExports.opening_options(1,options.get("entry")==="orbital",options.get("suit")==="procedural",
     options.get("entryDebug")==="1",options.get("quality")==="full",options.get("sky")==="legacy",options.get("practical")==="legacy",options.get("stationFinish")==="legacy",options.get("debug")==="timing");
  if(!Number.isInteger(flags)||flags<0||flags>255||(flags&1)!==openingMode)
-  throw Error("The WOSY flight session did not confirm the opening route. Reload the packaged game.");
+  throw openingContractError("The WOSY flight session did not confirm the opening route.");
  openingDebug=flags&2;nativeQuality=!!(flags&4);
  wantsApollo=!!(flags&8);upgradedSky=!!(flags&16);upgradedPractical=!!(flags&32);
  stationFinish=flags>>6&1;
@@ -2183,7 +2192,7 @@ try{
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer+i,mapside,mapside,1,gl.RGBA,gl.UNSIGNED_BYTE,maps[i]);maps[i].close();
    }
    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-   if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Apollo material upload failed.");
+   requireCleanGpu();
    uploaded(0);
   }catch(error){failRequiredAsset("The Apollo material",error);}
  }
@@ -2192,7 +2201,7 @@ try{
   if(plan===-1){failRequiredAsset(materials[id],Error("Invalid material dimensions."));return;}
   if(plan<=0)return;
   const layer=mat(6,id);
-  if(plan===1){void uploadSkin(image,layer);return;}
+  if(plan===1)return ()=>{void uploadSkin(image,layer);};
   bindMaterials();
   if(plan===2){putLayers(image,layer,1,1,mapside);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);}
   if(plan===3){
@@ -2202,7 +2211,7 @@ try{
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,mip,0,0,layer,side,side,1,gl.RGBA,gl.UNSIGNED_BYTE,tile);
    }
   }
-  uploaded(id);
+  return ()=>uploaded(id);
  }
  watchRequiredImage(surfaces,"The station surface atlas",()=>{
   const side=mat(0,0,0,surfaces.width,surfaces.height);
@@ -2211,7 +2220,10 @@ try{
   gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,side,side,materialShape(1,0),0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   putLayers(surfaces,0,materialShape(2,0),materialShape(3,0),side);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  invalidate();maps.forEach(uploadMap);
+  return ()=>{
+   mat(0,0,1,surfaces.width,surfaces.height);
+   invalidate();maps.forEach((image,id)=>uploadRequiredAsset(materials[id],()=>uploadMap(image,id)));
+  };
  });
  const materials=["The Apollo material","The thermal panel","The pressure skin","The cargo fascia","The hull coating"];
  maps.forEach((image,id)=>watchRequiredImage(image,materials[id],()=>uploadMap(image,id)));
@@ -2244,7 +2256,9 @@ try{
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src);
   gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-   engine.globe_photo(3,...facts);earthReady=1;invalidate(3);
+   return ()=>{
+    engine.globe_photo(3,...facts);earthReady=1;invalidate(3);
+   };
   });
   earth.src=url;
  }
@@ -2266,14 +2280,14 @@ try{
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,stars);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);
-   starReady=1;invalidate();
+   return ()=>{starReady=1;invalidate();};
   });
   stars.src=new URL("../assets/starfield.jpg?v=2",import.meta.url).href;
   const moon=new Image();
   watchRequiredImage(moon,"The Moon texture",()=>{
    gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,moon);
-   moonReady=1;invalidate();
+   return ()=>{moonReady=1;invalidate();};
   });
   moon.src=new URL("../assets/moon-relief.webp?v=1",import.meta.url).href;
  }

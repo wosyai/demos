@@ -145,7 +145,7 @@ i32(i32,i32) scene_material_shape=fn(lane,mip){
 };
 i32(i32,i32,i32,i32,i32) scene_material=fn(op,asset,complete,w,h){
  if(op==0){
-  if(w==1536&&h==1024){atlas_side=512;atlas_side}else{0}
+  if(w==1536&&h==1024){if(complete!=0){atlas_side=512;};512}else{0}
  }else{if(op==1){
   if(asset<0||asset>=5){-1}
   else{if(complete==0){0}

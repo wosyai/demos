@@ -54,6 +54,8 @@ assert.equal(policy.material(1,4,1,511,512),-1);
 assert.equal(policy.material(1,4,1,512,511),-1);
 assert.equal(policy.material(1,4,0,0,0),0);
 assert.equal(policy.material(0,0,0,1536,1024),512);
+assert.equal(policy.material(1,4,1,512,512),0);
+assert.equal(policy.material(0,0,1,1536,1024),512);
 for(const id of [0,1,2,3,4]){
  assert.equal(policy.material(6,id),[6,8,9,10,11][id]);
  assert.equal(policy.material(1,id,0,id===0?1024:512,512),0);
