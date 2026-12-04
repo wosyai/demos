@@ -15,6 +15,7 @@ run_runner = "web"
 output = "wasm-wasip1"
 [targets.app.artifacts.main.profiles.dev.exports]
 audio_output = "audio_output"
+audio_unlock = "audio_unlock"
 audio_sample = "audio_sample"
 audio_mute = "audio_mute"
 audio_preference = "audio_preference"

@@ -84,4 +84,14 @@ i32(i32,i32,i32,i32,f64) audio_output=fn(op,x,y,z,level){
  }else{if(op==5){if(output_open()&&x!=0){if(y!=0){2}else{1}}else{0}}
  else{if(op==6){if(x!=0&&!output_disposed){1}else{0}}else{if(op==7&&output_muted){1}else{if(op==8){6}else{0}}}}}}}}}
 };
+audio_event=extern wasm "audio_event" {i32(i32) unit_at;};
+i32(i32,i32,i32,f64) audio_unlock=fn(length,trusted,repeat,activation){
+ i32 event_id=0;
+ if(length==11&&audio_event.unit_at(0)==112&&audio_event.unit_at(1)==111&&audio_event.unit_at(2)==105&&audio_event.unit_at(3)==110&&audio_event.unit_at(4)==116&&audio_event.unit_at(5)==101&&audio_event.unit_at(6)==114&&audio_event.unit_at(7)==100&&audio_event.unit_at(8)==111&&audio_event.unit_at(9)==119&&audio_event.unit_at(10)==110){event_id=1;};
+ if(length==9&&audio_event.unit_at(0)==112&&audio_event.unit_at(1)==111&&audio_event.unit_at(2)==105&&audio_event.unit_at(3)==110&&audio_event.unit_at(4)==116&&audio_event.unit_at(5)==101&&audio_event.unit_at(6)==114&&audio_event.unit_at(7)==117&&audio_event.unit_at(8)==112){event_id=2;};
+ if(length==8&&audio_event.unit_at(0)==116&&audio_event.unit_at(1)==111&&audio_event.unit_at(2)==117&&audio_event.unit_at(3)==99&&audio_event.unit_at(4)==104&&audio_event.unit_at(5)==101&&audio_event.unit_at(6)==110&&audio_event.unit_at(7)==100){event_id=3;};
+ if(length==5&&audio_event.unit_at(0)==99&&audio_event.unit_at(1)==108&&audio_event.unit_at(2)==105&&audio_event.unit_at(3)==99&&audio_event.unit_at(4)==107){event_id=4;};
+ if(length==7&&audio_event.unit_at(0)==107&&audio_event.unit_at(1)==101&&audio_event.unit_at(2)==121&&audio_event.unit_at(3)==100&&audio_event.unit_at(4)==111&&audio_event.unit_at(5)==119&&audio_event.unit_at(6)==110){event_id=5;};
+ audio_output(3,event_id,trusted,repeat,activation)
+};
 %%end

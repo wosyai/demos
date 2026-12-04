@@ -3,7 +3,6 @@ export function createSuitAudio(options = {}) {
   const createContext = options.createContext ?? (() => new browser.AudioContext());
   let synthesis, ctx, master;
   const buffers = new Map(), voices = new Set();
-  const unlockEvents=["","pointerdown","pointerup","touchend","click","keydown"];
   const command=(op,x=0,y=0,z=0,level=0)=>synthesis?.output(op,+x,+y,+z,level)??0;
   const running=()=>ctx?.state==="running";
   let liveArc,liveArcGain,arcLoop;
@@ -47,7 +46,7 @@ export function createSuitAudio(options = {}) {
   }
   async function unlock(evt) {
     const activation=browser.navigator?.userActivation?.isActive;
-    if(!command(3,unlockEvents.indexOf(evt?.type),!!evt?.isTrusted,!!evt?.repeat,activation==null?-1:+activation))return false;
+    if(!synthesis?.unlock(evt?.type??"",+!!evt?.isTrusted,+!!evt?.repeat,activation==null?-1:+activation))return false;
     try {
       if (!ctx) {
         ctx = createContext(); master = ctx.createGain();
