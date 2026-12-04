@@ -46,14 +46,13 @@ export async function bindPlaquePolicy(bytes,coarse){
   return projected;
  }};
 }
-function positionPlaqueLink(link,projected,state,effect){
+function positionPlaqueLink(link,projected,state,effect,changed){
  if(!effect)return;
- state.visible=effect===2;
- link.hidden=!state.visible;
- if(!state.visible)return;
+ link.hidden=effect!==2;
+ if(effect!==2)return;
  const [x,y,w,h,clip]=projected,px=n=>n.toFixed(2)+"px";
  const next=[px(x),px(y),px(w),px(h),clip],key=next.join("|");
- if(state.key!==key){
+ if(changed(state.key===key)){
    [link.style.left,link.style.top,link.style.width,link.style.height,link.style.clipPath]=next;
    state.key=key;
  }
@@ -179,41 +178,38 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  });
  refresh();
  let selected=arts[0];
- const actions=Object.fromEntries(actionKinds.map(kind=>[kind,{kind,request:null,visibility:null,pending:null,queries:Array.from({length:3},()=>gl.createQuery())}]));
- const linkState=new WeakMap();
- function linkReceipt(link){
-  if(!linkState.has(link))linkState.set(link,{held:false,visible:false,key:""});
-  return linkState.get(link);
+ const actions=actionKinds.map((kind,slot)=>({kind,slot,request:null,queries:Array.from({length:3},()=>gl.createQuery())}));
+ const linkIndex=new WeakMap(),linkWrites=new WeakMap();
+ const probe=(op,a,fact=0,row=null,now=0)=>wasm.plaque_probe(op,a.slot,row?.gpu.form.id??0,fact,
+   ...(row?.projected.slice(0,4)??[0,0,0,0]),...(row?.clip??[0,0]),now);
+ function projectLink(a,link,projected){
+  linkIndex.set(link,a);
+  if(!linkWrites.has(link))linkWrites.set(link,{key:""});
+  positionPlaqueLink(link,projected,linkWrites.get(link),probe(9,a,Number(!!projected)),
+    same=>probe(11,a,Number(same)));
  }
- function projectLink(link,projected){
-  const state=linkReceipt(link);
-  positionPlaqueLink(link,projected,state,wasm.plaque_projection_effect(state.held,!!projected));
- }
- const compatible=(a,b,gesture=0)=>a&&b&&wasm.plaque_compatible(Number(a.gpu===b.gpu&&a.clip===b.clip),gesture,
-   a.projected[0]-b.projected[0],a.projected[1]-b.projected[1],a.projected[2]-b.projected[2],a.projected[3]-b.projected[3]);
- const admit=a=>wasm.plaque_face_admitted(Boolean(a.visibility?.clear),Boolean(compatible(a.visibility,a.request)));
+ const admit=a=>Boolean(probe(5,a));
  function poll(){
-  for(const a of Object.values(actions)){
-   if(a.pending&&a.queries.every(q=>gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE))){
-    const samples=a.queries.map(q=>Boolean(gl.getQueryParameter(q,gl.QUERY_RESULT)));
-    a.visibility={...a.pending,clear:wasm.plaque_clear(...samples.map(Number)),sampledAt:performance.now()};a.pending=null;
+  for(const a of actions){
+   if(probe(3,a)&&a.queries.every(q=>gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE))){
+    const samples=a.queries.map(q=>Number(Boolean(gl.getQueryParameter(q,gl.QUERY_RESULT))));
+    probe(2,a,wasm.plaque_clear(...samples),null,performance.now());
    }
-   if(a.request)projectLink(a.request.link,admit(a)?a.request.projected:null);
+   if(a.request)projectLink(a,a.request.link,admit(a)?a.request.projected:null);
   }
  }
- function needs(a){
-  return Boolean(a.request&&!a.pending&&wasm.plaque_reprobe(Number(Boolean(compatible(a.visibility,a.request))),Number(Boolean(a.visibility?.clear)),performance.now()-(a.visibility?.sampledAt??0)));
- }
- function needsProbe(){return Object.values(actions).some(needs);}
+ function needs(a){return Boolean(probe(4,a,0,null,performance.now()));}
+ function needsProbe(){return actions.some(needs);}
  const draw=(bind,clip,sun,camera,links,active,phase)=>{
   const id=wasm.plaque_layout(canvas.clientWidth,canvas.clientHeight);
   selected=arts[wasm.plaque_art_index(id,wasm.plaque_state(0,0,0,0,0))];
   const gpu=meshes[id],enabled=wasm.plaque_state(1,Number(active),phase,0,0);
   const box=canvas.getBoundingClientRect();
-  for(const [kind,a] of Object.entries(actions)){
-   const link=links[kind],projected=(enabled&(1<<actionKinds.indexOf(kind)))?policy.project(gpu.form,camera,box,kind):null;
-   a.request=projected?{link,gpu,projected,clip:Array.from(clip).join(",")}:null;
-   if(!a.request)projectLink(link,null);
+  for(const a of actions){
+   const link=links[a.kind],projected=(enabled&(1<<a.slot))?policy.project(gpu.form,camera,box,a.kind):null;
+   a.request=projected?{link,gpu,projected,clip:Array.from(clip)}:null;
+   probe(0,a,Number(!!projected),a.request);
+   if(!a.request)projectLink(a,link,null);
   }
   poll();
   const focus=wasm.plaque_focus(...focused());
@@ -227,25 +223,25 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   bind(p);gl.uniform2fv(p.depthClip,clip);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,selected.tex);
   gl.colorMask(false,false,false,false);gl.depthMask(false);gl.depthFunc(gl.LEQUAL);
   try{
-   for(const a of Object.values(actions)){
+   for(const a of actions){
     if(!needs(a)||a.queries.some(q=>!q))continue;
     const {gpu}=a.request;gl.bindVertexArray(gpu.vao);
     for(let i=0;i<a.queries.length;i++){
      gl.beginQuery(gl.ANY_SAMPLES_PASSED,a.queries[i]);
-     gl.drawArrays(gl.POINTS,gpu.probeOffsets[actionKinds.indexOf(a.kind)]+i,1);
+     gl.drawArrays(gl.POINTS,gpu.probeOffsets[a.slot]+i,1);
      gl.endQuery(gl.ANY_SAMPLES_PASSED);
     }
-    a.pending=a.request;
+    probe(1,a);
    }
   }finally{gl.depthFunc(gl.LESS);gl.depthMask(true);gl.colorMask(true,true,true,true);}
  }
  Object.defineProperty(draw,"textureSize",{get:()=>selected.size});
  return Object.assign(draw,{poll,observe,needsProbe,
-  linkVisible(link){return linkReceipt(link).visible;},
-  holdLink(link,held){linkReceipt(link).held=held;},
-  hasAdmittedFace(kind){const a=actions[kind];return Boolean(admit(a));},
-  captureGesture(kind){const a=actions[kind];return admit(a)?a.request:null;},
-  stillAligned(kind,guard){return Boolean(compatible(guard,actions[kind].request,1));},
-  suppress(links){for(const [kind,a] of Object.entries(actions)){a.request=null;a.visibility=null;projectLink(links[kind],null);}}
+  linkVisible(link){const a=linkIndex.get(link);return !!a&&Boolean(probe(10,a));},
+  holdLink(link,held){const a=linkIndex.get(link);if(a)probe(8,a,Number(held));},
+  hasAdmittedFace(kind){return admit(actions[actionKinds.indexOf(kind)]);},
+  captureGesture(kind){const a=actions[actionKinds.indexOf(kind)];return admit(a)?a.request:null;},
+  stillAligned(kind,guard){return Boolean(probe(6,actions[actionKinds.indexOf(kind)],Number(!!guard),guard));},
+  suppress(links){for(const a of actions){a.request=null;probe(7,a);projectLink(a,links[a.kind],null);}}
  });
 }

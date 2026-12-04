@@ -273,4 +273,46 @@ i32(i32,i32) plaque_projection_effect=fn(held,projected){
  if(held!=0){0}else{if(projected!=0){2}else{1}}
 };
 i32(i32) plaque_focus_slot=fn(focus){if(focus>0){focus-1}else{0}};
+struct copy PlaqueProbe {
+ i32 mesh; bool placed; f64 x; f64 y; f64 w; f64 h; f64 near_clip; f64 far_clip;
+}
+PlaqueProbe probe_blank={.mesh=0;.placed=false;.x=0.0;.y=0.0;.w=0.0;.h=0.0;.near_clip=0.0;.far_clip=0.0;};
+PlaqueProbe[3] probe_current=[probe_blank,probe_blank,probe_blank];
+PlaqueProbe[3] probe_requested=[probe_blank,probe_blank,probe_blank];
+PlaqueProbe[3] probe_sampled=[probe_blank,probe_blank,probe_blank];
+f64[3] probe_time=[0.0,0.0,0.0];
+bool[3] probe_pending=[false,false,false];
+bool[3] probe_open=[false,false,false];
+bool[3] probe_held=[false,false,false];
+bool[3] probe_visible=[false,false,false];
+bool(PlaqueProbe,PlaqueProbe,i32) probe_matches=fn(a,b,gesture){
+ a.placed&&b.placed&&plaque_compatible((if(a.mesh==b.mesh&&a.near_clip==b.near_clip&&a.far_clip==b.far_clip){1}else{0}),
+  gesture,a.x-b.x,a.y-b.y,a.w-b.w,a.h-b.h)!=0
+};
+i32(i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64) plaque_probe=fn(op,kind,mesh,fact,x,y,w,h,near_clip,far_clip,now){
+ if(kind<0||kind>2){0}else{
+  u64 lane=core.int_extend<u64>(kind);
+  PlaqueProbe sent={.mesh=mesh;.placed=fact!=0;.x=x;.y=y;.w=w;.h=h;.near_clip=near_clip;.far_clip=far_clip;};
+  if(op==0){probe_current[lane]=sent;0}
+  else{if(op==1){probe_requested[lane]=probe_current[lane];probe_pending[lane]=true;0}
+  else{if(op==2){
+   probe_sampled[lane]=probe_requested[lane];probe_open[lane]=fact!=0;probe_time[lane]=now;probe_pending[lane]=false;0
+  }else{if(op==3){if(probe_pending[lane]){1}else{0}}
+  else{if(op==4){
+   if(probe_current[lane].placed&&!probe_pending[lane]){
+    plaque_reprobe((if(probe_matches(probe_sampled[lane],probe_current[lane],0)){1}else{0}),
+     (if(probe_open[lane]){1}else{0}),now-probe_time[lane])
+   }else{0}
+  }else{if(op==5){if(probe_open[lane]&&probe_matches(probe_sampled[lane],probe_current[lane],0)){1}else{0}}
+  else{if(op==6){if(probe_matches(sent,probe_current[lane],1)){1}else{0}}
+  else{if(op==7){probe_current[lane]=probe_blank;probe_sampled[lane]=probe_blank;0}
+  else{if(op==8){probe_held[lane]=fact!=0;0}
+  else{if(op==9){
+   i32 effect=plaque_projection_effect((if(probe_held[lane]){1}else{0}),fact);
+   if(effect!=0){probe_visible[lane]=effect==2;};effect
+  }else{if(op==10){if(probe_visible[lane]){1}else{0}}
+  else{if(op==11){if(fact==0){1}else{0}}
+  else{0}}}}}}}}}}}}
+ }
+};
 %%end
