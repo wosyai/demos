@@ -1551,10 +1551,9 @@ function render(alpha) {
    case 11:{
     if(openingDebug){
      const texture=wosyWall?.textureSize;
-     timingTrace.opening([performance.now(),appleElapsed,appleVisible,!!applePose,...(applePose?.center??[NaN,NaN,NaN]),
-      !!stockDepth,canvas.clientWidth,canvas.clientHeight,w,h,!!texture,...(texture??[NaN,NaN]),...camera.eye,
-      ...renderBasis,...optics,...roll,...pose.subarray(0,5),!!startup.opening_intro(0),phase(),
-      engine.network_status(0),engine.network_status(1),pose[16]],
+     timingTrace.opening([[performance.now(),appleElapsed,appleVisible,stockDepth],applePose?.center,
+      [canvas.clientWidth,canvas.clientHeight,w,h],texture,camera.eye,renderBasis,optics,roll,pose,
+      [startup.opening_intro(0),phase(),engine.network_status(0),engine.network_status(1)]],
       ()=>startup.opening_observation(openingDebug,appleElapsed),row=>{
        (window.orbitalEntryDiagnostics??=[]).push(row);
       });

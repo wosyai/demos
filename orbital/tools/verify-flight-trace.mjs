@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createFlightTraceTransport} from '../web/scene-render-policy.mjs';
+let session;
+const frame=new Float32Array(38);
+const transport=createFlightTraceTransport(()=>session,()=>frame);
+session=(await WebAssembly.instantiate(readFileSync(process.argv[2]),transport.imports)).instance.exports;
+const title=transport.text(session.timing_trace_filename);
+assert.equal(title,'orbital-frame-trace.json');
+assert.equal(session.timing_trace_toggle(),1);
+frame.set([2,4,1],15);frame[9]=3;
+assert.ok(session.timing_trace_frame(1000,1,1280,720)&1);
+frame[9]=2;
+assert.ok(session.timing_trace_frame(1016.67,1,1280,720)&1);
+assert.equal(session.timing_trace_frame(1020,0,1280,720)&1,0);
+assert.equal(session.timing_trace_toggle(),2);
+const report=JSON.parse(transport.text(()=>session.timing_trace_report(1)));
+assert.deepEqual(report,{
+ format:'orbital-raf-v1',rendererClass:'software rasterizer',
+ samples:[[0,1000,1280,720,2,4,3,1],[16.7,16.7,1280,720,2,4,2,1]],
+ columns:['elapsedMs','rafDeltaMs','backingWidth','backingHeight','deck','leg','phase','locked']
+});
+const p=session.timing_value(2);
+assert.equal(transport.text(()=>session.timing_trace_readout(1280,720)),`1280×720 backing · rAF P90 ${p.toFixed(1)} ms`);
+assert.equal(session.timing_trace_toggle(),1);
+assert.deepEqual(JSON.parse(transport.text(()=>session.timing_trace_report(0))).samples,[]);
+const projected=[];
+const raw=[
+ [473.125,.7,1,0],undefined,[390,844,780,1688],undefined,
+ [1,2,3],[4,5,6,7],[8,9],[10,11],
+ Float32Array.from({length:38},(_,i)=>i/4),[1,1,72.25,6.75],
+];
+const capture=(enable,t)=>transport.opening(raw,()=>session.opening_observation(enable,t),e=>projected.push(e));
+capture(0,0);assert.equal(projected.length,0);
+for(let i=0;i<7;i++)capture(1,.73);
+assert.equal(projected.length,6,'first-frame quota belongs to WOSY, not the browser sink');
+assert.deepEqual(projected[0],{
+ reportedAt:473.125,tracedAppleSeconds:.7,appleDraw:true,appleCenter:null,stockEyeSeat:false,
+ viewport:[390,844,780,1688],wallTexture:undefined,eye:[1,2,3],basis:[4,5,6,7],optics:[8,9],roll:[10,11],
+ pose:[0,.25,.5,.75,1],hudHeld:true,openingPhase:'starting',oxygen:72.25,fuel:6.75,leg:4
+});
+raw[1]=[7,8,9];raw[3]=[600,400];capture(1,1);
+assert.deepEqual(projected.at(-1).appleCenter,[7,8,9]);
+assert.deepEqual(projected.at(-1).wallTexture,[600,400]);

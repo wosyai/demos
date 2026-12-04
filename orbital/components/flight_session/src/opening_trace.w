@@ -1,6 +1,7 @@
 %%start
 view=extern wasm "flight_trace_view" {
- f64(i32) opening_value;
+ f64(i32,i32) opening_value;
+ i32(i32) opening_length;
  unsafe unit(*?u8,i32,i32,*?u8,i32) opening_field;
  unit() opening_done;
 };
@@ -10,10 +11,13 @@ i32 opening_count=0;
 i32() size=fn{opening_count};
 *?u8(*?u8,i64) opening_address=fn(p,lane){unsafe{core.offset<u8>(p,8+8*lane)}};
 f64(*?u8,i64) get=fn(p,lane){unsafe{core.load<f64>(core.pointer_cast<*?f64>(opening_address(p,lane)))}};
+i32[2][36] observation_lanes=[[0,0],[0,1],[0,2],[1,-1],[1,0],[1,1],[1,2],[0,3],[2,0],[2,1],[2,2],[2,3],[3,-1],[3,0],[3,1],[4,0],[4,1],[4,2],[5,0],[5,1],[5,2],[5,3],[6,0],[6,1],[7,0],[7,1],[8,0],[8,1],[8,2],[8,3],[8,4],[9,0],[9,1],[9,2],[9,3],[8,16]];
 unit(*?u8,i64) capture=fn(bytes,lane){
  if(lane<36){
   *!f64 at=unsafe{core.pointer_cast<*!f64>(opening_address(bytes,lane))};
-  *at=view.opening_value(core.int_trunc<i32>(lane));
+  u64 ordinal=core.int_extend<u64>(core.int_trunc<u32>(lane));
+  i32 bank=observation_lanes[ordinal][0];i32 index=observation_lanes[ordinal][1];
+  *at=if(index<0){if(view.opening_length(bank)>=0){1.0}else{0.0}}else{view.opening_value(bank,index)};
   capture(bytes,lane+1);
  };
 };

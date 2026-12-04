@@ -46,7 +46,8 @@ export function createFlightTraceTransport(getSession,getFrame){
    target.push(new Uint8Array(getSession().memory.buffer,address,length).slice());
   },
   frame_lane:lane=>getFrame()?.[lane]??NaN,
-  opening_value:lane=>Number(openingFacts[lane]),
+  opening_value:(bank,lane)=>Number(openingFacts[bank]?.[lane]),
+  opening_length:bank=>openingFacts[bank]?.length??-1,
   opening_field(key,keyLength,kind,data,count){
    const memory=getSession().memory.buffer,decoder=new TextDecoder();
    const name=decoder.decode(new Uint8Array(memory,key,keyLength));
