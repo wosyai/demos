@@ -1,6 +1,7 @@
 export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
- let wire,eyeRow,wasm,packet={};
+ let wire,eyeRow,wasm,packet={},gripRow;
  const {instance}=await WebAssembly.instantiate(bytes,{render_scene_browser:{
+  grip_uniforms(...values){gripRow=values;},
   shadow_bias,renderer_char:i=>label.charCodeAt(i),
   suit_wire(p,n,e,m){
    if(n!==38||m!==3)throw Error("Bad suit packet");
@@ -14,6 +15,10 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]
  ]));
  return {...api,bias:api.shadowBias,
+  grip(passes,p){
+   wasm.scene_grip(passes,p[0],p[1],p[2],p[3],p[12],p[4]);
+   return gripRow;
+  },
   suit(viewport,transfer,pose,eye){
    const flags=wasm.scene_suit_packet(viewport,transfer);
    if(flags&1){

@@ -218,11 +218,16 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
     return [0,22].map(i=>({translation:vec(p,i),orientation:[...p.slice(i+3,i+7)],bends:[...p.slice(i+7,i+21)],opposition:p[i+21]}));
    })();
   },
-  stationGrip(frame,apolloFirstRail=false){
-   const p=checked("avatar_grip",16,frame[0],frame[1],frame[2],frame[12],frame[13],frame[14],frame[8],frame[19],handPolicy.railValid(frame[15],frame[29],apolloFirstRail,frame[19],frame[16]));
+  stationGripPacket(frame,apolloFirstRail=false){
+   return checked("avatar_grip",16,frame[0],frame[1],frame[2],frame[12],frame[13],frame[14],frame[8],frame[19],handPolicy.railValid(frame[15],frame[29],apolloFirstRail,frame[19],frame[16]));
+  },
+  stationGripContact(p){
    if(!p[0])return null;
    const wrist=vec(p,6),direction=vec(p,9);
    return {center:vec(p,1),radius:p[4],theta:p[5],wrist,direction,up:vec(p,13),progress:p[12]};
+  },
+  stationGrip(frame,apolloFirstRail=false){
+   return this.stationGripContact(this.stationGripPacket(frame,apolloFirstRail));
   },
   trainingWrist(rest,endpoint,up,weight){
    return vec(checked("avatar_training_wrist",3,...rest,...endpoint,...up,weight),0);

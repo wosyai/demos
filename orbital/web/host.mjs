@@ -113,8 +113,13 @@ function updateWosyLaunch(t){
  }
 }
 
+function holdWosyIntro(){
+ wallView=Array.from(frame.subarray(0,5));
+ main.toggleAttribute("data-wosy-intro",!!startup.opening_intro(1));
+}
 function dismissWosyIntro(){
- wallView=null;main.removeAttribute("data-wosy-intro");
+ wallView=null;
+ main.toggleAttribute("data-wosy-intro",!!startup.opening_intro(2));
 }
 for(const [kind,button] of Object.entries(plaqueActions)){
  for(const type of ["focus","blur","pointerenter","pointerleave"])button.addEventListener(type,()=>invalidate());
@@ -1351,8 +1356,9 @@ function render(alpha) {
  const appleVisible=relayPartsPolicy.appleFrame(!!apple,appleElapsed,appleRadius,appleCamera);
  const applePose=apple?relayPartsPolicy.apple:null;
  if(sceneRender.appleDirty(appleVisible,appleElapsed))invalidate();
+ const introHeld=startup.opening_intro(0);
  const show=relayPartsPolicy.sceneVisibility(active,canPlay(),stationView,!document.hidden,
-   main.hasAttribute("data-wosy-intro"),eva,upgradedSky,earthReady,engine.camera_mode(0));
+   introHeld,eva,upgradedSky,earthReady,engine.camera_mode(0));
  const scan=!!(show&1),thirdPerson=!!(show&8);
  if(show&4)fineEarth.update(h);
  prepareVisorInk(!!(show&2),thirdPerson);
@@ -1395,16 +1401,17 @@ function render(alpha) {
  bindEquipment(gl,scene,equipmentRow,flightInputLive(),sceneRender);
  gl.uniform1i(scene.practicalLighting,Number(upgradedPractical));gl.uniform1i(scene.lightingUpgrade,Number(upgradedSky));gl.uniform4fv(scene.earthLighting,orbit.center);
  // Both suit solvers use this same Wosy-derived rail anchor; shade only in contact.
- const grip=body?avatarRig.stationGrip(pose):null;
- const contact=(passes&4)?grip:null;
- if(contact){gl.uniform4f(scene.gripContact,...contact.center,contact.progress);gl.uniform1f(scene.gripRadius,contact.radius);}
- else gl.uniform4f(scene.gripContact,0,0,0,0);
+ const rawGrip=avatarRig.stationGripPacket(pose);
+ const [gripX,gripY,gripZ,gripProgress,gripRadius]=sceneRender.grip(passes,rawGrip);
+ gl.uniform4f(scene.gripContact,gripX,gripY,gripZ,gripProgress);
+ gl.uniform1f(scene.gripRadius,gripRadius);
+ const grip=avatarRig.stationGripContact(rawGrip);
  gl.uniform1i(scene.routeLens,sceneRender.lens(canPlay(),pose[20]));gl.uniform1i(scene.cargoReady,cargo.ready);gl.uniform1i(scene.routeReach,pose[10]);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(scene.sunMap,2);gl.uniform1i(scene.detailedShadow,Number(detailed));
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,(atlas>>0&1));gl.uniform1i(scene.panelStampReady,(atlas>>1&1));gl.uniform1i(scene.pressureStampReady,(atlas>>2&1));gl.uniform1i(scene.fasciaStampReady,(atlas>>3&1));gl.uniform1i(scene.hullCoatReady,(atlas>>4&1));gl.uniform1i(scene.stationFinish,Number(stationFinish));
  meshes(scene,eva,hullView);
  if(passes&8){
-  if(wallView){
+  if(introHeld){
    if(relayPartsPolicy.plaqueDismissal(thirdPerson,...pose.subarray(0,5),...wallView)){
     dismissWosyIntro();
    }
@@ -1431,7 +1438,7 @@ function render(alpha) {
  if(openingDiagnostic(openingDebug,frameReports.length,appleElapsed)){
   frameReports.push({reportedAt:performance.now(),tracedAppleSeconds:appleElapsed,appleDraw:appleVisible,appleCenter:applePose?Array.from(applePose.center):null,stockEyeSeat:!!stockDepth,
    viewport:[canvas.clientWidth,canvas.clientHeight,w,h],wallTexture:wosyWall?.textureSize,eye:Array.from(camera.eye),
-   basis:Array.from(renderBasis),optics:Array.from(optics),roll:Array.from(roll),pose:Array.from(pose.subarray(0,5)),hudHeld:!!wallView,openingPhase:phaseName(),oxygen:engine.network_status?.(0),fuel:engine.network_status?.(1),leg:pose[16]});
+   basis:Array.from(renderBasis),optics:Array.from(optics),roll:Array.from(roll),pose:Array.from(pose.subarray(0,5)),hudHeld:!!startup.opening_intro(0),openingPhase:phaseName(),oxygen:engine.network_status?.(0),fuel:engine.network_status?.(1),leg:pose[16]});
   window.orbitalEntryDiagnostics=frameReports;
  }
  let suitPose=pose,suitOptions=null;
@@ -1857,7 +1864,7 @@ function enter(which,preview=false){
  missionPolicy?.mission_hud_notice(0,performance.now());
  clearDriftProjection();
  appleElapsed=flightSession(13,0,0,0);
- if(wallView)dismissWosyIntro();
+ if(startup.opening_intro(0))dismissWosyIntro();
  hideZoom();applyLens(engine.interface_lens(3,0),false);
  const entry=startup.exercise_entry(which,preview);
  clear();engine.frame_enter_exercise(entry,which);
@@ -1875,8 +1882,7 @@ $("reset").onclick=()=>{
  if(intent===-2){
   cancelWosyBoot();enter(1,true);
   engine.opening_attitude(startup.opening_portrait(canvas.clientWidth,canvas.clientHeight));
-  wallView=Array.from(frame.subarray(0,5));
-  main.setAttribute("data-wosy-intro","");
+  holdWosyIntro();
   return;
  }
  enter(intent);
@@ -2291,8 +2297,7 @@ try{
   // Turn the astronaut's real initial view toward the near-spawn wall.
   // Zero simulation time and no thrust: position and momentum are unchanged.
   engine.opening_attitude(startup.opening_portrait(canvas.clientWidth,canvas.clientHeight));
-  wallView=Array.from(frame.subarray(0,5));
-  main.setAttribute("data-wosy-intro","");
+  holdWosyIntro();
   plaqueSummary.hidden=false;
   hud();
  }

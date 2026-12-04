@@ -455,6 +455,7 @@ run_runner = "render_scene_test"
 
 [targets.render_scene.artifacts.main.profiles.dev.exports]
 scene_plan = "scene_plan"
+scene_grip = "scene_grip"
 scene_lens = "scene_lens"
 scene_lens_update = "scene_lens_update"
 scene_avatar_view = "scene_avatar_view"

@@ -4,6 +4,7 @@ browser=extern wasm "render_scene_browser" {
  i32(i32) renderer_char;
  unsafe unit(*?u8,i32,*?u8,i32) suit_wire;
  unit(f64,f64) shadow_bias;
+ unit(f64,f64,f64,f64,f64) grip_uniforms;
 };
 unit(i32) scene_shadow_bias=fn(detailed){
  if(detailed!=0){browser.shadow_bias(1.1,1.3);}else{browser.shadow_bias(1.25,1.8);};
@@ -42,6 +43,10 @@ i32(i32,i32,f64,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) scene_plan=fn(viewp
  (if(cargo_art!=0&&cargo_located!=0){256}else{0})+
  (if(body&&model!=0&&!entry){512}else{0})+
  (if(body&&sky!=0){1024}else{0})
+};
+unit(i32,f64,f64,f64,f64,f64,f64) scene_grip=fn(passes,valid,x,y,z,progress,radius){
+ if((passes&4)!=0&&valid!=0.0){browser.grip_uniforms(x,y,z,progress,radius);}
+ else{browser.grip_uniforms(0.0,0.0,0.0,0.0,0.0);};
 };
 f64[38] suit=[
  0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,

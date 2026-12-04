@@ -212,4 +212,10 @@ i32(i32) flight_visibility=fn(now_hidden){
 i32() flight_input_live=fn(){
  if(flight_active&&!asset_failed&&phase==2){1}else{0}
 };
+bool intro_held=false;
+i32(i32) opening_intro=fn(command){
+ if(command==1){intro_held=true;};
+ if(command==2){intro_held=false;};
+ if(intro_held){1}else{0}
+};
 %%end
