@@ -1,4 +1,5 @@
 %%start
+observe=namespace menu_presentation "observation.w";
 ink=namespace menu_presentation "control_ink.w";
 unit(i32,f64,f64,f64,f64,i32,i32,i32,i32,i32,i32) ink_item=fn(kind,x,y,w,h,focus,hover,caption,danger,value,mark){ink.item(kind,x,y,w,h,focus,hover,caption,danger,value,mark);};
 unit(i32,f64,f64,f64,f64,f64,f64) ink_thumb=fn(i,x,y,w,h,dx,dy){ink.knob(i,x,y,w,h,dx,dy);};
@@ -86,7 +87,7 @@ i32(i32,i32,i32,f64,f64) menu_ink_receipt=fn(op,a,b,w,h){
  if(op==0){
   menu_ink_next_knob=0;
   if(menu_ink_visible(a,w,h)!=0){2}else{
-   bool was=menu_ink_uploaded;menu_ink_uploaded=false;
+   bool was=menu_ink_uploaded;menu_ink_uploaded=false;observe.clear_menu();
    if(was){1}else{0}
   }
  }else{if(op==1){
@@ -97,6 +98,11 @@ i32(i32,i32,i32,f64,f64) menu_ink_receipt=fn(op,a,b,w,h){
  else{if(op==3){menu_ink_uploaded=true;0}
  else{if(menu_ink_uploaded){1}else{0}}}}}
 };
+i32() menu_observe=fn{
+ i32 difference=observe.prepare_menu();
+ if(difference<0){-1}else{menu_ink_receipt(2,if((difference&1)==0){1}else{0},difference>>1,0.0,0.0)}
+};
+unit() menu_observed=fn{observe.publish_menu();menu_ink_receipt(3,0,0,0.0,0.0);};
 i32(f64,f64) menu_ink_pixels=fn(dimension,scale){
  f64 fraction=dimension*scale;
  i32 base=core.float_to_sint_trunc<i32>(fraction);
@@ -439,6 +445,37 @@ unit(f64,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64) visor_boot_mes
 i32(i32,i32) visor_boot_reuse=fn(same_geometry,has_mesh){if(same_geometry!=0&&has_mesh!=0){1}else{0}};
 f64(f64) visor_boot_progress=fn(t){art.unit_phase(t)};
 i32(f64,f64) visor_atlas_density=fn(d,m){art.density(d,m)};
+i64(i32,i32) observed_capacity=fn(group,id){
+ if(id>=23){0}else{
+  (if((hud_observer_mask(id)&(1<<group))!=0){observe.capacity(id)}else{0})
+  +observed_capacity(group,id+1)
+ }
+};
+unit(i32,i32) observe_fields=fn(group,id){
+ if(id<23){
+  if((hud_observer_mask(id)&(1<<group))!=0){observe.field(id);};
+  observe_fields(group,id+1);
+ };
+};
+i32(i32) observe_layers=fn(group){
+ if(group>=3){0}else{
+  if(observe.start(observed_capacity(group,0))==0){-1}else{
+   observe_fields(group,0);
+   observe.Observation snapshot=observe.take();i32 delta=observe.changed(group,snapshot);
+   observe.write_memo(group,snapshot);
+   i32 rest=observe_layers(group+1);if(rest<0){-1}else{(delta<<group)|rest}
+  }
+ }
+};
+i32(f64,f64,i32) visor_observe=fn(density,hardware,alert){
+ i32 changed=observe_layers(0);
+ if(changed<0||observe.start(observed_capacity(3,0))==0){-1}else{
+  observe_fields(3,0);observe.Observation motion=observe.take();
+  i32 plan=visor_cache(0,1,density,hardware,changed,observe.changed(3,motion),alert);
+  if((plan&8)!=0){observe.write_memo(3,motion);}else{observe.dispose(motion);};
+  plan
+ }
+};
 i32(i32,i32,f64,f64,i32,i32,i32) visor_cache=fn(o,v,d,h,c,m,w){art.cache(o,v,d,h,c,m,w)};
 unit(i32) visor_atlas_size=fn(i){art.atlas(i);};
 unit(i32) visor_atlas_uv=fn(i){art.atlas_uv(i);};
