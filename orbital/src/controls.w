@@ -69,8 +69,9 @@ i32() contact_pulse=fn{
     pressed=edge;
     intent
 };
+f64() rotation_key=fn{digital(8,2)};
 f64(i32) axis=fn(lane){
-    f64 keyed_x=digital(8,2);
+    f64 keyed_x=rotation_key();
     if(lane==0){thrust_x}else{if(lane==1){-thrust_y}else{
     if(lane==2){math.clamp(dx/0.045+keyed_x,-1.0,1.0)}else{if(lane==3){math.clamp(dy/0.045,-1.0,1.0)}else{
     if(lane==4){dx+math.clamp(keyed_x*0.58,-1.0,1.0)*0.033}else{if(lane==5){dy}else{elevation}}}}}}

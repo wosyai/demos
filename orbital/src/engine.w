@@ -3203,9 +3203,10 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
 unit(u64,bool,bool,bool,f64) project_frame=fn(i,blend,snap,free_eva,alpha){
     if(i<38){
         f64 curr=core.float_extend<f64>(state[i]);f64 old=core.float_extend<f64>(prior_state[i]);
+        bool seat_in=deck==1&&!reentry_exercise&&prior_state[9]==0.0&&state[9]==1.0;
         f64 value=if(!blend||(free_eva&&(i==3||i==4))){curr}
         else{if(i==3||i==21){old+projection.wrap(curr-old)*alpha}
-            else{if(i<5||i==8||i==22||(!snap&&i>=12&&i<=14)||(free_eva&&i>=33&&i<=36)){
+            else{if(i<5||i==8||i==22||(!snap&&i>=12&&i<=14)||((free_eva||seat_in)&&i>=33&&i<=36)){
                 old+(curr-old)*alpha
             }else{curr}}};
         presentation[i]=core.float_extend<f64>(core.float_trunc<f32>(value));
@@ -3463,7 +3464,9 @@ i32() input_status=fn{control.status()|(if(did_tick){8}else{0})};
 unit(i32) advance_fixed=fn(mask){
     if(pending_time>=0.016666666666666666){
         i32 pulse=control.contact_pulse();
-        set_rotator(core.float_trunc<f32>(control.axis(2)),core.float_trunc<f32>(control.axis(3)));
+        bool rail_look=deck==1&&mode==2&&!vault_active&&!reentry_exercise;
+        if(rail_look){set_rotator(core.float_trunc<f32>(control.rotation_key()),0.0);}
+        else{set_rotator(core.float_trunc<f32>(control.axis(2)),core.float_trunc<f32>(control.axis(3)));};
         tick(0.016666666666666666,mask|pulse,core.float_trunc<f32>(control.axis(4)),core.float_trunc<f32>(control.axis(5)));
         control.consume_pointer();
         pending_time=pending_time-0.016666666666666666;
