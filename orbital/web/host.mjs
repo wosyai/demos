@@ -84,14 +84,15 @@ function failRequiredAsset(asset,cause){
    case 1:activity(3);break;
    case 2:relayAudio.setActive(false);break;
    case 3:releaseDesktopLook();break;
-   case 4:engine?.interface_command(2);pauseDialog.close();break;
-   case 5:$("launch-settings").append(qualityLabel);break;
-   case 6:$("intro").hidden=false;break;
-   case 7:$("error").textContent=requiredAssetFailure.message;break;
-   case 8:for(const id of ["start","training","reentry"])$(id).disabled=true;break;
-   case 9:setOpeningFailure(requiredAssetFailure.message);break;
-   case 10:reportOpeningFailure();break;
-   case 11:console.error(requiredAssetFailure);break;
+   case 4:engine?.interface_command(2);break;
+   case 5:pauseDialog.close();break;
+   case 6:$("launch-settings").append(qualityLabel);break;
+   case 7:$("intro").hidden=false;break;
+   case 8:$("error").textContent=requiredAssetFailure.message;break;
+   case 9:for(const id of ["start","training","reentry"])$(id).disabled=true;break;
+   case 10:setOpeningFailure(requiredAssetFailure.message);break;
+   case 11:reportOpeningFailure();break;
+   case 12:console.error(requiredAssetFailure);break;
   }
  }
 }
@@ -179,7 +180,6 @@ for(const [kind,button] of Object.entries(plaqueActions)){
 }
 const openingStatus=$("wosy-opening-status");
 function setOpeningFailure(message){
- if(!wosyHome)return;
  openingStatus.textContent=message;
  document.documentElement.dataset.wosyOpening="error";
 }
@@ -2463,7 +2463,9 @@ try{
  if(e?.name==="OpeningContractError")publishOpeningError(e,"opening-selector");
  else if(!flightSession)publishOpeningError(e,"opening-load");
  else{
-  $("error").textContent=String(e.message);setOpeningFailure(String(e.message));reportOpeningFailure();
+  $("error").textContent=String(e.message);
+  if(startup.opening_error_surface(wosyHome))setOpeningFailure(String(e.message));
+  reportOpeningFailure();
  }
  console.error(e);
 }

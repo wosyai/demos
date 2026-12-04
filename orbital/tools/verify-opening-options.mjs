@@ -82,3 +82,13 @@ branded.session(1,0,1,0);
 assert.equal(branded.flight_activity(7),0);
 failed.session(1,0,0,0);
 assert.equal(failed.flight_activity(7),0,'terminal load failure prevents playable receipt');
+
+assert.equal((await fresh()).flight_fatal_step(-1,1),0);
+for(const branded of [0,1]){
+ const count=failed.flight_fatal_step(-1,branded);
+ assert.equal(count,12);
+ assert.deepEqual(Array.from({length:count},(_,slot)=>failed.flight_fatal_step(slot,branded)),
+  [1,2,3,4,5,6,7,8,9,branded?10:0,11,12]);
+ assert.equal(failed.flight_fatal_step(count,branded),0);
+ assert.equal(failed.opening_error_surface(branded),branded);
+}
