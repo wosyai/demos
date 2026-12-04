@@ -1709,7 +1709,7 @@ function createVisorArtTransport(getPolicy,controlInk){
    receive("visor_art_compose",[d.width,d.height,d.alertW,d.alertH,...d.route,...d.status,
     m?.on,m?.x??0,m?.y??0,m?.aim,t?.on,t?.x,t?.y,t?.edge,!!a,a?.x??0,a?.y??0,a?.angle??0],emit);
   },
-  segments(x,y,w,r,cb){receive("visor_paint_bar",[x,y,w,r],cb);}
+  segments(...facts){const sink=facts.pop();receive("visor_paint_bar",facts,sink);}
  };
 }
 async function createFlightHud(bytes){

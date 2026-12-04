@@ -25,12 +25,12 @@ for(const [tile,logicalW,logicalH,atlasH,offsetY] of [[0,321.25,71.5,224,0],[1,3
 assert.deepEqual(art.raster(3,2),[1024,896,0,0,2]);
 assert.equal(art.drawRecords(),216);
 for(const ratio of [0,.125,.3,1]){
- const ops=[];art.segments(9,12,94,ratio,(...v)=>ops.push(v));
+ const ops=[];art.segments(9,12,94,ratio,10,0,5,1,3,0,(...v)=>ops.push(v));
  const expected=[];
  for(let i=0;i<8;i++){
-  expected.push([9+i*12,12,10,1.9,0,0]);
+  expected.push([10,0,0,0,0,1],[9+i*12,12,10,1.9,0,0]);
   const active=10*Math.min(Math.max(ratio*8-i,0),1);
-  if(active>0)expected.push([9+i*12,12,active,1.9,0,1]);
+  if(active>0)expected.push([3,0,0,0,0,2],[5,1,0,0,0,1],[9+i*12,12,active,1.9,0,0],[0,0,0,0,0,2]);
  }
  assert.deepEqual(ops,expected);
 }

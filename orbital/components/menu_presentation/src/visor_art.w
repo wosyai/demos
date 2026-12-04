@@ -134,25 +134,38 @@ unit(i32) atlas_uv=fn(which){
  layout.R row=atlas_rect(which);layout.R size=atlas_rect(3);
  out.number(which,(row.x+0.7)/size.x,(row.y+0.7)/size.y,(row.x+row.w-0.7)/size.x,(row.y+row.h-0.7)/size.y,0.0);
 };
-unit(i32,f64,f64,f64,f64,bool) bar_cells=fn(i,x,y,cell,ratio,paint){
+unit(i32,f64,f64,f64,f64) bar_cells=fn(i,x,y,cell,ratio){
  if(i<8){
   f64 k=core.sint_to_float<f64>(i);
   f64 left=x+k*(cell+2.0);
   f64 active=cell*clamp(ratio*8.0-k,0.0,1.0);
-  if(paint){
-   out.number(0,left,y,cell,1.9,0.0);
-   if(active>0.0){out.number(1,left,y,active,1.9,0.0);};
-  }else{out.number(i,left,y,cell,1.9,active);};
-  bar_cells(i+1,x,y,cell,ratio,paint);
+  out.number(i,left,y,cell,1.9,active);
+  bar_cells(i+1,x,y,cell,ratio);
  };
 };
 unit(f64,f64,f64,f64) bar=fn(x,y,w,ratio){
  f64 cell=(w-14.0)/8.0;
- if(cell>0.0){bar_cells(0,x,y,cell,ratio,false);};
+ if(cell>0.0){bar_cells(0,x,y,cell,ratio);};
 };
-unit(f64,f64,f64,f64) paint_bar=fn(x,y,w,ratio){
+unit(i32,f64,f64,f64,f64,i32,i32,i32,i32,f64,f64) paint_bar_cells=fn(i,x,y,cell,ratio,base,base_accent,active,active_accent,blur,reset){
+ if(i<8){
+  f64 k=core.sint_to_float<f64>(i);
+  f64 left=x+k*(cell+2.0);
+  f64 size=cell*clamp(ratio*8.0-k,0.0,1.0);
+  out.number(1,core.sint_to_float<f64>(base),core.sint_to_float<f64>(base_accent),0.0,0.0,0.0);
+  out.number(0,left,y,cell,1.9,0.0);
+  if(size>0.0){
+   out.number(2,blur,0.0,0.0,0.0,0.0);
+   out.number(1,core.sint_to_float<f64>(active),core.sint_to_float<f64>(active_accent),0.0,0.0,0.0);
+   out.number(0,left,y,size,1.9,0.0);
+   out.number(2,reset,0.0,0.0,0.0,0.0);
+  };
+  paint_bar_cells(i+1,x,y,cell,ratio,base,base_accent,active,active_accent,blur,reset);
+ };
+};
+unit(f64,f64,f64,f64,i32,i32,i32,i32,f64,f64) paint_bar=fn(x,y,w,ratio,base,base_accent,active,active_accent,blur,reset){
  f64 cell=(w-14.0)/8.0;
- if(cell>0.0){bar_cells(0,x,y,cell,ratio,true);};
+ if(cell>0.0){paint_bar_cells(0,x,y,cell,ratio,base,base_accent,active,active_accent,blur,reset);};
 };
 f64(f64,f64,f64) px=fn(v,w,n){clamp(v,-0.9,0.9)*w*0.5+w*0.5-n*0.5};
 f64(f64,f64,f64) py=fn(v,h,n){(0.0-clamp(v,-0.86,0.86))*h*0.5+h*0.5-n*0.5};

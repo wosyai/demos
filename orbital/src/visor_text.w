@@ -114,9 +114,38 @@ panel=extern wasm "visor_panel_canvas" {
     unsafe unit(i32,i32,*?u8,u32) field;
     f64(i32,i32,f64,f64,f64,f64) art;
     unsafe unit(f64,f64,f64,f64,i32,i32,*?u8,u32) font;
-    unit(i32,i32,f64,f64,f64,f64) shape;
+    unit(i32,f64,f64,f64,f64) primitive;
+    unit(i32,i32,i32) tint;
+    unit(f64,f64,f64,f64,i32,i32,i32,i32,f64,f64) bar;
     unsafe unit(*?u8,u32,f64,f64) scrim;
-    unit(f64,f64,f64,f64,f64) style;
+
+};
+unit(i32,f64,f64,i32,i32) path_stroke=fn(path,w,h,palette,accent){
+    panel.primitive(2,core.sint_to_float<f64>(path),w,h,0.0);
+    panel.tint(1,palette,accent);
+    panel.primitive(3,0.0,0.0,0.0,0.0);
+};
+unit(i32,f64,f64,i32,i32) styled_edge=fn(path,w,h,palette,accent){
+    panel.primitive(0,0.0,0.0,0.0,0.0);
+    panel.primitive(4,0.78,0.0,0.0,0.0);
+    panel.tint(2,palette,accent);
+    panel.primitive(5,2.6,0.0,0.0,0.0);
+    path_stroke(path,w,h,palette,accent);
+    panel.primitive(1,0.0,0.0,0.0,0.0);
+};
+unit(f64,f64,f64,i32,i32) styled_dot=fn(x,y,r,palette,accent){
+    panel.primitive(0,0.0,0.0,0.0,0.0);
+    panel.tint(0,palette,accent);
+    panel.tint(2,palette,accent);
+    panel.primitive(5,4.0,0.0,0.0,0.0);
+    panel.primitive(6,x,y,r,6.283185307179586);
+    panel.primitive(1,0.0,0.0,0.0,0.0);
+};
+unit(f64,f64,f64,f64,i32) styled_bar=fn(x,y,w,ratio,burn){
+    panel.primitive(0,0.0,0.0,0.0,0.0);
+    panel.tint(2,5,burn);
+    panel.bar(x,y,w,ratio,10,0,5,burn,3.0,0.0);
+    panel.primitive(1,0.0,0.0,0.0,0.0);
 };
 std.utf8 panel_sans_family="system-ui, sans-serif";
 std.utf8 panel_mono_family="ui-monospace, Consolas, monospace";
@@ -195,7 +224,7 @@ unit(i32,f64,f64,bool,f64,i32) metric=fn(id,x,w,low,ratio,burn){
     paint_field(20+id+4,x,token(5,1),token(5,2),token(5,3),w,1,0,true);
     paint_field(8+id,x,y,size,token(6,3),w,0,0,true);
     if(id==2&&ratio>=0.0){
-        panel.shape(5,burn,x,type_value(4,2,0.0,1.0,0.0,low),layout(5,false,w),ratio);
+        styled_bar(x,type_value(4,2,0.0,1.0,0.0,low),layout(5,false,w),ratio,burn);
     };
 };
 f64(i32) rate=fn(id){if(present(8+id)){1.0}else{0.0}};
@@ -215,8 +244,8 @@ unit(std.utf8,f64,f64) scrim=fn(color,w,h){
 unit(f64,f64,bool,bool,f64) status_panel=fn(w,h,low,thrust,ratio){
     i32 burn=if(thrust){1}else{0};
     scrim("rgba(3,18,27,0.86)",w,h);
-    panel.shape(2,3,w,h,5.0,core.sint_to_float<f64>(burn));
-    panel.shape(4,6,token(2,0)+2.0,token(4,1)-3.0,1.6,core.sint_to_float<f64>(burn));
+    styled_edge(3,w,h,5,burn);
+    styled_dot(token(2,0)+2.0,token(4,1)-3.0,1.6,6,burn);
     i32 state=if(nonempty(7)){7}else{if(thrust){22}else{8}};
     if(present(10)&&present(13)){
         i32[6] header=[state,29,9,31,25,0];
@@ -228,7 +257,7 @@ unit(f64,f64,bool,bool,f64) status_panel=fn(w,h,low,thrust,ratio){
             paint_parts(oxygen,2,token(3,0),layout(2,low,w),token(3,2),token(3,3),span(4,w),0,0,false);
         };
         if(ratio>=0.0){
-            panel.shape(5,burn,type_value(0,3,w,0.0,0.0,low),type_value(1,3,w,0.0,0.0,low),type_value(2,3,w,0.0,0.0,low),ratio);
+            styled_bar(type_value(0,3,w,0.0,0.0,low),type_value(1,3,w,0.0,0.0,low),type_value(2,3,w,0.0,0.0,low),ratio,burn);
         };
     }else{
         paint_field(state,token(4,0),token(4,1),token(4,2),token(4,3),span(2,w),1,0,true);
@@ -320,9 +349,9 @@ i32(i32,i32) visor_same_prompt=fn(a,b){if(same_prompt(a,b)){1}else{0}};
 unit(f64,f64,f64,f64,bool,bool) route_panel=fn(w,h,sw,sh,low,portrait){
     i32 contact=contact_mode();
     scrim("rgba(3,18,27,0.86)",w,h);
-    panel.shape(1,1,sw,sh,7.0,0.0);
-    panel.shape(2,2,sw,sh,8.0,0.0);
-    panel.shape(4,4,7.0,token(0,1)-2.0,1.2,core.sint_to_float<f64>(contact));
+    path_stroke(1,sw,sh,7,0);
+    styled_edge(2,sw,sh,8,0);
+    styled_dot(7.0,token(0,1)-2.0,1.2,4,contact);
     if(nonempty(0)){
         paint_field(0,token(0,0),token(0,1),token(0,2),token(0,3),span(0,w),1,0,true);
     };
@@ -352,13 +381,12 @@ unit(f64,f64,f64,f64) alert_panel=fn(w,h,sw,sh){
     if(nonempty(6)){
         i32 contact=contact_mode();
         scrim("rgba(3,18,27,0.94)",w,h);
-        panel.shape(2,4,sw,sh,9.0,0.0);
+        styled_edge(4,sw,sh,9,0);
         paint_field(6,token(8,0),token(8,1),panel.art(2,3,core.sint_to_float<f64>(contact),0.0,0.0,0.0),
             panel.art(2,4,core.sint_to_float<f64>(contact),0.0,0.0,0.0),span(6,w),2,0,false);
     };
 };
 unit(i32,f64,f64,f64,f64,i32,i32,i32,f64) visor_panel=fn(tile,w,h,sw,sh,low,portrait,burn,ratio){
-    panel.style(0.78,2.6,4.0,3.0,6.283185307179586);
     if(tile==0){route_panel(w,h,sw,sh,low!=0,portrait!=0);};
     if(tile==1){status_panel(w,h,low!=0,burn!=0,ratio);};
     if(tile==2){alert_panel(w,h,sw,sh);};

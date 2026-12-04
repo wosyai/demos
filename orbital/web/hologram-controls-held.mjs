@@ -43,10 +43,11 @@ export function createControlInkTransport(){
    if(code===0)ctx.beginPath();
    else if(code===1)ctx.closePath();
    else if(code===2)ctx.fill();
-   else if(code===3){ctx.save();ctx.lineCap="round";}
+   else if(code===3)ctx.save();
    else if(code===4)ctx.restore();
-   else if(code===5){ctx.fillStyle=gradient;ctx.fill();}
+   else if(code===5)ctx.fillStyle=gradient;
   },
+  line_cap(value){ctx.lineCap=["butt","round","square"][value];},
   point(code,x,y){if(code===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);},
   arc(x,y,r,start,end){ctx.arc(x,y,r,start,end);},
   color(kind,r,g,b,a){ctx[kind===0?"fillStyle":"strokeStyle"]=color(r,g,b,a);},

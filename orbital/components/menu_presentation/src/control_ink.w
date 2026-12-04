@@ -2,6 +2,7 @@
 std=namespace std "bootstrap.w";
 canvas=extern wasm "menu_ink_view" {
     unit(i32) op;
+    unit(i32) line_cap;
     unit(i32,f64,f64) point;
     unit(f64,f64,f64,f64,f64) arc;
     unit(i32,i32,i32,i32,f64) color;
@@ -54,7 +55,7 @@ unit(f64,f64,f64,f64,bool,Tone) system_button=fn(x,y,w,h,hi,t){
     chamfer(x,y,w,h,8.0);
     color(0,if(hi){tone(12,63,68,0.67)}else{tone(3,29,39,0.48)});canvas.op(2);
     truss(x+0.5,y+0.5,w-1.0,h-1.0,t);
-    canvas.op(3);
+    canvas.op(3);canvas.line_cap(1);
     f64 cy=y+h*0.5;
     line(x+12.0,cy+4.0,x+23.0,cy+4.0,aqua,1.3);
     line(x+12.0,cy,x+23.0,cy,aqua,1.3);
@@ -81,7 +82,7 @@ unit(f64,f64,f64,f64,bool) stick=fn(x,y,w,h,caption){
 };
 unit(f64,f64,f64,f64,Tone) flight=fn(x,y,w,h,t){
     canvas.gradient(x,y,x+w,y);canvas.stop(0.0,8,48,56,0.80);canvas.stop(1.0,4,24,34,0.94);
-    chamfer(x,y,w,h,9.0);canvas.op(5);truss(x+0.5,y+0.5,w-1.0,h-1.0,t);
+    chamfer(x,y,w,h,9.0);canvas.op(5);canvas.op(2);truss(x+0.5,y+0.5,w-1.0,h-1.0,t);
     word(0,x+w*0.5,y+h*0.5+4.5,13.0,w-15.0,600,0,1,t);
 };
 unit(f64,f64,f64,f64,bool,bool,bool,bool,Tone) row=fn(x,y,w,h,hi,danger,value,mark,t){
@@ -95,7 +96,7 @@ unit(f64,f64,f64,f64,bool,bool,bool,bool,Tone) row=fn(x,y,w,h,hi,danger,value,ma
 };
 unit(f64,f64,f64,f64) panel=fn(x,y,w,h){
     chamfer(x,y,w,h,18.0);
-    canvas.gradient(x,y,x+w,y+h);canvas.stop(0.0,6,33,43,1.0);canvas.stop(0.62,5,32,42,1.0);canvas.stop(1.0,4,25,35,1.0);canvas.op(5);
+    canvas.gradient(x,y,x+w,y+h);canvas.stop(0.0,6,33,43,1.0);canvas.stop(0.62,5,32,42,1.0);canvas.stop(1.0,4,25,35,1.0);canvas.op(5);canvas.op(2);
     truss(x+0.5,y+0.5,w-1.0,h-1.0,aqua);
     line(x+15.0,y+88.0,x+w-14.0,y+88.0,tone(140,231,221,0.33),1.0);
     f64 body=layout.max(13.0,layout.min(w*0.058,25.0));

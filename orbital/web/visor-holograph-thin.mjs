@@ -33,16 +33,31 @@ export async function bindVisorText(bytes){
    ctx.font=weight+' '+size+'px '+decoder.decode(bytesAt(address,length));
    ctx.fillStyle=state.art.color(tone,accent);
   },
-  style(lineWidth,lineBlur,dotBlur,segmentBlur,circle){state.style={lineWidth,lineBlur,dotBlur,segmentBlur,circle};},
-  scrim(address,length,w,h){scrim(ctx,state.art,w,h,decoder.decode(bytesAt(address,length)));},
-  shape(kind,tone,a,b,c,d){
-   const art=state.art;
-   switch(kind){
-    case 1:stroke(ctx,art.path(tone,a,b),art.color(c,d));break;
-    case 2:hairline(ctx,art.path(tone,a,b),art.color(c,d),state.style);break;
-    case 4:dotAt(ctx,a,b,c,art.color(tone,d),state.style);break;
-    case 5:segmented(ctx,art,a,b,c,d,art.color(5,tone),state.style);break;
-   }
+  tint(property,palette,accent){
+   ctx[["fillStyle","strokeStyle","shadowColor"][property]]=state.art.color(palette,accent);
+  },
+  primitive(op,a,b,c,d){
+   const actions=[
+    ()=>ctx.save(),()=>ctx.restore(),
+    ()=>tracePath(ctx,state.art.path(a,b,c)),()=>ctx.stroke(),
+    ()=>{ctx.lineWidth=a;},()=>{ctx.shadowBlur=a;},
+    ()=>{ctx.beginPath();ctx.arc(a,b,c,0,d);ctx.fill();}
+   ];
+   actions[op]();
+  },
+  scrim(address,length,w,h){
+   ctx.fillStyle=decoder.decode(bytesAt(address,length));
+   tracePath(ctx,state.art.path(0,w,h));ctx.closePath();ctx.fill();
+  },
+  bar(...facts){
+   state.art.segments(...facts,(x,y,w,h,_reserved,op)=>{
+    const actions=[
+     ()=>ctx.fillRect(x,y,w,h),
+     ()=>{ctx.fillStyle=state.art.color(x,y);},
+     ()=>{ctx.shadowBlur=x;}
+    ];
+    actions[op]();
+   });
   },
  },wasi_snapshot_preview1:{proc_exit(code){throw Error("Visor text presentation exited: "+code);}}});
  policy=instance.exports;policy._start();
@@ -68,29 +83,8 @@ export async function bindVisorText(bytes){
  };
  return fit;
 }
-function stroke(ctx,pts,color){
+function tracePath(ctx,pts){
  ctx.beginPath();pts.forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));
- ctx.strokeStyle=color;ctx.stroke();
-}
-function hairline(ctx,pts,tone,{lineWidth,lineBlur}){
- ctx.save();ctx.lineWidth=lineWidth;ctx.shadowColor=tone;ctx.shadowBlur=lineBlur;
- stroke(ctx,pts,tone);
- ctx.restore();
-}
-function dotAt(ctx,x,y,r,tone,{dotBlur,circle}){
- ctx.save();ctx.fillStyle=tone;ctx.shadowColor=tone;ctx.shadowBlur=dotBlur;ctx.beginPath();ctx.arc(x,y,r,0,circle);ctx.fill();ctx.restore();
-}
-function segmented(ctx,art,x,y,width,ratio,tone,{segmentBlur}){
- ctx.save();ctx.shadowColor=tone;
- art.segments(x,y,width,ratio,(pos,top,cell,height,_reserved,op)=>{
-  if(op===0){ctx.fillStyle=art.color(10,0);ctx.fillRect(pos,top,cell,height);}
-  else{ctx.shadowBlur=segmentBlur;ctx.fillStyle=tone;ctx.fillRect(pos,top,cell,height);ctx.shadowBlur=0;}
- });
- ctx.restore();
-}
-function scrim(ctx,art,w,h,color){
- ctx.fillStyle=color;
- ctx.beginPath();art.path(0,w,h).forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));ctx.closePath();ctx.fill();
 }
 function contents(ctx,paint,layout,report,tile,art){
  const {width,height,clearWidth,clearHeight,sx,sy}=art.tile(tile,layout);
