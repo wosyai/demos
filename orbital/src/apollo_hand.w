@@ -23,6 +23,8 @@ suit=namespace orbital "visor/suit_pass.w";
 f64(i32) suit_draw_defaults=fn(lane){if(lane==0){0.5674}else{if(lane==1){0.611}else{if(lane==2){0.5521}else{if(lane==3){1.0}else{if(lane==4){0.0}else{if(lane==5){1.002}else{0.10}}}}}}};
 i32(i32) suit_frame_flags=fn(mode){if(mode==2){0}else{if(mode==1){3}else{1}}};
 i32(i32) suit_skeleton_size=fn(stock){if(stock!=0){84}else{89}};
+i32() suit_palette_floats=fn{suit_skeleton_size(0)*16};
+i32(i32,i32,i32) suit_grip_lane=fn(stock,flags,lane){if(stock!=0){(flags>>(lane+1))&1}else{0}};
 i32(i32,i32,i32,f64) suit_seat_mode=fn(third,transfer,stock,seat){
  suit.mode(third,transfer,stock,if(seat==1.0){1}else{0})
 };
@@ -316,6 +318,36 @@ i32(i32,i32,i32) suit_joint_route=fn(op,tag,skin){
  if(op==0){(tag&3)-1}else{if(op==1){if((tag/4&7)!=0){1}else{0}}
  else{if(op==2){skin/32}else{1<<(skin%32)}}}
 };
+glove_view=extern wasm "apollo_glove_view" {
+ i32(i32) tag;
+ unit(i32,i32,i32,i32) words;
+};
+i32(i32,i32,i32) pressure_word=fn(side,ix,end){
+ if(ix>=end){0}else{
+  i32 tag=glove_view.tag(ix);
+  i32 bit=if(suit_joint_route(0,tag,ix)==side){suit_joint_route(3,tag,ix)}else{0};
+  bit|pressure_word(side,ix+1,end)
+ }
+};
+i32(i32,i32,i32) pressure_part=fn(side,word,count){
+ i32 begin=word*32;
+ i32 end=if(count<begin+32){count}else{begin+32};
+ pressure_word(side,begin,end)
+};
+unit(i32,i32) suit_glove_masks=fn(stock,count){
+ if(stock!=0){
+  glove_view.words(0,pressure_part(0,0,count),pressure_part(0,1,count),pressure_part(0,2,count));
+  glove_view.words(1,pressure_part(1,0,count),pressure_part(1,1,count),pressure_part(1,2,count));
+ }else{
+  glove_view.words(0,0,0,0);glove_view.words(1,0,0,0);
+ };
+};
+i32(i32) suit_helmet_palette_bound=fn(edge){
+ i32 joint=core.float_to_sint_trunc<i32>(suit_helmet_anchor(0));
+ (joint+edge)*16
+};
+i32(i32,i32,i32,i32,i32,i32) suit_baked_bytes=fn(t,n,a,b,s,c){suit.baked_span(1,t,n,a,b,s,c)*2};
+f64(i32) suit_unlit_earth=fn(lane){0.0};
 digit_input=extern wasm "apollo_digit_input" {f64(i32,i32) sample;};
 f64(i32,i32,f64,f64) suit_digit_input=fn(tag,mounted,closure,fit){
  i32 joint=tag/4%8-1;

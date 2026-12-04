@@ -1,6 +1,6 @@
 export async function bindApolloHandPolicy(engine,bytes){
  let handInput,palette,shift,orientation,held,wire,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls,catalogGroups;
- let digitRows,posePorts;
+ let digitRows,posePorts,gloveTags,gloveWords;
  const nativeMatrix=(x,y,z,a,b,c,d,e,f,g,h,i)=>[x,y,z,0,a,b,c,0,d,e,f,0,g,h,i,1];
  const viewBasis=new Float64Array(4);
  const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,
@@ -14,6 +14,10 @@ export async function bindApolloHandPolicy(engine,bytes){
   report_scalar:(...args)=>posePorts.reportScalar(...args)
  },
  apollo_camera_math:{cos:Math.cos,sin:Math.sin,result(a,b,c,d){viewBasis[0]=a;viewBasis[1]=b;viewBasis[2]=c;viewBasis[3]=d;}},
+ apollo_glove_view:{
+  tag(i){return gloveTags[i];},
+  words(side,a,b,c){gloveWords[side]=new Uint32Array([a,b,c]);},
+ },
  apollo_digit_input:{sample(row,index){return digitRows[row][index];}},
  apollo_body_catalog:{
   control(side,part,lane){const {stem,handle}=catalogControls[side];return [stem,handle][part][lane];},
@@ -123,7 +127,15 @@ export async function bindApolloHandPolicy(engine,bytes){
   poseChoice:wasm.suit_pose_choice, poseBlend:wasm.suit_pose_blend,
   wristRoute:wasm.suit_wrist_route, armExtent:wasm.suit_arm_extent, poseBinding:wasm.suit_pose_binding,contactOption:wasm.suit_contact_option,directionPresent:wasm.suit_direction_present,
   skeletonSize:wasm.suit_skeleton_size,jointRoute:wasm.suit_joint_route,
-  suitPass:{defaults:()=>Array.from({length:7},(_,i)=>wasm.suit_draw_defaults(i)),flags:wasm.suit_frame_flags,seatMode:wasm.suit_seat_mode,equip:wasm.suit_add_equipment,plumes:wasm.suit_plume_joints,grip:wasm.suit_active_grip,cull:wasm.suit_cull,mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,baked:wasm.suit_baked_span,plume:wasm.suit_show_plume},
+  gloveMasks(stock,tags){
+   gloveTags=tags;gloveWords=[];
+   try{wasm.suit_glove_masks(stock,tags?.length??0);return gloveWords;}
+   finally{gloveTags=undefined;gloveWords=undefined;}
+  },
+  helmetPaletteBound:wasm.suit_helmet_palette_bound,
+  paletteFloats:wasm.suit_palette_floats,
+  pressureGrip:(stock,flags)=>[0,1].map(lane=>wasm.suit_grip_lane(stock,flags,lane)),
+  suitPass:{defaults:()=>Array.from({length:7},(_,i)=>wasm.suit_draw_defaults(i)),flags:wasm.suit_frame_flags,seatMode:wasm.suit_seat_mode,equip:wasm.suit_add_equipment,plumes:wasm.suit_plume_joints,grip:wasm.suit_active_grip,cull:wasm.suit_cull,mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,baked:wasm.suit_baked_span,bakedBytes:wasm.suit_baked_bytes,unlitEarth:()=>Float32Array.from([0,1,2,3],wasm.suit_unlit_earth),plume:wasm.suit_show_plume},
   arm:{
    carryTarget(rest,object,debris){
     wire.set(rest,0);

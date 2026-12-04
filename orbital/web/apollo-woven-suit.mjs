@@ -73,9 +73,10 @@ function resolvePose(suit,frame,options,stock){
  };
  const option=rig.handPolicy.contactOption(options.contact!==undefined,options.contact!==null);
  const flags=rig.handPolicy.solvePose(ports,palette,stock,option,options.wrist!=null,options.gripForward!=null,frame.length);
- if(!stock)return {palette,joints:{Left:arms[0],Right:arms[1]},detailedHand:Boolean(flags&1),plume};
+ const pressureGrip=rig.handPolicy.pressureGrip(stock,flags);
+ if(!stock)return {palette,joints:{Left:arms[0],Right:arms[1]},detailedHand:Boolean(flags&1),pressureGrip,plume};
  suit.skin(suit.globals,suit.joints,palette);
- return {palette,activeGrip:[flags>>1&1,flags>>2&1],
+ return {palette,activeGrip:pressureGrip,pressureGrip,
   joints:{LeftLeg:legs[0],RightLeg:legs[1],Left:arms[0],Right:arms[1]},helmetForward,plume};
 }
 
@@ -95,7 +96,7 @@ export class ApolloPose {
   this.joints=asset.json.skins[0].joints;
   this.hierarchy=assets.apolloHierarchy(this.nodes,asset.json.scenes[assets.glbScene(Boolean(asset.json.scene),asset.json.scene)].nodes,this.local,this.joints);
   this.globals=this.hierarchy.world;
-  this.palette=new Float32Array(rig.handPolicy.skeletonSize(0)*16);
+  this.palette=new Float32Array(rig.handPolicy.paletteFloats());
   const mmuProfiles=rig.mmuGrasps();
   const flags=this.joints.map(node=>assets.apolloGloveJoint(this.nodes[node].name,true));
   this.mmuGrip=Object.fromEntries(['Left','Right'].map((side,i)=>{
@@ -105,12 +106,11 @@ export class ApolloPose {
    if(!rig.handPolicy.directionPresent(...jointAxis))throw Error("Apollo MMU thumb axis missing: "+side);
    return [side,{...g,local:localTRS(g.translation,g.orientation),thumb:[this.joints[skin],jointAxis]}];
   }));
-  this.gloveMasks=[new Uint32Array(3),new Uint32Array(3)];
+  this.gloveMasks=rig.handPolicy.gloveMasks(1,flags);
   this.knuckles={Left:[],Right:[]};
   this.joints.forEach((node,ib)=>{
    const tag=flags[ib],route=rig.handPolicy.jointRoute,side=route(0,tag,ib);
    if(side<0)return;
-   this.gloveMasks[side][route(2,tag,ib)]|=route(3,tag,ib);
    if(!route(1,tag,ib))return;
    const inv=asset.bind[ib];
    this.knuckles[side?'Right':'Left'].push([node,tag,...axis(inv.slice(0,3))]);
@@ -385,14 +385,13 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
  const p=program(gl,sunVisibility);
  const U=Object.fromEntries(['eye','basis','optics','roll','depthClip','sunDirection','firstPerson','stockEyeSeat','plume','interiorOptic','helmetInteriorPart','helmetForward','stockVisorCenter','baseColor','baked','mapped','albedo','pressureFabric','activeGrip','leftPressureGlove','rightPressureGlove'].map(n=>[n,gl.getUniformLocation(p,n)]));
  const S=sunVisibility?Object.fromEntries(['stationSun','sunMap','detailedShadow','renderFraction','earthLighting'].map(n=>[n,gl.getUniformLocation(p,n)])):null;
- const gloveMasks=pose.gloveMasks??[new Uint32Array(3),new Uint32Array(3)];
+ const gloveMasks=pose.gloveMasks;
  gl.useProgram(p);
  gl.uniform3uiv(U.leftPressureGlove,gloveMasks[0]);gl.uniform3uiv(U.rightPressureGlove,gloveMasks[1]);
- const unlitEarth=new Float32Array(4);
+ const pass=pose.rig.handPolicy.suitPass,unlitEarth=pass.unlitEarth();
  const UBO=3, TEX=8, palette=gl.createBuffer();
  gl.uniformBlockBinding(p,gl.getUniformBlockIndex(p,'ApolloJoints'),UBO);
  gl.bindBuffer(gl.UNIFORM_BUFFER,palette);gl.bufferData(gl.UNIFORM_BUFFER,pose.palette.byteLength,gl.DYNAMIC_DRAW);
- const pass=pose.rig.handPolicy.suitPass;
  if(pass.equip(hasEquipment))meshes.push(...rigidMesh(gl,pose.rig.handPolicy,createEquipment(pose.rig.neutralControls(),pose.rig.handPolicy)));
  const plume=createPlume(gl,pose.rig.handPolicy.plumeMeshReceipt());
  const defaults=pass.defaults(),sun=defaults.slice(0,3),rollBasis=defaults.slice(3,5),clip=defaults.slice(5);
@@ -405,7 +404,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
    last=pose.solve(frame,opts);visor=null;
    gl.useProgram(p);gl.uniform3fv(U.eye,camera.eye);
    const mode=pass.seatMode(thirdPerson,Boolean(opts.cameraTransfer),stock,frame[32]),flags=pass.flags(mode);
-   gl.uniform2f(U.activeGrip,pass.grip(mode,last.activeGrip?.[0]??0),pass.grip(mode,last.activeGrip?.[1]??0));
+   gl.uniform2f(U.activeGrip,pass.grip(mode,last.pressureGrip[0]),pass.grip(mode,last.pressureGrip[1]));
    if(S){
     gl.uniform1i(S.sunMap,2);
     gl.uniform1i(S.stationSun,Number(stationSun));
@@ -427,8 +426,8 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
     gl.uniform3fv(U.helmetForward,last.helmetForward);
     // The original, hash-registered visor and lining share rigid Chest slot 5.
     // +X is outward; coordinates are within the clear stock visor bounds.
-     const [joint,...point]=pose.rig.handPolicy.helmetAnchor();
-    gl.uniform3fv(U.stockVisorCenter,pose.rig.handPolicy.arm.transform(last.palette.subarray(joint*16,(joint+1)*16),point));
+    const hand=pose.rig.handPolicy,[, ...point]=hand.helmetAnchor();
+    gl.uniform3fv(U.stockVisorCenter,hand.arm.transform(last.palette.subarray(hand.helmetPaletteBound(0),hand.helmetPaletteBound(1)),point));
    }
    let lining=0, fabric=false;
    gl.uniform1i(U.pressureFabric,0);
@@ -449,7 +448,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=fals
      if(cull)gl.enable(gl.CULL_FACE);
      const range=m.ranges?.[pass.range(mode,Boolean(last.detailedHand))];
      const args=[thirdPerson,m.len,m.nearCount,m.closeCount,range?.[0]??-1,range?.[1]??0];
-     gl.drawElements(gl.TRIANGLES,pass.baked(0,...args),gl.UNSIGNED_SHORT,pass.baked(1,...args)*2);
+     gl.drawElements(gl.TRIANGLES,pass.baked(0,...args),gl.UNSIGNED_SHORT,pass.bakedBytes(...args));
      if(cull)gl.disable(gl.CULL_FACE);
     }else{
      gl.uniform4fv(U.baseColor,m.color);
@@ -529,6 +528,6 @@ export function loadProceduralSuit(gl,rig){
 }
 
 export class ProceduralPose{
- constructor(rig){this.palette=new Float32Array(rig.handPolicy.skeletonSize(0)*16);this.rig=rig;}
+ constructor(rig){this.palette=new Float32Array(rig.handPolicy.paletteFloats());this.gloveMasks=rig.handPolicy.gloveMasks(0);this.rig=rig;}
  solve(frame,options={}){return resolvePose(this,frame,options,false);}
 }

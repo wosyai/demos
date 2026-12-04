@@ -47,6 +47,16 @@ const skinPolicy=await bindRelayParts(e,fs.readFileSync(process.env.RELAY_PARTS_
 const two=bindAvatarRig(e,engineRead,await bindApolloHandPolicy(e,fs.readFileSync(process.env.ORBITAL_APOLLO_HAND_WASM??new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url))),skinPolicy);
 const poses=[new ApolloPose(asset,one),new Candidate(asset,two,skinPolicy)];
 const procedural=[new ProceduralPose(one),new Procedural(two)];
+const registered=poses[1];
+const expectedMasks=['Left','Right'].map(side=>{
+ const words=new Uint32Array(3);
+ registered.joints.forEach((node,joint)=>{
+  if(registered.nodes[node].name.startsWith(side+'Hand'))words[joint>>>5]|=1<<(joint&31);
+ });
+ return words;
+});
+assert.deepEqual(registered.gloveMasks,expectedMasks);
+assert.deepEqual(procedural[1].gloveMasks,[new Uint32Array(3),new Uint32Array(3)]);
 function parity(old,candidate,frame,opts){
  const a=old.solve(frame,opts),b=candidate.solve(frame,opts);
  assert.equal(a.detailedHand,b.detailedHand);
