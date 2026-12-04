@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {ApolloPose,ProceduralPose,openApolloGLB} from '../web/browser-boundary.mjs';
 import {bindAvatarRig,bindApolloHandPolicy} from '../web/browser-boundary.mjs';
-import {bindRelayParts} from '../web/browser-boundary.mjs';
+import {bindRelayParts,createFlightTraceTransport} from '../web/browser-boundary.mjs';
 
 const [engineFile,handFile,relayFile,bodyFile,sessionFile]=process.argv.slice(2);
 const mod=new WebAssembly.Module(fs.readFileSync(engineFile));
@@ -158,7 +158,9 @@ const pauses=[];
 for(const suit of ['stock','procedural']){
  engine=new WebAssembly.Instance(mod,imports).exports;
  engine._start();engine.select_deck(1);
- const sess=new WebAssembly.Instance(leaseMod).exports;
+ let sess;
+ const transport=createFlightTraceTransport(()=>sess,()=>physics);
+ sess=new WebAssembly.Instance(leaseMod,transport.imports).exports;
  sess.session(1,0,0,0);
  await bindPose();
  const body=suit==='stock'?pose:new ProceduralPose(rig);
