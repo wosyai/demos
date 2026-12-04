@@ -2201,7 +2201,8 @@ try{
     gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,starAnchors);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8UI,w,h,0,gl.RGBA_INTEGER,gl.UNSIGNED_BYTE,new Uint8Array(engine.memory.buffer,p,n));
    },
-   sky_art(p,n){if(n!==51)throw Error("Unexpected celestial profile");skyArt=new Float64Array(engine.memory.buffer,p,n);},
+   // Persistent sky uniforms must survive the later star-atlas allocation.
+   sky_art(p,n){if(n!==51)throw Error("Unexpected celestial profile");skyArt=new Float64Array(engine.memory.buffer,p,n).slice();},
    hud_view(p,n){if(n!==23)throw Error("Unexpected HUD projection");ownedHud.set(hudBorrow(p,n));hudRow=ownedHud;},
    render_budget(p,n){if(n!==3)throw Error("Unexpected renderer plan");renderPlan=new Float64Array(engine.memory.buffer,p,n);},
    earth_tiles(p,n){if(n!==19)throw Error("Unexpected globe tile projection");tileRow=new Float64Array(engine.memory.buffer,p,n);},
