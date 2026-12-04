@@ -31,7 +31,7 @@ assert.equal(w.opening_suit(1,!!(await waitForSuit(Promise.resolve(procedural),b
 await assert.rejects(waitForSuit(Promise.reject(Error("asset failed")),budget),/asset failed/);
 await assert.rejects(waitForSuit(new Promise(()=>{}),1),/did not finish loading/);
 console.log('PASS explicit/stock suit routes, stock-only opening, rejecting and timed out native assets');
-const fresh=async()=>(await WebAssembly.instantiate(bytes)).instance.exports;
+const fresh=async()=>(await WebAssembly.instantiate(bytes,createFlightTraceTransport(()=>null,()=>null).imports)).instance.exports;
 for(const reduced of [0,1]){
  const old=await fresh(),next=await fresh();
  for(const m of [old,next]){m.session(1,0,1,0);m.session(2,0,0,0);}

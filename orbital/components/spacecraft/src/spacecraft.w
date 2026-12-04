@@ -5,6 +5,8 @@ io=extern wasm "ship_io" {
  unsafe unit(i32,*?u8,i32) assembly_section;
  unsafe unit(*?u8,i32,*?u8,i32) mesh;
  unit(i32,i32,i32,f64,f64,f64,f64,f64,f64) range;
+ unit(i32) select_range;
+ f64(i32,i32) range_bound;
  i32(i32) static_index;
  f64(i32) static_word;
 };
@@ -300,6 +302,16 @@ i32(i32,i32,i32,i32,i32) capture_room_slice=fn(slot,base,start,words,indices){
  }
 };
 unit() invalidate_room=fn{room_ready=false;};
+unit(i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) choose_range=
+fn(at,total,x,y,z,a,b,c,d,ox,oy,r,s){
+ if(at<total){
+  i32 shown=visible(x,y,z,a,b,c,d,ox,oy,r,s,io.range_bound(at,0),io.range_bound(at,1),io.range_bound(at,2),io.range_bound(at,3),io.range_bound(at,4),io.range_bound(at,5));
+  if(shown!=0){io.select_range(at);};
+  choose_range(at+1,total,x,y,z,a,b,c,d,ox,oy,r,s);
+ };
+};
+unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) collect_visible_ranges=
+fn(total,x,y,z,a,b,c,d,ox,oy,r,s){choose_range(0,total,x,y,z,a,b,c,d,ox,oy,r,s);};
 i32(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) hull_visible=fn(x,y,z,a,b,c,d,ox,oy,r,s){
  if(!hull_ready){0}else{
   clip({.x=x;.y=y;.z=z;.a=a;.b=b;.c=c;.d=d;.ox=ox;.oy=oy;.r=r;.s=s;},hull,0,31)

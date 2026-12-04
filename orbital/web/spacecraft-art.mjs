@@ -1,8 +1,10 @@
 // Browser boundary: immutable asset/memory transfer and receipt binding only.
 export async function bindSpacecraftArt(engine,wasm,bytes){
  let e,mesh,ranges=[],verticesView,elementsView;
- let assemblyViews;
+ let assemblyViews,rangeSource,visibleRows;
  const {instance}=await WebAssembly.instantiate(wasm,{ship_scene:engine,ship_io:{
+  range_bound:(i,lane)=>rangeSource[i].bounds[lane<3?0:1][lane%3],
+  select_range:i=>visibleRows.push(rangeSource[i]),
   static_index:i=>elementsView[i],
   static_word:i=>verticesView[i],
   asset_section(offset,p,n){new Uint8Array(e.memory.buffer,p,n).set(new Uint8Array(bytes,offset,n));},
@@ -40,7 +42,9 @@ export async function bindSpacecraftArt(engine,wasm,bytes){
    return e.rack_redraw(exterior,changed,...eye,...basis,...optics,...roll)===1;
   },
   visible(ranges,{eye,basis,optics,roll}){
-   return ranges.filter(({bounds:[min,max]})=>e.visible(...eye,...basis,...optics,...roll,...min,...max)===1);
+   rangeSource=ranges;visibleRows=[];
+   try{e.collect_visible_ranges(ranges.length,...eye,...basis,...optics,...roll);return visibleRows;}
+   finally{rangeSource=visibleRows=null;}
   }
  };
 }

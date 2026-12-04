@@ -91,7 +91,7 @@ let requiredAssetFailure=null;
 const flightFailed=()=>Boolean(startup?.flight_activity(6));
 function failRequiredAsset(asset,cause){
  if(!(startup.flight_activity(5)&4))return;
- requiredAssetFailure=Error(asset+" could not load. Reload to try again.",{cause});
+ requiredAssetFailure=Error(timingTrace.text(()=>startup.flight_required_asset_copy(asset)),{cause});
  const count=startup.flight_fatal_step(-1,wosyHome);
  for(let slot=0;slot<count;slot++){
   switch(startup.flight_fatal_step(slot,wosyHome)){
@@ -1105,7 +1105,7 @@ function batch() {
 }
 // The same committed indexed batch is read by the Sun shadow and color passes.
 function uploadIndexed(...args){
- uploadRequiredAsset("The indexed station mesh",()=>uploadIndexedBatch(...args));
+ uploadRequiredAsset(0,()=>uploadIndexedBatch(...args));
 }
 function uploadIndexedBatch(p,n,e,ne,kind,base,start){
  if(n<0||n%8||ne<=0||ne%3||ne/3>=6680||kind<0||kind>8||base<0||start<0)
@@ -1185,7 +1185,7 @@ function bakeBackdrop(bind,w,h,orbit,photos){
  gl.bindFramebuffer(gl.FRAMEBUFFER,skyFbo);
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-  failRequiredAsset("The orbit backdrop",Error("The resized WebGL framebuffer is incomplete."));
+  failRequiredAsset(1,Error("The resized WebGL framebuffer is incomplete."));
   return null;
  }
  gl.disable(gl.DEPTH_TEST);bind(space);
@@ -1226,7 +1226,7 @@ function gesture(command,value=0,now=performance.now()){
  return packet>>4;
 }
 let pointerPolicy=null;
-const pointerContacts=createPointerContacts(()=>pointerPolicy,()=>failRequiredAsset("Input contact storage",Error("Cannot register the current native pointer.")));
+const pointerContacts=createPointerContacts(()=>pointerPolicy,()=>failRequiredAsset(2,Error("Cannot register the current native pointer.")));
 const reducedCameraMotion=matchMedia("(prefers-reduced-motion: reduce)");
 const waypoint=$("waypoint"),forwardMarker=$("reticle");
 let markerPolicy=null, markerOverride=0;
@@ -1275,7 +1275,7 @@ function requestRelayAsset(event=1,fact=0){
   if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Relay WebGL initialization failed.");
   relayDebris=draw;invalidate();
   menuPolicy.relay_asset(3,0);engine?.relay_render_ready(relayAssetReady());
- }).catch(error=>{menuPolicy.relay_asset(4,0);engine?.relay_render_ready(relayAssetReady());failRequiredAsset("The Relay renderer",error);});
+ }).catch(error=>{menuPolicy.relay_asset(4,0);engine?.relay_render_ready(relayAssetReady());failRequiredAsset(3,error);});
 }
 let menuPolicy=null,menuRows=null,menuText="";
 const visualTelemetrySlots=new Array(7).fill("");
@@ -1832,7 +1832,7 @@ function animate(t){
     if(flightSession(17,0,0,0)){clearOpening();publishEntry("running");}
    }
   }catch(error){
-   failRequiredAsset("The station view",error);return;
+   failRequiredAsset(4,error);return;
   }
  }
  updateNetworkHud();updateNetworkVisor();updateNetworkTouch();updateRelayReadiness();
@@ -2326,11 +2326,11 @@ try{
    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
    requireCleanGpu(gl);
    uploaded(0);
-  }catch(error){failRequiredAsset("The Apollo material",error);}
+  }catch(error){failRequiredAsset(5,error);}
  }
  function uploadMap(image,id){
   const plan=mat(1,id,image.complete,image.naturalWidth,image.naturalHeight);
-  if(plan===-1){failRequiredAsset(materials[id],Error("Invalid material dimensions."));return;}
+  if(plan===-1){failRequiredAsset(startup.flight_material_asset(id),Error("Invalid material dimensions."));return;}
   if(plan<=0)return;
   const layer=mat(6,id);
   if(plan===1)return ()=>{void uploadSkin(image,layer);};
@@ -2345,7 +2345,7 @@ try{
   }
   return ()=>uploaded(id);
  }
- watchRequiredImage(surfaces,"The station surface atlas",()=>{
+ watchRequiredImage(surfaces,10,()=>{
   const side=mat(0,0,0,surfaces.width,surfaces.height);
   if(!side)throw Error("Invalid station surface atlas dimensions.");
   bindMaterials();
@@ -2354,11 +2354,10 @@ try{
   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   return ()=>{
    mat(0,0,1,surfaces.width,surfaces.height);
-   invalidate();maps.forEach((image,id)=>uploadRequiredAsset(materials[id],()=>uploadMap(image,id)));
+   invalidate();maps.forEach((image,id)=>uploadRequiredAsset(startup.flight_material_asset(id),()=>uploadMap(image,id)));
   };
  });
- const materials=["The Apollo material","The thermal panel","The pressure skin","The cargo fascia","The hull coating"];
- maps.forEach((image,id)=>watchRequiredImage(image,materials[id],()=>uploadMap(image,id)));
+ maps.forEach((image,id)=>watchRequiredImage(image,startup.flight_material_asset(id),()=>uploadMap(image,id)));
  maps[4].src=new URL("../assets/hull-coat-wear.webp",import.meta.url).href;
  surfaces.src=new URL("../assets/surfaces.jpg?v=2",import.meta.url).href;
  maps[0].src=new URL("../assets/apollo-material.webp",import.meta.url).href;
@@ -2374,7 +2373,7 @@ try{
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
  function loadEarth(url,quality){
   const earth=new Image();
-  watchRequiredImage(earth,"The Earth texture",()=>{
+  watchRequiredImage(earth,11,()=>{
    const facts=[quality,earth.width,earth.height,maxShadow],plan=engine.globe_photo(0,...facts);
    if(!plan)return;
    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,earthTexture);
@@ -2417,7 +2416,7 @@ try{
    if(!response.ok||!response.body)throw Error("The angular star catalogue could not be loaded.");
    return new Response(response.body.pipeThrough(new globalThis.DecompressionStream("gzip"))).arrayBuffer();
   });
-  Promise.all([stars.decode(),anchors]).then(([,raw])=>uploadRequiredAsset("The starfield",()=>{
+  Promise.all([stars.decode(),anchors]).then(([,raw])=>uploadRequiredAsset(12,()=>{
    anchorInput=new Uint8Array(raw);
    try{if(engine.star_anchor_decode(raw.byteLength)!==1)throw Error("The angular star catalogue is invalid or unavailable.");}
    finally{anchorInput=undefined;}
@@ -2426,9 +2425,9 @@ try{
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);
    return ()=>{sceneRender.photoStatus(2);invalidate();};
-  })).catch(error=>failRequiredAsset("The starfield",error));
+  })).catch(error=>failRequiredAsset(12,error));
   const moon=new Image();
-  watchRequiredImage(moon,"The Moon texture",()=>{
+  watchRequiredImage(moon,13,()=>{
    gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,moon);
    return ()=>{sceneRender.photoStatus(3);invalidate();};

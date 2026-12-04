@@ -2,4 +2,4 @@ set -e
 for src in "$1:main" ./start.ll:start "$4:runtime"; do
  clang --target=wasm32-wasi -c -O2 -x ir "${src%:*}" -o "$2/${src##*:}.o"
 done
-wasm-ld --no-entry --allow-undefined --export-memory --export=_start --export=load_static_asset --export=load_assembly --export=assemble --export=visible --export=rack_redraw --export=capture_hull --export=hull_visible --export=capture_room --export=room_visible --export=capture_room_slice --export=invalidate_room "$2/main.o" "$2/start.o" "$2/runtime.o" -o "$2/main"
+wasm-ld --no-entry --allow-undefined --export-memory --export=_start --export=load_static_asset --export=load_assembly --export=assemble --export=visible --export=collect_visible_ranges --export=rack_redraw --export=capture_hull --export=hull_visible --export=capture_room --export=room_visible --export=capture_room_slice --export=invalidate_room "$2/main.o" "$2/start.o" "$2/runtime.o" -o "$2/main"
