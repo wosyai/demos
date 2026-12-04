@@ -32,7 +32,9 @@ const openingReceipt=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningR
 const openingMode=openingReceipt?.value;
 if(openingReceipt?.writable!==false||openingReceipt.configurable!==false||
    !(Object.is(openingMode,0)||openingMode===1)){
- throw openingContractError("The WOSY opening selector did not provide a valid route.");
+ const error=openingContractError("The WOSY opening selector did not provide a valid route.");
+ publishOpeningError(error,"opening-selector");
+ throw error;
 }
 const wosyHome=openingMode===1;
 let openingDebug,openingDiagnostic,nativeQuality,wantsApollo,upgradedSky,upgradedPractical,stationFinish;
@@ -44,11 +46,14 @@ function publishEntry(phase,reason){
 function openingContractError(message,cause){
  const error=Error(message+" Reload the packaged game.",{cause});
  error.name="OpeningContractError";
- $("error").textContent=error.message;
- $("wosy-opening-status").textContent=error.message;
- document.documentElement.dataset.wosyOpening="error";
- publishEntry("error","opening-selector");
  return error;
+}
+function publishOpeningError(error,reason){
+ const message=String(error?.message??error);
+ $("error").textContent=message;
+ $("wosy-opening-status").textContent=message;
+ document.documentElement.dataset.wosyOpening="error";
+ publishEntry("error",reason);
 }
 let frameReports=[],wallView=null;
 const plaqueLink=$("wosy-plaque-link"),plaqueSummary=$("wosy-plaque-summary"),plaqueStart=$("wosy-start-action");
@@ -2362,7 +2367,9 @@ try{
  window.addEventListener("blur",()=>relayAudio.setActive(false));
  requestAnimationFrame(animate);
 }catch(e){
- if(e.name!=="OpeningContractError"){
+ if(e?.name==="OpeningContractError")publishOpeningError(e,"opening-selector");
+ else if(!flightSession)publishOpeningError(e,"opening-load");
+ else{
   $("error").textContent=String(e.message);setOpeningFailure(String(e.message));reportOpeningFailure();
  }
  console.error(e);
