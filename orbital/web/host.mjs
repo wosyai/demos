@@ -83,6 +83,7 @@ function watchRequiredImage(image,asset,upload){
 const phase=()=>flightSession?.(0,0,0,0)??0;
 const phaseName=()=>["ready","starting","playing"][phase()];
 const canPlay=()=>Boolean(startup?.flight_activity(7));
+const flightInputLive=()=>Boolean(startup?.flight_input_live());
 function reflectPhase(){
  main.dataset.wosySession=phaseName();invalidate();
 }
@@ -1121,7 +1122,7 @@ function hideZoom(){clearTimeout(zoomTimer);zoomCopy="";zoomHud.hidden=true;}
 function applyLens(next,notify=true){
  if(!sceneRender.lensUpdate(visorZoom,next))return;
  visorZoom=next;invalidate(3);invalidatePresentedPick();
- const badge=menuString("zoom_packet",Number(notify),visorZoom,Number(active&&canPlay()),Number(engine.camera_mode(0)===0));
+ const badge=menuString("zoom_packet",Number(notify),visorZoom,Number(flightInputLive()),Number(engine.camera_mode(0)===0));
  if(badge.state){
   zoomCopy=badge.text;zoomHud.textContent=zoomCopy;zoomHud.hidden=false;
   if(menuPolicy.zoom_motion(!!zoomHud.animate,reducedCameraMotion.matches)){
@@ -1356,7 +1357,7 @@ function render(alpha) {
  if(show&4)fineEarth.update(h);
  prepareVisorInk(!!(show&2),thirdPerson);
  prepareHologramInterface();
- if(relayPartsPolicy.prepareCargo(stationView,!!cartridgeArt,active&&canPlay(),camera.eye))invalidate();
+ if(relayPartsPolicy.prepareCargo(stationView,!!cartridgeArt,flightInputLive(),camera.eye))invalidate();
  const cargo=relayPartsPolicy.cargo;
  const passes=sceneRender.plan(viewport,sceneRender.epoch(6),visual[58],apolloModelActive,upgradedPractical,upgradedSky,!!wosyWall,
    !!relayDebris,!!relayPose,!!relaySparks,!!relayFx?.visible,!!powerArt,!!cartridgeArt,!!cargo.located);
@@ -1391,7 +1392,7 @@ function render(alpha) {
  gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);bind(scene);gl.uniform2fv(scene.depthClip,depthClip);
  gl.uniform1i(scene.rackLightMask,sceneRender.rackLights(1,0));
- bindEquipment(gl,scene,equipmentRow,active&&canPlay(),sceneRender);
+ bindEquipment(gl,scene,equipmentRow,flightInputLive(),sceneRender);
  gl.uniform1i(scene.practicalLighting,Number(upgradedPractical));gl.uniform1i(scene.lightingUpgrade,Number(upgradedSky));gl.uniform4fv(scene.earthLighting,orbit.center);
  // Both suit solvers use this same Wosy-derived rail anchor; shade only in contact.
  const grip=body?avatarRig.stationGrip(pose):null;
@@ -1417,7 +1418,7 @@ function render(alpha) {
  for(const part of relayParts)relayDebris(bind,depthClip,orbitalSun,part);
  // Wosy publishes the persistent physical roster and visibility. Drawing
  // these instances never creates, teleports, or expires a body.
- for(const prop of relayPartsPolicy.fieldFrame(!!(passes&32),active&&canPlay()))relayDebris(bind,depthClip,orbitalSun,prop);
+ for(const prop of relayPartsPolicy.fieldFrame(!!(passes&32),flightInputLive()))relayDebris(bind,depthClip,orbitalSun,prop);
  if(passes&64)relaySparks(bind,depthClip,relayFx);
  const powerPart=turnedMesh?.powerPose(stationView);
  if((passes&128)&&powerPart)powerArt(bind,depthClip,orbitalSun,powerPart.position,powerPart.extent,powerPart.reach);
@@ -2317,7 +2318,7 @@ let missionMetricText="";
 function updateNetworkHud(){
  warningObjective=0;
  markerOverride=0;
- if(!canPlay()||!active||!frame)return;
+ if(!flightInputLive()||!frame)return;
  const ptr=missionPolicy?.mission_hud_view(Number(coarseShadow),Number(interceptionPointerCaptured()),
     Number(Boolean(lastPickCamera)),Number(Boolean(cartridgeArt)),visual?.[38]??0,visual?.[39]??0,visual?.[40]??0,performance.now());
  if(!ptr)return;
@@ -2355,7 +2356,7 @@ function updateNetworkVisor(){
  networkCueIcon.style.transform="rotate("+warningPose[4]+"deg)";
 }
 function forwardMissionShortcut(intent){
- const receipt=missionPolicy?.mission_hud_shortcut(intent,Number(active&&canPlay()),relayAssetReady())??0;
+ const receipt=missionPolicy?.mission_hud_shortcut(intent,Number(flightInputLive()),relayAssetReady())??0;
  if(receipt===2)requestRelayAsset(6);
  if(receipt){updateNetworkHud();updateNetworkVisor();updateNetworkTouch();}
  return receipt;
@@ -2365,7 +2366,7 @@ function missionKeyboard(e,down){
  const blocked=Number(Boolean(node?.closest("button,input,dialog,textarea,[contenteditable]")))
     |(Number(Boolean(node?.closest("select")))<<1);
  const intent=menuPolicy?.keyboard_mission(keyCode(e),Number(down),keyMods(e),
-    blocked,Number(e.repeat),Number(active&&canPlay()))??0;
+    blocked,Number(e.repeat),Number(flightInputLive()))??0;
  if(intent===6){
    secondaryInput(2,0,e);
  }else if(intent&&forwardMissionShortcut(intent)&&down)e.preventDefault();
@@ -2378,7 +2379,7 @@ networkTouch.className="network-touch";networkTouch.hidden=true;
 const touchButtons=[document.createElement("button"),document.createElement("button")];
 const touchReceipts=new Int32Array(touchButtons.length);
 function networkInput(i,op,e){
- const flags=missionPolicy?.mission_hud_capture(op,i,e?.pointerId,active&&canPlay(),frame?.[15]??0,touchReceipts[i],relayAssetReady())??0;
+ const flags=missionPolicy?.mission_hud_capture(op,i,e?.pointerId,flightInputLive(),frame?.[15]??0,touchReceipts[i],relayAssetReady())??0;
  if(flags&2)requestRelayAsset(6);
  if(flags&4)e.stopPropagation();
  if(flags&8)e.preventDefault();

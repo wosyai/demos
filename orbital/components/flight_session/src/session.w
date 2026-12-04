@@ -209,4 +209,7 @@ i32(i32) flight_visibility=fn(now_hidden){
  session(7,0.0,0,0);
  if(now_hidden!=0){1}else{0}
 };
+i32() flight_input_live=fn(){
+ if(flight_active&&!asset_failed&&phase==2){1}else{0}
+};
 %%end
