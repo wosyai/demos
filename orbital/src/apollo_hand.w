@@ -168,9 +168,9 @@ catalog=namespace orbital "visor/suit_catalog.w";
 unit(i32) catalog_digits=fn(i){
  if(i<12){catalog.digit_surface(i,procedural_digit(i,0),procedural_digit(i,1));catalog_digits(i+1);};
 };
-unit() suit_equipment_catalog=fn{catalog.equipment();};
+unit() suit_equipment_catalog=fn{catalog.catalog_start();catalog.equipment();};
 unit() suit_body_catalog=fn{
- catalog.body_front();catalog.digit_material();catalog_digits(0);catalog.body_tail();
+ catalog.catalog_start();catalog.body_front();catalog.digit_material();catalog_digits(0);catalog.body_tail();
 };
 unit(i32,i32,Matrix,Contact,rig.Vec,f64,f64) finger=fn(d,j,m,c,local,angle,t){
     if(j<3){

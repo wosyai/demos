@@ -541,21 +541,18 @@ function rigidMesh(gl,hand,groups){
  gl.enableVertexAttribArray(3);gl.vertexAttribIPointer(3,1,gl.UNSIGNED_BYTE,1,0);
  return [{vao,len:indices.length,nearCount,closeCount,first:true,baked:true,ranges}];
 }
-function metalShop(hand){
+function meshCatalog(hand,emit,controls){
  const groups=[];
- const get=(joint,color,first,detail=0)=>{let g=groups.find(g=>g.joint===joint&&g.color===color&&g.first===first&&g.detail===detail);
-  if(!g){g={joint,color,first,detail,buf:[]};groups.push(g);}return g.buf;};
- const box=(j,c,h,k,first,r)=>hand.boxInto(get(j,k,first),c,h,r);
- const tube=(j,pts,rad,mat,first,sides,caps)=>
-  hand.tubeInto(get(j,mat,first),pts,Array.isArray(rad)?rad:Array(pts.length).fill(rad),sides,caps);
- const shell=(joint,center,rx,ry,rz,color,visibility,detail)=>
-  hand.shellInto(get(joint,color,visibility,detail),joint,center,rx,ry,rz);
- return {groups,shell,box,tube};
+ emit({
+  group(i,joint,first,detail,color){groups[i]={joint,color,first,detail,buf:[]};},
+  box(j,c,h,k,first,r,group){hand.boxInto(groups[group].buf,c,h,r);},
+  tube(j,points,radii,k,first,sides,caps,group){hand.tubeInto(groups[group].buf,points,radii,sides,caps);},
+  shell(j,center,rx,ry,rz,k,first,detail,group){hand.shellInto(groups[group].buf,j,center,rx,ry,rz);}
+ },controls);
+ return groups;
 }
 function createEquipment(neutralControls,hand){
- const {groups,box,tube}=metalShop(hand);
- hand.equipmentCatalog({box,tube},neutralControls);
- return groups;
+ return meshCatalog(hand,hand.equipmentCatalog,neutralControls);
 }
 function createPlume(gl,source){
  const vao=gl.createVertexArray(),buffer=gl.createBuffer();
@@ -568,8 +565,7 @@ function createPlume(gl,source){
 
 // Original low-poly EVA suit. No download, imported topology, texture, or bone store.
 export function loadProceduralSuit(gl,rig){
- const hand=rig.handPolicy, {groups,shell,box,tube}=metalShop(hand);
- hand.bodyCatalog({shell,box,tube});
+ const hand=rig.handPolicy,groups=meshCatalog(hand,hand.bodyCatalog);
  return requireApolloGraphics(gl,renderAvatar(gl,new ProceduralPose(rig),rigidMesh(gl,rig.handPolicy,[...groups,...createEquipment(rig.neutralControls(),rig.handPolicy)]),true));
 }
 

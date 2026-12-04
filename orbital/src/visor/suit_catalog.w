@@ -1,16 +1,33 @@
 %%start
 bridge=extern wasm "apollo_body_catalog" {
  unit(i32,f64,f64,f64,f64) material;
- unit(i32,i32,i32,i32,f64,f64,f64,f64,f64,f64) ellipsoid;
- unit(i32,i32,i32,f64,f64,f64,f64,f64,f64,f64) bevel;
- unit(i32,i32,i32,i32,i32) tube_begin;
+ unit(i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,i32) ellipsoid;
+ unit(i32,i32,i32,f64,f64,f64,f64,f64,f64,f64,i32) bevel;
+ unit(i32,i32,i32,i32,i32,i32) tube_begin;
  unit(f64,f64,f64,f64) tube_point;
  unit() tube_end;
  f64(i32,i32,i32) control;
+ i32(i32,i32) group_field;
+ unit(i32,i32,i32,i32,i32) group_create;
 };
-unit(i32,i32,i32,i32,f64,f64,f64,f64,f64,f64) ellipsoid=fn(j,m,f,d,x,y,z,a,b,c){bridge.ellipsoid(j,m,f,d,x,y,z,a,b,c);};
-unit(i32,i32,i32,f64,f64,f64,f64,f64,f64,f64) bevel=fn(j,m,f,x,y,z,a,b,c,r){bridge.bevel(j,m,f,x,y,z,a,b,c,r);};
-unit(i32,i32,i32,i32,i32) tube_begin=fn(j,m,f,s,c){bridge.tube_begin(j,m,f,s,c);};
+# Group order is first appearance of the exact catalog identity, not RGB equality.
+i32 groups=0;
+unit() catalog_start=fn{groups=0;};
+i32(i32,i32,i32,i32,i32) group_index=fn(i,j,m,f,d){
+ if(i==groups){
+  bridge.group_create(i,j,m,f,d);groups=groups+1;i
+ }else{
+  if(bridge.group_field(i,0)==j&&bridge.group_field(i,1)==m&&bridge.group_field(i,2)==f&&bridge.group_field(i,3)==d){i}
+  else{group_index(i+1,j,m,f,d)}
+ }
+};
+unit(i32,i32,i32,i32,f64,f64,f64,f64,f64,f64) ellipsoid=fn(j,m,f,d,x,y,z,a,b,c){
+ bridge.ellipsoid(j,m,f,d,x,y,z,a,b,c,group_index(0,j,m,f,d));
+};
+unit(i32,i32,i32,f64,f64,f64,f64,f64,f64,f64) bevel=fn(j,m,f,x,y,z,a,b,c,r){
+ bridge.bevel(j,m,f,x,y,z,a,b,c,r,group_index(0,j,m,f,0));
+};
+unit(i32,i32,i32,i32,i32) tube_begin=fn(j,m,f,s,c){bridge.tube_begin(j,m,f,s,c,group_index(0,j,m,f,0));};
 unit(f64,f64,f64,f64) tube_point=fn(x,y,z,r){bridge.tube_point(x,y,z,r);};
 unit() tube_end=fn{bridge.tube_end();};
 unit() body_front=fn{

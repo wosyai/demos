@@ -1,5 +1,5 @@
 export async function bindApolloHandPolicy(engine,bytes){
- let stockReachOps,handInput,palette,shift,orientation,held,wire,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls;
+ let stockReachOps,handInput,palette,shift,orientation,held,wire,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls,catalogGroups;
  let digitRows;
  const viewBasis=new Float64Array(4);
  const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,apollo_stock_view:{op(i){return stockReachOps[i]();}},
@@ -8,9 +8,11 @@ export async function bindApolloHandPolicy(engine,bytes){
  apollo_body_catalog:{
   control(side,part,lane){const {stem,handle}=catalogControls[side];return [stem,handle][part][lane];},
   material(i,a,b,c,d){catalogMaterials[i]=[a,b,c,d];},
-  ellipsoid(j,m,f,d,x,y,z,a,b,c){catalogRows.push(["shell",j,[x,y,z],a,b,c,catalogMaterials[m],f,d]);},
-  bevel(j,m,f,x,y,z,a,b,c,r){catalogRows.push(["box",j,[x,y,z],[a,b,c],catalogMaterials[m],f,r]);},
-  tube_begin(j,m,f,s,c){catalogTube=["tube",j,[],[],catalogMaterials[m],f,s,Boolean(c)];},
+  group_field(i,lane){return catalogGroups[i][lane];},
+  group_create(i,j,m,f,d){catalogGroups[i]=[j,m,f,d,catalogMaterials[m]];},
+  ellipsoid(j,m,f,d,x,y,z,a,b,c,group){catalogRows.push(["shell",j,[x,y,z],a,b,c,catalogMaterials[m],f,d,group]);},
+  bevel(j,m,f,x,y,z,a,b,c,r,group){catalogRows.push(["box",j,[x,y,z],[a,b,c],catalogMaterials[m],f,r,group]);},
+  tube_begin(j,m,f,s,c,group){catalogTube=["tube",j,[],[],catalogMaterials[m],f,s,Boolean(c),group];},
   tube_point(x,y,z,r){catalogTube[2].push([x,y,z]);catalogTube[3].push(r);},
   tube_end(){catalogRows.push(catalogTube);catalogTube=null;},
  },apollo_batch_view:{
@@ -58,8 +60,9 @@ export async function bindApolloHandPolicy(engine,bytes){
  }});
  const wasm=instance.exports;wasm._start();wasm.arm_wire();
  function receiveCatalog(emit,sink,controls){
-  const rows=catalogRows=[];catalogMaterials=[];catalogControls=controls;
-  try{emit();}finally{catalogRows=null;catalogMaterials=null;catalogTube=null;catalogControls=null;}
+  const rows=catalogRows=[],groups=catalogGroups=[];catalogMaterials=[];catalogControls=controls;
+  try{emit();}finally{catalogRows=null;catalogMaterials=null;catalogTube=null;catalogControls=null;catalogGroups=null;}
+  for(const [i,[joint,,first,detail,color]] of groups.entries())sink.group?.(i,joint,first,detail,color);
   for(const [kind,...args] of rows)sink[kind](...args);
  }
  function call(fn,id,a,b,c,d,p=0,q=0,r=0){
