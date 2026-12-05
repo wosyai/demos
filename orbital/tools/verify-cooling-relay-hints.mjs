@@ -130,7 +130,7 @@ export function bindCoolingHints(engine) {
      assert.equal(prompt,coarse?'Tap “Release berth”.':'Shift+E to release.');
     }else{
      assert.equal(help,'Aim at the loose module, then click or tap it when in reach.');
-     assert.equal(compact,'');
+     assert.equal(compact,'Aim and select the module.');
      assert.equal(prompt,'');
     }
    }

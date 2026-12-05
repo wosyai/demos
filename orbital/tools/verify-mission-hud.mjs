@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {nativeWasi} from '../web/browser-boundary.mjs';
 const mod=new WebAssembly.Module(readFileSync(process.argv[2]));
 const methods={};
 let packet=0,power=0,intercept=0,site=0,cooling=0;
@@ -11,12 +12,13 @@ const fake={mission_message:()=>packet,network_route:()=>site,power_part:()=>pow
  debris_pose:()=>0,relay_part_take:()=>0,kit_status:()=>0};
 for(const {module,name} of WebAssembly.Module.imports(mod)){
  if(module==='mission_view'){assert(['mission_prompt','mission_copy','mission_touch_copy','mission_metric_text','mission_metric_integer'].includes(name));continue;}
+ if(module==='wasi_snapshot_preview1'){assert.equal(name,'proc_exit');continue;}
  assert.equal(module,'mission_scene');
  assert.equal(typeof fake[name],'function');
  methods[name]=fake[name];
 }
 let current,copy="",metric="";const decoder=new TextDecoder();
-const e=new WebAssembly.Instance(mod,{mission_scene:methods,mission_view:{mission_prompt(p,n){
+const e=new WebAssembly.Instance(mod,{wasi_snapshot_preview1:nativeWasi('Mission HUD'),mission_scene:methods,mission_view:{mission_prompt(p,n){
  current=Array.from(new Float64Array(e.memory.buffer,p,n));
 }, mission_copy(p,n){copy+=decoder.decode(new Uint8Array(e.memory.buffer,p,n),{stream:true});},
 mission_touch_copy(){},mission_metric_text(p,n,offset){metric+=new TextDecoder().decode(new Uint8Array(e.memory.buffer,p+offset,n));},
@@ -24,7 +26,7 @@ mission_metric_integer(x){metric+=String(x);}
 }}).exports;e._start();
 e.mission_hud_copy();const labels=(copy+decoder.decode()).split('\n');
 assert.equal(labels[0],"");assert.equal(labels[1],"EVA / NETWORK SERVICE");
-assert.equal(labels.length,255);
+assert.equal(labels.length,256);
 const data=(now=100)=>{const p=e.mission_hud_view(1,0,1,1,0,0,0,now);return p?current:null;};
 assert.equal(data(),null);
 packet=15|(1<<10);const travel=data();assert.equal(travel[7],33.4);assert(travel[5]>0);assert.equal(e.mission_metrics_render(travel[1],travel[7],travel[8]),1);assert.equal(metric,"Cooling station · 33 m");

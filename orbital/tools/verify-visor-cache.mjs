@@ -134,6 +134,8 @@ assert.deepEqual(draw(1,{burn:true,telemetry:{...raw,capacity:null,altitude:'390
 const route={section:'EVA',objective:'Reach the station',help:'  Σ  ',prompt:'σ',compact:''};
 assert.deepEqual(draw(0,route).map(row=>row.text),['EVA','Reach the station','Σ']);
 assert.deepEqual(draw(0,{...route,help:'A',compact:'B',prompt:'  C  '},{...d,portrait:true}).map(row=>row.text),['EVA','Reach the station','B','C']);
+const recovery={section:'EVA',objective:'Recover the module',help:'Aim at the loose module, then click or tap it when in reach.',compact:'Aim and select the module.'};
+assert.deepEqual(draw(0,recovery,{...d,portrait:true}).map(row=>row.text),['EVA','Recover the module','Aim and select the module.']);
 assert.deepEqual(draw(0,{...route,contact:'held',prompt:'Do not show'}).map(row=>row.text),['EVA','Reach the station','Thrust sideways']);
 assert.deepEqual(draw(0,{...route,contact:'recoil',prompt:'Do not show'}).map(row=>row.text),['EVA','Reach the station','Match drift']);
 assert.deepEqual(draw(2,{...route,alert:'Relay impact',contact:'recoil'}),[
