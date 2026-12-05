@@ -49,7 +49,7 @@ def extract(data):
       energy+=removed
       np.subtract.at(res,(v,u),removed)
     nebula=BytesIO()
-    Image.fromarray(np.rint(res).clip(0,255).astype('uint8')).save(nebula,format='JPEG',quality=86,subsampling=0)
+    Image.fromarray(np.rint(res).clip(0,255).astype('uint8')).save(nebula,format='JPEG',quality=86,subsampling=0,optimize=True)
     cx0=(cx/2).astype(int)%(w//2);cy0=(cy/2).astype(int).clip(0,h//2-1)
     table=np.zeros((h//2,w//2),np.int32)
     order=np.argsort(rgb@weight)
