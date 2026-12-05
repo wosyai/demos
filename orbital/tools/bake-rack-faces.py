@@ -100,8 +100,9 @@ def rack(rec, style, rows, _frame_count):
             lip = tuple(c*1.18 for c in tint[:3])+(.649,)
             if row==switch:
                 top=y+height*.86
-                panel(2, side, (-.76,y,.53,top), .14, (138.5/255,88.5/255,47.5/255,TRAY_TAG))
-                horizontal(top,-.76,.53,.51,.86,side,lip)
+                dx, dy = (-.18, -.12) if style == "relay" else (0, 0)
+                panel(2, side, (-.76+dx,y+dy,.53+dx,top+dy), .14, (138.5/255,88.5/255,47.5/255,TRAY_TAG))
+                horizontal(top+dy,-.76+dx,.53+dx,.51,.86,side,lip)
             else:
                 panel(2, side, (-.76,y,.53,top), .22, tint)
                 horizontal(top, -.76,.53,.51,.78,side,lip)
