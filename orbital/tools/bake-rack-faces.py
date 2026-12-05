@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bake exterior-only rack panels into existing spacecraft mesh records."""
+"""Bake exterior GPU trays and cabling into the existing spacecraft mesh records."""
 import argparse
 import hashlib
 import math
@@ -28,64 +28,105 @@ LED = {
 }
 
 
-def rack(record, style, rows, frame_count):
-    ident, *rest = record
+def rack(rec, style, rows, _frame_count):
+    ident, *rest = rec
     ident = int(ident)
     origin, radii = rest[:3], rest[3:6]
     vertex, index = [], []
 
+    def quad(points, color):
+        start = len(vertex)
+        for p in points:
+            world = tuple(origin[i] + radii[i]*p[i] for i in range(3))
+            vertex.append((*world, *color[:3], .82, color[3]))
+        index.extend([start, start+1, start+2, start, start+2, start+3])
+
     def panel(axis, sign, rect, inset, color):
         u, v = (axis + 1) % 3, (axis + 2) % 3
         left, bottom, right, top = rect
-        coords = [(left, bottom), (right, bottom), (right, top), (left, top)]
-        if sign < 0:
-            coords.reverse()
-        start = len(vertex)
-        for a, b in coords:
-            p = origin.copy()
-            p[axis] += sign * radii[axis] * (1 - inset)
-            p[u] += a * radii[u]
-            p[v] += b * radii[v]
-            vertex.append((*p, *color[:3], .82, color[3]))
-        index.extend([start, start+1, start+2, start, start+2, start+3])
+        points = []
+        for a, b in ((left,bottom),(right,bottom),(right,top),(left,top)):
+            p = [0.,0.,0.]
+            p[axis], p[u], p[v] = sign*(1-inset), a, b
+            points.append(p)
+        quad(points if sign > 0 else points[::-1], color)
 
-    # The four edge plates keep the exact registered envelope; dark front wells
-    # sit inside it so we add real relief without moving the clearance plane.
+    def horizontal(y, left, right, shallow, deep, side, color):
+        points = [(left,y,side*shallow),(left,y,side*deep),
+                  (right,y,side*deep),(right,y,side*shallow)]
+        quad(points if side > 0 else points[::-1], color)
+
+    def cable(points, side, color, full_profile=True):
+        # Two crossing strips per span give the cable a usable silhouette from
+        # head-on and from oblique views, with shared joints instead of open gaps.
+        gauge = .023
+        def offsets(i):
+            a, b = points[max(0,i-1)], points[min(len(points)-1,i+1)]
+            dx, dy = (b[0]-a[0])*radii[0], (b[1]-a[1])*radii[1]
+            length = math.hypot(dx,dy)
+            return (-dy*gauge/length/radii[0], dx*gauge/length/radii[1])
+        def strip_end(i, sign, depth):
+            x,y,z = points[i]
+            dx,dy = offsets(i)
+            if depth:
+                return x,y,side*(z+sign*.029)
+            return x+sign*dx,y+sign*dy,side*z
+        for i in range(len(points)-1):
+            for depth in ((False,True) if full_profile else (False,)):
+                q = [strip_end(i,-1,depth),strip_end(i+1,-1,depth),
+                     strip_end(i+1,1,depth),strip_end(i,1,depth)]
+                shade = color if not depth else tuple(c*.66 for c in color[:3])+(color[3],)
+                quad(q if side > 0 else q[::-1], shade)
+
+    # Keep the original casing envelope and its four edge plates. The bays now
+    # have a recessed well, trays with top/side depth and a visible cable duct.
     for axis in (0, 1):
         for side in (-1, 1):
-            panel(axis, side, (-1, -1, 1, 1), .035 if axis == 0 and style == "cooling" else 0, SHELL[style])
+            panel(axis, side, (-1,-1,1,1), 0, SHELL[style])
+    face_quads, extra = divmod(int(rec[8])//4-4, 2)
+    height = 1.56 / rows
     for side in (-1, 1):
-        panel(2, side, (-1, -1, 1, 1), .12, VENT)
-        if style == "cooling" and side < 0:
-            # Reallocate two rear trim quads; one longitudinal side manifold
-            # per cheek makes the cooling bay legible in a grazing view.
-            for cheek in (-1, 1):
-                panel(0, cheek, (-.87, -.33, .87, .23), .008, FRAME if cheek < 0 else POWER_BUS)
-        elif frame_count == 2:
-            for x in (-.95, .84):
-                panel(2, side, (x, -.89, x+.11, .89), .015, FRAME)
-        else:
-            panel(2, side, (-.94, -.88, -.81, .88), .015, POWER_BUS if style == "power" else FRAME)
-        height = 1.59 / rows
+        budget = face_quads + (extra if side > 0 else 0)
+        panel(2, side, (-1,-1,1,1), .49, VENT)
+        panel(2, side, (-.94,-.88,-.80,.88), .021, FRAME)
+        panel(2, side, (.79,-.88,.93,.88), .055, POWER_BUS)
         for row in range(rows):
-            y = -.795 + row*height
-            # Broad repeating carcass, a shadowed perforation band, a latch,
-            # opposing grip, and one staggered diagnostic per tray.
-            tint = tuple(c*(1-row*.035) for c in TRAY[style][:3]) + (TRAY[style][3],)
-            panel(2, side, (-.80, y, .80, y+height*.79), .07, tint)
-            left, right = (-.74, .29) if style == "cooling" else (-.61, .54) if style == "relay" else (-.69, .15)
-            panel(2, side, (left, y+height*.24, right, y+height*.58), .049, VENT)
-            panel(2, side, (-.76, y+height*.14, -.68, y+height*.67), .013, FRAME)
-            panel(2, side, (.41, y+height*.21, .67, y+height*.60), .025, POWER_BUS if style == "power" else FRAME)
+            y = -.78 + row*height
+            top = y+height*.73
+            tint = tuple(c*(1-row*.045) for c in TRAY[style][:3])+(TRAY_TAG,)
+            lip = tuple(c*1.18 for c in tint[:3])+(.649,)
+            panel(2, side, (-.76,y,.53,top), .22, tint)
+            horizontal(top, -.76,.53,.51,.78,side,lip)
             group = (ident + row + (1 if side > 0 else 3)) % 4
-            color = LED[style] if row % 3 else (.18, .88, .49)
-            # Rack materials 1.02–1.05 are below the separate 1.098 navigation band.
-            # Expand Relay lamps only; preserve the current geometry at every other rack.
-            led_rect = ((.68, y+height*.08, .96, y+height*.84) if ident == 218
-                        else (.678, y+height*.29, .794, y+height*.60))
-            panel(2, side, led_rect, .006, (*color, 1.02+.01*group))
-        if ident == 218 and side > 0:
-            panel(2, side, (-.27, .875, .56, .93), .019, FRAME)
+            color = LED[style] if row % 3 else (.18,.88,.49)
+            panel(2,side,(-.68,y+height*.35,-.49,y+height*.61),.20,(*color,1.02+.01*group))
+
+        spare = budget-3-3*rows
+        row = (ident+(side>0))%rows
+        y = -.78 + (row+.38)*height
+        dest = y + (.51 if row < rows/2 else -.51)*height
+        # A real connection: tray-side plug -> a bowed lead -> power rail.
+        core = (.67,.39,.18,.649) if style != "cooling" else (.25,.55,.43,.649)
+        cable([(.52,y,.82),(.70,(y+dest)/2,.89),(.85,dest,.95)],side,core)
+        panel(2,side,(.466,y-.052,.548,y+.052),.16,FRAME)
+        used = 5
+        if spare >= 7:
+            second = (row+max(1,rows//2))%rows
+            y2 = -.78 + (second+.52)*height
+            dst2 = y2-(.42 if second>=rows/2 else -.42)*height
+            signal = (.68,.51,.22,.649) if style == "cooling" else (.33,.57,.62,.649)
+            # The thin signal lead starts flush with another module and ends
+            # on the rail; it has a flat profile like a short ribbon cable.
+            cable([(.51,y2,.79),(.66,y2,.87),(.85,dst2,.95)],side,signal,False)
+            used += 2
+        if used < spare:
+            panel(2,side,(.81,dest-.06,.90,dest+.06),.027,FRAME)
+            used += 1
+        for n in range(spare-used):
+            # End cheeks make selected trays legible edge-on without exceeding
+            # the existing triangle budget.
+            y0 = -.78 + n*height
+            panel(0,1,(y0,side*.645-.135,y0+height*.73,side*.645+.135),.47,TRAY[style])
     return vertex, index
 
 

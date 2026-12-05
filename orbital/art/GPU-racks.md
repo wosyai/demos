@@ -25,3 +25,12 @@ or visual-device sign-off.
 The canonical package replays the pinned recipe, checks the generated output
 against the catalog digest and records its recipe and source commit separately
 from inherited preview assets. It does not require a modified mesh in Git.
+
+## Dimensional rack revision
+
+The two exposed faces of each registered casing now have deep recesses,
+independent GPU tray fronts and top surfaces, structural rails, and visible
+power and signal leads joining selected trays to the side bus. Crossing strips give the power leads
+thickness at oblique angles. Tray depths, cable routing and positions are
+prebaked art geometry, not JavaScript or a modification to WOSY gameplay.
+The asset keeps its existing triangle count, record table, and bounds.
