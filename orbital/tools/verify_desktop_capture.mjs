@@ -108,9 +108,9 @@ for(const [edge,extent] of [[0,800],[-4,21],[10.25,80.5],[0,0]]){
 {
  const e=launch(1),p=instance.exports;
  let now=1000;
- const route=(dy,ctrl=0)=>p.wheel_intent(1,1,0,0,1,ctrl,dy,e.camera_mode(0),e.interface_lens(0,0));
- const wheel=(dy,ctrl=0)=>{
-  const action=route(dy,ctrl),pixels=p.scroll_pixels(dy,0,900);
+ const route=(dy,ctrl=0,cancelable=1)=>p.wheel_intent(1,1,0,0,cancelable,ctrl,dy,e.camera_mode(0),e.interface_lens(0,0),now);
+ const wheel=(dy,ctrl=0,cancelable=1)=>{
+  const action=route(dy,ctrl,cancelable),pixels=p.scroll_pixels(dy,0,900);
   if(action===2)e.camera_gesture_effects(6,pixels,now);
   if(action===3)e.interface_lens(2,pixels);
   return action;
@@ -128,7 +128,18 @@ for(const [edge,extent] of [[0,800],[-4,21],[10.25,80.5],[0,0]]){
   e.camera_gesture_effects(3,initial,++now);e.camera_gesture_effects(3,final,++now);
   e.camera_gesture_effects(4,0,++now);settle();assert.equal(e.camera_mode(0),expected);
  }
+ now+=300;
+ assert.equal(wheel(3,0,0),0,'an isolated noncancelable event may not start a gesture');
+ assert.equal(route(2),2);
+ p.wheel_cancel();
+ assert.equal(route(2,0,0),0,'input clear disarms the owned wheel sequence');
+ assert.equal(wheel(3),2,'the cancelable first tick acquires the canvas gesture');
+ for(let i=0;i<9;i++){now+=5;assert.equal(wheel(3,0,0),2,'later ticks in that gesture still reach WOSY');}
+ settle();assert.equal(e.camera_mode(0),1,'a 30px trackpad gesture reaches third person');
+ now+=300;
+ assert.equal(wheel(-60,1,0),0,'noncancelable browser zoom is never routed to the game');
+ assert.equal(wheel(-100),2);settle();assert.equal(e.camera_mode(0),0);
  for(const flags of [[0,1,0,0,1],[1,0,0,0,1],[1,1,1,0,1],[1,1,0,1,1],[1,1,0,0,0]])
-  assert.equal(p.wheel_intent(...flags,0,60,0,1),0);
+  assert.equal(p.wheel_intent(...flags,0,60,0,1,now),0);
  console.log('PASS desktop normal wheel optical zoom, accumulated trackpad scroll, first/third round trip, Ctrl and touch pinch parity, input gates');
 }

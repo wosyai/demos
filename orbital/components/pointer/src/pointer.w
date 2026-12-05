@@ -248,10 +248,20 @@ i32(i32,i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) pick_from_prese
         }
     }
 };
-# OWNERSHIP: Browser performs cancellation and projects the selected effect. The game owns wheel intent.
-i32(i32,i32,i32,i32,i32,i32,f64,i32,f64) wheel_intent=fn(active,playing,meta,alt,cancelable,control,delta,camera_mode,lens){
- if(active==0||playing==0||meta!=0||alt!=0||cancelable==0||!finite(delta)||delta==0.0){0}
- else{if(control!=0||camera_mode!=0||(delta>0.0&&lens<=1.0)){2}else{3}}
+# OWNERSHIP: A cancelable plain wheel tick acquires a canvas gesture. Only
+# OWNERSHIP: its subsequent plain ticks may continue without cancellation.
+f64 wheel_admitted_until=0.0;
+unit() wheel_cancel=fn{wheel_admitted_until=0.0;};
+i32(i32,i32,i32,i32,i32,i32,f64,i32,f64,f64) wheel_intent=fn(active,playing,meta,alt,cancelable,control,delta,camera_mode,lens,now){
+ if(active==0||playing==0||meta!=0||alt!=0||!finite(now)||now<0.0){
+   wheel_admitted_until=0.0;0
+ }else{if(control!=0){
+   wheel_admitted_until=0.0;
+   if(cancelable!=0&&finite(delta)&&delta!=0.0){2}else{0}
+ }else{if(!finite(delta)||delta==0.0||(cancelable==0&&now>=wheel_admitted_until)){0}else{
+   wheel_admitted_until=now+120.0;
+   if(camera_mode!=0||(delta>0.0&&lens<=1.0)){2}else{3}
+ }}}
 };
 i32(i32) keyboard_effect=fn(packet){
  if((packet&256)!=0){1}else{0}

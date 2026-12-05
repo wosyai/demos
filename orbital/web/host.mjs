@@ -1065,7 +1065,7 @@ function useNearbyEquipment(){
  receiveFixtureAction(engine.context_action());
 }
 syncDesktopHint();
-function clearPointers(){pointerContacts.clear();stickNodes.forEach(resetStickVisual);invalidatePresentedPick();}
+function clearPointers(){pointerPolicy?.wheel_cancel();pointerContacts.clear();stickNodes.forEach(resetStickVisual);invalidatePresentedPick();}
 function tryEquipment(clientX,clientY){
  if(!sceneRender.selection(0,active,canPlay(),!!lastPickCamera))return;
  const bounds=canvas.getBoundingClientRect(),shown=lastPickCamera.rect;
@@ -1090,9 +1090,9 @@ for(const type of ["pointerup","pointercancel","lostpointercapture"])
  window.addEventListener(type,e=>pointerContacts.touchUp(e.pointerId),true);
 function clear(){engine?.input_clear();clearPointers();}
 canvas.addEventListener("wheel",e=>{
- const action=pointerPolicy?.wheel_intent(active,canPlay(),e.metaKey,e.altKey,e.cancelable,e.ctrlKey,e.deltaY,engine?.camera_mode(0)??0,engine?.interface_lens(0,0)??1);
+ const action=pointerPolicy?.wheel_intent(active,canPlay(),e.metaKey,e.altKey,e.cancelable,e.ctrlKey,e.deltaY,engine?.camera_mode(0)??0,engine?.interface_lens(0,0)??1,performance.now());
  if(!action)return;
- e.preventDefault();
+ if(e.cancelable)e.preventDefault();
  const pixels=pointerPolicy.scroll_pixels(e.deltaY,e.deltaMode,canvas.clientHeight);
  if(action===2)gesture(6,pixels);
  if(action===3)applyLens(engine.interface_lens(2,pixels));
