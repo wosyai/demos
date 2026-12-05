@@ -1,0 +1,55 @@
+// Usage: node orbital/tools/verify-timestamped-input.mjs <compiled Orbital engine WASM>
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+
+assert(process.argv[2], "Pass the engine WASM built from this candidate.");
+const module = new WebAssembly.Module(readFileSync(process.argv[2]));
+function make() {
+  const imports = {};
+  for (const {module: namespace, name} of WebAssembly.Module.imports(module)) {
+    (imports[namespace] ??= {})[name] = name === "proc_exit"
+      ? code => { throw new Error("Orbital engine exited: " + code); }
+      : () => 0;
+  }
+  const engine = new WebAssembly.Instance(module, imports).exports;
+  engine._start();
+  engine.select_deck(1);
+  engine.input_clear();
+  return engine;
+}
+const coast = engine => (engine.input_status() & 2) !== 0;
+const step = (engine, elapsed, now, lease = 1) => engine.frame_input_alpha(elapsed, lease, now);
+const stick = (engine, at) => engine.input_stick_at(0, 640, 48, 0, at);
+
+for (const releaseLast of [false, true]) {
+  const engine = make();
+  engine.input_action(1);
+  if (!releaseLast) engine.input_release_at(0, 10);
+  stick(engine, 10);
+  if (releaseLast) engine.input_release_at(0, 10);
+  step(engine, 20, 20);
+  assert.equal(coast(engine), true, "future stick must not affect the preceding tick");
+  step(engine, 20, 40);
+  assert.equal(coast(engine), releaseLast, "stick and release at the same instant must apply in arrival order");
+}
+
+for (const lease of [0, 2]) {
+  const engine = make();
+  engine.input_pointer_at(25, 0, 1, 30);
+  engine.input_key_at(0, 1, 30);
+  step(engine, 20, 20, lease);
+  engine.input_action(1);
+  step(engine, 80, 100);
+  assert.equal(engine.input_status() & 1, 0, "suspended touch must not reappear on resume");
+  assert(coast(engine), "suspended key must not reappear on resume");
+}
+
+for (const latestHeld of [false, true]) {
+  const engine = make();
+  engine.input_action(1);
+  engine.input_key_at(0, Number(latestHeld), 599);
+  engine.input_key_at(0, Number(!latestHeld), 598);
+  step(engine, 1000, 1000);
+  assert.equal(coast(engine), !latestHeld, "a capped frame must sample the latest expired key even when events arrived out of order");
+}
+console.log("Integrated WOSY receiver: timestamp causality, FIFO release, suspension, and capped-frame sampling passed.");
