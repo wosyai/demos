@@ -6,10 +6,10 @@ scene=extern wasm "relay_parts_scene" {
  f32(f32,f32,f32,f32,f32,f32) camera_clip;
 };
 out=extern wasm "relay_guide_view" {unit(f64,f64,f64,f64) waypoint;};
-f64(i32,i32) shape=fn(row,lane){core.float_extend<f64>(scene.network_shape(2,row,lane))};
-i32(i32,i32,i32) fixture_row=fn(id,at,end){
+f64(i32,i32,i32) shape=fn(site,row,lane){core.float_extend<f64>(scene.network_shape(site,row,lane))};
+i32(i32,i32,i32,i32) fixture_row=fn(site,id,at,end){
  if(at>=end){-1}else{
-  if(shape(at,0)==core.sint_to_float<f64>(id)){at}else{fixture_row(id,at+1,end)}
+  if(shape(site,at,0)==core.sint_to_float<f64>(id)){at}else{fixture_row(site,id,at+1,end)}
  }
 };
 i32(i32) next_fixture=fn(packet){
@@ -20,13 +20,15 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) waypoint=f
  ex,ey,ez,a,b,c,d,r,s,ox,oy,zoom,old_route,old_x,old_y,old_edge){
  i32 packet=scene.mission_message();
  i32 code=packet&255;
- bool approach=old_route==0.0&&((packet>>8)&3)==0&&((packet>>10)&3)==2&&(code==16||code==17);
- i32 id=if(approach){201}else{next_fixture(packet)};
- i32 row=if(id==0){-1}else{fixture_row(id,0,core.float_to_sint_trunc<i32>(shape(-1,0)))};
+ i32 target=(packet>>10)&3;
+ bool approach=old_route==0.0&&((packet>>8)&3)==0&&target>0&&(code==15||code==16||code==17);
+ i32 site=if(approach){target}else{2};
+ i32 id=if(approach){site*100+1}else{next_fixture(packet)};
+ i32 row=if(id==0){-1}else{fixture_row(site,id,0,core.float_to_sint_trunc<i32>(shape(site,-1,0)))};
  if(row<0){out.waypoint(old_route,old_x,old_y,old_edge);}
  else{
-  f64 x=shape(row,1);f64 y=shape(row,2);
-  f64 z=shape(row,3)+shape(row,6)+0.004;
+  f64 x=shape(site,row,1);f64 y=shape(site,row,2);
+  f64 z=shape(site,row,3)+shape(site,row,6)+0.004;
   f64 dx=x-ex;f64 dy=y-ey;f64 dz=z-ez;
   f64 qx=a*dx+b*dz;f64 qz=0.0-b*dx+a*dz;
   f64 up=c*dy+d*qz;f64 depth=d*dy-c*qz;
@@ -36,7 +38,7 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) waypoint=f
   bool in_view=depth>=0.05&&extent<=depth;
   bool clear=(in_view||approach)&&scene.camera_clip(core.float_trunc<f32>(ex),core.float_trunc<f32>(ey),core.float_trunc<f32>(ez),
     core.float_trunc<f32>(x),core.float_trunc<f32>(y),core.float_trunc<f32>(z))>=0.97;
-  f64 route=core.sint_to_float<f64>(id);
+  f64 route=core.sint_to_float<f64>(if(approach&&code==15){1000+site}else{id});
   if(in_view&&clear){out.waypoint(route,px/depth,py/depth,0.0);}
   else{if(approach&&!clear){out.waypoint(old_route,old_x,old_y,old_edge);}
   else{

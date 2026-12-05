@@ -15,6 +15,8 @@ const packets={};const im={};for(const {module,name} of WebAssembly.Module.impor
 if(memoryProfile)Object.assign(im.orbital,memoryProfile.view);
 e=new WebAssembly.Instance(w,im).exports;e._start();e.select_deck(1);if(process.env.SEED_WORLD==="1")e.field_begin(0);
 memoryProfile?.start();
+const transferAudit=process.argv.includes('--verify-transfer-guide')?
+ (await import('./fixtures/verify-transfer-guide.mjs')).verifyTransferGuide(e,await bindRelayParts(e,readFileSync(process.env.RELAY_PARTS_WASM))):null;
 const verifyPowerHud=process.argv.includes('--verify-power-hud');
 const verifyWrongPart=process.argv.includes('--verify-wrong-part');
 const verifyPowerPrerequisite=process.argv.includes('--verify-power-prerequisite');
@@ -98,7 +100,7 @@ const summary=()=>{
  const coverage=cargo.summary();assert(coverage.count>100&&coverage.phases.length>=4&&coverage.located>0&&coverage.hiddenScan>0);
  console.log('PASS real cargo rendering decisions from Kestrel through live route:',coverage);
  if(process.argv.includes('--power')){meshes?.finish();ephemera?.finish();}
- memoryProfile?.summary();
+ memoryProfile?.summary();transferAudit?.report();
  console.log('POSEHASH',hash.digest("hex"),JSON.stringify({ticks,carried,draws,maxBrace,maxClosure,poseRows,physicalMassRows}));};
 e=new Proxy({...raw},{get(obj,k){const f=obj[k];return k==='tick'?(...args)=>{
  const out=f(...args);verifyArc();
@@ -116,6 +118,7 @@ e=new Proxy({...raw},{get(obj,k){const f=obj[k];return k==='tick'?(...args)=>{
   const legs=[0,1].flatMap(side=>Array.from({length:13},(_,i)=>raw.eva_leg_sample(side,i)));
   const row=sample(), again=sample();assert.deepEqual(row,again);
   if(held){maxBrace=Math.max(maxBrace,row[10]);maxClosure=Math.max(maxClosure,row[6]);poseRows++;if(Math.abs(row[10]-.62*8/95)<1e-9)physicalMassRows++;}
+  if(V)transferAudit?.sample(V);
   hash.update(JSON.stringify({S,legs,row,power:Array.from({length:12},(_,i)=>raw.power_part(i))}));
  }
  return out;
@@ -306,7 +309,7 @@ function observeRackApproach(site){
   const clip=e.camera_clip(...eye,...fixture);
   const args=[...eye,...V.slice(54,58),...V.slice(46,48),...V.slice(44,46),1,...V.slice(60,64)];
   const marker=[...rackGuide.waypoint(...args)];
-  if(site===2&&V[60]===0){
+  if(site===2&&(packet&255)!==15&&V[60]===0){
    assert(row>=0);
    const delta=fixture.map((v,j)=>v-eye[j]),[a,b,c,d]=V.slice(54,58),[r,s]=V.slice(46,48),[ox,oy]=V.slice(44,46);
    const qx=a*delta[0]+b*delta[2],qz=-b*delta[0]+a*delta[2],up=c*delta[1]+d*qz,depth=d*delta[1]-c*qz;
