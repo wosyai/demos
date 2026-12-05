@@ -21,6 +21,17 @@ const coast = engine => (engine.input_status() & 2) !== 0;
 const step = (engine, elapsed, now, lease = 1) => engine.frame_input_alpha(elapsed, lease, now);
 const stick = (engine, at) => engine.input_stick_at(0, 640, 48, 0, at);
 
+{
+  const engine = make();
+  step(engine, 20, 20);
+  engine.input_coast_at(39);
+  assert.equal(coast(engine), false, "receiving a native coast event is not a simulation tick");
+  step(engine, 20, 40);
+  assert.equal(coast(engine), false, "coast must not affect a catch-up step that began before the event");
+  step(engine, 30, 70);
+  assert.equal(coast(engine), true, "the first eligible tick applies coast");
+}
+
 for (const releaseLast of [false, true]) {
   const engine = make();
   engine.input_action(1);

@@ -3485,6 +3485,7 @@ unit(f64,f64,i32) input_pointer=fn(dx,dy,touch){control.pointer(dx,dy,touch);};
 unit(i32,f64,f64,f64) input_stick=fn(zone,width,x,y){control.stick(zone,width,x,y);};
 unit(f64,f64,i32,f64) input_pointer_at=fn(x,y,touch,at){control.pointer_at(x,y,touch,at);};
 unit(i32,f64,f64,f64,f64) input_stick_at=fn(zone,width,x,y,at){control.stick_at(zone,width,x,y,at);};
+unit(f64) input_coast_at=fn(at){control.coast_at(at);};
 unit(i32,f64) input_release_at=fn(zone,at){control.release_at(zone,at);};
 i32() input_status=fn{control.status()|(if(did_tick){8}else{0})};
 unit() advance_fixed=fn{

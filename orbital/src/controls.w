@@ -77,11 +77,15 @@ unit(i32,f64,f64,f64,f64) stick_at=fn(slot,width,x,y,at){
 unit(i32,f64) release_at=fn(slot,at){
     InputEvent event={.at=at;.kind=3;.slot=slot;.held=0;.width=0.0;.x=0.0;.y=0.0;};enqueue_input(event);
 };
+unit(f64) coast_at=fn(at){
+    InputEvent event={.at=at;.kind=4;.slot=0;.held=0;.width=0.0;.x=0.0;.y=0.0;};enqueue_input(event);
+};
 unit(InputEvent) apply_input=fn(event){
     if(event.kind==0){key(event.slot,event.held);};
     if(event.kind==1){pointer(event.x,event.y,event.slot);};
     if(event.kind==2){stick(event.slot,event.width,event.x,event.y);};
     if(event.kind==3){release(event.slot);};
+    if(event.kind==4){action(1);};
 };
 unit(u64,u64) apply_inputs=fn(lo,hi){
     if(lo<hi){

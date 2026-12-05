@@ -875,12 +875,12 @@ async function createFlightHud(bytes){
  }}})).instance.exports;
  w._start();return {w,labels};
 }
-function dispatchCoast(request,repeated=false){
+function dispatchCoast(request,repeated,time){
  if(!menuPolicy||!engine)return;
  engine.hud_view();
  const command=menuPolicy.coast_command(request,+active,+(canPlay()&&!menuPaused()),
    hudRow[22],engine.kit_status(),engine.input_status(),+repeated);
- if(command)engine.input_action(command);
+ if(command)engine.input_coast_at(time);
 }
 function hud(){
  if(!canPlay())return;
@@ -1171,7 +1171,7 @@ function flightKeyboard(e,down){
   case 1:engine.input_key_at(key,1,e.timeStamp);break;
   case 2:engine.input_key_at(key,0,e.timeStamp);break;
   case 3:if(pointerPolicy.pointer_opener(key,phase()))e.preventDefault();break;
-  case 4:dispatchCoast(1,e.repeat);break;
+  case 4:dispatchCoast(1,e.repeat,e.timeStamp);break;
   case 5:useNearbyEquipment();break;
   case 6:engine.network_release();updateNetworkHud();updateNetworkTouch();break;
  }
@@ -1249,7 +1249,7 @@ const lifecycleEffects=[
 ];
 $("camera").onclick=()=>flightLifecycle(20);
 $("push-off").onclick=()=>secondaryInput(1,hudEffects.secondary);
-$("coast").onclick=()=>dispatchCoast(1);
+$("coast").onclick=e=>dispatchCoast(1,false,e.timeStamp);
 $("reset").onclick=()=>flightLifecycle(5);
 function syncPausePanel(preferred){
  if(menuPolicy)bindMenu(readMenu());
