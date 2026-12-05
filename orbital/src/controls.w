@@ -30,7 +30,7 @@ InputEvent[](u64) input_storage=fn(n){InputEvent[n] events; events};
 InputEvent[] pending_inputs=input_storage(1);
 u64 input_capacity=1;
 u64 input_count=0;
-unit(u64,u64,*!InputEvent[]) copy_inputs=fn(lo,hi,target){
+unit(u64,u64,*!(InputEvent[])) copy_inputs=fn(lo,hi,target){
     if(lo<hi){
         if(hi-lo==1){(*target)[lo]=pending_inputs[lo];}else{
             u64 mid=lo+(hi-lo)/2;
