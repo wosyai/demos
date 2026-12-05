@@ -3472,7 +3472,10 @@ unit() reentry_visual=fn{
 };
 f64 pending_time=0.0;
 bool did_tick=false;
+f64 frame_end_ms=0.0;
+f64 step_start_ms=0.0;
 unit(i32,i32) input_key=fn(slot,held){control.key(slot,held);};
+unit(i32,i32,f64) input_key_at=fn(slot,held,at){control.key_at(slot,held,at);};
 unit(i32) input_action=fn(command){
     if(command!=3||rail_push_ready()){control.action(command);};
 };
@@ -3480,9 +3483,17 @@ unit() input_clear=fn{vault_pending=0.0;control.clear();};
 unit(i32) input_release=fn(zone){control.release(zone);};
 unit(f64,f64,i32) input_pointer=fn(dx,dy,touch){control.pointer(dx,dy,touch);};
 unit(i32,f64,f64,f64) input_stick=fn(zone,width,x,y){control.stick(zone,width,x,y);};
+unit(f64,f64,i32,f64) input_pointer_at=fn(x,y,touch,at){control.pointer_at(x,y,touch,at);};
+unit(i32,f64,f64,f64,f64) input_stick_at=fn(zone,width,x,y,at){control.stick_at(zone,width,x,y,at);};
+unit(i32,f64) input_release_at=fn(zone,at){control.release_at(zone,at);};
 i32() input_status=fn{control.status()|(if(did_tick){8}else{0})};
-unit(i32) advance_fixed=fn(mask){
+unit() advance_fixed=fn{
     if(pending_time>=0.016666666666666666){
+        step_start_ms=frame_end_ms-pending_time*1000.0;
+        control.inputs_through(step_start_ms);
+        i32 mask=control.command_mask();
+        set_thrust(core.float_trunc<f32>(control.axis(0)),core.float_trunc<f32>(control.axis(1)));
+        stick_elevation=core.float_trunc<f32>(control.axis(6));
         i32 pulse=control.contact_pulse();
         bool rail_look=deck==1&&mode==2&&!vault_active&&!reentry_exercise;
         if(rail_look){set_rotator(core.float_trunc<f32>(control.rotation_key()),0.0);}
@@ -3492,13 +3503,13 @@ unit(i32) advance_fixed=fn(mask){
         native_pose_tick=false;
         control.consume_pointer();
         pending_time=pending_time-0.016666666666666666;
-        advance_fixed(mask);
+        advance_fixed();
     };
 };
 f64(f64,i32) input_advance=fn(period,requested){
     i32 activity=if(visor_phase!=0){2}else{requested};
     did_tick=false;
-    if(activity!=1){vault_pending=0.0;};
+    if(activity!=1){vault_pending=0.0;control.discard_inputs();};
     if(activity==2&&!presentation_paused){control.clear_momentary();};
     presentation_paused=activity==2;
     if(activity==0){pending_time=0.0;presentation_seconds=0.0;};
@@ -3508,15 +3519,13 @@ f64(f64,i32) input_advance=fn(period,requested){
         pending_time=pending_time+(if(elapsed<0.20){elapsed}else{0.20});
         if(pending_time>=0.016666666666666666){
             did_tick=true;
-            i32 mask=control.command_mask();
-            set_thrust(core.float_trunc<f32>(control.axis(0)),core.float_trunc<f32>(control.axis(1)));
-            stick_elevation=core.float_trunc<f32>(control.axis(6));
-            advance_fixed(mask);
+            advance_fixed();
         };
     };
     projection.clamp(pending_time*60.0,0.0,1.0)
 };
-f64(f64,i32) frame_input_alpha=fn(period,lease){
+f64(f64,i32,f64) frame_input_alpha=fn(period,lease,end_ms){
+    frame_end_ms=end_ms;
     f64 alpha=if(lease<0){1.0}else{input_advance(period,lease)};
     if(lease==1&&did_tick){free_control_lead=projection.clamp(period*0.03,0.0,0.5);};
     alpha

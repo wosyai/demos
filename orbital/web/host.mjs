@@ -954,6 +954,7 @@ let timing;
 const timingTrace=createFlightTraceTransport(()=>startup,()=>frame,{
  fact:index=>frameFacts[index](),
  effect:(op,a,b)=>frameEffects[op](a,b)??0,
+ inputFrame:(period,ticks,endMs)=>engine.frame_input_alpha(period,ticks,endMs),
  lifecycleFact:index=>lifecycleFacts[index](),
  lifecycleEffect:(op,...fields)=>lifecycleEffects[op](...fields),
  panelCommand:code=>engine.interface_command(code),
@@ -999,7 +1000,7 @@ const frameEffects=[
  (period,age)=>{appleElapsed=age;engine.quality_adapt(period,Number(active),Number(nativeQuality),Number(rasterSoftware));},
  enabled=>relayAudio.setActive(Boolean(enabled)),
  age=>engine.field_begin(age),
- (period,ticks)=>engine.frame_input_alpha(period,ticks),
+ , // Simulation input now uses the typed input_frame import.
  time=>gesture(7,0,time),
  // Frame receipt 5 stays in WOSY and uses its separate lifecycle channel.
  ,
@@ -1048,7 +1049,7 @@ document.addEventListener("pointerlockchange",()=>{
 });
 window.addEventListener("mousemove",e=>{
  const source=pointerPolicy?.desktop_motion(active,canPlay(),lockedLook(),e.target===canvas,e.buttons,e.sourceCapabilities?.firesTouchEvents,e.movementX,e.movementY);
- if(source)pointerPolicy.pointer_look(phase(),source-1,e.movementX,e.movementY);
+ if(source)atNativeTime(e,()=>pointerPolicy.pointer_look(phase(),source-1,e.movementX,e.movementY));
 });
 function releaseDesktopLook(){
  if(lockedLook())document.exitPointerLock();
@@ -1108,10 +1109,10 @@ canvas.addEventListener("pointerdown",e=>{
 });
 canvas.addEventListener("pointermove",e=>{
  if(e.pointerType==="touch"){
-  if(pointerContacts.moveFree(e)===2&&e.cancelable)e.preventDefault();
+  if(atNativeTime(e,()=>pointerContacts.moveFree(e))===2&&e.cancelable)e.preventDefault();
   return;
  }
- pointerContacts.moveMouse(e,phase());
+ atNativeTime(e,()=>pointerContacts.moveMouse(e,phase()));
 });
 for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(event,e=>{
  const route=pointerContacts.releaseRoute(e.pointerType==="touch",e.pointerId);
@@ -1122,22 +1123,29 @@ for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.add
 function resetStickVisual(node){
  node.style.removeProperty("--stick-x");node.style.removeProperty("--stick-y");
 }
+// WOSY invokes look/stick imports synchronously during native event dispatch.
+let dispatchTime;
+function atNativeTime(event,run){
+ const previous=dispatchTime;
+ dispatchTime=event.timeStamp;
+ try{return run();}finally{dispatchTime=previous;}
+}
 function applyThumb(zone,width,x,y,cssX,cssY){
  const node=stickNodes[zone];
  node.style.setProperty("--stick-x",`${cssX}px`);
  node.style.setProperty("--stick-y",`${cssY}px`);
- engine.input_stick(zone,width,x,y);
+ engine.input_stick_at(zone,width,x,y,dispatchTime);
 }
 stickNodes.forEach((node,zone)=>{
- const listen=(kind,e)=>pointerPolicy?.thumb_input(kind,zone,e.pointerId,e.pointerType==="touch",active,canPlay(),innerWidth,e.clientX,e.clientY);
+ const listen=(kind,e)=>atNativeTime(e,()=>pointerPolicy?.thumb_input(kind,zone,e.pointerId,e.pointerType==="touch",active,canPlay(),innerWidth,e.clientX,e.clientY));
  node.addEventListener("pointerdown",e=>{if(listen(2,e))node.setPointerCapture(e.pointerId);});
  node.addEventListener("pointermove",e=>listen(3,e));
  for(const type of ["pointerup","pointercancel","lostpointercapture"])node.addEventListener(type,e=>{
-  if(listen(4,e)){resetStickVisual(node);engine.input_release(zone);}
+  if(listen(4,e)){resetStickVisual(node);engine.input_release_at(zone,e.timeStamp);}
  });
 });
-window.addEventListener("blur",()=>flightLifecycle(14));
-document.addEventListener("visibilitychange",()=>flightLifecycle(13,Number(document.hidden)));
+window.addEventListener("blur",e=>atNativeTime(e,()=>flightLifecycle(14,0,e)));
+document.addEventListener("visibilitychange",e=>atNativeTime(e,()=>flightLifecycle(13,Number(document.hidden),e)));
 function keyboardWord(value,i){
  return (value.charCodeAt(i)||0)+(value.charCodeAt(i+1)||0)*65536+(value.charCodeAt(i+2)||0)*4294967296;
 }
@@ -1160,8 +1168,8 @@ function flightKeyboard(e,down){
  if(pointerPolicy?.keyboard_effect(packet))e.preventDefault();
  const action=pointerPolicy?.keyboard_dispatch(packet,down)??0,key=action&15;
  switch(action>>4){
-  case 1:engine.input_key(key,1);break;
-  case 2:engine.input_key(key,0);break;
+  case 1:engine.input_key_at(key,1,e.timeStamp);break;
+  case 2:engine.input_key_at(key,0,e.timeStamp);break;
   case 3:if(pointerPolicy.pointer_opener(key,phase()))e.preventDefault();break;
   case 4:dispatchCoast(1,e.repeat);break;
   case 5:useNearbyEquipment();break;
@@ -1436,8 +1444,8 @@ try{
  if(!pointerResponse.ok)throw Error("Pointer intent could not be downloaded.");
  pointerPolicy=await bindPointerIntent(await pointerResponse.arrayBuffer(),gesture,(dx,dy,kind)=>{
   if(kind===2){engine.tick(0,0,dx,dy);invalidate();}
-  else if(kind===1)engine.input_pointer(dx,dy,1);
-  else engine.input_pointer(dx,dy,0);
+  else if(kind===1)engine.input_pointer_at(dx,dy,1,dispatchTime);
+  else engine.input_pointer_at(dx,dy,0,dispatchTime);
  },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;});
  syncDesktopHint();
  for(const key of ["camera_advance","camera_scrub","camera_pause_toggle","camera_gesture_effects","interface_command","interface_actions","context_action","interface_lens","mission_message","mission_target","mission_bearing","visor_alert","visor_alert_value","relay_part_descriptor","relay_part_focus","relay_part_take","cooling_latch_action","cooling_fixture_ready","cargo_cycle","cargo_scene","cargo_guidance","cargo_shell","cargo_cycle_action","cargo_compartment","cargo_event","opening_prop","scan_contacts","scan_value","spare_descriptor","world_use_ray","world_pick_blocked","world_pick_target","field_debris_count","field_debris","field_prop","field_focus","field_ready","field_grip","field_begin","field_event","field_event_strength","secondary_input","interception_guidance","power_part","power_reseat","power_action","avatar_object_pose","avatar_object_motion"])if(typeof engine[key]!=="function")throw Error("The station engine is missing "+key+".");

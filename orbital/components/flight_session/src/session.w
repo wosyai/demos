@@ -113,6 +113,7 @@ i32(i32) flight_render_frame=fn(kind){if(kind==1||kind==2){1}else{0}};
 frame_io=extern wasm "flight_frame_browser" {
  i32(i32) fact;
  f64(i32,f64,f64) effect;
+ f64(f64,f64,f64) input_frame;
 };
 unit(f64) flight_frame_dispatch=fn(time){
  f64 period=frame_clock(0,time);
@@ -124,7 +125,7 @@ unit(f64) flight_frame_dispatch=fn(time){
  frame_io.effect(1,core.sint_to_float<f64>(live&2),0.0);
  if(session(14,0.0,0,0)==1.0){frame_io.effect(2,age,0.0);};
  f64 ticks=session(11,0.0,frame_io.fact(0),frame_io.fact(3));
- f64 alpha=frame_io.effect(3,period,ticks);
+ f64 alpha=frame_io.input_frame(period,ticks,time);
  if((frame_gate(frame_io.fact(0),frame_io.fact(2),0)&1)!=0){frame_io.effect(4,time,0.0);};
  lifecycle_update(time);
  i32 camera=frame_gate(frame_io.fact(0),frame_io.fact(2),if(frame_io.fact(1)==0){1}else{0});

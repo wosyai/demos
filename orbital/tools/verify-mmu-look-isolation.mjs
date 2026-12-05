@@ -27,6 +27,8 @@ for(const suit of ['stock','procedural'])for(const hz of [60,120,240])for(const 
   };
   (imports[domain]??={})[name]=['frame','visual','avatar_rig'].includes(name)?receive:()=>0;
  }
+ let frameEnd=0;
+ const advanceFrame=(ms,lease)=>engine.frame_input_alpha(ms,lease,frameEnd+=ms);
  engine=new WebAssembly.Instance(module,imports).exports;
  engine._start();engine.select_deck(1);engine.tick(0,0,0,0);
  const hand=await bindApolloHandPolicy(engine,handBytes);
@@ -35,7 +37,7 @@ for(const suit of ['stock','procedural'])for(const hz of [60,120,240])for(const 
  const body=suit==='stock'?new ApolloPose(openApolloGLB(glb,scene),rig,scene):new ProceduralPose(rig);
  const step=1000/hz;
  const sample=()=>{
-  const alpha=engine.frame_input_alpha(step,1);
+  const alpha=advanceFrame(step,1);
   const consumed=Boolean(engine.input_status()&8);
   engine.project_visual(alpha,16/9,2);
   const frame=visual.slice(0,38),gear=hand.arm.worldBasis(false,frame.slice(0,3),rig.axes(frame).body);
@@ -43,7 +45,7 @@ for(const suit of ['stock','procedural'])for(const hz of [60,120,240])for(const 
   return {consumed,axes:frame.slice(33,37),head:frame.slice(3,5),physical:physics.slice(33,37),physicsState:physics,
    mounts:Object.values(joints).filter(r=>r.wrist).map(r=>local(r.wrist,gear))};
  };
- engine.input_clear();engine.frame_input_alpha(0,0);
+ engine.input_clear();advanceFrame(0,0);
  if(held){engine.input_stick(0,390,19,-18);engine.input_stick(1,390,0,-22);}
  let settled;
  for(let j=0;j<8*hz/60;j++)settled=sample();

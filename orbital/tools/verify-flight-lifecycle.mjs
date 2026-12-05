@@ -6,11 +6,12 @@ const file=process.argv[2]??new URL("../components/flight_session/.wosy/artifact
 const module=new WebAssembly.Module(readFileSync(file));
 function make({brand=0, deck=1}={}){
  const facts=[0,1,brand,0,0,deck,1200,800,1,0,0,0,1,64,0,23,1,1,125,1];
- const operations=[], reads=[];
+ const operations=[], reads=[], clocks=[];
  let session;
  const transport=createFlightTraceTransport(()=>session,()=>[],{
   fact:index=>[facts[0],facts[10],session.flight_activity(7),facts[11]][index],
   effect:()=>0,
+  inputFrame:(period,lease,endMs)=>{clocks.push([period,lease,endMs]);return 0;},
   lifecycleFact:l=>{assert(l in facts);reads.push(l);return facts[l];},
   lifecycleEffect:(kind,...values)=>{
    operations.push([kind,...values]);
@@ -38,7 +39,10 @@ function make({brand=0, deck=1}={}){
  }
  function frame(time){
   operations.length=0;reads.length=0;
+  const before=clocks.length;
   session.flight_frame_dispatch(time);
+  assert.equal(clocks.length,before+1);
+  assert.equal(clocks[before][2],time);
   return outcome();
  }
  return {facts,session,dispatch,gesture,frame};

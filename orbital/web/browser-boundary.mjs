@@ -280,6 +280,7 @@ export function createFlightTraceTransport(getSession,getFrame,frameHooks={}){
  const finitePayload=value=>Number.isFinite(value)?value:0;
  const imports={wasi_snapshot_preview1:nativeWasi("Flight Session"),flight_frame_browser:{
   fact:index=>frameHooks.fact(index),effect:(...fields)=>frameHooks.effect(...fields),
+  input_frame:(...fields)=>frameHooks.inputFrame(...fields),
  },flight_lifecycle_browser:{
   fact:index=>frameHooks.lifecycleFact(index),effect:(...fields)=>frameHooks.lifecycleEffect(...fields),
   panel_command:code=>frameHooks.panelCommand(code),panel_back:()=>frameHooks.panelBack(),

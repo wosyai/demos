@@ -31,6 +31,8 @@ const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 const sub=(a,b)=>a.map((x,i)=>x-b[i]);
 const report=[];
 for(const suit of ['stock','procedural'])for(const hz of [60,120,240]){
+ let frameEnd=0;
+ const advanceFrame=(ms,lease)=>engine.frame_input_alpha(ms,lease,frameEnd+=ms);
  engine=new WebAssembly.Instance(mod,imports).exports;
  engine._start();engine.select_deck(1);
  engine.camera_mode(2);engine.camera_advance(1/60,0);
@@ -54,7 +56,7 @@ for(const suit of ['stock','procedural'])for(const hz of [60,120,240]){
    });
    return {alpha,f,controls};
  }
- const next=()=>sample(engine.frame_input_alpha(step,1));
+ const next=()=>sample(advanceFrame(step,1));
  for(let i=0;i<8*hz/60;i++)next();
  const metrics={hz,suit,events:0,leftWristM:0,rightWristM:0,leftPalmM:0,rightPalmM:0,leftIKGapM:0,rightIKGapM:0,headMs:0,stickMs:0,headFirst:{},stickFirst:{},headAndSticks:true,didTickOnFirstHead:0,didTickOnFirstStick:0,firstControlFraction:[],halfTickRetainsTravel:[]};
  const rest=sample(1);
@@ -105,13 +107,15 @@ console.log(JSON.stringify(report,null,2));
 // controls. A shorter render interval must not move either hand backwards.
 const mixed=[];
 for(const suit of ['stock','procedural'])for(const [firstMs,nextMs] of [[1000/60,1000/240],[1000/240,1000/60]]){
+ let frameEnd=0;
+ const advanceFrame=(ms,lease)=>engine.frame_input_alpha(ms,lease,frameEnd+=ms);
  engine=new WebAssembly.Instance(mod,imports).exports;
  engine._start();engine.select_deck(1);
  await bindPose();
  const body=suit==='stock'?pose:new ProceduralPose(rig);
- engine.input_clear();engine.frame_input_alpha(0,0);
+ engine.input_clear();advanceFrame(0,0);
  const fixed=1000/60;
- for(let i=0;i<4;i++)engine.frame_input_alpha(fixed,1);
+ for(let i=0;i<4;i++)advanceFrame(fixed,1);
  const sample=alpha=>{
   engine.project_visual(alpha,16/9,2);
   const f=visual.slice(0,38),solved=body.solve(f);
@@ -128,14 +132,14 @@ for(const suit of ['stock','procedural'])for(const [firstMs,nextMs] of [[1000/60
  engine.input_stick(0,390,22,-19);
  engine.input_stick(1,390,0,-26);
  engine.input_pointer(21,13,1);
- if(firstMs<fixed)engine.frame_input_alpha(fixed-firstMs,1);
- const first=sample(engine.frame_input_alpha(firstMs,1));
+ if(firstMs<fixed)advanceFrame(fixed-firstMs,1);
+ const first=sample(advanceFrame(firstMs,1));
  assert.equal(engine.input_status()&8,8,'consume input on the scheduled first interval');
  const end=sample(1);
  // Fast→slow is a whole fixed interval; take a shorter initial slow
  // render within the same step, then complete that slower frame schedule.
  const interval=Math.min(nextMs,fixed*.8);
- const continued=sample(engine.frame_input_alpha(interval,1));
+ const continued=sample(advanceFrame(interval,1));
  assert.equal(engine.input_status()&8,0,'compare within the same physics tick');
  const fraction=x=>dot(sub(x.axes,zero.axes),sub(end.axes,zero.axes))/dist(end.axes,zero.axes)**2;
  const handTravel=(x,i)=>{
@@ -156,6 +160,8 @@ console.log('mixed cadence',JSON.stringify(mixed));
 const leaseMod=new WebAssembly.Module(fs.readFileSync(sessionFile));
 const pauses=[];
 for(const suit of ['stock','procedural']){
+ let frameEnd=0;
+ const advanceFrame=(ms,lease)=>engine.frame_input_alpha(ms,lease,frameEnd+=ms);
  engine=new WebAssembly.Instance(mod,imports).exports;
  engine._start();engine.select_deck(1);
  let sess;
@@ -166,7 +172,7 @@ for(const suit of ['stock','procedural']){
  const body=suit==='stock'?pose:new ProceduralPose(rig);
  const step=(dt,active,paused)=>{
   const lease=sess.session(11,0,Number(active),Number(paused));
-  const alpha=engine.frame_input_alpha(dt,lease);
+  const alpha=advanceFrame(dt,lease);
   engine.project_visual(alpha,16/9,2);
   const f=visual.slice(0,38);
   const v=body.solve(f);
