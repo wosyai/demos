@@ -1,3 +1,4 @@
+import {profileOrbitalMemory} from './fixtures/profile-orbital-memory.mjs';
 import {observeEphemera} from './verify-ephemera-wosy.mjs';
 import {observeTurnedMesh} from './turned-mesh-observer.mjs';
 import {verifyCargo} from './verify-cargo-presentation.mjs';
@@ -7,9 +8,13 @@ import {bindRelayParts} from '../web/browser-boundary.mjs';
 import {bindPresentedRay} from './verify-presented-ray-wosy.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const w=new WebAssembly.Module(readFileSync(process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url)));let e,S,V;
+const engineBytes=readFileSync(process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url));
+const w=new WebAssembly.Module(engineBytes);let e,S,V;
+const memoryProfile=profileOrbitalMemory(process.env.ORBITAL_MEMORY_PACKAGE,engineBytes,()=>e);
 const packets={};const im={};for(const {module,name} of WebAssembly.Module.imports(w)){(im[module]??={})[name]=name==='frame'?(p,n)=>{S=Array.from(new Float32Array(e.memory.buffer,p,n));}:name==='visual'?(p,n)=>{V=Array.from(new Float64Array(e.memory.buffer,p,n));}:()=>0;}
+if(memoryProfile)Object.assign(im.orbital,memoryProfile.view);
 e=new WebAssembly.Instance(w,im).exports;e._start();e.select_deck(1);if(process.env.SEED_WORLD==="1")e.field_begin(0);
+memoryProfile?.start();
 const verifyPowerHud=process.argv.includes('--verify-power-hud');
 const verifyWrongPart=process.argv.includes('--verify-wrong-part');
 const verifyPowerPrerequisite=process.argv.includes('--verify-power-prerequisite');
@@ -93,11 +98,12 @@ const summary=()=>{
  const coverage=cargo.summary();assert(coverage.count>100&&coverage.phases.length>=4&&coverage.located>0&&coverage.hiddenScan>0);
  console.log('PASS real cargo rendering decisions from Kestrel through live route:',coverage);
  if(process.argv.includes('--power')){meshes?.finish();ephemera?.finish();}
+ memoryProfile?.summary();
  console.log('POSEHASH',hash.digest("hex"),JSON.stringify({ticks,carried,draws,maxBrace,maxClosure,poseRows,physicalMassRows}));};
 e=new Proxy({...raw},{get(obj,k){const f=obj[k];return k==='tick'?(...args)=>{
  const out=f(...args);verifyArc();
  if(args[0]===0)return out;
- ticks++;
+ ticks++;memoryProfile?.tick(ticks);
  if(V&&ticks%3===0)cargo(true,true,true,V.slice(38,41));
  if(ticks%3===0)ephemera?.(true,ticks%6===0,1,raw.kit_status());
  const held=raw.power_part(0)===3;
