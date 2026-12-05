@@ -88,15 +88,23 @@ def rack(rec, style, rows, _frame_count):
     for side in (-1, 1):
         budget = face_quads + (extra if side > 0 else 0)
         panel(2, side, (-1,-1,1,1), .49, VENT)
-        panel(2, side, (-.94,-.88,-.80,.88), .021, FRAME)
+        panel(2, side, (.66,-.96,.98,.96), .32, (84.5/255,109.5/255,137.5/255,POWER_BUS[3]))
         panel(2, side, (.79,-.88,.93,.88), .055, POWER_BUS)
+        primary = (ident+(side>0))%rows
+        other = (primary+max(1,rows//2))%rows
+        switch = next((r for r in range(rows) if r not in (primary,other)), None)
         for row in range(rows):
             y = -.78 + row*height
             top = y+height*.73
             tint = tuple(c*(1-row*.045) for c in TRAY[style][:3])+(TRAY_TAG,)
             lip = tuple(c*1.18 for c in tint[:3])+(.649,)
-            panel(2, side, (-.76,y,.53,top), .22, tint)
-            horizontal(top, -.76,.53,.51,.78,side,lip)
+            if row==switch:
+                top=y+height*.86
+                panel(2, side, (-.76,y,.53,top), .14, (138.5/255,88.5/255,47.5/255,TRAY_TAG))
+                horizontal(top,-.76,.53,.51,.86,side,lip)
+            else:
+                panel(2, side, (-.76,y,.53,top), .22, tint)
+                horizontal(top, -.76,.53,.51,.78,side,lip)
             group = (ident + row + (1 if side > 0 else 3)) % 4
             color = LED[style] if row % 3 else (.18,.88,.49)
             panel(2,side,(-.68,y+height*.35,-.49,y+height*.61),.20,(*color,1.02+.01*group))
