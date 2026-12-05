@@ -108,7 +108,7 @@ for(const [edge,extent] of [[0,800],[-4,21],[10.25,80.5],[0,0]]){
 {
  const e=launch(1),p=instance.exports;
  let now=1000;
- const route=(dy,ctrl=0,cancelable=1)=>p.wheel_intent(1,1,0,0,cancelable,ctrl,dy,e.camera_mode(0),e.interface_lens(0,0),now);
+ const route=(dy,ctrl=0,cancelable=1,occurred=now)=>p.wheel_intent(1,1,0,0,cancelable,ctrl,dy,e.camera_mode(0),e.interface_lens(0,0),occurred,now);
  const wheel=(dy,ctrl=0,cancelable=1)=>{
   const action=route(dy,ctrl,cancelable),pixels=p.scroll_pixels(dy,0,900);
   if(action===2)e.camera_gesture_effects(6,pixels,now);
@@ -133,6 +133,13 @@ for(const [edge,extent] of [[0,800],[-4,21],[10.25,80.5],[0,0]]){
  assert.equal(route(2),2);
  p.wheel_cancel();
  assert.equal(route(2,0,0),0,'input clear disarms the owned wheel sequence');
+ assert.equal(route(60,0,1,now-121),0,'a stale cancelable event must not reacquire a gesture');
+ assert.equal(route(60,0,0),0);
+ assert.equal(route(2,0,1,now-95),2);
+ assert.equal(route(2,0,0,now-100),0,'a replayed tick preceding acquisition is not part of this gesture');
+ now+=26;
+ assert.equal(route(3,0,0,now-10),0,'a backed-up event cannot keep an expired gesture alive');
+ assert.equal(route(3,1,0),0,'an uncancelable Ctrl gesture still belongs to the browser');
  assert.equal(wheel(3),2,'the cancelable first tick acquires the canvas gesture');
  for(let i=0;i<9;i++){now+=5;assert.equal(wheel(3,0,0),2,'later ticks in that gesture still reach WOSY');}
  settle();assert.equal(e.camera_mode(0),1,'a 30px trackpad gesture reaches third person');
@@ -140,6 +147,37 @@ for(const [edge,extent] of [[0,800],[-4,21],[10.25,80.5],[0,0]]){
  assert.equal(wheel(-60,1,0),0,'noncancelable browser zoom is never routed to the game');
  assert.equal(wheel(-100),2);settle();assert.equal(e.camera_mode(0),0);
  for(const flags of [[0,1,0,0,1],[1,0,0,0,1],[1,1,1,0,1],[1,1,0,1,1],[1,1,0,0,0]])
-  assert.equal(p.wheel_intent(...flags,0,60,0,1,now),0);
+  assert.equal(p.wheel_intent(...flags,0,60,0,1,now,now),0);
  console.log('PASS desktop normal wheel optical zoom, accumulated trackpad scroll, first/third round trip, Ctrl and touch pinch parity, input gates');
+}
+
+// Verify that both real Flight Session lifecycle receipts reach the reset
+// boundary used by the host's clear() / clearPointers() effects.
+if(process.argv[4]){
+ const {createFlightTraceTransport}=await import('../web/browser-boundary.mjs');
+ const enginePointer=instance.exports;
+ const facts=[1,1,0,0,0,1,1200,800,1,0,0,0,1,64,0,23,1,1,125,1];
+ const reset=[];
+ let flight;
+ const trace=createFlightTraceTransport(()=>flight,()=>[],{
+  lifecycleFact:index=>facts[index],
+  lifecycleEffect:(kind,value)=>{
+   if(kind===12)facts[0]=value;
+   if(kind===10||kind===28){reset.push(kind);enginePointer.wheel_cancel();}
+  },
+ });
+ flight=(await WebAssembly.instantiate(readFileSync(process.argv[4]),trace.imports)).instance.exports;
+ flight.flight_lifecycle(0,0,0,0,0);
+ flight.flight_lifecycle(4,0,1,0,1);
+ const host=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
+ assert(host.includes('function clear(){engine?.input_clear();clearPointers();}'));
+ assert(host.includes('function clearPointers(){pointerPolicy?.wheel_cancel();'));
+ for(const [event,effect] of [[14,10],[7,28]]){
+  reset.length=0;facts[0]=1;
+  assert.equal(enginePointer.wheel_intent(1,1,0,0,1,0,3,0,1,3000,3000),2);
+  flight.flight_lifecycle(event,0,0,0,0);
+  assert(reset.includes(effect),'blur/pause invokes the input reset');
+  assert.equal(enginePointer.wheel_intent(1,1,0,0,0,0,3,0,1,3020,3020),0);
+ }
+ console.log('PASS real Flight Session blur and pause receipts disarm a pending wheel sequence');
 }

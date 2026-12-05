@@ -252,16 +252,17 @@ i32(i32,i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) pick_from_prese
 # OWNERSHIP: its subsequent plain ticks may continue without cancellation.
 f64 wheel_admitted_until=0.0;
 unit() wheel_cancel=fn{wheel_admitted_until=0.0;};
-i32(i32,i32,i32,i32,i32,i32,f64,i32,f64,f64) wheel_intent=fn(active,playing,meta,alt,cancelable,control,delta,camera_mode,lens,now){
- if(active==0||playing==0||meta!=0||alt!=0||!finite(now)||now<0.0){
-   wheel_admitted_until=0.0;0
- }else{if(control!=0){
-   wheel_admitted_until=0.0;
-   if(cancelable!=0&&finite(delta)&&delta!=0.0){2}else{0}
- }else{if(!finite(delta)||delta==0.0||(cancelable==0&&now>=wheel_admitted_until)){0}else{
-   wheel_admitted_until=now+120.0;
+i32(i32,i32,i32,i32,i32,i32,f64,i32,f64,f64,f64) wheel_intent=fn(active,playing,meta,alt,cancelable,control,delta,camera_mode,lens,event_at,now){
+ if(active==0||playing==0||meta!=0||alt!=0){
+   wheel_cancel();0
+ }else{if(!finite(event_at)||!finite(now)||event_at<0.0||now<event_at||now-event_at>=120.0||!finite(delta)||delta==0.0){0}
+ else{if(control!=0){
+   wheel_cancel();
+   if(cancelable!=0){2}else{0}
+ }else{if(cancelable==0&&(now>=wheel_admitted_until||event_at<wheel_admitted_until-120.0)){0}else{
+   wheel_admitted_until=event_at+120.0;
    if(camera_mode!=0||(delta>0.0&&lens<=1.0)){2}else{3}
- }}}
+ }}}}
 };
 i32(i32) keyboard_effect=fn(packet){
  if((packet&256)!=0){1}else{0}

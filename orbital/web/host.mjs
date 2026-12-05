@@ -1090,11 +1090,11 @@ for(const type of ["pointerup","pointercancel","lostpointercapture"])
  window.addEventListener(type,e=>pointerContacts.touchUp(e.pointerId),true);
 function clear(){engine?.input_clear();clearPointers();}
 canvas.addEventListener("wheel",e=>{
- const action=pointerPolicy?.wheel_intent(active,canPlay(),e.metaKey,e.altKey,e.cancelable,e.ctrlKey,e.deltaY,engine?.camera_mode(0)??0,engine?.interface_lens(0,0)??1,performance.now());
+ const action=pointerPolicy?.wheel_intent(active,canPlay(),e.metaKey,e.altKey,e.cancelable,e.ctrlKey,e.deltaY,engine?.camera_mode(0)??0,engine?.interface_lens(0,0)??1,e.timeStamp,performance.now());
  if(!action)return;
  if(e.cancelable)e.preventDefault();
  const pixels=pointerPolicy.scroll_pixels(e.deltaY,e.deltaMode,canvas.clientHeight);
- if(action===2)gesture(6,pixels);
+ if(action===2)gesture(6,pixels,e.timeStamp);
  if(action===3)applyLens(engine.interface_lens(2,pixels));
 },{passive:false});
 canvas.addEventListener("pointerdown",e=>{
