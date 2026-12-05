@@ -55,6 +55,22 @@ for (const latestHeld of [false, true]) {
   assert.equal(coast(engine), !latestHeld, "same-key press and release at equal time must apply in arrival order");
 }
 
+{
+  const engine = make();
+  const sawTouch = () => (engine.input_status() & 1) !== 0;
+  engine.input_action(1);
+  engine.input_pointer_at(25, 0, 1, 39);
+  engine.input_key_at(0, 1, 10);
+  step(engine, 20, 20);
+  assert(coast(engine), "out-of-order key does not affect an earlier step");
+  assert.equal(sawTouch(), false, "future touch is not sampled at enqueue");
+  step(engine, 20, 40);
+  assert.equal(coast(engine), false, "earlier key is consumed first despite arriving after touch");
+  assert.equal(sawTouch(), false, "compacting the earlier key does not deliver the future touch");
+  step(engine, 30, 70);
+  assert(sawTouch(), "the future touch survives compaction and reaches its first eligible step");
+}
+
 for (const lease of [0, 2]) {
   const engine = make();
   engine.input_pointer_at(25, 0, 1, 30);
