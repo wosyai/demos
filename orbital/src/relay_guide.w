@@ -33,11 +33,12 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) waypoint=f
   f64 px=(r*qx+s*up)*ox*zoom;f64 py=(0.0-s*qx+r*up)*oy*zoom;
   f64 ax=math.abs(px);f64 ay=math.abs(py);
   bool horizontal=ax>=ay;f64 extent=if(horizontal){ax}else{ay};
-  bool clear=depth>=0.05&&extent<=depth&&scene.camera_clip(core.float_trunc<f32>(ex),core.float_trunc<f32>(ey),core.float_trunc<f32>(ez),
+  bool in_view=depth>=0.05&&extent<=depth;
+  bool clear=(in_view||approach)&&scene.camera_clip(core.float_trunc<f32>(ex),core.float_trunc<f32>(ey),core.float_trunc<f32>(ez),
     core.float_trunc<f32>(x),core.float_trunc<f32>(y),core.float_trunc<f32>(z))>=0.97;
   f64 route=core.sint_to_float<f64>(id);
-  if(clear){out.waypoint(route,px/depth,py/depth,0.0);}
-  else{if(approach){out.waypoint(old_route,old_x,old_y,old_edge);}
+  if(in_view&&clear){out.waypoint(route,px/depth,py/depth,0.0);}
+  else{if(approach&&!clear){out.waypoint(old_route,old_x,old_y,old_edge);}
   else{
    f64 edge=if(horizontal){if(px>=0.0){1.0}else{2.0}}else{if(py>=0.0){3.0}else{4.0}};
    if(extent>0.00000001){out.waypoint(route,0.86*px/extent,0.86*py/extent,edge);}

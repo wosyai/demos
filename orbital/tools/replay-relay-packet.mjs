@@ -298,13 +298,29 @@ function observeRackApproach(site){
  const want=[Math.atan2(dir[0],-dir[2]),Math.atan2(dir[1],Math.hypot(dir[0],dir[2]))];
  for(const [w,h] of [[1280,720],[390,844]]){
   e.tick(0,0,want[0]-S[3],want[1]-S[4]); e.project_visual(1,w/h,2);
-  const eye=V.slice(38,41),clip=e.camera_clip(...eye,...p);
+  const eye=V.slice(38,41);
+  let row=-1;
+  if(site===2)for(let i=0;i<e.network_shape(2,-1,0);i++)if(e.network_shape(2,i,0)===201)row=i;
+  const fixture=row<0?p:[e.network_shape(2,row,1),e.network_shape(2,row,2),
+   e.network_shape(2,row,3)+e.network_shape(2,row,6)+.004];
+  const clip=e.camera_clip(...eye,...fixture);
   const args=[...eye,...V.slice(54,58),...V.slice(46,48),...V.slice(44,46),1,...V.slice(60,64)];
   const marker=[...rackGuide.waypoint(...args)];
-  if(marker[0]===201){
-   assert.equal(site,2);assert.equal(marker[3],0);
-   assert.ok(Math.max(Math.abs(marker[1]),Math.abs(marker[2]))<=1);
-   assert.ok(clip>=.97,'the added coupler marker does not show through the rack');
+  if(site===2&&V[60]===0){
+   assert(row>=0);
+   const delta=fixture.map((v,j)=>v-eye[j]),[a,b,c,d]=V.slice(54,58),[r,s]=V.slice(46,48),[ox,oy]=V.slice(44,46);
+   const qx=a*delta[0]+b*delta[2],qz=-b*delta[0]+a*delta[2],up=c*delta[1]+d*qz,depth=d*delta[1]-c*qz;
+   const x=(r*qx+s*up)*ox,y=(-s*qx+r*up)*oy,extent=Math.max(Math.abs(x),Math.abs(y));
+   const visible=depth>=.05&&extent<=depth;
+   if(clip<.97)assert.equal(marker[0],0,'Relay marker must not point through obstructed coupler');
+   else{
+    assert.equal(marker[0],201,'the unobstructed Relay coupler must stay navigable offscreen');
+    if(visible){assert.equal(marker[3],0);assert(Math.abs(marker[1]-x/depth)<1e-7&&Math.abs(marker[2]-y/depth)<1e-7);}
+    else{
+     assert.equal(marker[3],Math.abs(x)>=Math.abs(y)?(x>=0?1:2):(y>=0?3:4));
+     assert(Math.abs(Math.max(Math.abs(marker[1]),Math.abs(marker[2]))-.86)<1e-7);
+    }
+   }
   }
   e.scan_contacts(0,0,1);
   assert.deepEqual([...rackGuide.waypoint(...args)],marker,'the viewport waypoint is independent of the scan cache');
@@ -314,7 +330,14 @@ function observeRackApproach(site){
  e.tick(0,0,saved[0]-S[3],saved[1]-S[4]);
 }
 function relative(from,points){const c=centers[from-1];for (const [x,y,z,speed,near] of points){fly(c[0]+x,c[1]+y,c[2]+z,speed,near);observeRackApproach(from);}}
-process.on('exit',()=>{if(rackAudit)console.log('RACK APPROACH',JSON.stringify(approachSamples));});
+function checkApproachCoverage(){
+ if(!rackAudit)return;
+ const relay=approachSamples.filter(x=>x.site===2);
+ assert(relay.some(x=>x.clip>=.97&&x.marker[0]===201&&x.marker[3]===0),'on-screen clear Relay coupler');
+ assert(relay.some(x=>x.clip>=.97&&x.marker[0]===201&&x.marker[3]!==0),'offscreen clear Relay coupler');
+ assert(relay.some(x=>x.clip<.97&&x.marker[0]===0),'obstructed Relay coupler');
+ console.log('RACK APPROACH',JSON.stringify(approachSamples));
+}
 if(!empty){
  const order=[],startFuel=e.network_status(1);
  for(const [id,text] of [[14,30],[15,30],[16,31]]){
@@ -759,5 +782,5 @@ if(!process.env.LEGACY)assert(physicalMassRows>1,'settled brace uses actual 8kg 
 console.log('PASS Power: isolate, actual extraction, direct ray pick, release, seat, energize; out-of-order and duplicate rejected');
 
 console.log('VERIFIED OBJECTIVES',JSON.stringify(verifiedGoals));
-
+checkApproachCoverage();
 finishArc();
