@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 
-export function verifyTransferGuide(engine, guide) {
+export function verifyTransferGuide(engine, guide, sun) {
+ assert(Math.abs(Math.hypot(...sun)-1)<1e-7);
  const covered=new Map();
  return {
   sample(visual){
@@ -11,7 +12,8 @@ export function verifyTransferGuide(engine, guide) {
     .find(i=>engine.network_shape(site,i,0)===site*100+1);
    assert.notEqual(row,undefined);
    const x=engine.network_shape(site,row,1), y=engine.network_shape(site,row,2);
-   const z=engine.network_shape(site,row,3)+engine.network_shape(site,row,6)+.004;
+   const fixtureZ=engine.network_shape(site,row,3);
+   const z=fixtureZ+engine.network_shape(site,row,6)+.004;
    const eye=visual.slice(38,41);
    const [a,b,c,d]=visual.slice(54,58),[r,s]=visual.slice(46,48),[ox,oy]=visual.slice(44,46);
    const coords=[x-eye[0],y-eye[1],z-eye[2]];
@@ -19,7 +21,7 @@ export function verifyTransferGuide(engine, guide) {
    const depth=d*coords[1]-c*down;
    const px=(r*right+s*up)*ox,py=(-s*right+r*up)*oy;
    const span=Math.max(Math.abs(px),Math.abs(py));
-   const clear=engine.camera_clip(...eye,x,y,z)>=.97;
+   const clear=eye[2]>=fixtureZ&&engine.camera_clip(...eye,x,y,z)>=.97;
    const marker=[...guide.waypoint(...eye,a,b,c,d,r,s,ox,oy,1,...visual.slice(60,64))];
    const route=code===15?1000+site:site*100+1;
    const label=code===15?'transfer':'approach';
@@ -51,6 +53,14 @@ export function verifyTransferGuide(engine, guide) {
     assert(Math.hypot(looked[1],looked[2])<1e-7);
     seen(label+' looked at');
    }
+   if(clear&&code!==15){
+    // Behind the same actual coupler, do not confuse a silhouette with the front.
+    const darkEye=[x-.4*sun[0],y-.4*sun[1],fixtureZ-.4*sun[2]];
+    assert(darkEye[2]<fixtureZ&&darkEye.reduce((sum,coord,j)=>sum+(coord-[x,y,fixtureZ][j])*sun[j],0)<0);
+    const behind=[...guide.waypoint(...darkEye,a,b,c,d,r,s,ox,oy,1,...visual.slice(60,64))];
+    assert.deepEqual(behind,[0,0,0,0],'front-only coupler must not be advertised from behind');
+    seen(label+' rear silhouette');
+   }
    covered.set(site,entries);
   },
   report(){
@@ -62,6 +72,7 @@ export function verifyTransferGuide(engine, guide) {
    assert(power?.['transfer blocked']>0,'real far Power obstruction');
    assert(power?.['approach edge']>0,'real near Power direction');
    assert(power?.['approach on screen']>0,'real near Power coupler');
+   assert(power?.['approach rear silhouette']>0&&relay?.['approach rear silhouette']>0);
    console.log('TRANSFER CUES',JSON.stringify(Object.fromEntries(covered)));
   },
  };

@@ -28,7 +28,8 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) waypoint=f
  if(row<0){out.waypoint(old_route,old_x,old_y,old_edge);}
  else{
   f64 x=shape(site,row,1);f64 y=shape(site,row,2);
-  f64 z=shape(site,row,3)+shape(site,row,6)+0.004;
+  f64 fixture_z=shape(site,row,3);
+  f64 z=fixture_z+shape(site,row,6)+0.004;
   f64 dx=x-ex;f64 dy=y-ey;f64 dz=z-ez;
   f64 qx=a*dx+b*dz;f64 qz=0.0-b*dx+a*dz;
   f64 up=c*dy+d*qz;f64 depth=d*dy-c*qz;
@@ -36,7 +37,8 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) waypoint=f
   f64 ax=math.abs(px);f64 ay=math.abs(py);
   bool horizontal=ax>=ay;f64 extent=if(horizontal){ax}else{ay};
   bool in_view=depth>=0.05&&extent<=depth;
-  bool clear=(in_view||approach)&&scene.camera_clip(core.float_trunc<f32>(ex),core.float_trunc<f32>(ey),core.float_trunc<f32>(ez),
+  bool front=!approach||ez>=fixture_z;
+  bool clear=front&&(in_view||approach)&&scene.camera_clip(core.float_trunc<f32>(ex),core.float_trunc<f32>(ey),core.float_trunc<f32>(ez),
     core.float_trunc<f32>(x),core.float_trunc<f32>(y),core.float_trunc<f32>(z))>=0.97;
   f64 route=core.sint_to_float<f64>(if(approach&&code==15){1000+site}else{id});
   if(in_view&&clear){out.waypoint(route,px/depth,py/depth,0.0);}

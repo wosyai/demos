@@ -13,10 +13,15 @@ const w=new WebAssembly.Module(engineBytes);let e,S,V;
 const memoryProfile=profileOrbitalMemory(process.env.ORBITAL_MEMORY_PACKAGE,engineBytes,()=>e);
 const packets={};const im={};for(const {module,name} of WebAssembly.Module.imports(w)){(im[module]??={})[name]=name==='frame'?(p,n)=>{S=Array.from(new Float32Array(e.memory.buffer,p,n));}:name==='visual'?(p,n)=>{V=Array.from(new Float64Array(e.memory.buffer,p,n));}:()=>0;}
 if(memoryProfile)Object.assign(im.orbital,memoryProfile.view);
+const measureTransfer=process.argv.includes('--verify-transfer-guide');let transferSun;
+if(measureTransfer)im.orbital.sky_art=(p,n)=>{
+ assert.equal(n,57);transferSun=Array.from(new Float64Array(e.memory.buffer,p,3));
+};
 e=new WebAssembly.Instance(w,im).exports;e._start();e.select_deck(1);if(process.env.SEED_WORLD==="1")e.field_begin(0);
 memoryProfile?.start();
-const transferAudit=process.argv.includes('--verify-transfer-guide')?
- (await import('./fixtures/verify-transfer-guide.mjs')).verifyTransferGuide(e,await bindRelayParts(e,readFileSync(process.env.RELAY_PARTS_WASM))):null;
+if(measureTransfer)e.celestial_profile();
+const transferAudit=measureTransfer?
+ (await import('./fixtures/verify-transfer-guide.mjs')).verifyTransferGuide(e,await bindRelayParts(e,readFileSync(process.env.RELAY_PARTS_WASM)),transferSun):null;
 const verifyPowerHud=process.argv.includes('--verify-power-hud');
 const verifyWrongPart=process.argv.includes('--verify-wrong-part');
 const verifyPowerPrerequisite=process.argv.includes('--verify-power-prerequisite');
