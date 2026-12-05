@@ -45,9 +45,20 @@ function make({brand=0, deck=1}={}){
   assert.equal(clocks[before][2],time);
   return outcome();
  }
- return {facts,session,dispatch,gesture,frame};
+ return {facts,session,dispatch,gesture,frame,clocks};
 }
 function assertOrder(result,expected){assert.deepEqual(result.codes,expected);}
+// A zero native time is a valid origin, not an uninitialized clock.
+const freshClock=make();
+for(const now of [0,20,10,35])freshClock.frame(now);
+assert.deepEqual(freshClock.clocks.map(row=>row[0]),[0,20,0,15]);
+const resetClock=make();
+resetClock.frame(25);
+resetClock.facts[18]=0;
+resetClock.dispatch(4,{trusted:1,fine:1});
+resetClock.frame(20);
+assert.equal(resetClock.clocks.at(-1)[0],20,"entry clock reset at time zero must not discard elapsed time");
+
 const direct=make();
 assertOrder(direct.dispatch(0),[]);
 assertOrder(direct.dispatch(12),[37,38,39]);

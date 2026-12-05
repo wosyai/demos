@@ -88,9 +88,11 @@ f64(i32,f64,i32,i32) session=fn(cmd,t,a,b){
     }}
 };
 f64 frame_last=0.0;
+bool frame_clock_started=false;
 f64(i32,f64) frame_clock=fn(operation,time){
- if(operation==1){frame_last=time;0.0}else{
-  if(frame_last==0.0||frame_last!=frame_last){frame_last=time;};
+ if(operation==1||!frame_clock_started||frame_last!=frame_last){
+  frame_last=time;frame_clock_started=true;0.0
+ }else{
   f64 delta=time-frame_last;
   if(time>frame_last){frame_last=time;};
   if(delta<=0.0){0.0}else{delta}
