@@ -51,6 +51,16 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         ORBITAL_VISOR_TEXT_WASM=str(wasm['visor_text'].resolve(strict=True)))
     subprocess.run([os.environ.get('NODE','node'),str(root/'tools/verify-visor-cache.mjs')],
         cwd=root,env=visor_env,check=True)
+    # Exercise the exact engine receiver and Flight Session clock built for this preview.
+    # Run both before an output file or a receipt can be written.
+    for verifier, role in (
+        ('verify-flight-lifecycle.mjs', 'session'),
+        ('verify-timestamped-input.mjs', 'engine'),
+    ):
+        subprocess.run([
+            os.environ.get('NODE','node'), str(root/'tools'/verifier),
+            str(wasm[role].resolve(strict=True)),
+        ], cwd=root,check=True)
     catalog=json.loads(manifest.read_text())
     if catalog['schema']!='orbital-binary-asset-catalog-v1':
         raise ValueError('Expected the canonical binary asset catalog')

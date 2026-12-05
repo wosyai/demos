@@ -41,6 +41,10 @@ Use a pinned WOSY executable, LLVM/Clang/LLD 18, and an asset directory that
 matches the digests in the catalog. From this directory:
 
     python3 tools/package-preview.py build . /path/to/pinned/assets tools/browser-assets.json /tmp/wosy-dev/orbital /path/to/wosy --entry index.html
+
+The packager runs the Flight Session lifecycle and timestamped engine input tests
+against the exact Wasm built for the preview, before writing package files or a
+receipt.
     python3 -m http.server --directory /tmp/wosy-dev 8000
 
 Open http://localhost:8000/orbital/. The release uses the same command without
