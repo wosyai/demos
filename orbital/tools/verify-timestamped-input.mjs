@@ -44,6 +44,17 @@ for (const releaseLast of [false, true]) {
   assert.equal(coast(engine), releaseLast, "stick and release at the same instant must apply in arrival order");
 }
 
+for (const latestHeld of [false, true]) {
+  const engine = make();
+  engine.input_action(1);
+  engine.input_key_at(0, Number(!latestHeld), 10);
+  engine.input_key_at(0, Number(latestHeld), 10);
+  step(engine, 20, 20);
+  assert(coast(engine), "a same-time key pair must not affect the preceding tick");
+  step(engine, 20, 40);
+  assert.equal(coast(engine), !latestHeld, "same-key press and release at equal time must apply in arrival order");
+}
+
 for (const lease of [0, 2]) {
   const engine = make();
   engine.input_pointer_at(25, 0, 1, 30);
@@ -63,4 +74,4 @@ for (const latestHeld of [false, true]) {
   step(engine, 1000, 1000);
   assert.equal(coast(engine), !latestHeld, "a capped frame must sample the latest expired key even when events arrived out of order");
 }
-console.log("Integrated WOSY receiver: timestamp causality, FIFO release, suspension, and capped-frame sampling passed.");
+console.log("Integrated WOSY receiver: timestamp causality, FIFO keyboard and stick pairs, suspension, and capped-frame sampling passed.");
