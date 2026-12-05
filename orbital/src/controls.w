@@ -34,7 +34,7 @@ unit(u64,u64,*!(InputEvent[])) copy_inputs=fn(lo,hi,target){
     if(lo<hi){
         if(hi-lo==1){(*target)[lo]=pending_inputs[lo];}else{
             u64 mid=lo+(hi-lo)/2;
-            copy_inputs(lo,mid,target);copy_inputs(mid,hi,target);
+            copy_inputs(lo,mid,&!(*target));copy_inputs(mid,hi,&!(*target));
         };
     };
 };
