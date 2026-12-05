@@ -25,7 +25,7 @@ unit(i32,i32) key=fn(slot,held){
         if(held==0){physical=physical&(-1-mask);}else{physical=physical|mask;};
     };
 };
-struct InputEvent { f64 at; i32 kind; i32 slot; i32 held; f64 width; f64 x; f64 y; }
+struct copy InputEvent { f64 at; i32 kind; i32 slot; i32 held; f64 width; f64 x; f64 y; }
 InputEvent[](u64) input_storage=fn(n){InputEvent[n] events; events};
 InputEvent[] pending_inputs=input_storage(1);
 u64 input_capacity=1;
