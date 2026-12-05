@@ -17,6 +17,29 @@ function make() {
   engine.input_clear();
   return engine;
 }
+// Link these imports against actual Wasm functions. The Wasm linker checks
+// parameter count and scalar kind (including f64 timestamps), and verifies unit
+// results; JS Function.length or an export name check cannot check that ABI.
+const inputABI = [
+  ["input_key_at", [0x7f, 0x7f, 0x7c]],
+  ["input_pointer_at", [0x7c, 0x7c, 0x7f, 0x7c]],
+  ["input_stick_at", [0x7f, 0x7c, 0x7c, 0x7c, 0x7c]],
+  ["input_release_at", [0x7f, 0x7c]],
+  ["input_coast_at", [0x7c]],
+];
+const uleb = n => n < 128 ? [n] : [(n & 127) | 128, ...uleb(n >>> 7)];
+const str = s => [...uleb(s.length), ...new TextEncoder().encode(s)];
+const section = (id, bytes) => [id, ...uleb(bytes.length), ...bytes];
+const types = [inputABI.length, ...inputABI.flatMap(([, args]) =>
+  [0x60, args.length, ...args, 0])];
+const imports = [inputABI.length, ...inputABI.flatMap(([name], type) =>
+  [...str("engine"), ...str(name), 0, type])];
+const inputConsumer = new WebAssembly.Module(Uint8Array.from([
+  0, 97, 115, 109, 1, 0, 0, 0, ...section(1, types), ...section(2, imports),
+]));
+new WebAssembly.Instance(inputConsumer, {engine: make()});
+console.log("Five timestamped input exports matched the exact WASM signatures.");
+
 const coast = engine => (engine.input_status() & 2) !== 0;
 const step = (engine, elapsed, now, lease = 1) => engine.frame_input_alpha(elapsed, lease, now);
 const stick = (engine, at) => engine.input_stick_at(0, 640, 48, 0, at);
