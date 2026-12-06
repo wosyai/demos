@@ -438,7 +438,14 @@ Contact(bool,i32) pose_contact_data=fn(known,rail){
 struct copy Carry {bool shown;rig.Vec wrist;rig.Vec palm;f64 weight;f64 closure;}
 Carry empty_carry={.shown=false;.wrist=zero;.palm=zero;.weight=0.0;.closure=0.0;};
 Carry(i32,f64) pose_ambient=fn(side,palm_depth){
- if(scene.field_grip(side,0)!=1.0){empty_carry}else{
+ if(scene.field_grip(side,0)!=1.0){
+  f64 weight=scene.field_grip(side,8);
+  if(weight<=0.0){empty_carry}else{
+   rig.Vec anchor=rig.v(scene.field_grip(side,9),scene.field_grip(side,10),scene.field_grip(side,11));
+   rig.Vec outward=rig.v(scene.field_grip(side,12),scene.field_grip(side,13),scene.field_grip(side,14));
+   Carry released={.shown=true;.wrist=rig.add(anchor,rig.mul(outward,0.052));.palm=rig.mul(outward,-1.0);.weight=weight;.closure=0.96*weight;};released
+  }
+ }else{
   f64 id=scene.field_grip(2,0);
   rig.Vec handle=rig.v(scene.field_grip(side,1),scene.field_grip(side,2),scene.field_grip(side,3));
   rig.Vec normal=rig.v(scene.field_grip(side,4),scene.field_grip(side,5),scene.field_grip(side,6));
@@ -522,7 +529,7 @@ i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool) solve_stock_arm=fn(si
  rig.Vec pole=arm.elbow_pole(body,core.sint_to_float<f64>(suit_pose_binding(1,side,0)),true);
  Carry ambient=if((route&8)!=0){pose_ambient(side,rig.length(rig.sub(joint_origin(palm),d)))}else{empty_carry};
  f64 fit=rig_read(5,side,6);
- i32 held=pose_grip(route,if(ambient.shown){1}else{0},if(debris_weight>0.0){1}else{0},if(equipped){1}else{0},fit);
+ i32 held=pose_grip(route,if(scene.field_grip(side,0)==1.0){1}else{0},if(debris_weight>0.0){1}else{0},if(equipped){1}else{0},fit);
  Carry motion=if(ambient.shown){ambient}else{if((held&1)!=0){pose_object(a,rest,pole,body.forward)}else{empty_carry}};
  bool mmu=(held&2)!=0&&!motion.shown;
  rig.Vec target=pose_target(clear_target,motion,debris,debris_weight);
@@ -574,7 +581,7 @@ i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool,rig.Vec) solve_procedu
  f64 depth=suit_arm_extent(2);
  Carry ambient=if((route&8)!=0){pose_ambient(side,depth)}else{empty_carry};
  i32 rail=pose_rail(if(known){1}else{0},side,reach,frame_lane(9));
- i32 held=pose_grip(route,if(ambient.shown){1}else{0},0,0,0.0);
+ i32 held=pose_grip(route,if(scene.field_grip(side,0)==1.0){1}else{0},0,0,0.0);
  Carry motion=if(ambient.shown){ambient}else{if((held&1)!=0){pose_object(shoulder,rest,pole,body.forward)}else{empty_carry}};
  i32 wrist_kind=suit_wrist_route(0,route&3,if(motion.shown){1}else{0},reach);
  rig.Vec reach_target=if(wrist_kind==0){rest}else{
