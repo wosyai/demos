@@ -82,7 +82,10 @@ def rack(rec, style, rows, _frame_count):
     # have a recessed well, trays with top/side depth and a visible cable duct.
     for axis in (0, 1):
         for side in (-1, 1):
-            panel(axis, side, (-1,-1,1,1), 0, SHELL[style])
+            # Side-wall air intakes use the same filtered louver material as
+            # the bay vents. Keep the lid/base solid and the station tint.
+            casing = SHELL[style]
+            panel(axis, side, (-1,-1,1,1), 0, (*casing[:3], VENT[3]) if axis == 0 else casing)
     face_quads, extra = divmod(int(rec[8])//4-4, 2)
     height = 1.56 / rows
     for side in (-1, 1):
