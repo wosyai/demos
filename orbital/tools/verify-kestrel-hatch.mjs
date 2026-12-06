@@ -122,7 +122,8 @@ assert.equal(e.world_use_ray(...eye,...aim.map(x=>-x)),0);
 assert.equal(e.world_use_ray(...eye,...aim),4201);
 assert.equal(e.cargo_cycle_action(4201),0);assert.equal(e.cargo_event(4),4);guide(11,0);
 const start=center(),doors=new Set();let crossed=false;
-while(e.cargo_cycle(0)===3){
+for(let opening=0;e.cargo_cycle(0)===3;opening++){
+ assert(opening<1500,'hatch failed to clear its swept volume within 25 seconds');
  doors.add(e.cargo_cycle(2));assert.equal(stage(),0);assert.equal(e.spare_descriptor(8),0);step();
  const p=center();
  assert(Math.abs(p[2]-port[2])<1e-5&&Math.abs(p[1]-port[1])<1e-5);if(e.cargo_cycle(8)===1)assertTubeClear(p);
@@ -165,6 +166,25 @@ if(!empty){
   assert.equal(e.avatar_object_motion(8),2,'solver is in carrying phase');
   assert(Math.hypot(...center().map((x,i)=>x-glove[i]))<.001,'coolant center stays eleven centimeters along the rendered palm on every frame');
  }
+ // Continue with flight controls, not direct positioning or injected mission state.
+ for(const route of [14,15,16]){
+  if(e.cargo_guidance(0)===route)fly(...[1,2,3].map(e.cargo_guidance),.8,.048);
+ }
+ assert.equal(e.cargo_guidance(0),8,'after exiting the Kestrel, guidance leads to the real cooling berth');
+ const dock=[1,2,3].map(e.cargo_guidance);
+ fly(dock[0],dock[1],dock[2]+.86,2,.12);
+ assert.equal(e.context_action(),101,'mount the coupler');
+ assert.equal(e.context_action(),101,'refill while docked');
+ for(const [id,route,phase] of [[102,12,3],[103,13,4]]){
+  assert.equal(e.cargo_guidance(0),route);
+  const aim=[1,2,3].map(e.cargo_guidance);
+  fly(aim[0],aim[1],aim[2]+.72,.6,.1);
+  assert.equal(stage(),phase-1,'arrival alone cannot seat or lock the cartridge');
+  assert.equal(e.context_action(),id);
+  assert.equal(stage(),phase);
+ }
+ console.log('Cooling satellite: physical egress, approach, dock, refill, seat and lock passed.');
+
 
 
 }
