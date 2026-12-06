@@ -1757,9 +1757,10 @@ f32(i32,i32) cargo_shell=fn(slot,field){
         if(field==3){box0.hx}else{if(field==4){box0.hy}else{if(field==5){box0.hz}else{if(field==6){if(slot==4){1.0}else{if(slot>=11){2.0}else{0.0}}}else{0.0}}}}}}}
     }
 };
+bool() interaction_hands_free=fn{field_motion.held()<0&&relay_carried_part==0&&cooling_spare!=2&&rock_hold<=0.0};
 bool() spare_reachable=fn{
     f32 dx=pilot_x-cargo_drift_x;f32 dy=pilot_y-cargo_drift_y;f32 dz=pilot_z-cargo_drift_z;
-    deck==1&&!atmosphere&&cooling_spare==1&&dx*dx+dy*dy+dz*dz<=1.44&&camera_clip(pilot_x,pilot_y,pilot_z,cargo_drift_x,cargo_drift_y,cargo_drift_z)>=0.97
+    deck==1&&!atmosphere&&cooling_spare==1&&interaction_hands_free()&&dx*dx+dy*dy+dz*dz<=1.44&&camera_clip(pilot_x,pilot_y,pilot_z,cargo_drift_x,cargo_drift_y,cargo_drift_z)>=0.97
 };
 bool compute_docked=false;
 i32 mounted_site=0;
@@ -2448,7 +2449,7 @@ spacebody.V(i32) relay_part_position=fn(slot){
     }else{if(slot==1){relay_dish_source}else{relay_wrong_source}}}
 };
 bool(i32) relay_part_reachable=fn(slot){
-    if(slot<1||slot>2||!relay_parts_live||(slot==1&&relay_part_installed)||relay_carried_part!=0||mounted_site!=0||visor_phase!=0||!kit_ready||deck!=1||atmosphere||oxygen_seconds<=0.0){false}else{
+    if(slot<1||slot>2||!relay_parts_live||(slot==1&&relay_part_installed)||!interaction_hands_free()||mounted_site!=0||visor_phase!=0||!kit_ready||deck!=1||atmosphere||oxygen_seconds<=0.0){false}else{
         spacebody.V at=relay_part_position(slot);
         f64 dx=at.x-core.float_extend<f64>(pilot_x);f64 dy=at.y-core.float_extend<f64>(pilot_y);f64 dz=at.z-core.float_extend<f64>(pilot_z);
         dx*dx+dy*dy+dz*dz<=0.81&&vx*vx+vy*vy+vz*vz<=0.25&&camera_clip(pilot_x,pilot_y,pilot_z,core.float_trunc<f32>(at.x),core.float_trunc<f32>(at.y),core.float_trunc<f32>(at.z))>=0.97
@@ -2538,7 +2539,7 @@ rocks.Brace(spacebody.B,spacebody.V,spacebody.V) rock_brace_at=fn(suit,hand,poin
  rocks.brace(suit,contact,hand,true,core.float_extend<f64>(delta_v))
 };
 bool(f64) rock_grip_window=fn(gap_sq){
- rock_hold<=0.0&&oxygen_seconds>0.0&&!rock_just_braced&&gap_sq<=0.0169
+ interaction_hands_free()&&oxygen_seconds>0.0&&!rock_just_braced&&gap_sq<=0.0169
 };
 unit(f64) rock_step=fn(rb_dt){
     if(rock_brace_notice>0.0){rock_brace_notice=rock_brace_notice-rb_dt;};
@@ -4290,7 +4291,7 @@ f64(i32,i32) field_prop=fn(i,lane){if(field_started){field_motion.value(i,lane)}
 i32(i32) field_event=fn(id){field_motion.event(id)};
 f64(i32) field_event_strength=fn(id){if(id==1){field_motion.strength()/12.0}else{0.0}};
 spacebody.V(i32) field_center=fn(i){spacebody.v(field_motion.value(i,1),field_motion.value(i,2),field_motion.value(i,3))};
-bool() field_can_grab=fn{field_started&&visor_phase==0&&deck==1&&!atmosphere&&mounted_site==0&&mode==0&&field_motion.held()<0&&relay_carried_part==0&&cooling_spare!=2&&rock_hold<=0.0};
+bool() field_can_grab=fn{field_started&&visor_phase==0&&deck==1&&!atmosphere&&mounted_site==0&&mode==0&&interaction_hands_free()};
 bool(spacebody.V,spacebody.V) field_prop_clear_ray=fn(f_ray_a,f_ray_b){
  camera_clip(core.float_trunc<f32>(f_ray_a.x),core.float_trunc<f32>(f_ray_a.y),core.float_trunc<f32>(f_ray_a.z),core.float_trunc<f32>(f_ray_b.x),core.float_trunc<f32>(f_ray_b.y),core.float_trunc<f32>(f_ray_b.z))>=0.97
 };
@@ -4357,19 +4358,19 @@ bool(f64,i32) ambient_view_advance=fn(dt,reduced){
  if(ambient_view_progress==0.0&&desired==0.0){ambient_view_body=-1;};
  ambient_view_progress!=prior
 };
-i32(i32,spacebody.V,spacebody.V) field_find_focus=fn(i,eye,aim){
- if(i>=13){0}else{
+i32(i32,i32,spacebody.V,spacebody.V) field_find_focus=fn(i,limit,eye,aim){
+ if(i>=limit){0}else{
    spacebody.V center=field_center(i);
    spacebody.V view=spacebody.unit_v(spacebody.sub(center,eye));
    if(spacebody.dot(view,aim)>=0.58&&field_grab_candidate(i).count>0&&field_prop_clear_ray(eye,center)){8001+i}
-   else{field_find_focus(i+1,eye,aim)}
+   else{field_find_focus(i+1,limit,eye,aim)}
  }
 };
 i32() field_focus=fn{
  if(!field_can_grab()){0}else{
    f64 ya=core.float_extend<f64>(yaw);f64 pi=core.float_extend<f64>(pitch);
    spacebody.V aim=spacebody.v(projection.sin(ya)*projection.cos(pi),projection.sin(pi),-projection.cos(ya)*projection.cos(pi));
-   field_find_focus(0,spacebody.v(presentation[38],presentation[39],presentation[40]),aim)
+   field_find_focus(0,13,spacebody.v(presentation[38],presentation[39],presentation[40]),aim)
  }
 };
 i32() field_take_focus=fn{
@@ -4461,7 +4462,7 @@ unit(f64) advance_field_pose=fn(elapsed){
    avatar_kinematics.Axes gaze=avatar_kinematics.facing(core.float_extend<f64>(yaw),core.float_extend<f64>(pitch));
    avatar_kinematics.Vec eye_delta=avatar_kinematics.apollo_eye_delta(core.float_extend<f64>(body_yaw),core.float_extend<f64>(body_pitch),core.float_extend<f64>(yaw),core.float_extend<f64>(pitch));
    avatar_kinematics.Vec field_eye=avatar_kinematics.add(origin,eye_delta);
-   field_find_focus(0,spacebody.v(field_eye.x,field_eye.y,field_eye.z),spacebody.v(gaze.forward.x,gaze.forward.y,gaze.forward.z))
+   field_find_focus(0,ambient.total,spacebody.v(field_eye.x,field_eye.y,field_eye.z),spacebody.v(gaze.forward.x,gaze.forward.y,gaze.forward.z))
  }else{0};
  i32 field_target=focus_id-8001;
  bool power_held=power_part(0)==3.0;
