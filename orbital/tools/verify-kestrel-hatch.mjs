@@ -1,8 +1,12 @@
 import {screenRay} from './fixtures/presented-ray-before.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const w=new WebAssembly.Module(readFileSync(process.argv[2]??process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url)));let e,S,V;
+const w=new WebAssembly.Module(readFileSync(process.argv[2]??process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url)));let e,S,V,lid,rigRow;
 const im={};for(const {module,name} of WebAssembly.Module.imports(w)){(im[module]??={})[name]=name==='frame'?(p,n)=>{S=Array.from(new Float32Array(e.memory.buffer,p,n));}:name==='visual'?(p,n)=>{V=Array.from(new Float64Array(e.memory.buffer,p,n));}:()=>0;}
+if(process.argv.includes('--hatch-clearance')){
+ im.orbital.indexed=(vp,vn,ip,inCount,kind)=>{if(kind===8&&vn>0)lid=Array.from(new Float32Array(e.memory.buffer,vp,vn));};
+ im.orbital.avatar_rig=(p,n)=>{rigRow=Array.from(new Float64Array(e.memory.buffer,p,n));};
+}
 e=new WebAssembly.Instance(w,im).exports;e._start();e.select_deck(1);
 const ankleTracks=[null,null];let largestBootResponse=0;
 const step=(k=0,x=0,y=0)=>{
@@ -128,6 +132,43 @@ for(const [xx, yy, zz] of [[.22,-.14,-2.05],[.17,.02,-1.99],[.12,-.30,-2.05]]){
 fly(.12,-.14,-2.16,.48,.025);
 assert.equal(e.interface_actions()&1024,1024);guide(6,4201);
 e.interface_command(1);assert.equal(e.cargo_cycle_action(4201),0);e.interface_command(2);
+if(process.argv.includes('--hatch-clearance')){
+ fly(-.55,-.06,-2.36,.45,.035);
+ await import('./fixtures/browser-shader-fetch.mjs');
+ const {bindAvatarRig,bindApolloHandPolicy,bindRelayParts,ApolloPose}=await import('../web/browser-boundary.mjs');
+ const {openApolloGLB}=await import('./fixtures/apollo-hand-before.mjs');
+ const load=(setting,path)=>readFileSync(process.env[setting]??new URL(path,import.meta.url));
+ const rel=await bindRelayParts(e,load('RELAY_PARTS_WASM','../.wosy/artifacts/relay_parts/dev/main/main'));
+ const hand=await bindApolloHandPolicy(e,load('ORBITAL_APOLLO_HAND_WASM','../.wosy/artifacts/apollo_hand/dev/main/main'));
+ const rig=bindAvatarRig(e,p=>{rigRow=null;p();return rigRow;},hand,rel);
+ const bytes=load('APOLLO_BODY','../assets/apollo-body.glb');
+ const pose=new ApolloPose(openApolloGLB(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)),rig,rel);
+ e.camera_mode(3);for(let n=0;n<10;n++)e.camera_advance(.05,0);assert.equal(e.camera_mode(0),1);
+ const start=S.slice(0,3), opening=!process.argv.includes('--closed-control');
+ if(opening)assert.equal(e.cargo_cycle_action(4201),4201);
+ const hinge=[-1.266,.27,-3.239], prior=new Map();let count=0,maxStep=0,minGap=Infinity, measured=0;
+ for(let i=0;i<150;i++){
+  step();e.project_visual(1,16/9,2);assert(lid);
+  const joints=pose.solve(V.slice(0,38),{contact:null}).joints;
+  const ring=Array.from({length:lid.length/8},(_,k)=>[lid[k*8],lid[k*8+2]]);
+  const center=ring.reduce(([sx,sz],[x,z])=>[sx+x,sz+z],[0,0]).map(x=>x/ring.length);
+  const dx=center[0]-hinge[0],dz=center[1]-hinge[2],len=Math.hypot(dx,dz);
+  for(const [side,appendage] of Object.entries(joints))for(const [kind,point] of Object.entries(appendage)){
+   if(!Array.isArray(point)||point.length!==3||!['wrist','elbow','ankle','knee','hip','palm'].includes(kind))continue;
+   const key=side+kind, before=prior.get(key);
+   if(before)maxStep=Math.max(maxStep,Math.hypot(...point.map((v,j)=>v-before[j])));
+   prior.set(key,point.slice());
+   const [x,y,z]=point.map((v,j)=>v-hinge[j]);
+   if(Math.hypot((x*dx+z*dz)/len-.639,y)<.639){minGap=Math.min(minGap,(x*dz-z*dx)/len);measured++;}
+  }
+  count++;
+ }
+ const travel=Math.hypot(...S.slice(0,3).map((x,k)=>x-start[k]));
+ assert.equal(count,150);assert(measured>0&&minGap>.12&&maxStep<.09);
+ if(opening){assert.equal(e.cargo_cycle(0),4);assert(travel>.4);}else{assert.equal(e.cargo_cycle(0),2);assert(travel<.12);}
+ console.log('PASS third-person rendered joint clearance against emitted hatch mesh',JSON.stringify({opening,frames:count,measured,minGap,maxStep,travel}));
+ process.exit(0);
+}
 const lever=[1,2,3].map(e.cargo_guidance),eye=S.slice(0,3),aim=lever.map((x,i)=>x-eye[i]);
 assert.equal(e.world_use_ray(...eye,...aim.map(x=>-x)),0);
 assert.equal(e.world_use_ray(...eye,...aim),4201);
