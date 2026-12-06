@@ -71,7 +71,7 @@ function parity(old,candidate,frame,opts){
  return max;
 }
 let maxParity=0;
-let actual=false;
+let actual=false, beforeAcquire;
 for(let n=0;n<6000;n++){
  const target=point(i),d=sub(target,S),r=mag(d),pv=velocity(i),v=S.slice(5,8);
  const [y,p]=aim(target);
@@ -95,6 +95,7 @@ for(let n=0;n<6000;n++){
     assert.equal(e.avatar_object_motion(6),0,'the hand must not close around an unselected apple');
   }
   assert.equal(e.world_use_ray(...eye,...ray.map(x=>-x)),0);
+  if(heavy)beforeAcquire=poses[1].solve(V.slice(0,38),{contact:null}).joints;
   assert.equal(e.world_use_ray(...eye,...ray),id);
   console.log("APPLE-CATCH",JSON.stringify({n,S:S.slice(0,9),V:V.slice(38,46),ray,center:target,propV:pv,ready:e.field_ready(id)}));actual=true;break;
  }
@@ -108,14 +109,30 @@ for(let n=0;n<6000;n++){
  step(steer(request),y,p);
 }
 assert(actual,'must physically catch the normal scene prop without state writes');
-assert.equal(e.field_event(2),begin+1);
-assert.equal(e.field_grip(2,0),id);
+if(!heavy){assert.equal(e.field_event(2),begin+1);assert.equal(e.field_grip(2,0),id);}
 if(heavy){
  e.camera_mode(3);for(let j=0;j<12;j++)e.camera_advance(.05,0);
  assert.equal(e.camera_mode(0),1);
  const suit=poses[1],sides=['Left','Right'];let prev, maxCarryStep=0, maxGap=0;
  const solve=()=>suit.solve(V.slice(0,38),{contact:null});
  const coord=(j,name)=>sub(j[name].palm,j[name].shoulder);
+ const immediate=solve();
+ assert.deepEqual(immediate.activeGrip,[0,0]);assert.equal(e.field_grip(2,0),0);assert.equal(e.field_event(2),begin);
+ const snap=Math.max(...sides.map(name=>mag(sub(beforeAcquire[name].palm,immediate.joints[name].palm))));
+ assert(snap<.001,'click starts the reach without snapping either palm');
+ let approaching=immediate.joints, maxApproachStep=0, approachFrames=0;
+ e.set_thrust(0,0);
+ for(;approachFrames<25&&e.field_grip(2,0)===0;approachFrames++){
+  const beforePoint=point(i);
+  if(approachFrames<11)assert.equal(e.field_event(2),begin,'reach does not apply holding forces');
+  step();e.project_visual(1,16/9,2);
+  const after=solve();
+  for(const name of sides)maxApproachStep=Math.max(maxApproachStep,mag(sub(coord(approaching,name),coord(after.joints,name))));
+  assert(mag(sub(beforePoint,point(i)))<.025,'cargo may drift but never teleport');
+  approaching=after.joints;
+ }
+ assert.equal(e.field_grip(2,0),id);assert.equal(e.field_event(2),begin+1);
+ assert(approachFrames>=14&&approachFrames<=17&&maxApproachStep<.07,'grip takes about 250 ms and arms move continuously');
  for(let n=0;n<120;n++){
   e.project_visual((n%4)/3,16/9,2);
   const sol=solve();assert.deepEqual(sol.activeGrip,[1,1]);
@@ -142,7 +159,7 @@ if(heavy){
  }
  assert.equal(e.field_grip(0,8),0);assert.equal(e.field_grip(1,8),0);
  assert(maxReleaseStep<.065,'palms return at a continuous sub-6.5 cm step');
- console.log('PASS heavy cargo in third person',JSON.stringify({id,maxGap,maxCarryStep,releaseSnap,maxReleaseStep}));
+ console.log('PASS heavy cargo in third person',JSON.stringify({id,snap,approachFrames,maxApproachStep,maxGap,maxCarryStep,releaseSnap,maxReleaseStep}));
  process.exit(0);
 }
 const angle=(a,b)=>Math.acos(cl(dot(a,b)/(mag(a)*mag(b)),-1,1))*180/Math.PI;
