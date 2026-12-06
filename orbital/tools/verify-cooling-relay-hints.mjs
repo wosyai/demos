@@ -141,15 +141,17 @@ export function bindCoolingHints(engine) {
     const [objective,help,compact,prompt]=row.slice(1,5).map(i=>labels[i]);
     console.log('COOLING HUD',JSON.stringify({which,coarse,objective,help,compact,prompt}));
     if(process.env.ORBITAL_HUD_MEASURE_ONLY)continue;
-    assert.equal(prompt,coarse?'Tap “Release berth”.':'Shift+E to release.');
     if(which==='ready-relay'){
+     assert.equal(prompt,coarse?'Tap “Release berth”.':'Shift+E to release.');
      assert.equal(objective,'Ready for the relay');
      assert.match(help,/follow the visor marker to Relay/);
      assert.equal(compact,'Release for Relay');
     }else{
      const object=which==='socket-remote'?'socket':'latch';
      assert.match(help,new RegExp('toward the marked '+object));
-     assert.equal(compact,'Release and dock nearer the '+object+'.');
+     assert.match(help,/Stay docked/);
+     assert.equal(compact,'Move closer to the '+object+'.');
+     assert.equal(prompt,coarse?'Use the movement stick. Stay tethered.':'Use the movement keys. Stay tethered.');
     }
    }
   },
