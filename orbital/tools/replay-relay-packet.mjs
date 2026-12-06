@@ -431,6 +431,32 @@ if(process.argv.includes('--receipt')){
  const remaining=e.network_status(0);assert.ok(remaining<600);
  assert.equal(hit(101),reject(101,8));assert.equal(e.network_status(0),remaining);assert.deepEqual(events(),postRefill);
  assert.equal(e.network_route(2),1);
+ if(process.argv.includes('--normal-cooling-berth')){
+  coolFixture(-102);
+  const before=S.slice(0,3);
+  const service=[coupler[0]+.96,coupler[1]+.30,coupler[2]+.66];
+  let ticks=0;
+  while(Math.hypot(...service.map((x,i)=>x-S[i]))>.045&&ticks<520){
+   const delta=service.map((x,i)=>x-S[i]), cos=Math.cos(S[3]), sin=Math.sin(S[3]);
+   const strafe=delta[0]*cos+delta[2]*sin, forward=delta[0]*sin-delta[2]*cos;
+   e.set_thrust(Math.max(-1,Math.min(1,strafe*3)),Math.max(-1,Math.min(1,forward*3)));
+   step(Math.abs(delta[1])<.024?0:(delta[1]>0?16:32));ticks++;
+   assert.equal(e.network_route(2),1,'service movement must not release the tether');
+  }
+  e.set_thrust(0,0);
+  assert(ticks<520,'ordinary movement reaches the service panel from the first accepted berth');
+  assert(Math.hypot(...S.slice(0,3).map((x,i)=>x-before[i]))>.5);
+  const parked=S.slice(0,3);
+  for(let i=0;i<10;i++)step();
+  assert.deepEqual(S.slice(0,3),parked,'releasing input holds position on the tether');
+  assert.equal(hit(102),102,'seat the carried coolant without undocking');
+  assert.equal(stage(),3);
+  assert.equal(hit(103),103,'lock the latch without a special offset redock');
+  assert.equal(stage(),4);
+  assert.equal(e.network_route(2),1);
+  console.log('PASS first ordinary Cooling berth: tethered traverse, physical seat and lock',ticks);
+  process.exit(0);
+ }
  if(coolingHud)coolingHud.releaseByKeyboard();else e.network_release();
  step();assert.equal(e.network_route(2),0);
  fly(coupler[0],coupler[1],coupler[2]+2.4,.55,.05);
