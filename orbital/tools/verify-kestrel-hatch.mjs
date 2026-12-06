@@ -4,7 +4,18 @@ import {readFileSync} from 'node:fs';
 const w=new WebAssembly.Module(readFileSync(process.argv[2]??process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url)));let e,S,V;
 const im={};for(const {module,name} of WebAssembly.Module.imports(w)){(im[module]??={})[name]=name==='frame'?(p,n)=>{S=Array.from(new Float32Array(e.memory.buffer,p,n));}:name==='visual'?(p,n)=>{V=Array.from(new Float64Array(e.memory.buffer,p,n));}:()=>0;}
 e=new WebAssembly.Instance(w,im).exports;e._start();e.select_deck(1);
-const step=(k=0,x=0,y=0)=>e.tick(1/60,k,x,y),until=(f,k=0,n=750)=>{for(let j=0;j<n&&!f();++j)step(k);assert.ok(f(),'did not arrive: '+JSON.stringify(S.slice(0,20)));};
+const ankleTracks=[null,null];let largestBootResponse=0;
+const step=(k=0,x=0,y=0)=>{
+ e.tick(1/60,k,x,y);
+ if(process.argv.includes('--verify-leg-ik'))for(let side=0;side<2;side++){
+  const at=n=>Array.from({length:3},(_,i)=>e.eva_leg_sample(side,n+i));
+  const hip=at(1),knee=at(4),toe=at(10),ankle=[toe[0],toe[1],toe[2]-.17];
+  const dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+  assert(Math.abs(dist(hip,knee)-.42)<.0002&&Math.abs(dist(knee,ankle)-.41)<.0002,'both leg bones retain length through thrust, bracing and release');
+  if(!ankleTracks[side])ankleTracks[side]=ankle;
+  largestBootResponse=Math.max(largestBootResponse,dist(ankle,ankleTracks[side]));
+ }
+},until=(f,k=0,n=750)=>{for(let j=0;j<n&&!f();++j)step(k);assert.ok(f(),'did not arrive: '+JSON.stringify(S.slice(0,20)));};
 const guided=typeof e.cargo_guidance==='function';
 const seen=[];
 function guide(route,abi){
@@ -188,4 +199,5 @@ if(!empty){
 
 
 }
+if(process.argv.includes('--verify-leg-ik')){assert(largestBootResponse>.10,'control inputs move the foot independently of the suit');console.log('Fixed-length legs, max boot displacement:',largestBootResponse);}
 console.log("Kestrel internal liquid path → release → physical catch passed.");
