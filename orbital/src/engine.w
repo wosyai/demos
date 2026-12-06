@@ -2851,6 +2851,25 @@ unit(f32) cargo_move=fn(dt){
         cargo_drift_vz=core.float_trunc<f32>(-next.u.z*0.24);
     };
 };
+// Cooling's berth keeps the suit tethered, not frozen out of reach of its service panel.
+f32(f32,f32,f32,f32) cooling_berth_delta=fn(position,requested,low,high){
+    f32 lower=if(position>low){low-position}else{0.0};
+    f32 upper=if(position<high){high-position}else{0.0};
+    limit(requested,lower,upper)
+};
+unit(f32,f32,f32,f32) cooling_berth_move=fn(dt,dx,dy,dz){
+    if(dt>0.0&&mounted_site==1&&berth_refilled&&(cooling_spare==2||cooling_spare==3)&&visor_phase==0&&oxygen_seconds>0.0&&(dx!=0.0||dy!=0.0||dz!=0.0)){
+        compute.Hull coupler=part(1,compute.fixture_start(1));
+        compute.Hull latch=part(1,compute.fixture_start(1)+2);
+        f32 cx=metres(coupler.x);f32 cy=metres(coupler.y);f32 cz=metres(coupler.z);
+        f32 pace=0.55*dt;
+        vx=cooling_berth_delta(pilot_x,dx*pace,cx-1.30,metres(latch.x)+0.60)/dt;
+        vy=cooling_berth_delta(pilot_y,dy*pace,cy-1.30,metres(latch.y)+0.90)/dt;
+        vz=cooling_berth_delta(pilot_z,dz*pace,cz+0.58,cz+1.25)/dt;
+        flight_move(dt);
+        vx=0.0;vy=0.0;vz=0.0;
+    };
+};
 unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
     prior_state=state;present_history=dt>0.0;
     prior_mmu_control_x=mmu_control_x;prior_mmu_control_y=mmu_control_y;
@@ -2882,7 +2901,10 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
     f32 diag=if(command_sq>1.0){1.0/core.float_trunc<f32>(scaled_root(core.float_extend<f64>(command_sq),1.0))}else{1.0};
     thrust_x=0.0;thrust_y=0.0;thrust_z=0.0;wall_contact=false;
     orbit_warp=1.0;
-    if(compute_docked&&deck==1){power_move(core.float_extend<f64>(d));};
+    if(compute_docked&&deck==1){
+        cooling_berth_move(d,diag*(ax*cosine(yaw)+forward*sine(yaw)*cosine(pitch)),diag*(ay+forward*sine(pitch)),diag*(ax*sine(yaw)-forward*cosine(yaw)*cosine(pitch)));
+        power_move(core.float_extend<f64>(d));
+    };
     if((mode==0 || mode==3) && !atmosphere&&!compute_docked){
         thrust_x=diag*(ax*cosine(yaw)+forward*sine(yaw)*cosine(pitch));
         thrust_y=diag*(ay+forward*sine(pitch));
