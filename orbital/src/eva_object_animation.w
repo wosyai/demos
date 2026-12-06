@@ -52,7 +52,7 @@ Ankle(i32) rest_ankle=fn(side){
  f64 sign=if(side==0){-1.0}else{1.0};
  {.position=a.v(sign*0.17,-1.46,-0.02);.velocity=a.v(0.0,0.0,0.0);}
 };
-Ankle(Ankle,i32,f64,f64,f64,f64,f64,f64,f64) advance_ankle=fn(prior,side,dt,drive_x,drive_y,drive_z,turn,brace){
+Ankle(Ankle,i32,f64,f64,f64,f64,f64,f64) advance_ankle=fn(prior,side,dt,drive_x,drive_y,drive_z,turn,brace){
  f64 sign=if(side==0){-1.0}else{1.0};
  f64 crouch=m.clamp(brace,0.0,1.0);
  a.Vec target=a.v(sign*(0.17+0.08*crouch)-0.12*drive_x+0.055*turn,-1.46+0.17*crouch-0.065*drive_y,-0.02+0.19*crouch-0.21*drive_z+0.11*turn*sign);
