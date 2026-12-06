@@ -153,6 +153,19 @@ if(!empty){
  assert.equal(e.world_use_ray(...pos,...vector),4001);
  assert.equal(stage(),2);guide(14,0);assert.ok(e.cargo_event(6)>=6);
  assert.notEqual(e.world_use_ray(...pos,...vector),4001,'same cartridge cannot be acquired twice');
+ // Compare the rendered prop with the actual solved wrist/palm packet as the pilot turns.
+ for(let t=0;t<45;t++){
+  step(0,t===4?.45:0,t===12?.20:0);
+  const sy=Math.sin(S[21]),cy=Math.cos(S[21]),sp=Math.sin(S[22]),cp=Math.cos(S[22]);
+  const right=[cy,0,sy],up=[-sy*sp,cp,cy*sp],forward=[sy*cp,sp,-cy*cp];
+  const shoulder=right.map((x,i)=>S[i]-.255*x-.167*up[i]+.085*forward[i]);
+  const pole=right.map((x,i)=>-.51*x-up[i]);
+  e.avatar_object_pose(...shoulder,...shoulder,...pole,...forward);
+  const glove=[0,1,2].map(i=>e.avatar_object_motion(i)+.11*e.avatar_object_motion(i+3));
+  assert.equal(e.avatar_object_motion(8),2,'solver is in carrying phase');
+  assert(Math.hypot(...center().map((x,i)=>x-glove[i]))<.001,'coolant center stays eleven centimeters along the rendered palm on every frame');
+ }
+
 
 }
 console.log("Kestrel internal liquid path → release → physical catch passed.");
