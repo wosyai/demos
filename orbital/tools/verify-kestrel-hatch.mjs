@@ -178,7 +178,7 @@ if(!empty){
  for(const [id,route,phase] of [[102,12,3],[103,13,4]]){
   assert.equal(e.cargo_guidance(0),route);
   const aim=[1,2,3].map(e.cargo_guidance);
-  fly(aim[0],aim[1],aim[2]+.72,.6,.1);
+  fly(aim[0],aim[1],aim[2]+.90,.6,.12);
   assert.equal(stage(),phase-1,'arrival alone cannot seat or lock the cartridge');
   assert.equal(e.context_action(),id);
   assert.equal(stage(),phase);
