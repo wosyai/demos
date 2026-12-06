@@ -4358,12 +4358,12 @@ bool(f64,i32) ambient_view_advance=fn(dt,reduced){
  if(ambient_view_progress==0.0&&desired==0.0){ambient_view_body=-1;};
  ambient_view_progress!=prior
 };
-i32(i32,i32,spacebody.V,spacebody.V) field_find_focus=fn(i,limit,eye,aim){
- if(i>=limit){0}else{
+i32(i32,i32,spacebody.V,spacebody.V) field_find_focus=fn(i,focus_end,eye,aim){
+ if(i>=focus_end){0}else{
    spacebody.V center=field_center(i);
    spacebody.V view=spacebody.unit_v(spacebody.sub(center,eye));
    if(spacebody.dot(view,aim)>=0.58&&field_grab_candidate(i).count>0&&field_prop_clear_ray(eye,center)){8001+i}
-   else{field_find_focus(i+1,limit,eye,aim)}
+   else{field_find_focus(i+1,focus_end,eye,aim)}
  }
 };
 i32() field_focus=fn{
