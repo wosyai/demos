@@ -78,7 +78,7 @@ for(let n=0;n<6000;n++){
  e.project_visual(1,390/844,2);
  const eye=V.slice(38,41),ray=sub(target,eye);
  const nearWithMomentum=r<.90&&mag(sub(pv,v))<.9;
- if(n%4===0&&S[15]===1){maxParity=Math.max(maxParity,parity(...poses,V.slice(0,38),{contact:null}),parity(...procedural,V.slice(0,38),{contact:null}));}
+ if(!heavy&&n%4===0&&S[15]===1){maxParity=Math.max(maxParity,parity(...poses,V.slice(0,38),{contact:null}),parity(...procedural,V.slice(0,38),{contact:null}));}
  if(n%180===0)console.log('TRACK',n,'pilot',S.slice(0,8),'prop',target,'r',r,'ready',e.field_ready?.(id), 'LOS',e.camera_clip(...eye,...target));
  if(!process.argv.includes("--bump")&&nearWithMomentum&&e.field_ready(id)>0){
   assert.equal(e.field_ready(id),heavy?2:1);
@@ -110,6 +110,41 @@ for(let n=0;n<6000;n++){
 assert(actual,'must physically catch the normal scene prop without state writes');
 assert.equal(e.field_event(2),begin+1);
 assert.equal(e.field_grip(2,0),id);
+if(heavy){
+ e.camera_mode(3);for(let j=0;j<12;j++)e.camera_advance(.05,0);
+ assert.equal(e.camera_mode(0),1);
+ const suit=poses[1],sides=['Left','Right'];let prev, maxCarryStep=0, maxGap=0;
+ const solve=()=>suit.solve(V.slice(0,38),{contact:null});
+ const coord=(j,name)=>sub(j[name].palm,j[name].shoulder);
+ for(let n=0;n<120;n++){
+  e.project_visual((n%4)/3,16/9,2);
+  const sol=solve();assert.deepEqual(sol.activeGrip,[1,1]);
+  for(let side=0;side<2;side++){
+   const name=sides[side],a=sol.joints[name],point=[1,2,3].map(k=>e.field_grip(side,k));
+   maxGap=Math.max(maxGap,mag(sub(a.palm,point)));
+   if(prev)maxCarryStep=Math.max(maxCarryStep,mag(sub(coord(sol.joints,name),coord(prev,name))));
+  }
+  prev=sol.joints;e.set_thrust(n<60?.6:-.4,n<45?.5:0);step(0,n<25?.012:0,n<22?.004:0);
+ }
+ assert(maxGap<.012&&maxCarryStep<.023);
+ e.project_visual(1,16/9,2);const beforeDrop=solve().joints;
+ assert.equal(e.secondary_input(2,1,1,0,0),10);assert.equal(e.field_grip(2,0),0);
+ const atDrop=solve();assert.deepEqual(atDrop.activeGrip,[0,0]);
+ const releaseSnap=Math.max(...sides.map(name=>mag(sub(beforeDrop[name].palm,atDrop.joints[name].palm))));
+ assert(releaseSnap<.001,'release must not teleport either palm');
+ let last=atDrop.joints,maxReleaseStep=0;
+ e.set_thrust(0,0);
+ for(let n=0;n<22;n++){
+  step();e.project_visual(1,16/9,2);const sol=solve();
+  assert.deepEqual(sol.activeGrip,[0,0]);
+  for(const name of sides)maxReleaseStep=Math.max(maxReleaseStep,mag(sub(coord(sol.joints,name),coord(last,name))));
+  last=sol.joints;
+ }
+ assert.equal(e.field_grip(0,8),0);assert.equal(e.field_grip(1,8),0);
+ assert(maxReleaseStep<.065,'palms return at a continuous sub-6.5 cm step');
+ console.log('PASS heavy cargo in third person',JSON.stringify({id,maxGap,maxCarryStep,releaseSnap,maxReleaseStep}));
+ process.exit(0);
+}
 const angle=(a,b)=>Math.acos(cl(dot(a,b)/(mag(a)*mag(b)),-1,1))*180/Math.PI;
 const stats=[{roll:0,gap:0,penetration:0,avgGap:0,tips:0},{roll:0,gap:0,penetration:0,avgGap:0,tips:0}];
 const last=[null,null];
