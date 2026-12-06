@@ -2851,7 +2851,6 @@ unit(f32) cargo_move=fn(dt){
         cargo_drift_vz=core.float_trunc<f32>(-next.u.z*0.24);
     };
 };
-// Cooling's berth keeps the suit tethered, not frozen out of reach of its service panel.
 f32(f32,f32,f32,f32) cooling_berth_delta=fn(position,requested,low,high){
     f32 lower=if(position>low){low-position}else{0.0};
     f32 upper=if(position<high){high-position}else{0.0};
