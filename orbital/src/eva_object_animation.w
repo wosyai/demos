@@ -47,7 +47,6 @@ Pose(Motion,a.Vec,a.Vec,a.Vec) pose=fn(state,shoulder,pole,forward){
  a.Axes b=frame(forward,pole);a.Vec w=a.add(shoulder,world(b,state.wrist_local));a.Arm arm=a.elbow(shoulder,w,0.25,0.23,pole);
  {.elbow=arm.elbow;.wrist=arm.wrist;.palm=a.normalized(world(b,state.palm));.closure=state.close_amount;.legs=leg_weight(state);.phase=state.phase;}
 };
-# The boot is the inertial target. The knee is solved from that target, never independently blended.
 struct copy Ankle {a.Vec position;a.Vec velocity;}
 Ankle(i32) rest_ankle=fn(side){
  f64 sign=if(side==0){-1.0}else{1.0};
