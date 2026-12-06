@@ -70,7 +70,17 @@ vec3 orbitalStars(vec3 ray) {
   float density=dot(plate,vec3(.2126,.7152,.0722));
   float dust=smoothstep(.013,.115,density);
   float exposure=mix(.70,1.38,dust)*(1.-.28*smoothstep(.32,.77,density));
-  vec3 tint=mix(vec3({{sky:37:3:3}}),vec3({{sky:40:3:3}}),smoothstep(-.5,.5,q.x));
+  // Fixed angular filaments share the dust density of the catalog plate. Both
+  // pigments occur within each cloud, not on opposite hemispheres of the sky.
+  vec3 blueDust=vec3({{sky:37:3:3}}),violetDust=vec3({{sky:40:3:3}});
+  float filament=sin(dot(q,vec3(11.,-6.,5.))+1.7*sin(dot(q,vec3(4.,8.,-3.))));
+  float wisps=sin(dot(q,vec3(-19.,13.,7.))+.8*filament);
+  float pigment=smoothstep(-.8,.8,.72*filament+.28*wisps);
+  vec3 tint=mix(blueDust,violetDust,pigment);
+  // Keep the previous local sky luminance; only chromaticity is redistributed.
+  const vec3 luminance=vec3(.2126,.7152,.0722);
+  vec3 priorTint=mix(blueDust,violetDust,smoothstep(-.5,.5,q.x));
+  tint*=dot(priorTint,luminance)/max(dot(tint,luminance),.000001);
   float veil=density*dust*(1.-smoothstep(.18,.62,density));
   return opticalDelta+plate*exposure+(1.-plate)*veil*tint+vec3(.001,.0013,.0018);
 }
