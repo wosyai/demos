@@ -120,6 +120,17 @@ if(heavy){
  assert.deepEqual(immediate.activeGrip,[0,0]);assert.equal(e.field_grip(2,0),0);assert.equal(e.field_event(2),begin);
  const snap=Math.max(...sides.map(name=>mag(sub(beforeAcquire[name].palm,immediate.joints[name].palm))));
  assert(snap<.001,'click starts the reach without snapping either palm');
+ if(process.argv.includes('--cancel-reach')){
+  e.set_thrust(0,0);for(let n=0;n<7;n++)step();e.project_visual(1,16/9,2);
+  const before=solve().joints;assert.equal(e.secondary_input(2,1,1,0,0),10);
+  const after=solve();assert.deepEqual(after.activeGrip,[0,0]);
+  const cancelSnap=Math.max(...sides.map(name=>mag(sub(before[name].palm,after.joints[name].palm))));
+  assert(cancelSnap<.006);
+  for(let n=0;n<24;n++)step();
+  assert.equal(e.field_grip(2,0),0);assert.equal(e.field_grip(0,8),0);assert.equal(e.field_event(2),begin);
+  console.log('PASS cancelled reach does not attach cargo',JSON.stringify({id,cancelSnap}));
+  process.exit(0);
+ }
  let approaching=immediate.joints, maxApproachStep=0, approachFrames=0;
  e.set_thrust(0,0);
  for(;approachFrames<25&&e.field_grip(2,0)===0;approachFrames++){
