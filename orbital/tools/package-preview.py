@@ -42,6 +42,15 @@ def build(root,assets,manifest,out,compiler,entry_name="preview.html"):
         wasm[role]=project/'.wosy'/'artifacts'/target/'dev'/'main'/'main'
     subprocess.run(['git','-C',str(root),'diff','--quiet','HEAD','--','.'],check=True)
     create(root,assets,manifest,out,wasm,sha(compiler.read_bytes()),entry_name)
+def check_cooling(root,wasm):
+    node=os.environ.get('NODE','node')
+    env=dict(os.environ,ORBITAL_TEST_WASM=str(wasm['engine'].resolve(strict=True)),
+             RELAY_PARTS_WASM=str(wasm['relay_parts'].resolve(strict=True)))
+    subprocess.run([node,str(root/'tools/verify-mission-hud.mjs'),str(wasm['mission'].resolve(strict=True))],
+                   cwd=root,env=env,check=True)
+    for controls in ([],['--keyboard']):
+        subprocess.run([node,str(root/'tools/replay-relay-packet.mjs'),'--receipt','--normal-cooling-berth',*controls],
+                       cwd=root,env=env,check=True)
 def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     subprocess.run([os.environ.get('PYTHON','python3'),str(root/'tools/check-browser-boundary.py')],check=True)
     # Test the full visor panel through the real browser adapter and the exact Wasm
@@ -61,6 +70,9 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
             os.environ.get('NODE','node'), str(root/'tools'/verifier),
             str(wasm[role].resolve(strict=True)),
         ], cwd=root,check=True)
+    # Test the actual compiled HUD and the first ordinary Cooling berth; a second
+    # specially chosen docking point can hide a broken highlighted socket.
+    check_cooling(root,wasm)
     catalog=json.loads(manifest.read_text())
     if catalog['schema']!='orbital-binary-asset-catalog-v1':
         raise ValueError('Expected the canonical binary asset catalog')
