@@ -34,4 +34,16 @@ packet=14;intercept=2;const catchRow=data();assert.equal(catchRow[7],30);assert.
 assert.equal(e.mission_hud_notice(-(101*16+2),100),1);
 assert.notEqual(data(2399)[2],catchRow[2]);assert.deepEqual(data(2400),catchRow);
 packet=7;power=3;site=3;assert.equal(data()[7],12);assert.equal(data()[8],.27);
+// The first legal berth can be outside reach; pilots can move along the tether.
+intercept=0;power=0;site=1;
+for(const [code,id,name] of [[19,102,'socket'],[20,103,'latch']]){
+ packet=code|(1<<8);cooling=-id;
+ for(const compact of [0,1]){
+  assert.equal(e.mission_hud_view(compact,0,1,1,0,0,0,3000),1);
+  const [help,short,prompt]=current.slice(2,5).map(i=>labels[i]);
+  assert.match(help,/Stay docked/);assert.match(help,new RegExp('toward the marked '+name));
+  assert.equal(short,'Move closer to the '+name+'.');
+  assert.equal(prompt,compact?'Use the movement stick. Stay tethered.':'Use the movement keys. Stay tethered.');
+ }
+}
 console.log('Mission HUD standalone FFI/view/notice/rounding/power smoke passed.');
