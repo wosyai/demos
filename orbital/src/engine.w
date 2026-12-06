@@ -3632,8 +3632,6 @@ i32(i32,f32,f32,f32) cooling_geometry=fn(id,x,y,z){
   f32 cx=metres(f.x);f32 cy=metres(f.y);f32 cz=metres(f.z);
   f32 face=cz+metres(f.hz)+0.0001;
   f32 dz=pilot_z-z;
-  # A seated service control lights up as soon as its face is within glove reach.
-  # Clicking its visible centre must use the same distance as the highlight.
   f32 dx=pilot_x-(if(id==101){x}else{limit(pilot_x,cx-metres(f.hx)+0.00005,cx+metres(f.hx)-0.00005)});
   f32 dy=pilot_y-(if(id==101){y}else{limit(pilot_y,cy-metres(f.hy)+0.00005,cy+metres(f.hy)-0.00005)});
   f32 reach_z=if(id==101){dz}else{if(pilot_z<cz+metres(f.hz)-0.00005){0.0}else{pilot_z-(cz+metres(f.hz)-0.00005)}};
