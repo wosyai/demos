@@ -1,5 +1,5 @@
 import {bindMenuCSS,bindBrowserEffects,createContactInk,bindDriftPolicy,createDriftProjection,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
-import {readShader,composeShader,bindShader,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
+import {readShader,composeShader,interactionSurfaceMix,bindShader,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
 async function initializeStationPrograms(){
@@ -195,7 +195,7 @@ const depthVS=sun=>composeShader(glsl5,sun,skinVertex);
 const earthLightingShader=material=>bindShader(glsl8,{material});
 const exteriorMaterial=(sun,material)=>
  bindShader(glsl9,{material},{sun,sunCompare,earthLighting:earthLightingShader(material)});
-const fs = (sun,material)=>composeShader(glsl10,view,exteriorMaterial(sun,material),targetSurface);
+const fs = (sun,material)=>composeShader(glsl10,view,exteriorMaterial(sun,material),targetSurface,interactionSurfaceMix);
 const sfs=(sun,sky)=>composeShader(glsl12,view,sun,bindShader(glslSky,{sky}));
 // Reproject the static planet only when the helmet turns or the canvas
 // changes size. Most thrust frames keep the same view direction.

@@ -1,1 +1,1 @@
-mix(lit,vec3(.17,.93,.86),.30+.60*rim*rim)
+mix(lit,vec3(.22,.73,1.0),.64+.28*rim*rim)

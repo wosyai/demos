@@ -8,6 +8,6 @@
  uniform vec3 sun;
  out vec4 color;
  void main(){vec3 u=normalize(n);vec3 lit=albedo*(.28+.57*max(0.,dot(u,sun))+.15*max(0.,-u.y));
- float rim=pow(1.-abs(dot(u,normalize(eye-point))),3.);
- vec3 blue=mix(lit,vec3(.055,.48,.81),.62)+vec3(.11,.48,.58)*(.25+.72*rim);
+ float rim=1.-abs(dot(u,normalize(eye-point)));
+ vec3 blue={{orbital:0}};
  color=vec4(reachable?blue:lit,1.);}

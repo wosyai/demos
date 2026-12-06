@@ -13,7 +13,7 @@
  void main(){
    vec3 albedo=shade.rgb*(painted?texture(map,st).rgb:vec3(1.));
    vec3 n=normalize(normal), lit=albedo*(.55+.45*max(0.,dot(n,sun)));
-   float glass=pow(1.-abs(dot(n,normalize(eye-surfacePoint))),3.);
-   vec3 blue=mix(lit,vec3(.05,.49,.82),.62)+vec3(.11,.48,.58)*(.25+.72*glass);
+   float rim=1.-abs(dot(n,normalize(eye-surfacePoint)));
+   vec3 blue={{orbital:0}};
    color=vec4(reachable?blue:lit,1.);
  }

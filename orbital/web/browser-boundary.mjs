@@ -434,7 +434,8 @@ export async function bindTurnedMesh(bytes,engine){
 }
 
 // Core geometry API handles.
-let effectShaders,cargoShader;
+let effectShaders;
+export let interactionSurfaceMix;
 export function bindBrowserEffects(gl,program,view,policy){
  function mesh(role,vertices,indices){
   const vao=gl.createVertexArray();
@@ -458,7 +459,7 @@ export function bindBrowserEffects(gl,program,view,policy){
  }
  function make(role,ports){
   const [vs,fs]=effectShaders[role];
-  const shader=program(composeShader(vs,view),composeShader(fs,cargoShader));
+  const shader=program(composeShader(vs,view),composeShader(fs,interactionSurfaceMix));
   const u=Object.fromEntries(ports.map(name=>[name,gl.getUniformLocation(shader.p,name)]));
   function draw(vao,count){
    gl.bindVertexArray(vao);
@@ -2313,7 +2314,7 @@ function uploadApple(gl,program,view,model,bitmaps,whitePixel,attributes) {
  };
  try {
  const p=program(composeShader(apple_physical_glsl1,view),
- apple_physical_glsl2);
+ composeShader(apple_physical_glsl2,interactionSurfaceMix));
  resources.push(['Program',p.p]);
  const uniform=name=>gl.getUniformLocation(p.p,name);
  const center=uniform('center'),spin=uniform('spin'),sun=uniform('sun'),shade=uniform('shade'),map=uniform('map'),painted=uniform('painted');
@@ -2622,7 +2623,7 @@ effectShaders=await Promise.all([
  ["./shaders/field-debris-drawing-vertex-1.glsl","./shaders/field-debris-drawing-fragment-2.glsl"],
  ["./shaders/relay-effects-continuous-vertex-1.glsl","./shaders/relay-effects-continuous-fragment-2.glsl"],
 ].map(pair=>Promise.all(pair.map(path=>readShader(new URL(path,import.meta.url))))));
-cargoShader=await readShader(new URL("./shaders/cargo-interaction-mix-interactionMix-1.glsl",import.meta.url));
+interactionSurfaceMix=await readShader(new URL("./shaders/cargo-interaction-mix-interactionMix-1.glsl",import.meta.url));
   })(),
   (async()=>{
 [contact_ink_cargo_cycle_glsl1,contact_ink_cargo_cycle_glsl2]=await Promise.all([

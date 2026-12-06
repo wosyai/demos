@@ -13,7 +13,7 @@ out vec4 pix;
 {{orbital:2}}
 vec3 interactionLight(vec3 lit,vec3 n){
  float rim=1.-abs(dot(n,normalize(eye-world)));
- return mix(lit,vec3(.17,.93,.86),.30+.60*rim*rim);
+ return {{orbital:3}};
 }
 vec3 equipmentLight(vec3 lit,vec3 n,vec3 worldDx,vec3 worldDy){
  if(!equipmentSurface())return lit;
