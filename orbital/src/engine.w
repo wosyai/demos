@@ -3662,6 +3662,18 @@ f32(i32,i32,i32) network_shape=fn(ns_node,ns_row,ns_col){
 i32() kit_status=fn{if(kit_ready){2}else{if((deck==1&&alignment_stage==4&&mode==2&&cargo_locked)||spare_reachable()){1}else{0}}};
 unit() kit_take=fn{if(kit_status()==1){kit_ready=true;delta_v=suit_delta_v_capacity;oxygen_seconds=600.0;};};
 unit() spare_take=fn{if(visor_phase==0&&spare_reachable()){kit_take();vx=(vx*100.0+cargo_drift_vx*8.0)/108.0;vy=(vy*100.0+cargo_drift_vy*8.0)/108.0;vz=(vz*100.0+cargo_drift_vz*8.0)/108.0;cooling_spare=2;alignment_stage=5;cargo_signal(6);};};
+avatar_kinematics.Vec(avatar_kinematics.Axes,f64,f64,f64) suit_grip_world=fn(grip_axes,grip_right,grip_up,grip_forward){
+ avatar_kinematics.Vec grip_origin=avatar_kinematics.v(core.float_extend<f64>(pilot_x),core.float_extend<f64>(pilot_y),core.float_extend<f64>(pilot_z));
+ avatar_kinematics.add(grip_origin,avatar_kinematics.transform_basis(grip_axes.right,grip_axes.up,grip_axes.forward,avatar_kinematics.v(grip_right,grip_up,grip_forward)))
+};
+avatar_kinematics.Vec(avatar_kinematics.Axes) coolant_hold_target=fn(grip_axes){suit_grip_world(grip_axes,-0.32,-0.42,0.34)};
+avatar_kinematics.Vec() coolant_in_glove=fn{
+ avatar_kinematics.Axes grip_axes=avatar_kinematics.facing(core.float_extend<f64>(body_yaw),core.float_extend<f64>(body_pitch));
+ avatar_kinematics.Vec grip_shoulder=suit_grip_world(grip_axes,-0.255,-0.167,0.085);
+ avatar_kinematics.Vec grip_pole=avatar_kinematics.add(avatar_kinematics.mul(grip_axes.right,-0.51),avatar_kinematics.mul(grip_axes.up,-1.0));
+ object_animation.Pose grip_pose=object_animation.pose(field_anim_state,grip_shoulder,grip_pole,grip_axes.forward);
+ avatar_kinematics.add(grip_pose.wrist,avatar_kinematics.mul(grip_pose.palm,0.11))
+};
 f32(i32) spare_descriptor=fn(field){
     if(field==0){core.sint_to_float<f32>(cooling_spare)}else{if(field==1){102.0}else{
         if(field>=2&&field<=4){
@@ -3669,8 +3681,8 @@ f32(i32) spare_descriptor=fn(field){
                 compute.Hull socket=part(1,compute.fixture_start(1)+1);
                 if(field==2){metres(socket.x)}else{if(field==3){metres(socket.y)}else{metres(socket.z+socket.hz)}}
             }else{if(cooling_spare==2){
-                f64 angle=core.float_extend<f64>(body_yaw);f64 right_x=projection.cos(angle);f64 right_z=projection.sin(angle);
-                if(field==2){pilot_x+core.float_trunc<f32>(-0.30*right_x-0.10*right_z)}else{if(field==3){pilot_y-0.45}else{pilot_z+core.float_trunc<f32>(-0.30*right_z+0.10*right_x)}}
+                avatar_kinematics.Vec grip_center=coolant_in_glove();
+                core.float_trunc<f32>(if(field==2){grip_center.x}else{if(field==3){grip_center.y}else{grip_center.z}})
             }else{if(field==2){cargo_drift_x}else{if(field==3){cargo_drift_y}else{cargo_drift_z}}}}
         }else{if(field==5){0.12}else{if(field==6){0.075}else{if(field==7){0.19}else{if(field==8&&spare_reachable()){1.0}else{if(field==9&&cooling_spare==2){body_yaw}else{0.0}}}}}}
     }}
@@ -4470,7 +4482,7 @@ i32(i32,i32,i32,i32,i32) secondary_input=fn(kind,active,playing,paused,receipt){
 unit(f64) advance_field_pose=fn(elapsed){
  avatar_kinematics.Vec origin=avatar_kinematics.v(core.float_extend<f64>(pilot_x),core.float_extend<f64>(pilot_y),core.float_extend<f64>(pilot_z));
  avatar_kinematics.Axes suit_axes=avatar_kinematics.facing(core.float_extend<f64>(body_yaw),core.float_extend<f64>(body_pitch));
- avatar_kinematics.Vec shoulder=avatar_kinematics.add(origin,avatar_kinematics.transform_basis(suit_axes.right,suit_axes.up,suit_axes.forward,avatar_kinematics.v(-0.255,-0.167,0.085)));
+ avatar_kinematics.Vec shoulder=suit_grip_world(suit_axes,-0.255,-0.167,0.085);
  avatar_kinematics.Vec elbow_pole=avatar_kinematics.add(avatar_kinematics.mul(suit_axes.right,-0.51),avatar_kinematics.mul(suit_axes.up,-1.0));
  avatar_kinematics.Vec actor_front=suit_axes.forward;
  avatar_kinematics.Vec control_depth=avatar_kinematics.mul(actor_front,-1.0);
@@ -4494,7 +4506,7 @@ unit(f64) advance_field_pose=fn(elapsed){
  bool held_now=cargo_held||power_held;
  bool can_see=use_field||cargo_near||power_near;
  avatar_kinematics.Vec center=if(use_field){avatar_kinematics.v(field_motion.value(field_target,1),field_motion.value(field_target,2),field_motion.value(field_target,3))}
- else{if(cargo_near||cargo_held){avatar_kinematics.v(core.float_extend<f64>(spare_descriptor(2)),core.float_extend<f64>(spare_descriptor(3)),core.float_extend<f64>(spare_descriptor(4)))}else{if(power_held||power_near){avatar_kinematics.v(power_part(1),power_part(2),power_part(3))}else{at_rest}}};
+ else{if(cargo_held){coolant_hold_target(suit_axes)}else{if(cargo_near){avatar_kinematics.v(core.float_extend<f64>(cargo_drift_x),core.float_extend<f64>(cargo_drift_y),core.float_extend<f64>(cargo_drift_z))}else{if(power_held||power_near){avatar_kinematics.v(power_part(1),power_part(2),power_part(3))}else{at_rest}}}};
  f64 radius=if(use_field){field_motion.value(field_target,10)}else{if(cargo_near||cargo_held){0.11}else{0.0}};
  avatar_kinematics.Vec outward=avatar_kinematics.normalized(avatar_kinematics.sub(shoulder,center));
  avatar_kinematics.Vec actual_contact=avatar_kinematics.add(center,avatar_kinematics.mul(outward,radius));
