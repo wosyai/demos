@@ -1515,6 +1515,8 @@ bool thruster_audible=false;bool wall_audible=false;
 bool field_started=false;i32 field_shape_epoch=-1;
 i32 field_anim_push=0;f64 field_anim_impact=0.0;
 avatar_kinematics.Vec field_anim_zero={.x=0.0;.y=0.0;.z=0.0;};
+object_animation.Ankle suit_left_ankle={.position={.x=-0.17;.y=-1.46;.z=-0.02;};.velocity={.x=0.0;.y=0.0;.z=0.0;};};
+object_animation.Ankle suit_right_ankle={.position={.x=0.17;.y=-1.46;.z=-0.02;};.velocity={.x=0.0;.y=0.0;.z=0.0;};};
 object_animation.Motion field_anim_state={.wrist_local=field_anim_zero;.palm=field_anim_zero;.close_amount=0.0;.brace_amount=0.0;.push=0.0;.seq=0;.phase=0;};
 f64[11] field_anim_row=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
 
@@ -2176,6 +2178,7 @@ unit() reset = fn {
     };
     field_motion.reset();field_started=false;field_shape_epoch=-1;thruster_audible=false;wall_audible=false;
     field_anim_push=0;field_anim_impact=0.0;
+    suit_left_ankle=object_animation.rest_ankle(0);suit_right_ankle=object_animation.rest_ankle(1);
     field_anim_state={.wrist_local=field_anim_zero;.palm=field_anim_zero;.close_amount=0.0;.brace_amount=0.0;.push=0.0;.seq=0;.phase=0;};
     delta_v=suit_delta_v_capacity;oxygen_seconds=600.0;kit_ready=false;cooling_spare=0;cargo_fill_stage=0;cargo_door_clock=0.0;cargo_transfer_clock=0.0;cargo_backlight_wait=0.0;cargo_eject_played=false;cargo_drift_x=spare_tray_x;cargo_drift_y=spare_tray_y;cargo_drift_z=spare_tray_z;cargo_drift_vx=0.0;cargo_drift_vy=0.0;cargo_drift_vz=0.0;cargo_hits=0;compute_docked=false;mounted_site=0;route_seen=0;berth_refilled=false;if(compute_job>0||!rock_relay.intact){hull_uploaded=false;};rock_live=false;rock_hold=0.0;rock_armed=false;rock_clock=0.0;rock_carry=0.0;rock_events=0;rock_reach=0.0;rock_impulse=0.0;rock_just_braced=false;rock_brace_notice=0.0;rock_brace_load=0.0;
 rock_round=0;rock_ambient=false;rock_cooling_passed=false;
@@ -3824,8 +3827,7 @@ unit() network_release=fn{if(kit_ready&&compute_docked){mounted_site=0;compute_d
 f64(i32,i32) eva_leg_sample=fn(ls_side,ls_field){
     f64 ls_side_turn=core.float_extend<f64>(wrap_yaw(yaw-body_yaw));
     i32 ls_mode=legs.posture(core.float_extend<f64>(thrust_x*thrust_x+thrust_y*thrust_y+thrust_z*thrust_z),ls_side_turn,deck==1&&mode==2,wall_contact);
-    f64 ls_blend=object_animation.leg_weight(field_anim_state);
-    legs.Leg ls_l=if(deck==1&&mode==0&&ls_blend>0.001){object_animation.leg_pose(ls_side,ls_blend,core.float_extend<f64>(thrust_x*thrust_x+thrust_y*thrust_y+thrust_z*thrust_z),ls_side_turn)}else{legs.leg(ls_mode,ls_side,ls_side_turn)};
+    legs.Leg ls_l=object_animation.solved_leg(ls_side,if(ls_side==0){suit_left_ankle}else{suit_right_ankle});
     f64[13] ls_data=[core.sint_to_float<f64>(ls_mode),ls_l.hip.x,ls_l.hip.y,ls_l.hip.z,ls_l.knee.x,ls_l.knee.y,ls_l.knee.z,ls_l.heel.x,ls_l.heel.y,ls_l.heel.z,ls_l.toe.x,ls_l.toe.y,ls_l.toe.z];
     if(ls_field>=0&&ls_field<13){ls_data[core.int_extend<u64>(ls_field)]}else{0.0}
 };
@@ -4534,6 +4536,14 @@ unit(f64) advance_field_pose=fn(elapsed){
  avatar_kinematics.Vec actual_contact=avatar_kinematics.add(center,avatar_kinematics.mul(outward,radius));
  f64 kg=if(use_field){field_motion.value(field_target,14)}else{if(cargo_held){8.0}else{if(power_held&&power_module.im>0.0){1.0/power_module.im}else{0.0}}};
  field_anim_state=object_animation.tick(field_anim_state,elapsed,false,shoulder,at_rest,elbow_pole,actor_front,actual_contact,outward,can_see,held_now,kg,field_anim_impact,field_anim_push);
+ f64 suit_brace=if(wall_contact||mode==2){1.0}else{object_animation.leg_weight(field_anim_state)};
+ f64 suit_turn=core.float_extend<f64>(wrap_yaw(yaw-body_yaw));
+ avatar_kinematics.Vec acceleration=avatar_kinematics.v(core.float_extend<f64>(thrust_x),core.float_extend<f64>(thrust_y),core.float_extend<f64>(thrust_z));
+ f64 side_drive=avatar_kinematics.dot(acceleration,suit_axes.right);
+ f64 up_drive=avatar_kinematics.dot(acceleration,suit_axes.up);
+ f64 front_drive=avatar_kinematics.dot(acceleration,suit_axes.forward);
+ suit_left_ankle=object_animation.advance_ankle(suit_left_ankle,0,elapsed,side_drive,up_drive,front_drive,suit_turn,suit_brace);
+ suit_right_ankle=object_animation.advance_ankle(suit_right_ankle,1,elapsed,side_drive,up_drive,front_drive,suit_turn,suit_brace);
  field_anim_impact=0.0;
 };
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) avatar_object_pose=fn(ax0,ay0,az0,rx0,ry0,rz0,px0,py0,pz0,fx0,fy0,fz0){

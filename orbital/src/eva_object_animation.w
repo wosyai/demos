@@ -47,9 +47,25 @@ Pose(Motion,a.Vec,a.Vec,a.Vec) pose=fn(state,shoulder,pole,forward){
  a.Axes b=frame(forward,pole);a.Vec w=a.add(shoulder,world(b,state.wrist_local));a.Arm arm=a.elbow(shoulder,w,0.25,0.23,pole);
  {.elbow=arm.elbow;.wrist=arm.wrist;.palm=a.normalized(world(b,state.palm));.closure=state.close_amount;.legs=leg_weight(state);.phase=state.phase;}
 };
-l.V(l.V,l.V,f64) mix=fn(q,b,w){l.v(q.x+(b.x-q.x)*w,q.y+(b.y-q.y)*w,q.z+(b.z-q.z)*w)};
-l.Leg(i32,f64,f64,f64) leg_pose=fn(side,blend,thrust,turn){
- i32 mode=l.posture(thrust,turn,false,false);l.Leg base=l.leg(mode,side,turn);l.Leg brace=l.leg(3,side,turn);
- {.hip=base.hip;.knee=mix(base.knee,brace.knee,blend);.toe=mix(base.toe,brace.toe,blend);.heel=mix(base.heel,brace.heel,blend);}
+# The boot is the inertial target. The knee is solved from that target, never independently blended.
+struct copy Ankle {a.Vec position;a.Vec velocity;}
+Ankle(i32) rest_ankle=fn(side){
+ f64 sign=if(side==0){-1.0}else{1.0};
+ {.position=a.v(sign*0.17,-1.46,-0.02);.velocity=a.v(0.0,0.0,0.0);}
+};
+Ankle(Ankle,i32,f64,f64,f64,f64,f64,f64,f64) advance_ankle=fn(prior,side,dt,drive_x,drive_y,drive_z,turn,brace){
+ f64 sign=if(side==0){-1.0}else{1.0};
+ f64 crouch=m.clamp(brace,0.0,1.0);
+ a.Vec target=a.v(sign*(0.17+0.08*crouch)-0.12*drive_x+0.055*turn,-1.46+0.17*crouch-0.065*drive_y,-0.02+0.19*crouch-0.21*drive_z+0.11*turn*sign);
+ a.Vec acc=a.sub(a.mul(a.sub(target,prior.position),64.0),a.mul(prior.velocity,13.5));
+ a.Vec speed=a.add(prior.velocity,a.mul(acc,dt));
+ {.position=a.add(prior.position,a.mul(speed,dt));.velocity=speed;}
+};
+l.Leg(i32,Ankle) solved_leg=fn(side,ankle){
+ f64 sign=if(side==0){-1.0}else{1.0};
+ a.Vec hip=a.v(sign*0.14,-0.67,-0.03);
+ a.Arm chain=a.elbow(hip,ankle.position,0.42,0.41,a.v(sign*0.13,0.0,1.0));
+ l.V boot=l.v(chain.wrist.x,chain.wrist.y,chain.wrist.z);
+ {.hip=l.v(hip.x,hip.y,hip.z);.knee=l.v(chain.elbow.x,chain.elbow.y,chain.elbow.z);.toe=l.plus(boot,l.v(0.0,0.0,0.17));.heel=l.plus(boot,l.v(0.0,-0.03,-0.07));}
 };
 %%end
