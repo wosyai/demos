@@ -34,7 +34,7 @@ vec3 equipmentLight(vec3 lit,vec3 n,vec3 worldDx,vec3 worldDy){
  float stroke=1.-smoothstep(.007,.007+aaY,abs(lift-tip));
  // Leave the keyboard strip clear; the visible metal is still selectable when the cue is cropped.
  float aboveControls=smoothstep(-.86,-.83,p.y*optics.y/-p.z);
- return mix(highlighted,vec3(.85,1.,.94),.94*ends*stroke*aboveControls);
+ return mix(highlighted,interactionLight(highlighted,n),.94*ends*stroke*aboveControls);
 }
 void main(){
  vec3 worldDx=dFdx(world),worldDy=dFdy(world);
