@@ -2859,11 +2859,11 @@ f32(f32,f32,f32,f32) cooling_berth_delta=fn(position,requested,low,high){
 unit(f32,f32,f32,f32) cooling_berth_move=fn(dt,dx,dy,dz){
     if(dt>0.0&&mounted_site==1&&berth_refilled&&(cooling_spare==2||cooling_spare==3)&&visor_phase==0&&oxygen_seconds>0.0&&(dx!=0.0||dy!=0.0||dz!=0.0)){
         compute.Hull coupler=part(1,compute.fixture_start(1));
-        compute.Hull latch=part(1,compute.fixture_start(1)+2);
+        compute.Hull berth_latch_hull=part(1,compute.fixture_start(1)+2);
         f32 cx=metres(coupler.x);f32 cy=metres(coupler.y);f32 cz=metres(coupler.z);
         f32 pace=0.55*dt;
-        vx=cooling_berth_delta(pilot_x,dx*pace,cx-1.30,metres(latch.x)+0.60)/dt;
-        vy=cooling_berth_delta(pilot_y,dy*pace,cy-1.30,metres(latch.y)+0.90)/dt;
+        vx=cooling_berth_delta(pilot_x,dx*pace,cx-1.30,metres(berth_latch_hull.x)+0.60)/dt;
+        vy=cooling_berth_delta(pilot_y,dy*pace,cy-1.30,metres(berth_latch_hull.y)+0.90)/dt;
         vz=cooling_berth_delta(pilot_z,dz*pace,cz+0.58,cz+1.25)/dt;
         flight_move(dt);
         vx=0.0;vy=0.0;vz=0.0;
