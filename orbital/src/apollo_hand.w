@@ -462,6 +462,14 @@ Carry(rig.Vec,rig.Vec,rig.Vec,rig.Vec) pose_object=fn(a,rest,pole,forward){
    .weight=weight;.closure=scene.avatar_object_motion(6);};m
  }
 };
+Carry(Carry,Carry) pose_acquire_blend=fn(prior,arriving){
+ f64 w=arriving.weight+prior.weight*(1.0-arriving.weight);
+ if(w<=0.0){empty_carry}else{
+  f64 acquire_part=arriving.weight/w;
+  Carry mixed={.shown=true;.wrist=rig.mix(prior.wrist,arriving.wrist,acquire_part);.palm=rig.normalized(rig.mix(prior.palm,arriving.palm,acquire_part));
+    .weight=w;.closure=prior.closure*(1.0-arriving.weight)+arriving.closure;};mixed
+ }
+};
 rig.Vec(rig.Vec,Carry,rig.Vec,bool,f64) pose_forward=fn(controller,motion,rail,align,weight){
  if(motion.shown){rig.normalized(rig.mix(controller,motion.palm,motion.weight))}
  else{if(align){rig.normalized(rig.mix(controller,rail,weight))}else{controller}}
@@ -530,7 +538,8 @@ i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool) solve_stock_arm=fn(si
  Carry ambient=if((route&8)!=0){pose_ambient(side,rig.length(rig.sub(joint_origin(palm),d)))}else{empty_carry};
  f64 fit=rig_read(5,side,6);
  i32 held=pose_grip(route,if(scene.field_grip(side,0)==1.0){1}else{0},if(debris_weight>0.0){1}else{0},if(equipped){1}else{0},fit);
- Carry motion=if(ambient.shown){ambient}else{if((held&1)!=0){pose_object(a,rest,pole,body.forward)}else{empty_carry}};
+ Carry arm_approach=if((held&1)!=0){pose_object(a,rest,pole,body.forward)}else{empty_carry};
+ Carry motion=if(scene.field_grip(side,15)>0.0){pose_acquire_blend(arm_approach,ambient)}else{if(ambient.shown){ambient}else{arm_approach}};
  bool mmu=(held&2)!=0&&!motion.shown;
  rig.Vec target=pose_target(clear_target,motion,debris,debris_weight);
  f64 span=if(reach!=0.0){rig.length(rig.sub(target,a))-(rig.length(rig.sub(a,b))+rig.length(rig.sub(b,d)))}else{0.0};
@@ -582,7 +591,8 @@ i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool,rig.Vec) solve_procedu
  Carry ambient=if((route&8)!=0){pose_ambient(side,depth)}else{empty_carry};
  i32 rail=pose_rail(if(known){1}else{0},side,reach,frame_lane(9));
  i32 held=pose_grip(route,if(scene.field_grip(side,0)==1.0){1}else{0},0,0,0.0);
- Carry motion=if(ambient.shown){ambient}else{if((held&1)!=0){pose_object(shoulder,rest,pole,body.forward)}else{empty_carry}};
+ Carry arm_approach=if((held&1)!=0){pose_object(shoulder,rest,pole,body.forward)}else{empty_carry};
+ Carry motion=if(scene.field_grip(side,15)>0.0){pose_acquire_blend(arm_approach,ambient)}else{if(ambient.shown){ambient}else{arm_approach}};
  i32 wrist_kind=suit_wrist_route(0,route&3,if(motion.shown){1}else{0},reach);
  rig.Vec reach_target=if(wrist_kind==0){rest}else{
   if(wrist_kind==1){rig.approach(rest,pose_grip_data(c,known),reach,(rail&4)!=0)}else{rig.mix(rest,endpoint,reach)}

@@ -1760,7 +1760,7 @@ f32(i32,i32) cargo_shell=fn(slot,field){
         if(field==3){box0.hx}else{if(field==4){box0.hy}else{if(field==5){box0.hz}else{if(field==6){if(slot==4){1.0}else{if(slot>=11){2.0}else{0.0}}}else{0.0}}}}}}}
     }
 };
-bool() interaction_hands_free=fn{field_motion.held()<0&&relay_carried_part==0&&cooling_spare!=2&&rock_hold<=0.0};
+bool() interaction_hands_free=fn{field_motion.held()<0&&field_motion.acquire_target()<0&&relay_carried_part==0&&cooling_spare!=2&&rock_hold<=0.0};
 bool() spare_reachable=fn{
     f32 dx=pilot_x-cargo_drift_x;f32 dy=pilot_y-cargo_drift_y;f32 dz=pilot_z-cargo_drift_z;
     deck==1&&!atmosphere&&cooling_spare==1&&interaction_hands_free()&&dx*dx+dy*dy+dz*dz<=1.44&&camera_clip(pilot_x,pilot_y,pilot_z,cargo_drift_x,cargo_drift_y,cargo_drift_z)>=0.97
@@ -4318,13 +4318,18 @@ spacebody.B(bool) field_suit=fn(free){
 };
 unit(f32) field_stationary=fn(dt){
  field_update_hull();
- if(field_motion.held()>=0){field_motion.drop();};
+ if(field_motion.held()>=0||field_motion.acquire_target()>=0){field_motion.drop();};
  field_motion.step(field_suit(false),0.0,field_hands(),core.float_extend<f64>(dt));
 };
 unit(f32) field_flight=fn(dt){
  if(!field_started||deck!=1||dt<=0.0){flight_move(dt);}else{
    field_update_hull();
    f64 t=core.float_extend<f64>(dt);
+   i32 arriving=field_motion.acquire_target();
+   if(arriving>=0){
+    if(visor_phase==0&&!atmosphere&&mounted_site==0&&mode==0){field_motion.advance_acquire(field_grab_candidate(arriving),t);}
+    else{field_motion.cancel_acquire();};
+   };
    spacebody.B before=field_suit(true);
    i32 impact_before=field_motion.event(1);
    spacebody.B after=field_motion.step(before,0.38,field_hands(),t);
@@ -4473,7 +4478,7 @@ i32(f32,f32,f32,f32,f32,f32) world_use_ray=fn(ox,oy,oz,dx,dy,dz){
  }
 };
 i32() secondary_ready=fn{
- if(visor_phase!=0){0}else{if(field_motion.held()>=0&&deck==1&&!atmosphere){2}
+ if(visor_phase!=0){0}else{if((field_motion.held()>=0||field_motion.acquire_target()>=0)&&deck==1&&!atmosphere){2}
  else{if(relay_carried_part!=0&&mounted_site==0){3}
  else{if(rock_hold>0.0){4}
  else{if(cooling_spare==2&&mounted_site==0&&mode==0){5}

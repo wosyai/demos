@@ -14,6 +14,9 @@ i32 grip=-1;
 i32 grip_hands=0;
 s.V second_anchor=zero;
 f64 release_time=0.0;
+f64 release_amplitude=1.0;
+i32 pending_grip=-1;
+f64 approach_time=0.0;
 s.V release_left=zero;s.V release_right=zero;
 s.V release_left_normal=zero;s.V release_right_normal=zero;
 s.V anchor={.x=0.0;.y=0.0;.z=0.0;};
@@ -22,7 +25,7 @@ i32[4] events=[0,0,0,0];f64 contact_strength=0.0;
 unit(i32) emit=fn(id){u64 k=core.int_extend<u64>(id);events[0]=events[0]+1;events[k]=events[k]+1;};
 i32(i32) event=fn(id){if(id>=0&&id<4){events[core.int_extend<u64>(id)]}else{0}};
 unit(i32) wipe=fn(i){if(i<13){rows[core.int_extend<u64>(i)]=blank;wipe(i+1);};};
-unit() reset=fn(){wipe(0);grip=-1;grip_hands=0;release_time=0.0;};
+unit() reset=fn(){wipe(0);grip=-1;grip_hands=0;release_time=0.0;pending_grip=-1;approach_time=0.0;};
 unit(i32,i32,s.V,s.V,s.V,s.V,s.V,f64,f64,f64) seed=fn(i,mesh,p,u,w,x,y,r,mass,group){
  if(i>=0&&i<13&&mass>0.0&&r>0.0){
  s.B b={.p=p;.u=u;.w=w;.x=x;.y=y;.im=1.0/mass;.ii=2.5/(mass*r*r);};
@@ -82,28 +85,61 @@ Grip(i32,s.B,Hands) candidate=fn(i,suit,h){
   }
  }
 };
-bool(i32,Grip) take=fn(i,q){if(i>=0&&i<13&&grip<0&&q.count>0){
+f64(f64) grip_ease=fn(t){t*t*(3.0-2.0*t)};
+i32() acquire_target=fn{pending_grip};
+unit(Prop,s.V,s.V) capture_hands=fn(pose,left,right){
+ release_left=left;release_right=right;
+ release_left_normal=s.unit_v(s.sub(left,pose.body.p));
+ release_right_normal=s.unit_v(s.sub(right,pose.body.p));
+};
+unit(i32,Grip) begin_grip=fn(i,q){
  Prop a=rows[core.int_extend<u64>(i)];anchor=local(a.body,q.left);second_anchor=local(a.body,q.right);
- grip=i;grip_hands=q.count;release_time=0.0;emit(2);true}else{false}};
-bool() drop=fn(){
- bool ok=grip>=0;
- if(ok&&grip_hands==2){
-  Prop departing=rows[core.int_extend<u64>(grip)];
-  release_left=hand_point(departing,0);release_right=hand_point(departing,1);
-  release_left_normal=s.unit_v(s.sub(release_left,departing.body.p));
-  release_right_normal=s.unit_v(s.sub(release_right,departing.body.p));
-  release_time=0.28;
+ grip=i;grip_hands=q.count;release_time=0.0;pending_grip=-1;approach_time=0.0;emit(2);
+};
+bool(i32,Grip) take=fn(i,q){if(i>=0&&i<13&&grip<0&&pending_grip<0&&q.count>0){
+ if(q.count==2){
+  pending_grip=i;approach_time=0.0;release_time=0.0;capture_hands(rows[core.int_extend<u64>(i)],q.left,q.right);
+ }else{begin_grip(i,q);};
+ true
+}else{false}};
+bool() cancel_acquire=fn{
+ if(pending_grip<0){false}else{
+  release_amplitude=grip_ease(m.clamp(approach_time/0.25,0.0,1.0));
+  release_time=0.28;pending_grip=-1;approach_time=0.0;true
+ }
+};
+unit(Grip,f64) advance_acquire=fn(q,dt){
+ if(pending_grip>=0&&dt>0.0){
+  if(q.count!=2){cancel_acquire();}
+  else{
+   i32 target=pending_grip;
+   approach_time=approach_time+dt;
+   if(approach_time>=0.25){begin_grip(target,q);}
+   else{capture_hands(rows[core.int_extend<u64>(target)],q.left,q.right);};
+  };
  };
- grip=-1;grip_hands=0;if(ok){emit(3);};ok
+};
+bool() drop=fn(){
+ if(pending_grip>=0){cancel_acquire()}else{
+  bool ok=grip>=0;
+  if(ok&&grip_hands==2){
+   Prop departing=rows[core.int_extend<u64>(grip)];
+   capture_hands(departing,hand_point(departing,0),hand_point(departing,1));
+   release_amplitude=1.0;release_time=0.28;
+  };
+  grip=-1;grip_hands=0;if(ok){emit(3);};ok
+ }
 };
 i32() held=fn(){grip};
 f64(i32,i32) grip_sample=fn(side,lane){
  bool active=grip>=0&&((side==0&&grip_hands!=1)||(side==1&&grip_hands!=3));
  if(side<0||side>1){0.0}else{if(!active){
-  if(release_time<=0.0||lane<8||lane>14){0.0}else{
-   if(lane==8){f64 t=release_time/0.28;t*t*(3.0-2.0*t)}
+  if((release_time<=0.0&&pending_grip<0)||lane<8||lane>15){0.0}else{
+   if(lane==15){if(pending_grip>=0){1.0}else{0.0}}
+   else{if(lane==8){if(pending_grip>=0){grip_ease(m.clamp(approach_time/0.25,0.0,1.0))}
+                      else{release_amplitude*grip_ease(release_time/0.28)}}
    else{if(lane<=11){axis(if(side==0){release_left}else{release_right},lane-9)}
-        else{axis(if(side==0){release_left_normal}else{release_right_normal},lane-12)}}
+        else{axis(if(side==0){release_left_normal}else{release_right_normal},lane-12)}}}
   }
  }else{
   Prop p=rows[core.int_extend<u64>(grip)];s.V q=hand_point(p,side);
