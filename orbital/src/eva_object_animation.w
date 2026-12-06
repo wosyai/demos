@@ -11,6 +11,13 @@ a.Vec(a.Vec,a.Vec,f64) track=fn(current,goal,max_step){
  a.Vec delta=a.sub(goal,current);f64 n=a.length(delta);
  if(n<=max_step){goal}else{a.add(current,a.mul(delta,max_step/n))}
 };
+a.Vec(a.Vec,a.Vec,f64,f64) settle_joint=fn(current,goal,seconds,speed){
+ a.Vec error=a.sub(goal,current);f64 length=a.length(error);
+ if(length<0.00015){goal}else{
+  f64 fraction=seconds*13.0/(1.0+seconds*13.0);
+  track(current,goal,m.clamp(length*fraction,0.0,speed*seconds))
+ }
+};
 a.Axes(a.Vec,a.Vec) frame=fn(front,pole){
  a.Vec f=if(a.length(front)>0.00001){a.normalized(front)}else{a.v(0.0,0.0,-1.0)};a.Vec sideways=a.cross(f,pole);a.Vec r=if(a.length(sideways)>0.00001){a.normalized(sideways)}else{a.normalized(a.cross(f,if(m.abs(f.y)<0.9){a.v(0.0,1.0,0.0)}else{a.v(1.0,0.0,0.0)}))};a.Vec u=a.cross(r,f);
  {.forward=f;.right=r;.up=u;}
@@ -31,13 +38,13 @@ Motion(Motion,f64,bool,a.Vec,a.Vec,a.Vec,a.Vec,a.Vec,a.Vec,bool,bool,f64,f64,i32
  f64 thrust=a.smooth(push/0.18)*a.smooth((0.34-push)/0.09);
  a.Vec desired=if(aims){local(basis,delta)}else{a.add(local_rest,a.v(0.0,0.04*brace,0.17*thrust-0.08*brace))};
  f64 span=a.length(desired);a.Vec goal=if(span>0.477){a.mul(desired,0.477/span)}else{desired};
- a.Vec wrist=track(before,goal,dt*(if(held){1.65-load*0.50}else{1.9}));
+ a.Vec wrist=settle_joint(before,goal,dt,if(held){1.65-load*0.50}else{1.9});
  a.Vec palm_target=if(aims){local(basis,a.mul(a.normalized(normal),-1.0))}else{a.v(0.0,0.0,1.0)};
  f64 grip=follow(prev.close_amount,if(held){1.0}else{0.0},dt*(if(held){7.0}else{9.0}));
  bool mounted=wrist.x==local_rest.x&&wrist.y==local_rest.y&&wrist.z==local_rest.z;
  i32 phase=if(held){2}else{if(prev.phase==2||grip>0.0){3}else{if(aims){1}else{if(thrust>0.0){4}
   else{if(brace>0.04){5}else{if(mounted){0}else{6}}}}}};
- {.wrist_local=wrist;.palm=track(prev.palm,palm_target,dt*6.0);.close_amount=grip;.brace_amount=brace;.push=push;.seq=push_seq;.phase=phase;}
+ {.wrist_local=wrist;.palm=settle_joint(prev.palm,palm_target,dt,6.0);.close_amount=grip;.brace_amount=brace;.push=push;.seq=push_seq;.phase=phase;}
  }};
 f64(Motion) leg_weight=fn(state){
  f64 kick=a.smooth(state.push/0.17)*a.smooth((0.34-state.push)/0.09);
