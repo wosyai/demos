@@ -1673,7 +1673,8 @@ f32 cargo_door_clock=0.0;
 f32 cargo_transfer_clock=0.0;
 f32 cargo_transfer_seconds=5.2;
 f32 cargo_port_x=-1.266;f32 cargo_port_y=0.27;f32 cargo_port_z=-2.60;
-f32() hatch_swing=fn{f32 u=limit(cargo_door_clock/0.70,0.0,1.0);1.57079633*u*u*(3.0-2.0*u)};
+f32(f32) hatch_angle_at=fn(door_elapsed){f32 u=limit(door_elapsed/0.70,0.0,1.0);1.57079633*u*u*(3.0-2.0*u)};
+f32() hatch_swing=fn{hatch_angle_at(cargo_door_clock)};
 bool cargo_eject_played=false;
 f32 cargo_launch_speed=0.09;
 f32 cargo_backlight_wait=0.0;
@@ -2856,6 +2857,27 @@ f32(f32,f32,f32,f32) cooling_berth_delta=fn(position,requested,low,high){
     f32 upper=if(position<high){high-position}else{0.0};
     limit(requested,lower,upper)
 };
+unit(f32) advance_opening_lid=fn(door_dt){
+ f32 old_angle=hatch_swing();f32 next_angle=hatch_angle_at(cargo_door_clock+door_dt);
+ if(door_dt>0.0&&next_angle>old_angle&&pilot_x> -3.0&&pilot_x<1.8&&pilot_z> -4.9&&pilot_z< -0.6){
+  f64 now_angle=core.float_extend<f64>(next_angle);f64 before_angle=core.float_extend<f64>(old_angle);
+  avatar_kinematics.Vec next_normal=avatar_kinematics.v(projection.cos(now_angle),0.0,-projection.sin(now_angle));
+  avatar_kinematics.Vec prev_normal=avatar_kinematics.v(projection.cos(before_angle),0.0,-projection.sin(before_angle));
+  avatar_kinematics.Vec radial=avatar_kinematics.v(projection.sin(now_angle),0.0,projection.cos(now_angle));
+  avatar_kinematics.Axes actor_axes=avatar_kinematics.facing(core.float_extend<f64>(body_yaw),core.float_extend<f64>(body_pitch));
+  avatar_kinematics.Vec actor_origin=avatar_kinematics.v(core.float_extend<f64>(pilot_x),core.float_extend<f64>(pilot_y),core.float_extend<f64>(pilot_z));
+  f32 travel_needed=core.float_trunc<f32>(eva_contact.opening_lid_step(0,actor_axes,actor_origin,prev_normal,next_normal,radial,0.0));
+  if(travel_needed>0.0){
+   f32 old_px=pilot_x;f32 old_pz=pilot_z;f32 saved_dx=vx;f32 saved_dy=vy;f32 saved_dz=vz;
+   f32 panel_nx=core.float_trunc<f32>(next_normal.x);f32 panel_nz=core.float_trunc<f32>(next_normal.z);
+   vx=panel_nx*travel_needed/door_dt;vy=0.0;vz=panel_nz*travel_needed/door_dt;
+   flight_move(door_dt);
+   f32 clearance=(pilot_x-old_px)*panel_nx+(pilot_z-old_pz)*panel_nz;
+   vx=saved_dx;vy=saved_dy;vz=saved_dz;
+   cargo_door_clock=cargo_door_clock+door_dt*limit(clearance/travel_needed,0.0,1.0);
+  }else{cargo_door_clock=cargo_door_clock+door_dt;};
+ }else{cargo_door_clock=cargo_door_clock+door_dt;};
+};
 unit(f32,f32,f32,f32) cooling_berth_move=fn(dt,dx,dy,dz){
     if(dt>0.0&&mounted_site==1&&berth_refilled&&(cooling_spare==2||cooling_spare==3)&&visor_phase==0&&oxygen_seconds>0.0&&(dx!=0.0||dy!=0.0||dz!=0.0)){
         compute.Hull coupler=part(1,compute.fixture_start(1));
@@ -3072,7 +3094,7 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
     };
     if(cargo_fill_stage==2&&cargo_transfer_clock<cargo_transfer_seconds){cargo_transfer(d);};
     if(cargo_fill_stage==3){
-        cargo_door_clock=cargo_door_clock+d;
+        advance_opening_lid(d);
         if(cargo_door_clock<=0.70+d){publish_actuators(HATCH_GEOMETRY);};
         if(cargo_door_clock>=0.70){
             if(!cargo_eject_played){cargo_eject_played=true;cargo_signal(5);};

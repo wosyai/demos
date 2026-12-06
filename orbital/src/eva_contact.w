@@ -55,6 +55,22 @@ art.Vec(art.Axes,i32) body_axis=fn(body,id){
 f64(art.Vec,art.Vec) support_radius=fn(axis,half){
     math.abs(axis.x)*half.x+math.abs(axis.y)*half.y+math.abs(axis.z)*half.z
 };
+f64(art.Axes,art.Vec,art.Vec) body_support=fn(body,direction,half){
+ support_radius(art.v(art.dot(direction,body.forward),art.dot(direction,body.up),art.dot(direction,body.right)),half)
+};
+f64(i32,art.Axes,art.Vec,art.Vec,art.Vec,art.Vec,f64) opening_lid_step=fn(index,body,origin,old_normal,new_normal,new_radius,best){
+ if(index>=10){best}else{
+  Probe contact_probe=register(index);
+  art.Vec center=art.add(origin,rotate(body,contact_probe.local));
+  art.Vec hinge_offset=art.sub(center,art.v(-1.266,0.27,-3.239));
+  f64 past_gap=art.dot(hinge_offset,old_normal)-body_support(body,old_normal,contact_probe.half)-0.018;
+  f64 next_gap=art.dot(hinge_offset,new_normal)-body_support(body,new_normal,contact_probe.half)-0.018;
+  f64 rim_x=hi(0.0,math.abs(art.dot(hinge_offset,new_radius)-0.639)-body_support(body,new_radius,contact_probe.half));
+  f64 rim_y=hi(0.0,math.abs(hinge_offset.y)-body_support(body,art.v(0.0,1.0,0.0),contact_probe.half));
+  f64 moved=if(art.dot(hinge_offset,old_normal)>=0.0&&rim_x*rim_x+rim_y*rim_y<=0.639*0.639){hi(0.0,lo(-next_gap,past_gap-next_gap))}else{0.0};
+  opening_lid_step(index+1,body,origin,old_normal,new_normal,new_radius,hi(best,moved))
+ }
+};
 Sweep(i32,art.Axes,art.Vec,art.Vec,art.Vec,art.Vec,f64,f64,Sweep) intervals=fn(i,body,offset,velocity,actor,stage,dt,padding,best){
     if(i==15||!best.possible){best}else{
         art.Vec raw_axis=if(i<3){unit_axis(i)}else{if(i<6){body_axis(body,i-3)}else{
