@@ -82,6 +82,18 @@ for(let n=0;n<6000;n++){
  if(n%180===0)console.log('TRACK',n,'pilot',S.slice(0,8),'prop',target,'r',r,'ready',e.field_ready?.(id), 'LOS',e.camera_clip(...eye,...target));
  if(!process.argv.includes("--bump")&&nearWithMomentum&&e.field_ready(id)>0){
   assert.equal(e.field_ready(id),heavy?2:1);
+  assert.equal(e.field_event(2),begin,'getting within reach must not pick the target up');
+  assert.equal(e.field_grip(2,0),0,'a click must precede grip');
+  if(!heavy){
+    const yaw=S[21],pitch=S[22];
+    const right=[Math.cos(yaw),0,Math.sin(yaw)],forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
+    const up=[-Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),Math.cos(yaw)*Math.sin(pitch)];
+    const local=(x,y,z)=>S.slice(0,3).map((value,k)=>value+x*right[k]+y*up[k]+z*forward[k]);
+    const pole=right.map((value,k)=>-.51*value-up[k]);
+    e.avatar_object_pose(...local(-.255,-.167,.085),...local(-.2887152623,-.1758412891,.4841333545),...pole,...forward);
+    assert.notEqual(e.avatar_object_motion(8),1,'the apple must not trigger a reach animation before pickup');
+    assert.equal(e.avatar_object_motion(6),0,'the hand must not close around an unselected apple');
+  }
   assert.equal(e.world_use_ray(...eye,...ray.map(x=>-x)),0);
   assert.equal(e.world_use_ray(...eye,...ray),id);
   console.log("APPLE-CATCH",JSON.stringify({n,S:S.slice(0,9),V:V.slice(38,46),ray,center:target,propV:pv,ready:e.field_ready(id)}));actual=true;break;
