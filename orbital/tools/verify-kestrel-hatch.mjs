@@ -184,17 +184,28 @@ if(!empty){
  assert.equal(e.cargo_guidance(0),8,'after exiting the Kestrel, guidance leads to the real cooling berth');
  const dock=[1,2,3].map(e.cargo_guidance);
  fly(dock[0],dock[1],dock[2]+.86,2,.12);
- assert.equal(e.context_action(),101,'mount the coupler');
- assert.equal(e.context_action(),101,'refill while docked');
+ const clickMode=process.argv.includes('--click')||process.argv.includes('--click-chase');
+ if(process.argv.includes('--click-chase')){
+  e.camera_mode(3);for(let i=0;i<10;i++)e.camera_advance(.05,0);
+  assert.equal(e.camera_mode(0),1);
+ }
+ const useFixture=()=>{
+  if(!clickMode)return e.context_action();
+  e.project_visual(1,16/9,2);
+  const eye=V.slice(38,41),focus=[1,2,3].map(e.cargo_guidance);
+  return e.world_use_ray(...eye,...focus.map((value,i)=>value-eye[i]));
+ };
+ assert.equal(useFixture(),101,'mount the coupler');
+ assert.equal(useFixture(),101,'refill while docked');
  for(const [id,route,phase] of [[102,12,3],[103,13,4]]){
   assert.equal(e.cargo_guidance(0),route);
   const aim=[1,2,3].map(e.cargo_guidance);
   fly(aim[0],aim[1],aim[2]+.90,.6,.12);
   assert.equal(stage(),phase-1,'arrival alone cannot seat or lock the cartridge');
-  assert.equal(e.context_action(),id);
+  assert.equal(useFixture(),id);
   assert.equal(stage(),phase);
  }
- console.log('Cooling satellite: physical egress, approach, dock, refill, seat and lock passed.');
+ console.log('Cooling satellite: physical egress, approach, dock, refill, seat and lock passed with',clickMode?(e.camera_mode(0)?'third-person click rays':'first-person click rays'):'context input');
 
 
 
