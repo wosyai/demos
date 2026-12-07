@@ -276,18 +276,19 @@ let glow=null,relayDebris=null,relayPose=null,relaySparks=null,relayFx=null;
 function relayAssetReady(){return menuPolicy?.relay_asset_ready()??0;}
 function requestRelayAsset(event=1,fact=0){
  if(flightFailed())return;
- const packet=menuPolicy?.relay_asset(event,fact)??0;
- if(!(packet&1))return;
+ const request=menuPolicy?.relay_asset_request(event,fact)??0;
+ if(!request)return;
+ const field=menuPolicy.relay_asset_native;
  engine?.relay_render_ready(relayAssetReady());
  void Promise.resolve().then(async()=>{
-  const draw=await nativeEffects.debris(resource(32),relayPartsPolicy.decodeDebris,["default","reload"][packet>>1&1],menuPolicy.relay_asset_deadline(),startupDiagnostic(2));
+  const draw=await nativeEffects.debris(resource(field(0)),relayPartsPolicy.decodeDebris,["default","reload"][request-1],field(1),startupDiagnostic(field(2)));
   if(flightFailed())return;
   if(typeof draw!=="function"||gl.isContextLost())throw Error("Relay renderer unavailable");
   relaySparks=nativeEffects.sparks();
   if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Relay WebGL initialization failed.");
   relayDebris=draw;invalidate();
-  menuPolicy.relay_asset(3,0);engine?.relay_render_ready(relayAssetReady());
- }).catch(error=>{menuPolicy.relay_asset(4,0);engine?.relay_render_ready(relayAssetReady());failRequiredAsset(3,error);});
+  engine?.relay_render_ready(menuPolicy.relay_asset_native_receipt(true));
+ }).catch(error=>{engine?.relay_render_ready(menuPolicy.relay_asset_native_receipt(false));failRequiredAsset(field(3),error);});
 }
 let menuPolicy=null,menuRows=null,menuText="";
 const visualTelemetrySlots=new Array(7).fill("");

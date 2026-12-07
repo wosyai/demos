@@ -701,7 +701,17 @@ i32(i32,i32) relay_asset=fn(event,fact){
  else{if(event==4){if(relay_load_state==1){relay_load_state=3;};relay_load_state}
  else{if(event==5&&fact!=0&&relay_load_state==3){relay_load_begin(true)}else{if(event==6){relay_load_begin(relay_load_state==3)}else{0}}}}}}}
 };
-i32() relay_asset_deadline=fn{12000};
+i32(i32,i32) relay_asset_request=fn(event,fact){
+ i32 admission=relay_asset(event,fact);
+ if((admission&1)!=0){1+(admission>>1&1)}else{0}
+};
+i32(i32) relay_asset_native=fn(lane){
+ if(lane==0){32}else{if(lane==1){12000}else{if(lane==2){2}else{3}}}
+};
+i32(bool) relay_asset_native_receipt=fn(ready){
+ relay_asset(if(ready){3}else{4},0);
+ relay_asset_ready()
+};
 i32() relay_asset_ready=fn{if(relay_load_state==2){1}else{0}};
 i32(i32,f64,i32) relay_local=fn(active,deck,contact){
  if(active!=0&&deck==1.0&&contact==1){1}else{0}
