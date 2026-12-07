@@ -577,3 +577,22 @@ scene_sky_drawn = "scene_sky_drawn"
 
 [targets.render_scene.profiles.dev]
 main_artifact = "main"
+
+[builders.generic_browser_demo]
+command = ["sh","./tools/generic-browser-demo-builder"]
+toolchain_identity = "llvm-18.1.8;wosy-browser-command-fixture-v1"
+
+[targets.generic_browser_demo]
+root = "tools/fixtures/generic-browser-demo.w"
+
+[targets.generic_browser_demo.artifacts.main]
+artifact = "Main"
+
+[targets.generic_browser_demo.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "generic_browser_demo"
+run_runner = "render_scene_test"
+
+[targets.generic_browser_demo.artifacts.main.profiles.dev.exports]
+show_sample = "show_sample"

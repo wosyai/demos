@@ -5,30 +5,32 @@ browser=extern wasm "render_scene_browser" {
  unsafe unit(*?u8,i32,*?u8,i32) suit_wire;
  unit(f64,f64) shadow_bias;
  unit(f64,f64,f64,f64,f64) grip_uniforms;
- unit(i32,i32,f64,f64,f64,f64) native_command;
  i32(i32) color_command;
  i32(i32) overlay_command;
+};
+native_gl=extern wasm "native_webgl" {
+ unit(i32,i32,f64,f64,f64,f64) execute;
 };
 # OWNERSHIP: WOSY emits an ordered program bind and uniforms. Native reads
 # OWNERSHIP: opcodes and location slots; the values are already complete at the ABI.
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,i32,f64,f64) scene_camera_commands=fn(x,y,z,bx,by,bz,bw,ox,oy,eva,rx,ry){
- browser.native_command(0,0,0.0,0.0,0.0,0.0);
- browser.native_command(3,0,x,y,z,0.0);
- browser.native_command(4,1,bx,by,bz,bw);
- browser.native_command(2,2,ox,oy,0.0,0.0);
- browser.native_command(1,3,core.sint_to_float<f64>(eva),0.0,0.0,0.0);
- browser.native_command(2,4,rx,ry,0.0,0.0);
+ native_gl.execute(0,0,0.0,0.0,0.0,0.0);
+ native_gl.execute(3,0,x,y,z,0.0);
+ native_gl.execute(4,1,bx,by,bz,bw);
+ native_gl.execute(2,2,ox,oy,0.0,0.0);
+ native_gl.execute(1,3,core.sint_to_float<f64>(eva),0.0,0.0,0.0);
+ native_gl.execute(2,4,rx,ry,0.0,0.0);
 };
 unit(i32,i32,i32,f64,f64,f64,f64,f64) scene_orbit_commands=fn(photo,moon,upgraded,spin,cx,cy,cz,radius){
- browser.native_command(5,0,1.0,0.0,0.0,0.0);
- browser.native_command(1,0,1.0,0.0,0.0,0.0);
- browser.native_command(1,1,core.sint_to_float<f64>(photo),0.0,0.0,0.0);
- browser.native_command(5,1,9.0,0.0,0.0,0.0);
- browser.native_command(1,2,9.0,0.0,0.0,0.0);
- browser.native_command(1,3,core.sint_to_float<f64>(moon),0.0,0.0,0.0);
- browser.native_command(1,4,core.sint_to_float<f64>(upgraded),0.0,0.0,0.0);
- browser.native_command(6,5,spin,0.0,0.0,0.0);
- browser.native_command(7,6,cx,cy,cz,radius);
+ native_gl.execute(5,0,1.0,0.0,0.0,0.0);
+ native_gl.execute(1,0,1.0,0.0,0.0,0.0);
+ native_gl.execute(1,1,core.sint_to_float<f64>(photo),0.0,0.0,0.0);
+ native_gl.execute(5,1,9.0,0.0,0.0,0.0);
+ native_gl.execute(1,2,9.0,0.0,0.0,0.0);
+ native_gl.execute(1,3,core.sint_to_float<f64>(moon),0.0,0.0,0.0);
+ native_gl.execute(1,4,core.sint_to_float<f64>(upgraded),0.0,0.0,0.0);
+ native_gl.execute(6,5,spin,0.0,0.0,0.0);
+ native_gl.execute(7,6,cx,cy,cz,radius);
 };
 unit(i32) scene_shadow_bias=fn(detailed){
  if(detailed!=0){browser.shadow_bias(1.1,1.3);}else{browser.shadow_bias(1.25,1.8);};
@@ -438,13 +440,13 @@ f64(i32,i32) scene_equipment_surface=fn(selected,lane){
 };
 i32(i32,i32,f64,f64,f64,f64,f64,f64) scene_equipment_commands=fn(visible,selected,low_x,low_y,low_z,high_x,high_y,high_z){
  i32 id=scene_equipment_id(visible,selected);
- browser.native_command(1,0,core.sint_to_float<f64>(id),0.0,0.0,0.0);
- browser.native_command(1,1,scene_equipment_surface(id,4),0.0,0.0,0.0);
+ native_gl.execute(1,0,core.sint_to_float<f64>(id),0.0,0.0,0.0);
+ native_gl.execute(1,1,scene_equipment_surface(id,4),0.0,0.0,0.0);
  if(id!=0){
-  browser.native_command(6,2,scene_equipment_surface(id,0),0.0,0.0,0.0);
-  browser.native_command(3,3,scene_equipment_surface(id,1),scene_equipment_surface(id,2),scene_equipment_surface(id,3),0.0);
-  browser.native_command(8,4,low_x,low_y,low_z,0.0);
-  browser.native_command(8,5,high_x,high_y,high_z,0.0);
+  native_gl.execute(6,2,scene_equipment_surface(id,0),0.0,0.0,0.0);
+  native_gl.execute(3,3,scene_equipment_surface(id,1),scene_equipment_surface(id,2),scene_equipment_surface(id,3),0.0);
+  native_gl.execute(8,4,low_x,low_y,low_z,0.0);
+  native_gl.execute(8,5,high_x,high_y,high_z,0.0);
  };
  id
 };

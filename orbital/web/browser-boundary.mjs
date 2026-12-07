@@ -220,11 +220,24 @@ export function nativeUniformPort(gl,program,locations,resources=[]){
  ];
  return (opcode,slot,x,y,z,w)=>operations[opcode](opcode===5?slot:locations[slot],x,y,z,w);
 }
+// A module may use this without knowing any other component or host object.
+export function nativeWebGLDispatch(){
+ let receiver;
+ return {
+  imports:{native_webgl:{execute(...record){receiver(...record);}}},
+  withNativePort(port,produce,...args){
+   const previous=receiver;
+   receiver=port;
+   try{return produce(...args);}
+   finally{receiver=previous;}
+  },
+ };
+}
 export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
  let suitAddress,eyeAddress,wasm,packet={},gripRow,earthCss;
- let colorEffect,overlayEffect,nativeEffect;
- const {instance}=await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
-  native_command:(...packet)=>nativeEffect(...packet),
+ let colorEffect,overlayEffect;
+ const dispatch=nativeWebGLDispatch();
+ const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
   color_command:command=>colorEffect(command)??0,
   overlay_command:command=>overlayEffect(command)??0,
   grip_uniforms(...values){gripRow=values;},
@@ -239,13 +252,7 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
  const api=Object.fromEntries(Object.keys(wasm).filter(k=>k.startsWith("scene_")).map(k=>[
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]
  ]));
- return {...api,bias:api.shadowBias,
-  withNativePort(port,produce,...args){
-   const previous=nativeEffect;
-   nativeEffect=port;
-   try{return produce(...args);}
-   finally{nativeEffect=previous;}
-  },
+ return {...api,bias:api.shadowBias,withNativePort:dispatch.withNativePort,
   executeColor(passes,apple,body,pick,effect){
    colorEffect=effect;
    try{return wasm.scene_render_color(passes,apple,body,pick);}
