@@ -3,7 +3,7 @@ from pathlib import Path
 import re,sys
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter, maximum_filter
+from scipy.ndimage import gaussian_filter, maximum_filter, binary_fill_holes, label as components
 root=Path(__file__).resolve().parent.parent
 h=(root/'tools/render-rack-material-proof.py').read_text().split('root,atlas=map',1)[0].replace('W=H=32','W,H=384,720')
 exec(h)
@@ -37,6 +37,12 @@ def link(fragment):
 program=link(frag)
 assert 'return sky+(1.-sky)*foreground;' in frag
 without_foreground=link(frag.replace('return sky+(1.-sky)*foreground;','return sky;'))
+shadow='float transmission=exp(-1.65*visibleSide*(mainDepth+.79*forkDepth));'
+assert shadow in frag
+without_dust=link(frag.replace(shadow,'float transmission=1.;'))
+integration='vec3 unresolved=unresolvedTint*(1.-fade)*skyDensity*peak;'
+assert integration in frag
+only_resolved=link(frag.replace(integration,'vec3 unresolved=vec3(0.);'))
 G.glViewport(0,0,W,H)
 def render(view,variant=program):
  G.glUseProgram(variant)
@@ -47,10 +53,11 @@ def render(view,variant=program):
  return rows[::-1,:,:3].copy()
 
 comparisons=[]
+integration_by_view={}
 for label,view,range_ in (
-    ('portrait beside the moon',(1.18,.605,.82),(40,57)),
-    ('zoom beside the moon',(1.18,.605,.29),(70,95)),
-    ('wide beside the moon',(1.18,.605,1.45),(29,42)),
+    ('portrait beside the moon',(1.18,.605,.82),(28,52)),
+    ('zoom beside the moon',(1.18,.605,.29),(48,83)),
+    ('wide beside the moon',(1.18,.605,1.45),(20,39)),
 ):
  pixels=render(view)
  assert np.array_equal(pixels,render(view)), 'same view must reproduce the same sky'
@@ -61,13 +68,44 @@ for label,view,range_ in (
  print(label,'luminance',round(g.mean(),2),'bright percentile',round(np.quantile(g,.99),2),'resolved points',peaks)
  assert range_[0]<g.mean()<range_[1] and np.quantile(g,.99)>150
  assert np.count_nonzero(np.min(pixels,axis=2)>=250)<.012*g.size, 'stellar peaks must not turn the core white'
- assert peaks>7400
+ assert peaks>5500
  diffuse=render(view,without_foreground).astype(float)@np.array([.2126,.7152,.0722])
  cloud=diffuse>np.quantile(diffuse,.85)
  contrast=g-diffuse
  front=np.count_nonzero(cloud&(contrast>32)&(contrast==maximum_filter(contrast,3)))
  assert front>35, (label,front)
+ # Remove attenuation only: actual shadows must have extended connected
+ # structure, but must not darken most of the view or affect nearby stars.
+ unobscured=render(view,without_dust).astype(float)@np.array([.2126,.7152,.0722])
+ occlusion=unobscured-g
+ rifts,count=components(occlusion>10)
+ sizes=np.bincount(rifts.ravel())[1:]
+ assert count and sizes.max()>.0015*g.size, (label,count,sizes.max(initial=0))
+ assert np.count_nonzero(occlusion>10)<.20*g.size, label
+ assert occlusion.min()>=-1., label
+ # Look for false holes *without* the dust. Threshold at several local
+ # levels after discarding pixel-scale stars; enclosed pockets should
+ # not be large enough to alter the underlying silhouette.
+ smooth_light=gaussian_filter(unobscured,4)
+ upper=np.quantile(smooth_light,.96)
+ for level in (.45,.55,.65):
+  bright=smooth_light>level*upper
+  hollow=binary_fill_holes(bright)&~bright
+  pocket_labels,nh=components(hollow)
+  parts=np.bincount(pocket_labels.ravel())[1:]
+  assert parts.max(initial=0)<.0020*g.size, (label,level,nh,parts.max(initial=0))
+ print(label,'largest connected dust vein',int(sizes.max()),'pixels')
  print(label,'visible foreground peaks over bright dust',front)
+ # Isolate subpixel stars. They must add a locally concentrated field,
+ # not a flat wash across the camera or another sky texture.
+ integrated=g-render(view,only_resolved).astype(float)@np.array([.2126,.7152,.0722])
+ assert integrated.min()>=-1.
+ integration_by_view[label]=np.quantile(integrated,.90)
+ if not label.startswith("zoom"):
+  assert integration_by_view[label]>3.0
+  assert integration_by_view[label]>3.*np.quantile(integrated,.30)
+ print(label,'unresolved light 90th percentile',round(np.quantile(integrated,.90),2))
  comparisons.append(pixels)
+assert integration_by_view["wide beside the moon"]>integration_by_view["zoom beside the moon"]+3.
 if len(sys.argv)==2:
  Image.fromarray(np.concatenate(comparisons,axis=1)).save(sys.argv[1])
