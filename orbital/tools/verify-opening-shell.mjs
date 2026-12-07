@@ -2,6 +2,29 @@ import {createFlightTraceTransport,nativeUrlQuery} from "../web/browser-boundary
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+{
+ // Unrelated query consumer: strings retain ordinary URL/UTF-16 semantics;
+ // addresses and keys are supplied by the producer, not host-side names.
+ const query=nativeUrlQuery('?cor=%F0%9F%8C%8C&cor=second&num=17&chave%C3%A9=data');
+ const {value_length:length,value_unit:unit}=query.imports.native_url_query;
+ assert.throws(()=>length(0,3),RangeError);
+ const memory=new WebAssembly.Memory({initial:1});
+ query.attach(memory);
+ const read=(key)=>{
+  const bytes=new TextEncoder().encode(key);
+  new Uint8Array(memory.buffer,0,bytes.length).set(bytes);
+  const count=length(0,bytes.length);
+  return String.fromCharCode(...Array.from({length:count},(_,i)=>unit(0,bytes.length,i)));
+ };
+ assert.equal(read('cor'),'🌌');
+ assert.equal(unit(0,3,2),0);
+ assert.equal(read('num'),'17');
+ assert.equal(read('chaveé'),'data');
+ assert.equal(read('not-present'),'');
+ assert.throws(()=>length(0,0),RangeError);
+ assert.throws(()=>length(0,513),RangeError);
+ assert.throws(()=>length(65535,2),RangeError);
+}
 const [entry,sessionFile]=process.argv.slice(2);
 const source=readFileSync(entry,'utf8');
 const [,entryTag,payload]=source.match(/(<script [^>]*?data-wosy-shell="([^"]+)"[^>]*>)<\/script>/);
