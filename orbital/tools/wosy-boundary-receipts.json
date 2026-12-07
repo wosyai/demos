@@ -12,8 +12,7 @@
       "native_document.style_number(vector.data,core.int_trunc<u32>(vector.length),opacity.data,core.int_trunc<u32>(opacity.length),drift,0)": 1,
       "native_document.style_rotation(vector.data,core.int_trunc<u32>(vector.length),angle,0)": 1,
       "native_document.text(id.data,core.int_trunc<u32>(id.length),value.data,core.int_trunc<u32>(value.length))": 1,
-      "sink.text(7,value.data,core.int_trunc<u32>(value.length))": 1,
-      "sink.text(slot,text.data,core.int_trunc<u32>(text.length))": 1
+      "sink.text(output,text.data,core.int_trunc<u32>(text.length))": 1
     }
   },
   "components/flight_session/src/opening_shell.w": {

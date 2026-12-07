@@ -1,7 +1,14 @@
 %%start
 std=namespace std "bootstrap.w";
 sink=extern wasm "flight_view" {unsafe unit(i32,*?u8,u32) text;};
-unit(i32,std.utf8) emit=fn(slot,text){unsafe{sink.text(slot,text.data,core.int_trunc<u32>(text.length));};};
+bool visor_fields=false;
+i32(i32) visor_field_slot=fn(slot){
+ if(!visor_fields){slot}else{if(slot==4){0}else{if(slot==0){1}else{if(slot==1){2}else{if(slot==3){3}else{if(slot==6){4}else{-1}}}}}}
+};
+unit(i32,std.utf8) emit=fn(slot,text){
+ i32 output=visor_field_slot(slot);
+ if(output>=0){unsafe{sink.text(output,text.data,core.int_trunc<u32>(text.length));};};
+};
 native_document=extern wasm "native_document" {
  unsafe unit(*?u8,u32,*?u8,u32) text;
  unsafe unit(*?u8,u32,*?u8,u32,i32) class_toggle;
@@ -9,10 +16,8 @@ native_document=extern wasm "native_document" {
  unsafe unit(*?u8,u32,f64,i32) style_rotation;
 };
 unit(std.utf8,std.utf8) systems_copy=fn(id,value){
- unsafe{
-  sink.text(7,value.data,core.int_trunc<u32>(value.length));
-  native_document.text(id.data,core.int_trunc<u32>(id.length),value.data,core.int_trunc<u32>(value.length));
- };
+ emit(7,value);
+ unsafe{native_document.text(id.data,core.int_trunc<u32>(id.length),value.data,core.int_trunc<u32>(value.length));};
 };
 unit(std.utf8,std.utf8,i32) display_class=fn(id,key,enabled){
  unsafe{native_document.class_toggle(id.data,core.int_trunc<u32>(id.length),key.data,core.int_trunc<u32>(key.length),enabled);};
@@ -157,6 +162,12 @@ if(action==40&&equipment==1){if(coarse!=0){emit(6,"Tap the highlighted rail to v
 };};
 if(lost==1){systems_copy("systems","SIGNAL LOST");}else{systems_copy("systems","SYSTEMS ONLINE");};
 flags&255
+};
+i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) flight_visor_packet=fn(m,leg,section,marker,aim,vertical,along,side,flags,intent,first,coarse,equipment,kit,lost){
+ visor_fields=true;
+ i32 result=flight_packet(m,leg,section,marker,aim,vertical,along,side,flags,intent,first,coarse,equipment,kit,lost);
+ visor_fields=false;
+ result
 };
 f64 last_equipment=0.0;
 bool last_active=false;

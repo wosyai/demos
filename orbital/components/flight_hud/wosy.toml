@@ -22,6 +22,7 @@ builder = "web"
 run_runner = "test"
 [targets.menu.artifacts.main.profiles.dev.exports]
 flight_packet = "flight_packet"
+flight_visor_packet = "flight_visor_packet"
 flight_display = "flight_display"
 flight_document_display = "flight_document_display"
 [targets.menu.profiles.dev]

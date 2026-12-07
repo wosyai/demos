@@ -24,6 +24,12 @@ for(const lost of [0,1,0])for(const flags of [0,8,167]){
  assert.equal(w.flight_packet(0,0,1,0,0,0,0,0,flags,0,0,1,1,0,lost),flags);
  assert.equal(nodes.systems.textContent,lost?'SIGNAL LOST':'SYSTEMS ONLINE');
  assert.equal(labels.get(7),nodes.systems.textContent);
+ const expected=[4,0,1,3,6].map(slot=>labels.get(slot)??'');
+ labels.clear();
+ assert.equal(w.flight_visor_packet(0,0,1,0,0,0,0,0,flags,0,0,1,1,0,lost),flags);
+ assert.deepEqual(expected.map((_,slot)=>labels.get(slot)??''),expected);
+ assert.ok([...labels.keys()].every(slot=>slot<5));
+ assert.equal(nodes.systems.textContent,lost?'SIGNAL LOST':'SYSTEMS ONLINE');
  const display=w.flight_display(1,1,0,lost);
  for(const [drift,angle] of [[.6,-.5],[0,0],[1,1.2]]){
   w.flight_document_display(display,flags,drift,angle);

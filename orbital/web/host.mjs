@@ -666,11 +666,10 @@ function createVisorArtTransport(getPolicy,controlInk){
 }
 async function createFlightHud(bytes){
  let w;
- const labels=Array(8).fill(""),decode=new TextDecoder(),dom=nativeDocument(document);
- await nativeBootModule(document,bytes,6,new Map(),{...dom.imports,flight_view:{text(i,p,n){
-  labels[i]+=decode.decode(new Uint8Array(w.memory.buffer,p,n));
- }}},exports=>{w=exports;dom.attach(w.memory);});
- return {w,labels};
+ const captions=nativeTextFields(5),dom=nativeDocument(document);
+ await nativeBootModule(document,bytes,6,new Map(),{...dom.imports,flight_view:{text(i,p,n){captions.select(i);captions.append(p,n);}}},
+  exports=>{w=exports;captions.attach(w.memory);dom.attach(w.memory);});
+ return {w,captions};
 }
 function dispatchCoast(request,repeated,time){
  if(!menuPolicy||!engine)return;
@@ -685,9 +684,9 @@ function hud(){
  const eva=frame[15]===1;
  engine.hud_view();
  const [speed,driftAngle,drift,isEntry,lost,,,flightStatus]=hudRow;
- const {w,labels}=flightHud, r=hudRow, kit=engine.kit_status(), play=+!menuPaused();
- labels.fill("");
- const flags=w.flight_packet(r[15],frame[16],r[16],r[17],r[18],r[19],r[20],r[21],r[22],r[6],r[5],+coarseShadow,r[8],kit,r[4]);
+ const {w,captions}=flightHud, r=hudRow, kit=engine.kit_status(), play=+!menuPaused();
+ let flags;
+ const copy=captions.collect(()=>{flags=w.flight_visor_packet(r[15],frame[16],r[16],r[17],r[18],r[19],r[20],r[21],r[22],r[6],r[5],+coarseShadow,r[8],kit,r[4]);return true;});
  const display=w.flight_display(r[8],active,flightStatus,lost);
  if(display&1)invalidate();
 
@@ -708,7 +707,7 @@ function hud(){
  visualTelemetry={state,speed:speedLabel||null,altitude:altitude||null,fuel:fuel||null,capacity:capacity||null,
    oxygen:oxygen||null,other,fuelRatio:visualFuelRatio};
 
- presentVisorCopy(labels[4],labels[0],labels[1],labels[3],labels[6]);
+ presentVisorCopy(...copy);
  updateNetworkHud();
 }
 function text(slot,value){const node=element(slot);if(node.textContent!==value)node.textContent=value;}
