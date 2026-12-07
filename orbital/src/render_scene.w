@@ -90,8 +90,8 @@ unit(i32,i32,i32,f64,f64,f64,f64,f64) scene_orbit_commands=fn(photo,moon,upgrade
  native_gl.execute(6,5,spin,0.0,0.0,0.0);
  native_gl.execute(7,6,cx,cy,cz,radius);
 };
-# OWNERSHIP: The depth target recipe and order are scene policy. Slots
-# are the supplied texture, framebuffer and the native default framebuffer.
+# OWNERSHIP: The depth target recipe and order are scene policy.
+# OWNERSHIP: Slots are the supplied texture, framebuffer and the native default framebuffer.
 i32(i32) scene_shadow_target=fn(size){
  if(size<=0){0}else{
   f64 d=core.sint_to_float<f64>(size);

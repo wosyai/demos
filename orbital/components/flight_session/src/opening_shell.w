@@ -67,7 +67,7 @@ i32(i32,i32,i32,i32,i32) opening_failure=fn(operation,branded,selector_error,ins
  }}
 };
 # OWNERSHIP: Browser effects consume literal UTF-8 synchronously; WOSY owns
-# every target, opening transition and message. No browser address is retained.
+# OWNERSHIP: Every target, opening transition and message. No browser address is retained.
 opening_doc=extern wasm "native_document" {
  unsafe unit(*?u8,i32) title;
  unsafe unit(*?u8,i32,*?u8,i32) text;
