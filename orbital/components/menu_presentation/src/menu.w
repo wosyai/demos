@@ -360,7 +360,7 @@ unit() zoom_document_hide=fn{
  flight_document.timer_cancel(0);
  flight_hide("visor-zoom",1);
 };
-unit(i32) zoom_document_timer=fn(slot){if(slot==0){zoom_document_hide();};};
+unit(i32) zoom_document_timer=fn(timer_id){if(timer_id==0){zoom_document_hide();};};
 unit(i32,f64,i32,i32,i32) zoom_document_flash=fn(event,zoom,active,first,reduced){
  i32 duration=zoom_document_packet(event,zoom,active,first);
  if(duration>0){
