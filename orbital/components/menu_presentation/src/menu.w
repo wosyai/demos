@@ -497,20 +497,20 @@ flight_document=extern wasm "native_document" {
  unsafe unit(*?u8,u32,*?u8,u32,*?u8,u32) aria;
  unsafe unit(*?u8,u32,*?u8,u32,i32) class_toggle;
 };
-unit(std.utf8,i32,i32) flight_click=fn(id,slot,operation){
+unit(std.utf8,i32,i32) flight_register_click=fn(id,slot,operation){
  std.utf8 event="click";
  unsafe{flight_document.listen(slot,operation,id.data,core.int_trunc<u32>(id.length),event.data,core.int_trunc<u32>(event.length));};
 };
 unit() flight_command_document=fn{
- flight_click("menu",0,7);
- flight_click("resume",0,8);
- flight_click("pause-options",0,17);
- flight_click("pause-controls",0,18);
- flight_click("pause-back",0,19);
- flight_click("pause-restart",0,6);
- flight_click("start",0,4);
- flight_click("training",1,4);
- flight_click("reentry",2,4);
+ flight_register_click("menu",0,7);
+ flight_register_click("resume",0,8);
+ flight_register_click("pause-options",0,17);
+ flight_register_click("pause-controls",0,18);
+ flight_register_click("pause-back",0,19);
+ flight_register_click("pause-restart",0,6);
+ flight_register_click("start",0,4);
+ flight_register_click("training",1,4);
+ flight_register_click("reentry",2,4);
 };
 unit(std.utf8,i32) flight_hide=fn(id,hidden){
  unsafe{flight_document.hidden(id.data,core.int_trunc<u32>(id.length),hidden);};
