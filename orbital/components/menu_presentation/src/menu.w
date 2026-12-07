@@ -129,10 +129,12 @@ i32 slot=0;
 i32 part=0;
 bool record_interface_rows=false;
 bool interface_dom_copy=false;
+bool interface_document_copy=false;
 i32 interface_rows=0;
 unit(std.utf8) emit=fn(s){
  if(record_interface_rows&&slot>0){interface_rows=interface_rows|(1<<slot);};
  unsafe {view.text(slot,part,s.data,core.int_trunc<u32>(s.length));};
+ if(interface_document_copy){interface_stage(slot,part,s);};
  if(interface_dom_copy&&slot>0){
   if(part==0||part==3){unsafe{view.text(slot,4,s.data,core.int_trunc<u32>(s.length));};};
   if(part==1&&s.length>0){
@@ -249,6 +251,65 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32) interface_dom_packet=fn(phase,foreground,pl
  interface_dom_copy=true;
  i32 dom_mode=interface_packet(phase,foreground,playing,coarse,camera,quality,audio,active);
  interface_dom_copy=false;dom_mode
+};
+unit(i32,i32,std.utf8) interface_stage=fn(address,piece,value){
+ if((address==0&&piece==1)||(address>=14&&address<=16&&piece==0)){
+  unsafe{flight_document.stage_text(address,0,value.data,core.int_trunc<u32>(value.length));};
+ }else{if(address>0&&(address<14||address==17)){
+  if(piece==0||piece==3){
+   unsafe{flight_document.stage_text(address,0,value.data,core.int_trunc<u32>(value.length));};
+  };
+  if(piece==1&&value.length>0){
+   std.utf8 separator=": ";
+   unsafe{
+    flight_document.stage_text(address,1,separator.data,core.int_trunc<u32>(separator.length));
+    flight_document.stage_text(address,1,value.data,core.int_trunc<u32>(value.length));
+   };
+  };
+ };};
+};
+unit(i32,std.utf8) interface_apply=fn(address,id){
+ if(address>0&&(address<14||address==17)){
+  i32 hide=if((interface_rows&(1<<address))==0){1}else{0};
+  unsafe{flight_document.hidden(id.data,core.int_trunc<u32>(id.length),hide);};
+ };
+ i32 aria=if(address==15||address==16){1}else{0};
+ unsafe{flight_document.present_text(address,aria,id.data,core.int_trunc<u32>(id.length));};
+};
+unit(i32,i32,std.utf8) interface_target=fn(request,address,id){
+ if(request<0){interface_apply(address,id);}else{if(request==address){
+  unsafe{flight_document.select_node(id.data,core.int_trunc<u32>(id.length));};
+ };};
+};
+unit(i32) interface_targets=fn(request){
+ interface_target(request,0,"pause-heading");
+ interface_target(request,1,"resume");
+ interface_target(request,2,"pause-options");
+ interface_target(request,3,"pause-controls");
+ interface_target(request,4,"pause-restart");
+ interface_target(request,5,"pause-source");
+ interface_target(request,6,"pause-back");
+ interface_target(request,7,"camera");
+ interface_target(request,8,"quality-toggle");
+ interface_target(request,9,"pause-suit-audio");
+ interface_target(request,10,"flight-guide-0");
+ interface_target(request,11,"flight-guide-1");
+ interface_target(request,12,"flight-guide-2");
+ interface_target(request,13,"flight-guide-3");
+ interface_target(request,14,"menu");
+ interface_target(request,15,"move-stick");
+ interface_target(request,16,"elevation-stick");
+ interface_target(request,17,"flight-guide-4");
+};
+unit(i32) interface_document_node=fn(address){
+ if(address>=0){interface_targets(address);};
+};
+i32(i32,i32,i32,i32,i32,i32,i32,i32) interface_document_packet=fn(phase,foreground,playing,coarse,camera,quality,audio,active){
+ interface_document_copy=true;
+ i32 state=interface_packet(phase,foreground,playing,coarse,camera,quality,audio,active);
+ interface_document_copy=false;
+ interface_targets(-1);
+ state
 };
 i32(i32) timing_save_disabled=fn(state){if(state==2){0}else{1}};
 i32(i32,i32,i32) interface_address=fn(wanted,at,position){
@@ -393,6 +454,9 @@ i32(i32,i32,i32,i32,i32,i32,i32) coast_command=fn(request,active,playing,cues,ki
 };
 flight_document=extern wasm "native_document" {
  unsafe i32(i32,*?u8,u32) focus_matches;
+ unsafe unit(i32,i32,*?u8,u32) stage_text;
+ unsafe unit(i32,i32,*?u8,u32) present_text;
+ unsafe unit(*?u8,u32) select_node;
  unsafe unit(*?u8,u32,i32) hidden;
  unsafe unit(*?u8,u32,i32) disabled;
  unsafe unit(*?u8,u32,*?u8,u32,*?u8,u32) aria;

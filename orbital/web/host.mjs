@@ -458,14 +458,9 @@ function prepareVisorInk(show,detached){
  }
  if(visorInstrument.prepare({layout:inkState?layout:null,density:menuPolicy.visor_canvas_density(canvas.width,width),report,detached}))invalidate();
 }
-// Maps packet addresses to DOM elements, not copy or panel policy.
-const menuIds=[null,"resume","pause-options","pause-controls","pause-restart","pause-source",
- "pause-back","camera","quality-toggle",null,"flight-guide-0","flight-guide-1",
- "flight-guide-2","flight-guide-3","menu","move-stick","elevation-stick","flight-guide-4"];
-const menuNode=slot=>slot===9?relaySound:$(menuIds[slot]);
 function readMenu(){
  menuRows=[];
- const state=menuPolicy.interface_dom_packet(engine.interface_command(0),Number(!document.hidden),Number(canPlay()),
+ const state=menuDOM.renderText(menuPolicy.interface_document_packet,engine.interface_command(0),Number(!document.hidden),Number(canPlay()),
    Number(coarseShadow),engine.camera_mode(0),Number(nativeQuality),Number(soundSwitch.enabled()),Number(active));
  const rows=menuRows;menuRows=null;
  const visible=Array.from({length:menuPolicy.interface_row(-1)},(_,i)=>{
@@ -474,25 +469,13 @@ function readMenu(){
  });
  return {state,title:rows[0],rows:visible};
 }
-function bindMenu(packet){
- const byId=new Map(packet.rows);
- for(const slot of [1,2,3,4,5,6,7,8,9,10,11,12,13,17]){
-  const node=menuNode(slot),parts=byId.get(slot);node.hidden=!parts;
-  if(!parts)continue;
-  const copy=parts[4];
-  if(node.textContent!==copy)node.textContent=copy;
- }
- if(packet.title?.[1]&&$("pause-heading").textContent!==packet.title[1])$("pause-heading").textContent=packet.title[1];
- const menu=byId.get(14);if(menu&&menuButton.textContent!==menu[0])menuButton.textContent=menu[0];
- for(const slot of [15,16])if(byId.has(slot))menuNode(slot).setAttribute("aria-label",byId.get(slot)[0]);
-}
 function menuString(action,...facts){
  menuText="";const state=menuPolicy[action](...facts);return {state,text:menuText};
 }
 const nativeStyle=nativeDOMStyle();
 function prepareHologramInterface(){
  if(!menuPolicy)return;
- const packet=readMenu();bindMenu(packet);
+ const packet=readMenu();
  if(!hologramControls)return;
  const {width,height,safe}=visorCanvasBounds();
  const panelPlan=menuPolicy.interface_panel(packet.state),show=!!(panelPlan&1),withPanel=!!(panelPlan&2);
@@ -511,7 +494,7 @@ function prepareHologramInterface(){
  const menuLayout=show?hologramLayout.menu(width,height,safe,withPanel?packet.rows.length:0):null;
  const panel=withPanel?{rect:menuLayout.panel,tag:packet.title[0],title:packet.title[1],status:packet.title[2]}:null;
  packet.rows.forEach(([slot,[label,value,mark]],i)=>{
-  const style=recipe(slot),kind=style&7,node=menuNode(slot);
+  const style=recipe(slot),kind=style&7,node=menuDOM.lookupNode(menuPolicy.interface_document_node,slot);
   if(!kind)return;
   if(kind===5){position(node,menuLayout.rows[i]);item(node,kind,label,{value,mark,danger:!!(style&8)});}
   if(kind===1){position(node,menuLayout.menu);item(node,kind,label);}
@@ -1178,7 +1161,7 @@ $("push-off").onclick=()=>secondaryInput(1,hudEffects.secondary);
 $("coast").onclick=e=>dispatchCoast(1,false,e.timeStamp);
 $("reset").onclick=()=>flightLifecycle(5);
 function syncPausePanel(preferred){
- if(menuPolicy)bindMenu(readMenu());
+ if(menuPolicy)readMenu();
  preferred?.focus();invalidate();
 }
 function sendEscape(kind,e){
@@ -1223,8 +1206,7 @@ function textureTarget(produce,...facts){
  }
 }
 const relayAudio=createSuitAudio({browser:{AudioContext:window.AudioContext,navigator:window.navigator}});
-const relaySound=document.createElement("button");
-relaySound.type="button";$("pause-settings").append(relaySound);
+const relaySound=$("pause-suit-audio");
 let soundStorage,soundSwitch,soundFeed,relayPartsPolicy;
 try{soundStorage=window.localStorage;}catch{}
 try{

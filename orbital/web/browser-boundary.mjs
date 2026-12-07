@@ -2773,7 +2773,7 @@ export function nativeUrlQuery(search){
 
 // Standard document operations on bounded, synchronously consumed UTF-8.
 export function nativeDocument(document){
- let memory,focusNode=null;
+ let memory,focusNode=null,staged=null,selection=null;
  const root=document.documentElement,decoder=new TextDecoder("utf-8",{fatal:true});
  const read=(offset,length)=>{
   if(!memory||length<0||length>16384)throw new RangeError("Invalid native document span");
@@ -2792,7 +2792,31 @@ export function nativeDocument(document){
  return {attach(buffer){memory=buffer;},observeFocus(node,observe,...args){
   const preceding=focusNode;focusNode=node;
   try{return observe(...args);}finally{focusNode=preceding;}
+ },lookupNode(lookup,...args){
+  if(selection)throw new Error("Nested native document node lookup");
+  selection={node:null};
+  try{lookup(...args);return selection.node;}finally{selection=null;}
+ },renderText(draw,...args){
+  if(staged)throw new Error("Nested native document text packet");
+  staged=new Map();
+  try{return draw(...args);}finally{staged=null;}
  },imports:{native_document:{
+  stage_text(channel,op,p,n){
+   if(!staged||channel<0||channel>1023||(op!==0&&op!==1))throw new RangeError("Invalid native document text stage");
+   const text=read(p,n),previous=op?(staged.get(channel)??""):"";
+   if(previous.length+text.length>16384)throw new RangeError("Native document text stage is too large");
+   staged.set(channel,previous+text);
+  },
+  present_text(channel,op,p,n){
+   if(!staged||channel<0||channel>1023||(op!==0&&op!==1))throw new RangeError("Invalid native document text presentation");
+   if(!staged.has(channel))return;
+   const node=element(p,n),text=staged.get(channel);
+   if(op)node.setAttribute("aria-label",text);else if(node.textContent!==text)node.textContent=text;
+  },
+  select_node(p,n){
+   if(!selection||selection.node)throw new Error("Invalid native document node selection");
+   selection.node=element(p,n);
+  },
   focus_matches(mode,p,n){
    if(!focusNode)return 0;
    const selector=read(p,n);

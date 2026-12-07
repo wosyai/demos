@@ -10,7 +10,7 @@ import {visorLayout} from './fixtures/visor-layout-before.mjs';
 let w;
 const adapter=createHologramLayout(()=>w);
 w=(await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{
- ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:{hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;}},menu_view:{text(){},integer(){}},menu_layout_view:adapter.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}})).instance.exports;
+ ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:{hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;},stage_text(){},present_text(){},select_node(){}},menu_view:{text(){},integer(){}},menu_layout_view:adapter.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}})).instance.exports;
 w._start();
 const edges=[{left:0,right:0,top:0,bottom:0},{left:24,right:12,top:38,bottom:34},{left:11,right:43,top:27,bottom:8},{left:4.25,right:13.125,top:8.5,bottom:9.125}];
 let menus=0,views=0;
@@ -36,7 +36,7 @@ if(process.env.ORBITAL_BASE_MENU_WASM){
   let runtime,events=[];
   const decoder=new TextDecoder('utf-8',{fatal:true});
   runtime=(await WebAssembly.instantiate(bytes,{
-   ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:{hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;}},menu_view:{text:(s,p,ptr,len)=>events.push([s,p,decoder.decode(new Uint8Array(runtime.memory.buffer,ptr,len))]),integer:i=>events.push(i)},
+   ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:{hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;},stage_text(){},present_text(){},select_node(){}},menu_view:{text:(s,p,ptr,len)=>events.push([s,p,decoder.decode(new Uint8Array(runtime.memory.buffer,ptr,len))]),integer:i=>events.push(i)},
    menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
   })).instance.exports;
   runtime._start();
@@ -138,3 +138,25 @@ for(const cue of [0,16])for(const kit of [0,2])for(const input of [0,2]){
  scenes++;
 }
 console.log('PASS flight DOM packet through the generic native document bridge',scenes);
+
+const menuNodes=['pause-heading','resume','pause-options','pause-controls','pause-restart','pause-source',
+ 'pause-back','camera','quality-toggle','pause-suit-audio','flight-guide-0','flight-guide-1','flight-guide-2',
+ 'flight-guide-3','menu','move-stick','elevation-stick','flight-guide-4'];
+let menuCases=0;
+for(const phase of [0,1,2,3,4])for(let bits=0;bits<128;bits++){
+ const flags=Array.from({length:7},(_,index)=>(bits>>index)&1);
+ const args=[phase,...flags];
+ assert.equal(dom.renderText(flight.interface_document_packet,...args),flight.interface_packet(...args));
+ const visible=new Set(Array.from({length:flight.interface_row(-1)},(_,index)=>flight.interface_row(index)));
+ for(const slot of [1,2,3,4,5,6,7,8,9,10,11,12,13,17])
+  assert.equal(nodeFor(menuNodes[slot]).hidden,!visible.has(slot));
+ for(const address of visible)
+  assert.equal(dom.lookupNode(flight.interface_document_node,address),nodeFor(menuNodes[address]));
+ if(visible.has(17))assert.equal(nodeFor(menuNodes[17]).textContent,flags[2]
+  ?'Spread two fingers to zoom in. Pinch inward past 1× for third person. Spread in third person to return.'
+  :'Esc: PAUSE');
+ if(visible.has(9))assert.equal(nodeFor('pause-suit-audio').textContent,flags[5]?'Suit audio: ON':'Suit audio: MUTED');
+ if(visible.has(15))assert.equal(nodeFor('move-stick').attrs.get('aria-label'),'SIDE / UP-DOWN');
+ menuCases++;
+}
+console.log('PASS menu DOM text and element admission by WOSY across',menuCases,'combinations');
