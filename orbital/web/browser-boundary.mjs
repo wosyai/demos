@@ -412,6 +412,7 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   (loc,source)=>gl.uniform4fv(loc,resources[source]),
   (loc,source)=>gl.uniform1fv(loc,resources[source]),
   (slot,x,y,format,type)=>gl.texSubImage2D(gl.TEXTURE_2D,0,x,y,format,type,resources[slot]),
+  target=>gl.generateMipmap(target),
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
@@ -431,12 +432,17 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
       (opcode===46&&(!(resources[x] instanceof Uint32Array)||resources[x].length!==3))||
       (opcode===51&&!(resources[x] instanceof Int32Array)))
     throw new RangeError("Invalid native WebGL opcode or slot");
-   return command(resource||opcode===22||opcode===31||opcode===32||opcode===47||opcode===52?slot:(locations[slot]??null),x,y,z,w);
+   return command(resource||opcode===22||opcode===31||opcode===32||opcode===47||opcode===52||opcode===57?slot:(locations[slot]??null),x,y,z,w);
   },
   attribute(index,count,type,normalized,stride,offset){
    gl.enableVertexAttribArray(index);gl.vertexAttribPointer(index,count,type,Boolean(normalized),stride,offset);
   },
   volumeStorage(...fields){gl.texStorage3D(...fields);},
+  volumeDefine(slot,...fields){
+   const bytes=slot===-1?null:resources[slot];
+   if(slot!==-1&&!ArrayBuffer.isView(bytes))throw new RangeError("Invalid native texture allocation span");
+   gl.texImage3D(...fields,bytes);
+  },
   volumeUpload(slot,...fields){
    if(resources[slot]==null)throw new RangeError("Invalid native texture data slot");
    gl.texSubImage3D(...fields,resources[slot]);
@@ -477,6 +483,10 @@ export function nativeWebGLDispatch(){
    volume_storage(...fields){
     if(!receiver)throw new Error("Native WebGL storage outside a submission");
     receiver.volumeStorage(...fields);
+   },
+   volume_define(...fields){
+    if(!receiver)throw new Error("Native WebGL allocation outside a submission");
+    receiver.volumeDefine(...fields);
    },
    volume_upload(...fields){
     if(!receiver)throw new Error("Native WebGL upload outside a submission");
@@ -569,9 +579,10 @@ export function nativeBufferExchange(){
 
 // Native adapter: the producer owns readiness, upload order, GPU flags, and
 // commit; this adapter reports only Image/Canvas/WebGL outcomes.
-export function nativeArrayTexture({gl,document,texture,slot,images,source,recipe,receipt,asset,done,failed,alive,bitmap=createImageBitmap}){
+export function nativeArrayTexture({gl,document,texture,images,source,recipe,receipt,storage,withPort,seeds,asset,done,failed,alive,bitmap=createImageBitmap}){
  let drawing;
- const target=gl.TEXTURE_2D_ARRAY;
+ const target=gl.TEXTURE_2D_ARRAY,resources=[texture,seeds],port=nativeWebGLPort(gl,null,[],resources);
+ withPort(port,storage,0,0,0,0);resources[1]=null;
  const put=(layer,mip,size,value)=>gl.texSubImage3D(target,mip,0,0,layer,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,value);
  function canvasWrite(image,tiles){
   drawing??=document.createElement("canvas");
@@ -591,8 +602,7 @@ export function nativeArrayTexture({gl,document,texture,slot,images,source,recip
    const side=receipt(3,id,1,0),layers=receipt(3,id,2,0);
    const select=()=>{
     requireCleanGpu(gl);
-    gl.activeTexture(gl.TEXTURE0+slot);gl.bindTexture(target,texture);
-    if(flags&1)gl.texImage3D(target,0,gl.RGBA8,side,side,layers,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    withPort(port,storage,1,flags,side,layers);
    };
    if(flags&8){
     await image.decode();
@@ -607,8 +617,7 @@ export function nativeArrayTexture({gl,document,texture,slot,images,source,recip
      for(const row of decoded)if(row.status==="fulfilled")row.value.close();
     }
    }else{select();canvasWrite(image,tiles);}
-   if(flags&2)gl.generateMipmap(target);
-   if(flags&4)gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+   withPort(port,storage,2,flags,side,layers);
    requireCleanGpu(gl);
    if(!receipt(2,id,0,0))throw Error("Missing texture upload receipt.");
    done();void process();

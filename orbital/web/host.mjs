@@ -1164,12 +1164,8 @@ try{
  pickEquipment=equipmentPicker(gl,programPlan.create(4,program),meshes,pointerPolicy,sceneRender);
  [skyTexture,skyFbo]=textureTarget(sceneRender.skyTarget);
  surfaceTexture=gl.createTexture();
- gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
- const mat=sceneRender.material,materialShape=sceneRender.materialShape;
- const placeholderLayers=materialShape(0,0);
- gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,1,1,placeholderLayers,0,gl.RGBA,gl.UNSIGNED_BYTE,Uint8Array.from({length:sceneRender.materialSeedSize()},(_,i)=>mat(5,i)));
- gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
- nativeArrayTexture({gl,document,texture:surfaceTexture,slot:4,
+ nativeArrayTexture({gl,document,texture:surfaceTexture,storage:sceneRender.materialStorage,withPort:sceneRender.withNativePort,
+  seeds:Uint8Array.from({length:sceneRender.materialSeedSize()},(_,i)=>sceneRender.material(5,i)),
   images:Array.from({length:sceneRender.materialAssetCount()},()=>new Image()),
   source:images=>assignNativeSources(images,openingBoot.opening_material_sources,resource),
   recipe:sceneRender.materialTiles,receipt:sceneRender.materialTransfer,

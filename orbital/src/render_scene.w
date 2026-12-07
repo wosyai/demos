@@ -12,6 +12,7 @@ native_gl=extern wasm "native_webgl" {
  unit(i32,i32,f64,f64,f64,f64) execute;
  unit(i32,i32,i32,i32,i32,i32) attribute;
  f64(i32) query;
+ unit(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) volume_define;
  unsafe unit(*?u8,i32,i32) define_uniform;
 };
 native_history=extern wasm "native_url_history" {
@@ -72,7 +73,7 @@ unit(i32,i32,i32,i32,i32) scene_pick_pass=fn(stage,x,y,w,h){
   };
  };
 };
-# Run the offscreen pick transaction from its two authored draw callbacks.
+# OWNERSHIP: Run the offscreen pick transaction from its two authored draw callbacks.
 i32(i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_pick_draw=fn(dx,dy,w,h,x,y,z,a,b,c,d,ox,oy,rx,ry,near,far){
  scene_pick_pass(0,-dx,-dy,w,h);
  scene_pick_camera(x,y,z,a,b,c,d,ox,oy,rx,ry,near,far);
@@ -822,6 +823,23 @@ i32(i32,i32,i32) scene_material_tile=fn(id,ordinal,lane){
    output
   }
  }
+};
+# OWNERSHIP: A native pixel span is supplied only for the initial one-texel-per-layer texture.
+unit(i32,i32,i32,i32) scene_material_storage=fn(stage,flags,side,layers){
+ if(stage==0||stage==1){
+  native_gl.execute(15,0,4.0,0.0,0.0,0.0);
+  if(stage==0){
+   native_gl.volume_define(1,35866,0,32856,1,1,scene_material_shape(0,0),0,6408,5121);
+   native_gl.execute(52,35866,10241.0,9729.0,0.0,0.0);
+  }else{
+   if((flags&1)!=0){
+    native_gl.volume_define(-1,35866,0,32856,side,side,layers,0,6408,5121);
+   };
+  };
+ }else{
+  if((flags&2)!=0){native_gl.execute(57,35866,0.0,0.0,0.0,0.0);};
+  if((flags&4)!=0){native_gl.execute(52,35866,10241.0,9987.0,0.0,0.0);};
+ };
 };
 i32() scene_material_seed_size=fn{44};
 i32() scene_material_asset_count=fn{6};
