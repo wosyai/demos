@@ -947,13 +947,14 @@ for(const type of ["pointerup","pointercancel","lostpointercapture"])
  window.addEventListener(type,e=>pointerContacts.touchUp(e.pointerId),true);
 function clear(){engine?.input_clear();clearPointers();}
 canvas.addEventListener("wheel",e=>{
- const action=pointerPolicy?.wheel_intent(active,canPlay(),e.metaKey,e.altKey,e.cancelable,e.ctrlKey,e.deltaY,engine?.camera_mode(0)??0,engine?.interface_lens(0,0)??1,e.timeStamp,performance.now());
- if(!action)return;
- if(e.cancelable)e.preventDefault();
- const pixels=pointerPolicy.scroll_pixels(e.deltaY,e.deltaMode,canvas.clientHeight);
- if(action===2)gesture(6,pixels,e.timeStamp);
- if(action===3)applyLens(engine.interface_lens(2,pixels));
+ if(!pointerPolicy)return;
+ menuDOM.observeEvent(e,pointerPolicy.wheel_route,active,canPlay(),e.metaKey,e.altKey,e.cancelable,e.ctrlKey,e.deltaY,engine.camera_mode(0),engine.interface_lens(0,0),e.timeStamp,performance.now(),e.deltaMode,canvas.clientHeight);
 },{passive:false});
+const wheelEffects=[
+ command=>menuDOM.imports.native_document.event_effect(command),
+ (command,value,time)=>gesture(command,value,time),
+ (command,value)=>applyLens(engine.interface_lens(command,value)),
+];
 canvas.addEventListener("pointerdown",e=>{
  const press=pointerPolicy?.pointer_press(active,e.button,e.pointerType==="touch",e.pointerType==="mouse",pointerContacts.canMouse(active),canPlay(),lockedLook());
  if(!press)return;
@@ -1261,7 +1262,7 @@ try{
   if(kind===2){engine.tick(0,0,dx,dy);invalidate();}
   else if(kind===1)engine.input_pointer_at(dx,dy,1,dispatchTime);
   else engine.input_pointer_at(dx,dy,0,dispatchTime);
- },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;});
+ },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;},(effect,...facts)=>wheelEffects[effect](...facts));
  syncDesktopHint();
  requireNativeFunctions(engine,timingTrace.text(startup.flight_engine_contract));
  if(!apolloHandResponse.ok)throw Error(startupDiagnostic(14));

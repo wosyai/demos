@@ -8,6 +8,7 @@ browser = extern wasm "pointer_view" {
  i32(f32,f32,f32,f32,f32,f32) use_ray;
  unit(f64,f64,f64,f64) view;
  unit(f64,f64) pick_point;
+ unit(i32,i32,f64,f64) wheel_output;
 };
 i32 free_mode=0;
 bool free_moved=false;
@@ -263,6 +264,15 @@ i32(i32,i32,i32,i32,i32,i32,f64,i32,f64,f64,f64) wheel_intent=fn(active,playing,
    wheel_admitted_until=event_at+120.0;
    if(camera_mode!=0||(delta>0.0&&lens<=1.0)){2}else{3}
  }}}}
+};
+unit(i32,i32,i32,i32,i32,i32,f64,i32,f64,f64,f64,i32,f64) wheel_route=fn(active,playing,meta,alt,cancelable,control,delta,camera_mode,lens,event_at,now,delta_mode,viewport_height){
+ i32 action=wheel_intent(active,playing,meta,alt,cancelable,control,delta,camera_mode,lens,event_at,now);
+ if(action!=0){
+  if(cancelable!=0){browser.wheel_output(0,1,0.0,event_at);};
+  f64 pixels=scroll_pixels(delta,delta_mode,viewport_height);
+  if(action==2){browser.wheel_output(1,6,pixels,event_at);};
+  if(action==3){browser.wheel_output(2,2,pixels,event_at);};
+ };
 };
 i32(i32) keyboard_effect=fn(packet){
  if((packet&256)!=0){1}else{0}
