@@ -78,6 +78,40 @@ unit(i32,i32) native_module_link_namespace=fn(consumer,index){
  if(consumer==15){opening_publish_asset_name("scene");};};
  if(consumer==11&&index==1){opening_publish_asset_name("earth_residency_scene");};
 };
+# OWNERSHIP: Trusted synchronous record descriptors; same slots are read by the WOSY renderer.
+# OWNERSHIP: Fields are 0: native array element type (0 f32, 1 f64), 1: extent (-1 variable),
+# OWNERSHIP: 2: retained identity when later producers overwrite the same record.
+i32[10] opening_record_types=[1,1,1,1,1,1,0,1,1,0];
+i32[10] opening_record_extents=[-1,132,37,23,3,19,6144,14,64,38];
+i32[10] opening_record_stable=[0,0,0,1,0,0,0,0,1,1];
+i32(i32,i32) opening_record_descriptor=fn(index,field){
+ if(index==-1){10}else{if(index<0||index>=10){-1}else{
+  u64 slot=core.int_extend<u64>(index);
+  if(field==0){opening_record_types[slot]}else{if(field==1){opening_record_extents[slot]}else{if(field==2){opening_record_stable[slot]}else{-1}}}
+ }}
+};
+# OWNERSHIP: Synchronous views into retained presentation rows; no offsets sit in the browser port.
+i32[7] opening_window_fields=[0,38,44,46,49,54,0];
+i32[7] opening_window_sizes=[38,3,2,2,4,4,15];
+i32(i32,i32,i32) opening_record_window=fn(record,window,field){
+ i32 index=if(record==8&&window>=0&&window<6){window}else{if(record==3&&window==0){6}else{-1}};
+ if(index<0){-1}else{
+  u64 slot=core.int_extend<u64>(index);
+  if(field==0){opening_window_fields[slot]}else{if(field==1){opening_window_sizes[slot]}else{-1}}
+ }
+};
+unit(i32) opening_record_name=fn(index){
+ if(index==0){opening_publish_asset_name("avatar_rig");};
+ if(index==1){opening_publish_asset_name("material_art");};
+ if(index==2){opening_publish_asset_name("sky_art");};
+ if(index==3){opening_publish_asset_name("hud_view");};
+ if(index==4){opening_publish_asset_name("render_budget");};
+ if(index==5){opening_publish_asset_name("earth_tiles");};
+ if(index==6){opening_publish_asset_name("entry_shell");};
+ if(index==7){opening_publish_asset_name("entry_visual");};
+ if(index==8){opening_publish_asset_name("visual");};
+ if(index==9){opening_publish_asset_name("frame");};
+};
 i32() opening_asset_count=fn{18};
 # OWNERSHIP: Download the route receipt first. The remainder is a concurrent
 # OWNERSHIP: resource group, with explicit omitted ordinals so consumers keep their roles.
@@ -90,6 +124,18 @@ i32(i32,i32,i32) opening_download_slot=fn(route,phase,ordinal){
    if(ordinal>=0&&ordinal<opening_asset_count()&&ordinal!=2&&(mask&(1<<ordinal))!=0){ordinal}else{-1}
   }
  }else{-1}}}
+};
+# OWNERSHIP: WOSY declares every authored native element handle used by the opening.
+std.utf8[30] opening_document_roles=["view","wosy-plaque-link","wosy-plaque-summary","wosy-start-action","wosy-controls-action","wosy-boot-announcement","move-stick","elevation-stick","compact-help","equipment-prompt","objective","help","exercise","flight-speed","desktop-mouse-hint","pause","menu","render-quality","intro","launch-settings","pause-settings","resume","pause-options","pause-controls","pause-back","start","training","reentry","pause-suit-audio","coast"];
+unit(i32) opening_document_node=fn(index){
+ if(index>=0&&index<30){
+  opening_publish_asset_name(opening_document_roles[core.int_extend<u64>(index)]);
+ };
+};
+# OWNERSHIP: Resources select diagnostics, never browser-side feature names.
+i32[18] opening_fetch_diagnostics=[5,4,-1,10,8,11,12,13,9,7,7,6,16,15,14,17,18,3];
+i32(i32) opening_fetch_diagnostic=fn(slot){
+ if(slot==42){19}else{if(slot>=0&&slot<18){opening_fetch_diagnostics[core.int_extend<u64>(slot)]}else{-1}}
 };
 i32() opening_shader_count=fn{14};
 i32() opening_resource_count=fn{84};
@@ -383,6 +429,7 @@ opening_shader=extern wasm "native_shader" {
  unsafe unit(i32,*?u8,i32) include;
  unsafe unit(i32,*?u8,i32) packet;
  unit(i32) append;
+ unit(i32,i32) append_decimal;
  unit() append_empty;
  unit(i32) bind;
  unit(i32) compose;
@@ -393,6 +440,23 @@ unit(i32,std.utf8) opening_include=fn(source,name){
 };
 unit(i32,std.utf8) opening_packet=fn(source,name){
  unsafe{opening_shader.packet(source,name.data,core.int_trunc<i32>(name.length));};
+};
+# OWNERSHIP: Lazy presentation surface shader shape and packet lanes are authored in WOSY.
+unit(i32,i32) opening_plaque_sources=fn(vertex,fragment){
+ opening_shader.begin(vertex);
+ opening_shader.append(18);
+ opening_shader.compose(0);
+ opening_shader.begin(fragment);
+ opening_shader.append_decimal(0,0);
+ opening_shader.append_decimal(0,1);
+ opening_shader.append_decimal(0,2);
+ opening_shader.append_decimal(0,3);
+ opening_shader.append_decimal(0,4);
+ opening_shader.append_decimal(0,5);
+ opening_shader.append_decimal(0,6);
+ opening_shader.append_decimal(0,7);
+ opening_shader.append_decimal(0,8);
+ opening_shader.compose(1);
 };
 unit() opening_station_sources=fn{
  # OWNERSHIP: Material-aware geometry.
@@ -449,6 +513,59 @@ unit() opening_projection_sources=fn{
  opening_shader.compose(4);
 };
 # OWNERSHIP: A stock hull samples station light; the procedural suit uses a shader without station shadow resources.
+# OWNERSHIP: Effect and display shader composition, without a mutable browser source registry.
+unit() opening_display_sources=fn{
+ opening_shader.begin(47);
+ opening_shader.append(18);
+ opening_shader.compose(0);
+ opening_shader.begin(48);
+ opening_shader.append(57);
+ opening_shader.compose(1);
+ opening_shader.begin(49);
+ opening_shader.append(18);
+ opening_shader.compose(2);
+ opening_shader.begin(50);
+ opening_shader.append(57);
+ opening_shader.compose(3);
+ opening_shader.begin(51);
+ opening_shader.append(18);
+ opening_shader.compose(4);
+ opening_shader.begin(52);
+ opening_shader.append(57);
+ opening_shader.compose(5);
+ opening_shader.begin(53);
+ opening_shader.append(18);
+ opening_shader.compose(6);
+ opening_shader.begin(54);
+ opening_shader.append(57);
+ opening_shader.compose(7);
+ opening_shader.begin(55);
+ opening_shader.append(18);
+ opening_shader.compose(8);
+ opening_shader.begin(56);
+ opening_shader.append(57);
+ opening_shader.compose(9);
+ opening_shader.begin(64);
+ opening_shader.compose(10);
+ opening_shader.begin(65);
+ opening_shader.compose(11);
+ opening_shader.begin(66);
+ opening_shader.compose(12);
+ opening_shader.begin(67);
+ opening_shader.compose(13);
+ opening_shader.begin(68);
+ opening_shader.compose(14);
+ opening_shader.begin(69);
+ opening_shader.compose(15);
+ opening_shader.begin(18);
+ opening_shader.compose(16);
+ opening_shader.begin(23);
+ opening_shader.compose(17);
+ opening_shader.begin(28);
+ opening_shader.compose(18);
+ opening_shader.begin(30);
+ opening_shader.compose(19);
+};
 unit(i32) opening_avatar_sources=fn(route){
  if(route==1){
   opening_shader.begin_concat();

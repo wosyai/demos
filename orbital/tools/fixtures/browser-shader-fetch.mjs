@@ -19,7 +19,7 @@ export const shaderResource=slot=>{
  if(!path)throw new ReferenceError("Missing source-declared shader "+slot);
  return new URL("../../"+path,import.meta.url);
 };
-const {initializeNativePrograms,loadNativeResources,composeShader,bindShader}=await import("../../web/browser-boundary.mjs");
+const {loadNativeResources,composeShader,bindShader}=await import("../../web/browser-boundary.mjs");
 // Base fixture transport reads the authored WOSY tables for tests that supply
 // only one isolated module. Packaged-opening tests run the real WASM export.
 function groupTable(name){
@@ -27,9 +27,9 @@ function groupTable(name){
  return values.split(",").map(Number);
 }
 const first=groupTable("shader_group_first"),count=groupTable("shader_group_count"),after=groupTable("shader_group_after");
-const station=await initializeNativePrograms(shaderResource,(group,slot)=>group<0?first.length:slot===-2?after[group]:slot===-1?count[group]:first[group]+slot);
+const groups=await loadNativeResources(shaderResource,(group,slot)=>group<0?first.length:slot===-2?after[group]:slot===-1?count[group]:first[group]+slot);
 const expectedStation=Array.from({length:14},(_,i)=>readFile(shaderResource(18+i),"utf8"));
-assert.deepEqual(station,await Promise.all(expectedStation));
+assert.deepEqual(groups.at(-1),await Promise.all(expectedStation));
 
 // A chart can share this port without names known to the transport.
 const chartGroups=[[3],[8],[5,1]],dependencies=[-1,0,-1],requested=[];

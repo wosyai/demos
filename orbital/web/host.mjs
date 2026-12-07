@@ -1,15 +1,15 @@
-import {registerNativeBootEvents,nativeBootExports,nativeBootInterlinks,nativeFetchResourcePhase,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms,loadNativeResources,readShader} from "./browser-boundary.mjs";
-import {nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
-let view,depthFS,svs,skyCopyFS;
+import {registerNativeBootEvents,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeFetchResourcePhase,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
+import {nativeBootMemoryRecords,nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
+let depthFS,svs,skyCopyFS;
 let warningDocument,missionDocument;
 
 let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;
 let flightHud;
 let avatarRig,rigRow;
-const $ = id => document.getElementById(id);
+const element = slot => nativeBootNode(document,slot);
 const resource=slot=>nativeBootResource(document,slot);
 const menuDOM=nativeDocument(document);
-const canvas = $("view");
+const canvas = element(0);
 const main = canvas.parentElement;
 const openingBoot=nativeBootExports(document);
 const openingMode=openingBoot?.opening_native_request();
@@ -40,11 +40,11 @@ function publishOpeningError(error,reason){
  publishEntry(1,reason);
 }
 let wallView=null;
-const plaqueLink=$("wosy-plaque-link"),plaqueSummary=$("wosy-plaque-summary"),plaqueStart=$("wosy-start-action");
-const plaqueControls=$("wosy-controls-action");
+const plaqueLink=element(1),plaqueSummary=element(2),plaqueStart=element(3);
+const plaqueControls=element(4);
 const plaqueActions={link:plaqueLink,start:plaqueStart,controls:plaqueControls};
 let plaquePolicy=null,describePlaque=null;
-const bootAnnouncement=$("wosy-boot-announcement");
+const bootAnnouncement=element(5);
 let bootRenderer=null,bootFrame=null,bootInk=1;
 let driftPolicy=null;
 const contactRows=[];
@@ -163,14 +163,10 @@ let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
 // [21..22] body aim, [23..25] applied acceleration, [26] contact,
 // [27] pre-grip speed², [28..32] altitude/entry/time/fuel/scenario,
 // [33..36] translational and rotational controller commands, [37] simulated orbital seconds.
-const stickNodes=[$("move-stick"),$("elevation-stick")];
+const stickNodes=[element(6),element(7)];
 let lastPickCamera=null,pickEquipment=null,pickFrame=null;
 function invalidatePresentedPick(){if(sceneRender?.frame(2))invalidate();lastPickCamera=null;pickFrame=null;}
 const equipmentRow=new Float32Array(15);
-function borrow(Type){
- let row;
- return (p,n)=>{const b=engine.memory.buffer;return row?.buffer===b&&row.byteOffset===p&&row.length===n?row:row=new Type(b,p,n);};
-}
 function pickSlot(){
  const f=n=>new Float32Array(n),d=n=>new Float64Array(n);
  const q={eye:f(3),basis:f(4),optics:f(2),roll:f(2),pose:d(38),suitPose:d(38),depthClip:d(2),equipment:f(15),earth:d(4),
@@ -179,10 +175,7 @@ function pickSlot(){
  return q;
 }
 const pickSlots=[null,pickSlot(),pickSlot()],pickNdc=new Float64Array(2);
-const frameBorrow=borrow(Float32Array),visualBorrow=borrow(Float64Array),hudBorrow=borrow(Float64Array);
-const frameRow=new Float32Array(38),visualRow=new Float64Array(64),ownedHud=new Float64Array(23);
-const renderPose=visualRow.subarray(0,38),renderEye=visualRow.subarray(38,41),renderOptics=visualRow.subarray(44,46),renderRoll=visualRow.subarray(46,48),renderCenter=visualRow.subarray(49,53),renderBasis=visualRow.subarray(54,58);
-const equipmentSource=ownedHud.subarray(0,15);
+let renderPose,renderEye,renderOptics,renderRoll,renderCenter,renderBasis,equipmentSource;
 function batch() {
  const vao=gl.createVertexArray(), buffer=gl.createBuffer();
  sceneRender.withNativePort(nativeWebGLPort(gl,null,[],[vao,buffer]),sceneRender.batchCommands);
@@ -355,11 +348,8 @@ const hudEffects={touch:false,network:false,relay:false,retry:false,secondary:0,
  coast:false,secondaryCopy:"",coastCopy:"",networkCopy:["",""],networkVisible:[false,false],relayCopy:"",retryCopy:""};
 function presentVisorCopy(section,objective,help,compact,prompt){
  visorCopy={section,objective,help,compact,prompt};
- text("objective",objective);text("help",help);text("compact-help",compact);
- const visible=menuPolicy.hud_copy_visible(compact.length,prompt.length);
- $("compact-help").hidden=!(visible&1);
- $("equipment-prompt").hidden=!(visible&2);
- text("equipment-prompt",prompt);text("exercise",section);
+ menuDOM.renderProvidedTexts([[20,objective],[21,help],[22,compact],[23,prompt],[24,section]],
+  menuPolicy.hud_copy_document,compact.length,prompt.length);
 }
 function visorCanvasBounds(){
  const width=canvas.clientWidth,height=canvas.clientHeight;
@@ -779,7 +769,7 @@ function hud(){
  const facts=[+active,+(isEntry===1),+eva,flags>>5&1,
     flightStatus,speed,frame[31],engine.network_status(4),engine.network_status(0),frame[28],engine.entry_flow(5),frame[30]];
  visualTelemetrySlots.fill("");visualFuelRatio=null;
- text("flight-speed",menuString("telemetry_world",...facts).text);
+ text(13,menuString("telemetry_world",...facts).text);
  const [state,speedLabel,altitude,fuel,capacity,oxygen,other]=visualTelemetrySlots;
  visualTelemetry={state,speed:speedLabel||null,altitude:altitude||null,fuel:fuel||null,capacity:capacity||null,
    oxygen:oxygen||null,other,fuelRatio:visualFuelRatio};
@@ -787,7 +777,7 @@ function hud(){
  presentVisorCopy(labels[4],labels[0],labels[1],labels[3],labels[6]);
  updateNetworkHud();
 }
-function text(id,value){const node=$(id);if(node.textContent!==value)node.textContent=value;}
+function text(slot,value){const node=element(slot);if(node.textContent!==value)node.textContent=value;}
 let timing;
 const startupQuery=nativeUrlQuery(location.search);
 const timingTrace=createFlightTraceTransport(()=>startup,()=>frame,{
@@ -855,7 +845,7 @@ const finePointer=openingBoot.opening_desktop_matches;
 
 const canCaptureDesktop=typeof canvas.requestPointerLock==="function";
 const lockedLook=()=>document.pointerLockElement===canvas;
-const desktopHint=$("desktop-mouse-hint");
+const desktopHint=element(14);
 function syncDesktopHint(){
  desktopHint.hidden=!pointerPolicy?.desktop_hint(finePointer(),lockedLook(),canCaptureDesktop);
 }
@@ -985,8 +975,8 @@ function flightKeyboard(e,down){
    keyMods(e),blocked,Number(e.repeat),engine?.kit_status?.()??0);
  if(pointerPolicy)menuDOM.observeEvent(e,pointerPolicy.keyboard_route,packet,down,phase(),e.repeat,e.timeStamp);
 }
-const pauseDialog=$("pause"),menuButton=$("menu");
-const quality=$("render-quality"),qualityLabel=quality.parentElement;
+const pauseDialog=element(15),menuButton=element(16);
+const quality=element(17),qualityLabel=quality.parentElement;
 function reflectRendererQuality(){
  if(!sceneRender)return;
  nativeQuality=Boolean(sceneRender.updateQuality(quality.selectedIndex));
@@ -1020,7 +1010,7 @@ const lifecycleEffects=[
  ()=>clear(),
  (entry,which)=>engine.frame_enter_exercise(entry,which),
  next=>{active=Boolean(next);},
- hidden=>{$("intro").hidden=Boolean(hidden);},
+ hidden=>{element(18).hidden=Boolean(hidden);},
  ()=>hud(),
  ()=>requestRelayAsset(),
  ink=>{bootFrame=null;bootInk=ink;bootAnnouncement.textContent="";},
@@ -1029,7 +1019,7 @@ const lifecycleEffects=[
  ()=>{plaqueSummary.hidden=false;},
  command=>engine.interface_command(command),
  ()=>pauseDialog.close(),
- position=>$([ "launch-settings","pause-settings" ][position]).append(qualityLabel),
+ position=>element([19,20][position]).append(qualityLabel),
  ()=>invalidate(),
  kind=>captureEvent(kind),
  ()=>canvas.focus({preventScroll:true}),
@@ -1038,12 +1028,12 @@ const lifecycleEffects=[
  ()=>clearPointers(),
  (dt,flags)=>engine.input_advance(dt,flags),
  ()=>pauseDialog.showModal(),
- focus=>syncPausePanel($(["resume","pause-options","pause-controls","pause-back"][focus])),
+ focus=>syncPausePanel([21,22,23,24].map(element)[focus]),
  (branded,slot)=>{bootAnnouncement.textContent=menuString("opening_copy",branded,slot).text;},
  ()=>engine.hud_view(),
  (present,progress,ink)=>{bootFrame=present?progress:null;bootInk=ink;},
  arm=>engine.select_arm(arm),
- ()=>{for(const id of ["start","training","reentry"])$(id).disabled=false;},
+ ()=>{for(const slot of [25,26,27])element(slot).disabled=false;},
  ()=>engine._start(),
  ()=>engine.celestial_profile(),
  ()=>engine.material_profile(),
@@ -1055,10 +1045,10 @@ const lifecycleEffects=[
  ()=>releaseDesktopLook(),
  ()=>engine?.interface_command(2),
  ()=>pauseDialog.close(),
- ()=>$("launch-settings").append(qualityLabel),
- ()=>{$("intro").hidden=false;},
+ ()=>element(19).append(qualityLabel),
+ ()=>{element(18).hidden=false;},
  ()=>openingHostStatus(1,requiredAssetFailure.message),
- ()=>{for(const id of ["start","training","reentry"])$(id).disabled=true;},
+ ()=>{for(const slot of [25,26,27])element(slot).disabled=true;},
  ()=>setOpeningFailure(requiredAssetFailure.message),
  ()=>reportOpeningFailure(),
  ()=>console.error(requiredAssetFailure)
@@ -1101,7 +1091,7 @@ function textureTarget(produce,...facts){
  }
 }
 const relayAudio=createSuitAudio({browser:{AudioContext:window.AudioContext,navigator:window.navigator}});
-const relaySound=$("pause-suit-audio");
+const relaySound=element(28);
 let soundStorage,soundSwitch,soundFeed,relayPartsPolicy;
 try{soundStorage=window.localStorage;}catch{}
 try{
@@ -1132,49 +1122,43 @@ try{
  quality.selectedIndex=Number(nativeQuality);
  flightLifecycle(0);
  const shaderInputs=new Map();
- const [[response,hints,,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse,sceneRenderResponse],stationPrograms]=await Promise.all([
-  fetchPhase(1),initializeNativePrograms(resource,openingBoot.opening_shader_load,(id,source)=>shaderInputs.set(id,source))
+ const [modules]=await Promise.all([
+  nativeBootFetchResources(document,openingMode,1,startupDiagnostic),loadNativeResources(resource,openingBoot.opening_shader_load,readShader,(id,source)=>shaderInputs.set(id,source))
  ]);
- [view,,,,,depthFS,,,,,svs,,skyCopyFS]=stationPrograms;
- if(!sceneRenderResponse.ok)throw Error(startupDiagnostic(3));
- sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),rendererLabel);
- nativeEffects=bindBrowserEffects(gl,program,view,sceneRender);
+ const displaySources=composeNativeBootShaderSources(document,shaderInputs,new Map(),openingBoot.opening_display_sources);
+ [depthFS,svs,skyCopyFS]=[17,18,19].map(slot=>displaySources.get(slot));
+ sceneRender=await bindSceneRenderPolicy(await modules.bytes(17),rendererLabel);
+ nativeEffects=bindBrowserEffects(gl,program,displaySources,sceneRender);
  const hardware=sceneRender.renderer(rendererLabel.length);rasterSoftware=hardware&1;detailHardware=hardware&2;
- if(!hints.ok)throw Error(startupDiagnostic(4));
- if(!response.ok)throw Error(startupDiagnostic(5));
- const {instance}=await WebAssembly.instantiate(await response.arrayBuffer(),{
-  orbital:{
-   indexed:uploadIndexed,hands:()=>{},
-   avatar_rig(p,n){rigRow=new Float64Array(engine.memory.buffer,p,n).slice();},
-   material_art(p,n){if(n!==132)throw Error("Unexpected station material profile");materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
-   sky_art(p,n){if(n!==37)throw Error("Unexpected celestial profile");skyArt=new Float64Array(engine.memory.buffer,p,n).slice();},
-   hud_view(p,n){if(n!==23)throw Error("Unexpected HUD projection");ownedHud.set(hudBorrow(p,n));hudRow=ownedHud;},
-   render_budget(p,n){if(n!==3)throw Error("Unexpected renderer plan");renderPlan=new Float64Array(engine.memory.buffer,p,n).slice();},
-   earth_tiles(p,n){if(n!==19)throw Error("Unexpected globe tile projection");tileRow=new Float64Array(engine.memory.buffer,p,n).slice();},
-   entry_shell(p,n){if(n!==6144)throw Error("Unexpected entry shell");entryMesh=new Float32Array(engine.memory.buffer,p,n).slice();},
-   entry_visual(p,n){if(n!==14)throw Error("Unexpected entry projection");entrySample=new Float64Array(engine.memory.buffer,p,n).slice();},
-   visual(p,n){if(n!==64)throw Error("Unexpected station projection");visualRow.set(visualBorrow(p,n));visual=visualRow;},
-   frame(p,n){if(n!==38)throw Error("Unexpected station frame");frameRow.set(frameBorrow(p,n));frame=frameRow;}
-  },
+ modules.checked(1);modules.checked(0);
+ const receiveRecord=[
+  row=>{rigRow=row;},row=>{materialArt=row;},row=>{skyArt=row;},row=>{hudRow=row;},
+  row=>{renderPlan=row;},row=>{tileRow=row;},row=>{entryMesh=row;},row=>{entrySample=row;},
+  row=>{visual=row;},row=>{frame=row;}
+ ];
+ const recordPort=nativeBootMemoryRecords(document,(id,row)=>receiveRecord[id](row));
+ [renderPose,renderEye,renderOptics,renderRoll,renderCenter,renderBasis]=Array.from({length:6},(_,index)=>recordPort.view(8,index));
+ equipmentSource=recordPort.view(3,0);
+ const {instance}=await WebAssembly.instantiate(await modules.bytes(0),{
+  orbital:{indexed:uploadIndexed,hands:()=>{},...recordPort.imports},
   wasi_snapshot_preview1:{proc_exit(n){throw Error("Station exited: "+n);}}
  });
  engine=instance.exports;
+ recordPort.attach(engine.memory);
  const producers=new Map([[0,engine]]);
- if(!relayPartsResponse.ok)throw Error(startupDiagnostic(6));
- const relayModule=await WebAssembly.compile(await relayPartsResponse.arrayBuffer());
+ const relayModule=await modules.module(11);
  relayPartsPolicy=await bindRelayParts(relayModule,nativeBootInterlinks(document,relayModule,11,producers));
- if(!spacecraftResponse.ok||!spacecraftMeshResponse.ok)throw Error(startupDiagnostic(7));
- const spacecraftModule=await WebAssembly.compile(await spacecraftResponse.arrayBuffer());
- spacecraftArt=await bindSpacecraftArt(spacecraftModule,nativeBootInterlinks(document,spacecraftModule,9,producers),await spacecraftMeshResponse.arrayBuffer());
- if(!soundResponse.ok)throw Error(startupDiagnostic(8));
- const audioModule=await WebAssembly.compile(await soundResponse.arrayBuffer());
+ modules.checked(9);modules.checked(10);
+ const spacecraftModule=await modules.module(9);
+ spacecraftArt=await bindSpacecraftArt(spacecraftModule,nativeBootInterlinks(document,spacecraftModule,9,producers),await modules.bytes(10));
+ const audioModule=await modules.module(4);
  soundFeed=await bindAudio({module:audioModule,links:nativeBootInterlinks(document,audioModule,4,producers),device:relayAudio,continuousRelay:true,present:s=>{relaySound.textContent=s;}});
  soundSwitch=bindSwitch({policy:soundFeed,audio:relayAudio,button:relaySound,storage:soundStorage,invalidate:()=>{invalidate();}});
  registerNativeBootEvents(document,(_slot,_operation,event)=>soundSwitch.toggle(event),openingBoot.opening_sound_events);
  const decoder=new TextDecoder();
- if(!warningResponse.ok)throw Error(startupDiagnostic(9));
+ modules.checked(8);
  const warningDOM=nativeDocument(document);
- const warningModule=await WebAssembly.compile(await warningResponse.arrayBuffer());
+ const warningModule=await modules.module(8);
  warningPolicy=(await WebAssembly.instantiate(warningModule,{
   ...warningDOM.imports,...nativeBootInterlinks(document,warningModule,8,producers),warning_view:{
    text(field,p,n){warningText[field]=(warningText[field]??"")+decoder.decode(new Uint8Array(warningPolicy.memory.buffer,p,n));},
@@ -1186,7 +1170,7 @@ try{
  warningPolicy._start();
  const missionDOM=nativeDocument(document);
  const missionEffects=[()=>requestRelayAsset(6),updateNetworkHud,updateNetworkVisor,updateNetworkTouch,invalidate,hud];
- const missionModule=await WebAssembly.compile(await hints.arrayBuffer());
+ const missionModule=await modules.module(1);
  const hintModule=await WebAssembly.instantiate(missionModule,{...missionDOM.imports,wasi_snapshot_preview1:nativeWasi("Mission HUD"),...nativeBootInterlinks(document,missionModule,1,producers),mission_browser:{effect:op=>missionEffects[op]()},mission_view:{
   mission_prompt(p,n){
    if(n!==9)throw Error("Unexpected mission prompt");
@@ -1200,8 +1184,7 @@ try{
  missionDOM.attach(missionPolicy.memory);missionDocument=missionDOM;missionPolicy._start();
  const controlInk=createControlInkTransport(nativeStyle);
  const visorArt=createVisorArtTransport(()=>menuPolicy,controlInk);
- if(!menuResponse.ok)throw Error(startupDiagnostic(10));
- menuPolicy=(await WebAssembly.instantiate(await menuResponse.arrayBuffer(),{...menuDOM.imports,...controlInk.imports,...visorArt.imports,menu_view:{
+ menuPolicy=(await WebAssembly.instantiate(await modules.bytes(3),{...menuDOM.imports,...controlInk.imports,...visorArt.imports,menu_view:{
   text(slot,part,p,n){
    const text=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));
    if(menuRows){
@@ -1230,27 +1213,24 @@ try{
  ];
  menuDOM.registerEvents((slot,command,event)=>lifecycleInputs[slot](command,event),menuPolicy.lifecycle_document_bindings);
  hudEffects.coastCopy=menuString("coast_copy").text;
- $("coast").textContent=hudEffects.coastCopy;
+ element(29).textContent=hudEffects.coastCopy;
  if(flags&128)timing=setupTiming();
- if(!markerResponse.ok)throw Error(startupDiagnostic(11));
+ modules.checked(5);
  const markerDOM=nativeDocument(document);
- markerPolicy=(await WebAssembly.instantiate(await markerResponse.arrayBuffer(),{
+ markerPolicy=(await WebAssembly.instantiate(await modules.bytes(5),{
   ...markerDOM.imports,marker_out:{frame:syncMarkerFrame}
  })).instance.exports;
  markerDOM.attach(markerPolicy.memory);
  markerPolicy._start();
- if(!flightHudResponse.ok)throw Error(startupDiagnostic(12));
- flightHud=await createFlightHud(await flightHudResponse.arrayBuffer());
- if(!pointerResponse.ok)throw Error(startupDiagnostic(13));
- pointerPolicy=await bindPointerIntent(await pointerResponse.arrayBuffer(),gesture,(dx,dy,kind)=>{
+ flightHud=await createFlightHud(await modules.bytes(6));
+ pointerPolicy=await bindPointerIntent(await modules.bytes(7),gesture,(dx,dy,kind)=>{
   if(kind===2){engine.tick(0,0,dx,dy);invalidate();}
   else if(kind===1)engine.input_pointer_at(dx,dy,1,dispatchTime);
   else engine.input_pointer_at(dx,dy,0,dispatchTime);
  },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;},(effect,...facts)=>inputReceipts[effect](...facts),captureDesktopLook);
  syncDesktopHint();
  requireNativeFunctions(engine,timingTrace.text(startup.flight_engine_contract));
- if(!apolloHandResponse.ok)throw Error(startupDiagnostic(14));
- const handModule=await WebAssembly.compile(await apolloHandResponse.arrayBuffer());
+ const handModule=await modules.module(14);
  const handPolicy=await bindApolloHandPolicy(handModule,nativeBootInterlinks(document,handModule,14,producers));
  avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;},handPolicy,relayPartsPolicy);flightLifecycle(12);
  orbitalSun=skyArt.subarray(0,3);
@@ -1262,24 +1242,20 @@ try{
  scene=program(stationVertex,shaderSources.get(4));space=program(svs,shaderSources.get(6));orbitPort=stationPort=undefined;skyCopy=program(svs,skyCopyFS);depth=program(shaderSources.get(7),depthFS);room=batch();hull=batch();networkHull=batch();hatchMesh=batch();
  // Standard Canvas2D text into existing WebGL; does not ask Chrome for
  // experimental HTML-in-Canvas. The independent world plaque startup remains exact.
- if(driftResponse!==null){
-  if(!driftResponse.ok)throw Error(startupDiagnostic(15));
-  const driftModule=await WebAssembly.compile(await driftResponse.arrayBuffer());
+ if(modules.has(13)){
+  const driftModule=await modules.module(13);
   driftPolicy=await bindDriftPolicy(driftModule,nativeBootInterlinks(document,driftModule,13,producers),gl,program,projectionSources.get(2),projectionSources.get(3));
  }
- if(!contactResponse.ok)throw Error(startupDiagnostic(16));
- const contactModule=await WebAssembly.compile(await contactResponse.arrayBuffer());
+ const contactModule=await modules.module(12);
  contactInk=await createContactInk(gl,program,contactModule,nativeBootInterlinks(document,contactModule,12,producers),projectionSources.get(0),projectionSources.get(1));
- if(!meshResponse.ok)throw Error(startupDiagnostic(17));
- const meshModule=await WebAssembly.compile(await meshResponse.arrayBuffer());
+ const meshModule=await modules.module(15);
  turnedMesh=await bindTurnedMesh(meshModule,nativeBootInterlinks(document,meshModule,15,producers));
  cartridgeArt=nativeEffects.cartridge(turnedMesh,sceneRender.drawRecords(2,turnedMesh.cartridge.length));powerArt=nativeEffects.power(turnedMesh);
- if(wosyHome)bootRenderer=createVisorBoot(gl,program,visorArt,length=>sceneRender.drawRecords(1,length));
- hologramControls=createHologramControls(gl,program,menuPolicy,controlInk);
+ if(wosyHome)bootRenderer=createVisorBoot(gl,program,[displaySources.get(12),displaySources.get(13)],visorArt,length=>sceneRender.drawRecords(1,length));
+ hologramControls=createHologramControls(gl,program,[displaySources.get(10),displaySources.get(11)],menuPolicy,controlInk);
  document.documentElement.dataset.wosyHologram="";
- if(!visorTextResponse.ok)throw Error(startupDiagnostic(18));
- const fitText=await bindVisorText(await visorTextResponse.arrayBuffer());
- visorInstrument=createVisorInstrument(gl,program,{fitText,art:visorArt});
+ const fitText=await bindVisorText(await modules.bytes(16));
+ visorInstrument=createVisorInstrument(gl,program,[displaySources.get(14),displaySources.get(15)],{fitText,art:visorArt});
  pickEquipment=equipmentPicker(gl,program(stationVertex,projectionSources.get(4)),meshes,pointerPolicy,sceneRender);
  [skyTexture,skyFbo]=textureTarget(sceneRender.skyTarget);
  surfaceTexture=gl.createTexture();
@@ -1416,7 +1392,10 @@ try{
    const response=await fetch(resource(42));
    if(!response.ok)throw Error(startupDiagnostic(19));
    plaquePolicy=await bindPlaquePolicy(await response.arrayBuffer(),coarseShadow);
-   wosyWall=await initWosyWall(canvas,gl,program,view,()=>invalidate(),{policy:plaquePolicy,resource,missingCapabilityMessage:startupDiagnostic(1),focused:()=>Object.values(plaqueActions).map(node=>document.activeElement===node||node.matches(":hover"))});}
+   wosyWall=await initWosyWall(canvas,gl,program,(sources,packet,...roles)=>{
+    for(const [slot,source] of sources){if(shaderInputs.has(slot))throw Error("Duplicate native shader resource");shaderInputs.set(slot,source);}
+    return composeNativeBootShaderSources(document,shaderInputs,new Map([[0,packet]]),openingBoot.opening_plaque_sources,...roles);
+   },()=>invalidate(),{policy:plaquePolicy,resource,missingCapabilityMessage:startupDiagnostic(1),focused:()=>Object.values(plaqueActions).map(node=>document.activeElement===node||node.matches(":hover"))});}
   catch(error){fail(5,error);}
   const words=plaquePolicy.words;
   describePlaque=()=>{

@@ -1,7 +1,7 @@
 import './fixtures/browser-shader-fetch.mjs';
 import vm from 'node:vm';
 import {ProceduralPose} from '../web/browser-boundary.mjs';
-import {bindAvatarRig} from '../web/browser-boundary.mjs';
+import {bindAvatarRig,nativeBoot,nativeBootMemoryRecords,nativeDocument} from '../web/browser-boundary.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -14,11 +14,21 @@ const profileDeclaration=materialSource.match(/^f64\[(\d+)\] profile=/m);
 assert.ok(profileDeclaration,'canonical WOSY station material wire declaration');
 const materialLanes=Number(profileDeclaration[1]);
 assert.ok(Number.isSafeInteger(materialLanes)&&materialLanes>0);
-const materialConsumer=host.match(/material_art\(p,n\)\{if\(n!==(\d+)\)/);
-assert.ok(materialConsumer,'browser station material wire size guard');
-assert.equal(Number(materialConsumer[1]),materialLanes,'browser guard must match the canonical WOSY profile width');
+const opening=readFileSync(process.env.ORBITAL_OPENING_WASM??new URL('../components/flight_session/.wosy/artifacts/shell/dev/main/main',import.meta.url));
+const nodes=new Map();
+const document={defaultView:{},documentElement:{setAttribute(){},removeAttribute(){}},getElementById:id=>{
+ if(!nodes.has(id))nodes.set(id,{textContent:"",classList:{toggle(){}},style:{getPropertyValue(){return "";},setProperty(){}}});
+ return nodes.get(id);
+}};
+await nativeBoot(document,{dataset:{wosyShell:opening.toString("base64"),wosyAssets:"{}"}},()=>{},"?entry=orbital");
+let materialSample;
+const receiver=nativeBootMemoryRecords(document,(_id,row)=>{materialSample=row;});
+receiver.attach(new WebAssembly.Memory({initial:1}));
+receiver.imports.material_art(0,materialLanes);
+assert.equal(materialSample.length,materialLanes,"configured WOSY receiver matches the canonical WOSY profile");
+assert.throws(()=>receiver.imports.material_art(0,materialLanes-1),/Invalid native memory record/);
 const adapter=host.slice(host.indexOf('async function createFlightHud('),host.indexOf('function dispatchCoast('));
-const createFlightHud=vm.runInNewContext(adapter+'\ncreateFlightHud',{TextDecoder,WebAssembly});
+const createFlightHud=vm.runInNewContext(adapter+'\ncreateFlightHud',{TextDecoder,WebAssembly,nativeDocument,document});
 const {w:flight,labels}=await createFlightHud(readFileSync(flightHudPath));
 function flightHud(r,leg,coarse,kit){
  labels.fill("");

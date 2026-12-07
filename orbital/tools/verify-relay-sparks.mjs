@@ -1,4 +1,6 @@
-import './fixtures/browser-shader-fetch.mjs';
+import {preparedOpeningShaders} from './fixtures/opening-shader-fixture.mjs';
+const showSources=await preparedOpeningShaders();
+const displaySources=showSources('opening_display_sources',new Map());
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {bindSceneRenderPolicy} from '../web/browser-boundary.mjs';
@@ -21,7 +23,7 @@ for(const depth of [false,true])for(const cull of [false,true]){
   bindVertexArray(){},uniform2fv(){},uniform2f(){},uniform3fv(){},
   drawArrays(mode,first,num){draws.push([mode,first,num,edge,width]);}
  };
- bindBrowserEffects(gl,()=>({p:{}}),'',scene).sparks()(()=>{},[1,.1],{points:[],strength:1});
+ bindBrowserEffects(gl,()=>({p:{}}),displaySources,scene).sparks()(()=>{},[1,.1],{points:[],strength:1});
  assert.deepEqual(draws,[['depth',false],...(cull?[['disable',gl.CULL_FACE]]:[]),[4,0,96,1,1.55*1.5],[4,0,96,0,.65*1.5],['depth',depth],...(cull?[['enable',gl.CULL_FACE]]:[])]);
 }
 console.log('PASS relay visibility, 48 exact width inputs, and both draw strokes with depth/cull restoration');

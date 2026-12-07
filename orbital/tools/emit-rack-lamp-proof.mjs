@@ -1,9 +1,9 @@
-import './fixtures/browser-shader-fetch.mjs';
+import {shaderResource} from './fixtures/browser-shader-fetch.mjs';
+import {preparedOpeningShaders} from './fixtures/opening-shader-fixture.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {targetSurface} from '../web/browser-boundary.mjs';
 import {bindSceneRenderPolicy} from '../web/browser-boundary.mjs';
 const [proof,packagePath,cameraPath,candidatePath]=process.argv.slice(2);
 const cameras=JSON.parse(readFileSync(cameraPath));
@@ -39,12 +39,12 @@ for(let i=0;i<42;i++){
  }
 }
 assert(baseline.subarray(1848+212608).equals(candidate.subarray(1848+212608)),'indices/bounds must remain exact');
-for(const [mode,src] of [
- ['before',execFileSync('git',['show',receipt.source_wosy+':orbital/web/host.mjs'],{encoding:'utf-8'})],
- ['after',readFileSync(new URL('../web/host.mjs',import.meta.url),'utf-8')]]){
- const glsl=src.slice(src.indexOf('const view ='),src.indexOf('const svs='));
- // The actual production fragment main, including the route-lens early return.
- const make=Function('targetSurface','sun','material',glsl+'\nreturn fs(sunShader(sun),material);');
- writeFileSync(join(proof,mode+'.frag'),make(targetSurface,Float64Array.from(cameras.sun),Float64Array.from(cameras.material)));
-}
+const beforeSource=execFileSync('git',['show',receipt.source_wosy+':orbital/web/host.mjs'],{encoding:'utf-8'});
+const glsl=beforeSource.slice(beforeSource.indexOf('const view ='),beforeSource.indexOf('const svs='));
+const before=Function('targetSurface','sun','material',glsl+'\nreturn fs(sunShader(sun),material);');
+const sun=Float64Array.from(cameras.sun),material=Float64Array.from(cameras.material);
+writeFileSync(join(proof,'before.frag'),before(readFileSync(shaderResource(62),'utf8'),sun,material));
+const compose=await preparedOpeningShaders();
+const sources=compose('opening_station_sources',new Map([[0,material],[1,sun]]));
+writeFileSync(join(proof,'after.frag'),sources.get(4));
 writeFileSync(join(proof,'cases.json'),JSON.stringify({racks,cameras:cameras.views,masks}));

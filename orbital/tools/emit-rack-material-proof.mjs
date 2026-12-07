@@ -1,8 +1,7 @@
-import './fixtures/browser-shader-fetch.mjs';
+import {preparedOpeningShaders} from './fixtures/opening-shader-fixture.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {targetSurface} from '../web/browser-boundary.mjs';
 
 const [proof,pkg]=process.argv.slice(2);
 const receipt=JSON.parse(readFileSync(join(pkg,'preview-receipt.json')));
@@ -55,8 +54,7 @@ for(const [name,c] of Object.entries(camera.views)){
   lamp:label(rack.rows.find(q=>face(q)&&q.tag>=1.015&&q.tag<=1.055)),
  }};
 }
-const host=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
-const sh=host.slice(host.indexOf('const view ='),host.indexOf('const svs='));
-const make=Function('targetSurface','sun','material',sh+'\nreturn fs(sunShader(sun),material);');
-writeFileSync(join(proof,'material.frag'),make(targetSurface,Float64Array.from(camera.sun),Float64Array.from(camera.material)));
+const compose=await preparedOpeningShaders();
+const sources=compose('opening_station_sources',new Map([[0,Float64Array.from(camera.material)],[1,Float64Array.from(camera.sun)]]));
+writeFileSync(join(proof,'material.frag'),sources.get(4));
 writeFileSync(join(proof,'material-cases.json'),JSON.stringify(frames));

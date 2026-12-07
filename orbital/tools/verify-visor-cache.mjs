@@ -1,5 +1,7 @@
 import {isolatedMenuDocument} from "./fixtures/menu-native-document.mjs";
-import './fixtures/browser-shader-fetch.mjs';
+import {preparedOpeningShaders} from './fixtures/opening-shader-fixture.mjs';
+const showSources=await preparedOpeningShaders();
+const displaySources=showSources('opening_display_sources',new Map());
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createControlInkTransport} from '../web/browser-boundary.mjs';
@@ -97,7 +99,7 @@ for(const [a,b] of [
 }
 assert.equal(fitText.samePrompt(undefined,''),false);
 
-const instrument=createVisorInstrument(gl,()=>({p:0}),{
+const instrument=createVisorInstrument(gl,()=>({p:0}),[displaySources.get(14),displaySources.get(15)],{
  fitText,art:live.art,canvasFactory:()=>({width:0,height:0,getContext:()=>ctx})
 });
 const report={objective:'Cooling',telemetry:{speed:null,altitude:null,fuel:null,capacity:null,oxygen:null}};

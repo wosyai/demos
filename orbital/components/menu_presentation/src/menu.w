@@ -877,6 +877,17 @@ unit(i32,f64,f64,f64,i32) visor_art_typography=fn(k,w,n,i,l){art.typography(k,w,
 i32(i32,i32) hud_copy_visible=fn(compact_count,prompt_count){
  (if(compact_count>0){1}else{0})+(if(prompt_count>0){2}else{0})
 };
+# OWNERSHIP: The browser carries text values; native document identities and visibility stay here.
+unit(i32,i32) hud_copy_document=fn(compact_count,prompt_count){
+ interface_apply(20,"objective");
+ interface_apply(21,"help");
+ interface_apply(22,"compact-help");
+ i32 visible=hud_copy_visible(compact_count,prompt_count);
+ flight_hide("compact-help",if((visible&1)==0){1}else{0});
+ flight_hide("equipment-prompt",if((visible&2)==0){1}else{0});
+ interface_apply(23,"equipment-prompt");
+ interface_apply(24,"exercise");
+};
 i32(i32,i32) zoom_motion=fn(native_animation,reduced_motion){
  if(native_animation!=0&&reduced_motion==0){1}else{0}
 };

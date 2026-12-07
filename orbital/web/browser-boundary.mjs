@@ -96,6 +96,12 @@ export function nativeShaderSourcePort(){
    },
    append(id){transaction().args.push(source(state(),id));},
    append_empty(){transaction().args.push("");},
+   append_decimal(packet,lane){
+    const values=state().packets.get(packet),value=values?.[lane];
+    if(!ArrayBuffer.isView(values)||!Number.isInteger(lane)||lane<0||!Number.isFinite(value))
+     throw new RangeError("Native shader decimal is unavailable");
+    transaction().args.push(Number.isInteger(value)?value.toFixed(1):String(value));
+   },
    bind(id){complete(id,op=>bindShader(template(op),op.packets,op.includes));},
    compose(id){complete(id,op=>composeShader(template(op),...op.args));},
    concatenate(id){complete(id,op=>{
@@ -638,9 +644,7 @@ export async function bindTurnedMesh(module,links){
 }
 
 // Core geometry API handles.
-let effectShaders;
-export let interactionSurfaceMix;
-export function bindBrowserEffects(gl,program,view,policy){
+export function bindBrowserEffects(gl,program,shaders,policy){
  function mesh(role,vertices,indices){
   const vao=gl.createVertexArray();
   gl.bindVertexArray(vao);
@@ -662,8 +666,7 @@ export function bindBrowserEffects(gl,program,view,policy){
   return vao;
  }
  function make(role){
-  const [vs,fs]=effectShaders[role];
-  const shader=program(composeShader(vs,view),composeShader(fs,interactionSurfaceMix));
+  const shader=program(shaders.get(role*2),shaders.get(role*2+1));
   const resources=[],port=nativeWebGLPort(gl,shader.p,[],resources);
   const execute=(program,...args)=>policy.withNativePort(port,program,...args);
   execute(policy.effectLocations,role);
@@ -837,7 +840,6 @@ export async function bindDriftPolicy(module,links,gl,program,vertex,fragment){
 // WebGL depth and pixel-readback sink.
 // Bind pick and highlight to the same authored station surfaces; bounds and
 // actionability are supplied by the current Wosy mission state.
-export let targetSurface;
 export function bindEquipment(gl,locations,row,visible,scenePolicy){
  if(!locations.selectionPort){
   locations.selectionPort=nativeWebGLPort(gl,locations.p);
@@ -877,7 +879,6 @@ export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
 }
 
 // Canvas path/text and native observation sink.
-let hologram_controls_held_glsl1,hologram_controls_held_glsl2;
 const ALIGN=["left","center","right"];
 // Write a CSS numeric value selected by the producer, never a feature ID.
 export function nativeDOMStyle(){
@@ -980,10 +981,10 @@ export function createControlInkTransport(style=nativeDOMStyle()){
  }};
 }
 
-export function createHologramControls(gl,program,policy,transport,{canvasFactory=()=>document.createElement("canvas")}={}){
+export function createHologramControls(gl,program,sources,policy,transport,{canvasFactory=()=>document.createElement("canvas")}={}){
  const sheet=canvasFactory(),ctx=sheet.getContext("2d");
  if(!ctx)throw Error("Hologram controls could not create an ink surface");
- const p=program(hologram_controls_held_glsl1,hologram_controls_held_glsl2);
+ const p=program(...sources);
  const vao=gl.createVertexArray(),texture=gl.createTexture();
  const sampler=gl.getUniformLocation(p.p,"ink"),dusk=gl.getUniformLocation(p.p,"dusk"),layoutSize=gl.getUniformLocation(p.p,"layoutSize"),stickData=gl.getUniformLocation(p.p,"knobs[0]");
  gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,texture);
@@ -1038,9 +1039,8 @@ export function createHologramControls(gl,program,policy,transport,{canvasFactor
 }
 
 // Boot buffer and WebGL draw sink.
-let visor_boot_lidar_wosy_glsl1,visor_boot_lidar_wosy_glsl2;
-export function createVisorBoot(gl,program,art,drawRecords){
- const p0=program(visor_boot_lidar_wosy_glsl1,visor_boot_lidar_wosy_glsl2);
+export function createVisorBoot(gl,program,sources,art,drawRecords){
+ const p0=program(...sources);
  const p=p0.p,vao=gl.createVertexArray(),buf=gl.createBuffer();
  const vp=gl.getUniformLocation(p,'viewport'),progress=gl.getUniformLocation(p,'progress');
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
@@ -1066,7 +1066,6 @@ export function createVisorBoot(gl,program,art,drawRecords){
 }
 
 // Visor canvas and packed uniform sink.
-let visor_holograph_thin_glsl1,visor_holograph_thin_glsl2;
 export async function bindVisorText(bytes){
  let policy,ctx,encoded,lines,state;
  const encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});
@@ -1159,13 +1158,13 @@ function contents(ctx,paint,layout,report,tile,art){
 }
 
 // One WebGL draw for curved visor glass and WOSY direction marks.
-export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>document.createElement('canvas')}={}){
+export function createVisorInstrument(gl,program,sources,{fitText,art,canvasFactory=()=>document.createElement('canvas')}={}){
  const layers=[0,1,2].map(()=>{
   const sheet=canvasFactory(),ctx=sheet.getContext('2d');
   if(!ctx)throw Error('Visor text canvas is unavailable');
   return {sheet,ctx};
  });
- const pipeline=program(visor_holograph_thin_glsl1,visor_holograph_thin_glsl2);
+ const pipeline=program(...sources);
  const prog=pipeline.p??pipeline;
  const atlas=gl.createTexture(),vao=gl.createVertexArray();
  const loc=name=>gl.getUniformLocation(prog,name);
@@ -2500,7 +2499,6 @@ function uploadApple(gl,program,vertex,fragment,model,bitmaps,whitePixel,attribu
 }
 
 // DOM and HTML-in-Canvas plaque bindings.
-let wosy_wall_plaque_wosy_glsl1,wosy_wall_plaque_wosy_glsl2;
 // Freestanding face closes back to the ledger in station meters.
 export async function bindPlaquePolicy(bytes,coarse){
  const decoder=new TextDecoder(),words=[],palette=[];
@@ -2587,12 +2585,11 @@ export async function prepareNativePresentationResources({fonts,image,loadFont,l
   return resources[fonts.length];
  } finally {clearTimeout(timer);}
 }
-export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focused=()=>[],resource,missingCapabilityMessage}={}){
+export async function initWosyWall(canvas,gl,program,compose,refresh,{policy,focused=()=>[],resource,missingCapabilityMessage}={}){
  if(!supportsWosyWall(canvas,gl))throw Error(missingCapabilityMessage);
-[wosy_wall_plaque_wosy_glsl1,wosy_wall_plaque_wosy_glsl2]=await Promise.all([
- readShader(resource(policy.wasm.plaque_native_resource(3,0))),
- readShader(resource(policy.wasm.plaque_native_resource(3,1)))
-]);
+ const slots=[policy.wasm.plaque_native_resource(3,0),policy.wasm.plaque_native_resource(3,1)];
+ const raw=await Promise.all(slots.map(slot=>readShader(resource(slot))));
+ const sources=compose(new Map(slots.map((slot,index)=>[slot,raw[index]])),Float64Array.from(policy.surface),...slots);
  // The snapshot uses canvas drawing-buffer pixels, not CSS pixels. A default
  // 300×150 buffer on a wide canvas otherwise compresses a 600×400 sign to ~107×61.
  canvas.width=policy.wasm.plaque_pixels(0,canvas.clientWidth);
@@ -2635,9 +2632,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
   const form=forms[wasm.plaque_art_variant(slot,0)],page=wasm.plaque_art_variant(slot,1);
   return {slot,form,page,art:makeArt(form,page)};
  });
- const [normalZ,ambient,diffuse,edgeWidth,highlightR,highlightG,highlightB,edgeGray,roleBoundary]=policy.surface.map(v=>Number.isInteger(v)?v.toFixed(1):String(v));
- const p=program(composeShader(wosy_wall_plaque_wosy_glsl1,view),
- composeShader(wosy_wall_plaque_wosy_glsl2,normalZ,ambient,diffuse,edgeWidth,highlightR,highlightG,highlightB,edgeGray,roleBoundary));
+ const p=program(sources.get(0),sources.get(1));
  const artUniform=gl.getUniformLocation(p.p,"art"),sunUniform=gl.getUniformLocation(p.p,"sunDirection"),focusUniform=gl.getUniformLocation(p.p,"linkFocus"),linkUniform=gl.getUniformLocation(p.p,"linkBounds");
  const makeGpuMesh=form=>{
   const {wire,count,probeOffsets}=policy.mesh(form),vao=gl.createVertexArray(),vbo=gl.createBuffer();
@@ -2768,17 +2763,6 @@ export async function loadNativeResources(resolve,describe,read=readShader,onSou
  }
  return Promise.all(pending);
 }
-export async function initializeNativePrograms(resource,describe,onSource){
- const [effects,mix,,,pick,layout,boot,visor,,station]=await loadNativeResources(resource,describe,readShader,onSource);
- effectShaders=Array.from({length:effects.length/2},(_,i)=>effects.slice(i*2,i*2+2));
- [interactionSurfaceMix]=mix;
- [targetSurface]=pick;
- [hologram_controls_held_glsl1,hologram_controls_held_glsl2]=layout;
- [visor_boot_lidar_wosy_glsl1,visor_boot_lidar_wosy_glsl2]=boot;
- [visor_holograph_thin_glsl1,visor_holograph_thin_glsl2]=visor;
- return station;
-}
-
 export function nativeUrlQuery(search){
  let memory;
  const fields=new URLSearchParams(search),decoder=new TextDecoder("utf-8",{fatal:true});
@@ -2861,7 +2845,17 @@ export function nativeDocument(document){
   if(staged)throw new Error("Nested native document text packet");
   staged=new Map();
   try{return draw(...args);}finally{staged=null;}
- },renderProvidedText(value,draw,...args){
+ },renderProvidedTexts(rows,draw,...args){
+  if(staged||typeof draw!=="function")throw new TypeError("Invalid native text input");
+  const text=new Map();
+  for(const [slot,value] of rows){
+   if(!Number.isInteger(slot)||slot<0||slot>1023||text.has(slot)||typeof value!=="string"||value.length>16384)
+    throw new RangeError("Invalid native text field");
+   text.set(slot,value);
+  }
+  staged=text;
+  try{return draw(...args);}finally{staged=null;}
+},renderProvidedText(value,draw,...args){
   if(staged||typeof value!=="string")throw new TypeError("Invalid native text input");
   staged=new Map([[0,value]]);
   try{return draw(...args);}finally{staged=null;}
@@ -3035,6 +3029,37 @@ export async function nativeFetchResourcePhase(plan,resolve,fetchResource){
  }
  return Promise.all(ordinals.map(id=>id===-1?null:fetchResource(resolve(id))));
 }
+export async function nativeFetchResources(plan,resolve,fetchResource,diagnostic){
+ const count=plan(-1);
+ if(!Number.isSafeInteger(count)||count<0)throw new RangeError("Invalid native resource phase length");
+ const slots=new Set();
+ for(let index=0;index<count;index++){
+  const id=plan(index);
+  if(!Number.isSafeInteger(id)||id< -1||slots.has(id))throw new RangeError("Invalid native resource slot");
+  if(id>=0)slots.add(id);
+ }
+ const values=new Map(await Promise.all(Array.from(slots,async id=>[id,await fetchResource(resolve(id))])));
+ const checked=id=>{
+  const value=values.get(id);
+  if(!value?.ok)throw Error(diagnostic(id));
+  return value;
+ };
+ return {has:id=>values.has(id),checked,bytes:id=>checked(id).arrayBuffer(),
+  module:async id=>WebAssembly.compile(await checked(id).arrayBuffer())};
+}
+export function nativeBootFetchResources(document,route,phase,diagnostic,fetchResource=fetch){
+ const state=bootResources.get(document);
+ if(!state)throw new Error("Native boot resources unavailable");
+ return nativeFetchResources(index=>state.wasm.opening_download_slot(route,phase,index),
+  slot=>nativeBootResource(document,slot),fetchResource,slot=>diagnostic(state.wasm.opening_fetch_diagnostic(slot)));
+}
+export function nativeBootNode(document,slot){
+ const state=bootResources.get(document);
+ if(!state)throw new Error("Native boot document unavailable");
+ const names=state.names;
+ if(!names.has(slot))names.set(slot,state.port.name(state.wasm.opening_document_node,slot));
+ return document.getElementById(names.get(slot));
+}
 export function nativeBootResource(document,slot){
  const state=bootResources.get(document);
  if(!state)throw new Error("Native boot resources unavailable");
@@ -3060,6 +3085,49 @@ export function nativeWasmInterlinks(module,links,producers){
   native[namespace]=result;
  }
  return native;
+}
+export function nativeMemoryRecords(descriptors,consume){
+ const imports=Object.create(null),retained=new Map();
+ let memory;
+ descriptors.forEach(([name,kind,extent,stable],id)=>{
+  if(typeof name!=="string"||!name||Object.hasOwn(imports,name)||
+     !Number.isSafeInteger(extent)||extent< -1||extent>(1<<24)||
+     (stable!==0&&stable!==1)||(stable===1&&extent<0))
+   throw new RangeError("Invalid native memory record descriptor");
+  const Type=kind===0?Float32Array:kind===1?Float64Array:null;
+  if(!Type)throw new RangeError("Unknown native memory record type");
+  const snapshot=stable===1?new Type(extent):null;
+  if(snapshot)retained.set(id,snapshot);
+  let source=null;
+  imports[name]=(pointer,length)=>{
+   if(!memory||!Number.isSafeInteger(pointer)||pointer<0||!Number.isSafeInteger(length)||length<0||
+      (extent>=0&&length!==extent))throw new RangeError("Invalid native memory record");
+   const buffer=memory.buffer;
+   if(!source||source.buffer!==buffer||source.byteOffset!==pointer||source.length!==length)
+    source=new Type(buffer,pointer,length);
+   if(snapshot){snapshot.set(source);consume(id,snapshot);}
+   else consume(id,source.slice());
+  };
+ });
+ return {imports,attach(value){if(!(value instanceof WebAssembly.Memory))throw new TypeError("Native memory unavailable");memory=value;},
+  retained(id){const value=retained.get(id);if(!value)throw new ReferenceError("Native memory record is not retained");return value;}};
+}
+export function nativeBootMemoryRecords(document,consume){
+ const state=bootResources.get(document);
+ if(!state)throw new Error("Native boot resources unavailable");
+ const describe=state.wasm.opening_record_descriptor;
+ const count=describe(-1,0);
+ if(!Number.isInteger(count)||count<0||count>256)throw new RangeError("Invalid native memory record count");
+ const records=nativeMemoryRecords(Array.from({length:count},(_,index)=>[
+  state.port.name(state.wasm.opening_record_name,index),describe(index,0),describe(index,1),describe(index,2)
+ ]),consume);
+ return Object.assign(records,{view(record,index){
+  const row=records.retained(record),window=state.wasm.opening_record_window;
+  const first=window(record,index,0),extent=window(record,index,1);
+  if(!Number.isSafeInteger(first)||first<0||!Number.isSafeInteger(extent)||extent<0||first+extent>row.length)
+   throw new RangeError("Invalid native memory record window");
+  return row.subarray(first,first+extent);
+ }});
 }
 export function nativeBootInterlinks(document,module,consumer,producers){
  const state=bootResources.get(document);
@@ -3102,7 +3170,7 @@ export async function nativeBoot(document,page,load,search){
   if(!resources||typeof resources!=="object"||Array.isArray(resources))throw new TypeError("Native resource table is unavailable");
   if(wasm.main()!==0)throw new Error("Native module initialization failed");
   wasm.browser_boot_ready();
-  bootResources.set(document,{port,dom,wasm,resources,shader});
+  bootResources.set(document,{port,dom,wasm,resources,shader,names:new Map()});
   bootInstances.set(document,wasm);
  }catch{
   document.documentElement.setAttribute("data-wosy-native-loader","failed");
