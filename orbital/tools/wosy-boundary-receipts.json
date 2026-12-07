@@ -85,6 +85,7 @@
       "flight_document.present_text",
       "flight_document.select_node",
       "flight_document.stage_text",
+      "flight_document.text",
       "native_dom.style_pixel",
       "telemetry.text",
       "view.text"
@@ -102,6 +103,7 @@
       "flight_document.stage_text(address,0,value.data,core.int_trunc<u32>(value.length))": 2,
       "flight_document.stage_text(address,1,separator.data,core.int_trunc<u32>(separator.length))": 1,
       "flight_document.stage_text(address,1,value.data,core.int_trunc<u32>(value.length))": 1,
+      "flight_document.text(id.data,core.int_trunc<u32>(id.length),value.data,core.int_trunc<u32>(value.length))": 1,
       "native_dom.style_pixel(&?menu_dimensions[0],4,page_x,precision)": 1,
       "native_dom.style_pixel(&?menu_dimensions[12],6,h,precision)": 1,
       "native_dom.style_pixel(&?menu_dimensions[4],3,page_y,precision)": 1,

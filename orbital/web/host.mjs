@@ -826,13 +826,9 @@ function hud(){
    +eva,+Boolean(apolloBody),engine.camera_mode(0),r[22],kit,engine.input_status(),display,flags);
  hudEffects.touch=!!(buttons&2);
  const queriedSecondary=secondaryInput(0);
- const secondaryView=menuString("secondary_packet",queriedSecondary,Number(interceptionPointerCaptured()),+active);
- const nextSecondary=hudEffects.secondary=secondaryView.state;
- const secondButton=$("push-off");
- secondButton.hidden=!nextSecondary;
+ const secondaryView=menuString("secondary_document_packet",queriedSecondary,Number(interceptionPointerCaptured()),+active);
+ hudEffects.secondary=secondaryView.state;
  hudEffects.secondaryCopy=secondaryView.text;
- if(nextSecondary){const text=hudEffects.secondaryCopy;if(secondButton.textContent!==text)secondButton.textContent=text;
-  secondButton.setAttribute("aria-keyshortcuts",menuString("flight_dom_copy",0).text);}
 
  hudEffects.coast=!!(buttons&64);
  const coastReset=menuPolicy.coast_command(0,+active,play,r[22],kit,engine.input_status(),0);

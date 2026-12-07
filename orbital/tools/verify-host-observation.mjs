@@ -8,7 +8,7 @@ let w;
 const wire=createControlInkTransport();
 w=(await WebAssembly.instantiate(bytes,{
  ...wire.imports,...createVisorArtTransport(()=>w).imports,
- native_document:{hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;},stage_text(){},present_text(){},select_node(){}},menu_view:{text(){},integer(){}},menu_layout_view:{rect(){}},
+ native_document:{text(){},hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;},stage_text(){},present_text(){},select_node(){}},menu_view:{text(){},integer(){}},menu_layout_view:{rect(){}},
  telemetry_view:{text(){},integer(){},fuel_ratio(){}}
 })).instance.exports;
 w._start();

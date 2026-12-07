@@ -7,7 +7,7 @@ import {controlInkDensity,drawControl,drawPanel} from './fixtures/control-ink-re
 const transport=createControlInkTransport();
 const bytes=readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url));
 let p;
-p=(await WebAssembly.instantiate(bytes,{...transport.imports,...createVisorArtTransport(()=>p).imports,native_document:{hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;},stage_text(){},present_text(){},select_node(){}},menu_view:{text(){},integer(){}},
+p=(await WebAssembly.instantiate(bytes,{...transport.imports,...createVisorArtTransport(()=>p).imports,native_document:{text(){},hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;},stage_text(){},present_text(){},select_node(){}},menu_view:{text(){},integer(){}},
  menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}})).instance.exports;
 p._start();
 const color=str=>str[0]==='#'?[1,3,5].map(i=>parseInt(str.slice(i,i+2),16)).concat(1):str.slice(5,-1).split(',').map(Number);

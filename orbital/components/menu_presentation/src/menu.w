@@ -400,17 +400,26 @@ unit(i32,i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64) visor_telemetry=fn(active,
   };
  };
 };
-i32(i32,i32,i32) secondary_packet=fn(code,held,active){
- if(active==0||(code==4&&held==1)||code<1||code>6){0}else{
-  if(code==1){slot=0;part=0;emit("Push off");}
-  else{if(code==2){slot=0;part=0;emit("Drop object");}
-  else{if(code==3){slot=0;part=0;emit("Drop part");}
-  else{if(code==4){slot=0;part=0;emit("Let go");}
-  else{if(code==5){slot=0;part=0;emit("Drop cartridge");}
-  else{slot=0;part=0;emit("Drop module");}}}}};
+unit(std.utf8,bool) secondary_label=fn(value,document_packet){
+ slot=0;part=0;emit(value);
+ if(document_packet){flight_text("push-off",value);};
+};
+i32(i32,i32,i32,bool) secondary_update=fn(code,held,active,document_packet){
+ bool visible=active!=0&&!(code==4&&held==1)&&code>=1&&code<=6;
+ if(document_packet){flight_hide("push-off",if(visible){0}else{1});};
+ if(!visible){0}else{
+  if(code==1){secondary_label("Push off",document_packet);}
+  else{if(code==2){secondary_label("Drop object",document_packet);}
+  else{if(code==3){secondary_label("Drop part",document_packet);}
+  else{if(code==4){secondary_label("Let go",document_packet);}
+  else{if(code==5){secondary_label("Drop cartridge",document_packet);}
+  else{secondary_label("Drop module",document_packet);}}}}};
+  if(document_packet){flight_aria("push-off","keyshortcuts","Q");};
   code
  }
 };
+i32(i32,i32,i32) secondary_packet=fn(code,held,active){secondary_update(code,held,active,false)};
+i32(i32,i32,i32) secondary_document_packet=fn(code,held,active){secondary_update(code,held,active,true)};
 i32(i32,i32,i32,i32,i32,i32,i32,i32) held_hud_packet=fn(coarse,first,active,held,left,right,width,height){
  if(coarse!=1||first!=1||active!=1||held<8001||held>8013||width>=650||height<550||width>=height){0}
  else{if(left==1&&right==0){3}else{if(right==1&&left==0){5}else{0}}}
@@ -445,12 +454,16 @@ flight_document=extern wasm "native_document" {
  unsafe unit(i32,i32,*?u8,u32) present_text;
  unsafe unit(*?u8,u32) select_node;
  unsafe unit(*?u8,u32,i32) hidden;
+ unsafe unit(*?u8,u32,*?u8,u32) text;
  unsafe unit(*?u8,u32,i32) disabled;
  unsafe unit(*?u8,u32,*?u8,u32,*?u8,u32) aria;
  unsafe unit(*?u8,u32,*?u8,u32,i32) class_toggle;
 };
 unit(std.utf8,i32) flight_hide=fn(id,hidden){
  unsafe{flight_document.hidden(id.data,core.int_trunc<u32>(id.length),hidden);};
+};
+unit(std.utf8,std.utf8) flight_text=fn(id,value){
+ unsafe{flight_document.text(id.data,core.int_trunc<u32>(id.length),value.data,core.int_trunc<u32>(value.length));};
 };
 unit(std.utf8,std.utf8,std.utf8) flight_aria=fn(id,key,value){
  unsafe{flight_document.aria(id.data,core.int_trunc<u32>(id.length),key.data,core.int_trunc<u32>(key.length),value.data,core.int_trunc<u32>(value.length));};
