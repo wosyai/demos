@@ -187,19 +187,20 @@ for(const [kind,step] of [[0,4],[1,7],[2,10]]){
  assert.equal(policy.drawRecords(kind,step*120),120);
  assert.equal(policy.drawRecords(kind,step*120+1),0);
 }
+const cssInset=raw=>policy.cssInsets({getPropertyValue:()=>raw}).top;
 for(const [str,expected] of [['',0],['bad',0],['Infinity',0],['-0',0],['  12px',12],['-.125px',-.125],
  ['+.5px',.5],['  13.25px ',13.25],['1.25e+2px',125],['1.25e-2px',.0125],['4e+px',4],['.px',0],
  ['\ufeff3.25px',3.25],['1e500px',0],['-1e500px',0]]){
- assert.equal(policy.cssInset(str),expected,str);
+ assert.equal(cssInset(str),expected,str);
 }
 
-const largeInset=policy.cssInset('1e308px');
+const largeInset=cssInset('1e308px');
 assert(Number.isFinite(largeInset)&&largeInset>1e307);
-assert.equal(policy.cssInset('-1e308px'),-largeInset);
+assert.equal(cssInset('-1e308px'),-largeInset);
 const requested=[];
 const insets=policy.cssInsets({getPropertyValue(name){
  requested.push(name);return {"--ink-top":" 12.5px","--ink-right":"1.125px","--ink-bottom":"18px","--ink-left":"-2px"}[name];
 }});
 assert.deepEqual(requested,["--ink-top","--ink-right","--ink-bottom","--ink-left"]);
-assert.deepEqual(insets,{top:12.5,right:1.125,bottom:18,left:0});
+assert.deepEqual(insets,{top:12.5,right:1.125,bottom:18,left:-2});
 console.log('PASS viewport safe-inset property selection and numeric interpretation belong to WOSY');

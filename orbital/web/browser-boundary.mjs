@@ -691,11 +691,6 @@ export async function bindSceneRenderPolicy(bytes,label="",environment=globalThi
    try{return Object.fromEntries(["top","right","bottom","left"].map((key,index)=>[key,wasm.scene_css_inset_field(index)]));}
    finally{style=earthCss=undefined;}
   },
-  cssInset(raw){
-   earthCss=raw;
-   try{return wasm.scene_css_inset(raw.length);}
-   finally{earthCss=undefined;}
-  },
   materialTiles(asset){
    const tile=(ordinal,lane)=>wasm.scene_material_tile(asset,ordinal,lane);
    return Array.from({length:tile(0,0)},(_,ordinal)=>[1,2,3,4,5,6,7].map(lane=>tile(ordinal,lane)));
