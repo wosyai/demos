@@ -39,6 +39,7 @@ for(let mask=0;mask<128;mask++){
    if(touch){
     if(previous.contact_event(4,id,0,0,x,y0)===2&&cancelable)expected.push([0,1,0,at+2]);
    }else previous.mouse_input(3,id,0,0,phase,x,y0);
+   for(const effect of expected)if(effect[0]==="look")effect[4]=at+2;
    test.pointer_move_route(touch,cancelable,phase,id,x,y0,at+2);
    assert.deepEqual(actual,expected,["move",mask,x]);
    clear();

@@ -3,8 +3,8 @@ roster = namespace orbital "contact_roster.w";
 math = extern wasm "pointer_math" { f64(f64) pointer_sqrt; };
 browser = extern wasm "pointer_view" {
  i32(i32,f64) camera;
- unit(f64,f64,i32) look;
- unit(i32,f64,f64,f64,f64,f64) stick;
+ unit(f64,f64,i32,f64) look;
+ unit(i32,f64,f64,f64,f64,f64,f64) stick;
  i32(f32,f32,f32,f32,f32,f32) use_ray;
  unit(f64,f64,f64,f64) view;
  unit(f64,f64) pick_point;
@@ -36,13 +36,14 @@ f64(f64,f64) pointer_span=fn(x,y){
  f64 a=max(x,-x);f64 b=max(y,-y);f64 m=max(a,b);
  if(m==0.0){0.0}else{f64 r=min(a,b)/m;math.pointer_sqrt(1.0+r*r)*m}
 };
-unit(i32,i32,f64,f64) pointer_look=fn(phase,source,dx,dy){
+unit(i32,i32,f64,f64,f64) timed_pointer_look=fn(phase,source,dx,dy,at){
  f64 x=if(source==1){max(-50.0,min(dx,50.0))}else{dx};
  f64 y=if(source==1){max(-50.0,min(dy,50.0))}else{dy};
- if(phase==2){browser.look(x,y,0);}
- else{if(phase==0){browser.look(x*0.0033,-y*0.0033,2);};};
+ if(phase==2){browser.look(x,y,0,at);}
+ else{if(phase==0){browser.look(x*0.0033,-y*0.0033,2,at);};};
 };
-i32(i32,i32,i32,f64,f64,f64,f64) pointer_event=fn(event,kind,count,x,y,sx,sy){
+unit(i32,i32,f64,f64) pointer_look=fn(phase,source,dx,dy){timed_pointer_look(phase,source,dx,dy,0.0)};
+i32(i32,i32,i32,f64,f64,f64,f64,f64) timed_pointer_event=fn(event,kind,count,x,y,sx,sy,at){
  if(event==0){
   roster.clear();
   free_mode=0;free_moved=false;free_suppressed=false;
@@ -65,7 +66,7 @@ i32(i32,i32,i32,f64,f64,f64,f64) pointer_event=fn(event,kind,count,x,y,sx,sy){
   }else{if(event==3){
    if(free_mode==1){
     if(!free_moved){free_moved=browser.camera(1,sx*sx+sy*sy)==-1;};
-    if(free_moved){browser.look(x,y,1);1}else{0}
+    if(free_moved){browser.look(x,y,1,at);1}else{0}
    }else{
     if(free_mode==2){browser.camera(3,x);};
     2
@@ -80,19 +81,20 @@ i32(i32,i32,i32,f64,f64,f64,f64) pointer_event=fn(event,kind,count,x,y,sx,sy){
   if(event==2){mouse_moved=false;mouse_suppressed=count>1||x!=0.0;1}
   else{if(event==3){
    mouse_moved=mouse_moved||sx*sx+sy*sy>49.0;
-   pointer_look(count,0,x,y);1
+   timed_pointer_look(count,0,x,y,at);1
   }else{
    if(event==4&&!mouse_moved&&!mouse_suppressed&&sx*sx+sy*sy<=49.0){1}else{0}
   }}
  }}}
 };
+i32(i32,i32,i32,f64,f64,f64,f64) pointer_event=fn(event,kind,count,x,y,sx,sy){timed_pointer_event(event,kind,count,x,y,sx,sy,0.0)};
 i32(i32,i32,i32,i32,i32) pointer_allowed=fn(kind,active,playing,occupied,others){
  if(active==0||occupied!=0){0}else{
   if(kind==2){if(playing!=0){1}else{0}}
   else{if(others==0){1}else{0}}
  }
 };
-i32(i32,i32,f64,f64,f64) pointer_thumb=fn(event,zone,width,raw_x,y){
+i32(i32,i32,f64,f64,f64,f64) timed_pointer_thumb=fn(event,zone,width,raw_x,y,at){
  if(event!=3){
   if(zone==0){thumb_left=false;thumb_display_x[0]=0.0;thumb_display_y[0]=0.0;}else{thumb_right=false;thumb_display_x[1]=0.0;thumb_display_y[1]=0.0;};
   0
@@ -108,17 +110,18 @@ i32(i32,i32,f64,f64,f64) pointer_thumb=fn(event,zone,width,raw_x,y){
    f64 painted_y=y*scale*0.55;
    u64 display_lane=if(zone==0){0}else{1};
    thumb_display_x[display_lane]=painted_x;thumb_display_y[display_lane]=painted_y;
-   browser.stick(zone,width,x,y,painted_x,painted_y);
+   browser.stick(zone,width,x,y,painted_x,painted_y,at);
    1
   }else{0}
  }
 };
+i32(i32,i32,f64,f64,f64) pointer_thumb=fn(event,zone,width,raw_x,y){timed_pointer_thumb(event,zone,width,raw_x,y,0.0)};
 # OWNERSHIP: Exactly two fixed flight controls. The browser supplies only pointer facts and capture effects.
 f64(i32,i32) thumb_display=fn(zone,axis){
  u64 display_lane=if(zone==0){0}else{1};
  if(axis==0){thumb_display_x[display_lane]}else{thumb_display_y[display_lane]}
 };
-i32(i32,i32,i32,i32,i32,i32,f64,f64,f64) thumb_input=fn(op,zone,native,touch,active,playing,width,x,y){
+i32(i32,i32,i32,i32,i32,i32,f64,f64,f64,f64) timed_thumb_input=fn(op,zone,native,touch,active,playing,width,x,y,at){
  if(zone<0||zone>1){0}else{
   u64 lane=core.int_extend<u64>(zone);
   if(op==2){
@@ -128,19 +131,20 @@ i32(i32,i32,i32,i32,i32,i32,f64,f64,f64) thumb_input=fn(op,zone,native,touch,act
    }
   }else{
    if(!stick_owned[lane]||stick_native[lane]!=native){0}else{
-    if(op==3){pointer_thumb(3,zone,width,x-stick_start_x[lane],y-stick_start_y[lane])}else{
+    if(op==3){timed_pointer_thumb(3,zone,width,x-stick_start_x[lane],y-stick_start_y[lane],at)}else{
      if(op==4){stick_owned[lane]=false;pointer_thumb(4,zone,0.0,0.0,0.0);1}else{0}
     }
    }
   }
  }
 };
+i32(i32,i32,i32,i32,i32,i32,f64,f64,f64) thumb_input=fn(op,zone,native,touch,active,playing,width,x,y){timed_thumb_input(op,zone,native,touch,active,playing,width,x,y,0.0)};
 unit(i32,i32,i32,i32,i32,i32,f64,f64,f64,f64) thumb_route=fn(op,zone,native,touch,active,playing,width,x,y,at){
- i32 outcome=thumb_input(op,zone,native,touch,active,playing,width,x,y);
+ i32 outcome=timed_thumb_input(op,zone,native,touch,active,playing,width,x,y,at);
  if(outcome!=0&&op==2){browser.event_output(13,zone,core.sint_to_float<f64>(native),at);};
  if(outcome!=0&&op==4){browser.event_output(14,zone,0.0,at);};
 };
-i32(i32,i32,i32,i32,i32,f64,f64) mouse_input=fn(op,native,count,active,phase,x,y){
+i32(i32,i32,i32,i32,i32,f64,f64,f64) timed_mouse_input=fn(op,native,count,active,phase,x,y,at){
  if(op==0){if(mouse_owned){1}else{0}}else{
   if(op==1){pointer_allowed(1,active,0,if(mouse_owned){1}else{0},count)}else{
    if(op==2){
@@ -151,7 +155,7 @@ i32(i32,i32,i32,i32,i32,f64,f64) mouse_input=fn(op,native,count,active,phase,x,y
    }else{
     if(!mouse_owned||mouse_native!=native){0}else{
      if(op==3){
-      i32 receipt=pointer_event(3,1,phase,x-mouse_x,y-mouse_y,x-mouse_start_x,y-mouse_start_y);
+      i32 receipt=timed_pointer_event(3,1,phase,x-mouse_x,y-mouse_y,x-mouse_start_x,y-mouse_start_y,at);
       mouse_x=x;mouse_y=y;receipt
      }else{
       if(op==4||op==5){
@@ -163,12 +167,13 @@ i32(i32,i32,i32,i32,i32,f64,f64) mouse_input=fn(op,native,count,active,phase,x,y
   }
  }
 };
+i32(i32,i32,i32,i32,i32,f64,f64) mouse_input=fn(op,native,count,active,phase,x,y){timed_mouse_input(op,native,count,active,phase,x,y,0.0)};
 i32(i32,i32) pointer_opener=fn(arrow,phase){
  if(phase!=0){0}else{
-  if(arrow==1){browser.look(-0.052,0.0,2);1}else{
-  if(arrow==2){browser.look(0.052,0.0,2);1}else{
-  if(arrow==3){browser.look(0.0,0.052,2);1}else{
-  if(arrow==4){browser.look(0.0,-0.052,2);1}else{0}
+  if(arrow==1){browser.look(-0.052,0.0,2,0.0);1}else{
+  if(arrow==2){browser.look(0.052,0.0,2,0.0);1}else{
+  if(arrow==3){browser.look(0.0,0.052,2,0.0);1}else{
+  if(arrow==4){browser.look(0.0,-0.052,2,0.0);1}else{0}
  }}}}
 };
 i32(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) presented_ray=fn(x,y,ex,ey,ez,a,b,c,d,ox,oy,r,s){
@@ -252,9 +257,9 @@ i32(i32,i32,i32,f64) desktop_lock_request=fn(locked,available,active,at){
   }
  }
 };
-unit(i32,i32,i32,i32,i32,i32,i32,f64,f64) desktop_motion_route=fn(active,playing,locked,target,buttons,touch,phase,x,y){
+unit(i32,i32,i32,i32,i32,i32,i32,f64,f64,f64) desktop_motion_route=fn(active,playing,locked,target,buttons,touch,phase,x,y,at){
  i32 source=desktop_motion(active,playing,locked,target,buttons,touch,x,y);
- if(source!=0){pointer_look(phase,source-1,x,y);};
+ if(source!=0){timed_pointer_look(phase,source-1,x,y,at);};
 };
 # OWNERSHIP: GPU supplies one sample; the pointer policy quantizes and accepts it.
 i32(f64,i32) equipment_pixel=fn(ndc,size){
@@ -342,9 +347,9 @@ i32(i32,i32,i32,f64,f64) free_begin=fn(native,count,touches,x,y){
  };};
  pointer_event(2,0,count,core.sint_to_float<f64>(touches),span,0.0,0.0)
 };
-i32(i32,i32,f64,f64) free_move=fn(native,count,x,y){
+i32(i32,i32,f64,f64,f64) timed_free_move=fn(native,count,x,y,at){
  if(free_mode==1&&free_native[0]==native){
-  i32 result=pointer_event(3,0,count,x-free_x[0],y-free_y[0],x-free_start_x,y-free_start_y);
+  i32 result=timed_pointer_event(3,0,count,x-free_x[0],y-free_y[0],x-free_start_x,y-free_start_y,at);
   if(result!=0){free_x[0]=x;free_y[0]=y;};result
  }else{if(free_mode==2){
   u64 lane=if(free_native[0]==native){0}else{1};
@@ -353,6 +358,7 @@ i32(i32,i32,f64,f64) free_move=fn(native,count,x,y){
   if(result!=0){free_x[lane]=x;free_y[lane]=y;};result
  }else{pointer_event(3,0,count,0.0,0.0,0.0,0.0)}}
 };
+i32(i32,i32,f64,f64) free_move=fn(native,count,x,y){timed_free_move(native,count,x,y,0.0)};
 i32(i32,i32,i32,f64,f64) free_end=fn(native,up,count,x,y){
  bool first=free_mode==1&&free_native[0]==native;
  pointer_event(if(up!=0){4}else{5},0,count,0.0,0.0,
@@ -365,7 +371,7 @@ i32(i32,i32) pointer_release_route=fn(native_touch,registered_touch){
  if(native_touch!=0||registered_touch!=0){1}else{2}
 };
 i32() active_touches=fn{roster.touch_count()};
-i32(i32,i32,i32,i32,f64,f64) contact_event=fn(op,native,active,up,x,y){
+i32(i32,i32,i32,i32,f64,f64,f64) timed_contact_event=fn(op,native,active,up,x,y,at){
  if(op==1){
   if(roster.add(native,1)==0){-1}else{
    pointer_event(1,0,roster.touch_count(),0.0,0.0,0.0,0.0);0
@@ -376,13 +382,14 @@ i32(i32,i32,i32,i32,f64,f64) contact_event=fn(op,native,active,up,x,y){
    if(roster.add(native,2)==0){-1}else{free_begin(native,roster.free_count(),roster.touch_count(),x,y)}
   }
  }else{if(op==4){
-  if(roster.contains(native,2)==0){0}else{free_move(native,roster.free_count(),x,y)}
+  if(roster.contains(native,2)==0){0}else{timed_free_move(native,roster.free_count(),x,y,at)}
  }else{if(op==5){
   if(roster.remove(native,2)==0){0}else{free_end(native,up,roster.free_count(),x,y)}
  }else{if(op==6){pointer_release_route(active,roster.contains(native,2))}
  else{if(op==7){mouse_input(1,0,roster.free_count(),active,0,0.0,0.0)}
  else{if(op==8){mouse_input(2,native,roster.touch_count(),0,0,x,y)}else{0}}}}}}}}
 };
+i32(i32,i32,i32,i32,f64,f64) contact_event=fn(op,native,active,up,x,y){timed_contact_event(op,native,active,up,x,y,0.0)};
 unit(i32,i32,i32,i32,i32,i32,f64) pointer_roster_route=fn(down,active,touch,surface,thumb,native,at){
  if(down==0){contact_event(2,native,0,0,0.0,0.0);}
  else{if(touch_roster_admit(active,touch,surface,thumb)!=0){
@@ -408,8 +415,8 @@ unit(i32,i32,i32,i32,i32,i32,i32,f64,f64,f64,i32) pointer_press_route=fn(active,
 };
 unit(i32,i32,i32,i32,f64,f64,f64) pointer_move_route=fn(touch,cancelable,phase,native,x,y,at){
  if(touch!=0){
-  if(contact_event(4,native,0,0,x,y)==2&&cancelable!=0){browser.event_output(0,1,0.0,at);};
- }else{mouse_input(3,native,0,0,phase,x,y);};
+  if(timed_contact_event(4,native,0,0,x,y,at)==2&&cancelable!=0){browser.event_output(0,1,0.0,at);};
+ }else{timed_mouse_input(3,native,0,0,phase,x,y,at);};
 };
 unit(i32,i32,i32,f64,f64) pointer_release_receipt=fn(touch,up,native,x,y){
  i32 route=contact_event(6,native,touch,0,0.0,0.0);

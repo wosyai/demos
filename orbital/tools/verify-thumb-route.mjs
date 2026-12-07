@@ -17,6 +17,7 @@ for(const zone of [0,1,-1,2])for(const active of [0,1])for(const playing of [0,1
   const result=prior.thumb_input(op,zone,id,touch,active,playing,400,x,y);
   if(result&&op===2)expected.push([13,zone,id,t]);
   if(result&&op===4)expected.push([14,zone,0,t]);
+  for(const effect of expected)if(effect[0]==="stick")effect[7]=t;
   test.thumb_route(op,zone,id,touch,active,playing,400,x,y,t);
   assert.deepEqual(actual,expected,{op,zone,id,touch,active,playing,t});count++;
  }

@@ -813,7 +813,7 @@ function nativeLockEvent(event,kind){
  pointerPolicy?.desktop_capture_route(kind,lockedLook(),canCaptureDesktop,active,event?.timeStamp??performance.now());
 }
 function nativeDesktopMotion(event){
- atNativeTime(event,()=>pointerPolicy?.desktop_motion_route(active,canPlay(),lockedLook(),event.target===canvas,event.buttons,event.sourceCapabilities?.firesTouchEvents,phase(),event.movementX,event.movementY));
+ pointerPolicy?.desktop_motion_route(active,canPlay(),lockedLook(),event.target===canvas,event.buttons,event.sourceCapabilities?.firesTouchEvents,phase(),event.movementX,event.movementY,event.timeStamp);
 }
 function releaseDesktopLook(){
  if(lockedLook())document.exitPointerLock();
@@ -881,7 +881,7 @@ function nativePointerDown(e){
  if(pointerPolicy)menuDOM.observeEvent(e,pointerPolicy.pointer_press_route,active,e.button,e.pointerType==="touch",e.pointerType==="mouse",canPlay(),lockedLook(),e.pointerId,e.clientX,e.clientY,e.timeStamp,canCaptureDesktop);
 }
 function nativePointerMove(e){
- if(pointerPolicy)atNativeTime(e,()=>menuDOM.observeEvent(e,pointerPolicy.pointer_move_route,e.pointerType==="touch",e.cancelable,phase(),e.pointerId,e.clientX,e.clientY,e.timeStamp));
+ if(pointerPolicy)menuDOM.observeEvent(e,pointerPolicy.pointer_move_route,e.pointerType==="touch",e.cancelable,phase(),e.pointerId,e.clientX,e.clientY,e.timeStamp);
 }
 function nativePointerRelease(e,up){
  pointerPolicy?.pointer_release_receipt(e.pointerType==="touch",up,e.pointerId,e.clientX,e.clientY);
@@ -889,21 +889,14 @@ function nativePointerRelease(e,up){
 function resetStickVisual(node){
  node.style.removeProperty("--stick-x");node.style.removeProperty("--stick-y");
 }
-// WOSY invokes look/stick imports synchronously during native event dispatch.
-let dispatchTime;
-function atNativeTime(event,run){
- const previous=dispatchTime;
- dispatchTime=event.timeStamp;
- try{return run();}finally{dispatchTime=previous;}
-}
-function applyThumb(zone,width,x,y,cssX,cssY){
+function applyThumb(zone,width,x,y,cssX,cssY,at){
  const node=stickNodes[zone];
  node.style.setProperty("--stick-x",`${cssX}px`);
  node.style.setProperty("--stick-y",`${cssY}px`);
- engine.input_stick_at(zone,width,x,y,dispatchTime);
+ engine.input_stick_at(zone,width,x,y,at);
 }
 function nativeThumbInput(zone,event,action){
- atNativeTime(event,()=>pointerPolicy?.thumb_route(action,zone,event.pointerId,event.pointerType==="touch",active,canPlay(),innerWidth,event.clientX,event.clientY,event.timeStamp));
+ pointerPolicy?.thumb_route(action,zone,event.pointerId,event.pointerType==="touch",active,canPlay(),innerWidth,event.clientX,event.clientY,event.timeStamp);
 }
 function keyCode(event){
  return menuDOM.observeEvent(event,menuPolicy.keyboard_native_code);
@@ -1144,8 +1137,8 @@ try{
  const canvasActions=[nativeWheel,nativePointerDown,nativePointerMove,(event,edge)=>nativePointerRelease(event,Boolean(edge)),nativeTouchRosterDown,nativeTouchRosterUp,nativeThumbInput.bind(null,0),nativeThumbInput.bind(null,1),nativeLockEvent,nativeDesktopMotion];
  menuDOM.registerEvents((slot,edge,event)=>canvasActions[slot](event,edge),menuPolicy.canvas_input_bindings);
  const lifecycleInputs=[
-  (command,event)=>atNativeTime(event,()=>flightLifecycle(command,0,event)),
-  (command,event)=>atNativeTime(event,()=>flightLifecycle(command,Number(document.hidden),event)),
+  (command,event)=>flightLifecycle(command,0,event),
+  (command,event)=>flightLifecycle(command,Number(document.hidden),event),
   (command,event)=>sendEscape(command,event)
  ];
  menuDOM.registerEvents((slot,command,event)=>lifecycleInputs[slot](command,event),menuPolicy.lifecycle_document_bindings);
@@ -1158,10 +1151,10 @@ try{
   ...markerDOM.imports,marker_out:{frame:syncMarkerFrame}
  },exports=>{markerPolicy=exports;markerDOM.attach(exports.memory);});
  flightHud=await createFlightHud(await modules.bytes(6));
- pointerPolicy=await bindPointerIntent(await modules.bytes(7),gesture,(dx,dy,kind)=>{
+ pointerPolicy=await bindPointerIntent(await modules.bytes(7),gesture,(dx,dy,kind,at)=>{
   if(kind===2){engine.tick(0,0,dx,dy);invalidate();}
-  else if(kind===1)engine.input_pointer_at(dx,dy,1,dispatchTime);
-  else engine.input_pointer_at(dx,dy,0,dispatchTime);
+  else if(kind===1)engine.input_pointer_at(dx,dy,1,at);
+  else engine.input_pointer_at(dx,dy,0,at);
  },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;},(effect,...facts)=>inputReceipts[effect](...facts),requestDesktopLock);
  syncDesktopHint();
  requireNativeFunctions(engine,timingTrace.text(startup.flight_engine_contract));
