@@ -47,5 +47,18 @@ if(process.argv[3]){
  desktop.registration.accept(widened);
  assert.deepEqual(received.at(-1),[0,0,widened]);
  assert.equal(wasm.opening_desktop_matches(),1);
+ assert.throws(()=>wasm.opening_coarse_pointer(),ReferenceError);
+ assert.throws(()=>wasm.opening_reduced_motion(),ReferenceError);
+ wasm.opening_display_facts();
+ const coarse=watches[2],motion=watches[3];
+ assert.deepEqual([coarse.query,motion.query],["(pointer:coarse)","(prefers-reduced-motion: reduce)"]);
+ assert.equal(coarse.registration,null);
+ assert.equal(motion.registration,null);
+ assert.equal(wasm.opening_coarse_pointer(),0);
+ assert.equal(wasm.opening_reduced_motion(),0);
+ coarse.matches=true;motion.matches=true;
+ assert.equal(wasm.opening_coarse_pointer(),1);
+ assert.equal(wasm.opening_reduced_motion(),1);
+ assert.throws(()=>wasm.opening_display_facts(),RangeError);
 }
 console.log("PASS unchanged media event transport for unrelated query and checked live native observations");

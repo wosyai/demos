@@ -216,6 +216,7 @@ i32(i32,i32,i32,i32,i32) opening_failure=fn(operation,branded,selector_error,ins
 opening_doc=extern wasm "native_document" {
  unsafe unit(i32,i32,*?u8,i32,*?u8,i32) listen;
  unsafe unit(i32,i32,i32,*?u8,i32) listen_media;
+ unsafe unit(i32,*?u8,i32) declare_media;
  i32(i32) media_matches;
  unsafe unit(i32,i32,*?u8,i32,*?u8,i32,i32) listen_options;
  unsafe unit(i32,i32,i32,*?u8,i32,i32) listen_global_options;
@@ -291,6 +292,16 @@ unit() opening_desktop_events=fn{
  unsafe{opening_doc.listen_media(0,0,0,query.data,core.int_trunc<i32>(query.length));};
 };
 i32() opening_desktop_matches=fn{opening_doc.media_matches(0)};
+# OWNERSHIP: Renderer and motion policies author their media facts independently of event registration.
+unit(i32,std.utf8) opening_declare_media=fn(handle,query){
+ unsafe{opening_doc.declare_media(handle,query.data,core.int_trunc<i32>(query.length));};
+};
+unit() opening_display_facts=fn{
+ opening_declare_media(1,"(pointer:coarse)");
+ opening_declare_media(2,"(prefers-reduced-motion: reduce)");
+};
+i32() opening_coarse_pointer=fn{opening_doc.media_matches(1)};
+i32() opening_reduced_motion=fn{opening_doc.media_matches(2)};
 unit(std.utf8) opening_title=fn(value){
  unsafe{opening_doc.title(value.data,core.int_trunc<i32>(value.length));};
 };

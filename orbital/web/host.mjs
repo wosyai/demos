@@ -141,7 +141,8 @@ let orbitalSun, skyArt,materialArt;
 // Reproject the static planet only when the helmet turns or the canvas
 // changes size. Most thrust frames keep the same view direction.
 function program(a,b){return {p:compileWebGLProgram(gl,a,b)};}
-const coarseShadow=matchMedia("(pointer:coarse)").matches;
+openingBoot.opening_display_facts();
+const coarseShadow=Boolean(openingBoot.opening_coarse_pointer());
 const maxShadow=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):1024;
 let shadowSize=0, detailed=false;
 function configureShadow(){
@@ -283,7 +284,7 @@ function applyLens(next,notify=true){
  const badge=menuDOM.renderText(menuString,"zoom_document_packet",Number(notify),next,Number(flightInputLive()),Number(engine.camera_mode(0)===0));
  if(badge.state){
   zoomCopy=badge.text;const zoomHud=menuDOM.lookupNode(menuPolicy.zoom_document_node);
-  if(menuPolicy.zoom_motion(!!zoomHud.animate,reducedCameraMotion.matches)){
+  if(menuPolicy.zoom_motion(!!zoomHud.animate,Boolean(reducedCameraMotion()))){
    zoomHud.getAnimations().forEach(animation=>animation.cancel());
    zoomHud.animate([0,1,2].map(key=>({opacity:sceneRender.zoomKey(0,key),offset:sceneRender.zoomKey(1,key)})),badge.state);
   }
@@ -294,7 +295,7 @@ function gesture(command,value=0,now=performance.now()){
  return startup?.flight_gesture(command,value,now)??0;
 }
 let pointerPolicy=null;
-const reducedCameraMotion=matchMedia("(prefers-reduced-motion: reduce)");
+const reducedCameraMotion=openingBoot.opening_reduced_motion;
 
 let markerPolicy=null, markerOverride=0;
 const markerTarget={on:false,x:0,y:0,edge:0};
@@ -832,7 +833,7 @@ const frameEffects=[
  time=>gesture(7,0,time),
  // Frame receipt 5 stays in WOSY and uses its separate lifecycle channel.
  ,
- (gate,period)=>{cameraMoving=engine.frame_camera_step(gate,period,reducedCameraMotion.matches);},
+ (gate,period)=>{cameraMoving=engine.frame_camera_step(gate,period,Boolean(reducedCameraMotion()));},
  ()=>{
   if(engine.input_status()&8)hud();
   const changed=relayPartsPolicy.updateEphemera(active,canPlay(),frame?.[15]??0,engine.kit_status());
@@ -998,7 +999,7 @@ const lifecycleFacts=[
  ()=>Number(active),()=>Number(Boolean(engine)),()=>Number(wosyHome),
  ()=>Number(canPlay()),()=>frame?.[32]??0,()=>frame?.[15]??0,
  ()=>canvas.clientWidth,()=>canvas.clientHeight,()=>Number(Boolean(bootRenderer)),
- ()=>Number(reducedCameraMotion.matches),()=>Number(document.hidden),()=>Number(menuPaused()),
+ ()=>Number(Boolean(reducedCameraMotion())),()=>Number(document.hidden),()=>Number(menuPaused()),
  ()=>Number(Boolean(apolloBody?.stockEyeSeat)),()=>visual?.length??0,()=>visual?.[42]??0,
  ()=>hudRow?.length??0,()=>hudRow?.[15]??0,()=>bootInk,()=>performance.now(),()=>Number(Boolean(apolloBody))
 ];

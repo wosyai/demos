@@ -2834,6 +2834,11 @@ export function nativeDocument(document){
    try{return dispatch(slot,op,event);}finally{currentEvent=preceding;}
   },options);
  };
+ const mediaTarget=(handle,p,n)=>{
+  if(!Number.isInteger(handle)||handle<0||handle>1023||media.has(handle)||n<1||n>1024)
+   throw new RangeError("Invalid native media handle");
+  return document.defaultView.matchMedia(read(p,n));
+ };
  const eventKey=which=>{
   if(which!==0&&which!==1)throw new RangeError("Invalid native keyboard field");
   return (which?currentEvent?.key:currentEvent?.code)??"";
@@ -2866,12 +2871,11 @@ export function nativeDocument(document){
    listenTarget(element(p,n),slot,op,read(v,w),eventOptions(flags));
   },
   listen_media(handle,slot,operation,p,n){
-   if(!Number.isInteger(handle)||handle<0||handle>1023||media.has(handle)||n<1||n>1024)
-    throw new RangeError("Invalid native media handle");
-   const target=document.defaultView.matchMedia(read(p,n));
+   const target=mediaTarget(handle,p,n);
    listenTarget(target,slot,operation,"change");
    media.set(handle,target);
   },
+  declare_media(handle,p,n){media.set(handle,mediaTarget(handle,p,n));},
   media_matches(handle){
    const target=media.get(handle);
    if(!target)throw new ReferenceError("Native media handle is not registered");
