@@ -44,7 +44,7 @@ document_port=extern wasm "native_document" {
  unsafe unit(*?u8,i32) select_node;
  unsafe unit(*?u8,i32,*?u8,i32) write_root_data;
  unsafe unit(i32,i32,*?u8,i32,*?u8,i32) listen;
- unsafe unit(i32) event_effect;
+ unit(i32) event_effect;
 };
 unit() bind_plot_status=fn{
  std.utf8 id="plot-status";
@@ -52,7 +52,7 @@ unit() bind_plot_status=fn{
  unsafe{document_port.listen(7,34,id.data,core.int_trunc<i32>(id.length),button_event.data,core.int_trunc<i32>(button_event.length));};
 };
 unit(i32,i32) plot_event=fn(slot,op){
- if(slot==7&&op==34){unsafe{document_port.event_effect(1);};};
+ if(slot==7&&op==34){document_port.event_effect(1);};
 };
 history=extern wasm "native_url_history" {
  unsafe unit(*?u8,i32,*?u8,i32,i32) replace_query;
