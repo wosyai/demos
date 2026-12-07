@@ -753,11 +753,8 @@ export function createFlightTraceTransport(getSession,getFrame,frameHooks={},que
  const finitePayload=value=>Number.isFinite(value)?value:0;
  const imports={...query.imports,wasi_snapshot_preview1:nativeWasi("Flight Session"),flight_frame_browser:{
   fact:index=>frameHooks.fact(index),effect:(...fields)=>frameHooks.effect(...fields),
-  input_frame:(...fields)=>frameHooks.inputFrame(...fields),
  },flight_lifecycle_browser:{
   fact:index=>frameHooks.lifecycleFact(index),effect:(...fields)=>frameHooks.lifecycleEffect(...fields),
-  panel_command:code=>frameHooks.panelCommand(code),panel_back:()=>frameHooks.panelBack(),
-  camera_toggle:(...facts)=>frameHooks.cameraToggle(...facts),camera_gesture:(...facts)=>frameHooks.cameraGesture(...facts),
  },flight_trace_view:{
   bytes(address,length){
    if(!target)throw Error("A WOSY timing output was not requested.");
@@ -3101,6 +3098,26 @@ export function nativeBootResource(document,slot){
  if(version!==0)url.searchParams.set("v",String(version));
  return url;
 }
+const deferredProviders=new WeakMap();
+export function nativeDeferredExports(){
+ const referenced=new Map();let resolved;
+ const token=Object.freeze({attach(exports){
+  if(resolved)throw new Error("Native export provider is already attached");
+  for(const name of referenced.keys())if(!Object.hasOwn(exports,name)||typeof exports[name]!=="function")
+   throw new WebAssembly.LinkError("Native linked export unavailable: "+name);
+  resolved=exports;
+ }});
+ deferredProviders.set(token,name=>{
+  if(resolved&&(!Object.hasOwn(resolved,name)||typeof resolved[name]!=="function"))
+   throw new WebAssembly.LinkError("Native linked export unavailable: "+name);
+  if(!referenced.has(name))referenced.set(name,(...args)=>{
+   if(!resolved)throw new WebAssembly.LinkError("Native linked export is not yet attached: "+name);
+   return resolved[name](...args);
+  });
+  return referenced.get(name);
+ });
+ return token;
+}
 export function nativeWasmInterlinks(module,links,producers){
  const native=Object.create(null),requirements=WebAssembly.Module.imports(module);
  for(const [namespace,provider] of links){
@@ -3111,7 +3128,7 @@ export function nativeWasmInterlinks(module,links,producers){
   if(!group.length)throw new WebAssembly.LinkError("Native module link namespace is unused");
   const exports=producers.get(provider),result=Object.create(null);
   for(const {name,kind} of group){
-   const value=Object.hasOwn(exports,name)?exports[name]:undefined;
+   const value=deferredProviders.get(exports)?.(name)??(Object.hasOwn(exports,name)?exports[name]:undefined);
    if(kind!=="function"||typeof value!=="function")throw new WebAssembly.LinkError("Native linked export unavailable");
    result[name]=value;
   }

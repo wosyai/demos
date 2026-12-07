@@ -1,4 +1,4 @@
-import {nativeBootModule,nativeProgramRecipes,createFlightTraceTransport,nativeUrlQuery,nativeBoot,nativeBootExports,nativeBootResource,nativeFetchResources,assignNativeSources,renderNativeBootText} from "../web/browser-boundary.mjs";
+import {nativeDeferredExports,nativeBootModule,nativeProgramRecipes,createFlightTraceTransport,nativeUrlQuery,nativeBoot,nativeBootExports,nativeBootResource,nativeFetchResources,assignNativeSources,renderNativeBootText} from "../web/browser-boundary.mjs";
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 {
@@ -168,11 +168,19 @@ for(const [search,branded] of cases){
 
  const nativeSessionQuery=nativeUrlQuery(search);
  let session;
- const sessionTrace=createFlightTraceTransport(()=>session,()=>null,{},nativeSessionQuery);
- const booted=await nativeBootModule(document,sessionBytes,2,new Map(),sessionTrace.imports,exports=>{
+ const sessionTrace=createFlightTraceTransport(()=>session,()=>null,{fact:()=>0,effect:()=>0,lifecycleFact:()=>0,lifecycleEffect:()=>{}},nativeSessionQuery);
+ const engine=nativeDeferredExports();
+ const booted=await nativeBootModule(document,sessionBytes,2,new Map([[0,engine]]),sessionTrace.imports,exports=>{
   session=exports;nativeSessionQuery.attach(exports.memory);
  });
  assert.equal(booted.exports,session);
+ assert.throws(()=>session.flight_frame_dispatch(1),/Native linked export is not yet attached/);
+ assert.throws(()=>engine.attach({}),/Native linked export unavailable/);
+ const frames=[];
+ engine.attach({frame_input_alpha:(...row)=>{frames.push(row);return 0;},interface_command:()=>0,interface_pause_back:()=>0,camera_pause_toggle:()=>0,camera_gesture_effects:()=>0});
+ session.flight_frame_dispatch(21);
+ assert.deepEqual(frames,[[20,0,21]],"A real WOSY frame call reaches its declared engine provider");
+ assert.throws(()=>engine.attach({}),/already attached/);
  assert.deepEqual([-2147483648,-1,0,1,2,3,4,5,6,2147483647].map(id=>session.flight_material_asset(id)),[-1,-1,10,5,6,7,8,9,-1,-1]);
  assert.throws(()=>booted.initialize(),/already invoked/);
  await assert.rejects(()=>nativeBootModule(document,sessionBytes,13,new Map(),sessionTrace.imports),RangeError);

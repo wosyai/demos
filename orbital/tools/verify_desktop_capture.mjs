@@ -155,7 +155,7 @@ for(const [edge,extent] of [[0,800],[-4,21],[10.25,80.5],[0,0]]){
 // Verify that both real Flight Session lifecycle receipts reach the reset
 // boundary used by the host's clear() / clearPointers() effects.
 if(process.argv[4]){
- const {createFlightTraceTransport}=await import('../web/browser-boundary.mjs');
+ const {createFlightTraceTransport}=await import('./fixtures/flight-session-bindings.mjs');
  const enginePointer=instance.exports;
  const facts=[1,1,0,0,0,1,1200,800,1,0,0,0,1,64,0,23,1,1,125,1];
  const reset=[];

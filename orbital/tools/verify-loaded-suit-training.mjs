@@ -26,7 +26,7 @@ for(const [track,slot,expected] of [
   visual(p,n){visual=new Float64Array(engine.memory.buffer,p,n).slice();},
  }});
  engine._start();
- const session=launch(sessionModule,{flight_lifecycle_browser:{
+ const session=launch(sessionModule,{flight_runtime:engine,flight_lifecycle_browser:{
   fact(i){return [0,0,0,0,0,0,1280,720,0,0,0,0,1,64,0,23,0,0,0,1][i]??0;},
   effect(op,x,y){
    if(op===35){suitReceipt=x;engine.select_arm(x);}

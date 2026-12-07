@@ -115,7 +115,13 @@ i32(i32) flight_render_frame=fn(kind){if(kind==1||kind==2){1}else{0}};
 frame_io=extern wasm "flight_frame_browser" {
  i32(i32) fact;
  f64(i32,f64,f64) effect;
- f64(f64,f64,f64) input_frame;
+};
+runtime=extern wasm "flight_runtime" {
+ f64(f64,i32,f64) frame_input_alpha;
+ i32(i32) interface_command;
+ i32() interface_pause_back;
+ i32(i32,i32,i32) camera_pause_toggle;
+ i32(i32,f64,f64) camera_gesture_effects;
 };
 unit(f64) flight_frame_dispatch=fn(time){
  f64 period=frame_clock(0,time);
@@ -127,7 +133,7 @@ unit(f64) flight_frame_dispatch=fn(time){
  frame_io.effect(1,core.sint_to_float<f64>(live&2),0.0);
  if(session(14,0.0,0,0)==1.0){frame_io.effect(2,age,0.0);};
  f64 ticks=session(11,0.0,frame_io.fact(0),frame_io.fact(3));
- f64 alpha=frame_io.input_frame(period,ticks,time);
+ f64 alpha=runtime.frame_input_alpha(period,core.float_to_sint_trunc<i32>(ticks),time);
  if((frame_gate(frame_io.fact(0),frame_io.fact(2),0)&1)!=0){frame_io.effect(4,time,0.0);};
  lifecycle_update(time);
  i32 camera=frame_gate(frame_io.fact(0),frame_io.fact(2),if(frame_io.fact(1)==0){1}else{0});
@@ -336,10 +342,6 @@ i32(i32) opening_intro=fn(command){
 lifecycle_io=extern wasm "flight_lifecycle_browser" {
  f64(i32) fact;
  unit(i32,f64,f64,f64,f64) effect;
- i32(i32) panel_command;
- i32() panel_back;
- i32(i32,i32,i32) camera_toggle;
- i32(i32,f64,f64) camera_gesture;
 };
 unit(i32) lifecycle_effect=fn(operation){lifecycle_io.effect(operation,0.0,0.0,0.0,0.0);};
 unit(i32,f64) lifecycle_value=fn(operation,value){lifecycle_io.effect(operation,value,0.0,0.0,0.0);};
@@ -487,14 +489,14 @@ unit(i32,i32,i32,i32,i32) flight_lifecycle=fn(event,slot,trusted,touch,fine){
   if(event==11){session(4,0.0,0,0);lifecycle_update(lifecycle_io.fact(18));};
   if(event==12){lifecycle_effect(37);lifecycle_effect(38);lifecycle_effect(39);};
   if(event==16){lifecycle_value(20,4.0);lifecycle_value(31,22.0);};
-  if(event==17){if(lifecycle_io.panel_command(3)==2){lifecycle_value(31,24.0);};};
-  if(event==18){if(lifecycle_io.panel_command(5)==3){lifecycle_value(31,24.0);};};
+  if(event==17){if(runtime.interface_command(3)==2){lifecycle_value(31,24.0);};};
+  if(event==18){if(runtime.interface_command(5)==3){lifecycle_value(31,24.0);};};
   if(event==19){
-   i32 destination=lifecycle_io.panel_back();
+   i32 destination=runtime.interface_pause_back();
    if(destination>0&&destination<=3){lifecycle_value(31,core.sint_to_float<f64>(21+destination));};
   };
   if(event==20&&lifecycle_flag(1)!=0){
-   if(lifecycle_io.camera_toggle(lifecycle_flag(19),if(lifecycle_io.fact(5)==1.0){1}else{0},lifecycle_flag(11))!=0){
+   if(runtime.camera_pause_toggle(lifecycle_flag(19),if(lifecycle_io.fact(5)==1.0){1}else{0},lifecycle_flag(11))!=0){
    lifecycle_effect(8);
    lifecycle_io.effect(9,0.0,0.0,0.0,0.0);
    lifecycle_effect(5);
@@ -506,7 +508,7 @@ unit(i32,i32,i32,i32,i32) flight_lifecycle=fn(event,slot,trusted,touch,fine){
  };};
 };
 i32(i32,f64,f64) flight_gesture=fn(command,value,now){
- i32 packet=if(lifecycle_flag(1)!=0){lifecycle_io.camera_gesture(command,value,now)}else{0};
+ i32 packet=if(lifecycle_flag(1)!=0){runtime.camera_gesture_effects(command,value,now)}else{0};
  if((packet&1)!=0){
   if((packet&2)!=0){lifecycle_effect(8);};
   lifecycle_io.effect(9,0.0,0.0,if((packet&4)!=0){1.0}else{0.0},0.0);

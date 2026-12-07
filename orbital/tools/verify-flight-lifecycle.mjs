@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {createFlightTraceTransport} from "../web/browser-boundary.mjs";
+import {createFlightTraceTransport} from "./fixtures/flight-session-bindings.mjs";
 
 const file=process.argv[2]??new URL("../components/flight_session/.wosy/artifacts/app/dev/main/main",import.meta.url);
 const module=new WebAssembly.Module(readFileSync(file));

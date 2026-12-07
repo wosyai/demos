@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {createFlightTraceTransport} from "../web/browser-boundary.mjs";
+import {createFlightTraceTransport} from "./fixtures/flight-session-bindings.mjs";
 const module=new WebAssembly.Module(readFileSync(process.argv[2]));
 for(const branded of [0,1]){
  const commands=[];

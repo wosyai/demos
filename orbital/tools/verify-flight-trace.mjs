@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createFlightTraceTransport,requireNativeFunctions} from '../web/browser-boundary.mjs';
+import {requireNativeFunctions} from '../web/browser-boundary.mjs';
+import {createFlightTraceTransport} from './fixtures/flight-session-bindings.mjs';
 let session;
 let frame=new Float32Array(38);
 const transport=createFlightTraceTransport(()=>session,()=>frame);

@@ -5,7 +5,7 @@ import {ApolloPose,ProceduralPose} from './fixtures/pose-observer.mjs';
 import {openApolloGLB} from '../web/browser-boundary.mjs';
 import {bindAvatarRig} from '../web/browser-boundary.mjs';
 import {bindApolloHandPolicy} from './fixtures/component-interlink.mjs';
-import {createFlightTraceTransport} from '../web/browser-boundary.mjs';
+import {createFlightTraceTransport} from './fixtures/flight-session-bindings.mjs';
 import {bindRelayParts} from './fixtures/component-interlink.mjs';
 
 const [engineFile,handFile,relayFile,bodyFile,sessionFile]=process.argv.slice(2);

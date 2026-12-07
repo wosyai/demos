@@ -1,4 +1,4 @@
-import {createFlightTraceTransport} from "../web/browser-boundary.mjs";
+import {createFlightTraceTransport} from "./fixtures/flight-session-bindings.mjs";
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const bytes=readFileSync(process.argv[2]);

@@ -1,5 +1,5 @@
 import {nativeNumericRecord,nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeArrayTexture,nativeImageTextures,nativeDocument,nativeTextFields,nativeUrlQuery,nativeDOMStyle,nativeEffectGraphics,fetchNativeBytes,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
-import {nativeBootMemoryRecords,nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
+import {nativeDeferredExports,nativeBootMemoryRecords,nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let warningDocument,missionDocument;
 
 let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;
@@ -712,13 +712,8 @@ const startupQuery=nativeUrlQuery(location.search);
 const timingTrace=createFlightTraceTransport(()=>startup,()=>frame,{
  fact:index=>frameFacts[index](),
  effect:(op,a,b)=>frameEffects[op](a,b)??0,
- inputFrame:(period,ticks,endMs)=>engine.frame_input_alpha(period,ticks,endMs),
  lifecycleFact:index=>lifecycleFacts[index](),
- lifecycleEffect:(op,...fields)=>lifecycleEffects[op](...fields),
- panelCommand:code=>engine.interface_command(code),
- panelBack:()=>engine.interface_pause_back(),
- cameraToggle:(...facts)=>engine.camera_pause_toggle(...facts),
- cameraGesture:(...facts)=>engine.camera_gesture_effects(...facts)
+ lifecycleEffect:(op,...fields)=>lifecycleEffects[op](...fields)
 },startupQuery);
 function setupTiming(){
  const renderer=sceneRender.timingRenderer(!!graphicsExtensions[0],!!rasterSoftware);
@@ -1000,6 +995,7 @@ const relaySound=element(28);
 let soundSwitch,soundFeed,relayPartsPolicy;
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
+ const engineProvider=nativeDeferredExports(),producers=new Map([[0,engineProvider]]);
  const sessionModule=openingDownload(openingMode,0,0);
  const sessionBytes=await nativeBootFetchResources(document,openingMode,0,()=> "Flight session could not be downloaded.")
   .then(resources=>resources.bytes(sessionModule)).catch(cause=>{
@@ -1007,7 +1003,7 @@ try{
   });
  let sessionExports,flags;
  try{
-  await nativeBootModule(document,sessionBytes,sessionModule,new Map(),timingTrace.imports,exports=>{
+  await nativeBootModule(document,sessionBytes,sessionModule,producers,timingTrace.imports,exports=>{
    sessionExports=exports;startupQuery.attach(exports.memory);
   });
   flags=sessionExports.opening_native_options();
@@ -1045,9 +1041,8 @@ try{
  const transport=await nativeBootModule(document,await modules.module(0),0,new Map(),{
   orbital:{indexed:uploadIndexed,hands:()=>{},...recordPort.imports},
   wasi_snapshot_preview1:{proc_exit(n){throw Error("Station exited: "+n);}}
- },exports=>{engine=exports;recordPort.attach(exports.memory);});
- initializeEngine=transport.initialize;
- const producers=new Map([[0,engine]]);
+ },exports=>{engineProvider.attach(exports);engine=exports;recordPort.attach(exports.memory);});
+ initializeEngine=transport.initialize;producers.set(0,engine);
  const relayModule=await modules.module(11);
  relayPartsPolicy=await bindRelayParts(relayModule,nativeBootInterlinks(document,relayModule,11,producers));
  modules.checked(9);modules.checked(10);
