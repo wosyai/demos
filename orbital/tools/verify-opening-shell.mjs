@@ -96,9 +96,16 @@ for(const [search,branded] of cases){
    "KESTREL STATION","Wosy","A language for agents. Explore the station and its flight systems."
  ]:["","",""]);
  const nativeSessionQuery=nativeUrlQuery(search);
- const session=(await WebAssembly.instantiate(sessionBytes,createFlightTraceTransport(()=>null,()=>null,{},nativeSessionQuery).imports)).instance.exports;
+ let session;
+ const sessionTrace=createFlightTraceTransport(()=>session,()=>null,{},nativeSessionQuery);
+ session=(await WebAssembly.instantiate(sessionBytes,sessionTrace.imports)).instance.exports;
  nativeSessionQuery.attach(session.memory);
  assert.equal(session.main(),0);
+ assert.deepEqual([0,1,2].map(id=>sessionTrace.text(()=>session.flight_startup_diagnostic(id))),[
+  "The EVA suit did not finish loading.",
+  "The Wosy spacewalk requires HTML-in-Canvas (Chrome 157 or another browser exposing the feature).",
+  "Relay debris asset unavailable",
+ ]);
  const q=new URLSearchParams(search);
  const option=(key,slot)=>{
   const v=q.get(key)??"";

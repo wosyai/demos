@@ -23,14 +23,14 @@ for(const branded of [0,1])for(const asset of [0,1]){
  assert.equal(w.opening_suit(0,branded,asset),branded?1:asset?2:3);
  assert.equal(w.opening_suit(1,asset,0),asset);
 }
-const {waitForSuit}=await import('../web/browser-boundary.mjs');
+const {waitForNativeResource}=await import('../web/browser-boundary.mjs');
 const stock={stockEyeSeat:{}},procedural={};
 const budget=w.opening_suit(2,0,0);
 assert.equal(budget,12000);
-assert.equal(await waitForSuit(Promise.resolve(stock),budget),stock);
-assert.equal(w.opening_suit(1,!!(await waitForSuit(Promise.resolve(procedural),budget))?.stockEyeSeat,0),0);
-await assert.rejects(waitForSuit(Promise.reject(Error("asset failed")),budget),/asset failed/);
-await assert.rejects(waitForSuit(new Promise(()=>{}),1),/did not finish loading/);
+assert.equal(await waitForNativeResource(Promise.resolve(stock),budget),stock);
+assert.equal(w.opening_suit(1,!!(await waitForNativeResource(Promise.resolve(procedural),budget))?.stockEyeSeat,0),0);
+await assert.rejects(waitForNativeResource(Promise.reject(Error("asset failed")),budget),/asset failed/);
+await assert.rejects(waitForNativeResource(new Promise(()=>{}),1,"Native fixture timed out"),/Native fixture timed out/);
 console.log('PASS explicit/stock suit routes, stock-only opening, rejecting and timed out native assets');
 const fresh=async()=>{
  const {instance:{exports:session}}=await WebAssembly.instantiate(bytes,createFlightTraceTransport(()=>null,()=>null).imports);

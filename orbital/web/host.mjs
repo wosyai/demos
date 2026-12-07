@@ -1,5 +1,5 @@
-import {nativeBootExports,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
-import {readShader,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
+import {nativeBootExports,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
+import {readShader,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
 let warningDocument,missionDocument;
@@ -79,6 +79,7 @@ function applyOpeningFailure(effect,error,reason){
 function reportOpeningFailure(reason){applyOpeningFailure(openingFailureReceipt(1),undefined,reason);}
 let requiredAssetFailure=null;
 const flightFailed=()=>Boolean(startup?.flight_activity(6));
+const startupDiagnostic=slot=>timingTrace.text(()=>startup.flight_startup_diagnostic(slot));
 function failRequiredAsset(asset,cause){
  if(!(startup.flight_activity(5)&4))return;
  requiredAssetFailure=Error(timingTrace.text(()=>startup.flight_required_asset_copy(asset)),{cause});
@@ -363,7 +364,7 @@ function requestRelayAsset(event=1,fact=0){
  if(!(packet&1))return;
  engine?.relay_render_ready(relayAssetReady());
  void Promise.resolve().then(async()=>{
-  const draw=await nativeEffects.debris(resource(32),relayPartsPolicy.decodeDebris,["default","reload"][packet>>1&1],menuPolicy.relay_asset_deadline());
+  const draw=await nativeEffects.debris(resource(32),relayPartsPolicy.decodeDebris,["default","reload"][packet>>1&1],menuPolicy.relay_asset_deadline(),startupDiagnostic(2));
   if(flightFailed())return;
   if(typeof draw!=="function"||gl.isContextLost())throw Error("Relay renderer unavailable");
   relaySparks=nativeEffects.sparks();
@@ -1446,7 +1447,7 @@ try{
  const mode=suit(0,wosyHome,wantsApollo);
  try{
   const load={
-   1:()=>waitForSuit(loadApolloBody(gl,resource(41),avatarRig,sun+sunCompare+earthLightingShader(materialArt),relayPartsPolicy),suit(2,0,0)),
+   1:()=>waitForNativeResource(loadApolloBody(gl,resource(41),avatarRig,sun+sunCompare+earthLightingShader(materialArt),relayPartsPolicy),suit(2,0,0),startupDiagnostic(0)),
    2:()=>loadProceduralSuit(gl,avatarRig)
   };
   const route=suit(3,mode,0),operation=load[route];
@@ -1463,13 +1464,13 @@ try{
   const fail=(reason,error)=>{reportOpeningFailure(reason);throw error;};
   if(!supportsWosyWall(canvas,gl)){
    reportOpeningFailure("html-in-canvas");
-   throw Error(HTML_IN_CANVAS_ERROR);
+   throw Error(startupDiagnostic(1));
   }
   try{
    const response=await fetch(resource(42));
    if(!response.ok)throw Error("Plaque policy could not be downloaded.");
    plaquePolicy=await bindPlaquePolicy(await response.arrayBuffer(),coarseShadow);
-   wosyWall=await initWosyWall(canvas,gl,program,view,()=>invalidate(),{policy:plaquePolicy,resource,focused:()=>Object.values(plaqueActions).map(node=>document.activeElement===node||node.matches(":hover"))});}
+   wosyWall=await initWosyWall(canvas,gl,program,view,()=>invalidate(),{policy:plaquePolicy,resource,missingCapabilityMessage:startupDiagnostic(1),focused:()=>Object.values(plaqueActions).map(node=>document.activeElement===node||node.matches(":hover"))});}
   catch(error){fail("plaque-art",error);}
   const words=plaquePolicy.words;
   describePlaque=()=>{

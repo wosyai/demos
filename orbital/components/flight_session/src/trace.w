@@ -125,6 +125,11 @@ unit() asset_emit_12=fn{send_text("The starfield");};
 unit() asset_emit_13=fn{send_text("The Moon texture");};
 unit() asset_emit_14=fn{send_text(" could not load. Reload to try again.");};
 i32(i32) material_asset=fn(slot){if(slot>=0&&slot<5){5+slot}else{-1}};
+unit(i32) startup_diagnostic=fn(kind){
+ if(kind==0){send_text("The EVA suit did not finish loading.");};
+ if(kind==1){send_text("The Wosy spacewalk requires HTML-in-Canvas (Chrome 157 or another browser exposing the feature).");};
+ if(kind==2){send_text("Relay debris asset unavailable");};
+};
 unit(i32) required_asset=fn(id){
  if(id==0){asset_emit_0();asset_emit_14();};
  if(id==1){asset_emit_1();asset_emit_14();};

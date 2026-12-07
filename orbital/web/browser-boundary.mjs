@@ -27,11 +27,11 @@ export function bindShader(source,packets,includes={}){
 
 
 // Abortable native wait. A WOSY receipt supplies both timeout and next action.
-export async function waitForSuit(bodyPromise,timeout){
+export async function waitForNativeResource(bodyPromise,timeout,timeoutMessage){
  let timer;
  try{
   return await Promise.race([bodyPromise,new Promise((_,reject)=>{
-   timer=setTimeout(()=>reject(Error("The EVA suit did not finish loading.")),timeout);
+   timer=setTimeout(()=>reject(Error(timeoutMessage)),timeout);
   })]);
  }finally{clearTimeout(timer);}
 }
@@ -624,9 +624,9 @@ export function bindBrowserEffects(gl,program,view,policy){
     draw(vao,count);
    };
   },
-  async debris(asset,decode,cache,deadline){
+  async debris(asset,decode,cache,deadline,diagnostic){
    const response=await fetch(asset,{signal:AbortSignal.timeout(deadline),cache});
-   if(!response.ok)throw Error("Relay debris asset unavailable");
+   if(!response.ok)throw Error(diagnostic);
    const meshes=decode(await response.arrayBuffer()),role=3;
    const {shader,execute,draw,resources}=make(role);
    const native=new Map(Array.from(meshes,([id,{verts,indices}])=>[id,{vao:mesh(role,verts,indices),count:indices.length}]));
@@ -2516,7 +2516,6 @@ function positionPlaqueLink(link,projected,effect,write){
  const next=projected.styles;
  write(next,()=>{[link.style.left,link.style.top,link.style.width,link.style.height,link.style.clipPath]=next;});
 }
-export const HTML_IN_CANVAS_ERROR='The Wosy spacewalk requires HTML-in-Canvas (Chrome 157 or another browser exposing the feature).';
 export function supportsWosyWall(canvas,gl){
  return typeof gl.texElementSubImage2D==='function' &&
    typeof canvas.requestPaint==='function' &&
@@ -2532,8 +2531,8 @@ export async function prepareNativePresentationResources({fonts,image,loadFont,l
   return resources[fonts.length];
  } finally {clearTimeout(timer);}
 }
-export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focused=()=>[],resource}={}){
- if(!supportsWosyWall(canvas,gl))throw Error(HTML_IN_CANVAS_ERROR);
+export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focused=()=>[],resource,missingCapabilityMessage}={}){
+ if(!supportsWosyWall(canvas,gl))throw Error(missingCapabilityMessage);
 [wosy_wall_plaque_wosy_glsl1,wosy_wall_plaque_wosy_glsl2]=await Promise.all([
  readShader(resource(policy.wasm.plaque_native_resource(3,0))),
  readShader(resource(policy.wasm.plaque_native_resource(3,1)))
