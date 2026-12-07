@@ -91,7 +91,15 @@ vec3 orbitalStars(vec3 ray) {
  float bay=smoothstep(-.24,.12,t)*(1.-smoothstep(.25,.64,t));
  float radiusRight=.066+.289*fanOpen+.127*taper-.040*bay;
  float fringe=resolvedDust(q*18.1+vec3(1.6,28.2,3.7),angularPixel,18.1);
+ // Broad off-axis cloud trunks are anchored in world direction rather
+ // than the ribbon coordinate. Their outer contour splits into fingers
+ // as the sightline moves across the plane, without circular cutouts.
+ vec3 gasDomain=q+axis*(.074*roll+.030*billows)+tangent*(.050*fringe-.025);
+ float trunk=resolvedDust(gasDomain*11.4+vec3(11.8,3.7,6.2),angularPixel,11.4);
+ float tumbling=resolvedDust(gasDomain.zxy*22.+vec3(4.1,16.0,7.8),angularPixel,22.);
+ float cloudShoulder=smoothstep(.28,.72,.69*trunk+.31*tumbling);
  float widthWarp=mix(.75,1.46,smoothstep(.19,.77,fringe+.27*billows));
+ widthWarp*=mix(.88,1.17,cloudShoulder);
  float signedProfile=warp/(widthWarp*mix(radiusLeft,radiusRight,smoothstep(-.024,.024,warp)));
  float band=exp(-1.38*signedProfile*signedProfile);
  float veil=exp(-1.07*abs(signedProfile));
@@ -106,7 +114,7 @@ vec3 orbitalStars(vec3 ray) {
  float rearSpine=exp(-1.4*skySquared(warp/rearWidth));
  float offshoot=exp(-skySquared((warp-.081+.094*billows)/(.068+.038*secondary)));
  float rail=.26+.55*smoothstep(.27,.71,secondary);
- float ringGas=farSide*(rearSpine*(.41+.72*rail)+.31*offshoot);
+ float ringGas=farSide*(rearSpine*(.41+.72*rail)+(.23+.13*cloudShoulder)*offshoot);
 
  // Overlapping, elongated lobes connect at a positive luminous floor.
  // This makes knots peaks along the existing silhouette, not closed blobs.
@@ -150,14 +158,21 @@ vec3 orbitalStars(vec3 ray) {
  float resolvedStructure=.42*stringer+.28*curls+.19*folds+.11*grain;
  float highlight=smoothstep(.31,.82,resolvedStructure);
  float turbulence=smoothstep(.23,.76,.42*folds+.25*flecks+.17*grain+.16*knots);
- float bodyFlow=smoothstep(.19,.84,.34*folds+.34*curls+.22*flecks+.10*knots);
+ float bodyFlow=smoothstep(.19,.84,.29*folds+.23*curls+.17*flecks+.11*knots+.20*cloudShoulder);
+ // These lobes attach to the fan and lean across, rather than repeating
+ // its central curve. Their internal edge gains detail toward zoom.
+ float gasFace=warp-.105-.089*(trunk-.5)+.037*(tumbling-.5);
+ float plume=smoothstep(.33,.71,.62*tumbling+.38*flecks)*
+             exp(-skySquared(gasFace/(.071+.087*fanOpen)))*
+             (.27+.73*cloudShoulder)*( .32+.68*fanOpen);
  float glowBridge=visibleSide*exp(-skySquared((latitude-center-.035)/(.10+.10*fanOpen)))*
                   (.78+.22*smoothstep(.18,.71,fringe));
  // Emissive billows carry the same flow from large coherent structures to
  // narrow corrugations. Leave a floor so gas never becomes a cutout.
  vec3 backLight=mix(vec3(.28,.17,.34),vec3(.10,.26,.52),smoothstep(-.025,.115,warp+.05*roll));
- vec3 emission=.88*baseLight*(.77+.49*details+.55*highlight*band+.32*bodyFlow+.33*turbulence)
+ vec3 emission=.88*baseLight*(.77+.49*details+.37*highlight*band+.36*bodyFlow+.33*turbulence)
               +vec3(.72,.47,.38)*.093*glowBridge
+              +visibleSide*vec3(.71,.40,.46)*(.31*plume)
               +backLight*ringGas*(.38+.50*bodyFlow+.30*highlight);
 
  // Staggered dust streams are continuous curves with variable widths.
@@ -177,7 +192,7 @@ vec3 orbitalStars(vec3 ray) {
  float rearVein=ringGas*exp(-pow(abs(warp-.018-.077*billows+.021*ripple)/(.012+.012*secondary),1.42));
  float transmission=exp(-1.21*visibleSide*(mainDepth+.79*forkDepth)-.51*rearVein);
  vec3 dusk=vec3(.009,.020,.046);
- float galacticDensity=clamp(population*(.56+.44*microCluster),0.,1.);
+ float galacticDensity=clamp(population*(.50+.50*microCluster)+.085*visibleSide*plume,0.,1.);
  vec3 integratedTint=mix(vec3(.24,.29,.47),vec3(.48,.37,.30),clamp(.92*hotShape,0.,1.));
  vec3 distant=starPopulation(uv,gx,gy,vec2(1536.,768.),71.3,mix(.018,.64,galacticDensity),.46,integratedTint*.23)
             +starPopulation(uv,gx,gy,vec2(3072.,1536.),91.6,mix(.015,.85,galacticDensity),.31,integratedTint*.34)
