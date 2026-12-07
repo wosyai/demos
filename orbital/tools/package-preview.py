@@ -111,6 +111,8 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     subprocess.run([node,str(root/'tools/verify-native-opening-sound.mjs'),
         str(root/'web/browser-boundary.mjs'),str(wasm['opening_shell'].resolve(strict=True)),
         str(wasm['audio'].resolve(strict=True))],cwd=root,check=True)
+    audio_env={**os.environ,'ORBITAL_AUDIO_WASM':str(wasm['audio'].resolve(strict=True))}
+    subprocess.run([node,str(root/'tools/verify-audio-synth.mjs')],cwd=root,env=audio_env,check=True)
     render_env={**os.environ,'ORBITAL_RENDER_SCENE_WASM':str(wasm['render_scene'].resolve(strict=True)),
                 'ORBITAL_POINTER_WASM':str(wasm['pointer'].resolve(strict=True)),
                 'ORBITAL_CONTACT_WASM':str(wasm['contact_layout'].resolve(strict=True))}
