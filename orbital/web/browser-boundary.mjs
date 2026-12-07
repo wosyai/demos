@@ -1981,7 +1981,6 @@ export async function bindApolloHandPolicy(module,links){
    finally{posePorts=null;palette=null;}
   },
   cameraBasis(heading,tilt){wasm.suit_camera_basis(heading,tilt);return viewBasis;},
-  legSteps(){return Array.from({length:wasm.suit_leg_step(-1,0)},(_,step)=>[0,1,2,3].map(lane=>wasm.suit_leg_step(step,lane)));},
   plumeMesh(){wasm.plume_mesh();return plume.span;},
   plumeMeshReceipt(){wasm.plume_mesh();return plume;},
   shellInto(target,joint,center,rx,ry,rz){
@@ -2016,11 +2015,7 @@ export async function bindApolloHandPolicy(module,links){
    try{numeric.withRecord(record,wasm.suit_rig_frame,kind,variant);return rigFacts;}
    finally{rigFacts=null;}
   },
-  suitDirection:wasm.suit_direction, reachStep:wasm.suit_reach_step,
-  refitStep:wasm.suit_refit_step,
-  armSteps:path=>Array.from({length:wasm.suit_arm_step(path,-1)},(_,step)=>wasm.suit_arm_step(path,step)),
-  poseChoice:wasm.suit_pose_choice, poseBlend:wasm.suit_pose_blend,
-  wristRoute:wasm.suit_wrist_route, armExtent:wasm.suit_arm_extent, poseBinding:wasm.suit_pose_binding,contactOption:wasm.suit_contact_option,directionPresent:wasm.suit_direction_present,
+  poseBinding:wasm.suit_pose_binding,contactOption:wasm.suit_contact_option,directionPresent:wasm.suit_direction_present,
   skeletonSize:wasm.suit_skeleton_size,jointRoute:wasm.suit_joint_route,
   gloveMasks(stock,tags){
    gloveTags=tags;gloveWords=[];
@@ -2088,13 +2083,12 @@ export async function bindApolloHandPolicy(module,links){
    transform:(m,p)=>vec(0,m,p),
    control:(m,handle,stem)=>vec(1,m,handle,stem),
    offset:(a,b,p)=>v(2,a,b,p), mix:(a,b,p)=>v(3,a,b,p), aimMix:(a,b,p)=>v(4,a,b,p),
-   offsetPair:(a,b,c,p,q)=>vec(5,a,b,c,null,p,q),
    extend:(a,b,reach,contact,stage)=>vec(6,a,b,null,null,reach,Number(contact),stage),
    delta:(a,b)=>vec(8,a,b),
    rest:(a,b,stock)=>v(9,a,b,stock),
    shoulder:(gear,side)=>vec(10,gear,null,null,null,side),
    pole:(right,up,side,stock)=>vec(11,right,up,null,null,side,stock),
-   authoredWrist:p=>vec(12,p),axis:p=>vec(13,p),
+   axis:p=>vec(13,p),
    across:(rest,rotated,spread)=>vec(7,rest,rotated,spread),
    distance:(a,b)=>measure(0,a,b),chain:(a,b,c)=>measure(1,a,b,c),
    spanError:(enabled,target,a,b,c)=>wasm.arm_span_error(enabled,...target,...a,...b,...c),
@@ -2117,7 +2111,6 @@ export async function bindApolloHandPolicy(module,links){
   proceduralDigits(){
    return Array.from({length:wasm.procedural_digit(-1,0)},(_,i)=>[wasm.procedural_digit(i,0),wasm.procedural_digit(i,1)]);
   },
-  appleCollar(side,span,chain){return wasm.apple_collar(side,span,chain);},
   railValid:wasm.rail_valid
  };
 }
@@ -2142,15 +2135,7 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
   equipment(palette,frame,gear){
    return scenePolicy.apolloEquipment(palette,frame,gear,this.controls(frame));
   },
-  objectPose(shoulder,rest,pole,forward){
-   instance.avatar_object_pose(...shoulder,...rest,...pole,...forward);
-   return handPolicy.arm.object();
-  },
-  ambientGrip(side,palmDepth){
-   return handPolicy.ambient(side,palmDepth);
-  },
   handPolicy,
-  debrisReach(){return handPolicy.arm.debris();},
   legPosePacket(side){return Array.from({length:13},(_,field)=>instance.eva_leg_sample(side,field));},
   apolloHandRoute(reach,phase){return rigControl(0,reach)?checked("avatar_grasp_style",2,reach,0,0,2,phase,0):[0,0];},
   neutralControls(){return neutral??=controlRow(0,0,0,0,0);},
@@ -2171,12 +2156,6 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
   stationGrip(frame,apolloFirstRail=false){
    return this.stationGripContact(this.stationGripPacket(frame,apolloFirstRail));
   },
-  trainingWrist(rest,endpoint,up,weight){
-   return vec(checked("avatar_training_wrist",3,...rest,...endpoint,...up,weight),0);
-  },
-  approach(rest,c,weight,releasing){
-   return vec(checked("avatar_approach",3,...rest,...c.center,...c.wrist,c.progress,weight,c.radius,Number(releasing)),0);
-  },
   axes(frame){
    const p=checked("avatar_facing",18,...handPolicy.rigFrame(frame,1));
    const at=i=>({forward:vec(p,i),up:vec(p,i+3),right:vec(p,i+6)});
@@ -2192,10 +2171,6 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
    };
    return rigControl(1,reach)?(openArticulation[side]??=authored()):authored();
   },
-  elbow(shoulder,wrist,upper,fore,pole){
-   const p=checked("avatar_elbow",7,...shoulder,...wrist,upper,fore,...pole);
-   return {elbow:vec(p,0),wrist:vec(p,3),wristError:p[6]};
-  }
  };
 }
 
