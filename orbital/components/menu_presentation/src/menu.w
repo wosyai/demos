@@ -431,8 +431,8 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) flight_document_update=fn(a
   flight_document.class_toggle(instrument.data,core.int_trunc<u32>(instrument.length),burn.data,core.int_trunc<u32>(burn.length),flags&64);
   flight_document.class_toggle(instrument.data,core.int_trunc<u32>(instrument.length),contact.data,core.int_trunc<u32>(contact.length),display&2);
  };
- flight_aria(camera_node,"label",flight_camera_copy(camera));
- flight_aria(camera_node,"pressed",flight_boolean(buttons&32));
+ flight_aria("camera","label",flight_camera_copy(camera));
+ flight_aria("camera","pressed",flight_boolean(buttons&32));
  flight_hide("visor-instructions",1-(buttons&1));
  flight_hide("controls",1-(buttons&1));
  flight_hide(instrument,1-(buttons&1));
