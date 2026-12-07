@@ -133,6 +133,7 @@ i32(i32,i32) mission_touch_group=fn(first_visible,second_visible){if(first_visib
 touch_dom=extern wasm "native_document" {
  unsafe unit(*?u8,u32,i32) hidden;
  unsafe unit(i32,i32,*?u8,u32,*?u8,u32) listen;
+ unsafe unit(i32,i32,i32,*?u8,u32) listen_global;
  unit(i32) event_effect;
 };
 mission_browser=extern wasm "mission_browser" {unit(i32) effect;};
@@ -167,6 +168,15 @@ unit(i32,i32,i32,i32,i32,i32,i32) mission_touch_run=fn(op,button,native,active,d
  i32 flags=mission_touch_dispatch(op,button,native,active,deck,shown,asset);
  if((flags&2)!=0){mission_browser.effect(0);};
  if((flags&1)!=0){mission_refresh();};
+};
+unit(i32,i32,i32,i32,i32) mission_input_blur=fn(live,deck,first,second,asset){
+ mission_keyboard_blur();
+ mission_touch_run(3,0,0,live,deck,first,asset);
+ mission_touch_run(3,1,0,live,deck,second,asset);
+};
+unit() mission_blur_binding=fn{
+ std.utf8 event="blur";
+ unsafe{touch_dom.listen_global(0,0,0,event.data,core.int_trunc<u32>(event.length));};
 };
 i32() mission_touch_count=fn{2};
 unit(i32,std.utf8) mission_touch_element_events=fn(slot,id){

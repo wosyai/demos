@@ -19,7 +19,7 @@ const fake={mission_message:()=>packet,network_route:()=>site,power_part:()=>pow
  interface_actions:()=>mask,relay_part_focus:()=>picked,debris_control:()=>0,kit_take:()=>{},network_release:()=>{},
  debris_pose:()=>0,relay_part_take:()=>0,kit_status:()=>0,secondary_input(){throw new Error("Unexpected secondary input");}};
 for(const {module,name} of WebAssembly.Module.imports(mod)){
- if(module==='native_document'){assert(['hidden','text_slice','listen','event_effect'].includes(name));continue;}
+ if(module==='native_document'){assert(['hidden','text_slice','listen','listen_global','event_effect'].includes(name));continue;}
  if(module==='mission_browser'){assert.equal(name,'effect');continue;}
  if(module==='mission_view'){assert(['mission_prompt','mission_copy','mission_touch_copy','mission_metric_text','mission_metric_integer'].includes(name));continue;}
  if(module==='wasi_snapshot_preview1'){assert.equal(name,'proc_exit');continue;}

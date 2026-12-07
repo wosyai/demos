@@ -1463,13 +1463,12 @@ function missionKeyboard(e,down){
     blocked,Number(e.repeat),Number(flightInputLive()))??0;
  if(intent)missionDocument.observeEvent(e,missionPolicy.mission_keyboard_dispatch,intent,down,flightInputLive(),relayAssetReady(),active,canPlay(),menuPaused());
 }
-window.addEventListener("blur",()=>missionPolicy?.mission_keyboard_blur());
 const touchReceipts=new Int32Array(missionPolicy.mission_touch_count());
 function networkInput(i,op,e){
  missionPolicy?.mission_touch_run(op,i,e?.pointerId,flightInputLive(),frame?.[15]??0,touchReceipts[i],relayAssetReady());
 }
 missionDocument.registerEvents(networkInput,missionPolicy.mission_touch_register);
-window.addEventListener("blur",()=>touchReceipts.forEach((_,i)=>networkInput(i,3)));
+missionDocument.registerEvents(()=>missionPolicy.mission_input_blur(flightInputLive(),frame?.[15]??0,...touchReceipts,relayAssetReady()),missionPolicy.mission_blur_binding);
 function interceptionPointerCaptured(){return missionPolicy?.mission_hud_capture(5)??0;}
 function updateNetworkTouch(){
  if(!missionPolicy)return;
