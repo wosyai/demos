@@ -16,7 +16,7 @@ native_document=extern wasm "native_document" {
  unsafe unit(*?u8,u32,f64,i32) style_rotation;
 };
 unit(std.utf8,std.utf8) systems_copy=fn(id,value){
- emit(7,value);
+ if(!visor_fields){unsafe{sink.text(7,value.data,core.int_trunc<u32>(value.length));};};
  unsafe{native_document.text(id.data,core.int_trunc<u32>(id.length),value.data,core.int_trunc<u32>(value.length));};
 };
 unit(std.utf8,std.utf8,i32) display_class=fn(id,key,enabled){
