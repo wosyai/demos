@@ -195,6 +195,30 @@ struct copy Span {f64 enter;f64 leave;f64 normal;}
 Span(f64,f64,f64,f64,f64) slab=fn(o,u,left,right,dt){
  if(u==0.0){if(o<left||o>right){{.enter=dt+1.0;.leave= -1.0;.normal=0.0;}}else{{.enter= -1.0;.leave=dt;.normal=0.0;}}}
  else{f64 l=(left-o)/u;f64 h=(right-o)/u;{.enter=low(l,h);.leave=high(l,h);.normal=if(u>0.0){-1.0}else{1.0};}}};
+// Picking a slab-sided prop uses the same oriented body dimensions as
+// its hands, not the broad collision sphere around its visual silhouette.
+f64(i32,s.V,s.V,f64) ray_distance=fn(i,eye,ray,limit){
+ if(i<0||i>=13){limit}else{
+  Prop p=rows[core.int_extend<u64>(i)];
+  if(p.r<=0.0){limit}else{if(p.mesh==8){
+   s.V delta=s.sub(p.body.p,eye);
+   f64 along=s.dot(delta,ray);
+   f64 disc=along*along-s.dot(delta,delta)+p.r*p.r;
+   if(along>0.0&&disc>=0.0){f64 t=along-s.root(disc);if(t>=0.0&&t<limit){t}else{limit}}else{limit}
+  }else{
+   s.V q=local(p.body,eye);
+   s.V toward=s.v(s.dot(ray,p.body.x),s.dot(ray,p.body.y),s.dot(ray,s.cross(p.body.x,p.body.y)));
+   s.V half=s.scale(de.debris_half(p.mesh),p.r);
+   Span x=slab(q.x,toward.x,-half.x,half.x,limit);
+   Span y=slab(q.y,toward.y,-half.y,half.y,limit);
+   Span z=slab(q.z,toward.z,-half.z,half.z,limit);
+   f64 enter=high(x.enter,high(y.enter,z.enter));
+   f64 leave=low(x.leave,low(y.leave,z.leave));
+   f64 t=if(enter>=0.0){enter}else{leave};
+   if(enter<=leave&&t>=0.0&&t<limit){t}else{limit}
+  }}
+ }
+};
 bool(Prop,Box,f64) nearby=fn(p,b,dt){s.V end=s.add(p.body.p,s.scale(p.body.u,dt));s.V l=minvec(p.body.p,end);s.V h=maxvec(p.body.p,end);
  b.live&&l.x-p.r<=b.hi.x&&h.x+p.r>=b.lo.x&&l.y-p.r<=b.hi.y&&h.y+p.r>=b.lo.y&&l.z-p.r<=b.hi.z&&h.z+p.r>=b.lo.z};
 Event(Prop,Box,i32,Event) hit_box=fn(p,b,i,best){

@@ -94,6 +94,41 @@ for(let n=0;n<6000;n++){
     assert.notEqual(e.avatar_object_motion(8),1,'the apple must not trigger a reach animation before pickup');
     assert.equal(e.avatar_object_motion(6),0,'the hand must not close around an unselected apple');
   }
+  if(process.argv.includes("--silhouette")){
+    assert.equal(i,3,'silhouette replay targets the first exterior tray');
+    assert.ok(heavy);
+    const axes=[col(i,4,6),col(i,7,9)];
+    const [a,b]=axes;
+    axes.push([a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]);
+    const radius=e.field_prop(i,10);
+    assert.equal(e.field_prop(i,0),5);
+    // Find a ray through the legacy picking sphere but outside the tray's
+    // oriented interaction volume. Use the real presented camera, no state writes.
+    const half=[.758610,.679360,.624259].map(scale=>scale*radius);
+    const intersectsBox=dir=>{
+     let enter=0,leave=4;
+     for(let j=0;j<3;j++){
+      const origin=dot(sub(eye,target),axes[j]),speed=dot(dir,axes[j]);
+      if(Math.abs(speed)<1e-12){if(Math.abs(origin)>half[j])return false;continue;}
+      const times=[(-half[j]-origin)/speed,(half[j]-origin)/speed];
+      enter=Math.max(enter,Math.min(...times));leave=Math.min(leave,Math.max(...times));
+     }
+     return enter<=leave;
+    };
+    let miss;
+    for(const factor of [.2,.35,.5,.65,.8,.92]){
+     for(const axis of axes)for(const sign of [-1,1]){
+      const dir=ray.map((x,k)=>x+axis[k]*sign*radius*factor);
+      const normal=dir.map(x=>x/mag(dir)),projection=dot(ray,normal);
+      const perpendicular=mag(ray.map((x,k)=>x-normal[k]*projection));
+      if(!miss&&projection>0&&projection<4&&perpendicular<radius*.98&&!intersectsBox(normal))miss=dir;
+     }
+    }
+    assert(miss,'expected visible space inside the old sphere but outside the panel');
+    assert.equal(e.world_use_ray(...eye,...miss),0,'clicking beside the tray must not start acquisition');
+    assert.equal(e.field_grip(0,15),0,'a miss must not start the reach');
+    assert.equal(e.field_event(2),begin);
+  }
   assert.equal(e.world_use_ray(...eye,...ray.map(x=>-x)),0);
   if(heavy)beforeAcquire=poses[1].solve(V.slice(0,38),{contact:null}).joints;
   assert.equal(e.world_use_ray(...eye,...ray),id);

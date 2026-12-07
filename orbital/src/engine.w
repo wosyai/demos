@@ -4444,13 +4444,8 @@ i32() field_take_focus=fn{
 };
 UseHit(i32,spacebody.V,spacebody.V,UseHit) field_ray_target=fn(i,eye,ray,best){
  if(i>=13){best}else{
-   spacebody.V delta=spacebody.sub(field_center(i),eye);
-   f64 field_radius=field_motion.value(i,10);f64 field_a=spacebody.dot(delta,ray);f64 disc=field_a*field_a-spacebody.dot(delta,delta)+field_radius*field_radius;
-   UseHit next=best;
-   if(field_radius>0.0&&field_a>0.0&&disc>=0.0){
-      f64 t=field_a-spacebody.root(disc);
-      if(t>=0.0&&t<best.time&&ray_has_clear_face(eye,ray,t)){next=use_hit(8001+i,t);};
-   };
+   f64 t=field_motion.ray_distance(i,eye,ray,best.time);
+   UseHit next=if(t<best.time&&ray_has_clear_face(eye,ray,t)){use_hit(8001+i,t)}else{best};
    field_ray_target(i+1,eye,ray,next)
  }
 };
