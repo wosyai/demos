@@ -2827,9 +2827,16 @@ export function nativeResourcePort(){
    if(!memory||n<1||n>512||observed!==null)throw new RangeError("Invalid native resource name");
    observed=decoder.decode(new Uint8Array(memory.buffer,p,n));
   }}},
-  name(produce,...args){
+  resolve(resources,base,produce,...args){
+   if(typeof produce!=="function")throw new TypeError("Native resource producer unavailable");
    observed=null;
-   try{produce(...args);return observed;}finally{observed=null;}
+   try{
+    produce(...args);
+    if(observed===null||!Object.hasOwn(resources,observed))throw new ReferenceError("Unknown native resource");
+    const path=resources[observed];
+    if(typeof path!=="string"||!/^\.\/[a-z0-9][a-z0-9_.-]*$/i.test(path))throw new TypeError("Invalid native resource path");
+    return new URL(path,base);
+   }finally{observed=null;}
   }
  };
 }
@@ -2837,11 +2844,7 @@ const bootResources=new WeakMap();
 export function nativeBootResource(document,slot){
  const state=bootResources.get(document);
  if(!state)throw new Error("Native boot resources unavailable");
- const name=state.port.name(state.wasm.opening_asset_name,slot);
- if(typeof name!=="string"||!Object.hasOwn(state.resources,name))throw new ReferenceError("Unknown native boot resource");
- const path=state.resources[name];
- if(typeof path!=="string"||!/^\.\/[a-z0-9][a-z0-9_.-]*$/i.test(path))throw new TypeError("Invalid native resource path");
- return new URL(path,document.baseURI);
+ return state.port.resolve(state.resources,document.baseURI,state.wasm.opening_asset_name,slot);
 }
 const bootInstances=new WeakMap();
 export const nativeBootExports=document=>bootInstances.get(document);

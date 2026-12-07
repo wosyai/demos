@@ -47,4 +47,9 @@ unit() show_plot_document=fn{
   document_port.write_root_data(key.data,core.int_trunc<i32>(key.length),ready.data,core.int_trunc<i32>(ready.length));
  };
 };
+resource=extern wasm "native_boot_resource" { unsafe unit(*?u8,i32) resource_name; };
+unit() plot_dataset=fn{
+ std.utf8 key="data/samples.csv";
+ unsafe{resource.resource_name(key.data,core.int_trunc<i32>(key.length));};
+};
 %%end

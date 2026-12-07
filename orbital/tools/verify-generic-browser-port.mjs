@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {nativeWebGLPort,nativeWebGLDispatch,nativeDOMStyle,nativeDocument,nativeUrlHistory,nativeWasi} from '../web/browser-boundary.mjs';
+import {nativeWebGLPort,nativeWebGLDispatch,nativeDOMStyle,nativeDocument,nativeUrlHistory,nativeWasi,nativeResourcePort} from '../web/browser-boundary.mjs';
 
 const wasm=readFileSync(process.argv[2]??new URL('../.wosy/artifacts/generic_browser_demo/dev/main/main',import.meta.url));
 const dispatch=nativeWebGLDispatch(), style=nativeDOMStyle();
 const rootAttrs=new Map(),status={textContent:""};
 const document={title:"",documentElement:{setAttribute:(k,v)=>rootAttrs.set(k,v)},getElementById:id=>id==="plot-status"?status:null};
-const dom=nativeDocument(document),urls=[];
+const dom=nativeDocument(document),resource=nativeResourcePort(),urls=[];
 const history=nativeUrlHistory({
  location:{href:"https://example.invalid/data?x=17"},
  history:{replaceState:(_state,_title,url)=>urls.push(url.href)},
 });
-const {instance}=await WebAssembly.instantiate(wasm,{...dispatch.imports,...style.imports,...dom.imports,...history.imports,wasi_snapshot_preview1:nativeWasi('generic port fixture')});
+const {instance}=await WebAssembly.instantiate(wasm,{...dispatch.imports,...style.imports,...dom.imports,...history.imports,...resource.imports,wasi_snapshot_preview1:nativeWasi('generic port fixture')});
 const seen=[];
 const program={};
 const timeLocation={},seriesLocation={};
@@ -21,7 +21,7 @@ const gl={
  uniform2fv:(location,value)=>seen.push(['vector',location,value]),
  uniform1i:(location,value)=>seen.push(['int',location,value]),
 };
-dispatch.attach(instance.exports.memory);style.attach(instance.exports.memory);dom.attach(instance.exports.memory);history.attach(instance.exports.memory);
+dispatch.attach(instance.exports.memory);style.attach(instance.exports.memory);dom.attach(instance.exports.memory);history.attach(instance.exports.memory);resource.attach(instance.exports.memory);
 instance.exports._start();
 const port=nativeWebGLPort(gl,program);
 dispatch.withNativePort(port,instance.exports.declare_plot_input);
@@ -39,4 +39,11 @@ assert.equal(status.textContent,"Samples ready");
 assert.deepEqual([...rootAttrs],[["data-plot-state","ready"]]);
 instance.exports.bookmark_plot_state();
 assert.deepEqual(urls,["https://example.invalid/data?x=17&series=profiles"]);
+const base="https://example.invalid/data/";
+const dataset=instance.exports.plot_dataset;
+assert.equal(resource.resolve({"data/samples.csv":"./samples.74f1.csv"},base,dataset).href,"https://example.invalid/data/samples.74f1.csv");
+assert.throws(()=>resource.resolve({},base,dataset),ReferenceError);
+assert.throws(()=>resource.resolve({"data/samples.csv":"../samples.csv"},base,dataset),TypeError);
+assert.throws(()=>resource.resolve({"data/samples.csv":"https://example.invalid/samples.csv"},base,dataset),TypeError);
+assert.throws(()=>resource.resolve({"data/samples.csv":"./samples.csv"},base,()=>{dataset();dataset();}),RangeError);
 console.log('PASS independent data plot uses the unmodified WebGL, document and history transport');
