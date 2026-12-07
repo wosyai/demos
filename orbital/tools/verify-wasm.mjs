@@ -1,7 +1,7 @@
 import './fixtures/browser-shader-fetch.mjs';
 import vm from 'node:vm';
 import {ProceduralPose} from '../web/browser-boundary.mjs';
-import {bindAvatarRig,nativeBoot,nativeBootMemoryRecords,nativeDocument} from '../web/browser-boundary.mjs';
+import {bindAvatarRig,nativeBoot,nativeBootMemoryRecords,nativeBootModule,nativeDocument} from '../web/browser-boundary.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -28,7 +28,7 @@ receiver.imports.material_art(0,materialLanes);
 assert.equal(materialSample.length,materialLanes,"configured WOSY receiver matches the canonical WOSY profile");
 assert.throws(()=>receiver.imports.material_art(0,materialLanes-1),/Invalid native memory record/);
 const adapter=host.slice(host.indexOf('async function createFlightHud('),host.indexOf('function dispatchCoast('));
-const createFlightHud=vm.runInNewContext(adapter+'\ncreateFlightHud',{TextDecoder,WebAssembly,nativeDocument,document});
+const createFlightHud=vm.runInNewContext(adapter+'\ncreateFlightHud',{TextDecoder,WebAssembly,nativeDocument,nativeBootModule,document});
 const {w:flight,labels}=await createFlightHud(readFileSync(flightHudPath));
 function flightHud(r,leg,coarse,kit){
  labels.fill("");
