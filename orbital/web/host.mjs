@@ -124,12 +124,11 @@ function watchRequiredImage(image,asset,upload){
  image.onerror=error=>failRequiredAsset(asset,error);
 }
 const phase=()=>flightSession?.(0,0,0,0)??0;
-const phaseName=()=>menuString("flight_dom_copy",2+phase()).text;
 const canPlay=()=>Boolean(startup?.flight_activity(7));
 const menuPaused=()=>Boolean(engine?.interface_command(0));
 const flightInputLive=()=>Boolean(startup?.flight_input_live());
 function reflectPhase(){
- main.dataset.wosySession=phaseName();invalidate();
+ menuPolicy.flight_document_phase(phase());invalidate();
 }
 function flightLifecycle(event,slot=0,nativeEvent){
  startup?.flight_lifecycle(event,slot,Number(Boolean(nativeEvent?.isTrusted)),
@@ -833,13 +832,7 @@ function hud(){
  hudEffects.coast=!!(buttons&64);
  const coastReset=menuPolicy.coast_command(0,+active,play,r[22],kit,engine.input_status(),0);
  if(coastReset)engine.input_action(coastReset);
- const instrument=$("flight-instrument");
- if(!instrument.hasAttribute("role")){
-   instrument.removeAttribute("aria-hidden");
-   instrument.setAttribute("role","region");
-   instrument.setAttribute("aria-label",menuString("flight_dom_copy",1).text);
-   instrument.setAttribute("aria-live","off");
- }
+
 
  visorBurn=!!(flags&64);
  text("systems",labels[7]);

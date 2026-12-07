@@ -156,13 +156,11 @@ unit(i32,i32) opening_copy=fn(branded,field){
   if(field==5){emit("Flight systems online.");};
  };
 };
-unit(i32) flight_dom_copy=fn(role){
- slot=0;part=0;
- if(role==0){emit("Q");};
- if(role==1){emit("Flight telemetry");};
- if(role==2){emit("ready");};
- if(role==3){emit("starting");};
- if(role==4){emit("playing");};
+unit(i32) flight_document_phase=fn(phase){
+ if(phase==0){flight_attribute("wosy-application","data-wosy-session","ready");}
+ else{if(phase==1){flight_attribute("wosy-application","data-wosy-session","starting");}
+ else{if(phase==2){flight_attribute("wosy-application","data-wosy-session","playing");}
+ else{flight_attribute("wosy-application","data-wosy-session","");};};};
 };
 i32() menu_dom_precision=fn{1};
 f64(i32,f64,f64) menu_dom_coordinate=fn(to_page,origin,point){
@@ -455,6 +453,9 @@ flight_document=extern wasm "native_document" {
  unsafe unit(*?u8,u32) select_node;
  unsafe unit(*?u8,u32,i32) hidden;
  unsafe unit(*?u8,u32,*?u8,u32) text;
+ unsafe i32(*?u8,u32,*?u8,u32) has_attribute;
+ unsafe unit(*?u8,u32,*?u8,u32) erase_attribute;
+ unsafe unit(*?u8,u32,*?u8,u32,*?u8,u32) set_attribute;
  unsafe unit(*?u8,u32,i32) disabled;
  unsafe unit(*?u8,u32,*?u8,u32,*?u8,u32) aria;
  unsafe unit(*?u8,u32,*?u8,u32,i32) class_toggle;
@@ -467,6 +468,23 @@ unit(std.utf8,std.utf8) flight_text=fn(id,value){
 };
 unit(std.utf8,std.utf8,std.utf8) flight_aria=fn(id,key,value){
  unsafe{flight_document.aria(id.data,core.int_trunc<u32>(id.length),key.data,core.int_trunc<u32>(key.length),value.data,core.int_trunc<u32>(value.length));};
+};
+i32(std.utf8,std.utf8) flight_has_attribute=fn(id,key){
+ unsafe{flight_document.has_attribute(id.data,core.int_trunc<u32>(id.length),key.data,core.int_trunc<u32>(key.length))}
+};
+unit(std.utf8,std.utf8) flight_remove_attribute=fn(id,key){
+ unsafe{flight_document.erase_attribute(id.data,core.int_trunc<u32>(id.length),key.data,core.int_trunc<u32>(key.length));};
+};
+unit(std.utf8,std.utf8,std.utf8) flight_attribute=fn(id,key,value){
+ unsafe{flight_document.set_attribute(id.data,core.int_trunc<u32>(id.length),key.data,core.int_trunc<u32>(key.length),value.data,core.int_trunc<u32>(value.length));};
+};
+unit(std.utf8) flight_instrument_accessibility=fn(id){
+ if(flight_has_attribute(id,"role")==0){
+  flight_remove_attribute(id,"aria-hidden");
+  flight_attribute(id,"role","region");
+  flight_aria(id,"label","Flight telemetry");
+  flight_aria(id,"live","off");
+ };
 };
 std.utf8(i32) flight_boolean=fn(flag){if(flag!=0){"true"}else{"false"}};
 std.utf8(i32) flight_camera_copy=fn(camera){
@@ -501,6 +519,7 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) flight_document_update=fn(a
  flight_hide("visor-instructions",1-(buttons&1));
  flight_hide("controls",1-(buttons&1));
  flight_hide(instrument,1-(buttons&1));
+ flight_instrument_accessibility(instrument);
  flight_hide("entry-keys",1-(buttons>>2&1));
  flight_hide("flight-keys",1-(buttons>>3&1));
  buttons

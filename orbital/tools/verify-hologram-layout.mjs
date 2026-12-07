@@ -10,7 +10,7 @@ import {visorLayout} from './fixtures/visor-layout-before.mjs';
 let w;
 const adapter=createHologramLayout(()=>w);
 w=(await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{
- ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:{text(){},hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;},stage_text(){},present_text(){},select_node(){}},menu_view:{text(){},integer(){}},menu_layout_view:adapter.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}})).instance.exports;
+ ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:{text(){},has_attribute(){return 1;},erase_attribute(){},set_attribute(){},hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;},stage_text(){},present_text(){},select_node(){}},menu_view:{text(){},integer(){}},menu_layout_view:adapter.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}})).instance.exports;
 w._start();
 const edges=[{left:0,right:0,top:0,bottom:0},{left:24,right:12,top:38,bottom:34},{left:11,right:43,top:27,bottom:8},{left:4.25,right:13.125,top:8.5,bottom:9.125}];
 let menus=0,views=0;
@@ -36,7 +36,7 @@ if(process.env.ORBITAL_BASE_MENU_WASM){
   let runtime,events=[];
   const decoder=new TextDecoder('utf-8',{fatal:true});
   runtime=(await WebAssembly.instantiate(bytes,{
-   ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:{text(){},hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;},stage_text(){},present_text(){},select_node(){}},menu_view:{text:(s,p,ptr,len)=>events.push([s,p,decoder.decode(new Uint8Array(runtime.memory.buffer,ptr,len))]),integer:i=>events.push(i)},
+   ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:{text(){},has_attribute(){return 1;},erase_attribute(){},set_attribute(){},hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;},stage_text(){},present_text(){},select_node(){}},menu_view:{text:(s,p,ptr,len)=>events.push([s,p,decoder.decode(new Uint8Array(runtime.memory.buffer,ptr,len))]),integer:i=>events.push(i)},
    menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
   })).instance.exports;
   runtime._start();
@@ -107,7 +107,9 @@ const nodes=new Map();
 const nodeFor=id=>{
  if(!nodes.has(id))nodes.set(id,{
   attrs:new Map(),classes:new Map(),classList:{toggle:(name,value)=>nodeFor(id).classes.set(name,value)},
-  setAttribute:(name,value)=>nodeFor(id).attrs.set(name,value)
+  setAttribute:(name,value)=>nodeFor(id).attrs.set(name,value),
+  hasAttribute:name=>nodeFor(id).attrs.has(name),
+  removeAttribute:name=>nodeFor(id).attrs.delete(name)
  });
  return nodes.get(id);
 };
@@ -119,6 +121,12 @@ flight=(await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM
 })).instance.exports;
 dom.attach(flight.memory);
 flight._start();
+const instrument=nodeFor('flight-instrument');
+instrument.setAttribute('aria-hidden','true');
+for(const [phase,label] of [[0,'ready'],[1,'starting'],[2,'playing'],[3,'']]){
+ flight.flight_document_phase(phase);
+ assert.equal(nodeFor('wosy-application').attrs.get('data-wosy-session'),label);
+}
 let scenes=0;
 for(const active of [0,1])for(const playing of [0,1])for(const entry of [0,1])for(const lock of [0,1])
 for(const eva of [0,1])for(const suit of [0,1])for(const camera of [0,1])
@@ -137,6 +145,10 @@ for(const cue of [0,16])for(const kit of [0,2])for(const input of [0,2]){
  assert.equal(nodeFor('flight-instrument').classes.get('contact'),!!contact);
  scenes++;
 }
+assert.equal(instrument.attrs.has('aria-hidden'),false);
+assert.equal(instrument.attrs.get('role'),'region');
+assert.equal(instrument.attrs.get('aria-label'),'Flight telemetry');
+assert.equal(instrument.attrs.get('aria-live'),'off');
 console.log('PASS flight DOM packet through the generic native document bridge',scenes);
 
 const menuNodes=['pause-heading','resume','pause-options','pause-controls','pause-restart','pause-source',

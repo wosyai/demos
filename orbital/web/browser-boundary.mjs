@@ -2779,6 +2779,11 @@ export function nativeDocument(document){
   if(!memory||length<0||length>16384)throw new RangeError("Invalid native document span");
   return decoder.decode(new Uint8Array(memory.buffer,offset,length));
  };
+ const safeKey=(p,n)=>{
+  const key=read(p,n);
+  if(!/^(?:role|(?:aria|data)-[a-z][a-z0-9-]*)$/.test(key))throw new RangeError("Invalid native document attribute");
+  return key;
+ };
  const element=(p,n)=>{
   const node=document.getElementById(read(p,n));
   if(!node)throw new ReferenceError("Native document ID not found");
@@ -2830,6 +2835,9 @@ export function nativeDocument(document){
    const node=element(p,n),value=read(v,w);
    if(node.textContent!==value)node.textContent=value;
   },
+  has_attribute:(p,n,k,l)=>Number(element(p,n).hasAttribute(safeKey(k,l))),
+  erase_attribute:(p,n,k,l)=>element(p,n).removeAttribute(safeKey(k,l)),
+  set_attribute:(p,n,k,l,v,w)=>element(p,n).setAttribute(safeKey(k,l),read(v,w)),
   aria(p,n,k,l,v,w){
    const key=read(k,l);
    if(!/^[a-z][a-z-]*$/.test(key))throw new RangeError("Invalid ARIA name");
