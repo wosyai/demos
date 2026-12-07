@@ -447,7 +447,6 @@ function render(alpha) {
  engine.project_viewport(alpha,w,h,sceneRender.avatarView(!!apolloBody,!!apolloBody?.stockEyeSeat));
  updateFlightMarkers();
  const pose=renderPose,camera={eye:renderEye,yaw:visual[41],pitch:visual[42]};
- const [x,y,z]=camera.eye;
  const viewport=pointerPolicy.render_view(pose[15],pose[32],visual[43],...renderOptics,sceneRender.lensValue(),!!apolloBody,!!apolloBody?.stockEyeSeat);
  const optics=viewOptics,depthClip=viewClip,roll=renderRoll;
  const orbit={spin:visual[48],center:renderCenter};
@@ -493,8 +492,7 @@ function render(alpha) {
    o.viewPort=nativeWebGLPort(gl,o.p);
    sceneRender.withNativePort(o.viewPort,sceneRender.cameraLocations);
   }
-  sceneRender.withNativePort(o.viewPort,sceneRender.cameraCommands,
-    x,y,z,visual[54],visual[55],visual[56],visual[57],...optics,Number(eva),...roll);
+  sceneRender.withNumericRecord(visual,()=>sceneRender.withNativePort(o.viewPort,sceneRender.cameraRecord,...optics,Number(eva)));
  };
  const cachedBackdrop=bakeBackdrop(bind,w,h,orbit,photos);
  if(cachedBackdrop===null)return false;

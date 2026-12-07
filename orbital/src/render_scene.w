@@ -461,6 +461,12 @@ i32(i32,i32,i32) scene_pick=fn(active,equipment_target,world_target){
 i32 shown_slot=0;
 i32 pending_slot=0;
 bool frame_visible=false;
+render_record=extern wasm "native_numeric_record" {f64(i32) float_at;};
+unit(f64,f64,i32) scene_camera_record=fn(ox,oy,eva){
+ scene_camera_commands(render_record.float_at(38),render_record.float_at(39),render_record.float_at(40),
+  render_record.float_at(54),render_record.float_at(55),render_record.float_at(56),render_record.float_at(57),
+  ox,oy,eva,render_record.float_at(46),render_record.float_at(47));
+};
 i32(i32,i32,i32,i32) scene_backing=fn(width,height,bound_width,bound_height){
  (if(width!=bound_width||height!=bound_height){1}else{0})+
  (if(width>0&&height>0){2}else{0})

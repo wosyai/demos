@@ -436,11 +436,26 @@ export function nativeUrlHistory(environment){
   }
  }}};
 }
+export function nativeNumericRecord(){
+ let input;
+ return {imports:{native_numeric_record:{
+  float_at(index){
+   if(!input||!Number.isInteger(index)||index<0||index>=input.length)
+    throw new RangeError("Invalid native numeric record index");
+   return input[index];
+  }
+ }},withRecord(values,produce,...args){
+  if(!(values instanceof Float64Array||values instanceof Float32Array)||typeof produce!=="function")
+   throw new TypeError("Invalid native numeric record");
+  const previous=input;input=values;
+  try{return produce(...args);}finally{input=previous;}
+ }};
+}
 export async function bindSceneRenderPolicy(bytes,label="",environment=globalThis){
  let suitAddress,eyeAddress,wasm,packet={},earthCss;
  let colorEffect,overlayEffect;
- const dispatch=nativeWebGLDispatch(),history=nativeUrlHistory(environment);
- const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,...history.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
+ const dispatch=nativeWebGLDispatch(),history=nativeUrlHistory(environment),numeric=nativeNumericRecord();
+ const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,...history.imports,...numeric.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
   color_command:command=>colorEffect(command)??0,
   overlay_command:command=>overlayEffect(command)??0,
   renderer_char:i=>label.charCodeAt(i),earth_css_char:i=>earthCss.charCodeAt(i),
@@ -454,7 +469,7 @@ export async function bindSceneRenderPolicy(bytes,label="",environment=globalThi
  const api=Object.fromEntries(Object.keys(wasm).filter(k=>k.startsWith("scene_")).map(k=>[
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]
  ]));
- return {...api,withNativePort:dispatch.withNativePort,
+ return {...api,withNativePort:dispatch.withNativePort,withNumericRecord:numeric.withRecord,
   executeColor(passes,apple,body,pick,age,effect){
    colorEffect=effect;
    try{return wasm.scene_render_color(passes,apple,body,pick,age);}
