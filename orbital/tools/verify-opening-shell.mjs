@@ -87,12 +87,12 @@ for(const [search,branded] of cases){
  assert.equal(Boolean(pack&1),branded,search);
 }
 {
- let effects=0,loads=0;
- const document={documentElement:{setAttribute(){effects++;}}};
+ let loads=0;const status=new Map();
+ const document={documentElement:{setAttribute:(k,v)=>status.set(k,v)}};
  await nativeBoot(document,{dataset:{wosyShell:"not a Wasm module"}},
   ()=>{loads++;},"");
  assert.equal(nativeBootExports(document),undefined);
  assert.equal(loads,0);
- assert.equal(effects,0);
+ assert.deepEqual([...status],[["data-wosy-native-loader","failed"]]);
 }
 console.log('PASS same first-paint and session route in ten packaged URL cases and exact expanded option flags');

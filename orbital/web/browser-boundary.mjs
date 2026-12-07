@@ -2810,7 +2810,10 @@ export async function nativeBoot(document,page,load,search){
   query.attach(wasm.memory);dom.attach(wasm.memory);
   wasm.browser_boot_ready();
   bootInstances.set(document,wasm);
- }catch{return;} // The static loading/timeout UI also covers a failed selector.
+ }catch{
+  document.documentElement.setAttribute("data-wosy-native-loader","failed");
+  return;
+ }
  try{await load();}
  catch{wasm.browser_boot_load_failed();}
 }
