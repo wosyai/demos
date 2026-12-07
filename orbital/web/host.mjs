@@ -1,5 +1,5 @@
 import {bindMenuCSS,bindBrowserEffects,createContactInk,bindDriftPolicy,createDriftProjection,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
-import {readShader,composeShader,interactionSurfaceMix,bindShader,nativeUniformPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
+import {readShader,composeShader,interactionSurfaceMix,bindShader,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
 async function initializeStationPrograms(){
@@ -337,7 +337,7 @@ let orbitPort;
 function bindOrbit(frame,photos){
  fineEarth.bind();
  orbitTextures[0]=earthTexture;orbitTextures[1]=moonTexture;
- orbitPort??=nativeUniformPort(gl,space.p,[space.earth,space.photo,space.moonMap,space.moonReady,space.upgradedSky,space.earthAngle,space.orbitCenter],orbitTextures);
+ orbitPort??=nativeWebGLPort(gl,space.p,[space.earth,space.photo,space.moonMap,space.moonReady,space.upgradedSky,space.earthAngle,space.orbitCenter],orbitTextures);
  sceneRender.withNativePort(orbitPort,sceneRender.orbitCommands,photos&1,photos>>2&1,+upgradedSky,frame.spin,...frame.center);
 }
 function bakeBackdrop(bind,w,h,orbit,photos){
@@ -629,7 +629,7 @@ function render(alpha) {
    gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
  }
  const bind=o=>sceneRender.withNativePort(
-   o.viewPort??=nativeUniformPort(gl,o.p,[o.eye,o.basis,o.optics,o.eva,o.roll]),sceneRender.cameraCommands,
+   o.viewPort??=nativeWebGLPort(gl,o.p,[o.eye,o.basis,o.optics,o.eva,o.roll]),sceneRender.cameraCommands,
    x,y,z,visual[54],visual[55],visual[56],visual[57],...optics,Number(eva),...roll);
  const cachedBackdrop=bakeBackdrop(bind,w,h,orbit,photos);
  if(cachedBackdrop===null)return false;

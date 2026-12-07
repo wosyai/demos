@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindSceneRenderPolicy,nativeUniformPort,nativeWasi} from '../web/browser-boundary.mjs';
+import {bindSceneRenderPolicy,nativeWebGLPort,nativeWasi} from '../web/browser-boundary.mjs';
 const [relayPartsPath,renderScenePath]=process.argv.slice(2);
 assert.ok(relayPartsPath&&renderScenePath,'usage: verify-scene-plan.mjs RELAY_PARTS_WASM RENDER_SCENE_WASM');
 const relayModule=new WebAssembly.Module(readFileSync(relayPartsPath));
@@ -16,7 +16,7 @@ for(const identity of ['scene program','sky program']){
  const observed=[];
  const gl=Object.fromEntries(['useProgram','uniform1i','uniform2fv','uniform3f','uniform4f'].map(
    op=>[op,(...args)=>observed.push([op,...args])]));
- const port=nativeUniformPort(gl,identity,[11,12,13,14,15]);
+ const port=nativeWebGLPort(gl,identity,[11,12,13,14,15]);
  render.withNativePort(port,render.cameraCommands,-1,2,-3,.9,-.1,.7,.3,1.9,2.3,1,0,1);
  assert.deepEqual(observed,[
   ['useProgram',identity],['uniform3f',11,-1,2,-3],['uniform4f',12,.9,-.1,.7,.3],
@@ -29,7 +29,7 @@ for(const identity of ['scene program','sky program']){
  for(const op of ['activeTexture','bindTexture','uniform1i','uniform1f','uniform4fv']){
   gl[op]=(...args)=>observed.push([op,...args]);
  }
- const textures=[{},{}],port=nativeUniformPort(gl,null,[11,12,13,14,15,16,17],textures);
+ const textures=[{},{}],port=nativeWebGLPort(gl,null,[11,12,13,14,15,16,17],textures);
  render.withNativePort(port,render.orbitCommands,1,0,1,1.25,-1,2,3,.8);
  assert.deepEqual(observed,[
   ['activeTexture',501],['bindTexture',800,textures[0]],['uniform1i',11,1],['uniform1i',12,1],
@@ -40,7 +40,7 @@ for(const identity of ['scene program','sky program']){
 {
  const observed=[],gl=Object.fromEntries(['uniform1i','uniform1f','uniform3f','uniform3fv'].map(
    op=>[op,(...args)=>observed.push([op,...args])]));
- const port=nativeUniformPort(gl,null,[30,31,32,33,34,35]);
+ const port=nativeWebGLPort(gl,null,[30,31,32,33,34,35]);
  const bounds=[-1,-2,-3,1,2,3];
  assert.equal(render.withNativePort(port,render.equipmentCommands,0,2,...bounds),0);
  assert.deepEqual(observed.splice(0),[['uniform1i',30,0],['uniform1i',31,0]]);
@@ -58,7 +58,7 @@ for(const identity of ['scene program','sky program']){
  }
  gl.getParameter=n=>{assert.equal(n,2930);return false;};
  gl.isEnabled=n=>{assert.equal(n,2884);return true;};
- const port=nativeUniformPort(gl,null,[71,72],[vao]);
+ const port=nativeWebGLPort(gl,null,[71,72],[vao]);
  const start=['bindVertexArray',vao],tri=['drawArrays',4,0,24];
  const off=['depthMask',false],on=['depthMask',true],draw=()=>render.withNativePort(port,render.effectCommands,role,24);
  let role=0;

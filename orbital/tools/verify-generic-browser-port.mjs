@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {nativeUniformPort,nativeWebGLDispatch,nativeWasi} from '../web/browser-boundary.mjs';
+import {nativeWebGLPort,nativeWebGLDispatch,nativeWasi} from '../web/browser-boundary.mjs';
 
 const wasm=readFileSync(process.argv[2]??new URL('../.wosy/artifacts/generic_browser_demo/dev/main/main',import.meta.url));
 const dispatch=nativeWebGLDispatch();
@@ -14,7 +14,7 @@ const gl={
  uniform1i:(location,value)=>seen.push(['int',location,value]),
 };
 instance.exports._start();
-const port=nativeUniformPort(gl,program,[timeLocation,seriesLocation]);
+const port=nativeWebGLPort(gl,program,[timeLocation,seriesLocation]);
 assert.throws(()=>port.execute(46,0,0,0,0,0),RangeError);
 assert.throws(()=>port.execute(1,2,0,0,0,0),RangeError);
 assert.throws(()=>instance.exports.show_sample(.125,2.75,4),/outside a submission/);

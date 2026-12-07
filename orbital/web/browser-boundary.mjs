@@ -206,7 +206,7 @@ export function requireCleanGpu(gl){
 
 // Fixed WebGL operations. Slot identities and values are prescribed by the
 // producer; these bindings do not know which part of the game is drawing.
-export function nativeUniformPort(gl,program,locations,resources=[]){
+export function nativeWebGLPort(gl,program,locations,resources=[]){
  const operations=[
   ()=>gl.useProgram(program),
   (loc,x)=>gl.uniform1i(loc,x),
@@ -523,7 +523,7 @@ export function bindBrowserEffects(gl,program,view,policy){
   const [vs,fs]=effectShaders[role];
   const shader=program(composeShader(vs,view),composeShader(fs,interactionSurfaceMix));
   const u=Object.fromEntries(ports.map(name=>[name,gl.getUniformLocation(shader.p,name)]));
-  const bindings=[],port=nativeUniformPort(gl,shader.p,[u.edge,u.width],bindings);
+  const bindings=[],port=nativeWebGLPort(gl,shader.p,[u.edge,u.width],bindings);
   function draw(vao,count){
    bindings[0]=vao;
    policy.withNativePort(port,policy.effectCommands,role,count);
@@ -722,7 +722,7 @@ let equipment_pick_glsl1,equipment_pick_glsl2;
 export let targetSurface;
 export let pickFragment;
 export function bindEquipment(gl,locations,row,visible,scenePolicy){
- const port=locations.selectionPort??=nativeUniformPort(gl,locations.p,[
+ const port=locations.selectionPort??=nativeWebGLPort(gl,locations.p,[
   locations.equipmentId,locations.equipmentRailCue,locations.equipmentSurfaceEpsilon,
   locations.equipmentSurfaceTags,locations.equipmentLow,locations.equipmentHigh,
  ]);
