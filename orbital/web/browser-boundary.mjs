@@ -1460,6 +1460,7 @@ export function nativeJsonFields(){
    if(op===3)return Number(value!==undefined);
    if(op===4)return Number(value!==undefined&&value!==null);
    if(op===5){selected=typeof value==="string"?value:"";return value===undefined||typeof value==="string"?selected.length:-1;}
+   if(op===6)return value===true?1:(value===false||value===undefined?0:-1);
    if(op===7)return value===undefined?-1:(Number.isFinite(value)&&value>=0?value:-2);
    throw new RangeError("Unknown native JSON observation");
   }}}
@@ -1478,7 +1479,7 @@ export async function bindRelayParts(module,links) {
  const fieldPool=[],fieldRows=[];
  const apple={center:new Float64Array(3),axes:new Float32Array(9),spin:new Float32Array(2)};
  const cargo={position:new Float64Array(3),axis:new Float64Array(3)};
- let packedInput,packedOutput,vertexLayout,whitePixel,skinPorts,stockUpload,activePrimitive;
+ let packedInput,packedOutput,vertexLayout,whitePixel,skinPorts,stockUpload,activePrimitive,borrowedAsset,assetResult,integerRows;
  let ink,appleParts,appleImages,assetData,assetMeshes,appleIndices;
  let name,arms,joints,weights,triangles,covered,kept,keptLength,paletteBases,bodyHash,hierarchy,equipment;
  let hierarchyMemory, hierarchyMatrices=new Map();
@@ -1540,6 +1541,21 @@ export async function bindRelayParts(module,links) {
    vertexLayout.push({slot,key:new TextDecoder().decode(new Uint8Array(policy.memory.buffer,p,n)),width,integer});
   },
   white_pixel(p,n){whitePixel=new Uint8Array(policy.memory.buffer,p,n).slice();},
+ },native_asset_spans:{
+  integer_lane(group,value){
+   if(!integerRows||group<0||group>1023)throw new RangeError("Invalid native integer lane.");
+   (integerRows[group]??=[]).push(value);
+  },
+  typed_view(type,start,length){
+   const Type=components[type];
+   if(!borrowedAsset||!Type)throw new TypeError("Native typed asset storage unavailable.");
+   assetResult=new Type(borrowedAsset,start,length);
+  },
+  blob_view(start,length,units){
+   if(!borrowedAsset)throw new TypeError("Native typed asset storage unavailable.");
+   const type=String.fromCharCode(...Array.from({length:units},(_,i)=>jsonFields.unit(i)));
+   assetResult=new Blob([new Uint8Array(borrowedAsset,start,length)],{type});
+  },
  },apple_packed_browser:{
   input(pointer,start,length){new Uint8Array(policy.memory.buffer,pointer,length).set(new Uint8Array(packedInput,start,length));},
   output(pointer,length,tag){
@@ -1622,12 +1638,30 @@ export async function bindRelayParts(module,links) {
  const earth={raster:policy.earth_tile_raster,side:policy.earth_tile_mip_side,pages:earthPages,update(ids){for(const [i,id] of ids.entries())policy.earth_tile_wanted(i,id);},
   current:policy.earth_tile_current,upload:policy.earth_tile_upload,uploadResult:policy.earth_tile_upload_result,uploadCommitted:policy.earth_tile_upload_committed,finish:policy.earth_tile_finish,version:policy.earth_tile_version,uniform:policy.earth_tile_uniform,
   next(now){earthRequest=null;policy.earth_tile_next(now);return earthRequest;}};
+ function documentIntegerRows(json,produce){
+  const previous=integerRows;
+  integerRows=[];
+  try{
+   if(!jsonFields.withSource(json,produce))throw Error("Invalid native asset integer rows.");
+   return integerRows;
+  }finally{integerRows=previous;}
+ }
  function plannedUpload(json,produce){
   stockUpload={images:[],primitives:[]};
   try{
    if(!jsonFields.withSource(json,produce)||!stockUpload.primitives.length)throw Error("Invalid or empty WOSY glTF upload plan.");
    return stockUpload;
   }finally{stockUpload=null;activePrimitive=null;}
+ }
+ function documentAsset(json,bytes,produce,packed,base,bin,index){
+  const previous=[borrowedAsset,assetResult,packedInput,packedOutput];
+  borrowedAsset=bytes;packedInput=bytes;assetResult=null;packedOutput=null;
+  try{
+   if(!jsonFields.withSource(json,()=>produce(packed,base,bin,index)))throw Error("Invalid native asset byte span.");
+   const result=assetResult??packedOutput;
+   if(!result)throw new ReferenceError("Native asset receipt unavailable.");
+   return result;
+  }finally{[borrowedAsset,assetResult,packedInput,packedOutput]=previous;}
  }
  return {poses,cargo,ephemera,apple,earth,
  withNativeGraphics:nativeGraphics.withNativePort,
@@ -1686,7 +1720,6 @@ export async function bindRelayParts(module,links) {
   return whitePixel;
  },
  indexFormat:policy.glb_index_format,
- materialTint:factor=>[0,1,2,3].map(lane=>policy.glb_color_channel(factor!=null,factor==null?0:glbRequiredNumber(factor[lane]))),
  glbScene:policy.glb_scene,apolloLocalSource:policy.apollo_local_source,
  glbArity:entry=>named(entry,policy.glb_arity),
  appleDecodedAccessor(bytes,...fields){
@@ -1746,6 +1779,9 @@ export async function bindRelayParts(module,links) {
    finally{skinPorts=null;}
   };
  },
+ documentStockSkin:json=>documentIntegerRows(json,policy.glb_stock_skin_plan),
+ documentAssetAccessor:(json,bytes,...plan)=>documentAsset(json,bytes,policy.glb_document_accessor,...plan),
+ documentAssetImage:(json,bytes,...plan)=>documentAsset(json,bytes,policy.glb_document_image,...plan),
  apolloContainer(bytes){
   assetData=new DataView(bytes);
   try{
@@ -2197,8 +2233,8 @@ export class ApolloPose {
    return source===1?n.matrix:localTRS(n.translation,n.rotation,n.scale);
   });
   this.names=new Map(this.nodes.map((n,i)=>[n.name,i]));
-  this.joints=asset.json.skins[0].joints;
-  this.hierarchy=assets.apolloHierarchy(this.nodes,asset.json.scenes[assets.glbScene(Boolean(asset.json.scene),asset.json.scene)].nodes,this.local,this.joints);
+  this.joints=asset.joints;
+  this.hierarchy=assets.apolloHierarchy(this.nodes,asset.roots,this.local,this.joints);
   this.globals=this.hierarchy.world;
   this.palette=new Float32Array(rig.handPolicy.paletteFloats());
   const mmuProfiles=rig.mmuGrasps();
@@ -2223,35 +2259,17 @@ export class ApolloPose {
  solve(frame,options={}){return resolvePose(this,frame,options,true);}
 }
 
-function glbRequiredNumber(value){
- if(!Number.isFinite(value))throw Error("Invalid native glTF numeric fact.");
- return value;
-}
-// Zero is the unused payload of an explicitly absent optional field, not a default policy.
-const glbOptionalNumber=value=>value==null?0:glbRequiredNumber(value);
 const components={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array};
 export function openApolloGLB(bytes,assets){
  const {json:jsonBytes,offset:jsonOffset,base,bin}=assets.apolloContainer(bytes);
  const json=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,jsonOffset,jsonBytes)));
- function accessor(i){
-  const a=json.accessors[i],v=json.bufferViews[a.bufferView],C=components[a.componentType],size=assets.glbArity(a.type);
-  if(!C||!size)throw Error("Invalid Apollo GLB accessor type.");
-  const facts=[base,bin,v.byteOffset!=null,glbOptionalNumber(v.byteOffset),glbRequiredNumber(v.byteLength),
-   a.byteOffset!=null,glbOptionalNumber(a.byteOffset),v.byteStride!=null,glbOptionalNumber(v.byteStride),glbRequiredNumber(a.count),size,glbRequiredNumber(a.componentType)];
-  const address=assets.apolloCheckedAccessor(0,...facts);
-  if(address<0)throw Error("Invalid Apollo GLB accessor.");
-  return new C(bytes,address,assets.apolloCheckedAccessor(1,...facts));
- }
- const ibm=accessor(json.skins[0].inverseBindMatrices);
+ const accessor=i=>assets.documentAssetAccessor(json,bytes,0,base,bin,i);
+ const [[inverse],joints,roots]=assets.documentStockSkin(json);
+ const ibm=accessor(inverse);
  const bind=Array.from({length:assets.apolloMatrixCount(ibm.length)},
   (_,i)=>ibm.subarray(assets.apolloMatrixLane(i,0),assets.apolloMatrixLane(i,1)));
- function image(i){
-  const a=json.images[i],v=json.bufferViews[a.bufferView];
-  const address=assets.apolloImageStart(base,bin,v.byteOffset!=null,glbOptionalNumber(v.byteOffset),glbRequiredNumber(v.byteLength));
-  if(address<0)throw Error("Invalid Apollo GLB image.");
-  return new Blob([new Uint8Array(bytes,address,v.byteLength)],{type:a.mimeType});
- }
- return {json,bind,image,accessor};
+ const image=i=>assets.documentAssetImage(json,bytes,0,base,bin,i);
+ return {json,bind,image,accessor,joints,roots};
 }
 
 function requireApolloGraphics(gl,body){
@@ -2292,7 +2310,7 @@ export async function loadApolloBody(gl,url,rig,vertex,fragment,assets){
   nativeResourceTransfer(gl,assets.withNativeGraphics,elements,indices,assets.assetMeshElements);
   let nearElements=null,nearCount=0;
   if(part.sleeveJoints>=0){
-   const names=asset.json.skins[0].joints.map(i=>asset.json.nodes[i].name);
+   const names=asset.joints.map(i=>asset.json.nodes[i].name);
    const sleeve=assets.apolloSleeve(names,asset.accessor(part.sleeveJoints),asset.accessor(part.sleeveWeights),indices);
    nearElements=gl.createBuffer();nearCount=sleeve.length;
    nativeResourceTransfer(gl,assets.withNativeGraphics,nearElements,sleeve,assets.assetMeshElements);
@@ -2421,20 +2439,7 @@ export class ProceduralPose{
 export function openApple(bytes,radius,policy) {
  const {length,offset:jsonOffset,base,bin}=policy.inspectApple(bytes);
  const j=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,jsonOffset,length)));
- function raw(view){
-  const offset=view?.byteOffset,length=view?.byteLength;
-  const address=policy.appleStart(base,bin,offset!=null,glbOptionalNumber(offset),glbRequiredNumber(length),view?.buffer===0);
-  if(address<0)throw Error('Invalid apple buffer view.');
-  return new Uint8Array(bytes,address,length);
- }
- function accessor(i){
-  const a=j.accessors[i],v=j.bufferViews[a?.bufferView],n=policy.glbArity(a?.type);
-  const component=glbRequiredNumber(a?.componentType),count=glbRequiredNumber(a?.count);
-  if(!policy.appleAccessShape(component,n,count,!!a?.sparse,!!a?.normalized))throw Error("Unexpected apple accessor.");
-  const blob=raw(v),facts=[blob.byteLength,blob.byteOffset,component,count,a.byteOffset!=null,glbOptionalNumber(a.byteOffset),
-   v.byteStride!=null,glbOptionalNumber(v.byteStride),n];
-  return policy.appleDecodedAccessor(bytes,...facts);
- }
+ const accessor=i=>policy.documentAssetAccessor(j,bytes,1,base,bin,i);
  const plan=policy.appleUploadPlan(j);
  const parts=plan.primitives.map(({position,normals,uv:coordinates,accessor:index,format,texture,painted,shade})=>{
   const pos=accessor(position),normal=accessor(normals);
@@ -2443,7 +2448,7 @@ export function openApple(bytes,radius,policy) {
   return {pos,normal,uv,indices,kind:format,shade,image:painted?texture:null,texture,painted};
  });
  if(!policy.normalizeApple(parts,radius))throw Error('Invalid or empty apple geometry.');
- return {parts,radius,images:plan.images,image:i=>{const a=j.images[i];return new Blob([raw(j.bufferViews[a.bufferView])],{type:a.mimeType})}};
+ return {parts,radius,images:plan.images,image:i=>policy.documentAssetImage(j,bytes,1,base,bin,i)};
 }
 
 export async function initApple(gl,program,vertex,fragment,radius,policy,url) {

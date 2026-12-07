@@ -201,6 +201,91 @@ unit() apple_white_pixel=fn{unsafe{material_browser.white_pixel(core.pointer_cas
 i32(i32,i32) glb_index_format=fn(kind,component){
  if(component==5121&&kind==0){5121}else{if(component==5123){5123}else{if(component==5125){5125}else{0}}}
 };
+asset_spans=extern wasm "native_asset_spans" {
+ unit(i32,f64,f64) typed_view;
+ unit(f64,f64,i32) blob_view;
+ unit(i32,i32) integer_lane;
+};
+f64(asset_std.utf8,i32) asset_number=fn(key,index){
+ field(key,index,0,0,7)
+};
+i32(asset_std.utf8,i32) asset_present=fn(key,index){
+ if(field(key,index,0,0,4)!=0.0){1}else{0}
+};
+asset_std.utf8 view_offset_key="/bufferViews/$0/byteOffset";
+asset_std.utf8 accessor_offset_key="/accessors/$0/byteOffset";
+asset_std.utf8 view_stride_key="/bufferViews/$0/byteStride";
+i32(i32,f64,f64,i32) glb_document_accessor=fn(packed,base,bin,accessor){
+ i32 view=indexed_field("/accessors/$0/bufferView",accessor,0,0);
+ f64 component=asset_number("/accessors/$0/componentType",accessor);
+ f64 members=asset_number("/accessors/$0/count",accessor);
+ i32 arity_key_len=core.float_to_sint_trunc<i32>(field("/accessors/$0/type",accessor,0,0,5));
+ i32 arity=if(arity_key_len>0){apollo_asset.glb_arity(arity_key_len)}else{0};
+ f64 width=core.sint_to_float<f64>(arity);
+ if(view<0||component<=0.0||members<0.0||arity<=0){0}else{
+  i32 vs=asset_present(view_offset_key,view);
+  f64 vo=asset_number(view_offset_key,view);
+  f64 span=asset_number("/bufferViews/$0/byteLength",view);
+  i32 as_offset=asset_present(accessor_offset_key,accessor);
+  f64 ao=asset_number(accessor_offset_key,accessor);
+  i32 ss=asset_present(view_stride_key,view);
+  f64 stride=asset_number(view_stride_key,view);
+  i32 buffer=indexed_field("/bufferViews/$0/buffer",view,0,0);
+  if(packed!=0){
+   i32 sparse=asset_present("/accessors/$0/sparse",accessor);
+   i32 normalized=core.float_to_sint_trunc<i32>(field("/accessors/$0/normalized",accessor,0,0,6));
+   if(apple_glb.access_shape(component,arity,members,sparse,normalized)==0){0}else{
+    f64 address=apple_glb.embedded_start(base,bin,vs,vo,span,if(buffer==0){1}else{0});
+    if(address<0.0){0}else{apple_decode_accessor(span,address,component,members,as_offset,ao,ss,stride,width)}
+   }
+  }else{
+   if(buffer!=0){0}else{
+    f64 address=apollo_asset.checked_accessor(0,base,bin,vs,vo,span,as_offset,ao,ss,stride,members,width,component);
+    if(address<0.0){0}else{
+     asset_spans.typed_view(core.float_to_sint_trunc<i32>(component),address,members*width);1
+    }
+   }
+  }
+ }
+};
+i32(i32,f64,f64,i32) glb_document_image=fn(packed,base,bin,image){
+ i32 view=indexed_field("/images/$0/bufferView",image,0,0);
+ if(view<0){0}else{
+  i32 vs=asset_present(view_offset_key,view);
+  f64 vo=asset_number(view_offset_key,view);
+  f64 span=asset_number("/bufferViews/$0/byteLength",view);
+  i32 buffer=indexed_field("/bufferViews/$0/buffer",view,0,0);
+  f64 address=if(packed!=0){
+   apple_glb.embedded_start(base,bin,vs,vo,span,if(buffer==0){1}else{0})
+  }else{
+   if(buffer!=0){-1.0}else{apollo_asset.image_start(base,bin,vs,vo,span)}
+  };
+  if(address<0.0){0}else{
+   i32 units=core.float_to_sint_trunc<i32>(field("/images/$0/mimeType",image,0,0,5));
+   if(units<1||units>128){0}else{asset_spans.blob_view(address,span,units);1}
+  }
+ }
+};
+bool(i32,i32,i32,i32) asset_stock_lane=fn(kind,scene_index,at,count){
+ if(at>=count){true}else{
+  i32 index=if(kind==1){indexed_field("/skins/0/joints/$0",at,0,0)}
+   else{indexed_field("/scenes/$0/nodes/$1",scene_index,at,0)};
+  if(index<0){false}else{
+   asset_spans.integer_lane(kind,index);
+   asset_stock_lane(kind,scene_index,at+1,count)
+  }
+ }
+};
+i32() glb_stock_skin_plan=fn{
+ i32 inverse=indexed_field("/skins/0/inverseBindMatrices",0,0,0);
+ i32 scene_index=if(field("/scene",0,0,0,3)==0.0){0}else{indexed_field("/scene",0,0,0)};
+ i32 joints=core.float_to_sint_trunc<i32>(field("/skins/0/joints",0,0,0,2));
+ i32 roots=if(scene_index<0){-1}else{core.float_to_sint_trunc<i32>(field("/scenes/$0/nodes",scene_index,0,0,2))};
+ if(inverse<0||joints<=0||roots<=0){0}else{
+  asset_spans.integer_lane(0,inverse);
+  if(asset_stock_lane(1,scene_index,0,joints)&&asset_stock_lane(2,scene_index,0,roots)){1}else{0}
+ }
+};
 graph=extern wasm "apollo_upload_graph" {
  unit(i32) image;
  unit(i32,i32,i32,i32,i32,i32,f64,f64,f64,f64) part;
