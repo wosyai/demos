@@ -2627,11 +2627,12 @@ function uploadApple(gl,program,vertex,fragment,model,bitmaps,whitePixel,attribu
 // DOM and HTML-in-Canvas plaque bindings.
 // Freestanding face closes back to the ledger in station meters.
 export async function bindPlaquePolicy(bytes,coarse,port){
+ const graphics=nativeWebGLDispatch();
  const decoder=new TextDecoder(),words=[],palette=[];
  let consume=null;
  let wasm,profile,rect,projected,projectedStyles,meshPacket,summary,draw,surface,cssValues,queryFact;
  const read=(p,n)=>decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));
- wasm=(await WebAssembly.instantiate(bytes,{...port.imports,native_receipt:{receive(code,value){
+ wasm=(await WebAssembly.instantiate(bytes,{...port.imports,...graphics.imports,native_receipt:{receive(code,value){
   if(!consume)throw new Error("Native receipt scope unavailable");
   consume(code,value);
  }},wasi_snapshot_preview1:nativeWasi("Station plaque"),plaque_view:{
@@ -2654,7 +2655,7 @@ export async function bindPlaquePolicy(bytes,coarse,port){
   projection_text(slot,p,n){projectedStyles[slot]+=read(p,n);},
   projection_number(slot,value,precision){projectedStyles[slot]+=value.toFixed(precision);},
  }})).instance.exports;
- port.attach(wasm.memory);port.bindTimers(wasm.plaque_native_timer);
+ port.attach(wasm.memory);graphics.attach(wasm.memory);port.bindTimers(wasm.plaque_native_timer);
  wasm._start();wasm.plaque_copy(Number(coarse));wasm.plaque_palette();
  const actionKinds=Array.from({length:wasm.plaque_native_layout(0,0)},(_,index)=>words[wasm.plaque_native_layout(1,index)]);
  const forms=Array.from({length:wasm.plaque_native_layout(2,0)},(_,id)=>{
@@ -2665,7 +2666,7 @@ export async function bindPlaquePolicy(bytes,coarse,port){
   actionKinds.forEach((kind,index)=>{wasm.plaque_rect(id,index);form[kind]=rect;wasm.plaque_uv(id,index);form.uv[kind]=rect;});
   return form;
  });
- return {words,forms,wasm,palette,surface,actionKinds,
+ return {words,forms,wasm,palette,surface,actionKinds,withGraphics:graphics.withNativePort,
  nativeEvent(event,sink,...facts){
   const previous=consume;consume=sink;
   try{return port.observeEvent(event,wasm.plaque_native_route,...facts);}
@@ -2769,12 +2770,12 @@ export async function initWosyWall(canvas,gl,program,compose,refresh,{policy,foc
   return {slot,form,page,art:makeArt(form,page)};
  });
  const p=program(sources.get(0),sources.get(1));
- const artUniform=gl.getUniformLocation(p.p,"art"),sunUniform=gl.getUniformLocation(p.p,"sunDirection"),focusUniform=gl.getUniformLocation(p.p,"linkFocus"),linkUniform=gl.getUniformLocation(p.p,"linkBounds");
+ const nativeResources=[null,null],drawPort=nativeWebGLPort(gl,p.p,[],nativeResources);
+ const emit=(command,...args)=>policy.withGraphics(drawPort,command,...args);
+ emit(wasm.plaque_surface_locations);
  const makeGpuMesh=form=>{
   const {wire,count,probeOffsets}=policy.mesh(form),vao=gl.createVertexArray(),vbo=gl.createBuffer();
-  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,wire,gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);
-  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
+  policy.withGraphics(nativeWebGLPort(gl,p.p,[],[vao,vbo,wire,null]),wasm.plaque_surface_mesh);
   return {form,vao,count,probeOffsets};
  };
  const meshes=forms.map(makeGpuMesh);
@@ -2844,14 +2845,13 @@ export async function initWosyWall(canvas,gl,program,compose,refresh,{policy,foc
   }
   poll();
   const focus=wasm.plaque_focused(...focused());
-  bind(p);gl.uniform2fv(p.depthClip,clip);gl.uniform3fv(sunUniform,sun);gl.uniform1f(focusUniform,Number(Boolean(focus)));
-  gl.uniform4fv(linkUniform,gpu.form.uv[actionKinds[wasm.plaque_focus_slot(focus)]]);
-  gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,selected.tex);gl.uniform1i(artUniform,5);
-  gl.bindVertexArray(gpu.vao);gl.drawArrays(gl.TRIANGLES,0,gpu.count);
+  bind(p);nativeResources[0]=selected.tex;nativeResources[1]=gpu.vao;
+  emit(wasm.plaque_surface_draw,0,id,focus,...clip,...sun,gpu.count);
  };
  function observe(bind,clip){
   if(!needsProbe())return;
-  bind(p);gl.uniform2fv(p.depthClip,clip);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,selected.tex);
+  bind(p);nativeResources[0]=selected.tex;
+  emit(wasm.plaque_surface_draw,1,0,0,...clip,0,0,0,0);
   gl.colorMask(false,false,false,false);gl.depthMask(false);gl.depthFunc(gl.LEQUAL);
   try{
    for(const a of actions){

@@ -23,6 +23,26 @@ browser = extern wasm "plaque_view" {
  i32(i32) query_fact;
  f64() probe_now;
 };
+native_gl=extern wasm "native_webgl" {
+ unit(i32,i32,f64,f64,f64,f64) execute;
+ unit(i32,i32,i32,i32,i32,i32) attribute;
+ unsafe unit(*?u8,i32,i32) define_uniform;
+};
+unit(i32,std.utf8) surface_location=fn(slot,name){
+ unsafe{native_gl.define_uniform(name.data,core.int_trunc<i32>(name.length),slot);};
+};
+unit() plaque_surface_locations=fn{
+ surface_location(0,"depthClip");surface_location(1,"art");surface_location(2,"sunDirection");
+ surface_location(3,"linkFocus");surface_location(4,"linkBounds");
+};
+unit() plaque_surface_mesh=fn{
+ native_gl.execute(9,0,0.0,0.0,0.0,0.0);
+ native_gl.execute(24,1,34962.0,0.0,0.0,0.0);
+ native_gl.execute(41,2,34962.0,35044.0,0.0,0.0);
+ native_gl.attribute(0,3,5126,0,24,0);
+ native_gl.attribute(1,3,5126,0,24,12);
+ native_gl.execute(9,3,0.0,0.0,0.0,0.0);
+};
 unit(i32,std.utf8) text=fn(slot,value){unsafe {browser.copy(slot,value.data,core.int_trunc<u32>(value.length));};};
 unit(i32,std.utf8) tint=fn(slot,value){unsafe {browser.color(slot,value.data,core.int_trunc<u32>(value.length));};};
 unit() plaque_palette=fn{
@@ -137,6 +157,21 @@ unit(i32) plaque_mesh=fn(id){
  mount(&!mesh,face,0.22);mount(&!mesh,face,0.78);
  probe_row(&!mesh,face,normalized_rect(face,id,0));probe_row(&!mesh,face,normalized_rect(face,id,1));probe_row(&!mesh,face,normalized_rect(face,id,2));
  if(mesh.used==extent){unsafe{browser.draw_buffer(core.pointer_cast<*?u8>(&?mesh.rows[0]),lanes,count,count,count+3,count+6);};};
+};
+unit(i32,i32,i32,f64,f64,f64,f64,f64,i32) plaque_surface_draw=fn(stage,id,focus,clip_scale,clip_offset,sx,sy,sz,count){
+ native_gl.execute(2,0,clip_scale,clip_offset,0.0,0.0);
+ if(stage==0){
+  UV region=normalized_rect(form(id),id,plaque_focus_slot(focus));
+  native_gl.execute(8,2,sx,sy,sz,0.0);
+  native_gl.execute(6,3,if(focus!=0){1.0}else{0.0},0.0,0.0,0.0);
+  native_gl.execute(7,4,region.l,region.t,region.r,region.b);
+ };
+ native_gl.execute(5,0,5.0,0.0,0.0,0.0);
+ if(stage==0){
+  native_gl.execute(1,1,5.0,0.0,0.0,0.0);
+  native_gl.execute(9,1,0.0,0.0,0.0,0.0);
+  native_gl.execute(13,0,4.0,0.0,core.sint_to_float<f64>(count),0.0);
+ };
 };
 unit(i32,i32) plaque_uv=fn(id,kind){
  UV uv=normalized_rect(form(id),id,kind);
