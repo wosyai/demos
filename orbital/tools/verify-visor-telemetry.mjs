@@ -38,7 +38,7 @@ for(let mask=0;mask<16;mask++)for(let state=0;state<=7;state++){
 }
 console.log('PASS byte-exact human-visible telemetry fields without parsing text, including O₂, safe zero and warp/reentry/EVA',filters);
 
-for(const [i,label] of ["Wosy station simulation","KESTREL STATION","Wosy","A language for agents. Explore the station and its flight systems."].entries()){
- text="";w.opening_copy(0,i);assert.equal(text,"");
- w.opening_copy(1,i);assert.equal(text,label);
+for(const [field,label] of [[4,"Helmet systems starting."],[5,"Flight systems online."]]){
+ text="";w.opening_copy(0,field);assert.equal(text,"");
+ w.opening_copy(1,field);assert.equal(text,label);
 }

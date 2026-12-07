@@ -158,10 +158,6 @@ i32(f64) timing_readout=fn(p90){
 unit(i32,i32) opening_copy=fn(branded,field){
  if(branded!=0){
   slot=0;part=0;
-  if(field==0){emit("Wosy station simulation");};
-  if(field==1){emit("KESTREL STATION");};
-  if(field==2){emit("Wosy");};
-  if(field==3){emit("A language for agents. Explore the station and its flight systems.");};
   if(field==4){emit("Helmet systems starting.");};
   if(field==5){emit("Flight systems online.");};
  };

@@ -45,10 +45,11 @@ for(const [search,branded] of cases){
   setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),
   getAttribute:k=>attrs.get(k)??null,
  };
- const general={textContent:""},brand={textContent:""};
+ const general={textContent:""},brand={textContent:""},aria=new Map();
+ const entryNodes=Object.fromEntries(['wosy-entry-kicker','wosy-entry-title','wosy-entry-description'].map(id=>[id,{textContent:""}]));
  const page={dataset:{wosyShell:payload}};
  const document={documentElement:root,title:'Wosy — A language for agents',
-   getElementById:id=>({"error":general,"wosy-opening-status":brand})[id]};
+   getElementById:id=>({"error":general,"wosy-opening-status":brand,"wosy-application":{setAttribute:(k,v)=>aria.set(k,v)},...entryNodes})[id]};
  await nativeBoot(document,page,()=>Promise.reject(Error("simulated module failure")),search);
  const wasm=nativeBootExports(document);
  const route=wasm.opening_native_request();
@@ -66,6 +67,10 @@ for(const [search,branded] of cases){
  assert.equal(Boolean(general.textContent),!branded);
  assert.equal(Boolean(brand.textContent),branded);
  assert.equal(document.title,branded?'Wosy — A language for agents':'Orbital / Kestrel Station');
+ assert.deepEqual([...aria],branded?[["aria-label","Wosy station simulation"]]:[]);
+ assert.deepEqual(Object.values(entryNodes).map(n=>n.textContent),branded?[
+   "KESTREL STATION","Wosy","A language for agents. Explore the station and its flight systems."
+ ]:["","",""]);
  const nativeSessionQuery=nativeUrlQuery(search);
  const session=(await WebAssembly.instantiate(sessionBytes,createFlightTraceTransport(()=>null,()=>null,{},nativeSessionQuery).imports)).instance.exports;
  nativeSessionQuery.attach(session.memory);

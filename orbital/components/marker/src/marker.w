@@ -9,7 +9,6 @@ native=extern wasm "native_document" {
  unsafe unit(*?u8,i32,*?u8,i32,i32) class_toggle;
  unsafe unit(*?u8,i32,*?u8,i32,f64,i32) style_number;
 };
-# OWNERSHIP: DOM targets, property choices, visibility and values are WOSY policy.
 unit(std.utf8,std.utf8) copy=fn(id,s){
  unsafe{native.text(id.data,core.int_trunc<i32>(id.length),s.data,core.int_trunc<i32>(s.length));};
 };
@@ -23,8 +22,12 @@ unit(std.utf8,std.utf8,f64,i32) style=fn(id,name,value,dimension){
  unsafe{native.style_number(id.data,core.int_trunc<i32>(id.length),name.data,core.int_trunc<i32>(name.length),value,dimension);};
 };
 unit(std.utf8,f64,f64) position=fn(id,x,y){
- style(id,"left",50.0+50.0*x,1);
- style(id,"top",50.0-50.0*y,1);
+ std.utf8 left="left";
+ std.utf8 top="top";
+ unsafe{
+  native.style_number(id.data,core.int_trunc<i32>(id.length),left.data,core.int_trunc<i32>(left.length),50.0+50.0*x,1);
+  native.style_number(id.data,core.int_trunc<i32>(id.length),top.data,core.int_trunc<i32>(top.length),50.0-50.0*y,1);
+ };
 };
 unit(i32) waypoint_text=fn(edge){
  if(edge==1){copy("waypoint","▸");}

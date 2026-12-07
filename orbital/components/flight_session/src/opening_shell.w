@@ -71,6 +71,7 @@ i32(i32,i32,i32,i32,i32) opening_failure=fn(operation,branded,selector_error,ins
 opening_doc=extern wasm "native_document" {
  unsafe unit(*?u8,i32) title;
  unsafe unit(*?u8,i32,*?u8,i32) text;
+ unsafe unit(*?u8,i32,*?u8,i32,*?u8,i32) aria;
  unsafe unit(*?u8,i32,*?u8,i32) write_root_data;
  unsafe unit(*?u8,i32) erase_root_data;
  unsafe i32(*?u8,i32) has_text;
@@ -81,6 +82,9 @@ unit(std.utf8) opening_title=fn(value){
 };
 unit(std.utf8,std.utf8) opening_text=fn(id,value){
  unsafe{opening_doc.text(id.data,core.int_trunc<i32>(id.length),value.data,core.int_trunc<i32>(value.length));};
+};
+unit(std.utf8,std.utf8,std.utf8) opening_aria=fn(id,key,value){
+ unsafe{opening_doc.aria(id.data,core.int_trunc<i32>(id.length),key.data,core.int_trunc<i32>(key.length),value.data,core.int_trunc<i32>(value.length));};
 };
 unit(std.utf8,std.utf8) opening_data=fn(key,value){
  unsafe{opening_doc.write_root_data(key.data,core.int_trunc<i32>(key.length),value.data,core.int_trunc<i32>(value.length));};
@@ -99,6 +103,10 @@ unit() browser_boot_ready=fn{
   opening_title("Orbital / Kestrel Station");
   opening_erase_data("wosy-opening");
  }else{
+  opening_aria("wosy-application","label","Wosy station simulation");
+  opening_text("wosy-entry-kicker","KESTREL STATION");
+  opening_text("wosy-entry-title","Wosy");
+  opening_text("wosy-entry-description","A language for agents. Explore the station and its flight systems.");
   opening_data("wosy-brand","");
   opening_data("wosy-opening","loading");
  };
@@ -107,11 +115,11 @@ unit() browser_boot_load_failed=fn{
  if(opening_matches_data("wosy-opening","error")==0&&opening_has_text("error")==0){
   i32 effect=opening_failure(3,opening_native_request(),0,0,0);
   std.utf8 message="WOSY could not load the station view. Reload to try again.";
-  if(effect==1){opening_text("error",message);};
-  if(effect==2){
+  if(effect==1){opening_text("error",message);}
+  else{if(effect==2){
    opening_text("wosy-opening-status",message);
    opening_data("wosy-opening","error");
-  };
+  };};
  };
 };
 %%end

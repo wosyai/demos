@@ -11,6 +11,7 @@
     "declared": [
       "native_query.value_length",
       "native_query.value_unit",
+      "opening_doc.aria",
       "opening_doc.erase_root_data",
       "opening_doc.has_text",
       "opening_doc.root_data_equals",
@@ -21,6 +22,7 @@
     "transfers": {
       "native_query.value_length(&?query_keys[start],length)": 1,
       "native_query.value_unit(&?query_keys[start],length,index)": 1,
+      "opening_doc.aria(id.data,core.int_trunc<i32>(id.length),key.data,core.int_trunc<i32>(key.length),value.data,core.int_trunc<i32>(value.length))": 1,
       "opening_doc.erase_root_data(key.data,core.int_trunc<i32>(key.length))": 1,
       "opening_doc.has_text(id.data,core.int_trunc<i32>(id.length))": 1,
       "opening_doc.root_data_equals(key.data,core.int_trunc<i32>(key.length),value.data,core.int_trunc<i32>(value.length))": 1,
@@ -57,7 +59,9 @@
     "transfers": {
       "native.class_toggle(id.data,core.int_trunc<i32>(id.length),name.data,core.int_trunc<i32>(name.length),enabled)": 1,
       "native.hidden(id.data,core.int_trunc<i32>(id.length),hide)": 1,
+      "native.style_number(id.data,core.int_trunc<i32>(id.length),left.data,core.int_trunc<i32>(left.length),50.0+50.0*x,1)": 1,
       "native.style_number(id.data,core.int_trunc<i32>(id.length),name.data,core.int_trunc<i32>(name.length),value,dimension)": 1,
+      "native.style_number(id.data,core.int_trunc<i32>(id.length),top.data,core.int_trunc<i32>(top.length),50.0-50.0*y,1)": 1,
       "native.text(id.data,core.int_trunc<i32>(id.length),s.data,core.int_trunc<i32>(s.length))": 1
     }
   },

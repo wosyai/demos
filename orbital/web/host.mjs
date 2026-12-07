@@ -1356,13 +1356,6 @@ try{
  hudEffects.coastCopy=menuString("coast_copy").text;
  $("coast").textContent=hudEffects.coastCopy;
  if(flags&128)timing=setupTiming();
- const openingText=lane=>menuString("opening_copy",wosyHome,lane).text;
- const openingTitle=openingText(0);
- if(openingTitle){
-  main.setAttribute("aria-label",openingTitle);
-  const intro=$("intro");
-  ["small","h1","p"].forEach((tag,i)=>{intro.querySelector(tag).textContent=openingText(i+1);});
- }
  if(!markerResponse.ok)throw Error("Flight marker policy could not be downloaded.");
  const markerDOM=nativeDocument(document);
  markerPolicy=(await WebAssembly.instantiate(await markerResponse.arrayBuffer(),{

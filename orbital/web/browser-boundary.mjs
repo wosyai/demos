@@ -2776,6 +2776,11 @@ export function nativeDocument(document){
    const node=element(p,n),value=read(v,w);
    if(node.textContent!==value)node.textContent=value;
   },
+  aria(p,n,k,l,v,w){
+   const key=read(k,l);
+   if(!/^[a-z][a-z-]*$/.test(key))throw new RangeError("Invalid ARIA name");
+   element(p,n).setAttribute("aria-"+key,read(v,w));
+  },
   hidden:(p,n,enabled)=>{element(p,n).hidden=Boolean(enabled);},
   class_toggle:(p,n,v,w,enabled)=>element(p,n).classList.toggle(read(v,w),Boolean(enabled)),
   style_number(p,n,v,w,value,unit){
