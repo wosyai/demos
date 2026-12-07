@@ -23,6 +23,7 @@ function make({brand=0, deck=1}={}){
   cameraGesture:(...inputs)=>{operations.push([53,...inputs]);return 47;},
  });
  session=new WebAssembly.Instance(module,transport.imports).exports;
+ assert.equal(session.main(),0);
  assert.equal(session._start,undefined,"Flight Session is linked without a WASI entry");
  function dispatch(event,options={}){
   operations.length=0;reads.length=0;

@@ -167,6 +167,7 @@ for(const suit of ['stock','procedural']){
  let sess;
  const transport=createFlightTraceTransport(()=>sess,()=>physics);
  sess=new WebAssembly.Instance(leaseMod,transport.imports).exports;
+ assert.equal(sess.main(),0);
  sess.session(1,0,0,0);
  await bindPose();
  const body=suit==='stock'?pose:new ProceduralPose(rig);

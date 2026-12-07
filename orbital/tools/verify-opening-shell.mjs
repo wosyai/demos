@@ -83,6 +83,7 @@ for(const [search,branded] of cases){
  const nativeSessionQuery=nativeUrlQuery(search);
  const session=(await WebAssembly.instantiate(sessionBytes,createFlightTraceTransport(()=>null,()=>null,{},nativeSessionQuery).imports)).instance.exports;
  nativeSessionQuery.attach(session.memory);
+ assert.equal(session.main(),0);
  const q=new URLSearchParams(search);
  const option=(key,slot)=>{
   const v=q.get(key)??"";

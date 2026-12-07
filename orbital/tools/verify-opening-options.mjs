@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const bytes=readFileSync(process.argv[2]);
 const {instance:{exports:w}}=await WebAssembly.instantiate(bytes,createFlightTraceTransport(()=>null,()=>null).imports);
+assert.equal(w.main(),0);
 for(let mask=0;mask<512;mask++){
  const [shell,orbital,procedural,debug,quality,sky,practical,finish,timing]=Array.from({length:9},(_,i)=>Boolean(mask>>i&1));
  const branded=shell&&!orbital&&!procedural;
@@ -31,7 +32,11 @@ assert.equal(w.opening_suit(1,!!(await waitForSuit(Promise.resolve(procedural),b
 await assert.rejects(waitForSuit(Promise.reject(Error("asset failed")),budget),/asset failed/);
 await assert.rejects(waitForSuit(new Promise(()=>{}),1),/did not finish loading/);
 console.log('PASS explicit/stock suit routes, stock-only opening, rejecting and timed out native assets');
-const fresh=async()=>(await WebAssembly.instantiate(bytes,createFlightTraceTransport(()=>null,()=>null).imports)).instance.exports;
+const fresh=async()=>{
+ const {instance:{exports:session}}=await WebAssembly.instantiate(bytes,createFlightTraceTransport(()=>null,()=>null).imports);
+ assert.equal(session.main(),0);
+ return session;
+};
 for(const reduced of [0,1]){
  const old=await fresh(),next=await fresh();
  for(const m of [old,next]){m.session(1,0,1,0);m.session(2,0,0,0);}

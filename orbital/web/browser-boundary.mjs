@@ -2858,6 +2858,7 @@ export async function nativeBoot(document,page,load,search){
   query.attach(wasm.memory);dom.attach(wasm.memory);port.attach(wasm.memory);
   const resources=JSON.parse(page.dataset.wosyAssets??"null");
   if(!resources||typeof resources!=="object"||Array.isArray(resources))throw new TypeError("Native resource table is unavailable");
+  if(wasm.main()!==0)throw new Error("Native module initialization failed");
   wasm.browser_boot_ready();
   bootResources.set(document,{port,wasm,resources});
   bootInstances.set(document,wasm);

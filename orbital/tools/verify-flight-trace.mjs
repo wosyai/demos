@@ -5,6 +5,7 @@ let session;
 let frame=new Float32Array(38);
 const transport=createFlightTraceTransport(()=>session,()=>frame);
 session=(await WebAssembly.instantiate(readFileSync(process.argv[2]),transport.imports)).instance.exports;
+assert.equal(session.main(),0);
 const title=transport.text(session.timing_trace_filename);
 assert.equal(title,'orbital-frame-trace.json');
 for(const [id,label] of [[0,"The indexed station mesh"],[5,"The Apollo material"],[12,"The starfield"],[13,"The Moon texture"]]){

@@ -1240,6 +1240,7 @@ try{
   if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
   sessionExports=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer(),timingTrace.imports)).instance.exports;
   startupQuery.attach(sessionExports.memory);
+  if(sessionExports.main()!==0)throw new Error("Native module initialization failed");
   flags=sessionExports.opening_native_options();
   if(!Number.isInteger(flags)||flags<0||flags>255||(flags&1)!==openingMode||
      typeof sessionExports.session_opening_failure!=="function")throw Error("Invalid opening route receipt.");
