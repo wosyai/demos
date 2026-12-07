@@ -4,6 +4,8 @@ native_apple_gpu=extern wasm "native_webgl" {
  unit(i32,i32,f64,f64,f64,f64) execute;
  unit(i32,i32,i32,i32,i32,i32) attribute;
  unit(i32,i32,i32,i32,i32) integer_attribute;
+ unit(i32,i32,i32,i32,i32,i32) volume_storage;
+ unit(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) volume_upload;
  unsafe unit(*?u8,i32,i32) define_uniform;
 };
 unit(i32,std.utf8) apple_draw_location=fn(slot,name){
@@ -102,6 +104,22 @@ unit() earth_tile_locations=fn{
  apple_draw_location(2,"earthTexelAngle");
 };
 unit(i32) earth_tile_bind=fn(resource){native_apple_gpu.execute(15,resource,earth_texture_unit,0.0,0.0,0.0);};
+unit(i32) earth_tile_allocate=fn(fine){
+ i32 width=earth_tile_raster(fine,0);
+ i32 levels=earth_tile_raster(fine,2);
+ bool mipmapped=earth_tile_raster(fine,3)!=0;
+ earth_tile_bind(0);
+ native_apple_gpu.volume_storage(35866,levels,33321,width,width,earth_tile_raster(fine,1));
+ native_apple_gpu.execute(52,35866,10241.0,if(mipmapped){9987.0}else{9729.0},0.0,0.0);
+ native_apple_gpu.execute(52,35866,33085.0,core.sint_to_float<f64>(levels-1),0.0,0.0);
+ native_apple_gpu.execute(52,35866,10240.0,9729.0,0.0,0.0);
+ native_apple_gpu.execute(52,35866,10242.0,33071.0,0.0,0.0);
+ native_apple_gpu.execute(52,35866,10243.0,33071.0,0.0,0.0);
+};
+unit(i32,i32) earth_tile_texels=fn(layer,level){
+ i32 width=earth_tile_mip_side(level);
+ native_apple_gpu.volume_upload(2,35866,level,0,0,layer,width,width,1,6403,5121);
+};
 i32(f64) earth_tile_present=fn(angle){
  earth_tile_bind(0);
  native_apple_gpu.execute(1,1,earth_texture_unit,0.0,0.0,0.0);

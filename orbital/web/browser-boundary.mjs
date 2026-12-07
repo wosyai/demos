@@ -384,6 +384,7 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   ()=>gl.generateMipmap(gl.TEXTURE_2D),
   (slot,internal,layout,width,height)=>gl.texImage2D(gl.TEXTURE_2D,0,internal,width,height,0,layout,gl.UNSIGNED_BYTE,resources[slot]),
   (loc,source)=>gl.uniform1iv(loc,resources[source]),
+  (target,name,value)=>gl.texParameteri(target,name,value),
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
@@ -400,10 +401,15 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
       (opcode===46&&(!(resources[x] instanceof Uint32Array)||resources[x].length!==3))||
       (opcode===51&&!(resources[x] instanceof Int32Array)))
     throw new RangeError("Invalid native WebGL opcode or slot");
-   return command(resource||opcode===22||opcode===31||opcode===32||opcode===47?slot:(locations[slot]??null),x,y,z,w);
+   return command(resource||opcode===22||opcode===31||opcode===32||opcode===47||opcode===52?slot:(locations[slot]??null),x,y,z,w);
   },
   attribute(index,count,type,normalized,stride,offset){
    gl.enableVertexAttribArray(index);gl.vertexAttribPointer(index,count,type,Boolean(normalized),stride,offset);
+  },
+  volumeStorage(...fields){gl.texStorage3D(...fields);},
+  volumeUpload(slot,...fields){
+   if(resources[slot]==null)throw new RangeError("Invalid native texture data slot");
+   gl.texSubImage3D(...fields,resources[slot]);
   },
   integerAttribute(index,count,type,stride,offset){
    gl.enableVertexAttribArray(index);gl.vertexAttribIPointer(index,count,type,stride,offset);
@@ -437,6 +443,14 @@ export function nativeWebGLDispatch(){
    attribute(...fields){
     if(!receiver)throw new Error("Native WebGL attribute outside a submission");
     receiver.attribute(...fields);
+   },
+   volume_storage(...fields){
+    if(!receiver)throw new Error("Native WebGL storage outside a submission");
+    receiver.volumeStorage(...fields);
+   },
+   volume_upload(...fields){
+    if(!receiver)throw new Error("Native WebGL upload outside a submission");
+    receiver.volumeUpload(...fields);
    },
    integer_attribute(...fields){
     if(!receiver)throw new Error("Native WebGL integer attribute outside a submission");
@@ -1429,20 +1443,14 @@ export function createVisorInstrument(gl,program,sources,{fitText,art,canvasFact
 // Ground truth is the same VIIRS acquisition at two scales. Only the visible
 // fine luminance pages live on the GPU; the base photograph owns global color.
 export function earthDetail(gl,program,invalidate,query,residency,tileMount) {
- const raster=fine=>[0,1,2,3].map(lane=>residency.raster(fine,lane));
- const fineRaster=raster(1),[S,slots,levels]=fineRaster;
+ const slots=residency.raster(1,1),levels=residency.raster(1,2);
  const resizeQuality=["pixelated","low","medium","high"][residency.raster(1,4)];
- const resources=[null,residency.pages],port=nativeWebGLPort(gl,program,[],resources);
+ const resources=[null,residency.pages,null],port=nativeWebGLPort(gl,program,[],resources);
  const issue=(produce,...lanes)=>residency.withPort(port,produce,...lanes);
  issue(residency.locations);
  let gpu=gl.createTexture(),pixelAngle=1;
  const bind=(texture=gpu)=>{resources[0]=texture;issue(residency.bind,0);};
- const allocate=(texture,w,d,n,mipmapped)=>{bind(texture);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,n,gl.R8,w,w,d);
-   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,mipmapped?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
-   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAX_LEVEL,n-1);
-   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-   for(const dir of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D_ARRAY,dir,gl.CLAMP_TO_EDGE);
- };
+ const allocate=(texture,full)=>{resources[0]=texture;issue(residency.allocate,full);};
  function readFault(stage){
    const errors=[];
    let lost=gl.isContextLost();
@@ -1457,7 +1465,7 @@ export function earthDetail(gl,program,invalidate,query,residency,tileMount) {
    return lost?-3:errors.length?-1:0;
  }
  if(!gpu||readFault("before placeholder allocation"))throw Error("Earth texture initialization started with a WebGL error");
- allocate(gpu,...raster(0));
+ allocate(gpu,0);
  if(readFault("placeholder allocation"))throw Error("Earth texture initialization failed");
  function upload(layer,transfer,image,mips){
    // Existing WebGL errors belong to the commands before this transaction.
@@ -1468,7 +1476,7 @@ export function earthDetail(gl,program,invalidate,query,residency,tileMount) {
      if(transfer===2){
        candidate=gl.createTexture();
        if(!candidate)return residency.uploadResult(1,readFault("texture creation")===-3,0);
-       allocate(candidate,...fineRaster);
+       allocate(candidate,1);
        const allocationFault=readFault("atlas allocation");
        if(allocationFault)return allocationFault;
      }
@@ -1476,11 +1484,12 @@ export function earthDetail(gl,program,invalidate,query,residency,tileMount) {
      const bindingFault=readFault("tile texture binding");
      if(bindingFault)return bindingFault;
      mayHaveOverwritten=candidate===null;
-     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer,S,S,1,gl.RED,gl.UNSIGNED_BYTE,image);
-     for(let m=1;m<levels;m++){
-       const w=residency.side(m);
-       gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,m,0,0,layer,w,w,1,gl.RED,gl.UNSIGNED_BYTE,mips[m-1]);
-     }
+     try {
+       for(const [level,source] of [image,...mips].entries()){
+        resources[2]=source;
+        issue(residency.texels,layer,level);
+       }
+     }finally{resources[2]=null;}
      const fault=readFault("tile mip upload");
      if(fault)return residency.uploadResult(1,fault===-3,mayHaveOverwritten);
      if(candidate){
@@ -1757,7 +1766,7 @@ export async function bindRelayParts(module,links) {
  nativeGraphics.attach(policy.memory);jsonFields.attach(policy.memory);policy._start();
  earthPages=new Int32Array(policy.earth_tile_raster(1,1));
  policy.earth_tile_pages();
- const earth={withPort:nativeGraphics.withNativePort,locations:policy.earth_tile_locations,bind:policy.earth_tile_bind,present:policy.earth_tile_present,raster:policy.earth_tile_raster,side:policy.earth_tile_mip_side,pages:earthPages,update(ids){for(const [i,id] of ids.entries())policy.earth_tile_wanted(i,id);},
+ const earth={withPort:nativeGraphics.withNativePort,locations:policy.earth_tile_locations,bind:policy.earth_tile_bind,allocate:policy.earth_tile_allocate,texels:policy.earth_tile_texels,present:policy.earth_tile_present,raster:policy.earth_tile_raster,side:policy.earth_tile_mip_side,pages:earthPages,update(ids){for(const [i,id] of ids.entries())policy.earth_tile_wanted(i,id);},
   current:policy.earth_tile_current,upload:policy.earth_tile_upload,uploadResult:policy.earth_tile_upload_result,uploadCommitted:policy.earth_tile_upload_committed,finish:policy.earth_tile_finish,version:policy.earth_tile_version,uniform:policy.earth_tile_uniform,
   next(now){earthRequest=null;policy.earth_tile_next(now);return earthRequest;}};
  function documentIntegerRows(json,produce){

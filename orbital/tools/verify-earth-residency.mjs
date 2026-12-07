@@ -111,7 +111,7 @@ const gl=new Proxy({TEXTURE0:33000,NO_ERROR:0,CONTEXT_LOST_WEBGL:0x9242,
    uploaded.push(x);
    if(x[1]===faultLevel){errors.push(faultCode);lost=faultCode===0x9242;faultLevel=-1;}
   };
-  if(name==='texParameteri')return (_,field,value)=>{if(field==='TEXTURE_MIN_FILTER')filters.push(value);};
+  if(name==='texParameteri')return (_,field,value)=>{if(field===10241)filters.push(value);};
   if(name==='uniform1iv')return (loc,values)=>{assert.equal(loc,'earthPages[0]');strata.push([...values]);};
   if(name==='uniform1i'||name==='uniform1f')return (...fields)=>scalarUniforms.push(fields);
   if(name==='activeTexture')return slot=>textureUnits.push(slot);
@@ -134,8 +134,8 @@ assert.equal(pending.length,3,'completing a stale request release starts the new
 assert(pending[2].uri.endsWith('/earth-detail/00-06.avif'));
 await pending[1].onload();await pending[2].onload();
 assert.equal(uploaded.length,8);assert.equal(closed.length,6);assert.equal(invalidations,2);
-assert.equal(allocated.length,2,'one lazy upgrade from placeholder to full tile strata');
-assert.deepEqual(filters,['LINEAR','LINEAR_MIPMAP_LINEAR']);
+assert.deepEqual(allocated,[[35866,1,33321,1,1,1],[35866,4,33321,1024,1024,9]],'one lazy upgrade and WOSY-selected array layout');
+assert.deepEqual(filters,[9729,9987]);
 texture.bind();texture.bind();
 assert.deepEqual(strata,[[6,4,-1,-1,-1,-1,-1,-1,-1]]);
 assert.deepEqual(scalarUniforms,[["earthFine",8],["earthTexelAngle",0],["earthFine",8],["earthTexelAngle",0]]);
