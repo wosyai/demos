@@ -252,7 +252,7 @@ suit_mesh_view=extern wasm "suit_mesh_view" {
  f64(i32,i32) color;
  unit(i32) bind;
 };
-# Each mesh row is a native handle and its facts. WOSY owns the entire draw sequence.
+# OWNERSHIP: Each mesh row is a native handle and its facts. WOSY owns the entire draw sequence.
 i32(i32,i32,i32,i32,i32,i32,i32) suit_mesh_walk=fn(at,count,mode,third,range,state,lens){
  if(at>=count){suit_mesh_epoch(1,state);lens}else{
   i32 command=suit_pass_mesh(mode,suit_mesh_view.integer(at,0),suit_mesh_view.integer(at,1),suit_mesh_view.integer(at,2));
