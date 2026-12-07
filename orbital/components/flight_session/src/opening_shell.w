@@ -153,7 +153,7 @@ unit(i32) opening_asset_name=fn(slot){
 i32(i32) opening_resource_version=fn(slot){
  if(slot==34){2}else{if(slot==36){2}else{if(slot==38){1}else{if(slot==39){2}else{if(slot==40){1}else{if(slot==41){1}else{0}}}}}}
 };
-# Resource assignment records store an unsigned slot and handle index.
+# OWNERSHIP: Resource assignment records store an unsigned slot and handle index.
 i32(i32) opening_material_sources=fn(step){
  if(step<0){6}else{if(step>=6){-1}else{((33+step)<<8)|(if(step==0){5}else{step-1})}}
 };
