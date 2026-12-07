@@ -1,4 +1,4 @@
-import {nativeBootExports,nativeBootResource,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
+import {nativeBootExports,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
 import {readShader,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
@@ -1393,12 +1393,7 @@ try{
   };
  });
  maps.forEach((image,id)=>watchRequiredImage(image,startup.flight_material_asset(id),()=>uploadMap(image,id)));
- maps[4].src=resource(33).href;
- surfaces.src=resource(34).href;
- maps[0].src=resource(35).href;
- maps[1].src=resource(36).href;
- maps[2].src=resource(37).href;
- maps[3].src=resource(38).href;
+ assignNativeSources([surfaces,...maps],openingBoot.opening_material_sources,resource);
  fineEarth=earthDetail(gl,space.p,()=>{invalidate(3);},(now,height)=>{
   const scanned=engine.globe_tiles(now,height)===1;
   return {row:tileRow,scanned};

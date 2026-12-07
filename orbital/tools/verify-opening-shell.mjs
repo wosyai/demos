@@ -1,4 +1,4 @@
-import {createFlightTraceTransport,nativeUrlQuery,nativeBoot,nativeBootExports,nativeBootResource} from "../web/browser-boundary.mjs";
+import {createFlightTraceTransport,nativeUrlQuery,nativeBoot,nativeBootExports,nativeBootResource,assignNativeSources} from "../web/browser-boundary.mjs";
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 {
@@ -74,6 +74,10 @@ for(const [search,branded] of cases){
    if(queryVersions[name])url.searchParams.set("v",String(queryVersions[name]));
    return url.href;
   }));
+ const assignments=[];
+ const sources=Array.from({length:6},(_,i)=>({set src(url){assignments.push([i,url]);}}));
+ assignNativeSources(sources,wasm.opening_material_sources,slot=>nativeBootResource(document,slot));
+ assert.deepEqual(assignments,[5,0,1,2,3,4].map((id,index)=>[id,nativeBootResource(document,33+index).href]));
  assert.throws(()=>nativeBootResource(document,-1),ReferenceError);
  assert.throws(()=>nativeBootResource(document,wasm.opening_resource_count()),ReferenceError);
  const fault=wasm.opening_failure,mode=Number(branded);

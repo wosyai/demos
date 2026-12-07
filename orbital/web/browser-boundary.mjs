@@ -2897,6 +2897,15 @@ export function nativeResourcePort(){
   }
  };
 }
+export function assignNativeSources(handles,plan,resolve){
+ const count=plan(-1);
+ if(!Number.isInteger(count)||count<0||count>256)throw new RangeError("Invalid native source plan");
+ for(let index=0;index<count;index++){
+  const record=plan(index),handle=handles[record&255];
+  if(!Number.isInteger(record)||record<0||record>0xffff||!handle)throw new RangeError("Invalid native source record");
+  handle.src=resolve(record>>>8).href;
+ }
+}
 const bootResources=new WeakMap();
 export function nativeBootResource(document,slot){
  const state=bootResources.get(document);
