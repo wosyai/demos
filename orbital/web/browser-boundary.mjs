@@ -1393,6 +1393,53 @@ export function earthDetail(gl,program,invalidate,query,residency,tileMount) {
 
 // Native JSON facts and binary buffer transfer ports.
 
+// Native JSON observation: a strict pointer to an own property or array lane.
+// Numeric tag/value, array length and UTF-16 are platform facts only.
+export function nativeJsonFields(){
+ const decoder=new TextDecoder("utf-8",{fatal:true}),paths=new Map();
+ let memory,source,active=false,selected="";
+ const integer=/^(0|[1-9][0-9]*)$/;
+ function path(pointer,length){
+  if(!memory||!Number.isSafeInteger(pointer)||pointer<0||
+     !Number.isSafeInteger(length)||length<1||length>512)throw new RangeError("Invalid native JSON address");
+  const key=decoder.decode(new Uint8Array(memory.buffer,pointer,length));
+  let tokens=paths.get(key);
+  if(tokens)return tokens;
+  if(key[0]!=="/"||/~(?:[^01]|$)/.test(key))throw new RangeError("Invalid native JSON path");
+  tokens=key.slice(1).split("/").map(x=>x.replaceAll("~1","/").replaceAll("~0","~"));
+  if(paths.size<128)paths.set(key,tokens);
+  return tokens;
+ }
+ function field(pointer,length,index,slot,component){
+  if(!active)throw new ReferenceError("Native JSON source unavailable");
+  let value=source;
+  for(const token of path(pointer,length)){
+   const lane=token==="$0"?String(index):token==="$1"?String(slot):token==="$2"?String(component):token;
+   if(value===null||typeof value!=="object"||
+      (Array.isArray(value)&&!integer.test(lane))||!Object.hasOwn(value,lane))return undefined;
+   value=value[lane];
+  }
+  return value;
+ }
+ return {
+  attach(value){if(!(value instanceof WebAssembly.Memory))throw new TypeError("Native JSON memory unavailable");memory=value;},
+  withSource(value,callback){const prev=source,selectedBefore=selected,wasActive=active;source=value;active=true;selected="";
+   try{return callback();}finally{source=prev;active=wasActive;selected=selectedBefore;}},
+  unit(index){return selected.charCodeAt(index)||0;},
+  imports:{native_json_fields:{read(pointer,length,index,slot,component,op){
+   const value=field(pointer,length,index,slot,component);
+   if(op===0)return value===undefined?0:Number.isFinite(value)?1:value===null?3:2;
+   if(op===1)return Number.isFinite(value)?value:0;
+   if(op===2)return Array.isArray(value)?value.length:value===undefined? -1: -2;
+   if(op===3)return Number(value!==undefined);
+   if(op===4)return Number(value!==undefined&&value!==null);
+   if(op===5){selected=typeof value==="string"?value:"";return value===undefined||typeof value==="string"?selected.length:-1;}
+   if(op===7)return value===undefined?-1:(Number.isFinite(value)&&value>=0?value:-2);
+   throw new RangeError("Unknown native JSON observation");
+  }}}
+ };
+}
+
 export async function bindRelayParts(module,links) {
  const nativeGraphics=nativeWebGLDispatch();
  function named(s,fn,mmu){name=typeof s==="string"?s:"";try{return fn(mmu?-name.length:name.length);}finally{name=null;}}
@@ -1405,8 +1452,8 @@ export async function bindRelayParts(module,links) {
  const fieldPool=[],fieldRows=[];
  const apple={center:new Float64Array(3),axes:new Float32Array(9),spin:new Float32Array(2)};
  const cargo={position:new Float64Array(3),axis:new Float64Array(3)};
- let packedInput,packedOutput,materialFacts,vertexLayout,whitePixel,skinPorts,assetGraph,stockUpload,activePrimitive;
- let ink,appleParts,appleImages,assetData,assetMeshes,appleNode,appleIndices;
+ let packedInput,packedOutput,vertexLayout,whitePixel,skinPorts,stockUpload,activePrimitive;
+ let ink,appleParts,appleImages,assetData,assetMeshes,appleIndices;
  let name,arms,joints,weights,triangles,covered,kept,keptLength,paletteBases,bodyHash,hierarchy,equipment;
  let hierarchyMemory, hierarchyMatrices=new Map();
  const matrixLane=p=>{
@@ -1416,22 +1463,9 @@ export async function bindRelayParts(module,links) {
   return row;
  };
  const index=value=>policy.glb_index(Number.isFinite(value)?value:-1);
- const indexWire=(value,lane)=>{
-  const present=value!==undefined;
-  const finite=Number.isFinite(value);
-  return lane===0?(present?(finite?1:(value===null?3:2)):0):(finite?value:0);
- };
- const materialPBR=(json,index)=>json.materials?.[index]?.pbrMetallicRoughness;
- const materialProbe=(json,part,op,index,lane)=>{
-  if(op===0)return indexWire(part.material,lane);
-  if(op===1)return Number(materialPBR(json,index)?.baseColorTexture!=null);
-  if(op===2)return indexWire(materialPBR(json,index)?.baseColorTexture?.index,lane);
-  if(op===3)return indexWire(json.textures?.[index]?.source,lane);
-  if(op===4)return Number(json.images?.[index]!==undefined);
-  return Number(json.materials?.[index]!==undefined);
- };
+ const jsonFields=nativeJsonFields();
  const graphText=new TextDecoder();
- const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Relay parts"),...nativeGraphics.imports,...links,earth_residency_view:{
+ const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Relay parts"),...nativeGraphics.imports,...jsonFields.imports,...links,earth_residency_view:{
   launch(layer,id,address,length){earthRequest=[layer,id,graphText.decode(new Uint8Array(policy.memory.buffer,address,length))];},
   page(layer,id){earthPages[layer]=id;},
  },relay_guide_view:{
@@ -1466,43 +1500,6 @@ export async function bindRelayParts(module,links) {
    assetMeshes.set(id,{verts:new Float32Array(bytes,vertexStart,vertexLength),indices:new Uint16Array(bytes,indexStart,indexLength)});
   },
  },apollo_upload_graph:{
-  count(op){return (op===0?assetGraph.images:assetGraph.nodes)?.length??0;},
-  fact(op,index,slot,lane){
-   const json=assetGraph;
-   if(op===0)return indexWire(json.nodes?.[index]?.mesh,lane);
-   if(op===1)return indexWire(json.nodes?.[index]?.skin,lane);
-   if(op===2)return indexWire(json.meshes?.[index]?.primitives?.length,lane);
-   if(op===3)return indexWire(json.meshes?.[index]?.primitives?.[slot]?.material,lane);
-   if(op===4)return indexWire(json.meshes?.[index]?.primitives?.[slot]?.indices,lane);
-   if(op===6)return indexWire(json.accessors?.[index]?.componentType,lane);
-   if(op===7)return indexWire(json.scene,lane);
-   if(op===8)return indexWire(json.scenes?.[index]?.nodes?.length,lane);
-   if(op===9)return indexWire(json.meshes?.[index]?.primitives?.[slot]?.mode,lane);
-   if(op===10)return indexWire(json.scenes?.[index]?.nodes?.[slot],lane);
-   throw Error("Unknown native glTF graph fact.");
-  },
-  node_name(index){name=assetGraph.nodes[index].name??"";return name.length;},
-  apple_node_fact(index,field){
-   const node=assetGraph.nodes[index];
-   if(field===0)return rawShape(node.children,true);
-   if(field===1)return Number(node.matrix!==undefined);
-   appleNode=[node.rotation,node.scale,node.translation];
-   return rawShape(appleNode[field-2],false);
-  },
-  accessor(mesh,primitive,address,length,lane){
-   const key=graphText.decode(new Uint8Array(policy.memory.buffer,address,length));
-   return indexWire(assetGraph.meshes[mesh].primitives[primitive].attributes?.[key],lane);
-  },
-  color_status(material,lane){
-   const factor=materialPBR(assetGraph,material)?.baseColorFactor;
-   return lane<0?Number(factor!=null):Number(Array.isArray(factor)&&Number.isFinite(factor[lane]));
-  },
-  color_fact(material,lane){
-   const value=materialPBR(assetGraph,material)?.baseColorFactor?.[lane];
-   // Only a valid color lane is requested; reject a broken receipt rather than sending nonfinite data.
-   if(!Number.isFinite(value))throw Error("Invalid native glTF color fact.");
-   return value;
-  },
   image(index){stockUpload.images.push(index);},
   part(flags,image,accessor,format,sleeveJoints,sleeveWeights,...color){
    activePrimitive={flags,image,accessor,format,sleeveJoints,sleeveWeights,color,attributes:[]};
@@ -1513,7 +1510,6 @@ export async function bindRelayParts(module,links) {
    stockUpload.primitives.push({position,normals,uv,accessor,format,texture,painted,shade});
   },
  },glb_material_browser:{
-  fact(op,index,lane){return materialFacts(op,index,lane);},
   attribute(slot,p,n,width,integer){
    vertexLayout.push({slot,key:new TextDecoder().decode(new Uint8Array(policy.memory.buffer,p,n)),width,integer});
   },
@@ -1525,12 +1521,6 @@ export async function bindRelayParts(module,links) {
    packedOutput=new Type(policy.memory.buffer,pointer,length).slice();
   }
  },apple_image_input:{source:at=>appleImages[at].texture},apple_asset_buffer:{
-  node_finite(which,index){return Number(Number.isFinite(appleNode[which]?.[index]));},
-  node_value(which,index){
-   const n=appleNode[which][index];
-   if(!Number.isFinite(n))throw Error("Invalid native glTF transform lane.");
-   return n;
-  },
   triangle_index(index){return appleIndices[index];},
   position_words(part){return appleParts[part].pos.length;},
   read(part,index,axis){return appleParts[part].pos[index*3+axis];},
@@ -1573,7 +1563,7 @@ export async function bindRelayParts(module,links) {
   skin_packet(address,lanes){skinPorts.output.set(new Float32Array(policy.memory.buffer,address,lanes));},
  },apollo_asset_buffer:{
   word(i){return assetData.getInt32(i>>>0,true);},
-  latin(i){return name.charCodeAt(i);},
+  latin(i){return name==null?jsonFields.unit(i):name.charCodeAt(i);},
   hash_byte(i){return bodyHash[i];},
   joint(i){return arms[joints[i]]??0;},
   weight(i){return weights[i];},
@@ -1600,20 +1590,18 @@ export async function bindRelayParts(module,links) {
   }
  }});
  const policy=instance.exports;
- nativeGraphics.attach(policy.memory);policy._start();
+ nativeGraphics.attach(policy.memory);jsonFields.attach(policy.memory);policy._start();
  earthPages=new Int32Array(policy.earth_tile_raster(1,1));
  policy.earth_tile_pages();
  const earth={raster:policy.earth_tile_raster,side:policy.earth_tile_mip_side,pages:earthPages,update(ids){for(const [i,id] of ids.entries())policy.earth_tile_wanted(i,id);},
   current:policy.earth_tile_current,upload:policy.earth_tile_upload,uploadResult:policy.earth_tile_upload_result,uploadCommitted:policy.earth_tile_upload_committed,finish:policy.earth_tile_finish,version:policy.earth_tile_version,uniform:policy.earth_tile_uniform,
   next(now){earthRequest=null;policy.earth_tile_next(now);return earthRequest;}};
- const rawShape=(value,allowEmpty)=>policy.glb_shape_fact(value!==undefined,Array.isArray(value),Array.isArray(value)?value.length:0,allowEmpty);
- function plannedUpload(json,exportName){
-  assetGraph=json;stockUpload={images:[],primitives:[]};
-  materialFacts=(op,index,lane)=>materialProbe(json,null,op,index,lane);
+ function plannedUpload(json,produce){
+  stockUpload={images:[],primitives:[]};
   try{
-   if(!policy[exportName]()||!stockUpload.primitives.length)throw Error("Invalid or empty WOSY glTF upload plan.");
+   if(!jsonFields.withSource(json,produce)||!stockUpload.primitives.length)throw Error("Invalid or empty WOSY glTF upload plan.");
    return stockUpload;
-  }finally{assetGraph=null;stockUpload=null;activePrimitive=null;materialFacts=null;name=null;appleNode=null;}
+  }finally{stockUpload=null;activePrimitive=null;}
  }
  return {poses,cargo,ephemera,apple,earth,
  withNativeGraphics:nativeGraphics.withNativePort,
@@ -1639,12 +1627,7 @@ export async function bindRelayParts(module,links) {
   }finally{assetData=null;}
  },applePolicy:policy.apple_asset_policy,appleAssetView:policy.apple_glb_view,appleAssetAccessor:policy.apple_glb_accessor,
  appleStart:policy.apple_embedded_start,appleAccessorLane:policy.apple_accessor_lane,applePrimitive:policy.apple_glb_primitive,appleAccessShape:policy.apple_glb_shape,
- appleNode(count,n){
-  appleNode=[n?.rotation,n?.scale,n?.translation];
-  const shape=(v,allowEmpty)=>policy.glb_shape_fact(v!==undefined,Array.isArray(v),v?.length,allowEmpty);
-  try{return !!policy.apple_glb_node(count,policy.glb_mesh_fact(Number.isFinite(n?.mesh)?n.mesh:-1),shape(n?.children,true),n?.matrix!==undefined,...appleNode.map(v=>shape(v,false)));}
-  finally{appleNode=null;}
- },
+ appleNode(count,node){return !!jsonFields.withSource({nodes:[node]},()=>policy.apple_json_node(count,0));},
  appleAttributes(pos,normal,uv,indices){
   appleIndices=indices;
   try{return !!policy.apple_glb_attributes(pos.length,normal.length,uv.length,indices.length,
@@ -1657,16 +1640,8 @@ export async function bindRelayParts(module,links) {
   try{return policy.apple_image_request(index,parts.length);}
   finally{appleImages=null;}
  },
- stockUploadPlan:json=>plannedUpload(json,"apollo_upload_plan"),
- appleUploadPlan:json=>plannedUpload(json,"apple_upload_plan"),
- materialImage(json,part,kind){
-  materialFacts=(op,index,lane)=>materialProbe(json,part,op,index,lane);
-  try{
-   const image=policy.glb_material_image(kind,part.material!==undefined);
-   if(image===-2)throw Error("Invalid glTF material texture linkage.");
-   return image;
-  }finally{materialFacts=null;}
- },
+ stockUploadPlan:json=>plannedUpload(json,policy.apollo_upload_plan),
+ appleUploadPlan:json=>plannedUpload(json,policy.apple_upload_plan),
  appleLayout(){
   const count=policy.apple_vertex_layout(-1,0);
   return Array.from({length:count},(_,slot)=>({slot:policy.apple_vertex_layout(slot,0),width:policy.apple_vertex_layout(slot,1),type:policy.apple_vertex_layout(slot,2)}));

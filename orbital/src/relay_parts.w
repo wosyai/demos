@@ -151,7 +151,6 @@ i32(f64,f64,f64,f64,i32,f64,i32,f64,f64) apple_decode_accessor=fn(s,b,p,c,os,o,s
 };
 i32(i32) apple_blank_uv=fn(n){apple_glb.blank_uv(n)};
 material_browser=extern wasm "glb_material_browser" {
- f64(i32,i32,i32) fact;
  unsafe unit(i32,*?u8,i32,i32,i32) attribute;
  unsafe unit(*?u8,i32) white_pixel;
 };
@@ -166,30 +165,36 @@ unit(i32) apollo_vertex_layout=fn(slot){
   apollo_vertex_layout(slot+1);
  };
 };
-# OWNERSHIP: Host reports absent, finite numeric, other present value, or explicit null. WOSY admits indices.
+# OWNERSHIP: Native JSON is a typed observation of paths owned exclusively by this module.
+json_fields=extern wasm "native_json_fields" {unsafe f64(*?u8,i32,i32,i32,i32,i32) read;};
+f64(asset_std.utf8,i32,i32,i32,i32) field=fn(path,index,slot,lane,kind){
+ unsafe{json_fields.read(path.data,core.int_trunc<i32>(path.length),index,slot,lane,kind)}
+};
+# OWNERSHIP: Host reports absent, finite numeric, other present value, or explicit null.
 i32(f64,f64) wire_index=fn(tag,value){
  if(tag==0.0){-1}else{if(tag==1.0){
   i32 index=glb_index(value);
   if(index<0){-2}else{index}
  }else{-2}}
 };
-i32(i32,i32) material_index=fn(op,index){
- wire_index(material_browser.fact(op,index,0),material_browser.fact(op,index,1))
+i32(asset_std.utf8,i32,i32,i32) indexed_field=fn(path,index,slot,lane){
+ f64 value=field(path,index,slot,lane,7);
+ if(value== -1.0){-1}else{if(value<0.0){-2}else{
+  i32 index_value=glb_index(value);
+  if(index_value<0){-2}else{index_value}
+ }}
 };
 i32(i32) glb_image_at=fn(material){
- if(material<0||material_browser.fact(5,material,0)==0.0){-2}else{
-  if(material_browser.fact(1,material,0)==0.0){-1}else{
-   i32 texture=material_index(2,material);
+ if(material<0||field("/materials/$0",material,0,0,3)==0.0){-2}else{
+  asset_std.utf8 factor="/materials/$0/pbrMetallicRoughness/baseColorTexture";
+  if(field(factor,material,0,0,4)==0.0){-1}else{
+   i32 texture=indexed_field("/materials/$0/pbrMetallicRoughness/baseColorTexture/index",material,0,0);
    if(texture<0){-2}else{
-    i32 image=material_index(3,texture);
-    if(image<0||material_browser.fact(4,image,0)==0.0){-2}else{image}
+    i32 image=indexed_field("/textures/$0/source",texture,0,0);
+    if(image<0||field("/images/$0",image,0,0,3)==0.0){-2}else{image}
    }
   }
  }
-};
-i32(i32,i32) glb_material_image=fn(kind,material_present){
- if(material_present==0){if(kind==0){-1}else{-2}}
- else{glb_image_at(material_index(0,0))}
 };
 u8[4] white_texel=[255,255,255,255];
 unit() apple_white_pixel=fn{unsafe{material_browser.white_pixel(core.pointer_cast<*?u8>(&?white_texel[0]),4);};};
@@ -197,33 +202,27 @@ i32(i32,i32) glb_index_format=fn(kind,component){
  if(component==5121&&kind==0){5121}else{if(component==5123){5123}else{if(component==5125){5125}else{0}}}
 };
 graph=extern wasm "apollo_upload_graph" {
- f64(i32) count;
- f64(i32,i32,i32,i32) fact;
- i32(i32) node_name;
- i32(i32,i32) apple_node_fact;
- unsafe f64(i32,i32,*?u8,i32,i32) accessor;
- i32(i32,i32) color_status;
- f64(i32,i32) color_fact;
  unit(i32) image;
  unit(i32,i32,i32,i32,i32,i32,f64,f64,f64,f64) part;
  unit(i32,i32,i32,i32,i32) vertex;
  unit(i32,i32,i32,i32,i32,i32,i32,f64,f64,f64,f64) apple_part;
 };
-f64(i32,i32,i32,i32) accessor_wire=fn(mesh,part,slot,lane){
- asset_std.utf8 key=apollo_channels[core.int_extend<u64>(slot)];
- unsafe{graph.accessor(mesh,part,key.data,core.int_trunc<i32>(key.length),lane)}
-};
+asset_std.utf8[5] attribute_paths=["/meshes/$0/primitives/$1/attributes/POSITION","/meshes/$0/primitives/$1/attributes/NORMAL","/meshes/$0/primitives/$1/attributes/TEXCOORD_0","/meshes/$0/primitives/$1/attributes/JOINTS_0","/meshes/$0/primitives/$1/attributes/WEIGHTS_0"];
 i32(i32,i32,i32) plan_accessor=fn(mesh,part,slot){
- wire_index(accessor_wire(mesh,part,slot,0),accessor_wire(mesh,part,slot,1))
+ indexed_field(attribute_paths[core.int_extend<u64>(slot)],mesh,part,0)
 };
-i32(i32,i32,i32) graph_index=fn(op,index,slot){
- wire_index(graph.fact(op,index,slot,0),graph.fact(op,index,slot,1))
+i32(asset_std.utf8,i32) graph_span=fn(path,i){
+ core.float_to_sint_trunc<i32>(field(path,i,0,0,2))
+};
+i32(asset_std.utf8) graph_count=fn(path){
+ i32 n=graph_span(path,0);
+ if(n== -1){0}else{n}
 };
 i32(i32,i32,i32) plan_channels=fn(mesh,part,slot){
  if(slot>=5){1}else{
   i32 accessor=plan_accessor(mesh,part,slot);
   if(accessor<0){0}else{
-   i32 format=graph_index(6,accessor,0);
+   i32 format=indexed_field("/accessors/$0/componentType",accessor,0,0);
    i32 integer=if(slot==3){1}else{0};
    bool admitted=if(integer!=0){format==5121||format==5123}else{format==5126};
    if(!admitted){0}else{
@@ -241,24 +240,26 @@ i32(*!UploadImages,i32) mark_image=fn(images,image){
   1
  }}
 };
+asset_std.utf8 color_path="/materials/$0/pbrMetallicRoughness/baseColorFactor";
+asset_std.utf8 color_lane_path="/materials/$0/pbrMetallicRoughness/baseColorFactor/$1";
 bool(i32,i32) valid_color=fn(material,lane){
  if(lane==4){true}else{
-  graph.color_status(material,lane)==1&&valid_color(material,lane+1)
+  field(color_lane_path,material,lane,0,0)==1.0&&valid_color(material,lane+1)
  }
 };
 bool(i32) draw_color_valid=fn(material){
- graph.color_status(material,-1)==0||valid_color(material,0)
+ field(color_path,material,0,0,4)==0.0||(graph_span(color_path,material)>=4&&valid_color(material,0))
 };
 f64(i32,i32) draw_color=fn(material,lane){
- if(graph.color_status(material,-1)==0){1.0}else{graph.color_fact(material,lane)}
+ if(field(color_path,material,0,0,4)==0.0){1.0}else{field(color_lane_path,material,lane,0,1)}
 };
 i32(*!UploadImages,i32,i32,i32,i32) plan_primitives=fn(images,mesh,flags,slot,count){
  if(slot>=count){1}else{
-  i32 indices=graph_index(4,mesh,slot);
-  i32 material=graph_index(3,mesh,slot);
+  i32 indices=indexed_field("/meshes/$0/primitives/$1/indices",mesh,slot,0);
+  i32 material=indexed_field("/meshes/$0/primitives/$1/material",mesh,slot,0);
   i32 image=glb_image_at(material);
   if(indices<0||image< -1||!draw_color_valid(material)){0}else{
-   i32 format=glb_index_format(1,graph_index(6,indices,0));
+   i32 format=glb_index_format(1,indexed_field("/accessors/$0/componentType",indices,0,0));
    if(format==0||mark_image(&!(*images),image)==0){0}else{
     bool sleeve=(flags&2)!=0;
     i32 sleeve_joints=if(sleeve){plan_accessor(mesh,slot,3)}else{-1};
@@ -271,14 +272,14 @@ i32(*!UploadImages,i32,i32,i32,i32) plan_primitives=fn(images,mesh,flags,slot,co
 };
 i32(*!UploadImages,i32,i32) plan_glb_nodes=fn(images,node,count){
  if(node>=count){1}else{
-  i32 mesh=graph_index(0,node,0);
-  i32 skin=graph_index(1,node,0);
+  i32 mesh=indexed_field("/nodes/$0/mesh",node,0,0);
+  i32 skin=indexed_field("/nodes/$0/skin",node,0,0);
   if(mesh== -2||skin== -2){0}else{
    if(apollo_asset.mesh_node(if(mesh>=0){1}else{0},core.sint_to_float<f64>(skin))==0){plan_glb_nodes(&!(*images),node+1,count)}else{
-    i32 length=graph.node_name(node);
-    i32 flags=apollo_asset.mesh_flags(length);
-    i32 primitives=graph_index(2,mesh,0);
-    if(primitives<0||plan_primitives(&!(*images),mesh,flags,0,primitives)==0){0}else{plan_glb_nodes(&!(*images),node+1,count)}
+    i32 length=core.float_to_sint_trunc<i32>(field("/nodes/$0/name",node,0,0,5));
+    i32 flags=if(length<0){0}else{apollo_asset.mesh_flags(length)};
+    i32 primitives=graph_span("/meshes/$0/primitives",mesh);
+    if(length<0||primitives<0||plan_primitives(&!(*images),mesh,flags,0,primitives)==0){0}else{plan_glb_nodes(&!(*images),node+1,count)}
    }
   }
  }
@@ -292,17 +293,17 @@ unit(*!UploadImages,i64,i64) clear_upload_images=fn(images,begin,end){
 };
 i32(*!UploadImages,i32,i32,i32) apple_parts_plan=fn(images,mesh,slot,count){
  if(slot>=count){1}else{
-  i32 mode_fact=graph_index(9,mesh,slot);
+  i32 mode_fact=indexed_field("/meshes/$0/primitives/$1/mode",mesh,slot,0);
   i32 mode=if(mode_fact== -1){4}else{mode_fact};
-  i32 indices=graph_index(4,mesh,slot);
-  i32 material=graph_index(3,mesh,slot);
+  i32 indices=indexed_field("/meshes/$0/primitives/$1/indices",mesh,slot,0);
+  i32 material=indexed_field("/meshes/$0/primitives/$1/material",mesh,slot,0);
   i32 image=if(material== -1){-1}else{glb_image_at(material)};
   i32 position=plan_accessor(mesh,slot,0);
   i32 normals=plan_accessor(mesh,slot,1);
   i32 uv=plan_accessor(mesh,slot,2);
   bool paint_valid=material== -1||draw_color_valid(material);
   if(mode!=4||indices<0||image< -1||position<0||normals<0||uv== -2||!paint_valid){0}else{
-   i32 format=glb_index_format(0,graph_index(6,indices,0));
+   i32 format=glb_index_format(0,indexed_field("/accessors/$0/componentType",indices,0,0));
    if(format==0||mark_image(&!(*images),image)==0){0}else{
     f64 red=if(material== -1){1.0}else{draw_color(material,0)};
     f64 green=if(material== -1){1.0}else{draw_color(material,1)};
@@ -314,19 +315,39 @@ i32(*!UploadImages,i32,i32,i32) apple_parts_plan=fn(images,mesh,slot,count){
   }
  }
 };
+asset_std.utf8[3] transform_paths=["/nodes/$0/rotation","/nodes/$0/scale","/nodes/$0/translation"];
+asset_std.utf8[3] transform_lanes=["/nodes/$0/rotation/$1","/nodes/$0/scale/$1","/nodes/$0/translation/$1"];
+bool(i32,i32,i32,i32) identity_lanes=fn(node,which,count,lane){
+ if(lane==count){true}else{
+  asset_std.utf8 path=transform_lanes[core.int_extend<u64>(which)];
+  f64 expected=if(which==1||(which==0&&lane==3)){1.0}else{0.0};
+  field(path,node,lane,0,7)==expected&&identity_lanes(node,which,count,lane+1)
+ }
+};
+bool(i32,i32,i32) identity_node_transform=fn(node,which,count){
+ i32 n=graph_span(transform_paths[core.int_extend<u64>(which)],node);
+ n== -1||(n==count&&identity_lanes(node,which,count,0))
+};
+i32(i32,i32) apple_json_node=fn(roots,node){
+ i32 child_count=graph_span("/nodes/$0/children",node);
+ bool valid=roots==1&&(child_count== -1||child_count==0)&&
+  field("/nodes/$0",node,0,0,3)!=0.0&&indexed_field("/nodes/$0/mesh",node,0,0)>=0&&
+  field("/nodes/$0/matrix",node,0,0,3)==0.0&&
+  identity_node_transform(node,0,4)&&identity_node_transform(node,1,3)&&identity_node_transform(node,2,3);
+ if(valid){1}else{0}
+};
 i32(*!UploadImages) apple_scene_plan=fn(images){
- f64 stage_tag=graph.fact(7,0,0,0);
- i32 stage=if(stage_tag==0.0||stage_tag==3.0){0}else{wire_index(stage_tag,graph.fact(7,0,0,1))};
+ f64 stage_tag=field("/scene",0,0,0,0);
+ i32 stage=if(stage_tag==0.0||stage_tag==3.0){0}else{wire_index(stage_tag,field("/scene",0,0,0,1))};
  if(stage<0){0}else{
-  i32 roots=graph_index(8,stage,0);
+  i32 roots=graph_span("/scenes/$0/nodes",stage);
   if(roots!=1){0}else{
-   i32 node=graph_index(10,stage,0);
+   i32 node=indexed_field("/scenes/$0/nodes/$1",stage,0,0);
    if(node<0){0}else{
-    i32 mesh=graph_index(0,node,0);
+    i32 mesh=indexed_field("/nodes/$0/mesh",node,0,0);
     if(mesh<0){0}else{
-     i32 accepted=apple_glb.node(roots,1,graph.apple_node_fact(node,0),graph.apple_node_fact(node,1),
-       graph.apple_node_fact(node,2),graph.apple_node_fact(node,3),graph.apple_node_fact(node,4));
-     i32 parts=graph_index(2,mesh,0);
+     i32 accepted=apple_json_node(roots,node);
+     i32 parts=graph_span("/meshes/$0/primitives",mesh);
      if(accepted==0||parts<=0){0}else{apple_parts_plan(&!(*images),mesh,0,parts)}
     }
    }
@@ -334,8 +355,8 @@ i32(*!UploadImages) apple_scene_plan=fn(images){
  }
 };
 i32(i32) glb_upload_plan=fn(kind){
- i32 slots=glb_index(graph.count(0));
- i32 nodes=glb_index(graph.count(1));
+ i32 slots=graph_count("/images");
+ i32 nodes=graph_count("/nodes");
  if(slots<0||nodes<0){0}else{
   u64 capacity=core.int_extend<u64>(if(slots==0){1}else{slots});
   u8[capacity] marks;
@@ -360,7 +381,6 @@ apple_glb=namespace orbital "apple_glb.w";
 i32(f64) apple_glb_header=fn(size){apple_glb.inspect(size)};
 i32(f64,f64,f64) apple_glb_view=fn(size,offset,length){apple_glb.view(size,offset,length)};
 i32(f64,f64,f64,f64,f64) apple_glb_accessor=fn(size,count,width,stride,offset){apple_glb.accessor(size,count,width,stride,offset)};
-i32(i32,i32,i32,i32,i32,i32,i32) apple_glb_node=fn(nodes,mesh,children,matrix,q,s,t){apple_glb.node(nodes,mesh,children,matrix,q,s,t)};
 i32(f64,f64) apple_glb_primitive=fn(mode,indices){apple_glb.primitive(mode,indices)};
 i32(f64,i32,f64,i32,i32) apple_glb_shape=fn(component,arity,count,sparse,norm){apple_glb.access_shape(component,arity,count,sparse,norm)};
 i32(i32,i32,i32,i32,i32,i32) apple_glb_attributes=fn(p,n,t,k,f,i){apple_glb.attributes(p,n,t,k,f,i)};
