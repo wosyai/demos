@@ -397,6 +397,14 @@ unit(std.utf8,std.utf8) opening_data=fn(key,value){
 unit(std.utf8) opening_erase_data=fn(key){
  unsafe{opening_doc.erase_root_data(key.data,core.int_trunc<i32>(key.length));};
 };
+i32(i32) opening_visor_surface=fn(receipt){
+ i32 visible=receipt&1;
+ if((receipt&2)!=0){
+  if(visible!=0){opening_data("orbital-ink","visor");}
+  else{opening_erase_data("orbital-ink");};
+ };
+ visible
+};
 i32(std.utf8) opening_has_text=fn(id){
  unsafe{opening_doc.has_text(id.data,core.int_trunc<i32>(id.length))}
 };

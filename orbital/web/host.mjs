@@ -331,12 +331,7 @@ function prepareVisorInk(show,detached){
    target:markerTarget,marker:markerForward,
    warning:warning&&{x:warning.x,y:warning.y,angle:warning.angle},
  };
- const ink=sceneRender.ink(display,layout!==null);
- inkState=!!(ink&1);
- if(ink&2){
-   if(inkState)document.documentElement.dataset.orbitalInk="visor";
-   else delete document.documentElement.dataset.orbitalInk;
- }
+ inkState=Boolean(openingBoot.opening_visor_surface(sceneRender.ink(display,layout!==null)));
  if(visorInstrument.prepare({layout:inkState?layout:null,density:menuPolicy.visor_canvas_density(canvas.width,width),report,detached}))invalidate();
 }
 function readMenu(){

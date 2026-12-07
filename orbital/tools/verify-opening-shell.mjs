@@ -133,6 +133,14 @@ for(const [search,branded] of cases){
  assert.equal(attrs.get("data-wosy-opening"),"error");
  renderNativeBootText(document,"",wasm.opening_host_status,4);
  assert.equal(attrs.has("data-wosy-opening"),!branded);
+ assert.equal(wasm.opening_visor_surface(0),0);
+ assert.equal(attrs.has("data-orbital-ink"),false);
+ assert.equal(wasm.opening_visor_surface(3),1);
+ assert.equal(attrs.get("data-orbital-ink"),"visor");
+ assert.equal(wasm.opening_visor_surface(1),1);
+ assert.equal(attrs.get("data-orbital-ink"),"visor");
+ assert.equal(wasm.opening_visor_surface(2),0);
+ assert.equal(attrs.has("data-orbital-ink"),false);
  const signal="wosy.orbital.entry.v1";
  const reports=[[0,0,"running",null],[1,0,"error",null],[1,1,"error","opening-selector"],
   [1,2,"error","opening-load"],[1,3,"error","apollo"],[1,4,"error","html-in-canvas"],[1,5,"error","plaque-art"]];
