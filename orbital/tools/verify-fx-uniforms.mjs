@@ -28,16 +28,20 @@ verify(0,'fxReentry',seq(22),['origin','axis','crossX','crossY','basis','optics'
  ['program'],['3fv','origin',1,2,3],['3fv','axis',4,5,6],['3fv','crossX',7,8,9],['3fv','crossY',10,11,12],
  ['4fv','basis',15,16,17,18],['2fv','optics',19,20],['2fv','roll',21,22],['f','heat',13],['f','clock',14]
 ]);
-verify(1,'fxPower',[...seq(9),1],['center','halfExtent','sun','reachable'],[
+verify(1,'fxPower',[...seq(9),1,1.002,.05],['center','halfExtent','sun','reachable','depthClip'],[
+ ['2fv','depthClip',1.002,.05],
  ['3fv','center',1,2,3],['3fv','halfExtent',4,5,6],['3fv','sun',7,8,9],['i','reachable',1]
 ]);
-verify(2,'fxCartridge',[...seq(11),0,.25],['center','dimensions','turn','sun','reachable','fillLevel'],[
+verify(2,'fxCartridge',[...seq(11),0,.25,1.003,.06],['center','dimensions','turn','sun','reachable','fillLevel','depthClip'],[
+ ['2fv','depthClip',1.003,.06],
  ['3fv','center',1,2,3],['3fv','dimensions',4,5,6],['2fv','turn',7,8],['3fv','sun',9,10,11],['f','reachable',0],['f','fillLevel',.25]
 ]);
-verify(3,'fxDebris',[1,2,3,1,.75,4,5,6],['center','bodyAxes','radius','sun','reachable'],[
+verify(3,'fxDebris',[1,2,3,1,.75,4,5,6,1.004,.07],['center','bodyAxes','radius','sun','reachable','depthClip'],[
+ ['2fv','depthClip',1.004,.07],
  ['3fv','center',1,2,3],['m3','bodyAxes',false,...seq(9)],['i','reachable',1],['f','radius',.75],['3fv','sun',4,5,6]
 ],Float32Array.from(seq(9)));
-verify(4,'fxSparks',[.5],['knots[0]','rasterSize','strength','width','edge'],[
+verify(4,'fxSparks',[.5,1.005,.08],['knots[0]','rasterSize','strength','width','edge','depthClip'],[
+ ['2fv','depthClip',1.005,.08],
  ['3fv','knots[0]',11,22,33,44,55,66],['2f','rasterSize',1440,810],['f','strength',.5]
 ],Float32Array.of(11,22,33,44,55,66));
 console.log('PASS old exact uniform names, values, native call order and matrix/point arrays across all five effects');

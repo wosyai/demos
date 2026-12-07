@@ -912,16 +912,16 @@ export function bindBrowserEffects(gl,program,shaders,policy){
   power(model){
    const role=1,vao=mesh(role,model.power),{shader,execute,draw}=make(role);
    return (bind,clip,sun,center,extent,reach)=>{
-    bind(shader);gl.uniform2fv(shader.depthClip,clip);
-    execute(policy.fxPower,...center,...extent,...sun,Number(reach));
+    bind(shader);
+    execute(policy.fxPower,...center,...extent,...sun,Number(reach),...clip);
     draw(vao,model.powerVertices);
    };
   },
   cartridge(model,count){
    const role=2,vao=mesh(role,model.cartridge),{shader,execute,draw}=make(role);
    return (bind,clip,sun,center,extent,heading,reach,fill)=>{
-    bind(shader);gl.uniform2fv(shader.depthClip,clip);
-    execute(policy.fxCartridge,...center,...extent,...model.rotation(heading),...sun,Number(Boolean(reach)),fill);
+    bind(shader);
+    execute(policy.fxCartridge,...center,...extent,...model.rotation(heading),...sun,Number(Boolean(reach)),fill,...clip);
     draw(vao,count);
    };
   },
@@ -933,9 +933,9 @@ export function bindBrowserEffects(gl,program,shaders,policy){
    const native=new Map(Array.from(meshes,([id,{verts,indices}])=>[id,{vao:mesh(role,verts,indices),count:indices.length}]));
    return (bind,clip,sun,pose)=>{
     const row=native.get(pose?.id);if(!row)return;
-    bind(shader);gl.uniform2fv(shader.depthClip,clip);
+    bind(shader);
     resources[1]=pose.axes;
-    execute(policy.fxDebris,...pose.center,Number(pose.reachable),pose.radius,...sun);
+    execute(policy.fxDebris,...pose.center,Number(pose.reachable),pose.radius,...sun,...clip);
     draw(row.vao,row.count);
    };
   },
@@ -943,9 +943,9 @@ export function bindBrowserEffects(gl,program,shaders,policy){
    const role=4,{shader,execute,draw,resources}=make(role);
    const vao=gl.createVertexArray();
    return (bind,clip,frame)=>{
-    bind(shader);gl.uniform2fv(shader.depthClip,clip);
+    bind(shader);
     resources[1]=frame.points;
-    execute(policy.fxSparks,frame.strength);
+    execute(policy.fxSparks,frame.strength,...clip);
     draw(vao,policy.sparkCount());
    };
   }

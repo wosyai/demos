@@ -297,6 +297,7 @@ unit(i32) scene_effect_locations=fn(role){
   effect_location(1,"width");
   effect_location(0,"edge");
  };
+ if(role>=1&&role<=4){effect_location(9,"depthClip");};
 };
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_fx_reentry=fn(x,y,z,ax,ay,az,xx,xy,xz,yx,yy,yz,heat,time,a,b,c,d,ox,oy,rx,ry){
  native_gl.execute(0,0,0.0,0.0,0.0,0.0);
@@ -310,13 +311,15 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64
  native_gl.execute(6,7,heat,0.0,0.0,0.0);
  native_gl.execute(6,8,time,0.0,0.0,0.0);
 };
-unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_fx_power=fn(x,y,z,w,h,d,sx,sy,sz,reach){
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_fx_power=fn(x,y,z,w,h,d,sx,sy,sz,reach,clip_scale,clip_offset){
+ native_gl.execute(2,9,clip_scale,clip_offset,0.0,0.0);
  native_gl.execute(8,0,x,y,z,0.0);
  native_gl.execute(8,1,w,h,d,0.0);
  native_gl.execute(8,2,sx,sy,sz,0.0);
  native_gl.execute(1,3,reach,0.0,0.0,0.0);
 };
-unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_fx_cartridge=fn(x,y,z,w,h,d,cosine,sine,sx,sy,sz,reach,fill){
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_fx_cartridge=fn(x,y,z,w,h,d,cosine,sine,sx,sy,sz,reach,fill,clip_scale,clip_offset){
+ native_gl.execute(2,9,clip_scale,clip_offset,0.0,0.0);
  native_gl.execute(8,0,x,y,z,0.0);
  native_gl.execute(8,1,w,h,d,0.0);
  native_gl.execute(2,2,cosine,sine,0.0,0.0);
@@ -324,14 +327,16 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_fx_cartridge=fn(
  native_gl.execute(6,4,reach,0.0,0.0,0.0);
  native_gl.execute(6,5,fill,0.0,0.0,0.0);
 };
-unit(f64,f64,f64,f64,f64,f64,f64,f64) scene_fx_debris=fn(x,y,z,reach,radius,sx,sy,sz){
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_fx_debris=fn(x,y,z,reach,radius,sx,sy,sz,clip_scale,clip_offset){
+ native_gl.execute(2,9,clip_scale,clip_offset,0.0,0.0);
  native_gl.execute(8,0,x,y,z,0.0);
  native_gl.execute(37,1,1.0,0.0,0.0,0.0);
  native_gl.execute(1,4,reach,0.0,0.0,0.0);
  native_gl.execute(6,2,radius,0.0,0.0,0.0);
  native_gl.execute(8,3,sx,sy,sz,0.0);
 };
-unit(f64) scene_fx_sparks=fn(strength){
+unit(f64,f64,f64) scene_fx_sparks=fn(strength,clip_scale,clip_offset){
+ native_gl.execute(2,9,clip_scale,clip_offset,0.0,0.0);
  native_gl.execute(38,2,1.0,0.0,0.0,0.0);
  native_gl.execute(39,3,native_gl.query(2),native_gl.query(5),0.0,0.0);
  native_gl.execute(6,4,strength,0.0,0.0,0.0);
