@@ -408,6 +408,7 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   (slot,internal,layout,width,height)=>gl.texImage2D(gl.TEXTURE_2D,0,internal,width,height,0,layout,gl.UNSIGNED_BYTE,resources[slot]),
   (loc,source)=>gl.uniform1iv(loc,resources[source]),
   (target,name,value)=>gl.texParameteri(target,name,value),
+  (_,a,b,c,d)=>gl.blendFuncSeparate(a,b,c,d),
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
@@ -1271,29 +1272,20 @@ export function createHologramControls(gl,program,sources,policy,transport,{canv
 }
 
 // Boot buffer and WebGL draw sink.
-export function createVisorBoot(gl,program,sources,art,drawRecords){
- const p0=program(...sources);
- const p=p0.p,vao=gl.createVertexArray(),buf=gl.createBuffer();
- const vp=gl.getUniformLocation(p,'viewport'),progress=gl.getUniformLocation(p,'progress');
- gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
- for(const [i,sz,offset] of [[0,2,0],[1,2,8],[2,3,16]]){
-  gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,sz,gl.FLOAT,false,28,offset);
- }
- gl.bindVertexArray(null);
+export function createVisorBoot(gl,program,sources,art,scene){
+ const p=program(...sources).p,resources=[gl.createVertexArray(),gl.createBuffer(),null];
+ const port=nativeWebGLPort(gl,p,[],resources);
+ scene.withNativePort(port,scene.bootSetup);
  let count=0;
  return (phase,{width,height,safe},panels)=>{
   if(!art.bootObserve(width,height,safe,panels)){
-   const mesh=art.boot(width,height,safe,panels);
-   gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);
-   count=drawRecords(mesh.length);art.bootObserved();
+   const data=art.boot(width,height,safe,panels);
+   resources[2]=data;
+   try{count=scene.withNativePort(port,scene.bootUpload,data.length);}
+   finally{resources[2]=null;}
+   art.bootObserved();
   }
-  if(!count)return false;
-  gl.useProgram(p);gl.uniform2f(vp,width,height);gl.uniform1f(progress,art.progress(phase));
-  gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);
-  gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-  gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,count);
-  gl.disable(gl.BLEND);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);
-  return true;
+  return Boolean(scene.withNativePort(port,scene.bootDraw,width,height,art.progress(phase),count));
  };
 }
 

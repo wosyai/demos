@@ -793,6 +793,38 @@ i32(i32,i32) scene_draw_records=fn(kind,words){
  i32 stride=if(kind==0){4}else{if(kind==1){7}else{10}};
  if(words<0||words%stride!=0){0}else{words/stride}
 };
+# OWNERSHIP: The boot draw recipe sends the program layout and WebGL state through the generic native port.
+unit() scene_boot_setup=fn{
+ effect_location(0,"viewport");effect_location(1,"progress");
+ native_gl.execute(9,0,0.0,0.0,0.0,0.0);
+ native_gl.execute(24,1,34962.0,0.0,0.0,0.0);
+ native_gl.attribute(0,2,5126,0,28,0);
+ native_gl.attribute(1,2,5126,0,28,8);
+ native_gl.attribute(2,3,5126,0,28,16);
+ native_gl.execute(9,2,0.0,0.0,0.0,0.0);
+};
+i32(i32) scene_boot_upload=fn(words){
+ native_gl.execute(24,1,34962.0,0.0,0.0,0.0);
+ native_gl.execute(41,2,34962.0,35044.0,0.0,0.0);
+ scene_draw_records(1,words)
+};
+i32(f64,f64,f64,i32) scene_boot_draw=fn(w,h,phase,count){
+ if(count>0){
+  native_gl.execute(0,0,0.0,0.0,0.0,0.0);
+  native_gl.execute(39,0,w,h,0.0,0.0);
+  native_gl.execute(6,1,phase,0.0,0.0,0.0);
+  native_gl.execute(11,0,2929.0,0.0,0.0,0.0);
+  native_gl.execute(10,0,0.0,0.0,0.0,0.0);
+  native_gl.execute(11,0,3042.0,1.0,0.0,0.0);
+  native_gl.execute(53,0,770.0,771.0,1.0,771.0);
+  native_gl.execute(9,0,0.0,0.0,0.0,0.0);
+  native_gl.execute(13,0,4.0,0.0,core.sint_to_float<f64>(count),0.0);
+  native_gl.execute(11,0,3042.0,0.0,0.0,0.0);
+  native_gl.execute(10,0,1.0,0.0,0.0,0.0);
+  native_gl.execute(11,0,2929.0,1.0,0.0,0.0);
+  1
+ }else{0}
+};
 i32(i32) lowercase=fn(c){if(c>=65&&c<=90){c+32}else{c}};
 struct copy Token { u8[19] data; u64 length; }
 Token basic_render_driver_token={.data=[98,97,115,105,99,32,114,101,110,100,101,114,32,100,114,105,118,101,114];.length=19;};

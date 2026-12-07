@@ -1,10 +1,36 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {bindSceneRenderPolicy} from '../web/browser-boundary.mjs';
+import {bindSceneRenderPolicy,createVisorBoot} from '../web/browser-boundary.mjs';
 
 const wasm=readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
 const policy=await bindSceneRenderPolicy(wasm);
+const bootCalls=[];
+const bootGl=new Proxy({}, {get(_target,key){
+ if(key==='createVertexArray')return ()=>'boot vao';
+ if(key==='createBuffer')return ()=>'boot buffer';
+ return (...args)=>{bootCalls.push([key,...args]);if(key==='getUniformLocation')return args[1];};
+}});
+let bootSeen=false;
+const bootData=new Float32Array(21);
+const boot=createVisorBoot(bootGl,()=>({p:'boot program'}),[],
+ {bootObserve:()=>bootSeen,boot:()=>bootData,bootObserved:()=>{bootSeen=true;},progress:n=>n/2},policy);
+assert.deepEqual(bootCalls.splice(0),[
+ ['getUniformLocation','boot program','viewport'],['getUniformLocation','boot program','progress'],
+ ['bindVertexArray','boot vao'],['bindBuffer',34962,'boot buffer'],
+ ['enableVertexAttribArray',0],['vertexAttribPointer',0,2,5126,false,28,0],
+ ['enableVertexAttribArray',1],['vertexAttribPointer',1,2,5126,false,28,8],
+ ['enableVertexAttribArray',2],['vertexAttribPointer',2,3,5126,false,28,16],
+ ['bindVertexArray',null],
+]);
+assert.equal(boot(1,{width:900,height:500,safe:{}},[]),true);
+const bootDraw=[['useProgram','boot program'],['uniform2f','viewport',900,500],['uniform1f','progress',.5],
+ ['disable',2929],['depthMask',false],['enable',3042],['blendFuncSeparate',770,771,1,771],
+ ['bindVertexArray','boot vao'],['drawArrays',4,0,3],['disable',3042],['depthMask',true],['enable',2929]];
+assert.deepEqual(bootCalls.splice(0),[['bindBuffer',34962,'boot buffer'],['bufferData',34962,bootData,35044],...bootDraw]);
+assert.equal(boot(1,{width:900,height:500,safe:{}},[]),true);
+assert.deepEqual(bootCalls.splice(0),bootDraw);
+console.log('PASS WOSY boot vertex layout, upload reuse and exact ordered native draw commands');
 for(const available of [false,true])for(const stock of [false,true])
  assert.equal(policy.avatarView(available,stock),stock?2:Number(available));
 for(const [id,tags] of [[1,[0,.34,.34]],[2,[.6205,.6205,.6205]],[3,[.6205,.6205,.6205]],[4,[.62,.62,.62]],[5,[.62,.61,.61]],[6,[.62,.34,.71]]]) {

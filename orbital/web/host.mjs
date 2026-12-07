@@ -1156,7 +1156,7 @@ try{
  const meshModule=await modules.module(15);
  turnedMesh=await bindTurnedMesh(meshModule,nativeBootInterlinks(document,meshModule,15,producers));
  cartridgeArt=nativeEffects.cartridge(turnedMesh,sceneRender.drawRecords(2,turnedMesh.cartridge.length));powerArt=nativeEffects.power(turnedMesh);
- if(wosyHome)bootRenderer=createVisorBoot(gl,program,programPlan.sources(7),visorArt,length=>sceneRender.drawRecords(1,length));
+ if(wosyHome)bootRenderer=createVisorBoot(gl,program,programPlan.sources(7),visorArt,sceneRender);
  hologramControls=createHologramControls(gl,program,programPlan.sources(8),menuPolicy,controlInk);
  document.documentElement.dataset.wosyHologram="";
  const fitText=await bindVisorText(await modules.bytes(16));
