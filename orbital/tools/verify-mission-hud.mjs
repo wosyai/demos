@@ -19,7 +19,7 @@ const fake={mission_message:()=>packet,network_route:()=>site,power_part:()=>pow
  interface_actions:()=>mask,relay_part_focus:()=>picked,debris_control:()=>0,kit_take:()=>{},network_release:()=>{},
  debris_pose:()=>0,relay_part_take:()=>0,kit_status:()=>0};
 for(const {module,name} of WebAssembly.Module.imports(mod)){
- if(module==='native_document'){assert(['hidden','text_slice','listen'].includes(name));continue;}
+ if(module==='native_document'){assert(['hidden','text_slice','listen','event_effect'].includes(name));continue;}
  if(module==='mission_view'){assert(['mission_prompt','mission_copy','mission_touch_copy','mission_metric_text','mission_metric_integer'].includes(name));continue;}
  if(module==='wasi_snapshot_preview1'){assert.equal(name,'proc_exit');continue;}
  assert.equal(module,'mission_scene');
@@ -87,4 +87,19 @@ for(const actions of [0,1,2,4,8,16,128,256,15,144,511]){
  assert.equal(touchNodes.get('network-touch').hidden,!receipt.some(Boolean));
  docCases++;
 }
+mask=16;intercept=5;picked=0;
+const nativeEffects=[];
+touchDOM.registerEvents((index,operation,event)=>{
+ const visible=e.mission_hud_touch(1,1,index,0);
+ return e.mission_touch_dispatch(operation,index,event.pointerId,1,1,visible,1);
+},e.mission_touch_register);
+const control=touchNodes.get('network-touch-primary');
+const pointer={pointerId:73,currentTarget:{setPointerCapture:id=>nativeEffects.push(['capture',id])},
+ stopPropagation:()=>nativeEffects.push(['stop']),preventDefault:()=>nativeEffects.push(['prevent'])};
+assert.equal(control.listeners[5][1](pointer),1); // pointerdown
+assert.deepEqual(nativeEffects,[['stop'],['prevent'],['capture',73]]);
+assert.equal(control.listeners[5][1](pointer),0); // duplicate pointerdown
+assert.equal(control.listeners[6][1]({...pointer,pointerId:74}),0); // wrong pointerup
+assert.equal(control.listeners[6][1](pointer),1); // pointerup
+assert.deepEqual(nativeEffects,[['stop'],['prevent'],['capture',73],['stop']]);
 console.log('PASS mission touch labels, visibility and indexed native controls across',docCases,'states');

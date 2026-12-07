@@ -132,6 +132,16 @@ i32(i32,i32) mission_touch_group=fn(first_visible,second_visible){if(first_visib
 touch_dom=extern wasm "native_document" {
  unsafe unit(*?u8,u32,i32) hidden;
  unsafe unit(i32,i32,*?u8,u32,*?u8,u32) listen;
+ unsafe unit(i32) event_effect;
+};
+i32(i32,i32,i32,i32,i32,i32,i32) mission_touch_dispatch=fn(op,button,native,active,deck,shown,asset){
+ i32 flags=mission_hud_capture(op,button,native,active,deck,shown,asset);
+ unsafe{
+  if((flags&4)!=0){touch_dom.event_effect(0);};
+  if((flags&8)!=0){touch_dom.event_effect(1);};
+  if((flags&16)!=0){touch_dom.event_effect(2);};
+ };
+ flags&3
 };
 i32() mission_touch_count=fn{2};
 unit(i32,std.utf8) mission_touch_element_events=fn(slot,id){

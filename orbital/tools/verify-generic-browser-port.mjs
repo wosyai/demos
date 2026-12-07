@@ -5,6 +5,8 @@ import {nativeWebGLPort,nativeWebGLDispatch,nativeDOMStyle,nativeDocument,native
 const wasm=readFileSync(process.argv[2]??new URL('../.wosy/artifacts/generic_browser_demo/dev/main/main',import.meta.url));
 const dispatch=nativeWebGLDispatch(), style=nativeDOMStyle();
 const rootAttrs=new Map(),attrs=new Map(),status={textContent:"",style:{},setAttribute:(key,value)=>attrs.set(key,value)};
+const bound=[];
+status.addEventListener=(name,fn)=>bound.push([name,fn]);
 const document={title:"",documentElement:{setAttribute:(k,v)=>rootAttrs.set(k,v)},getElementById:id=>id==="plot-status"?status:null};
 const dom=nativeDocument(document),resource=nativeResourcePort(),urls=[];
 const history=nativeUrlHistory({
@@ -23,6 +25,15 @@ const gl={
 };
 dispatch.attach(instance.exports.memory);style.attach(instance.exports.memory);dom.attach(instance.exports.memory);history.attach(instance.exports.memory);resource.attach(instance.exports.memory);
 instance.exports._start();
+assert.throws(()=>dom.registerEvents(null,instance.exports.bind_plot_status),TypeError);
+dom.registerEvents((slot,op)=>instance.exports.plot_event(slot,op),instance.exports.bind_plot_status);
+assert.deepEqual(bound.map(([name])=>name),["click"]);
+let suppressed=0;
+instance.exports.plot_event(7,34); // No browser event exists outside its synchronous listener.
+assert.equal(suppressed,0);
+bound[0][1]({preventDefault(){suppressed++;}});
+assert.equal(suppressed,1);
+
 const port=nativeWebGLPort(gl,program);
 dispatch.withNativePort(port,instance.exports.declare_plot_input);
 assert.throws(()=>port.execute(46,0,0,0,0,0),RangeError);

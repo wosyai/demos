@@ -1539,11 +1539,8 @@ window.addEventListener("keyup",e=>missionKeyboard(e,false));
 window.addEventListener("blur",()=>forwardMissionShortcut(2));
 const touchReceipts=new Int32Array(missionPolicy.mission_touch_count());
 function networkInput(i,op,e){
- const flags=missionPolicy?.mission_hud_capture(op,i,e?.pointerId,flightInputLive(),frame?.[15]??0,touchReceipts[i],relayAssetReady())??0;
+ const flags=missionPolicy?.mission_touch_dispatch(op,i,e?.pointerId,flightInputLive(),frame?.[15]??0,touchReceipts[i],relayAssetReady())??0;
  if(flags&2)requestRelayAsset(6);
- if(flags&4)e.stopPropagation();
- if(flags&8)e.preventDefault();
- if(flags&16)e.currentTarget.setPointerCapture(e.pointerId);
  if(flags&1){updateNetworkHud();updateNetworkVisor();updateNetworkTouch();}
 }
 missionDocument.registerEvents(networkInput,missionPolicy.mission_touch_register);
