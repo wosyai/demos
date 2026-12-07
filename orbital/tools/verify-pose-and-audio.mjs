@@ -8,7 +8,7 @@ e=new WebAssembly.Instance(w,im).exports;e._start();e.select_deck(1);if(process.
 
 const relayGuidePolicy=process.env.ORBITAL_RELAY_GUIDE_WASM?
   await (await import('./fixtures/component-interlink.mjs')).bindRelayParts(e,readFileSync(process.env.ORBITAL_RELAY_GUIDE_WASM)):null;
-const {bindAudio}=await import('../web/browser-boundary.mjs');
+const {bindAudio}=await import('./fixtures/component-interlink.mjs');
 let soundGain=0,mounted=0,visible=0,lateArc=0,cut=0,prior=0,isolated=0;
 const audio=await bindAudio({module:await WebAssembly.compile(readFileSync(process.env.R7_AUDIO_WASM)),engine:()=>e,continuousRelay:true,
  device:{clock:()=>0,voices:()=>0,emit:()=>1,reset(){},setArc:g=>{soundGain=g;}}});

@@ -1171,7 +1171,8 @@ try{
  const spacecraftModule=await WebAssembly.compile(await spacecraftResponse.arrayBuffer());
  spacecraftArt=await bindSpacecraftArt(spacecraftModule,nativeBootInterlinks(document,spacecraftModule,9,producers),await spacecraftMeshResponse.arrayBuffer());
  if(!soundResponse.ok)throw Error(startupDiagnostic(8));
- soundFeed=await bindAudio({module:await soundResponse.arrayBuffer(),engine:()=>engine,device:relayAudio,continuousRelay:true,present:s=>{relaySound.textContent=s;}});
+ const audioModule=await WebAssembly.compile(await soundResponse.arrayBuffer());
+ soundFeed=await bindAudio({module:audioModule,links:nativeBootInterlinks(document,audioModule,4,producers),device:relayAudio,continuousRelay:true,present:s=>{relaySound.textContent=s;}});
  soundSwitch=bindSwitch({policy:soundFeed,audio:relayAudio,button:relaySound,storage:soundStorage,invalidate:()=>{invalidate();}});
  const decoder=new TextDecoder();
  if(!warningResponse.ok)throw Error(startupDiagnostic(9));

@@ -1,7 +1,7 @@
-import {bindApolloHandPolicy as bindApollo,bindRelayParts as bindRelay,nativeWasmInterlinks} from '../../web/browser-boundary.mjs';
+import {bindApolloHandPolicy as bindApollo,bindRelayParts as bindRelay,bindAudio as bindSound,nativeWasmInterlinks} from '../../web/browser-boundary.mjs';
 
 function scenarioLinks(bytes,engine,namespaces) {
- const module=new WebAssembly.Module(bytes);
+ const module=bytes instanceof WebAssembly.Module?bytes:new WebAssembly.Module(bytes);
  // These fixtures provide test-double exports, never browser application policy.
  const exports=Object.fromEntries(WebAssembly.Module.imports(module)
   .filter(({module:namespace})=>namespaces.includes(namespace))
@@ -16,4 +16,9 @@ export function bindApolloHandPolicy(engine,bytes) {
 
 export function bindRelayParts(engine,bytes) {
  return bindRelay(...scenarioLinks(bytes,engine,['relay_parts_scene','earth_residency_scene']));
+}
+
+export function bindAudio({module,engine,...configuration}) {
+ const [compiled,links]=scenarioLinks(module,engine(),['scene']);
+ return bindSound({module:compiled,links,...configuration});
 }

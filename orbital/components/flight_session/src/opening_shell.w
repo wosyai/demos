@@ -63,11 +63,12 @@ unit(std.utf8) opening_publish_asset_name=fn(path){
 };
 i32(i32,i32) native_module_link_provider=fn(consumer,index){
  if(consumer==11){if(index==-1){2}else{if(index==0||index==1){0}else{-1}}}
- else{if(consumer==1||consumer==8||consumer==9||consumer==12||consumer==13||consumer==14||consumer==15){if(index==-1){1}else{if(index==0){0}else{-1}}}
+ else{if(consumer==1||consumer==4||consumer==8||consumer==9||consumer==12||consumer==13||consumer==14||consumer==15){if(index==-1){1}else{if(index==0){0}else{-1}}}
  else{if(index==-1){0}else{-1}}}
 };
 unit(i32,i32) native_module_link_namespace=fn(consumer,index){
  if(index==0){if(consumer==1){opening_publish_asset_name("mission_scene");};
+ if(consumer==4){opening_publish_asset_name("scene");};
  if(consumer==8){opening_publish_asset_name("warning_scene");};
  if(consumer==9){opening_publish_asset_name("ship_scene");};
  if(consumer==11){opening_publish_asset_name("relay_parts_scene");};

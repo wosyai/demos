@@ -1,6 +1,6 @@
 import fs from 'node:fs';import assert from 'node:assert/strict';
 import {bufferFor,profiles} from './fixtures/audio-synth-before.mjs';
-import {bindAudio} from '../web/browser-boundary.mjs';import {createSuitAudio} from '../web/browser-boundary.mjs';
+import {bindAudio} from './fixtures/component-interlink.mjs';import {createSuitAudio} from '../web/browser-boundary.mjs';
 const wasm=fs.readFileSync(process.env.ORBITAL_AUDIO_WASM??new URL('../components/suit_audio/.wosy/artifacts/app/dev/main/main',import.meta.url));
 for(const rate of [44100,48000]){
  let synthesis,nodes=[],gains=[],played=[],contexts=0;

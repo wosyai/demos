@@ -130,18 +130,17 @@ export function createSuitAudio(options = {}) {
   return { setSynthesis:api=>{synthesis=api;command(0,false);}, clock:()=>ctx?.state==="running"?ctx.currentTime:-1, voices:()=>voices.size, unlock, emit, setArc, setMuted, setActive, reset, dispose };
 }
 
-export async function bindAudio({module,engine,device,continuousRelay=false,present=()=>{}}) {
+export async function bindAudio({module,links,device,continuousRelay=false,present=()=>{}}) {
  let policy,target,nativeEventType,key;
  const decoder=new TextDecoder("utf-8",{fatal:true}),span=(p,n)=>decoder.decode(new Uint8Array(policy.memory.buffer,p,n));
- const scene=engine();
- const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Suit audio"),scene,audio_event:{unit_at:index=>nativeEventType.charCodeAt(index)},sound:{
+ const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Suit audio"),...links,audio_event:{unit_at:index=>nativeEventType.charCodeAt(index)},sound:{
    caption:(p,n)=>present(span(p,n)),preference_key:(p,n)=>{key=span(p,n);},voices:device.voices,clock:device.clock,continuous:v=>device.setArc(v),
    pcm:(offset,p,count)=>{
     target.set(new Float32Array(policy.memory.buffer,p,count),offset);
    },
    cue:(k,p,s,id,h)=>Number(device.emit(k,p,s,id,h))
  }});
- policy=(instance.instance??instance).exports;policy.__original_main();
+ policy=instance.exports;policy.__original_main();
  policy.audio_read_preference_key();
  if(!key)throw Error("Missing native storage key");
  device.setSynthesis?.({
@@ -2957,7 +2956,7 @@ export function nativeBootResource(document,slot){
 export function nativeWasmInterlinks(module,links,producers){
  const native=Object.create(null),requirements=WebAssembly.Module.imports(module);
  for(const [namespace,provider] of links){
-  if(typeof namespace!=="string"||!/^[a-zA-Z_][a-zA-Z0-9_]{0,127}$/.test(namespace)||Object.hasOwn(native,namespace))
+  if(typeof namespace!=="string"||Object.hasOwn(native,namespace))
    throw new RangeError("Invalid native module link namespace");
   if(!Number.isInteger(provider)||provider<0||!producers.has(provider))throw new ReferenceError("Native module link provider unavailable");
   const group=requirements.filter(entry=>entry.module===namespace);
@@ -2976,7 +2975,8 @@ export function nativeBootInterlinks(document,module,consumer,producers){
  const state=bootResources.get(document);
  if(!state)throw new Error("Native boot module links unavailable");
  const count=state.wasm.native_module_link_provider(consumer,-1);
- if(!Number.isInteger(count)||count<0||count>64)throw new RangeError("Invalid native module link count");
+ const namespaces=new Set(WebAssembly.Module.imports(module).map(entry=>entry.module));
+ if(!Number.isInteger(count)||count<0||count>namespaces.size)throw new RangeError("Invalid native module link count");
  const links=Array.from({length:count},(_,index)=>[
   state.port.name(state.wasm.native_module_link_namespace,consumer,index),
   state.wasm.native_module_link_provider(consumer,index)
