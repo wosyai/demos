@@ -89,9 +89,10 @@ for(const [search,branded] of cases){
 
  assert(Object.keys(assets).slice(18,32).every(x=>x.startsWith("web/shaders/")));
  assert(Object.keys(assets).slice(43,79).every(x=>x.startsWith("web/shaders/")));
+ const resourceUrls=Array.from({length:wasm.opening_resource_count()},(_,i)=>nativeBootResource(document,i).href);
  const queryVersions={"assets/surfaces.jpg":2,"assets/thermal-panel.jpg":2,"assets/cargo-fascia.jpg":1,
   "assets/earth.jpg":2,"assets/moon-relief.webp":1,"assets/apollo-body.glb":1};
- assert.deepEqual(Array.from({length:wasm.opening_resource_count()},(_,i)=>nativeBootResource(document,i).href),
+ assert.deepEqual(resourceUrls,
   Object.entries(assets).map(([name,path])=>{
    const url=new URL(path,document.baseURI);
    if(queryVersions[name])url.searchParams.set("v",String(queryVersions[name]));
@@ -161,7 +162,7 @@ for(const [search,branded] of cases){
  assert.equal(session.opening_native_options(),pack,search);
  assert.equal(Boolean(pack&1),branded,search);
  const [host]=entryTag.match(/data-wosy-host="([^"]+)"/).slice(1);
- receipts.set(search,{route,pack,host,shaderGroups,sky:nativeBootResource(document,21).href});
+ receipts.set(search,{route,pack,host,shaderGroups,resourceUrls});
 }
 for(const query of ['?v=0a2b73b','?v=arbitrary-cache-key']){
  assert.deepEqual(receipts.get(query),receipts.get(''),'The page query does not select a different packaged release');
