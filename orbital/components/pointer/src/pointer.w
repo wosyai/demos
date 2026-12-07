@@ -236,6 +236,18 @@ i32(i32,i32,i32,i32,i32,i32,f64,f64) desktop_motion=fn(active,playing,locked,tar
 i32(i32,i32,i32) desktop_hint=fn(fine,locked,available){
  if(fine!=0&&locked==0&&available!=0){1}else{0}
 };
+unit(i32,i32,i32,i32,f64) desktop_capture_route=fn(event,locked,available,active,at){
+ i32 effect=desktop_capture(event,locked,available,active);
+ if(effect==3){browser.event_output(15,0,0.0,at);}
+ else{
+  if(effect==4){browser.event_output(16,0,0.0,at);browser.event_output(17,0,0.0,at);};
+  if(effect!=0||event==1){browser.event_output(18,0,0.0,at);};
+ };
+};
+unit(i32,i32,i32,i32,i32,i32,i32,f64,f64) desktop_motion_route=fn(active,playing,locked,target,buttons,touch,phase,x,y){
+ i32 source=desktop_motion(active,playing,locked,target,buttons,touch,x,y);
+ if(source!=0){pointer_look(phase,source-1,x,y);};
+};
 # OWNERSHIP: GPU supplies one sample; the pointer policy quantizes and accepts it.
 i32(f64,i32) equipment_pixel=fn(ndc,size){
   f64 coord=(ndc+1.0)*core.sint_to_float<f64>(size)*0.5;

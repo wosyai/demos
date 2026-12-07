@@ -894,18 +894,13 @@ function captureDesktopLook(){
  try{canvas.requestPointerLock()?.catch(pointerLockFailed);return true;}
  catch{pointerLockFailed();return false;}
 }
-function pointerLockFailed(){captureEvent(1);syncDesktopHint();}
-document.addEventListener("pointerlockerror",pointerLockFailed);
-document.addEventListener("pointerlockchange",()=>{
- const effect=captureEvent(2);
- if(effect===3){document.exitPointerLock();return;}
- if(effect===4){clear();sendEscape(3);}
- if(effect)syncDesktopHint();
-});
-window.addEventListener("mousemove",e=>{
- const source=pointerPolicy?.desktop_motion(active,canPlay(),lockedLook(),e.target===canvas,e.buttons,e.sourceCapabilities?.firesTouchEvents,e.movementX,e.movementY);
- if(source)atNativeTime(e,()=>pointerPolicy.pointer_look(phase(),source-1,e.movementX,e.movementY));
-});
+function nativeLockEvent(event,kind){
+ pointerPolicy?.desktop_capture_route(kind,lockedLook(),canCaptureDesktop,active,event?.timeStamp??performance.now());
+}
+function pointerLockFailed(){nativeLockEvent(null,1);}
+function nativeDesktopMotion(event){
+ atNativeTime(event,()=>pointerPolicy?.desktop_motion_route(active,canPlay(),lockedLook(),event.target===canvas,event.buttons,event.sourceCapabilities?.firesTouchEvents,phase(),event.movementX,event.movementY));
+}
 function releaseDesktopLook(){
  if(lockedLook())document.exitPointerLock();
 }
@@ -967,6 +962,10 @@ const inputReceipts=[
  (_operation,x,y)=>tryEquipment(x,y),
  (zone,id)=>stickNodes[zone].setPointerCapture(id),
  (zone,_value,at)=>{resetStickVisual(stickNodes[zone]);engine.input_release_at(zone,at);},
+ ()=>document.exitPointerLock(),
+ ()=>clear(),
+ ()=>sendEscape(3),
+ ()=>syncDesktopHint(),
 ];
 function nativePointerDown(e){
  if(pointerPolicy)menuDOM.observeEvent(e,pointerPolicy.pointer_press_route,active,e.button,e.pointerType==="touch",e.pointerType==="mouse",canPlay(),lockedLook(),e.pointerId,e.clientX,e.clientY,e.timeStamp);
@@ -1232,7 +1231,7 @@ try{
  menuDOM.registerEvents((slot,command,event)=>flightLifecycle(command,slot,event),menuPolicy.flight_command_document);
  const keyboardActions=[flightKeyboard,(event,down)=>{if(escapeKey(event))sendEscape(Number(!down),event);},missionKeyboard];
  menuDOM.registerEvents((slot,edge,event)=>keyboardActions[slot](event,Boolean(edge)),menuPolicy.keyboard_document_bindings);
- const canvasActions=[nativeWheel,nativePointerDown,nativePointerMove,(event,edge)=>nativePointerRelease(event,Boolean(edge)),nativeTouchRosterDown,nativeTouchRosterUp,nativeThumbInput.bind(null,0),nativeThumbInput.bind(null,1)];
+ const canvasActions=[nativeWheel,nativePointerDown,nativePointerMove,(event,edge)=>nativePointerRelease(event,Boolean(edge)),nativeTouchRosterDown,nativeTouchRosterUp,nativeThumbInput.bind(null,0),nativeThumbInput.bind(null,1),nativeLockEvent,nativeDesktopMotion];
  menuDOM.registerEvents((slot,edge,event)=>canvasActions[slot](event,edge),menuPolicy.canvas_input_bindings);
  hudEffects.coastCopy=menuString("coast_copy").text;
  $("coast").textContent=hudEffects.coastCopy;

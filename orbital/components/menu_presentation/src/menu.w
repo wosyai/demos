@@ -561,6 +561,14 @@ unit() canvas_input_bindings=fn{
  canvas_input_listener(7,4,"pointerup",0);
  canvas_input_listener(7,4,"pointercancel",0);
  canvas_input_listener(7,4,"lostpointercapture",0);
+ std.utf8 failed="pointerlockerror";
+ std.utf8 changed="pointerlockchange";
+ std.utf8 moved="mousemove";
+ unsafe{
+  flight_document.listen_global_options(1,8,1,failed.data,core.int_trunc<u32>(failed.length),0);
+  flight_document.listen_global_options(1,8,2,changed.data,core.int_trunc<u32>(changed.length),0);
+  flight_document.listen_global_options(0,9,0,moved.data,core.int_trunc<u32>(moved.length),0);
+ };
 };
 unit(std.utf8,i32) flight_hide=fn(id,hidden){
  unsafe{flight_document.hidden(id.data,core.int_trunc<u32>(id.length),hidden);};
