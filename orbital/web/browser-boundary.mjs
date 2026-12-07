@@ -885,23 +885,9 @@ export async function bindTurnedMesh(module,links){
 // Core geometry API handles.
 export function bindBrowserEffects(gl,program,shaders,policy){
  function mesh(role,vertices,indices){
-  const vao=gl.createVertexArray();
-  gl.bindVertexArray(vao);
-  if(vertices){
-   const stride=policy.fxLayout(role,-1,1);
-   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-   gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
-   for(let i=0,n=policy.fxLayout(role,-1,0);i<n;i++){
-    const location=policy.fxLayout(role,i,0),extent=policy.fxLayout(role,i,1),offset=policy.fxLayout(role,i,2);
-    gl.enableVertexAttribArray(location);
-    gl.vertexAttribPointer(location,extent,gl.FLOAT,false,stride,offset);
-   }
-  }
-  if(indices){
-   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
-   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
-  }
-  gl.bindVertexArray(null);
+  const vao=gl.createVertexArray(),buffer=data=>data?gl.createBuffer():null;
+  const resources=[vao,buffer(vertices),vertices,buffer(indices),indices,null];
+  policy.withNativePort(nativeWebGLPort(gl,null,[],resources),policy.fxMesh,role,+!!vertices,+!!indices);
   return vao;
  }
  function make(role){

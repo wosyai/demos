@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {bindSceneRenderPolicy,createVisorBoot,createHologramControls} from '../web/browser-boundary.mjs';
+import {bindSceneRenderPolicy,createVisorBoot,createHologramControls,nativeWebGLPort} from '../web/browser-boundary.mjs';
 
 const wasm=readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
 const policy=await bindSceneRenderPolicy(wasm);
@@ -68,6 +68,20 @@ controlsInk.render();
 assert.deepEqual(inkCalls.slice(-2),[['blendFuncSeparate',1,769,772,773],['depthMask',false]]);
 inkCalls.length=0;
 console.log('PASS WOSY hologram native draw leaves the previous blend, depth, and cull state intact');
+const geom=new Float32Array(24),lookup=new Uint16Array([0,1,2]),meshEvents=[];
+const meshGL=new Proxy({}, {get(_target,key){return (...args)=>meshEvents.push([key,...args]);}});
+for(const [role,stride,sizes] of [[0,16,[4]],[1,24,[3,3]],[2,40,[3,3,3,1]],[3,36,[3,3,3]]]){
+ const port=nativeWebGLPort(meshGL,null,[],['VAO','VBO',geom,'IBO',lookup,null]);
+ for(const indexed of [0,1]){
+  policy.withNativePort(port,policy.fxMesh,role,1,indexed);
+  assert.deepEqual(meshEvents.splice(0),[['bindVertexArray','VAO'],['bindBuffer',34962,'VBO'],['bufferData',34962,geom,35044],
+   ...sizes.flatMap((size,i)=>[['enableVertexAttribArray',i],['vertexAttribPointer',i,size,5126,false,stride,i*12]]),
+   ...(indexed?[['bindBuffer',34963,'IBO'],['bufferData',34963,lookup,35044]]:[]),['bindVertexArray',null]]);
+ }
+ policy.withNativePort(port,policy.fxMesh,role,0,0);
+ assert.deepEqual(meshEvents.splice(0),[['bindVertexArray','VAO'],['bindVertexArray',null]]);
+}
+console.log('PASS all four WOSY effect mesh layouts, indexed upload and empty native buffers');
 for(const available of [false,true])for(const stock of [false,true])
  assert.equal(policy.avatarView(available,stock),stock?2:Number(available));
 for(const [id,tags] of [[1,[0,.34,.34]],[2,[.6205,.6205,.6205]],[3,[.6205,.6205,.6205]],[4,[.62,.62,.62]],[5,[.62,.61,.61]],[6,[.62,.34,.71]]]) {

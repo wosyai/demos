@@ -231,6 +231,28 @@ i32(i32,i32,i32) scene_fx_layout=fn(role,ordinal,lane){
   if(lane==0){ordinal}else{if(lane==1){if(role==0){4}else{if(role==2&&ordinal==3){1}else{3}}}else{ordinal*12}}
  }
 };
+# OWNERSHIP: Native geometry objects and the borrowed data are selected by numeric slots.
+unit(i32,i32,i32,i32) scene_fx_attributes=fn(role,i,total,stride){
+ if(i<total){
+  native_gl.attribute(scene_fx_layout(role,i,0),scene_fx_layout(role,i,1),5126,0,stride,scene_fx_layout(role,i,2));
+  scene_fx_attributes(role,i+1,total,stride);
+ };
+};
+unit(i32,i32,i32) scene_fx_mesh=fn(role,has_vertices,has_indices){
+ native_gl.execute(9,0,0.0,0.0,0.0,0.0);
+ if(has_vertices!=0){
+  native_gl.execute(24,1,34962.0,0.0,0.0,0.0);
+  native_gl.execute(41,2,34962.0,35044.0,0.0,0.0);
+  i32 stride=scene_fx_layout(role,-1,1);
+  i32 total=scene_fx_layout(role,-1,0);
+  scene_fx_attributes(role,0,total,stride);
+ };
+ if(has_indices!=0){
+  native_gl.execute(24,3,34963.0,0.0,0.0,0.0);
+  native_gl.execute(41,4,34963.0,35044.0,0.0,0.0);
+ };
+ native_gl.execute(9,5,0.0,0.0,0.0,0.0);
+};
 # OWNERSHIP: Uniform declaration order and shader argument meanings are application data.
 unit(i32,std.utf8) effect_location=fn(slot,name){
  unsafe{native_gl.define_uniform(name.data,core.int_trunc<i32>(name.length),slot);};
