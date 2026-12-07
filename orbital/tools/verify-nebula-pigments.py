@@ -3,7 +3,7 @@ from pathlib import Path
 import re,sys
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter, maximum_filter
+from scipy.ndimage import gaussian_filter, maximum_filter, label as components
 root=Path(__file__).resolve().parent.parent
 h=(root/'tools/render-rack-material-proof.py').read_text().split('root,atlas=map',1)[0].replace('W=H=32','W,H=384,720')
 exec(h)
@@ -37,6 +37,9 @@ def link(fragment):
 program=link(frag)
 assert 'return sky+(1.-sky)*foreground;' in frag
 without_foreground=link(frag.replace('return sky+(1.-sky)*foreground;','return sky;'))
+shadow='float transmission=exp(-1.65*nearer*(mainDepth+.79*forkDepth));'
+assert shadow in frag
+without_dust=link(frag.replace(shadow,'float transmission=1.;'))
 G.glViewport(0,0,W,H)
 def render(view,variant=program):
  G.glUseProgram(variant)
@@ -48,8 +51,8 @@ def render(view,variant=program):
 
 comparisons=[]
 for label,view,range_ in (
-    ('portrait beside the moon',(1.18,.605,.82),(31,52)),
-    ('zoom beside the moon',(1.18,.605,.29),(67,95)),
+    ('portrait beside the moon',(1.18,.605,.82),(28,52)),
+    ('zoom beside the moon',(1.18,.605,.29),(48,83)),
     ('wide beside the moon',(1.18,.605,1.45),(20,39)),
 ):
  pixels=render(view)
@@ -67,6 +70,16 @@ for label,view,range_ in (
  contrast=g-diffuse
  front=np.count_nonzero(cloud&(contrast>32)&(contrast==maximum_filter(contrast,3)))
  assert front>35, (label,front)
+ # Remove attenuation only: actual shadows must have extended connected
+ # structure, but must not darken most of the view or affect nearby stars.
+ unobscured=render(view,without_dust).astype(float)@np.array([.2126,.7152,.0722])
+ occlusion=unobscured-g
+ rifts,count=components(occlusion>10)
+ sizes=np.bincount(rifts.ravel())[1:]
+ assert count and sizes.max()>.0015*g.size, (label,count,sizes.max(initial=0))
+ assert np.count_nonzero(occlusion>10)<.20*g.size, label
+ assert occlusion.min()>=-1., label
+ print(label,'largest connected dust vein',int(sizes.max()),'pixels')
  print(label,'visible foreground peaks over bright dust',front)
  comparisons.append(pixels)
 if len(sys.argv)==2:
