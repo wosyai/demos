@@ -241,6 +241,19 @@ i32(i32,i32,i32,f64) suit_seat_mode=fn(third,transfer,stock,seat){
 };
 i32(i32) suit_add_equipment=fn(already_equipped){if(already_equipped==0){1}else{0}};
 i32(i32) suit_plume_joints=fn(lane){if(lane<0){2}else{87+lane}};
+unit(i32,i32) suit_plume_walk=fn(at,count){
+ if(at<suit_plume_joints(-1)){
+  suit_plume_draw(suit_plume_joints(at),count);
+  suit_plume_walk(at+1,count);
+ };
+};
+unit(f64,i32) suit_plume_pass=fn(strength,count){
+ if(suit_plume_shader(0,strength)!=0){
+  suit_plume_walk(0,count);
+  suit_plume_shader(1,0.0);
+ };
+ suit_plume_shader(2,0.0);
+};
 f64(i32,f64) suit_active_grip=fn(mode,weight){if(mode==2){weight}else{0.0}};
 i32(i32) suit_cull=fn(mode){if(mode==2){1}else{0}};
 i32(i32,i32,i32,i32) suit_pass_mode=fn(a,b,c,d){suit.mode(a,b,c,d)};

@@ -146,6 +146,18 @@ assert.deepEqual(calls.splice(0),[
 ]);
 console.log("Native pressure masks, WOSY visor visibility and focus pose, conditional additive jet draw, and restored graphics modes pass");
 
+for(const strength of [0,.03,.042,.3]) {
+ if(phase(e.suit_plume_shader,0,strength)){
+  for(const joint of [87,88])phase(e.suit_plume_draw,joint,12);
+  phase(e.suit_plume_shader,1,0);
+ }
+ phase(e.suit_plume_shader,2,0);
+ const expected=calls.splice(0);
+ phase(e.suit_plume_pass,strength,12);
+ assert.deepEqual(calls.splice(0),expected);
+}
+console.log("PASS WOSY plume pass owns nozzle sequence, emission threshold and blend cleanup");
+
 const nativeMeshRows=[
  {values:[1,4,0,0,1,120,30,0,5125],rgba:[.2,.3,.4,.5],handles:["fabric","fabric tex",null,"fabric elements"]},
  {values:[1,8,0,0,0,90,0,0,5123],rgba:[1,1,1,.5],handles:["lens",null,null,"lens elements"]},

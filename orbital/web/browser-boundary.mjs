@@ -2134,7 +2134,7 @@ export async function bindApolloHandPolicy(module,links){
     try{return nativeGraphics.withNativePort(port,wasm.suit_mesh_batch,batch.rows.length,mode,third,hand);}
     finally{[r[0],r[1],r[3],r[4]]=[null,null,null,null];meshBatch=previous;}
    },
-   glove:wasm.suit_glove_submit,frame:wasm.suit_frame_shader,helmet:wasm.suit_helmet_shader,plume:wasm.suit_plume_shader,plumeDraw:wasm.suit_plume_draw,meshUpload:wasm.suit_geometry_upload,jetUpload:wasm.suit_jet_upload},
+   glove:wasm.suit_glove_submit,frame:wasm.suit_frame_shader,helmet:wasm.suit_helmet_shader,plume:wasm.suit_plume_pass,meshUpload:wasm.suit_geometry_upload,jetUpload:wasm.suit_jet_upload},
   suitPass:{defaults:()=>Array.from({length:7},(_,i)=>wasm.suit_draw_defaults(i)),flags:wasm.suit_frame_flags,seatMode:wasm.suit_seat_mode,equip:wasm.suit_add_equipment,plumes:wasm.suit_plume_joints,grip:wasm.suit_active_grip,cull:wasm.suit_cull,mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,baked:wasm.suit_baked_span,bakedBytes:wasm.suit_baked_bytes,unlitEarth:()=>Float32Array.from([0,1,2,3],wasm.suit_unlit_earth),plume:wasm.suit_show_plume},
   arm:{
    affine(...values){wasm.arm_affine(...values);return armResult;},
@@ -2502,7 +2502,6 @@ function renderAvatar(gl,pose,meshes,hasEquipment,vertex,fragment,stock=false){
  if(pass.equip(hasEquipment))meshes.push(...rigidMesh(gl,pose.rig.handPolicy,createEquipment(pose.rig.neutralControls(),pose.rig.handPolicy)));
  const plume=createPlume(gl,pose.rig.handPolicy.plumeMeshReceipt(),native);
  const defaults=pass.defaults(),sun=defaults.slice(0,3),rollBasis=defaults.slice(3,5),clip=defaults.slice(5);
- const plumes=Array.from({length:pass.plumes(-1)},(_,i)=>({...plume,joint:pass.plumes(i)}));
  gl.bindVertexArray(null);
  const batch={rows:meshes,resources:viewResources,integer:meshes.map(m=>[+!!m.first,m.flags,+!!m.nearElements,
   +!!m.baked,+!!m.tex,m.len,m.nearCount??0,m.closeCount??0,m.kind??0])};
@@ -2524,14 +2523,8 @@ function renderAvatar(gl,pose,meshes,hasEquipment,vertex,fragment,stock=false){
     native.withPort(viewPort,native.helmet,...last.helmetForward,...center);
    }
    visor=meshes[native.meshBatch(viewPort,batch,mode,Number(thirdPerson),Number(Boolean(last.detailedHand)))];
-   if(native.withPort(viewPort,native.plume,0,last.plume)){
-    for(const m of plumes){
-     viewResources[0]=m.vao;
-     try{native.withPort(viewPort,native.plumeDraw,m.joint,m.len);}finally{viewResources[0]=null;}
-    }
-    native.withPort(viewPort,native.plume,1,0);
-   }
-   native.withPort(viewPort,native.plume,2,0);
+   viewResources[0]=plume.vao;
+   try{native.withPort(viewPort,native.plume,last.plume,plume.len);}finally{viewResources[0]=null;}
   },
   drawInteriorVisor(){
    viewResources[0]=visor?.vao??null;viewResources[1]=visor?.elements??null;
