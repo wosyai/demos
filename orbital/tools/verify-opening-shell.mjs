@@ -177,7 +177,9 @@ for(const [search,branded] of cases){
  assert.throws(()=>session.flight_frame_dispatch(1),/Native linked export is not yet attached/);
  assert.throws(()=>engine.attach({}),/Native linked export unavailable/);
  const frames=[];
- engine.attach({frame_input_alpha:(...row)=>{frames.push(row);return 0;},interface_command:()=>0,interface_pause_back:()=>0,camera_pause_toggle:()=>0,camera_gesture_effects:()=>0});
+ const direct=new WebAssembly.Module(sessionBytes);
+ const gameplay=Object.fromEntries(WebAssembly.Module.imports(direct).filter(({module})=>module==="flight_runtime").map(({name})=>[name,()=>0]));
+ engine.attach({...gameplay,frame_input_alpha:(...row)=>{frames.push(row);return 0;}});
  session.flight_frame_dispatch(21);
  assert.deepEqual(frames,[[20,0,21]],"A real WOSY frame call reaches its declared engine provider");
  assert.throws(()=>engine.attach({}),/already attached/);

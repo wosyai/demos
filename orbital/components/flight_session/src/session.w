@@ -122,6 +122,15 @@ runtime=extern wasm "flight_runtime" {
  i32() interface_pause_back;
  i32(i32,i32,i32) camera_pause_toggle;
  i32(i32,f64,f64) camera_gesture_effects;
+ unit(i32) select_deck;
+ unit(f32,i32,f32,f32) tick;
+ unit(i32,i32) frame_enter_exercise;
+ unit(i32) opening_attitude;
+ f64(f64,i32) input_advance;
+ i32() hud_view;
+ unit(i32) select_arm;
+ unit() celestial_profile;
+ unit() material_profile;
 };
 unit(f64) flight_frame_dispatch=fn(time){
  f64 period=frame_clock(0,time);
@@ -301,9 +310,10 @@ unit(i32,i32,i32) fatal_effects=fn(slot,count,branded){
   i32 command=flight_fatal_step(slot,branded);
   if(command!=0){
    i32 effect=42+command;
-   if(effect==48){lifecycle_io.effect(effect,19.0,0.0,0.0,0.0);}
+   if(effect==46){if(lifecycle_flag(1)!=0){runtime.interface_command(2);};}
+   else{if(effect==48){lifecycle_io.effect(effect,19.0,0.0,0.0,0.0);}
    else{if(effect==51){lifecycle_io.effect(effect,25.0,26.0,27.0,0.0);}
-   else{lifecycle_io.effect(effect,0.0,0.0,0.0,0.0);};};
+   else{lifecycle_io.effect(effect,0.0,0.0,0.0,0.0);};};};
   };
   fatal_effects(slot+1,count,branded);
  };
@@ -360,7 +370,7 @@ unit(i32) lifecycle_intro=fn(command){
  lifecycle_io.effect(7,core.sint_to_float<f64>(opening_intro(command)),0.0,5.0,0.0);
 };
 unit() lifecycle_point_at_wall=fn{
- lifecycle_value(18,core.sint_to_float<f64>(opening_portrait(lifecycle_io.fact(6),lifecycle_io.fact(7))));
+ runtime.opening_attitude(opening_portrait(lifecycle_io.fact(6),lifecycle_io.fact(7)));
  lifecycle_intro(1);
 };
 unit(i32) lifecycle_announce=fn(copy){
@@ -376,7 +386,7 @@ unit(i32,i32) lifecycle_enter=fn(which,preview){
  lifecycle_io.effect(9,3.0,0.0,0.0,0.0);
  i32 entry=exercise_entry(which,preview);
  lifecycle_effect(10);
- lifecycle_io.effect(11,core.sint_to_float<f64>(entry),core.sint_to_float<f64>(which),0.0,0.0);
+ runtime.frame_enter_exercise(entry,which);
  lifecycle_activity(1);
  lifecycle_reset_clock();
  lifecycle_value(13,1.0);
@@ -384,7 +394,7 @@ unit(i32,i32) lifecycle_enter=fn(which,preview){
  if((entry&2)!=0){lifecycle_effect(15);};
 };
 unit(i32,i32,i32) lifecycle_resume=fn(trusted,touch,fine){
- lifecycle_value(20,2.0);
+ runtime.interface_command(2);
  lifecycle_effect(21);
  lifecycle_value(22,19.0);
  lifecycle_effect(23);
@@ -403,10 +413,10 @@ unit() lifecycle_pause=fn{
   lifecycle_effect(8);
   lifecycle_effect(27);
   lifecycle_effect(28);
-  lifecycle_io.effect(29,0.0,2.0,0.0,0.0);
+  runtime.input_advance(0.0,2);
   lifecycle_effect(14);
   lifecycle_value(22,20.0);
-  lifecycle_value(20,1.0);
+  runtime.interface_command(1);
   lifecycle_effect(30);
   lifecycle_value(31,21.0);
  };
@@ -416,7 +426,7 @@ unit(i32,i32) lifecycle_begin=fn(receipt,fine){
   lifecycle_effect(10);
   lifecycle_effect(17);
   lifecycle_announce(4);
-  lifecycle_effect(33);
+  runtime.hud_view();
   lifecycle_effect(25);
  };
  if(opening_capture(1,0,if((receipt&16)!=0){1}else{0},fine,phase)!=0){lifecycle_effect(26);};
@@ -430,7 +440,7 @@ unit(f64) lifecycle_update=fn(time){
  if((effect&2)!=0){lifecycle_effect(23);};
  if((effect&1)!=0){
   lifecycle_effect(10);
-  lifecycle_io.effect(29,0.0,0.0,0.0,0.0);
+  runtime.input_advance(0.0,0);
   frame_clock(1,time);
   lifecycle_effect(17);
   lifecycle_intro(2);
@@ -455,10 +465,10 @@ unit(i32,i32,i32,i32,i32) flight_lifecycle=fn(event,slot,trusted,touch,fine){
   };
   if(event==1){
    lifecycle_effect(0);
-   lifecycle_value(1,1.0);
-   lifecycle_io.effect(2,0.0,0.0,0.0,0.0);
+   runtime.select_deck(1);
+   runtime.tick(0.0,0,0.0,0.0);
   };
-  if(event==2){lifecycle_value(35,1.0);lifecycle_effect(23);lifecycle_effect(14);};
+  if(event==2){runtime.select_arm(1);lifecycle_effect(23);lifecycle_effect(14);};
   if(event==3){
    lifecycle_io.effect(36,25.0,26.0,27.0,0.0);
    i32 which=core.float_to_sint_trunc<i32>(session(16,0.0,0,0));
@@ -487,8 +497,8 @@ unit(i32,i32,i32,i32,i32) flight_lifecycle=fn(event,slot,trusted,touch,fine){
   if(event==8){lifecycle_resume(trusted,touch,fine);};
   if(event==9){lifecycle_begin(slot,fine);};
   if(event==11){session(4,0.0,0,0);lifecycle_update(lifecycle_io.fact(18));};
-  if(event==12){lifecycle_effect(37);lifecycle_effect(38);lifecycle_effect(39);};
-  if(event==16){lifecycle_value(20,4.0);lifecycle_value(31,22.0);};
+  if(event==12){lifecycle_effect(37);runtime.celestial_profile();runtime.material_profile();};
+  if(event==16){runtime.interface_command(4);lifecycle_value(31,22.0);};
   if(event==17){if(runtime.interface_command(3)==2){lifecycle_value(31,24.0);};};
   if(event==18){if(runtime.interface_command(5)==3){lifecycle_value(31,24.0);};};
   if(event==19){

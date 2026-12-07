@@ -26,12 +26,9 @@ for(const [track,slot,expected] of [
   visual(p,n){visual=new Float64Array(engine.memory.buffer,p,n).slice();},
  }});
  engine._start();
- const session=launch(sessionModule,{flight_runtime:engine,flight_lifecycle_browser:{
+ const session=launch(sessionModule,{flight_runtime:{...engine,select_arm(arm){suitReceipt=arm;engine.select_arm(arm);},frame_enter_exercise(x,y){entered=true;engine.frame_enter_exercise(x,y);}},flight_lifecycle_browser:{
   fact(i){return [0,0,0,0,0,0,1280,720,0,0,0,0,1,64,0,23,0,0,0,1][i]??0;},
-  effect(op,x,y){
-   if(op===35){suitReceipt=x;engine.select_arm(x);}
-   if(op===11){entered=true;engine.frame_enter_exercise(x,y);}
-  },
+  effect(){},
  }});
  session.flight_lifecycle(0,0,0,0,0);
  session.flight_lifecycle(2,0,0,0,0); // receipt sent after either suit renderer loads
