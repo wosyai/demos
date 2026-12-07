@@ -33,7 +33,11 @@ assert.deepEqual(seen,[['program',program],['vector',timeLocation,[.125,2.75]],[
 const props=new Map(),layer={style:{getPropertyValue:key=>props.get(key),setProperty:(key,value)=>props.set(key,value)}};
 style.submit(layer,instance.exports.place_plot_label,12.346);
 assert.deepEqual([...props], [['left','12.35px']]);
-instance.exports.show_plot_document();
+assert.throws(()=>instance.exports.show_plot_document(),RangeError);
+dom.renderText(instance.exports.show_plot_document);
+assert.equal(dom.lookupNode(instance.exports.select_plot_status),status);
+assert.equal(dom.lookupNode(()=>{}),null);
+assert.throws(()=>instance.exports.select_plot_status(),Error);
 assert.equal(document.title,"Scientific sample plot");
 assert.equal(status.textContent,"Samples ready");
 assert.deepEqual([...rootAttrs],[["data-plot-state","ready"]]);

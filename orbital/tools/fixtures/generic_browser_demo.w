@@ -24,7 +24,9 @@ unit(f64,f64,i32) show_sample=fn(time,value,series){
 };
 document_port=extern wasm "native_document" {
  unsafe unit(*?u8,i32) title;
- unsafe unit(*?u8,i32,*?u8,i32) text;
+ unsafe unit(i32,i32,*?u8,i32) stage_text;
+ unsafe unit(i32,i32,*?u8,i32) present_text;
+ unsafe unit(*?u8,i32) select_node;
  unsafe unit(*?u8,i32,*?u8,i32) write_root_data;
 };
 history=extern wasm "native_url_history" {
@@ -38,14 +40,21 @@ unit() bookmark_plot_state=fn{
 unit() show_plot_document=fn{
  std.utf8 title="Scientific sample plot";
  std.utf8 status_id="plot-status";
- std.utf8 status="Samples ready";
+ std.utf8 status="Samples";
+ std.utf8 ready_suffix=" ready";
  std.utf8 key="plot-state";
  std.utf8 ready="ready";
  unsafe{
   document_port.title(title.data,core.int_trunc<i32>(title.length));
-  document_port.text(status_id.data,core.int_trunc<i32>(status_id.length),status.data,core.int_trunc<i32>(status.length));
+  document_port.stage_text(7,0,status.data,core.int_trunc<i32>(status.length));
+  document_port.stage_text(7,1,ready_suffix.data,core.int_trunc<i32>(ready_suffix.length));
+  document_port.present_text(7,0,status_id.data,core.int_trunc<i32>(status_id.length));
   document_port.write_root_data(key.data,core.int_trunc<i32>(key.length),ready.data,core.int_trunc<i32>(ready.length));
  };
+};
+unit() select_plot_status=fn{
+ std.utf8 status_id="plot-status";
+ unsafe{document_port.select_node(status_id.data,core.int_trunc<i32>(status_id.length));};
 };
 resource=extern wasm "native_boot_resource" { unsafe unit(*?u8,i32) resource_name; };
 unit() plot_dataset=fn{
