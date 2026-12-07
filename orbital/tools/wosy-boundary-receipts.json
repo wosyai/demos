@@ -117,7 +117,7 @@
       "flight_document.has_attribute(id.data,core.int_trunc<u32>(id.length),key.data,core.int_trunc<u32>(key.length))": 1,
       "flight_document.hidden(id.data,core.int_trunc<u32>(id.length),hidden)": 1,
       "flight_document.hidden(id.data,core.int_trunc<u32>(id.length),hide)": 1,
-      "flight_document.listen(slot,operation,id.data,core.int_trunc<u32>(id.length),event.data,core.int_trunc<u32>(event.length))": 1,
+      "flight_document.listen(event_slot,operation,id.data,core.int_trunc<u32>(id.length),event.data,core.int_trunc<u32>(event.length))": 1,
       "flight_document.present_text(0,0,id.data,core.int_trunc<u32>(id.length))": 1,
       "flight_document.present_text(address,aria,id.data,core.int_trunc<u32>(id.length))": 1,
       "flight_document.select_node(id.data,core.int_trunc<u32>(id.length))": 2,
