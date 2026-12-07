@@ -1166,7 +1166,7 @@ try{
   const scanned=engine.globe_tiles(now,height)===1;
   return {row:tileRow,scanned};
  },relayPartsPolicy.earth,resource(79));
- const photos=sceneRender.earthAsset(getComputedStyle(main).getPropertyValue("--earth-fallback"),upgradedSky);
+ const photos=sceneRender.earthAsset(getComputedStyle(main),upgradedSky);
  [earthTexture,moonTexture]=nativeImageTextures({
   gl,document,describe:(row,lane)=>sceneRender.celestialLoad(row,lane,photos.effects),
   seed:sceneRender.celestialSeed,withPort:sceneRender.withNativePort,transfer:sceneRender.celestialTransfer,

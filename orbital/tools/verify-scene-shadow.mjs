@@ -102,11 +102,17 @@ for(const low of [0,1,111456])for(const sky of [0,1])
 const css=readFileSync(new URL('../web/style.css',import.meta.url),'utf8');
 const fallback=css.match(/--earth-fallback:url\("data:image\/jpeg;base64,([A-Za-z0-9+/=]+)"\)/);
 assert(fallback);
-assert.deepEqual(policy.earthAsset('   url("data:image/jpeg;base64,'+fallback[1]+'")\n',1),
+const earthAsset=(raw,sky)=>{
+ let count=0;
+ const result=policy.earthAsset({getPropertyValue(name){assert.equal(name,"--earth-fallback");count++;return raw;}},sky);
+ assert.equal(count,1,"a single computed style observation per WOSY receipt");
+ return result;
+};
+assert.deepEqual(earthAsset('   url("data:image/jpeg;base64,'+fallback[1]+'")\n',1),
  {effects:3,url:'data:image/jpeg;base64,'+fallback[1]});
-assert.deepEqual(policy.earthAsset("url('earth.jpg')",0),{effects:1,url:'earth.jpg'});
+assert.deepEqual(earthAsset("url('earth.jpg')",0),{effects:1,url:'earth.jpg'});
 for(const raw of ['', '  ', 'none', 'url("")', 'earth.jpg', 'url("unfinished)']){
- assert.deepEqual(policy.earthAsset(raw,1),{effects:2,url:''});
+ assert.deepEqual(earthAsset(raw,1),{effects:2,url:''});
 }
 const jpeg=Buffer.from(fallback[1],'base64');
 assert.equal(jpeg.length,83592);

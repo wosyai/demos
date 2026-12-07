@@ -4,6 +4,7 @@ browser=extern wasm "render_scene_browser" {
  i32(i32) renderer_char;
  i32(i32) earth_css_char;
  unsafe i32(*?u8,i32) css_property;
+ unit(i32,i32,i32) css_range;
  i32(i32) color_command;
  i32(i32) overlay_command;
  i32(i32,i32,i32) pick_command;
@@ -646,7 +647,8 @@ bool(i32) css_edge_space=fn(c){
 i32(i32,i32,i32) css_url_edge=fn(note,stop,step){
  if(note==stop){note}else{if(css_edge_space(browser.earth_css_char(note))){css_url_edge(note+step,stop,step)}else{note}}
 };
-i32(i32,i32,i32) scene_earth_css=fn(lane,n,sky){
+unit(i32) scene_earth_asset=fn(sky){
+ i32 n=scene_css_property_length("--earth-fallback");
  i32 left=css_url_edge(0,n,1);
  i32 right=css_url_edge(n-1,left-1,-1);
  bool valid=false;
@@ -656,9 +658,8 @@ i32(i32,i32,i32) scene_earth_css=fn(lane,n,sky){
    browser.earth_css_char(left+2)==108&&browser.earth_css_char(left+3)==40&&
    (quote==34||quote==39)&&browser.earth_css_char(right-1)==quote&&browser.earth_css_char(right)==41;
  };
- if(lane==0){scene_photo(if(valid){right-left-6}else{0},sky)}else{
-  if(valid){if(lane==1){left+5}else{right-1}}else{0}
- }
+ if(valid){browser.css_range(scene_photo(right-left-6,sky),left+5,right-1);}
+ else{browser.css_range(scene_photo(0,sky),0,0);};
 };
 bool(i32) css_digit=fn(c){c>=48&&c<=57};
 (i32,f64)(i32,i32,f64) css_digits=fn(at,end,value){

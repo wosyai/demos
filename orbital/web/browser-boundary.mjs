@@ -659,7 +659,7 @@ function nativeReceiptScope(names){
  }};
 }
 export async function bindSceneRenderPolicy(bytes,label="",environment=globalThis){
- let wasm,packet={},earthCss,style;
+ let wasm,packet={},earthCss,style,cssAsset;
  const decoder=new TextDecoder("utf-8",{fatal:true});
  const receipts=nativeReceiptScope(["color_command","overlay_command","pick_command","replace_target","backdrop_binding"]);
  const dispatch=nativeWebGLDispatch(),history=nativeUrlHistory(environment),numeric=nativeNumericRecord(),exchange=nativeBufferExchange();
@@ -671,6 +671,7 @@ export async function bindSceneRenderPolicy(bytes,label="",environment=globalThi
    earthCss=style.getPropertyValue(decoder.decode(new Uint8Array(wasm.memory.buffer,address,length)));
    return earthCss.length;
   },
+  css_range:(effects,start,end)=>{cssAsset={effects,url:earthCss.slice(start,end)};},
  }});
  wasm=instance.exports;dispatch.attach(wasm.memory);history.attach(wasm.memory);exchange.attach(wasm.memory);
  wasm._start();
@@ -695,12 +696,10 @@ export async function bindSceneRenderPolicy(bytes,label="",environment=globalThi
    const tile=(ordinal,lane)=>wasm.scene_material_tile(asset,ordinal,lane);
    return Array.from({length:tile(0,0)},(_,ordinal)=>[1,2,3,4,5,6,7].map(lane=>tile(ordinal,lane)));
   },
-  earthAsset(raw,sky){
-   earthCss=raw;
-   try{
-    const receipt=lane=>wasm.scene_earth_css(lane,raw.length,+sky);
-    return {effects:receipt(0),url:raw.slice(receipt(1),receipt(2))};
-   }finally{earthCss=undefined;}
+  earthAsset(computed,sky){
+   style=computed;
+   try{wasm.scene_earth_asset(+sky);return cssAsset;}
+   finally{style=earthCss=cssAsset=undefined;}
   },
   suit(viewport,transfer,pose,eye){
    const {value,records}=exchange.withRecords([pose,eye],wasm.scene_suit_prepare,viewport,transfer);
