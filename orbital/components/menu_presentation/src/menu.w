@@ -532,22 +532,11 @@ unit() keyboard_document_bindings=fn{
  keyboard_register_global(2,0,"keyup");
 };
 unit(i32,i32,std.utf8,i32) canvas_input_listener=fn(action,edge,event,options){
- std.utf8 surface_id="view";
+ std.utf8 surface_id=if(action==6){"move-stick"}else{if(action==7){"elevation-stick"}else{"view"}};
  unsafe{flight_document.listen_options(action,edge,surface_id.data,core.int_trunc<u32>(surface_id.length),event.data,core.int_trunc<u32>(event.length),options);};
 };
 unit(std.utf8) canvas_roster_release=fn(event){
  unsafe{flight_document.listen_global_options(0,5,0,event.data,core.int_trunc<u32>(event.length),1);};
-};
-unit(i32,i32,std.utf8) thumb_input_listener=fn(slot,action,event){
- std.utf8 id=if(slot==6){"move-stick"}else{"elevation-stick"};
- unsafe{flight_document.listen_options(slot,action,id.data,core.int_trunc<u32>(id.length),event.data,core.int_trunc<u32>(event.length),0);};
-};
-unit(i32) thumb_input_listeners=fn(slot){
- thumb_input_listener(slot,2,"pointerdown");
- thumb_input_listener(slot,3,"pointermove");
- thumb_input_listener(slot,4,"pointerup");
- thumb_input_listener(slot,4,"pointercancel");
- thumb_input_listener(slot,4,"lostpointercapture");
 };
 unit() canvas_input_bindings=fn{
  std.utf8 container="wosy-application";
@@ -562,8 +551,16 @@ unit() canvas_input_bindings=fn{
  canvas_input_listener(3,1,"pointerup",0);
  canvas_input_listener(3,0,"pointercancel",0);
  canvas_input_listener(3,0,"lostpointercapture",0);
- thumb_input_listeners(6);
- thumb_input_listeners(7);
+ canvas_input_listener(6,2,"pointerdown",0);
+ canvas_input_listener(6,3,"pointermove",0);
+ canvas_input_listener(6,4,"pointerup",0);
+ canvas_input_listener(6,4,"pointercancel",0);
+ canvas_input_listener(6,4,"lostpointercapture",0);
+ canvas_input_listener(7,2,"pointerdown",0);
+ canvas_input_listener(7,3,"pointermove",0);
+ canvas_input_listener(7,4,"pointerup",0);
+ canvas_input_listener(7,4,"pointercancel",0);
+ canvas_input_listener(7,4,"lostpointercapture",0);
 };
 unit(std.utf8,i32) flight_hide=fn(id,hidden){
  unsafe{flight_document.hidden(id.data,core.int_trunc<u32>(id.length),hidden);};
