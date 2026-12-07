@@ -514,6 +514,7 @@ run_runner = "render_scene_test"
 
 [targets.render_scene.artifacts.main.profiles.dev.exports]
 scene_plan = "scene_plan"
+scene_camera_commands = "scene_camera_commands"
 scene_render_color = "scene_render_color"
 scene_render_overlays = "scene_render_overlays"
 scene_color_step = "scene_color_step"

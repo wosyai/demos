@@ -204,10 +204,23 @@ export function requireCleanGpu(gl){
  if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR||gl.isContextLost())throw Error("WebGL upload failed.");
 }
 
+// Fixed WebGL operations. Slot identities and values are prescribed by the
+// producer; these bindings do not know which part of the game is drawing.
+export function nativeUniformPort(gl,program,locations){
+ const operations=[
+  ()=>gl.useProgram(program),
+  (loc,x)=>gl.uniform1i(loc,x),
+  (loc,x,y)=>gl.uniform2fv(loc,[x,y]),
+  (loc,x,y,z)=>gl.uniform3f(loc,x,y,z),
+  (loc,x,y,z,w)=>gl.uniform4f(loc,x,y,z,w),
+ ];
+ return (opcode,slot,x,y,z,w)=>operations[opcode](locations[slot],x,y,z,w);
+}
 export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
  let suitAddress,eyeAddress,wasm,packet={},gripRow,earthCss;
- let colorEffect,overlayEffect;
+ let colorEffect,overlayEffect,nativeEffect;
  const {instance}=await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
+  native_command:(...packet)=>nativeEffect(...packet),
   color_command:command=>colorEffect(command)??0,
   overlay_command:command=>overlayEffect(command)??0,
   grip_uniforms(...values){gripRow=values;},
@@ -223,6 +236,11 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]
  ]));
  return {...api,bias:api.shadowBias,
+  withNativePort(port,produce,...args){
+   nativeEffect=port;
+   try{return produce(...args);}
+   finally{nativeEffect=undefined;}
+  },
   executeColor(passes,apple,body,pick,effect){
    colorEffect=effect;
    try{return wasm.scene_render_color(passes,apple,body,pick);}

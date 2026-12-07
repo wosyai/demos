@@ -5,8 +5,19 @@ browser=extern wasm "render_scene_browser" {
  unsafe unit(*?u8,i32,*?u8,i32) suit_wire;
  unit(f64,f64) shadow_bias;
  unit(f64,f64,f64,f64,f64) grip_uniforms;
+ unit(i32,i32,f64,f64,f64,f64) native_command;
  i32(i32) color_command;
  i32(i32) overlay_command;
+};
+# OWNERSHIP: WOSY emits an ordered program bind and uniforms. Native reads
+# opcodes and location slots; the values are already complete at the ABI.
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,i32,f64,f64) scene_camera_commands=fn(x,y,z,bx,by,bz,bw,ox,oy,eva,rx,ry){
+ browser.native_command(0,0,0.0,0.0,0.0,0.0);
+ browser.native_command(3,0,x,y,z,0.0);
+ browser.native_command(4,1,bx,by,bz,bw);
+ browser.native_command(2,2,ox,oy,0.0,0.0);
+ browser.native_command(1,3,core.sint_to_float<f64>(eva),0.0,0.0,0.0);
+ browser.native_command(2,4,rx,ry,0.0,0.0);
 };
 unit(i32) scene_shadow_bias=fn(detailed){
  if(detailed!=0){browser.shadow_bias(1.1,1.3);}else{browser.shadow_bias(1.25,1.8);};

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindSceneRenderPolicy,nativeWasi} from '../web/browser-boundary.mjs';
+import {bindSceneRenderPolicy,nativeUniformPort,nativeWasi} from '../web/browser-boundary.mjs';
 const [relayPartsPath,renderScenePath]=process.argv.slice(2);
 assert.ok(relayPartsPath&&renderScenePath,'usage: verify-scene-plan.mjs RELAY_PARTS_WASM RENDER_SCENE_WASM');
 const relayModule=new WebAssembly.Module(readFileSync(relayPartsPath));
@@ -10,6 +10,19 @@ for(const {module,name} of WebAssembly.Module.imports(relayModule)){
 }
 const relay=new WebAssembly.Instance(relayModule,imports).exports;relay._start();
 const render=await bindSceneRenderPolicy(readFileSync(renderScenePath),()=>{throw Error('Unexpected GPU effect in upload planning');});
+// Exercise the actual WASM producer and the generic WebGL port, not a mock
+// WOSY command stream. A second target must not retain the first program.
+for(const identity of ['scene program','sky program']){
+ const observed=[];
+ const gl=Object.fromEntries(['useProgram','uniform1i','uniform2fv','uniform3f','uniform4f'].map(
+   op=>[op,(...args)=>observed.push([op,...args])]));
+ const port=nativeUniformPort(gl,identity,[11,12,13,14,15]);
+ render.withNativePort(port,render.cameraCommands,-1,2,-3,.9,-.1,.7,.3,1.9,2.3,1,0,1);
+ assert.deepEqual(observed,[
+  ['useProgram',identity],['uniform3f',11,-1,2,-3],['uniform4f',12,.9,-.1,.7,.3],
+  ['uniform2fv',13,[1.9,2.3]],['uniform1i',14,1],['uniform2fv',15,[0,1]],
+ ]);
+}
 let checks=0;
 for(let n=0;n<256;n++){
  const [active,playing,station,visible,intro,eva,sky,earth]=Array.from({length:8},(_,i)=>n>>i&1);
