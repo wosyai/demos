@@ -244,6 +244,14 @@ unit(i32,i32,i32,i32,f64) desktop_capture_route=fn(event,locked,available,active
   if(effect!=0||event==1){browser.event_output(18,0,0.0,at);};
  };
 };
+i32(i32,i32,i32,f64) desktop_lock_request=fn(locked,available,active,at){
+ i32 receipt=desktop_capture(0,locked,available,active);
+ if(receipt!=2){receipt}else{
+  if(browser.request_pointer_lock()!=0){1}else{
+   desktop_capture_route(1,locked,available,active,at);0
+  }
+ }
+};
 unit(i32,i32,i32,i32,i32,i32,i32,f64,f64) desktop_motion_route=fn(active,playing,locked,target,buttons,touch,phase,x,y){
  i32 source=desktop_motion(active,playing,locked,target,buttons,touch,x,y);
  if(source!=0){pointer_look(phase,source-1,x,y);};
@@ -384,7 +392,7 @@ unit(i32,i32,i32,i32,i32,i32,f64) pointer_roster_route=fn(down,active,touch,surf
 unit() pointer_reset=fn{
  wheel_cancel();pointer_event(0,0,0,0.0,0.0,0.0,0.0);
 };
-unit(i32,i32,i32,i32,i32,i32,i32,f64,f64,f64) pointer_press_route=fn(active,button,touch,mouse,playing,locked,native,x,y,at){
+unit(i32,i32,i32,i32,i32,i32,i32,f64,f64,f64,i32) pointer_press_route=fn(active,button,touch,mouse,playing,locked,native,x,y,at,available){
  i32 room=contact_event(7,0,active,0,0.0,0.0);
  i32 action=pointer_press(active,button,touch,mouse,room,playing,locked);
  if(action==1){
@@ -393,7 +401,7 @@ unit(i32,i32,i32,i32,i32,i32,i32,f64,f64,f64) pointer_press_route=fn(active,butt
   if(started==1){browser.event_output(9,native,0.0,at);};
  };
  if(action==3){browser.event_output(10,0,0.0,at);};
- if(action==2||(action==4&&browser.request_pointer_lock()==0)){
+ if(action==2||(action==4&&desktop_lock_request(locked,available,active,at)==0)){
   contact_event(8,native,0,0,x,y);
   browser.event_output(9,native,0.0,at);
  };

@@ -1,4 +1,4 @@
-import {nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeFetchResourcePhase,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
+import {nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeFetchResourcePhase,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
 import {nativeBootMemoryRecords,nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let warningDocument,missionDocument;
 
@@ -98,30 +98,16 @@ function flightLifecycle(event,slot=0,nativeEvent){
  startup?.flight_lifecycle(event,slot,Number(Boolean(nativeEvent?.isTrusted)),
   Number(nativeEvent?.pointerType==="touch"),finePointer());
 }
-const plaqueGrace=new Map();
-function releasePlaqueEvent(slot){
- clearTimeout(plaqueGrace.get(slot));plaqueGrace.delete(slot);
- plaquePolicy?.wasm.plaque_dispatch(5,slot,0,0,0,0,active,phase(),0,0,0);
-}
+const plaqueDocument=nativeDocument(document);
 function plaqueNativeEvent(slot,operation,event){
- if(operation===7){invalidate();return;}
- const receive=(op,sample)=>plaquePolicy?.wasm.plaque_dispatch(op,slot,sample?.pointerId??0,
-  !!sample?.isPrimary,pointerPolicy?.active_touches()??0,sample?.pointerType==="touch",
-  active,phase(),sample?.detail??0,sample?.clientX??0,sample?.clientY??0)??0;
- if(operation===0){
-  if(!flightFailed()){releasePlaqueEvent(slot);receive(0,event);}
- }else if(operation===1||operation===2){if(receive(operation,event)===2)releasePlaqueEvent(slot);}
- else if(operation===3){
-  const delay=receive(3,event);
-  if(delay)plaqueGrace.set(slot,setTimeout(()=>releasePlaqueEvent(slot),delay));
- }else if(operation===4){
-  if(flightFailed()){event.preventDefault();releasePlaqueEvent(slot);return;}
-  const receipt=receive(4,event),action=receipt&15;
-  if(!action)event.preventDefault();
-  else if(action===2){soundSwitch.activate(event);flightLifecycle(9,receipt,event);}
-  else if(action===3){describePlaque?.();invalidate();}
-  releasePlaqueEvent(slot);receive(6);
- }
+ const receive=[
+  ()=>invalidate(),
+  (receipt)=>{soundSwitch.activate(event);flightLifecycle(9,receipt,event);},
+  ()=>{describePlaque?.();invalidate();}
+ ];
+ plaquePolicy?.nativeEvent(event,(action,receipt)=>receive[action](receipt),operation,slot,flightFailed(),
+  event?.pointerId??0,!!event?.isPrimary,pointerPolicy?.active_touches()??0,event?.pointerType==="touch",
+  active,phase(),event?.detail??0,event?.clientX??0,event?.clientY??0);
 }
 registerNativeBootEvents(document,plaqueNativeEvent,openingBoot.opening_plaque_events,0);
 const setOpeningFailure=message=>openingHostStatus(2,message);
@@ -833,17 +819,11 @@ function syncDesktopHint(){
 }
 registerNativeBootEvents(document,syncDesktopHint,openingBoot.opening_desktop_events);
 const captureEvent=kind=>pointerPolicy?.desktop_capture(kind,lockedLook(),canCaptureDesktop,active)??0;
-function captureDesktopLook(){
- const effect=captureEvent(0);
- if(effect!==2)return effect===1;
- canvas.focus({preventScroll:true});
- try{canvas.requestPointerLock()?.catch(pointerLockFailed);return true;}
- catch{pointerLockFailed();return false;}
-}
+const requestDesktopLock=nativePointerLock(canvas,()=>nativeLockEvent(null,1));
+function captureDesktopLook(){return pointerPolicy?.desktop_lock_request(lockedLook(),canCaptureDesktop,active,performance.now())??0;}
 function nativeLockEvent(event,kind){
  pointerPolicy?.desktop_capture_route(kind,lockedLook(),canCaptureDesktop,active,event?.timeStamp??performance.now());
 }
-function pointerLockFailed(){nativeLockEvent(null,1);}
 function nativeDesktopMotion(event){
  atNativeTime(event,()=>pointerPolicy?.desktop_motion_route(active,canPlay(),lockedLook(),event.target===canvas,event.buttons,event.sourceCapabilities?.firesTouchEvents,phase(),event.movementX,event.movementY));
 }
@@ -914,7 +894,7 @@ const inputReceipts=[
  ()=>syncDesktopHint(),
 ];
 function nativePointerDown(e){
- if(pointerPolicy)menuDOM.observeEvent(e,pointerPolicy.pointer_press_route,active,e.button,e.pointerType==="touch",e.pointerType==="mouse",canPlay(),lockedLook(),e.pointerId,e.clientX,e.clientY,e.timeStamp);
+ if(pointerPolicy)menuDOM.observeEvent(e,pointerPolicy.pointer_press_route,active,e.button,e.pointerType==="touch",e.pointerType==="mouse",canPlay(),lockedLook(),e.pointerId,e.clientX,e.clientY,e.timeStamp,canCaptureDesktop);
 }
 function nativePointerMove(e){
  if(pointerPolicy)atNativeTime(e,()=>menuDOM.observeEvent(e,pointerPolicy.pointer_move_route,e.pointerType==="touch",e.cancelable,phase(),e.pointerId,e.clientX,e.clientY,e.timeStamp));
@@ -1199,7 +1179,7 @@ try{
   if(kind===2){engine.tick(0,0,dx,dy);invalidate();}
   else if(kind===1)engine.input_pointer_at(dx,dy,1,dispatchTime);
   else engine.input_pointer_at(dx,dy,0,dispatchTime);
- },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;},(effect,...facts)=>inputReceipts[effect](...facts),captureDesktopLook);
+ },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;},(effect,...facts)=>inputReceipts[effect](...facts),requestDesktopLock);
  syncDesktopHint();
  requireNativeFunctions(engine,timingTrace.text(startup.flight_engine_contract));
  const handModule=await modules.module(14);
@@ -1365,7 +1345,7 @@ try{
   try{
    const response=await fetch(resource(42));
    if(!response.ok)throw Error(startupDiagnostic(19));
-   plaquePolicy=await bindPlaquePolicy(await response.arrayBuffer(),coarseShadow);
+   plaquePolicy=await bindPlaquePolicy(await response.arrayBuffer(),coarseShadow,plaqueDocument);
    wosyWall=await initWosyWall(canvas,gl,program,(sources,packet,...roles)=>{
     for(const [slot,source] of sources){if(shaderInputs.has(slot))throw Error("Duplicate native shader resource");shaderInputs.set(slot,source);}
     return composeNativeBootShaderSources(document,shaderInputs,new Map([[0,packet]]),openingBoot.opening_plaque_sources,...roles);

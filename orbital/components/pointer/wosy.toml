@@ -66,6 +66,7 @@ pointer_center = "pointer_center"
 desktop_motion = "desktop_motion"
 desktop_motion_route = "desktop_motion_route"
 desktop_capture_route = "desktop_capture_route"
+desktop_lock_request = "desktop_lock_request"
 desktop_hint = "desktop_hint"
 [targets.pointer.profiles.dev]
 main_artifact = "main"

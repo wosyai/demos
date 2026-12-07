@@ -1,7 +1,7 @@
 import {shaderResource} from './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {bindPlaquePolicy,initWosyWall} from '../web/browser-boundary.mjs';
+import {nativeDocument,bindPlaquePolicy,initWosyWall} from '../web/browser-boundary.mjs';
 const base=await readFile(process.argv[2],'utf8');
 const original=await import('data:text/javascript;base64,'+Buffer.from(base
   .replaceAll('import.meta.url','"https://example.invalid/orbital/web/wosy-plaque-full-mission.mjs"')+
@@ -9,7 +9,7 @@ const original=await import('data:text/javascript;base64,'+Buffer.from(base
 const bytes=await readFile(process.argv[3]);
 let projections=0,shown=0,cases=0,activation=0;
 for(const coarse of [false,true]){
- const q=await bindPlaquePolicy(bytes,coarse);
+ const q=await bindPlaquePolicy(bytes,coarse,nativeDocument({documentElement:{}}));
  const {wasm,forms,words}=q;
  for(const page of [0,1]){
   const accessible=page===0?[words[10]+" "+words[0],words[1],words[2]]:
@@ -91,7 +91,7 @@ let paints=0;
 for(const coarse of [false,true])for(const [width,height] of [[320,568],[390,844],[430,932],[1280,720]]){
  const a=fixture(width,height),b=fixture(width,height);
  const sa=await original.initWosyWall(a.canvas,a.gl,()=>({}),"",()=>{},{coarse});
- const policy=await bindPlaquePolicy(bytes,coarse);
+ const policy=await bindPlaquePolicy(bytes,coarse,nativeDocument({documentElement:{}}));
  const sb=await initWosyWall(b.canvas,b.gl,()=>({}),"",()=>{},{policy,resource:shaderResource});
  assert.deepEqual([a.buffers[1],a.buffers[2],a.buffers[0]],b.buffers,'mesh and depth-sample buffers');
  assert.deepEqual(a.captured.map(([tex,n])=>[tex,capture(n)]),b.captured.map(([tex,n])=>[tex,capture(n)]),'exact HTML artwork, copy, labels and CSS');
@@ -149,7 +149,7 @@ for(const coarse of [false,true])for(const [width,height] of [[320,568],[390,844
 }
 console.log(JSON.stringify({cases,projections,shown,activation,paints,exact:true,remaining:'native HTML-in-Canvas paint and driver depth-query validation not run'}));
 
-const {wasm:upload}=await bindPlaquePolicy(bytes,false);
+const {wasm:upload}=await bindPlaquePolicy(bytes,false,nativeDocument({documentElement:{}}));
 const count=upload.plaque_art_count();
 assert.equal(count,4);
 assert.deepEqual(Array.from({length:count},(_,i)=>[upload.plaque_art_variant(i,0),upload.plaque_art_variant(i,1)]),[[0,0],[0,1],[1,0],[1,1]]);

@@ -33,7 +33,7 @@ let tests=0,admitted=0,occluded=0,projections=0;
 for(const [width,height] of [[320,568],[359,780],[360,780],[390,844],[430,932],[844,390],[1120,1000],[1119,1000],[1280,720],[1920,1080]])for(const mask of [0,1,2,3,4,5,6,7]){
  const a=fixture(width,height),b=fixture(width,height);
  a.state.votes=b.state.votes=mask;a.state.available=b.state.available=false;
- const coarse=width<600,pa=await before.bindPlaquePolicy(original,coarse),pb=await after.bindPlaquePolicy(candidate,coarse);
+ const coarse=width<600,pa=await before.bindPlaquePolicy(original,coarse),pb=await after.bindPlaquePolicy(candidate,coarse,after.nativeDocument({documentElement:{}}));
  const sa=await before.initWosyWall(a.canvas,a.gl,()=>({}),"",()=>{},{policy:pa});
  const sb=await after.initWosyWall(b.canvas,b.gl,()=>({}),"",()=>{},{policy:pb,resource:shaderResource});
  assert.deepEqual(a.buffers,b.buffers,'all three complete Float32 GPU streams, including rear, mounts and points');

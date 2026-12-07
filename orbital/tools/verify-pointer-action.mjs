@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {bindPointerIntent} from "../web/browser-boundary.mjs";
+import {bindPointerIntent,nativePointerLock} from "../web/browser-boundary.mjs";
 const source=readFileSync(process.argv[2]);
 let actual=[],expected=[],lockedResult=0;
 const test=await bindPointerIntent(source,()=>0,(...p)=>actual.push(["look",...p]),()=>{},()=>0,()=>{},()=>{},
@@ -13,9 +13,9 @@ for(let mask=0;mask<128;mask++){
  const [active,nonPrimary,touch,mouse,playing,locked,lockAccepted]=Array.from({length:7},(_,i)=>mask>>i&1);
  if(touch&&mouse)continue;
  lockedResult=lockAccepted;
- for(const phase of [0,2,3])for(const cancelable of [0,1])for(const up of [0,1]){
+ for(const available of [0,1])for(const phase of [0,2,3])for(const cancelable of [0,1])for(const up of [0,1]){
   for(const x of [101,160]){
-   test.pointer_reset();reset(previous);previous.desktop_capture(3,0,1,1);test.desktop_capture(3,0,1,1);
+   test.pointer_reset();reset(previous);test.desktop_capture(1,0,1,1);previous.desktop_capture(3,0,1,1);test.desktop_capture(3,0,1,1);
    const id=19,x0=100,y0=150,at=10;
    if(touch){previous.contact_event(1,id,0,0,0,0);test.pointer_roster_route(1,1,1,1,0,id,at);
     assert.equal(test.active_touches(),previous.active_touches());}
@@ -28,12 +28,12 @@ for(let mask=0;mask<128;mask++){
     if(started===1)expected.push([9,id,0,at]);
    }
    if(press===3)expected.push([10,0,0,at]);
-   if(press===4)expected.push(["lock"]);
-   if(press===2||press===4&&!lockAccepted){
+   if(press===4&&available){expected.push(["lock"]);if(!lockAccepted)expected.push([18,0,0,at]);}
+   if(press===2||press===4&&(!available||!lockAccepted)){
     previous.contact_event(8,id,0,0,x0,y0);
     expected.push([9,id,0,at]);
    }
-   test.pointer_press_route(active,nonPrimary,touch,mouse,playing,locked,id,x0,y0,at);
+   test.pointer_press_route(active,nonPrimary,touch,mouse,playing,locked,id,x0,y0,at,available);
    assert.deepEqual(actual,expected,["press",mask]);
    clear();
    if(touch){
@@ -54,3 +54,13 @@ for(let mask=0;mask<128;mask++){
  }
 }
 console.log(`PASS ${cases} composed native pointer press/move/release parity cases`);
+
+const events=[];
+const native=nativePointerLock({focus:facts=>events.push(["focus",facts]),requestPointerLock(){
+ return Promise.reject(new Error("Native request refused"));
+}},error=>events.push(["rejected",error.message]));
+assert.equal(native(),1);
+await Promise.resolve();
+assert.deepEqual(events,[["focus",{preventScroll:true}],["rejected","Native request refused"]]);
+const failing=nativePointerLock({focus(){},requestPointerLock(){throw new Error("Sync native refusal");}},()=>assert.fail("sync failure should return a fact"));
+assert.equal(failing(),0);

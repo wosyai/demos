@@ -1,8 +1,8 @@
 import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindPlaquePolicy} from '../web/browser-boundary.mjs';
-const {wasm}=await bindPlaquePolicy(readFileSync(process.argv[2]),false);
+import {nativeDocument,bindPlaquePolicy} from '../web/browser-boundary.mjs';
+const {wasm}=await bindPlaquePolicy(readFileSync(process.argv[2]),false,nativeDocument({documentElement:{}}));
 let checks=0;
 const ck=(a,b)=>{assert.equal(a,b);checks++};
 for(let slot=0;slot<3;slot++){

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {createHash} from 'node:crypto';
-import {bindPlaquePolicy,initWosyWall} from '../web/browser-boundary.mjs';
+import {nativeDocument,bindPlaquePolicy,initWosyWall} from '../web/browser-boundary.mjs';
 
 const root=new URL(process.argv[2]);
 const manifest=JSON.parse(readFileSync(new URL('preview-receipt.json',root)));
@@ -45,7 +45,7 @@ const gl=new Proxy({NO_ERROR:0,isContextLost:()=>false,getError:()=>0,
  uniform3fv(_,values){rgb=Array.from(values);},
  drawArrays(_,start,count){assert.equal(start,0);assert(count>0);drawn++;}
 },{get:(target,key)=>target[key]??(()=>null)});
-const policy=await bindPlaquePolicy(asset('wasm/plaque.wasm'),false);
+const policy=await bindPlaquePolicy(asset('wasm/plaque.wasm'),false,nativeDocument({documentElement:{}}));
 const wall=await initWosyWall(canvas,gl,()=>({}),"",()=>{},{policy,resource:shaderResource});
 const links=Object.fromEntries(['link','start','controls'].map(name=>[name,node()]));
 wall(()=>{},new Float64Array([1,1]),ctx.orbitalSun,{eye:[0,0,0],basis:[1,0,1,0],optics:[height/width,1],roll:[1,0]},links,true,0);

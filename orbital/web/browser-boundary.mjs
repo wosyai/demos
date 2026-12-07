@@ -276,6 +276,17 @@ export function bindSwitch({policy,audio,button,storage,invalidate=()=>{}}) {
  return {activate,toggle,ready:()=>!!policy.switch(3,0,0),enabled:()=>!policy.mute(-1)};
 }
 
+// Native pointer-lock lifecycle: the caller decides when to request it.
+export function nativePointerLock(target,notifyRejected){
+ return ()=>{
+  try{
+   target.focus({preventScroll:true});
+   target.requestPointerLock()?.catch(notifyRejected);
+   return 1;
+  }catch{return 0;}
+ };
+}
+
 // Pointer events are raw browser facts and semantic ownership stays with WOSY.
 export async function bindPointerIntent(bytes,camera,look,stick,useRay,view,pickPoint,eventOutput=()=>{throw new Error("Native input receipt sink unavailable");},requestLock=()=>{throw new Error("Native pointer lock capability unavailable");}){
  const wasm=(await WebAssembly.instantiate(bytes,{pointer_view:{camera,look,stick,use_ray:useRay,view,pick_point:pickPoint??(()=>{}),event_output:eventOutput,request_pointer_lock:requestLock},wasi_snapshot_preview1:nativeWasi("Pointer controls")})).instance.exports;
@@ -2522,11 +2533,15 @@ function uploadApple(gl,program,vertex,fragment,model,bitmaps,whitePixel,attribu
 
 // DOM and HTML-in-Canvas plaque bindings.
 // Freestanding face closes back to the ledger in station meters.
-export async function bindPlaquePolicy(bytes,coarse){
+export async function bindPlaquePolicy(bytes,coarse,port){
  const decoder=new TextDecoder(),words=[],palette=[];
+ let consume=null;
  let wasm,profile,rect,projected,projectedStyles,meshPacket,summary,draw,surface,cssValues,queryFact;
  const read=(p,n)=>decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));
- wasm=(await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:nativeWasi("Station plaque"),plaque_view:{
+ wasm=(await WebAssembly.instantiate(bytes,{...port.imports,native_receipt:{receive(code,value){
+  if(!consume)throw new Error("Native receipt scope unavailable");
+  consume(code,value);
+ }},wasi_snapshot_preview1:nativeWasi("Station plaque"),plaque_view:{
   query_fact:index=>Number(queryFact(index)),probe_now:()=>performance.now(),
   css_length:slot=>cssValues[slot].length,css_unit:(slot,i)=>cssValues[slot].charCodeAt(i),
   node(parent,p,n,word){draw.node(parent,read(p,n),word<0?"":words[word]);},
@@ -2546,6 +2561,7 @@ export async function bindPlaquePolicy(bytes,coarse){
   projection_text(slot,p,n){projectedStyles[slot]+=read(p,n);},
   projection_number(slot,value,precision){projectedStyles[slot]+=value.toFixed(precision);},
  }})).instance.exports;
+ port.attach(wasm.memory);port.bindTimers(wasm.plaque_native_timer);
  wasm._start();wasm.plaque_copy(Number(coarse));wasm.plaque_palette();
  const actionKinds=Array.from({length:wasm.plaque_native_layout(0,0)},(_,index)=>words[wasm.plaque_native_layout(1,index)]);
  const forms=Array.from({length:wasm.plaque_native_layout(2,0)},(_,id)=>{
@@ -2557,6 +2573,11 @@ export async function bindPlaquePolicy(bytes,coarse){
   return form;
  });
  return {words,forms,wasm,palette,surface,actionKinds,
+ nativeEvent(event,sink,...facts){
+  const previous=consume;consume=sink;
+  try{return port.observeEvent(event,wasm.plaque_native_route,...facts);}
+  finally{consume=previous;}
+ },
  queriesReady(queries,read){
   queryFact=index=>read(queries[index]);
   try{return Boolean(wasm.plaque_query_ready());}
