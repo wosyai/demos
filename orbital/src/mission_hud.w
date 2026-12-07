@@ -137,6 +137,17 @@ touch_dom=extern wasm "native_document" {
  unit(i32) event_effect;
 };
 mission_browser=extern wasm "mission_browser" {unit(i32) effect;};
+i32(i32,f64) mission_fixture_receipt=fn(result,now){
+ if(result==0){0}else{
+  i32 accepted=mission_hud_notice(result,now);
+  if(accepted!=0){
+   mission_browser.effect(4);
+   mission_browser.effect(1);
+  };
+  if(accepted==2){mission_browser.effect(3);};
+  if(accepted==1){1}else{0}
+ }
+};
 unit() mission_refresh=fn{mission_browser.effect(1);mission_browser.effect(2);mission_browser.effect(3);};
 unit(i32,i32,i32,i32,i32,i32,i32) mission_keyboard_dispatch=fn(intent,down,input_live,asset_ready,active,playing,paused){
  if(intent==6){

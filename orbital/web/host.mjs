@@ -829,11 +829,7 @@ function releaseDesktopLook(){
  if(lockedLook())document.exitPointerLock();
 }
 function receiveFixtureAction(result){
- if(result===0)return false;
- const accepted=missionPolicy?.mission_hud_notice(result,performance.now());
- if(accepted){invalidate();updateNetworkHud();}
- if(accepted===2)updateNetworkTouch();
- return accepted===1;
+ return Boolean(missionPolicy?.mission_fixture_receipt(result,performance.now()));
 }
 function useNearbyEquipment(){
  if(!pointerPolicy?.fixture_effect(active,canPlay()))return;

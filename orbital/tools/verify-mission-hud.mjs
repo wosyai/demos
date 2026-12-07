@@ -41,8 +41,16 @@ const data=(now=100)=>{const p=e.mission_hud_view(1,0,1,1,0,0,0,now);return p?cu
 assert.equal(data(),null);
 packet=15|(1<<10);const travel=data();assert.equal(travel[7],33.4);assert(travel[5]>0);assert.equal(e.mission_metrics_render(travel[1],travel[7],travel[8]),1);assert.equal(metric,"Cooling station · 33 m");
 packet=14;intercept=2;const catchRow=data();assert.equal(catchRow[7],30);assert.equal(catchRow[8],.24);assert.equal(catchRow[5],0);
-assert.equal(e.mission_hud_notice(-(101*16+2),100),1);
+assert.equal(e.mission_fixture_receipt(-(101*16+2),100),1);
+assert.deepEqual(presentationEffects.splice(0),[4,1]);
 assert.notEqual(data(2399)[2],catchRow[2]);assert.deepEqual(data(2400),catchRow);
+assert.equal(e.mission_fixture_receipt(0,201),0);
+assert.notEqual(data(202)[2],catchRow[2], "a no-op pickup must preserve the visible notice");
+assert.equal(e.mission_fixture_receipt(42,203),0);
+assert.deepEqual(presentationEffects,[]);
+assert.equal(e.mission_fixture_receipt(4202,204),0);
+assert.deepEqual(presentationEffects.splice(0),[4,1,3]);
+assert.deepEqual(data(205),catchRow);
 packet=7;power=3;site=3;assert.equal(data()[7],12);assert.equal(data()[8],.27);
 // The first legal berth can be outside reach; pilots can move along the tether.
 intercept=0;power=0;site=1;
