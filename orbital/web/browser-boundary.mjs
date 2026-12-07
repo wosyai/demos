@@ -470,56 +470,28 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
 // A module may use this without knowing any other component or host object.
 export function nativeWebGLDispatch(){
  let receiver,memory;
- const utf8=new TextDecoder('utf-8',{fatal:true});
+ const utf8=new TextDecoder("utf-8",{fatal:true});
+ const required=name=>{
+  if(!receiver)throw new Error("Native WebGL "+name+" outside a submission");
+  return receiver;
+ };
+ const names=["execute","attribute","volume_storage","volume_define","volume_upload","integer_attribute","pixel_byte","query"];
+ const native_webgl=Object.fromEntries(names.map(name=>{
+  const method=name.replace(/_(.)/g,(_,letter)=>letter.toUpperCase());
+  return [name,(...fields)=>required(name)[method](...fields)];
+ }));
+ for(const [name,method] of [["define_uniform","defineUniform"],["block_binding","bindBlock"]]){
+  native_webgl[name]=(address,length,slot)=>{
+   if(!memory||length<1||length>4096)throw new RangeError("Invalid native WebGL name span");
+   required(name)[method](slot,utf8.decode(new Uint8Array(memory.buffer,address,length)));
+  };
+ }
  return {
   attach(wasmMemory){memory=wasmMemory;},
-  imports:{native_webgl:{
-   execute(...record){
-    if(!receiver)throw new Error("Native WebGL command outside a submission");
-    receiver.execute(...record);
-   },
-   attribute(...fields){
-    if(!receiver)throw new Error("Native WebGL attribute outside a submission");
-    receiver.attribute(...fields);
-   },
-   volume_storage(...fields){
-    if(!receiver)throw new Error("Native WebGL storage outside a submission");
-    receiver.volumeStorage(...fields);
-   },
-   volume_define(...fields){
-    if(!receiver)throw new Error("Native WebGL allocation outside a submission");
-    receiver.volumeDefine(...fields);
-   },
-   volume_upload(...fields){
-    if(!receiver)throw new Error("Native WebGL upload outside a submission");
-    receiver.volumeUpload(...fields);
-   },
-   integer_attribute(...fields){
-    if(!receiver)throw new Error("Native WebGL integer attribute outside a submission");
-    receiver.integerAttribute(...fields);
-   },
-   define_uniform(pointer,length,slot){
-    if(!receiver||!memory||length<1||length>4096)throw new Error("Invalid native WebGL location declaration");
-    receiver.defineUniform(slot,utf8.decode(new Uint8Array(memory.buffer,pointer,length)));
-   },
-   block_binding(pointer,length,slot){
-    if(!receiver||!memory||length<1||length>4096)throw new Error("Invalid native WebGL block name");
-    receiver.bindBlock(slot,utf8.decode(new Uint8Array(memory.buffer,pointer,length)));
-   },
-   pixel_byte(...fields){
-    if(!receiver)throw new Error("Native WebGL read outside a submission");
-    return receiver.pixelByte(...fields);
-   },
-   query(id){
-    if(!receiver)throw new Error("Native WebGL observation outside a submission");
-    return receiver.query(id);
-   },
-  }},
+  imports:{native_webgl},
   withNativePort(port,produce,...args){
-   const previous=receiver;
-   receiver=port;
-   try{return produce(...args);}
-   finally{receiver=previous;}
+   const previous=receiver;receiver=port;
+   try{return produce(...args);}finally{receiver=previous;}
   },
  };
 }
