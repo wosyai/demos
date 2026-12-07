@@ -10,7 +10,7 @@ const imageList=()=>dims.map(([naturalWidth,naturalHeight],i)=>({i,naturalWidth,
 const viewport=()=>{
  const log=[];
  const doc={createElement(){return {getContext(){return {clearRect(){},drawImage(image){log.push(['canvas',image.i]);}};}};}};
- const gl={NO_ERROR:0,getError:()=>0,RGBA8:1,RGBA:2,UNSIGNED_BYTE:3,TEXTURE0:4,TEXTURE_2D_ARRAY:5,TEXTURE_MIN_FILTER:6,LINEAR_MIPMAP_LINEAR:7,
+ const gl={NO_ERROR:0,isContextLost:()=>false,getError:()=>0,RGBA8:1,RGBA:2,UNSIGNED_BYTE:3,TEXTURE0:4,TEXTURE_2D_ARRAY:5,TEXTURE_MIN_FILTER:6,LINEAR_MIPMAP_LINEAR:7,
   activeTexture(){},bindTexture(){},texImage3D(...args){log.push(['alloc',args[3],args[5]]);},
   texSubImage3D(target,mip,x,y,layer,w,h,depth,fmt,type,image){log.push(['tile',layer,mip,w]);},
   generateMipmap(){log.push(['mipmap']);},texParameteri(){log.push(['filter']);}};
