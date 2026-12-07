@@ -2789,7 +2789,19 @@ export function nativeDocument(document){
  };
  return {attach(buffer){memory=buffer;},imports:{native_document:{
   title:(p,n)=>{document.title=read(p,n);},
-  text:(p,n,v,w)=>{element(p,n).textContent=read(v,w);},
+  text(p,n,v,w){
+   const node=element(p,n),value=read(v,w);
+   if(node.textContent!==value)node.textContent=value;
+  },
+  hidden:(p,n,enabled)=>{element(p,n).hidden=Boolean(enabled);},
+  class_toggle:(p,n,v,w,enabled)=>element(p,n).classList.toggle(read(v,w),Boolean(enabled)),
+  style_number(p,n,v,w,value,unit){
+   const style=element(p,n).style,name=read(v,w);
+   if(!/^[a-z][a-z-]*$/.test(name)||!Number.isFinite(value)||(unit!==0&&unit!==1))
+    throw new RangeError("Invalid native document style number");
+   const css=String(value)+(unit?"%":"");
+   if(style.getPropertyValue(name)!==css)style.setProperty(name,css);
+  },
   write_root_data:(p,n,v,w)=>root.setAttribute(attribute(p,n),read(v,w)),
   erase_root_data:(p,n)=>root.removeAttribute(attribute(p,n)),
   has_text:(p,n)=>Number(Boolean(element(p,n).textContent)),

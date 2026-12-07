@@ -1,28 +1,44 @@
 %%start
 std = namespace std "bootstrap.w";
 view = extern wasm "marker_out" {
- unsafe unit(i32,*?u8,u32) copy;
  unit(i32,f64,f64,i32,i32,f64,f64,f64,i32,i32,i32,i32,f64,f64,f64,f64) frame;
 };
-i32 field=0;
-unit(std.utf8) text=fn(s){
- unsafe {view.copy(field,s.data,core.int_trunc<u32>(s.length));};
+native=extern wasm "native_document" {
+ unsafe unit(*?u8,i32,*?u8,i32) text;
+ unsafe unit(*?u8,i32,i32) hidden;
+ unsafe unit(*?u8,i32,*?u8,i32,i32) class_toggle;
+ unsafe unit(*?u8,i32,*?u8,i32,f64,i32) style_number;
+};
+# OWNERSHIP: DOM targets, property choices, visibility and values are WOSY policy.
+unit(std.utf8,std.utf8) copy=fn(id,s){
+ unsafe{native.text(id.data,core.int_trunc<i32>(id.length),s.data,core.int_trunc<i32>(s.length));};
+};
+unit(std.utf8,i32) hidden=fn(id,hide){
+ unsafe{native.hidden(id.data,core.int_trunc<i32>(id.length),hide);};
+};
+unit(std.utf8,std.utf8,i32) flag=fn(id,name,enabled){
+ unsafe{native.class_toggle(id.data,core.int_trunc<i32>(id.length),name.data,core.int_trunc<i32>(name.length),enabled);};
+};
+unit(std.utf8,std.utf8,f64,i32) style=fn(id,name,value,dimension){
+ unsafe{native.style_number(id.data,core.int_trunc<i32>(id.length),name.data,core.int_trunc<i32>(name.length),value,dimension);};
+};
+unit(std.utf8,f64,f64) position=fn(id,x,y){
+ style(id,"left",50.0+50.0*x,1);
+ style(id,"top",50.0-50.0*y,1);
 };
 unit(i32) waypoint_text=fn(edge){
- field=0;
- if(edge==1){text("▸");}
- else{if(edge==2){text("◂");}
- else{if(edge==3){text("▴");}
- else{if(edge==4){text("▾");}else{text("◇");}}}};
+ if(edge==1){copy("waypoint","▸");}
+ else{if(edge==2){copy("waypoint","◂");}
+ else{if(edge==3){copy("waypoint","▴");}
+ else{if(edge==4){copy("waypoint","▾");}else{copy("waypoint","◇");}}}};
 };
 unit(i32) reticle_text=fn(code){
- field=1;
- if(code==4){text("→");}
- else{if(code==5){text("←");}
- else{if(code==6){text("↑");}
- else{if(code==7){text("↓");}
- else{if(code==8){text("❯");}
- else{if(code==9){text("❮");}else{text("+");}}}}}};
+ if(code==4){copy("reticle","→");}
+ else{if(code==5){copy("reticle","←");}
+ else{if(code==6){copy("reticle","↑");}
+ else{if(code==7){copy("reticle","↓");}
+ else{if(code==8){copy("reticle","❯");}
+ else{if(code==9){copy("reticle","❮");}else{copy("reticle","+");}}}}}};
 };
 f64(f64) abs=fn(v){if(v<0.0){0.0-v}else{v}};
 unit(i32,i32,i32,i32,f64,f64,i32,f64,f64,f64,f64,i32,i32,i32) marker_packet=fn(active,playing,foreground,route,px,py,edge,marker_x,marker_y,opacity,zoom,reticle,flags,override){
@@ -36,6 +52,12 @@ unit(i32,i32,i32,i32,f64,f64,i32,f64,f64,f64,f64,i32,i32,i32) marker_packet=fn(a
  i32 use_flags=if(override==0){flags}else{0};
  view.frame(target,px,py,edge,marker,x,y,alpha,visible,use_flags&1,(use_flags>>1)&1,
   if((use_flags&3)!=0){1}else{0},50.0+50.0*px,50.0-50.0*py,50.0+50.0*x,50.0-50.0*y);
+ hidden("waypoint",1-target);
+ hidden("reticle",1-marker);
+ if(target==1){position("waypoint",px,py);};
+ if(marker==1){position("reticle",x,y);style("reticle","opacity",alpha,0);};
+ flag("reticle","aim-cue",use_flags&1);
+ flag("reticle","route-aim",(use_flags>>1)&1);
  if(target==1){waypoint_text(edge);};
  if(marker==1){reticle_text(if(override==0){reticle}else{0});};
 };

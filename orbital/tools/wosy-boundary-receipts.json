@@ -49,10 +49,16 @@
   },
   "components/marker/src/marker.w": {
     "declared": [
-      "view.copy"
+      "native.class_toggle",
+      "native.hidden",
+      "native.style_number",
+      "native.text"
     ],
     "transfers": {
-      "view.copy(field,s.data,core.int_trunc<u32>(s.length))": 1
+      "native.class_toggle(id.data,core.int_trunc<i32>(id.length),name.data,core.int_trunc<i32>(name.length),enabled)": 1,
+      "native.hidden(id.data,core.int_trunc<i32>(id.length),hide)": 1,
+      "native.style_number(id.data,core.int_trunc<i32>(id.length),name.data,core.int_trunc<i32>(name.length),value,dimension)": 1,
+      "native.text(id.data,core.int_trunc<i32>(id.length),s.data,core.int_trunc<i32>(s.length))": 1
     }
   },
   "components/menu_presentation/src/control_ink.w": {

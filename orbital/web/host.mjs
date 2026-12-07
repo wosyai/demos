@@ -1,4 +1,4 @@
-import {nativeBootExports,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,createDriftProjection,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
+import {nativeBootExports,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,createDriftProjection,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
 import {readShader,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
@@ -348,27 +348,13 @@ function gesture(command,value=0,now=performance.now()){
 let pointerPolicy=null;
 const pointerContacts=createPointerContacts(()=>pointerPolicy,()=>failRequiredAsset(2,Error("Cannot register the current native pointer.")));
 const reducedCameraMotion=matchMedia("(prefers-reduced-motion: reduce)");
-const waypoint=$("waypoint"),forwardMarker=$("reticle");
+
 let markerPolicy=null, markerOverride=0;
 const markerTarget={on:false,x:0,y:0,edge:0};
 const markerForward={on:false,x:0,y:0,aim:false};
-function syncMarkerFrame(target,x,y,edge,marker,fx,fy,alpha,ink,aim,route,aimOrRoute,px,py,mx,my){
+function syncMarkerFrame(target,x,y,edge,marker,fx,fy,alpha,ink,aim,route,aimOrRoute){
  markerTarget.on=Boolean(target);markerTarget.x=x;markerTarget.y=y;markerTarget.edge=edge;
  markerForward.on=Boolean(ink);markerForward.x=fx;markerForward.y=fy;markerForward.aim=Boolean(aimOrRoute);
- waypoint.hidden=!target;forwardMarker.hidden=!marker;
- const place=(node,a,b)=>{
-  const left=a+"%",top=b+"%";
-  if(node.style.left!==left)node.style.left=left;
-  if(node.style.top!==top)node.style.top=top;
- };
- if(target)place(waypoint,px,py);
- if(marker){
-  place(forwardMarker,mx,my);
-  const opacity=String(alpha);
-  if(forwardMarker.style.opacity!==opacity)forwardMarker.style.opacity=opacity;
- }
- forwardMarker.classList.toggle("aim-cue",Boolean(aim));
- forwardMarker.classList.toggle("route-aim",Boolean(route));
 }
 function updateFlightMarkers(){
  if(!markerPolicy)return;
@@ -1379,14 +1365,11 @@ try{
   ["small","h1","p"].forEach((tag,i)=>{intro.querySelector(tag).textContent=openingText(i+1);});
  }
  if(!markerResponse.ok)throw Error("Flight marker policy could not be downloaded.");
- markerPolicy=(await WebAssembly.instantiate(await markerResponse.arrayBuffer(),{marker_out:{
-  copy(id,p,n){
-   const node=id===0?waypoint:forwardMarker;
-   const glyph=decoder.decode(new Uint8Array(markerPolicy.memory.buffer,p,n));
-   if(node.textContent!==glyph)node.textContent=glyph;
-  },
-  frame:syncMarkerFrame
- }})).instance.exports;
+ const markerDOM=nativeDocument(document);
+ markerPolicy=(await WebAssembly.instantiate(await markerResponse.arrayBuffer(),{
+  ...markerDOM.imports,marker_out:{frame:syncMarkerFrame}
+ })).instance.exports;
+ markerDOM.attach(markerPolicy.memory);
  markerPolicy._start();
  if(!flightHudResponse.ok)throw Error("Flight HUD could not be downloaded.");
  flightHud=await createFlightHud(await flightHudResponse.arrayBuffer());
