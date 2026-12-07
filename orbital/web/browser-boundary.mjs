@@ -2822,6 +2822,16 @@ export function nativeDocument(document){
    const node=element(p,n),text=staged.get(channel);
    if(op)node.setAttribute("aria-label",text);else if(node.textContent!==text)node.textContent=text;
   },
+  broadcast_pairs(name,detail,first,count){
+   if(!staged||count<0||count>32||first<0||first+2*count>1024||
+     !staged.get(name)||!staged.has(detail))throw new RangeError("Invalid native document signal");
+   const rows=Array.from({length:count},(_,i)=>[staged.get(first+i*2),staged.get(first+i*2+1)]);
+   if(rows.some(([key,value])=>!key||value===undefined)||new Set(rows.map(([key])=>key)).size!==count)
+    throw new RangeError("Invalid native document signal fields");
+   const realm=document.defaultView;
+   if(realm.parent!==realm)realm.parent.postMessage(Object.fromEntries(rows),realm.location.origin);
+   realm.dispatchEvent(new realm.CustomEvent(staged.get(name),{detail:staged.get(detail)}));
+  },
   select_node(p,n){
    if(!selection||selection.node)throw new Error("Invalid native document node selection");
    selection.node=element(p,n);

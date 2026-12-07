@@ -22,15 +22,13 @@ const openingHostStatus=(effect,text="")=>
 if(!(openingResource===0||openingResource===1)||!Number.isInteger(openingAssets)||openingAssets<0||
    !(openingMode===0||openingMode===1)||typeof embeddedOpeningFailure!=="function"){
  const error=openingContractError("The WOSY opening selector did not provide a valid route.");
- publishOpeningError(error,"opening-selector");
+ publishOpeningError(error,1);
  throw error;
 }
 const wosyHome=openingMode===1;
 let openingDebug,nativeQuality,wantsApollo,upgradedSky,upgradedPractical,stationFinish;
-function publishEntry(phase,reason){
- const kind="wosy.orbital.entry.v1";
- if(window.parent!==window)window.parent.postMessage({kind,phase,...(reason?{reason}:{})},location.origin);
- window.dispatchEvent(new CustomEvent(kind,{detail:phase}));
+function publishEntry(phase,reason=0){
+ renderNativeBootText(document,"",openingBoot?.opening_signal,phase,reason);
 }
 function openingContractError(message,cause){
  const error=Error(message+" Reload the packaged game.",{cause});
@@ -40,7 +38,7 @@ function openingContractError(message,cause){
 function publishOpeningError(error,reason){
  const message=String(error?.message??error);
  openingHostStatus(3,message);
- publishEntry("error",reason);
+ publishEntry(1,reason);
 }
 let wallView=null;
 const plaqueLink=$("wosy-plaque-link"),plaqueSummary=$("wosy-plaque-summary"),plaqueStart=$("wosy-start-action");
@@ -65,9 +63,9 @@ function openingFailureReceipt(operation,error){
 function applyOpeningFailure(effect,error,reason){
  const message=String(error?.message??error);
  openingHostStatus(effect&3,message);
- if(effect&4)publishEntry("error","opening-selector");
- if(effect&8)publishEntry("error","opening-load");
- if(effect&16)publishEntry("error",reason);
+ if(effect&4)publishEntry(1,1);
+ if(effect&8)publishEntry(1,2);
+ if(effect&16)publishEntry(1,reason);
 }
 function reportOpeningFailure(reason){applyOpeningFailure(openingFailureReceipt(1),undefined,reason);}
 let requiredAssetFailure=null;
@@ -890,7 +888,7 @@ const frameEffects=[
  },
  alpha=>renderReceipt(()=>render(alpha)),
  ()=>renderReceipt(()=>{requireCleanGpu(gl);return true;}),
- ()=>renderReceipt(()=>{clearOpening();publishEntry("running");}),
+ ()=>renderReceipt(()=>{clearOpening();publishEntry(0);}),
  time=>{updateNetworkHud();updateNetworkVisor();updateNetworkTouch();updateRelayReadiness();timing?.(time);}
 ];
 function animate(time){
@@ -1445,13 +1443,13 @@ try{
   if(!suit(4,mode,bodyReceipt))throw Error("Missing required suit geometry.");
   apolloModelActive=route===1;apolloBody=body;flightLifecycle(2);
  }catch(cause){
-  reportOpeningFailure("apollo");
+  reportOpeningFailure(3);
   throw Error("The EVA suit could not load. Reload to try again.",{cause});
  }
  if(wosyHome){
   const fail=(reason,error)=>{reportOpeningFailure(reason);throw error;};
   if(!supportsWosyWall(canvas,gl)){
-   reportOpeningFailure("html-in-canvas");
+   reportOpeningFailure(4);
    throw Error(startupDiagnostic(1));
   }
   try{
@@ -1459,7 +1457,7 @@ try{
    if(!response.ok)throw Error(startupDiagnostic(19));
    plaquePolicy=await bindPlaquePolicy(await response.arrayBuffer(),coarseShadow);
    wosyWall=await initWosyWall(canvas,gl,program,view,()=>invalidate(),{policy:plaquePolicy,resource,missingCapabilityMessage:startupDiagnostic(1),focused:()=>Object.values(plaqueActions).map(node=>document.activeElement===node||node.matches(":hover"))});}
-  catch(error){fail("plaque-art",error);}
+  catch(error){fail(5,error);}
   const words=plaquePolicy.words;
   describePlaque=()=>{
    const page=plaquePolicy.wasm.plaque_state(0,0,0,0,0);

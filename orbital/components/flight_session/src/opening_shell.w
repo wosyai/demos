@@ -192,6 +192,8 @@ opening_doc=extern wasm "native_document" {
  unsafe unit(*?u8,i32) erase_root_data;
  unsafe i32(*?u8,i32) has_text;
  unsafe unit(i32,i32,*?u8,i32) present_text;
+ unsafe unit(i32,i32,*?u8,i32) stage_text;
+ unit(i32,i32,i32,i32) broadcast_pairs;
  unsafe i32(*?u8,i32,*?u8,i32) root_data_equals;
 };
 unit(std.utf8) opening_title=fn(value){
@@ -225,6 +227,23 @@ unit(i32) opening_host_status=fn(effect){
   opening_data("wosy-opening","error");
  };
  if((effect&4)!=0&&opening_native_request()!=0){opening_erase_data("wosy-opening");};
+};
+unit(i32,std.utf8) opening_signal_text=fn(channel,value){
+ unsafe{opening_doc.stage_text(channel,0,value.data,core.int_trunc<i32>(value.length));};
+};
+unit(i32,i32) opening_signal=fn(phase,reason){
+ opening_signal_text(1,"wosy.orbital.entry.v1");
+ opening_signal_text(2,if(phase==0){"running"}else{"error"});
+ opening_signal_text(3,"kind");
+ opening_signal_text(4,"wosy.orbital.entry.v1");
+ opening_signal_text(5,"phase");
+ opening_signal_text(6,if(phase==0){"running"}else{"error"});
+ i32 pairs=if(reason>=1&&reason<=5){
+  opening_signal_text(7,"reason");
+  opening_signal_text(8,if(reason==1){"opening-selector"}else{if(reason==2){"opening-load"}else{if(reason==3){"apollo"}else{if(reason==4){"html-in-canvas"}else{"plaque-art"}}}});
+  3
+ }else{2};
+ opening_doc.broadcast_pairs(1,2,3,pairs);
 };
 unit() browser_boot_ready=fn{
  if(opening_native_request()==0){

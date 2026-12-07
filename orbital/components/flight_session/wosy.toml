@@ -98,6 +98,7 @@ opening_request = "opening_request"
 opening_native_request = "opening_native_request"
 opening_failure = "opening_failure"
 opening_host_status = "opening_host_status"
+opening_signal = "opening_signal"
 browser_boot_ready = "browser_boot_ready"
 browser_boot_load_failed = "browser_boot_load_failed"
 [targets.shell.profiles.dev]

@@ -53,7 +53,13 @@ for(const [search,branded] of cases){
  const general={textContent:""},brand={textContent:""},aria=new Map();
  const entryNodes=Object.fromEntries(['wosy-entry-kicker','wosy-entry-title','wosy-entry-description'].map(id=>[id,{textContent:""}]));
  const page={dataset:{wosyShell:payload,wosyAssets:JSON.stringify(assets)}};
- const document={baseURI:"https://example.invalid/preview/",documentElement:root,title:'Wosy — A language for agents',
+ const broadcasts=[],events=[],receiver={
+  parent:{postMessage:(value,origin)=>broadcasts.push([value,origin])},
+  location:{origin:"https://example.invalid"},
+  CustomEvent:class {constructor(type,options){this.type=type;this.detail=options.detail;}},
+  dispatchEvent:event=>events.push([event.type,event.detail])
+ };
+ const document={defaultView:receiver,baseURI:"https://example.invalid/preview/",documentElement:root,title:'Wosy — A language for agents',
    getElementById:id=>({"error":general,"wosy-opening-status":brand,"wosy-application":{setAttribute:(k,v)=>aria.set(k,v)},...entryNodes})[id]};
  await nativeBoot(document,page,()=>Promise.reject(Error("simulated module failure")),search);
  const wasm=nativeBootExports(document);
@@ -109,6 +115,19 @@ for(const [search,branded] of cases){
  assert.equal(attrs.get("data-wosy-opening"),"error");
  renderNativeBootText(document,"",wasm.opening_host_status,4);
  assert.equal(attrs.has("data-wosy-opening"),!branded);
+ const signal="wosy.orbital.entry.v1";
+ const reports=[[0,0,"running",null],[1,0,"error",null],[1,1,"error","opening-selector"],
+  [1,2,"error","opening-load"],[1,3,"error","apollo"],[1,4,"error","html-in-canvas"],[1,5,"error","plaque-art"]];
+ for(const [step,code] of reports)renderNativeBootText(document,"",wasm.opening_signal,step,code);
+ assert.deepEqual(events,reports.map(([, ,phase])=>[signal,phase]));
+ assert.deepEqual(broadcasts,reports.map(([, ,phase,reason])=>[
+  {kind:signal,phase,...(reason?{reason}:{})},"https://example.invalid"
+ ]));
+ receiver.parent=receiver;
+ renderNativeBootText(document,"",wasm.opening_signal,0,0);
+ assert.equal(broadcasts.length,reports.length);
+ assert.equal(events.length,reports.length+1);
+
  const nativeSessionQuery=nativeUrlQuery(search);
  let session;
  const sessionTrace=createFlightTraceTransport(()=>session,()=>null,{},nativeSessionQuery);
