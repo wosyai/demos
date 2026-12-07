@@ -34,9 +34,7 @@ function openingContractError(message,cause){
  return error;
 }
 function publishOpeningError(error,reason){
- const message=String(error?.message??error);
- openingHostStatus(3,message);
- publishEntry(1,reason);
+ applyOpeningFailure(19,error,reason);
 }
 let wallView=null;
 const plaqueLink=element(1),plaqueSummary=element(2),plaqueStart=element(3);
@@ -58,12 +56,8 @@ function openingFailureReceipt(operation,error){
  const contractFailed=Number(error?.name==="OpeningContractError");
  return openingFailureModel(operation,openingMode,contractFailed,0,0);
 }
-function applyOpeningFailure(effect,error,reason){
- const message=String(error?.message??error);
- openingHostStatus(effect&3,message);
- if(effect&4)publishEntry(1,1);
- if(effect&8)publishEntry(1,2);
- if(effect&16)publishEntry(1,reason);
+function applyOpeningFailure(effect,error,reason=0){
+ renderNativeBootText(document,String(error?.message??error),openingBoot.opening_failure_apply,effect,reason);
 }
 function reportOpeningFailure(reason){applyOpeningFailure(openingFailureReceipt(1),undefined,reason);}
 let requiredAssetFailure=null;

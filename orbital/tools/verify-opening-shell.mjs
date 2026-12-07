@@ -151,6 +151,16 @@ for(const [search,branded] of cases){
  assert.deepEqual(broadcasts,reports.map(([, ,phase,reason])=>[
   {kind:signal,phase,...(reason?{reason}:{})},"https://example.invalid"
  ]));
+ const firstBroadcast=broadcasts.length;
+ renderNativeBootText(document,"Single failure receipt",wasm.opening_failure_apply,31,5);
+ assert.equal(general.textContent,"Single failure receipt");
+ assert.equal(brand.textContent,"Single failure receipt");
+ assert.deepEqual(broadcasts.splice(firstBroadcast),[
+  [{kind:signal,phase:"error",reason:"opening-selector"},"https://example.invalid"],
+  [{kind:signal,phase:"error",reason:"opening-load"},"https://example.invalid"],
+  [{kind:signal,phase:"error",reason:"plaque-art"},"https://example.invalid"]
+ ]);
+ assert.deepEqual(events.splice(firstBroadcast),[[signal,"error"],[signal,"error"],[signal,"error"]]);
  receiver.parent=receiver;
  renderNativeBootText(document,"",wasm.opening_signal,0,0);
  assert.equal(broadcasts.length,reports.length);

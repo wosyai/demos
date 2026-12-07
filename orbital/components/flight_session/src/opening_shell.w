@@ -439,6 +439,12 @@ unit(i32,i32) opening_signal=fn(phase,reason){
  }else{2};
  opening_doc.broadcast_pairs(1,2,3,pairs);
 };
+unit(i32,i32) opening_failure_apply=fn(effect,reason){
+ opening_host_status(effect&3);
+ if((effect&4)!=0){opening_signal(1,1);};
+ if((effect&8)!=0){opening_signal(1,2);};
+ if((effect&16)!=0){opening_signal(1,reason);};
+};
 unit() browser_boot_ready=fn{
  if(opening_native_request()==0){
   opening_title("Orbital / Kestrel Station");
