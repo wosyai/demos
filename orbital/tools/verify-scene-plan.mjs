@@ -11,6 +11,29 @@ for(const {module,name} of WebAssembly.Module.imports(relayModule)){
 const relay=new WebAssembly.Instance(relayModule,imports).exports;relay._start();
 const render=await bindSceneRenderPolicy(readFileSync(renderScenePath));
 {
+ const observed=[],program={},fbo={};
+ const gl={FRAMEBUFFER:36160,COLOR:6144,DEPTH:6145};
+ for(const op of ['bindFramebuffer','viewport','depthMask','enable','clearBufferfv','useProgram','colorMask','uniform3f','uniform4f','uniform2fv'])
+  gl[op]=(...args)=>observed.push([op,...args]);
+ gl.getUniformLocation=(owner,name)=>{assert.equal(owner,program);return name;};
+ const port=nativeWebGLPort(gl,program,[],[fbo,null]);
+ const command=(runner,...args)=>render.withNativePort(port,runner,...args);
+ command(render.pickLocations);
+ command(render.pickPass,0,-232,-178,800,500);
+ command(render.pickCamera,-1,2,-3,.9,-.1,.7,.3,1.9,2.3,0,1,.0002,34);
+ command(render.pickPass,1,0,0,800,500);
+ command(render.pickPass,2,0,0,800,500);
+ assert.deepEqual(observed,[
+  ['bindFramebuffer',36160,fbo],['viewport',-232,-178,800,500],
+  ['depthMask',true],['enable',2929],['clearBufferfv',6144,0,[0,0,0,0]],['clearBufferfv',6145,0,[1]],
+  ['useProgram',program],['colorMask',false,false,false,false],
+  ['uniform3f','eye',-1,2,-3],['uniform4f','basis',.9,-.1,.7,.3],
+  ['uniform2fv','optics',[1.9,2.3]],['uniform2fv','roll',[0,1]],['uniform2fv','depthClip',[.0002,34]],
+  ['colorMask',true,true,true,true],['useProgram',program],
+  ['colorMask',true,true,true,true],['bindFramebuffer',36160,null],['viewport',0,0,800,500],
+ ]);
+}
+{
  const observed=[],texture={},framebuffer={};
  const gl={TEXTURE_2D:3553,FRAMEBUFFER:36160};
  for(const op of ['bindTexture','texStorage2D','texParameteri','bindFramebuffer','framebufferTexture2D','drawBuffers','readBuffer'])

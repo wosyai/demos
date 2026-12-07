@@ -361,6 +361,7 @@
       "native_gl.define_uniform(&?orbit_uniform_names[40],10,5)": 1,
       "native_gl.define_uniform(&?orbit_uniform_names[50],11,6)": 1,
       "native_gl.define_uniform(&?orbit_uniform_names[8],5,1)": 1,
+      "native_gl.define_uniform(&?pick_depth_clip_name[0],9,5)": 1,
       "native_gl.define_uniform(&?station_uniform_names[0],9,0)": 1,
       "native_gl.define_uniform(&?station_uniform_names[107],10,9)": 1,
       "native_gl.define_uniform(&?station_uniform_names[117],6,10)": 1,

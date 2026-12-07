@@ -250,6 +250,9 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   (_,buffer)=>gl.drawBuffers([buffer]),
   (_,buffer)=>gl.readBuffer(buffer),
   slot=>gl.bindTexture(gl.TEXTURE_2D,resources[slot]),
+  (index,r,g,b,a)=>gl.clearBufferfv(gl.COLOR,index,[r,g,b,a]),
+  (index,value)=>gl.clearBufferfv(gl.DEPTH,index,[value]),
+  (_,r,g,b,a)=>gl.colorMask(Boolean(r),Boolean(g),Boolean(b),Boolean(a)),
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
@@ -261,7 +264,7 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
    const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8);
    if(!command||(resource&&!(slot in resources))||(uniform&&!(slot in locations)))
     throw new RangeError("Invalid native WebGL opcode or slot");
-   return command(resource||opcode===22?slot:(locations[slot]??null),x,y,z,w);
+   return command(resource||opcode===22||opcode===31||opcode===32?slot:(locations[slot]??null),x,y,z,w);
   },
   attribute(index,count,type,normalized,stride,offset){
    gl.enableVertexAttribArray(index);gl.vertexAttribPointer(index,count,type,Boolean(normalized),stride,offset);
@@ -769,6 +772,8 @@ export function bindEquipment(gl,locations,row,visible,scenePolicy){
 }
 export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
  const fbo=gl.createFramebuffer(),color=gl.createRenderbuffer(),depth=gl.createRenderbuffer(),sample=new Uint8Array(4);
+ const port=nativeWebGLPort(gl,program.p,[],[fbo,null]);
+ scenePolicy.withNativePort(port,scenePolicy.pickLocations);
  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
  gl.bindRenderbuffer(gl.RENDERBUFFER,color);
  gl.renderbufferStorage(gl.RENDERBUFFER,gl.RGBA8,1,1);
@@ -780,24 +785,18 @@ export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  return (x,y,camera,row)=>{
   const {w,h,eye,basis,optics,roll,depthClip,eva,drawOccluder}=camera;
-  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+  const submit=(...args)=>scenePolicy.withNativePort(port,...args);
   try{
-   gl.viewport(-pick.equipment_pixel(x,w),-pick.equipment_pixel(y,h),w,h);
-   gl.depthMask(true);gl.enable(gl.DEPTH_TEST);
-   gl.clearBufferfv(gl.COLOR,0,[0,0,0,0]);gl.clearBufferfv(gl.DEPTH,0,[1]);
-   gl.useProgram(program.p);
-   gl.uniform3fv(program.eye,eye);gl.uniform4fv(program.basis,basis);
-   gl.uniform2fv(program.optics,optics);gl.uniform2fv(program.roll,roll);gl.uniform2fv(program.depthClip,depthClip);
-   gl.colorMask(false,false,false,false);
+   submit(scenePolicy.pickPass,0,-pick.equipment_pixel(x,w),-pick.equipment_pixel(y,h),w,h);
+   submit(scenePolicy.pickCamera,...eye,...basis,...optics,...roll,...depthClip);
    bindEquipment(gl,program,row,false,scenePolicy);drawOccluder(program);
-   gl.colorMask(true,true,true,true);gl.useProgram(program.p);
+   submit(scenePolicy.pickPass,1,0,0,w,h);
    const id=bindEquipment(gl,program,row,true,scenePolicy);
    drawWorld(program,eva);
    gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,sample);
    return pick.equipment_hit(sample[0],id);
   }finally{
-   gl.colorMask(true,true,true,true);
-   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
+   submit(scenePolicy.pickPass,2,0,0,w,h);
   }
  };
 }

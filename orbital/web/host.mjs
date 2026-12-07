@@ -191,10 +191,7 @@ const fs = (sun,material)=>composeShader(glsl10,view,exteriorMaterial(sun,materi
 const sfs=(sun,sky)=>composeShader(glsl12,view,sun,bindShader(glslSky,{sky}));
 // Reproject the static planet only when the helmet turns or the canvas
 // changes size. Most thrust frames keep the same view direction.
-function program(a,b) {
- const p=compileWebGLProgram(gl,a,b);
- return {p, depthClip:gl.getUniformLocation(p,"depthClip"), eye:gl.getUniformLocation(p,"eye"), basis:gl.getUniformLocation(p,"basis"), optics:gl.getUniformLocation(p,"optics"), roll:gl.getUniformLocation(p,"roll"), eva:gl.getUniformLocation(p,"eva")};
-}
+function program(a,b){return {p:compileWebGLProgram(gl,a,b)};}
 const coarseShadow=matchMedia("(pointer:coarse)").matches;
 const maxShadow=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):1024;
 let shadowSize=0, detailed=false;

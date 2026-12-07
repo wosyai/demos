@@ -22,6 +22,39 @@ unit() scene_camera_locations=fn{
   native_gl.define_uniform(&?camera_uniform_names[17],4,4);
  };
 };
+u8[9] pick_depth_clip_name=[100,101,112,116,104,67,108,105,112];
+unit() scene_pick_locations=fn{
+ scene_camera_locations();
+ unsafe{native_gl.define_uniform(&?pick_depth_clip_name[0],9,5);};
+};
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_pick_camera=fn(x,y,z,a,b,c,d,ox,oy,rx,ry,near,far){
+ native_gl.execute(3,0,x,y,z,0.0);
+ native_gl.execute(4,1,a,b,c,d);
+ native_gl.execute(2,2,ox,oy,0.0,0.0);
+ native_gl.execute(2,4,rx,ry,0.0,0.0);
+ native_gl.execute(2,5,near,far,0.0,0.0);
+};
+unit(i32,i32,i32,i32,i32) scene_pick_pass=fn(stage,x,y,w,h){
+ f64 width=core.sint_to_float<f64>(w);
+ f64 height=core.sint_to_float<f64>(h);
+ if(stage==0){
+  native_gl.execute(16,0,0.0,0.0,0.0,0.0);
+  native_gl.execute(17,0,core.sint_to_float<f64>(x),core.sint_to_float<f64>(y),width,height);
+  native_gl.execute(10,0,1.0,0.0,0.0,0.0);
+  native_gl.execute(11,0,2929.0,1.0,0.0,0.0);
+  native_gl.execute(31,0,0.0,0.0,0.0,0.0);
+  native_gl.execute(32,0,1.0,0.0,0.0,0.0);
+  native_gl.execute(0,0,0.0,0.0,0.0,0.0);
+  native_gl.execute(33,0,0.0,0.0,0.0,0.0);
+ }else{
+  native_gl.execute(33,0,1.0,1.0,1.0,1.0);
+  if(stage==1){native_gl.execute(0,0,0.0,0.0,0.0,0.0);};
+  if(stage==2){
+   native_gl.execute(16,1,0.0,0.0,0.0,0.0);
+   native_gl.execute(17,0,0.0,0.0,width,height);
+  };
+ };
+};
 u8[61] orbit_uniform_names=[101,97,114,116,104,77,97,112,112,104,111,116,111,109,111,111,110,77,97,112,109,111,111,110,82,101,97,100,121,117,112,103,114,97,100,101,100,83,107,121,101,97,114,116,104,65,110,103,108,101,111,114,98,105,116,67,101,110,116,101,114];
 unit() scene_orbit_locations=fn{
  unsafe{
