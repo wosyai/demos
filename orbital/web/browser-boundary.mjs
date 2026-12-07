@@ -719,44 +719,27 @@ export async function createContactInk(gl,program,engine,bytes,{canvasFactory=()
  };
 }
 
-// Drift uniform sink.
 let drift_projection_glsl1,drift_projection_glsl2;
-// WebAssembly receives the exact frame lanes and publishes typed draw uniforms.
-export async function bindDriftPolicy(engine,bytes,draw){
- let currentBind,currentClip,rasterScale;
- const {instance}=await WebAssembly.instantiate(bytes,{drift_scene:engine,drift_view:{
-  draw(x,y,z,vx,vy,vz,horizon,count,contact,r,g,b,vertexCount){
-   draw(currentBind,currentClip,rasterScale,x,y,z,vx,vy,vz,horizon,count,contact,r,g,b,vertexCount);
-  }
+export async function bindDriftPolicy(engine,bytes,gl,program,view){
+ let bind;
+ const owner=program(composeShader(drift_projection_glsl1,view),drift_projection_glsl2);
+ const vao=gl.createVertexArray();
+ if(!vao)throw Error("Native vertex array unavailable");
+ const port=nativeWebGLPort(gl,owner.p,[],[vao,null]),dispatch=nativeWebGLDispatch();
+ const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,drift_scene:engine,drift_view:{
+  bind_camera:()=>bind(owner),
  }});
- const policy=instance.exports;policy._start();
+ const policy=instance.exports;dispatch.attach(policy.memory);
+ policy._start();dispatch.withNativePort(port,policy.drift_locations);
  return {
   clear:policy.drift_clear,
-  step(bind,clip,raster,active,playing,station,hidden,mode,tracked,now,frame){
-   currentBind=bind;currentClip=clip;rasterScale=raster;
-   policy.drift_packet(active,playing,station,hidden,mode,tracked,now,frame[0],frame[1],frame[2],frame[5],frame[6],frame[7]);
+  step(camera,clip,raster,active,playing,station,hidden,mode,tracked,now,frame){
+   bind=camera;
+   try{
+    dispatch.withNativePort(port,policy.drift_packet,active,playing,station,hidden,mode,tracked,now,
+     frame[0],frame[1],frame[2],frame[5],frame[6],frame[7],...clip,raster);
+   }finally{bind=null;}
   }
- };
-}
-
-export function createDriftProjection(gl,program,view){
- const {p}=program(composeShader(drift_projection_glsl1,view),drift_projection_glsl2);
- const o={p};
- for(const k of ["eye","basis","optics","roll","origin","drift","depthClip","horizon","dotCount","raster","contact","tint"])
-  o[k]=gl.getUniformLocation(p,k);
- const vao=gl.createVertexArray();
- if(!vao)throw Error("Drift projection VAO unavailable");
- return function draw(bind,clip,rasterScale,x,y,z,vx,vy,vz,horizon,count,contact,r,g,b,vertexCount){
-  bind(o);
-  gl.uniform2fv(o.depthClip,clip);gl.uniform3f(o.origin,x,y,z);
-  gl.uniform3f(o.drift,vx,vy,vz);
-  gl.uniform1f(o.horizon,horizon);gl.uniform1f(o.dotCount,count);gl.uniform1f(o.raster,rasterScale);
-  gl.uniform1i(o.contact,contact);
-  gl.uniform3f(o.tint,r,g,b);
-  gl.bindVertexArray(vao);gl.depthMask(false);gl.enable(gl.BLEND);
-  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-  gl.drawArrays(gl.POINTS,0,vertexCount);
-  gl.disable(gl.BLEND);gl.depthMask(true);gl.bindVertexArray(null);
  };
 }
 

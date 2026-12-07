@@ -2,25 +2,26 @@ import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createDriftProjection as baseRenderer} from './fixtures/drift-overlay-before.mjs';
-import {createDriftProjection as newRenderer,bindDriftPolicy} from '../web/browser-boundary.mjs';
+import {bindDriftPolicy} from '../web/browser-boundary.mjs';
 const bytes=readFileSync(process.env.ORBITAL_DRIFT_WASM??new URL('../.wosy/artifacts/drift/dev/main/main',import.meta.url));
-function trace(create){
+function trace(){
  const state={calls:[],shader:[]};
- const bind=o=>{state.calls.push(['bind',Object.keys(o)]);};
- const gl=new Proxy({createVertexArray:()=>true,getUniformLocation:(p,k)=>k,POINTS:0,BLEND:1,SRC_ALPHA:2,ONE_MINUS_SRC_ALPHA:3},{
+ const bind=()=>{state.calls.push(['bind']);};
+ const gl=new Proxy({createVertexArray:()=>true,getUniformLocation:(p,k)=>k,POINTS:0,BLEND:3042,SRC_ALPHA:770,ONE_MINUS_SRC_ALPHA:771},{
   get(t,k){return t[k]??((...a)=>state.calls.push([k,...a]));}
  });
  const program=(...shader)=>{state.shader=shader;return {p:1};};
- state.draw=create(gl,program,'// shared camera GLSL');
+ state.gl=gl;state.program=program;state.view="// shared camera GLSL";
  state.bind=bind;
  return state;
 }
 export async function compareDrift(engine){
  let saved,deadline=0,horizon=0,oldSamples=0,newSamples=0;
- const a=trace(baseRenderer),b=trace(newRenderer);
- assert.deepEqual(a.shader,b.shader,'shader source parity');
+ const a=trace(),b=trace();
+ a.draw=baseRenderer(a.gl,a.program,a.view);
  const wrapper={scan_value:engine.scan_value,drift_horizon(){newSamples++;return engine.drift_horizon();}};
- const policy=await bindDriftPolicy(wrapper,bytes,b.draw);
+ const policy=await bindDriftPolicy(wrapper,bytes,b.gl,b.program,b.view);
+ assert.deepEqual(a.shader,b.shader,"shader source parity");
  function clear(){saved=null;deadline=0;horizon=0;policy.clear();}
  function step({active=true,playing=true,station=true,hidden=false,mode=0,tracked=0,now=0,raster=1,frame,clip=[1.02,.1]}){
   a.calls.length=0;b.calls.length=0;

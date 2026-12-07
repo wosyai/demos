@@ -370,6 +370,7 @@ output = "wasm-wasip1"
 builder = "drift_web"
 run_runner = "drift_test"
 [targets.drift.artifacts.main.profiles.dev.exports]
+drift_locations = "drift_locations"
 drift_packet = "drift_packet"
 drift_clear = "drift_clear"
 [targets.drift.profiles.dev]
