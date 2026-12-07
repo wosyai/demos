@@ -1,4 +1,4 @@
-import {createFlightTraceTransport} from "../web/browser-boundary.mjs";
+import {createFlightTraceTransport,nativeUrlQuery} from "../web/browser-boundary.mjs";
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -21,7 +21,7 @@ for(const [search,branded] of cases){
  const root={dataset:{wosyOpening:"selecting"}},general={textContent:""},brand={textContent:""};
  const document={currentScript:{dataset:{wosyShell:payload}},documentElement:root,title:'Wosy — A language for agents',
    getElementById:id=>({"error":general,"wosy-opening-status":brand})[id]};
- const scope={URLSearchParams,location:{search},WebAssembly,Uint8Array,atob,document,Error};
+ const scope={URLSearchParams,nativeUrlQuery,location:{search},WebAssembly,Uint8Array,atob,document,Error};
  await vm.runInNewContext(boot+'\nbootOrbitalPage(document,document.currentScript,()=>Promise.reject(Error("simulated module failure")))',scope);
  assert.equal(scope.orbitalOpeningReceipt,Number(branded),search);
  assert.equal(scope.orbitalOpeningResource,Number(branded),search);

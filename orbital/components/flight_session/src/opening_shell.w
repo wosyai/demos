@@ -15,15 +15,26 @@ i32(i32,i32,f64,f64,f64,f64) opening_value=fn(option,n,a,b,c,d){
 i32(i32,f64,f64,f64,f64,i32,f64,f64,f64,f64) opening_request=fn(en,ea,eb,ec,ed,sn,sa,sb,sc,sd){
  opening_shell(opening_value(0,en,ea,eb,ec,ed),opening_value(1,sn,sa,sb,sc,sd))
 };
-incoming=extern wasm "opening_query" { i32(i32) length; i32(i32,i32) unit_at; };
+native_query=extern wasm "native_url_query" {
+ unsafe i32(*?u8,i32) value_length;
+ unsafe i32(*?u8,i32,i32) value_unit;
+};
+u8[5] entry_query_key=[101,110,116,114,121];
+u8[4] suit_query_key=[115,117,105,116];
+i32(i32) opening_value_length=fn(field){
+ if(field==0){unsafe{native_query.value_length(&?entry_query_key[0],5)}}else{unsafe{native_query.value_length(&?suit_query_key[0],4)}}
+};
+i32(i32,i32) opening_value_unit=fn(field,index){
+ if(field==0){unsafe{native_query.value_unit(&?entry_query_key[0],5,index)}}else{unsafe{native_query.value_unit(&?suit_query_key[0],4,index)}}
+};
 f64(i32,i32) opening_word=fn(field,index){
- core.sint_to_float<f64>(incoming.unit_at(field,index))+
-  65536.0*core.sint_to_float<f64>(incoming.unit_at(field,index+1))+
-  4294967296.0*core.sint_to_float<f64>(incoming.unit_at(field,index+2))
+ core.sint_to_float<f64>(opening_value_unit(field,index))+
+  65536.0*core.sint_to_float<f64>(opening_value_unit(field,index+1))+
+  4294967296.0*core.sint_to_float<f64>(opening_value_unit(field,index+2))
 };
 i32() opening_native_request=fn{
- opening_request(incoming.length(0),opening_word(0,0),opening_word(0,3),opening_word(0,6),opening_word(0,9),
-  incoming.length(1),opening_word(1,0),opening_word(1,3),opening_word(1,6),opening_word(1,9))
+ opening_request(opening_value_length(0),opening_word(0,0),opening_word(0,3),opening_word(0,6),opening_word(0,9),
+  opening_value_length(1),opening_word(1,0),opening_word(1,3),opening_word(1,6),opening_word(1,9))
 };
 i32(i32) opening_resource=fn(route){if(route==1){1}else{if(route==0){0}else{-1}}};
 # OWNERSHIP: Slot order is engine, mission, session, menu, audio, marker, HUD, pointer, warning, spacecraft program and art, parts, contact, drift, hand, turned mesh, visor and render.

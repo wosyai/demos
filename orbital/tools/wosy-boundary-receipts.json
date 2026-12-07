@@ -7,6 +7,18 @@
       "sink.text(slot,text.data,core.int_trunc<u32>(text.length))": 1
     }
   },
+  "components/flight_session/src/opening_shell.w": {
+    "declared": [
+      "native_query.value_length",
+      "native_query.value_unit"
+    ],
+    "transfers": {
+      "native_query.value_length(&?entry_query_key[0],5)": 1,
+      "native_query.value_length(&?suit_query_key[0],4)": 1,
+      "native_query.value_unit(&?entry_query_key[0],5,index)": 1,
+      "native_query.value_unit(&?suit_query_key[0],4,index)": 1
+    }
+  },
   "components/flight_session/src/opening_trace.w": {
     "declared": [
       "view.opening_field"

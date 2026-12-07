@@ -2747,6 +2747,20 @@ targetSurface=equipment_pick_glsl1;pickFragment=composeShader(equipment_pick_gls
  ]);
 }
 
+export function nativeUrlQuery(search){
+ let memory;
+ const fields=new URLSearchParams(search),decoder=new TextDecoder("utf-8",{fatal:true});
+ function query(pointer,length){
+  if(!memory||length<1||length>512)throw new RangeError("Invalid native URL query key");
+  const key=decoder.decode(new Uint8Array(memory.buffer,pointer,length));
+  return fields.get(key)??"";
+ }
+ return {attach(buffer){memory=buffer;},imports:{native_url_query:{
+  value_length:(pointer,length)=>query(pointer,length).length,
+  value_unit:(pointer,length,index)=>query(pointer,length).charCodeAt(index)||0,
+ }}};
+}
+
 // The statically branded shell is visible before any module or asset fetch.
 // The embedded WOSY selector is the only owner of URL interpretation and opening policy.
 export async function bootOrbitalPage(document,page,loadHost){
@@ -2762,12 +2776,10 @@ export async function bootOrbitalPage(document,page,loadHost){
  try{
   const bytes=page.dataset.wosyShell;
   if(!bytes)throw Error("Missing WOSY opening artifact.");
-  const q=new URLSearchParams(location.search);
-  const fields=["entry","suit"].map(key=>q.get(key)??"");
-  const {instance}=await WebAssembly.instantiate(Uint8Array.from(atob(bytes),c=>c.charCodeAt(0)),{
-   opening_query:{length:field=>fields[field].length,unit_at:(field,index)=>fields[field].charCodeAt(index)||0}
-  });
+  const query=nativeUrlQuery(location.search);
+  const {instance}=await WebAssembly.instantiate(Uint8Array.from(atob(bytes),c=>c.charCodeAt(0)),query.imports);
   opening=instance.exports;
+  query.attach(opening.memory);
   route=opening.opening_native_request();
   resource=opening.opening_resource(route);
   assets=opening.opening_asset_mask(route);
