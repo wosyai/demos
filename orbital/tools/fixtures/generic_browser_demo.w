@@ -25,6 +25,9 @@ unit(f64,f64,i32) show_sample=fn(time,value,series){
 document_port=extern wasm "native_document" {
  unsafe unit(*?u8,i32) title;
  unsafe unit(i32,i32,*?u8,i32) stage_text;
+ unit(i32,i32) stage_integer;
+ unsafe unit(*?u8,i32,f64,i32) style_rotation;
+ unsafe unit(*?u8,i32,*?u8,i32,*?u8,i32) set_attribute;
  unsafe unit(i32,i32,*?u8,i32) present_text;
  unsafe unit(*?u8,i32) select_node;
  unsafe unit(*?u8,i32,*?u8,i32) write_root_data;
@@ -55,6 +58,19 @@ unit() show_plot_document=fn{
 unit() select_plot_status=fn{
  std.utf8 status_id="plot-status";
  unsafe{document_port.select_node(status_id.data,core.int_trunc<i32>(status_id.length));};
+};
+unit(i32,f64) plot_display_count=fn(count,angle){
+ std.utf8 id="plot-status";
+ std.utf8 prefix="Samples: ";
+ std.utf8 field="data-diagram";
+ std.utf8 route="polar";
+ unsafe{
+  document_port.stage_text(12,0,prefix.data,core.int_trunc<i32>(prefix.length));
+  document_port.style_rotation(id.data,core.int_trunc<i32>(id.length),angle,1);
+  document_port.set_attribute(id.data,core.int_trunc<i32>(id.length),field.data,core.int_trunc<i32>(field.length),route.data,core.int_trunc<i32>(route.length));
+ };
+ document_port.stage_integer(12,count);
+ unsafe{document_port.present_text(12,0,id.data,core.int_trunc<i32>(id.length));};
 };
 resource=extern wasm "native_boot_resource" { unsafe unit(*?u8,i32) resource_name; };
 unit() plot_dataset=fn{

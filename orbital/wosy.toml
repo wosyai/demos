@@ -620,6 +620,7 @@ show_sample = "show_sample"
 place_plot_label = "place_plot_label"
 show_plot_document = "show_plot_document"
 select_plot_status = "select_plot_status"
+plot_display_count = "plot_display_count"
 bookmark_plot_state = "bookmark_plot_state"
 plot_dataset = "plot_dataset"
 

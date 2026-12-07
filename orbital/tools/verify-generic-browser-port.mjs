@@ -4,7 +4,7 @@ import {nativeWebGLPort,nativeWebGLDispatch,nativeDOMStyle,nativeDocument,native
 
 const wasm=readFileSync(process.argv[2]??new URL('../.wosy/artifacts/generic_browser_demo/dev/main/main',import.meta.url));
 const dispatch=nativeWebGLDispatch(), style=nativeDOMStyle();
-const rootAttrs=new Map(),status={textContent:""};
+const rootAttrs=new Map(),attrs=new Map(),status={textContent:"",style:{},setAttribute:(key,value)=>attrs.set(key,value)};
 const document={title:"",documentElement:{setAttribute:(k,v)=>rootAttrs.set(k,v)},getElementById:id=>id==="plot-status"?status:null};
 const dom=nativeDocument(document),resource=nativeResourcePort(),urls=[];
 const history=nativeUrlHistory({
@@ -40,6 +40,10 @@ assert.equal(dom.lookupNode(()=>{}),null);
 assert.throws(()=>instance.exports.select_plot_status(),Error);
 assert.equal(document.title,"Scientific sample plot");
 assert.equal(status.textContent,"Samples ready");
+dom.renderText(instance.exports.plot_display_count,132,15);
+assert.equal(status.textContent,"Samples: 132");
+assert.equal(status.style.transform,"rotate(15deg)");
+assert.deepEqual([...attrs],[["data-diagram","polar"]]);
 assert.deepEqual([...rootAttrs],[["data-plot-state","ready"]]);
 instance.exports.bookmark_plot_state();
 assert.deepEqual(urls,["https://example.invalid/data?x=17&series=profiles"]);
