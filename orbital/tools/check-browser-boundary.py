@@ -18,7 +18,7 @@ for name in sorted(js):
         raise SystemExit(f"GPU program embedded in native JavaScript: {name}")
     if re.search(r"\beval\s*\(|\bnew\s+Function\s*\(",source):
         raise SystemExit(f"Executable text in native JavaScript: {name}")
-    if re.search(r"["'](?:\.{1,2}/)+(?:assets|wasm|shaders)/",source):
+    if re.search(r"""["'](?:\.{1,2}/)+(?:assets|wasm|shaders)/""",source):
         raise SystemExit(f"Application resource path embedded in native JavaScript: {name}")
 opening=(ROOT/"components/flight_session/src/opening_shell.w").read_text(encoding="utf-8")
 refs=set(re.findall(r'"web/shaders/([A-Za-z0-9_.-]+\.glsl)"',opening))
