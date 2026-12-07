@@ -819,7 +819,7 @@ function appendObservation(wire,value){
  const keys=Object.keys(value);wire.push(7,keys.length);
  for(const key of keys){appendObservation(wire,key);appendObservation(wire,value[key]);}
 }
-export function createControlInkTransport(){
+export function createControlInkTransport(style=nativeDOMStyle()){
  let ctx,copy,gradient,knobs,memory,fields;
  const observation={
   length:i=>fields[i].length,
@@ -863,7 +863,7 @@ export function createControlInkTransport(){
   try{policy.ink_item(kind,...rect,focus,hover,caption,danger,value,mark);}
   finally{ctx=null;copy=null;gradient=null;memory=null;}
  }
- return {observe,imports:{wasi_snapshot_preview1:nativeWasi("Menu Presentation"),menu_ink_view:view,menu_observation_view:observation},
+ return {observe,imports:{...style.imports,wasi_snapshot_preview1:nativeWasi("Menu Presentation"),menu_ink_view:view,menu_observation_view:observation},
  paint(policy,canvas,item){
   paint(policy,canvas,item.kind,item.rect,[item.label,item.value,item.mark],!!item.focus,!!item.hover,
    item.caption==null?-1:Number(item.caption),!!item.danger,!!item.value,!!item.mark);
