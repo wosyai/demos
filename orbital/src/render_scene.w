@@ -682,32 +682,52 @@ i32(i32,i32,i32,i32,i32) scene_selection=fn(op,a,b,c,gpu){
 i32 material_mip_levels=10;
 i32 atlas_side=0;
 i32 atlas_ready=0;
-bool skin_loading=false;
 i32[44] atlas_seed=[211,204,193,255,143,142,139,255,216,207,189,255,207,150,82,255,84,83,83,255,117,136,150,255,128,128,128,200,128,128,128,200,217,216,212,255,213,212,209,255,207,211,210,255];
 i32(i32,i32) scene_material_shape=fn(lane,mip){
  if(lane==0){11}else{if(lane==1){12}else{if(lane==2){2}else{if(lane==3){3}
  else{if(lane==4){2}else{if(lane==5){512}
  else{if(lane==6){if(mip>=0&&mip<material_mip_levels){512>>mip}else{0}}else{if(lane==7){5}else{0}}}}}}}}
 };
-i32(i32,i32,i32,i32,i32) scene_material=fn(op,asset,complete,w,h){
- if(op==0){
-  if(w==1536&&h==1024){if(complete!=0){atlas_side=512;};512}else{0}
- }else{if(op==1){
-  if(asset<0||asset>=5){-1}
-  else{if(complete==0){0}
-  else{if(h!=512||(if(asset==0){w!=1024}else{w!=512})){ -1 }
-  else{if((atlas_ready&(1<<asset))!=0||(asset==0&&skin_loading)){-2}
-  else{if(atlas_side!=512){0}
-  else{if(asset==0){skin_loading=true;1}else{if(asset>=3){3}else{2}}}}}}}
- }else{if(op==2){
-  if(asset>=0&&asset<5){atlas_ready=atlas_ready|(1<<asset);};
-  atlas_ready
- }else{if(op==3){skin_loading=false;0}
- else{if(op==4){atlas_ready}
+i32(i32,i32) scene_material=fn(op,asset){
+ if(op==4){atlas_ready}
  else{if(op==5){if(asset>=0&&asset<44){atlas_seed[core.int_extend<u64>(asset)]}else{0}}
- else{if(op==6){if(asset==0){6}else{7+asset}}
- else{if(op==7){if(w<=0){0}else{if(h==0){(asset%w)*complete}else{(asset/w)*complete}}}
- else{0}}}}}}}}
+ else{if(op==6){if(asset==0){6}else{7+asset}}else{0}}}
+};
+i32 material_observed=0;
+i32 material_transfer_active=-1;
+i32(i32,i32,i32,i32) scene_material_transfer=fn(op,id,w,h){
+ if(op==0){
+  if(id<0||id>=6){0}else{
+   if(h!= (if(id==0){1024}else{512})||w!=(if(id==0){1536}else{if(id==1){1024}else{512}})){0}else{
+    bool already_uploaded=if(id==0){atlas_side==512}else{(atlas_ready&(1<<(id-1)))!=0};
+    if(!already_uploaded){
+    material_observed=material_observed|(1<<id);
+    };
+    1
+   }
+  }
+ }else{if(op==1){
+  if(material_transfer_active>=0){-1}else{
+   i32 waiting=material_observed;
+   i32 next=if(atlas_side==0){if((waiting&1)!=0){0}else{-1}}
+    else{if((waiting&2)!=0){1}else{if((waiting&4)!=0){2}else{if((waiting&8)!=0){3}
+    else{if((atlas_ready&7)!=7){-1}else{if((waiting&16)!=0){4}else{if((waiting&32)!=0){5}else{-1}}}}}}};
+   material_transfer_active=next;
+   next
+  }
+ }else{if(op==2){
+  if(id<0||id>=6||material_transfer_active!=id){0}else{
+   if(id==0){atlas_side=512;}else{atlas_ready=atlas_ready|(1<<(id-1));};
+   material_observed=material_observed-(1<<id);
+   material_transfer_active=-1;
+   1
+  }
+ }else{if(op==3){
+  if(id<0||id>=6||material_transfer_active!=id){0}else{
+   if(w==0){if(id==0){7}else{if(id==1){10}else{if(id<=3){2}else{0}}}}
+   else{if(w==1){if(id==0){scene_material_shape(5,0)}else{0}}else{if(w==2){scene_material_shape(1,0)}else{0}}}
+  }
+ }else{0}}}}
 };
 i32(i32,i32,i32) scene_material_tile=fn(asset,ordinal,lane){
  i32 side=scene_material_shape(5,0);
@@ -717,7 +737,7 @@ i32(i32,i32,i32) scene_material_tile=fn(asset,ordinal,lane){
   if(ordinal<0||ordinal>=tiles){0}else{
    i32 transfer_size=if(asset>=3){scene_material_shape(6,ordinal)}else{side};
    i32 output_level=if(asset>=3){ordinal}else{0};
-   i32 output_layer=if(asset== -1){ordinal}else{scene_material(6,asset,0,0,0)+(if(asset==0){ordinal}else{0})};
+   i32 output_layer=if(asset== -1){ordinal}else{scene_material(6,asset)+(if(asset==0){ordinal}else{0})};
    i32 output=0;
    if(lane==1&&asset<3){output=(ordinal%columns)*side;};
    if(lane==2&&asset<3){output=(ordinal/columns)*side;};
@@ -730,6 +750,7 @@ i32(i32,i32,i32) scene_material_tile=fn(asset,ordinal,lane){
  }
 };
 i32() scene_material_seed_size=fn{44};
+i32() scene_material_asset_count=fn{6};
 i32(i32,i32) scene_draw_records=fn(kind,words){
  i32 stride=if(kind==0){4}else{if(kind==1){7}else{10}};
  if(words<0||words%stride!=0){0}else{words/stride}

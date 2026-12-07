@@ -91,6 +91,8 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         str(assets/'art/kenney-apple.glb')],cwd=root,check=True)
     for verifier,role in (('verify-pointer-action.mjs','pointer'),('verify-native-plaque-lifetime.mjs','plaque')):
         subprocess.run([node,str(root/'tools'/verifier),str(wasm[role].resolve(strict=True))],cwd=root,check=True)
+    subprocess.run([node,str(root/'tools/verify-native-material-transfer.mjs'),
+        str(root/'web/browser-boundary.mjs'),str(wasm['render_scene'].resolve(strict=True))],cwd=root,check=True)
     catalog=json.loads(manifest.read_text())
     if catalog['schema']!='orbital-binary-asset-catalog-v1':
         raise ValueError('Expected the canonical binary asset catalog')

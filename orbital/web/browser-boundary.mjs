@@ -521,6 +521,66 @@ export function nativeBufferExchange(){
  };
 }
 
+// Native adapter: the producer owns readiness, upload order, GPU flags, and
+// commit; this adapter reports only Image/Canvas/WebGL outcomes.
+export function nativeArrayTexture({gl,document,texture,slot,images,source,recipe,receipt,asset,done,failed,alive,bitmap=createImageBitmap}){
+ let drawing;
+ const target=gl.TEXTURE_2D_ARRAY;
+ const put=(layer,mip,size,value)=>gl.texSubImage3D(target,mip,0,0,layer,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,value);
+ function canvasWrite(image,tiles){
+  drawing??=document.createElement("canvas");
+  const ctx=drawing.getContext("2d");
+  for(const [x,y,w,h,size,layer,mip] of tiles){
+   if(drawing.width!==size||drawing.height!==size){drawing.width=drawing.height=size;}
+   ctx.clearRect(0,0,size,size);ctx.drawImage(image,x,y,w,h,0,0,size,size);
+   put(layer,mip,size,drawing);
+  }
+ }
+ async function process(){
+  if(!alive())return;
+  const id=receipt(1,0,0,0);
+  if(id<0)return;
+  try{
+   const flags=receipt(3,id,0,0),image=images[id],tiles=recipe(id);
+   const side=receipt(3,id,1,0),layers=receipt(3,id,2,0);
+   const select=()=>{
+    requireCleanGpu(gl);
+    gl.activeTexture(gl.TEXTURE0+slot);gl.bindTexture(target,texture);
+    if(flags&1)gl.texImage3D(target,0,gl.RGBA8,side,side,layers,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   };
+   if(flags&8){
+    await image.decode();
+    const decoded=await Promise.allSettled(tiles.map(([x,y,w,h])=>bitmap(image,x,y,w,h,{premultiplyAlpha:"none",colorSpaceConversion:"none"})));
+    try{
+     if(!alive())return;
+     const fault=decoded.find(row=>row.status==="rejected");
+     if(fault)throw fault.reason;
+     select();
+     decoded.forEach(({value},i)=>{const [,,,,size,layer,mip]=tiles[i];put(layer,mip,size,value);});
+    }finally{
+     for(const row of decoded)if(row.status==="fulfilled")row.value.close();
+    }
+   }else{select();canvasWrite(image,tiles);}
+   if(flags&2)gl.generateMipmap(target);
+   if(flags&4)gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+   requireCleanGpu(gl);
+   if(!receipt(2,id,0,0))throw Error("Missing texture upload receipt.");
+   done();void process();
+  }catch(error){failed(asset(id),error);}
+ }
+ for(const [id,image] of images.entries()){
+  image.onload=()=>{
+   if(!alive())return;
+   if(!receipt(0,id,image.naturalWidth,image.naturalHeight)){
+    failed(asset(id),Error("Invalid texture dimensions."));return;
+   }
+   void process();
+  };
+  image.onerror=error=>failed(asset(id),error);
+ }
+ source(images);
+}
+
 export async function bindSceneRenderPolicy(bytes,label="",environment=globalThis){
  let wasm,packet={},earthCss;
  let colorEffect,overlayEffect;

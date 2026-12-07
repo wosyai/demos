@@ -1,4 +1,4 @@
-import {nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeFetchResourcePhase,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
+import {nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeFetchResourcePhase,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeArrayTexture,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
 import {nativeBootMemoryRecords,nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let warningDocument,missionDocument;
 
@@ -1218,60 +1218,13 @@ try{
  const placeholderLayers=materialShape(0,0);
  gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,1,1,placeholderLayers,0,gl.RGBA,gl.UNSIGNED_BYTE,Uint8Array.from({length:sceneRender.materialSeedSize()},(_,i)=>mat(5,i)));
  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
- const surfaces=new Image(),maps=Array.from({length:materialShape(7,0)},()=>new Image());
- function bindMaterials(){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);}
- function putLayers(source,recipe){
-  const tile=document.createElement("canvas"),ctx=tile.getContext("2d");
-  for(const [x,y,sw,sh,size,layer,mip] of recipe){
-   if(tile.width!==size||tile.height!==size){tile.width=tile.height=size;}
-   ctx.clearRect(0,0,size,size);
-   ctx.drawImage(source,x,y,sw,sh,0,0,size,size);
-   gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,mip,0,0,layer,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,tile);
-  }
- }
- function uploaded(id){mat(2,id);invalidate();}
- async function uploadSkin(image,recipe){
-  try{
-   await image.decode();
-   const options={premultiplyAlpha:"none",colorSpaceConversion:"none"};
-   const maps=await Promise.all(recipe.map(async ([x,y,sw,sh,size,layer,mip])=>({
-    bitmap:await createImageBitmap(image,x,y,sw,sh,options),size,layer,mip
-   })));
-   if(flightFailed()){for(const {bitmap} of maps)bitmap.close();return;}
-   bindMaterials();
-   for(const {bitmap,size,layer,mip} of maps){
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,mip,0,0,layer,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);bitmap.close();
-   }
-   gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-   requireCleanGpu(gl);
-   uploaded(0);
-  }catch(error){failRequiredAsset(5,error);}
- }
- function uploadMap(image,id){
-  const plan=mat(1,id,image.complete,image.naturalWidth,image.naturalHeight);
-  if(plan===-1){failRequiredAsset(startup.flight_material_asset(id),Error("Invalid material dimensions."));return;}
-  if(plan<=0)return;
-  const recipe=sceneRender.materialTiles(id);
-  if(plan===1)return ()=>{void uploadSkin(image,recipe);};
-  bindMaterials();
-  if(plan===2){putLayers(image,recipe);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);}
-  if(plan===3)putLayers(image,recipe);
-  return ()=>uploaded(id);
- }
- watchRequiredImage(surfaces,10,()=>{
-  const side=mat(0,0,0,surfaces.width,surfaces.height);
-  if(!side)throw Error("Invalid station surface atlas dimensions.");
-  bindMaterials();
-  gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,side,side,materialShape(1,0),0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-  putLayers(surfaces,sceneRender.materialTiles(-1));gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  return ()=>{
-   mat(0,0,1,surfaces.width,surfaces.height);
-   invalidate();maps.forEach((image,id)=>uploadRequiredAsset(startup.flight_material_asset(id),()=>uploadMap(image,id)));
-  };
+ nativeArrayTexture({gl,document,texture:surfaceTexture,slot:4,
+  images:Array.from({length:sceneRender.materialAssetCount()},()=>new Image()),
+  source:images=>assignNativeSources(images,openingBoot.opening_material_sources,resource),
+  recipe:id=>sceneRender.materialTiles(id-1),receipt:sceneRender.materialTransfer,
+  asset:id=>id===0?10:startup.flight_material_asset(id-1),done:invalidate,
+  failed:failRequiredAsset,alive:()=>!flightFailed()
  });
- maps.forEach((image,id)=>watchRequiredImage(image,startup.flight_material_asset(id),()=>uploadMap(image,id)));
- assignNativeSources([surfaces,...maps],openingBoot.opening_material_sources,resource);
  fineEarth=earthDetail(gl,space.p,()=>{invalidate(3);},(now,height)=>{
   const scanned=engine.globe_tiles(now,height)===1;
   return {row:tileRow,scanned};
