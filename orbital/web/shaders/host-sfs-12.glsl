@@ -17,11 +17,14 @@ void main(){
  p.xy=vec2(roll.x*p.x-roll.y*p.y,roll.y*p.x+roll.x*p.y);
  vec3 q=vec3(p.x,basis.z*p.y-basis.w*p.z,basis.w*p.y+basis.z*p.z);
  vec3 ray=vec3(basis.x*q.x-basis.y*q.z,q.y,basis.y*q.x+basis.x*q.z);
+ if(eva==1&&upgradedSky==1){
+   pix=vec4(orbitalExterior(ray,orbitalStars(ray),orbitCenter.xyz,orbitCenter.w),1.);return;
+ }
  // Magnitudes concentrated below the helmet's daylight exposure.
  vec2 st=vec2(atan(ray.x,-ray.z),asin(ray.y))*118.;
  vec2 stCell=floor(st);
  float occupancy=hash(stCell+13.1);
- vec3 color=vec3(.0018,.0025,.0040)+vec3(.0011,.0017,.0027)*max(0.,-ray.y);
+ vec3 color=orbitalStars(ray);
  if(occupancy>.987){
    vec2 center=.23+.54*vec2(hash(stCell+vec2(4.2,71.8)),hash(stCell+vec2(57.1,5.4)));
    vec2 displacement=fract(st)-center;
@@ -30,10 +33,6 @@ void main(){
    float psf=exp(-dot(displacement,displacement)/(radius*radius));
    vec3 spectrum=mix(vec3(1.,.81,.64),vec3(.66,.82,1.),hash(stCell+49.7));
    color+=spectrum*psf*(.050+.62*pow(magnitude,3.));
- }
- if(eva==1&&upgradedSky==1){
-   vec3 stars=starReady==1?color*.81+orbitalStars(ray):color;
-   pix=vec4(orbitalExterior(ray,stars,orbitCenter.xyz,orbitCenter.w),1.);return;
  }
  if(eva==1){
    vec3 planet=normalize(vec3(.64,-1.11,-.48));

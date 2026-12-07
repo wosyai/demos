@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {createHash} from 'node:crypto';
-import {gunzipSync} from 'node:zlib';
 import {bindPlaquePolicy,initWosyWall} from '../web/browser-boundary.mjs';
 
 const root=new URL(process.argv[2]);
@@ -20,23 +19,18 @@ assert.ok(receiver&&sunBinding,'exercise the actual bridge and stable light view
 const ctx={Float64Array,engine:null,orbitalSun:null,skyArt:null};
 const sky=vm.runInNewContext('({'+receiver[1]+'}).sky_art',ctx);
 const mod=new WebAssembly.Module(asset('wasm/engine.wasm'));
-const raw=gunzipSync(asset('assets/star-anchors.bin'));
 const imports={};
 for(const {module,name} of WebAssembly.Module.imports(mod))(imports[module]??={})[name]=()=>0;
-let tiles=0, sourceBuffer;
-Object.assign(imports.orbital,{sky_art(at,n){sourceBuffer=ctx.engine.memory.buffer;sky(at,n);},
- star_anchor_input(at,n){assert.equal(n,raw.length);new Uint8Array(ctx.engine.memory.buffer,at,n).set(raw);},
- star_anchor_upload(at,n,w,h){assert.deepEqual([n,w,h],[raw.length,1280,640]);tiles++;}
-});
+let sourceBuffer;
+imports.orbital.sky_art=(at,n)=>{sourceBuffer=ctx.engine.memory.buffer;sky(at,n);};
 ctx.engine=new WebAssembly.Instance(mod,imports).exports;
 ctx.engine._start();ctx.engine.celestial_profile();ctx.engine.material_profile();
 vm.runInNewContext(sunBinding[1],ctx);
 const expected=Array.from(ctx.orbitalSun);
 assert.equal(expected.length,3);assert(expected.every(Number.isFinite));
 const before=sourceBuffer.byteLength;
-assert.equal(ctx.engine.star_anchor_decode(raw.length),1);
-assert.equal(tiles,1);
-assert.notEqual(ctx.engine.memory.buffer,sourceBuffer,'the real atlas allocator grows normal linear memory');
+ctx.engine.memory.grow(1);
+assert.notEqual(ctx.engine.memory.buffer,sourceBuffer,'linear memory has grown');
 assert.equal(sourceBuffer.byteLength,0,'the original exported buffer actually detached');
 
 const node=()=>({style:{},setAttribute(){},append(){},remove(){},decode(){},cloneNode:node});
@@ -57,4 +51,4 @@ const links=Object.fromEntries(['link','start','controls'].map(name=>[name,node(
 wall(()=>{},new Float64Array([1,1]),ctx.orbitalSun,{eye:[0,0,0],basis:[1,0,1,0],optics:[height/width,1],roll:[1,0]},links,true,0);
 assert.equal(drawn,1);
 assert.deepEqual(rgb,expected);
-console.log(JSON.stringify({before,after:ctx.engine.memory.buffer.byteLength,tiles,drawn,solarUniform:rgb}));
+console.log(JSON.stringify({before,after:ctx.engine.memory.buffer.byteLength,drawn,solarUniform:rgb}));

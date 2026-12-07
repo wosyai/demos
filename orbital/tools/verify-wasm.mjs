@@ -5,7 +5,6 @@ import {bindAvatarRig} from '../web/browser-boundary.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {sourceStarAnchors,starAnchorFixture} from './fixtures/star-anchor-wire.mjs';
 const path=process.argv[2] ?? new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url);
 const wasm=new WebAssembly.Module(readFileSync(path));
 const flightHudPath=process.env.ORBITAL_FLIGHT_HUD_WASM??new URL('../components/flight_hud/.wosy/artifacts/menu/dev/main/main',import.meta.url);
@@ -43,7 +42,7 @@ console.log(displayCases+' HUD invalidation/contact/signal cases');
 const STATUS={"FREE FLOAT":0,"DRIFT":1,"ANCHORED":2,"TAKING HOLD":3,"RELEASING":4,"THRUST":5,"HULL CONTACT":6};
 const imports=WebAssembly.Module.imports(wasm);
 const actual=imports.map(({module,name,kind})=>`${module}.${name}:${kind}`).sort();
-const orbitalImports=['orbital.avatar_rig:function','orbital.earth_tiles:function','orbital.entry_shell:function','orbital.entry_visual:function','orbital.frame:function','orbital.hands:function','orbital.hud_view:function','orbital.indexed:function','orbital.material_art:function','orbital.render_budget:function','orbital.sky_art:function','orbital.star_anchor_input:function','orbital.star_anchor_upload:function','orbital.visual:function'];
+const orbitalImports=['orbital.avatar_rig:function','orbital.earth_tiles:function','orbital.entry_shell:function','orbital.entry_visual:function','orbital.frame:function','orbital.hands:function','orbital.hud_view:function','orbital.indexed:function','orbital.material_art:function','orbital.render_budget:function','orbital.sky_art:function','orbital.visual:function'];
 const procExit='wasi_snapshot_preview1.proc_exit:function';
 assert.deepEqual(actual,actual.includes(procExit)?[...orbitalImports,procExit]:orbitalImports,
  'expected the exact browser import contract (Orbital callbacks and optional WASI proc_exit)');
@@ -52,9 +51,7 @@ let materialArt,roomVertices,roomElements,skyArt,hudView,rendererPlan,entryMesh,
 let rigRow;
 const roomPatches=[];
 function read(p,n){assert.equal(p%4,0);return new Float32Array(engine.memory.buffer,p,n).slice();}
-const starAnchors=starAnchorFixture(sourceStarAnchors(process.env.ORBITAL_STAR_ANCHORS_ASSET),()=>engine);
 engine=new WebAssembly.Instance(wasm,{orbital:{
- ...starAnchors.bindings,
  indexed(p,n,e,ne,kind,base,first){
   assert.ok(n>0&&n%8===0&&ne>0&&ne%3===0&&e%2===0);
   const vertices=read(p,n),elements=new Uint16Array(engine.memory.buffer,e,ne).slice();
@@ -100,7 +97,7 @@ engine=new WebAssembly.Instance(wasm,{orbital:{
  },hands(p,n){hand=read(p,n);handLoads++;},
  avatar_rig(p,n){assert.equal(p%8,0);rigRow=new Float64Array(engine.memory.buffer,p,n);},
  material_art(p,n){assert.equal(n,materialLanes);assert.equal(p%8,0);materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
- sky_art(p,n){assert.equal(n,57);assert.equal(p%8,0);skyArt=new Float64Array(engine.memory.buffer,p,n).slice();},
+ sky_art(p,n){assert.equal(n,37);assert.equal(p%8,0);skyArt=new Float64Array(engine.memory.buffer,p,n).slice();},
  hud_view(p,n){assert.equal(n,23);assert.equal(p%8,0);hudView=new Float64Array(engine.memory.buffer,p,n).slice();},
  render_budget(p,n){assert.equal(n,3);assert.equal(p%8,0);rendererPlan=new Float64Array(engine.memory.buffer,p,n).slice();},
  earth_tiles(p,n){assert.equal(n,19);assert.equal(p%8,0);earthTiles=new Float64Array(engine.memory.buffer,p,n).slice();},
@@ -114,14 +111,12 @@ engine=new WebAssembly.Instance(wasm,{orbital:{
  }
 },wasi_snapshot_preview1:{proc_exit(n){throw Error("Station exited: "+n);}}}).exports;
 engine._start();
-engine.celestial_profile();engine.material_profile();starAnchors.validate();
+engine.celestial_profile();engine.material_profile();
 assert.deepEqual([...materialArt.slice(113,120)],[.11225,.62225,.63325,.63425,.71225,.63275,.62325]);
 assert.deepEqual([...materialArt.slice(120,126)],[.64625,.00006,.24,.38,.17,.08]);
 assert.deepEqual([...materialArt.slice(126)],[.652,.00006,.042,.56,.22,.48]);
 assert.deepEqual([...materialArt.slice(0,10)],[.6205,.18375,.18525,.752,.75625,-1.10,.20,-6.39,.926,.378]);
 assert.deepEqual([...materialArt.slice(22,29)],[-.001,.646,.177,0,-.77,-.64,.108]);
-assert.deepEqual([...skyArt.slice(43,51)],[1280,640,.125,4,2.007843137,1.07,.15,2.7]);
-assert.deepEqual([...skyArt.slice(51)],[.63,.87,.55,1.45,.45,.89]);
 assert.ok(Math.abs(Math.hypot(...skyArt.slice(0,3))-1)<1e-12,'one normalized Sun before drawing');
 assert.deepEqual([...skyArt.slice(9,20)],[0,.3,-5,6.4,14,.76,.57,-.31,.00372906,.06104854,.0009869]);
 assert.deepEqual([...skyArt.slice(0,9)].map(x=>x.toFixed(7)),[
@@ -860,9 +855,6 @@ for(let mask=0;mask<512;mask++){
 }
 assert.equal(engine.globe_retry(237.5),60237.5);
 assert.equal(skyArt[36],10);
-const [coreScale,coreTransfer,footprintLow,footprintHigh,headroomLow,headroomHigh]=skyArt.slice(51);
-assert.ok(0<coreScale&&coreScale<1&&0<coreTransfer&&coreTransfer<=1);
-assert.ok(0<footprintLow&&footprintLow<footprintHigh&&0<headroomLow&&headroomLow<headroomHigh&&headroomHigh<=1);
 assert.equal(engine.globe_tiles(381,342),1,'a coarse raster immediately retires detail demand');
 assert.ok(earthTiles[0]*(1-globeView[52])/globeView[52]>skyArt[36]+.001);
 assert.deepEqual([...earthTiles.slice(1,10)],Array(9).fill(-1));
@@ -919,11 +911,11 @@ visualOf(1,1280/720);
 assert.equal(engine.draw_plan(0,1280,720,1,1),1,'first projected scene uses direct sky');
 assert.equal(engine.draw_plan(0,1280,720,1,1),0,'unchanged frame is reusable');
 assert.equal(engine.draw_plan(1,1280,720,1,1),2,'an uploaded resource forces drawing but retains a steady camera');
-assert.equal(engine.sky_plan(1280,720,1,1,1,1,0),-1,'cold sky render is direct');
-assert.equal(engine.sky_plan(1280,720,1,1,1,1,0),1,'unchanged second sky warms the cached target');
-assert.equal(engine.sky_plan(1280,720,1,1,1,1,0),0,'third sky reuses the completed target');
-assert.equal(engine.sky_plan(1280,720,1,1,1,1,1),-1,'Earth page update invalidates the projected backdrop');
-assert.equal(engine.sky_plan(390,844,1,1,1,1,1),-1,'resize invalidates the projected backdrop');
+assert.equal(engine.sky_plan(1280,720,1,1,1,0),-1,'cold sky render is direct');
+assert.equal(engine.sky_plan(1280,720,1,1,1,0),1,'unchanged second sky warms the cached target');
+assert.equal(engine.sky_plan(1280,720,1,1,1,0),0,'third sky reuses the completed target');
+assert.equal(engine.sky_plan(1280,720,1,1,1,1),-1,'Earth page update invalidates the projected backdrop');
+assert.equal(engine.sky_plan(390,844,1,1,1,1),-1,'resize invalidates the projected backdrop');
 console.log('Wosy draw policy: idle skips, resource epochs, steady camera, tile texture invalidation and viewport changes passed.');
 
 engine.select_deck(1);engine.tick(0,0,0,0);

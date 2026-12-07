@@ -4195,7 +4195,6 @@ i32() hud_view=fn{
     code
 };
 unit() celestial_profile=fn{sky_art.publish();};
-i32(i32) star_anchor_decode=fn(extent){sky_art.decode_anchors(extent)};
 bool drew_view=false;
 bool saw_spin=false;
 bool drew_avatar=false;
@@ -4235,27 +4234,27 @@ bool cached_sky=false;
 bool sky_sampled=false;
 i32 cached_width=0;
 i32 cached_height=0;
-i32 cached_photo=0;i32 cached_star=0;i32 cached_moon=0;i32 cached_tiles=0;
+i32 cached_photo=0;i32 cached_moon=0;i32 cached_tiles=0;
 i32 cached_upgraded=0;
 f64[64] cached_projection=presentation;
 bool(u64) keep_planet=fn(i){
     if(i==53){true}else{presentation[i]==cached_projection[i]&&keep_planet(i+1)}
 };
-i32(i32,i32,i32,i32,i32,i32,i32) sky_plan=fn(width,height,upgraded,photo,stars,moon,tile_epoch){
+i32(i32,i32,i32,i32,i32,i32) sky_plan=fn(width,height,upgraded,photo,moon,tile_epoch){
     bool orbit_needed=presentation[15]==1.0&&upgraded==1;
     bool same=sky_sampled&&cached_width==width&&cached_height==height&&
         cached_projection[41]==presentation[41]&&cached_projection[42]==presentation[42]&&
         cached_projection[15]==presentation[15]&&cached_photo==photo&&cached_upgraded==upgraded&&
         cached_projection[46]==presentation[46]&&cached_projection[47]==presentation[47]&&
         cached_projection[44]==presentation[44]&&cached_projection[45]==presentation[45]&&
-        cached_tiles==tile_epoch&&(!orbit_needed||(cached_star==stars&&cached_moon==moon&&
+        cached_tiles==tile_epoch&&(!orbit_needed||(cached_moon==moon&&
             cached_projection[48]==presentation[48]&&keep_planet(49)));
     if(same){
         i32 action=if(cached_sky){0}else{1};
         cached_sky=true;action
     }else{
         sky_sampled=true;cached_sky=false;cached_width=width;cached_height=height;
-        cached_photo=photo;cached_star=stars;cached_moon=moon;cached_tiles=tile_epoch;cached_upgraded=upgraded;
+        cached_photo=photo;cached_moon=moon;cached_tiles=tile_epoch;cached_upgraded=upgraded;
         cached_projection=presentation;
         -1
     }

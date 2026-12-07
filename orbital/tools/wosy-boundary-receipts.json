@@ -317,14 +317,10 @@
   },
   "src/sky_art.w": {
     "declared": [
-      "bridge.sky_art",
-      "bridge.star_anchor_input",
-      "bridge.star_anchor_upload"
+      "bridge.sky_art"
     ],
     "transfers": {
-      "bridge.sky_art(core.pointer_cast<*?u8>(&?packet[0]),57)": 1,
-      "bridge.star_anchor_input(&?wire.lanes[0],extent)": 1,
-      "bridge.star_anchor_upload(&?bytes.lanes[0],core.int_trunc<i32>(pixel_count*4),anchor_width,anchor_height)": 1
+      "bridge.sky_art(core.pointer_cast<*?u8>(&?packet[0]),37)": 1
     }
   },
   "src/station_material.w": {

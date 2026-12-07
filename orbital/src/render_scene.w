@@ -280,7 +280,7 @@ i32(i32,i32) scene_photo_seed=fn(asset,lane){
 };
 i32 celestial_ready=0;
 i32(i32) scene_photo_status=fn(uploaded){
- if(uploaded>=1&&uploaded<=3){celestial_ready=celestial_ready|(1<<(uploaded-1));};
+ if(uploaded==1||uploaded==3){celestial_ready=celestial_ready|(1<<(uploaded-1));};
  celestial_ready
 };
 i32 world_epoch=0;
