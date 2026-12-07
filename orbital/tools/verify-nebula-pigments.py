@@ -143,3 +143,23 @@ if len(sys.argv)==2:
  sectors_rgb=[render(sky_camera(t)) for t in (0.,np.pi/2,np.pi,-np.pi/2)]
  Image.fromarray(np.concatenate(sectors_rgb,axis=1)).save(image.with_stem(image.stem+'-turn'))
  Image.fromarray(rear).save(image.with_stem(image.stem+'-rear-zoom'))
+
+# Isolate only the added large gas bodies. Their emission has independent
+# silhouettes and the cool shoulder survives beside the warm structures.
+effect='              +.30*gasComplex'
+assert effect in frag
+without_complexes=link(frag.replace(effect,''))
+def gas_light(view):
+ return render(view).astype(float)-render(view,without_complexes).astype(float)
+delta=gas_light((1.18,.605,1.45))
+weights=np.asarray([.2126,.7152,.0722])
+light=delta@weights
+regions,_=components(gaussian_filter(light,3)>8)
+areas=np.bincount(regions.ravel())[1:]
+assert np.count_nonzero(areas>.005*light.size)>=3, areas
+warm=gas_light((.75,.605,1.45))
+cool=gas_light((2.1,.605,1.45))
+hue=lambda rays: (rays[rays@weights>4,0]-rays[rays@weights>4,2]).mean()
+assert hue(warm)>4 and hue(cool)<-1
+assert np.max(np.abs(gas_light((4.1,.605,1.45))))<=1, 'front gas must not stamp copies on the rear band'
+print('Independent broad gas structures and warm/cool dominance pass without a sky image')
