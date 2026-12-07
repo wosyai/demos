@@ -195,8 +195,8 @@ struct copy Span {f64 enter;f64 leave;f64 normal;}
 Span(f64,f64,f64,f64,f64) slab=fn(o,u,left,right,dt){
  if(u==0.0){if(o<left||o>right){{.enter=dt+1.0;.leave= -1.0;.normal=0.0;}}else{{.enter= -1.0;.leave=dt;.normal=0.0;}}}
  else{f64 l=(left-o)/u;f64 h=(right-o)/u;{.enter=low(l,h);.leave=high(l,h);.normal=if(u>0.0){-1.0}else{1.0};}}};
-// Picking a slab-sided prop uses the same oriented body dimensions as
-// its hands, not the broad collision sphere around its visual silhouette.
+# Picking a slab-sided prop uses the same oriented body dimensions as
+# its hands, not the broad collision sphere around its visual silhouette.
 f64(i32,s.V,s.V,f64) ray_distance=fn(i,eye,ray,limit){
  if(i<0||i>=13){limit}else{
   Prop p=rows[core.int_extend<u64>(i)];
