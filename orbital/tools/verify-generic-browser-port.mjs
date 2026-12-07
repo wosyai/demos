@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {nativeWebGLPort,nativeWebGLDispatch,nativeWasi} from '../web/browser-boundary.mjs';
+import {nativeWebGLPort,nativeWebGLDispatch,nativeDOMStyle,nativeWasi} from '../web/browser-boundary.mjs';
 
 const wasm=readFileSync(process.argv[2]??new URL('../.wosy/artifacts/generic_browser_demo/dev/main/main',import.meta.url));
-const dispatch=nativeWebGLDispatch();
-const {instance}=await WebAssembly.instantiate(wasm,{...dispatch.imports,wasi_snapshot_preview1:nativeWasi('generic port fixture')});
+const dispatch=nativeWebGLDispatch(), style=nativeDOMStyle();
+const {instance}=await WebAssembly.instantiate(wasm,{...dispatch.imports,...style.imports,wasi_snapshot_preview1:nativeWasi('generic port fixture')});
 const seen=[];
 const program={};
 const timeLocation={},seriesLocation={};
@@ -14,7 +14,7 @@ const gl={
  uniform2fv:(location,value)=>seen.push(['vector',location,value]),
  uniform1i:(location,value)=>seen.push(['int',location,value]),
 };
-dispatch.attach(instance.exports.memory);
+dispatch.attach(instance.exports.memory);style.attach(instance.exports.memory);
 instance.exports._start();
 const port=nativeWebGLPort(gl,program);
 dispatch.withNativePort(port,instance.exports.declare_plot_input);
@@ -23,4 +23,7 @@ assert.throws(()=>port.execute(1,2,0,0,0,0),RangeError);
 assert.throws(()=>instance.exports.show_sample(.125,2.75,4),/outside a submission/);
 dispatch.withNativePort(port,instance.exports.show_sample,.125,2.75,4);
 assert.deepEqual(seen,[['program',program],['vector',timeLocation,[.125,2.75]],['int',seriesLocation,4]]);
-console.log('PASS independent data plot uses the unmodified Orbital WebGL transport');
+const props=new Map(),layer={style:{getPropertyValue:key=>props.get(key),setProperty:(key,value)=>props.set(key,value)}};
+style.submit(layer,instance.exports.place_plot_label,12.346);
+assert.deepEqual([...props], [['left','12.35px']]);
+console.log('PASS independent data plot uses the unmodified WebGL and DOM transport');

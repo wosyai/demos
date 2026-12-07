@@ -1,4 +1,4 @@
-import {bindMenuCSS,bindBrowserEffects,createContactInk,bindDriftPolicy,createDriftProjection,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
+import {nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,createDriftProjection,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
 import {readShader,composeShader,interactionSurfaceMix,bindShader,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
@@ -536,7 +536,7 @@ function bindMenu(packet){
 function menuString(action,...facts){
  menuText="";const state=menuPolicy[action](...facts);return {state,text:menuText};
 }
-const menuCSS=bindMenuCSS();
+const nativeStyle=nativeDOMStyle();
 function prepareHologramInterface(){
  if(!menuPolicy)return;
  const packet=readMenu();bindMenu(packet);
@@ -546,7 +546,7 @@ function prepareHologramInterface(){
  const held=visorDisplay(width,height,false)&7;
  const box=canvas.getBoundingClientRect();
  const items=[];
- const position=(node,r)=>menuCSS.position(menuPolicy,node,box.left,box.top,...r);
+ const position=(node,r)=>nativeStyle.submit(node,menuPolicy.menu_position,box.left,box.top,...r);
  const item=(node,kind,label,extra={})=>{
   if(!node)return;
   const r=node.getBoundingClientRect();
@@ -1402,7 +1402,7 @@ try{
  const controlInk=createControlInkTransport();
  const visorArt=createVisorArtTransport(()=>menuPolicy,controlInk);
  if(!menuResponse.ok)throw Error("Menu presentation could not be downloaded.");
- menuPolicy=(await WebAssembly.instantiate(await menuResponse.arrayBuffer(),{...controlInk.imports,...visorArt.imports,menu_css_browser:menuCSS.view,menu_view:{
+ menuPolicy=(await WebAssembly.instantiate(await menuResponse.arrayBuffer(),{...controlInk.imports,...visorArt.imports,...nativeStyle.imports,menu_view:{
   text(slot,part,p,n){
    const text=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));
    if(menuRows){
@@ -1417,6 +1417,7 @@ try{
   integer(slot,n){visualTelemetrySlots[slot]+=String(n);},
   fuel_ratio(value){visualFuelRatio=value;}
  }})).instance.exports;
+ nativeStyle.attach(menuPolicy.memory);
  menuPolicy._start();
  hudEffects.coastCopy=menuString("coast_copy").text;
  $("coast").textContent=hudEffects.coastCopy;

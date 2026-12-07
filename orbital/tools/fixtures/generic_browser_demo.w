@@ -3,6 +3,11 @@ native_gl=extern wasm "native_webgl" {
  unit(i32,i32,f64,f64,f64,f64) execute;
  unsafe unit(*?u8,i32,i32) define_uniform;
 };
+native_dom=extern wasm "native_dom" {unsafe unit(*?u8,i32,f64,i32) style_pixel;};
+u8[4] label_x=[108,101,102,116];
+unit(f64) place_plot_label=fn(x){
+ unsafe{native_dom.style_pixel(&?label_x[0],4,x,2);};
+};
 u8[14] inputs=[115,97,109,112,108,101,115,101,114,105,101,115,73,100];
 unit() declare_plot_input=fn{
  unsafe{

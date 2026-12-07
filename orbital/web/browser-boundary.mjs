@@ -776,15 +776,25 @@ export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
 // Canvas path/text and native observation sink.
 let hologram_controls_held_glsl1,hologram_controls_held_glsl2;
 const ALIGN=["left","center","right"];
-export function bindMenuCSS(){
- let node;
+// Write a CSS numeric value selected by the producer, never a feature ID.
+export function nativeDOMStyle(){
+ let node,memory;
+ const decode=new TextDecoder('utf-8',{fatal:true});
  return {
-  view:{pixel(slot,value,precision){
-   const property=["left","top","width","height"][slot];
-   const formatted=value.toFixed(precision)+"px";
-   if(node.style[property]!==formatted)node.style[property]=formatted;
-  }},
-  position(policy,target,...facts){node=target;try{policy.menu_position(...facts);}finally{node=null;}}
+  attach(wasmMemory){memory=wasmMemory;},
+  imports:{native_dom:{style_pixel(address,length,value,precision){
+   if(!node||!memory||length<1||length>64||precision<0||precision>8||!Number.isFinite(value))
+    throw new RangeError("Invalid native CSS pixel operation");
+   const name=decode.decode(new Uint8Array(memory.buffer,address,length));
+   if(!/^[a-z][a-z-]*$/.test(name))throw new RangeError("Invalid native CSS property");
+   const css=value.toFixed(precision)+"px";
+   if(node.style.getPropertyValue(name)!==css)node.style.setProperty(name,css);
+  }}},
+  submit(target,produce,...args){
+   const previous=node;node=target;
+   try{return produce(...args);}
+   finally{node=previous;}
+  },
  };
 }
 const color=(r,g,b,a)=>"rgba("+r+","+g+","+b+","+a+")";
@@ -853,7 +863,7 @@ export function createControlInkTransport(){
   try{policy.ink_item(kind,...rect,focus,hover,caption,danger,value,mark);}
   finally{ctx=null;copy=null;gradient=null;memory=null;}
  }
- return {observe,imports:{wasi_snapshot_preview1:nativeWasi("Menu Presentation"),menu_css_browser:bindMenuCSS().view,menu_ink_view:view,menu_observation_view:observation},
+ return {observe,imports:{wasi_snapshot_preview1:nativeWasi("Menu Presentation"),menu_ink_view:view,menu_observation_view:observation},
  paint(policy,canvas,item){
   paint(policy,canvas,item.kind,item.rect,[item.label,item.value,item.mark],!!item.focus,!!item.hover,
    item.caption==null?-1:Number(item.caption),!!item.danger,!!item.value,!!item.mark);

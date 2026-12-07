@@ -178,13 +178,18 @@ i32() menu_dom_precision=fn{1};
 f64(i32,f64,f64) menu_dom_coordinate=fn(to_page,origin,point){
  if(to_page!=0){point+origin}else{point-origin}
 };
-css_browser=extern wasm "menu_css_browser" {unit(i32,f64,i32) pixel;};
+native_dom=extern wasm "native_dom" {unsafe unit(*?u8,i32,f64,i32) style_pixel;};
+u8[18] menu_dimensions=[108,101,102,116,116,111,112,119,105,100,116,104,104,101,105,103,104,116];
 unit(f64,f64,f64,f64,f64,f64) menu_position=fn(ox,oy,x,y,w,h){
  i32 precision=menu_dom_precision();
- css_browser.pixel(0,menu_dom_coordinate(1,ox,x),precision);
- css_browser.pixel(1,menu_dom_coordinate(1,oy,y),precision);
- css_browser.pixel(2,w,precision);
- css_browser.pixel(3,h,precision);
+ f64 page_x=menu_dom_coordinate(1,ox,x);
+ f64 page_y=menu_dom_coordinate(1,oy,y);
+ unsafe{
+  native_dom.style_pixel(&?menu_dimensions[0],4,page_x,precision);
+  native_dom.style_pixel(&?menu_dimensions[4],3,page_y,precision);
+  native_dom.style_pixel(&?menu_dimensions[7],5,w,precision);
+  native_dom.style_pixel(&?menu_dimensions[12],6,h,precision);
+ };
 };
 unit() coast_copy=fn{slot=0;part=0;emit("Coast ×120");};
 i32(i32,i32) hud_color=fn(layer,mode){art.color(layer,mode)};
