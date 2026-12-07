@@ -80,3 +80,28 @@ prevents browser verification does not turn a Linux replay into one.
 
 Current status: protocol work in progress. The current two modules are not
 thin, and this document tracking the remaining choices is not a review pass.
+
+## Current resource and document boundary
+
+- The WOSY opening shell declares the logical addresses of modules, binary
+  art, every shader and the tile directory. The packager resolves only
+  validated addresses to content-addressed files or the tile directory.
+  Neither authored JS file may contain an application asset/shader path.
+  Loading still follows the original eager/lazy routes.
+- Flight/mode visibility, menu element identities and copy, secondary action
+  and retry labels, the flight HUD, mission touch buttons and the native
+  warning use bounded document effects supplied by WOSY. The DOM adapter
+  carries strings, optional row spans, attributes, style values and handles;
+  it does not map a game prompt or button ID on its own.
+- The independent scientific-plot fixture exercises the same document,
+  resource lookup, stylesheet, WebGL and visual asset functions without
+  changing those browser bindings. It does not yet use the entire entry
+  module; qualification still requires the exact two shipped modules on
+  that unrelated application.
+
+Remaining source ownership includes bootstrap and cross-module topology,
+rendering adapters and shader bindings, pointer/audio lifecycle transport,
+plaque construction/placement, and asset/rig command dispatch. Explicitly
+verify each per-feature adapter is gone rather than relying on the number of
+files, path count or a green deterministic replay. Use original fixtures for
+native API parity, then the complete fresh package and Linux gameplay gate.
