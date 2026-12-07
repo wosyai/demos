@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindSpacecraftArt} from '../web/browser-boundary.mjs';
+import {bindSpacecraftArt,nativeWasmInterlinks} from '../web/browser-boundary.mjs';
 const [enginePath,shipPath,artPath]=process.argv.slice(2);
 const raw=readFileSync(artPath), asset=raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength);
 const engineModule=new WebAssembly.Module(readFileSync(enginePath)),imports={};
@@ -12,7 +12,9 @@ for(const {module,name} of WebAssembly.Module.imports(engineModule)){
 }
 engine=new WebAssembly.Instance(engineModule,imports).exports;
 engine._start();engine.select_deck(1);engine.tick(0,0,0,0);
-const art=await bindSpacecraftArt(engine,readFileSync(shipPath),asset);
+const module=new WebAssembly.Module(readFileSync(shipPath));
+const links=nativeWasmInterlinks(module,[["ship_scene",17]],new Map([[17,engine]]));
+const art=await bindSpacecraftArt(module,links,asset);
 const camera=(eye,sign=1,optics=[1.2,1])=>({eye,basis:[sign,0,1,0],optics,roll:[1,0]});
 const cooling=camera([44,18,-30]), relay=camera([-35.6,-20.6,-37.5]), power=camera([-10,39,37]);
 assert.equal(art.rackRedraw(1,1,cooling),false,'no authored assembly yet');

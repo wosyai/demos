@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindTurnedMesh} from '../web/browser-boundary.mjs';
+import {bindTurnedMesh,nativeWasmInterlinks} from '../web/browser-boundary.mjs';
 export async function observeTurnedMesh(engine,artifact){
- const turned=await bindTurnedMesh(readFileSync(artifact),engine);
+ const module=new WebAssembly.Module(readFileSync(artifact));
+ const links=nativeWasmInterlinks(module,[["scene",17]],new Map([[17,engine]]));
+ const turned=await bindTurnedMesh(module,links);
  let powerRows=0,cartridgeRows=0,maxAngularError=0;
  return {
   sample(){

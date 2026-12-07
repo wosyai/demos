@@ -2,8 +2,10 @@ import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createContactInk as oldInk,contactPlacements} from './fixtures/contact-layout-before.mjs';
-import {createContactInk as newInk,bindContactLayout} from '../web/browser-boundary.mjs';
+import {createContactInk as newInk,bindContactLayout,nativeWasmInterlinks} from '../web/browser-boundary.mjs';
 const bytes=readFileSync(process.env.ORBITAL_CONTACT_WASM??new URL('../.wosy/artifacts/contact_layout/dev/main/main',import.meta.url));
+const module=new WebAssembly.Module(bytes);
+const links=engine=>nativeWasmInterlinks(module,[["contact_engine",17]],new Map([[17,engine]]));
 function fixture(){
  const info={verts:[],lastCount:0,uploadCount:0,labels:[],currentLabels:[],commands:[]};
  const ctx=new Proxy({clearRect(){info.commands=[];info.currentLabels=[];},fillText(...args){info.currentLabels.push(args);}}, {get(o,k){return o[k]??((...args)=>info.commands.push([k,...args]));},set(o,k,v){info.commands.push([k,v]);o[k]=v;return true;}});
@@ -23,7 +25,7 @@ export function collect(engine,relay,scan,cargo){
  return rows;
 }
 export async function makeComparator(engine=noEngine){
- const a=fixture(),b=fixture(), old=oldInk(a.gl,a.program,{canvasFactory:a.canvasFactory}), cand=await newInk(b.gl,b.program,engine,bytes,{canvasFactory:b.canvasFactory});
+ const a=fixture(),b=fixture(), old=oldInk(a.gl,a.program,{canvasFactory:a.canvasFactory}), cand=await newInk(b.gl,b.program,module,links(engine),{canvasFactory:b.canvasFactory});
  return (rows,w,h,scan=false,cargo=false)=>{
   const oldDirty=old.prepare(collect(engine,rows,scan,cargo),w,h),newDirty=cand.prepare(rows,w,h,scan,cargo);
   assert.equal(newDirty,oldDirty,'position dirty');
@@ -69,7 +71,7 @@ if(process.argv[1]===new URL(import.meta.url).pathname){
  deep.at(-1)[4]=3;deep.at(-1)[6]=99970;deep.at(-1)[7]=4;
  const last=compare(deep,390,844);assert(last.labels.some(a=>a[0]==='POWER DRIFT · 100 m'));
  const writes=[];
- const packet=await bindContactLayout(noEngine,bytes,{vertices({effect,span,count,w,h}){writes.push({effect,words:span.length,count,w,h});},text(){},ink:new Proxy({},{get(){return ()=>{}}})});
+ const packet=await bindContactLayout(module,links(noEngine),{vertices({effect,span,count,w,h}){writes.push({effect,words:span.length,count,w,h});},text(){},ink:new Proxy({},{get(){return ()=>{}}})});
  assert.equal(packet(deep,390,844),3);
  assert.equal(writes.length,1,'WOSY emits one contiguous receipt, even when composing multiple quads');
  assert.equal(writes[0].effect,1);assert.equal(writes[0].words,writes[0].count*4);

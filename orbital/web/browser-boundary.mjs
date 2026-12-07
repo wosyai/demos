@@ -482,10 +482,10 @@ export function createHologramLayout(getPolicy) {
 }
 
 // Browser boundary: immutable asset/memory transfer and receipt binding only.
-export async function bindSpacecraftArt(engine,wasm,bytes){
+export async function bindSpacecraftArt(module,links,bytes){
  let e,mesh,ranges=[],verticesView,elementsView;
  let assemblyViews,rangeSource,visibleRows;
- const {instance}=await WebAssembly.instantiate(wasm,{ship_scene:engine,ship_io:{
+ const instance=await WebAssembly.instantiate(module,{...links,ship_io:{
   range_bound:(i,lane)=>rangeSource[i].bounds[lane<3?0:1][lane%3],
   select_range:i=>visibleRows.push(rangeSource[i]),
   static_index:i=>elementsView[i],
@@ -532,7 +532,7 @@ export async function bindSpacecraftArt(engine,wasm,bytes){
  };
 }
 
-export async function bindTurnedMesh(bytes,engine){
+export async function bindTurnedMesh(module,links){
  let model,power=null;
  const output={
   buffer(pointer,length,count){
@@ -545,7 +545,7 @@ export async function bindTurnedMesh(bytes,engine){
   turn(c,s){rotation[0]=c;rotation[1]=s;}
  };
  const position=new Float32Array(3),extent=new Float32Array(3),rotation=new Float32Array(2);
- const {instance}=await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:nativeWasi("Turned mesh"),scene:{power_part:i=>engine.power_part(i)},mesh:output});
+ const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Turned mesh"),...links,mesh:output});
  const api=instance.exports;api.__original_main();
  function read(id){
   model=null;
@@ -647,10 +647,10 @@ export function bindBrowserEffects(gl,program,view,policy){
 
 // Contact atlas: Canvas2D and WebGL receipt sink.
 let contact_ink_cargo_cycle_glsl1,contact_ink_cargo_cycle_glsl2;
-export async function bindContactLayout(engine,bytes,sink){
+export async function bindContactLayout(module,links,sink){
  let rows,policy;
  const decode=new TextDecoder();
- const {instance}=await WebAssembly.instantiate(bytes,{contact_engine:engine,contact_ink:sink.ink,contact_scene:{
+ const instance=await WebAssembly.instantiate(module,{...links,contact_ink:sink.ink,contact_scene:{
   field(i,lane){return Number(rows[i][lane]);},
  },wasi_snapshot_preview1:{proc_exit(code){throw Error("Contact presentation exited: "+code);}},contact_view:{
   vertices(effect,pointer,length,count,w,h){
@@ -670,7 +670,7 @@ export async function bindContactLayout(engine,bytes,sink){
  packet.paint=policy.contact_ink;packet.atlas=policy.contact_atlas;return packet;
 }
 
-export async function createContactInk(gl,program,engine,bytes,{canvasFactory=()=>document.createElement("canvas")}={}){
+export async function createContactInk(gl,program,module,links,{canvasFactory=()=>document.createElement("canvas")}={}){
  const sheet=canvasFactory(),ctx=sheet.getContext("2d");
  if(!ctx)throw Error("Contact text surface unavailable");
 
@@ -697,7 +697,7 @@ export async function createContactInk(gl,program,engine,bytes,{canvasFactory=()
   for(const lane of text)lane.fill("");
   gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet);
  }
- const contactPacket=await bindContactLayout(engine,bytes,{ink,
+ const contactPacket=await bindContactLayout(module,links,{ink,
   theme(i,key,value){if(key<0)fonts[i]=value;else styles[i]=[key,value];},
   vertices(receipt){pending=receipt;},
   text(i,lane,value){text[lane][i]+=value;},

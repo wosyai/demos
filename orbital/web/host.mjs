@@ -1167,7 +1167,8 @@ try{
  if(!relayPartsResponse.ok)throw Error(startupDiagnostic(6));
  relayPartsPolicy=await bindRelayParts(engine,await relayPartsResponse.arrayBuffer());
  if(!spacecraftResponse.ok||!spacecraftMeshResponse.ok)throw Error(startupDiagnostic(7));
- spacecraftArt=await bindSpacecraftArt(engine,await spacecraftResponse.arrayBuffer(),await spacecraftMeshResponse.arrayBuffer());
+ const spacecraftModule=await WebAssembly.compile(await spacecraftResponse.arrayBuffer());
+ spacecraftArt=await bindSpacecraftArt(spacecraftModule,nativeBootInterlinks(document,spacecraftModule,9,producers),await spacecraftMeshResponse.arrayBuffer());
  if(!soundResponse.ok)throw Error(startupDiagnostic(8));
  soundFeed=await bindAudio({module:await soundResponse.arrayBuffer(),engine:()=>engine,device:relayAudio,continuousRelay:true,present:s=>{relaySound.textContent=s;}});
  soundSwitch=bindSwitch({policy:soundFeed,audio:relayAudio,button:relaySound,storage:soundStorage,invalidate:()=>{invalidate();}});
@@ -1263,9 +1264,11 @@ try{
   driftPolicy=await bindDriftPolicy(driftModule,nativeBootInterlinks(document,driftModule,13,producers),gl,program,view);
  }
  if(!contactResponse.ok)throw Error(startupDiagnostic(16));
- contactInk=await createContactInk(gl,program,engine,await contactResponse.arrayBuffer());
+ const contactModule=await WebAssembly.compile(await contactResponse.arrayBuffer());
+ contactInk=await createContactInk(gl,program,contactModule,nativeBootInterlinks(document,contactModule,12,producers));
  if(!meshResponse.ok)throw Error(startupDiagnostic(17));
- turnedMesh=await bindTurnedMesh(await meshResponse.arrayBuffer(),engine);
+ const meshModule=await WebAssembly.compile(await meshResponse.arrayBuffer());
+ turnedMesh=await bindTurnedMesh(meshModule,nativeBootInterlinks(document,meshModule,15,producers));
  cartridgeArt=nativeEffects.cartridge(turnedMesh,sceneRender.drawRecords(2,turnedMesh.cartridge.length));powerArt=nativeEffects.power(turnedMesh);
  if(wosyHome)bootRenderer=createVisorBoot(gl,program,visorArt,length=>sceneRender.drawRecords(1,length));
  hologramControls=createHologramControls(gl,program,menuPolicy,controlInk);

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 const {buildSpacecraftArt,visibleSpacecraft}=await import(pathToFileURL(process.argv[2]));
-import {bindSpacecraftArt} from '../web/browser-boundary.mjs';
+import {bindSpacecraftArt,nativeWasmInterlinks} from '../web/browser-boundary.mjs';
 const ab=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);
 const wasm=ab(fs.readFileSync(process.argv[3])),data=ab(fs.readFileSync(process.argv[4]));
 const game=new WebAssembly.Module(fs.readFileSync(process.argv[5]));
@@ -27,7 +27,9 @@ for(const state of ['normal','shifted','relay-damaged','power-gripped']){
   if(id!==missing)sliced.push(...ix.subarray(base,base+36));base+=36;
  }
  const actual=Uint16Array.from(sliced);
- const renderer=await bindSpacecraftArt({network_shape:q},wasm,data);
+ const module=new WebAssembly.Module(wasm);
+ const links=nativeWasmInterlinks(module,[["ship_scene",17]],new Map([[17,{network_shape:q}]]));
+ const renderer=await bindSpacecraftArt(module,links,data);
  const res=renderer.assemble(v,actual),old=buildSpacecraftArt(q,v,actual,profile);
  const buf=z=>Buffer.from(z.buffer,z.byteOffset,z.byteLength);
  assert.equal(Buffer.compare(buf(res.vertices),buf(old.vertices)),0);
