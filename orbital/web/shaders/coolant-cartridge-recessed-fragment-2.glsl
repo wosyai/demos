@@ -5,7 +5,7 @@
  out vec4 color;
  vec3 interactionLight(vec3 lit,vec3 n,vec3 v){
   float rim=1.-abs(dot(n,v));
-  return {{orbital:0}};
+  return {{@0}};
  }
  void main(){
  vec3 n=normalize(norm),v=normalize(eye-point),l=normalize(sun),h=normalize(l+v);

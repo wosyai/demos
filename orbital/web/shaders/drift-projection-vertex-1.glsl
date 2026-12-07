@@ -1,5 +1,5 @@
 #version 300 es
-{{orbital:0}}
+{{@0}}
 uniform vec3 origin;
 uniform vec3 drift;
 uniform vec2 depthClip;

@@ -24,7 +24,7 @@ def src(name):return (root/'web/shaders'/(name+'.glsl')).read_text()
 sun=re.sub(r'\{\{sky:(\d+):(\d+):(\d+)\}\}',lambda m:','.join(f'{x:.{int(m[3])}f}' for x in sky[int(m[1]):int(m[1])+int(m[2])]),src('host-sunShader-4'))
 def program(vs,fs):
  p=G.glCreateProgram();G.glAttachShader(p,shader(0x8b31,vs.encode()));G.glAttachShader(p,shader(0x8b30,fs.encode()));G.glLinkProgram(p);check('Program',p,0x8b82);return p
-depth_prog=program(src('host-depthVS-5').replace('{{orbital:0}}',sun).replace('{{orbital:1}}',src('host-skinVertex-2')),src('host-depthFS-6'))
+depth_prog=program(src('host-depthVS-5').replace('{{@0}}',sun).replace('{{@1}}',src('host-skinVertex-2')),src('host-depthFS-6'))
 v=importlib.util.spec_from_file_location('rack','tools/bake-rack-faces.py');b=importlib.util.module_from_spec(v);v.loader.exec_module(b)
 mesh=bytes(b.bake((root/'assets/spacecraft-art.mesh').read_bytes()))
 catalog=json.loads((root/'tools/browser-assets.json').read_bytes())

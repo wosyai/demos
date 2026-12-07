@@ -9,5 +9,5 @@
  out vec4 color;
  void main(){vec3 u=normalize(n);vec3 lit=albedo*(.28+.57*max(0.,dot(u,sun))+.15*max(0.,-u.y));
  float rim=1.-abs(dot(u,normalize(eye-point)));
- vec3 blue={{orbital:0}};
+ vec3 blue={{@0}};
  color=vec4(reachable?blue:lit,1.);}

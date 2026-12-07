@@ -20,7 +20,7 @@ in vec3 textileNormal;
 uniform bool pressureFabric;
 in float gripBacking;
 out vec4 pix;
-{{orbital:0}}
+{{@0}}
 void main(){
  if(plume>0.){
     float a=pow(max(1.-tex.x,0.),2.2)*plume;
@@ -47,7 +47,7 @@ void main(){
    float entry=smoothstep(.48,.78,dot(helmetForward,sunDirection));
    float incidence=max(0.,dot(linerNormal,sunDirection));
    float sun=entry*incidence;
-   {{orbital:1}}
+   {{@1}}
    // The recessed shell absorbs more bounce than the visor's exposed frame.
    // Orient the lobe toward the aperture, not the camera or the screen edge.
    // Diffuse bounce arrives from the finite stock aperture, not a collimated
@@ -60,7 +60,7 @@ void main(){
    vec3 bounce=helmetInteriorPart==1?vec3(.025,.032,.044):
                helmetInteriorPart==2?vec3(.052,.064,.080):vec3(.082,.100,.124);
    vec3 indirect=bounce*(.61+.89*opening);
-   {{orbital:2}}
+   {{@2}}
    vec3 liner=color*(indirect+sun*vec3(.40,.36,.30));
    pix=vec4(pow(max(liner,0.),vec3(.45455)),1.);
    return;
@@ -83,9 +83,9 @@ void main(){
    color*=1.+clothNap;
  }
  float direct=max(dot(N,sunDirection),0.);
- {{orbital:3}}
+ {{@3}}
  vec3 diffuseFill=vec3(.035,.079,.118)*max(0.,dot(N,vec3(.46,-.80,-.35)));
- {{orbital:4}}
+ {{@4}}
  vec3 lit=color*(vec3(.15,.18,.23)+diffuseFill+direct*sunVisibility*vec3(1.08,1.04,.94));
  if(!mapped&&surfaceColor.a<.99){
    vec3 V=normalize(eye-world);
@@ -98,7 +98,7 @@ void main(){
      lit*=1.+.055*pattern*coverage;
    }
    float metal=smoothstep(.50,.93,surfaceColor.a);
-   {{orbital:5}}
+   {{@5}}
    float facing=max(dot(V,N),0.);
    float h=max(dot(N,normalize(sunDirection+V)),0.);
    float h2=h*h,h4=h2*h2,h8=h4*h4,h16=h8*h8,h32=h16*h16;

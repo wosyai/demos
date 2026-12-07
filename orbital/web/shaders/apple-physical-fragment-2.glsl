@@ -14,6 +14,6 @@
    vec3 albedo=shade.rgb*(painted?texture(map,st).rgb:vec3(1.));
    vec3 n=normalize(normal), lit=albedo*(.55+.45*max(0.,dot(n,sun)));
    float rim=1.-abs(dot(n,normalize(eye-surfacePoint)));
-   vec3 blue={{orbital:0}};
+   vec3 blue={{@0}};
    color=vec4(reachable?blue:lit,1.);
  }

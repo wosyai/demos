@@ -5,7 +5,7 @@
  uniform float strength;
  uniform float width;
  flat out int spark;
- {{orbital:0}}
+ {{@0}}
  vec4 project(vec3 w) {
   vec3 q=toEye(w);
   return vec4(q.x*optics.x,q.y*optics.y,-depthClip.x*q.z-depthClip.y,-q.z);

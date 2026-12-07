@@ -8,12 +8,12 @@ flat in int cargoControlSurface;
 in vec3 fittedNormal;
 in vec2 armUV;
 out vec4 pix;
-{{orbital:0}}
-{{orbital:1}}
-{{orbital:2}}
+{{@0}}
+{{@1}}
+{{@2}}
 vec3 interactionLight(vec3 lit,vec3 n){
  float rim=1.-abs(dot(n,normalize(eye-world)));
- return {{orbital:3}};
+ return {{@3}};
 }
 vec3 equipmentLight(vec3 lit,vec3 n,vec3 worldDx,vec3 worldDy){
  if(!equipmentSurface())return lit;

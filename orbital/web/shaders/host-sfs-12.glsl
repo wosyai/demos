@@ -5,9 +5,9 @@ out vec4 pix;
 uniform int eva;
 uniform int photo;
 uniform sampler2D earthMap;
-{{orbital:0}}
-{{orbital:1}}
-{{orbital:2}}
+{{@0}}
+{{@1}}
+{{@2}}
 uniform int upgradedSky;
 uniform vec4 orbitCenter;
 float hash(vec2 p){return fract(sin(dot(p,vec2(157.1,113.7)))*43758.5453);}

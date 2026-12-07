@@ -6,7 +6,7 @@ export async function readShader(url) {
  return response.text();
 }
 export function composeShader(source,...values) {
- return source.replace(/\{\{orbital:(\d+)\}\}/g,(_,slot)=>{
+ return source.replace(/\{\{@(\d+)\}\}/g,(_,slot)=>{
   if(Number(slot)>=values.length)throw new Error("Missing shader source slot "+slot);
   return values[Number(slot)];
  });

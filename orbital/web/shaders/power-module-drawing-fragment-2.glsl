@@ -9,5 +9,5 @@
  vec3 metal=mix(vec3(.30,.33,.36),vec3(.54,.60,.63),rib);
  vec3 lit=metal*(.35+.62*lambert)+vec3(.30)*highlight;
  float rim=1.-abs(dot(z,v));
- color=vec4(reachable?{{orbital:0}}:lit,1.);
+ color=vec4(reachable?{{@0}}:lit,1.);
  }

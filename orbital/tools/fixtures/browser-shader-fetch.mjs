@@ -19,7 +19,7 @@ export const shaderResource=slot=>{
  if(!path)throw new ReferenceError("Missing source-declared shader "+slot);
  return new URL("../../"+path,import.meta.url);
 };
-const {initializeNativePrograms,loadNativeResources}=await import("../../web/browser-boundary.mjs");
+const {initializeNativePrograms,loadNativeResources,composeShader,bindShader}=await import("../../web/browser-boundary.mjs");
 // Base fixture transport reads the authored WOSY tables for tests that supply
 // only one isolated module. Packaged-opening tests run the real WASM export.
 function groupTable(name){
@@ -44,3 +44,6 @@ assert.deepEqual(requested,[3,5,1]);
 resolveAxis("chart:3");
 assert.deepEqual(await chart,[["chart:3"],["chart:8"],["chart:5","chart:1"]]);
 assert.deepEqual(requested,[3,5,1,8]);
+const plotTemplate=bindShader("plot {{@0}} {{series:0:2:1}}",{series:Float32Array.of(1,2)});
+assert.equal(composeShader(plotTemplate,"curve"),"plot curve 1.0,2.0");
+assert.throws(()=>composeShader("plot {{@1}}","curve"),/Missing shader source slot/);
