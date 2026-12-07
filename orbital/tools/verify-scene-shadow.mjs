@@ -51,6 +51,18 @@ assert.equal(policy.epoch(2),0);
 policy.epoch(3);
 assert.equal(policy.epoch(2),1);
 for(const id of [0,1,2,3,4])assert.equal(policy.material(6,id),[6,8,9,10,11][id]);
+const swapAttempts=[];
+const replace=(size,variant)=>{swapAttempts.push([size,variant]);return Number(swapAttempts.length!==1);};
+assert.equal(policy.replaceShadow(2049,replace),0);
+assert.equal(policy.replaceShadow(4096,replace),0);
+assert.equal(policy.shadow(0,4096),1);
+assert.equal(policy.replaceShadow(4096,replace),1);
+assert.equal(policy.shadow(0,4096),0);
+assert.equal(policy.replaceShadow(4096,replace),0);
+assert.equal(policy.replaceShadow(4097,replace),1);
+assert.deepEqual(swapAttempts,[[2048,0],[2048,0],[2048,1]]);
+assert.throws(()=>policy.replaceShadow(4098,()=>{throw Error('native allocation failed');}),/native allocation failed/);
+assert.equal(policy.shadow(0,4097),0);
 console.log('PASS integrated renderer labels, layer layout and shadow lifecycle');
 
 // Compare the WOSY traversal with the actual former order across every optional draw.

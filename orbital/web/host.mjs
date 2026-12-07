@@ -127,13 +127,14 @@ const maxShadow=graphicsFacts[1];
 let shadowSize=0, detailed=false;
 function configureShadow(){
  const profile=engine.quality_shadow(Number(nativeQuality),Number(detailHardware),Number(coarseShadow),maxShadow);
- const desired=profile>>>1,chooseDetail=Boolean(profile&1);
- if(!sceneRender.shadow(0,profile))return;
- const oldTexture=shadowTexture, oldFbo=shadowFbo;
- [shadowTexture,shadowFbo]=textureTarget(sceneRender.shadowTarget,desired);
- if(oldTexture)gl.deleteTexture(oldTexture);
- if(oldFbo)gl.deleteFramebuffer(oldFbo);
- shadowSize=desired;detailed=chooseDetail;sceneRender.shadow(1,profile);
+ sceneRender.replaceShadow(profile,(size,variant)=>{
+  const oldTexture=shadowTexture,oldFbo=shadowFbo;
+  [shadowTexture,shadowFbo]=textureTarget(sceneRender.shadowTarget,size);
+  if(oldTexture)gl.deleteTexture(oldTexture);
+  if(oldFbo)gl.deleteFramebuffer(oldFbo);
+  shadowSize=size;detailed=Boolean(variant);
+  return 1;
+ });
 }
 let visual=null,tileRow=null,entryMesh=null,entrySample=null,renderPlan=null,hudRow=null;
 const invalidate=(event=1)=>sceneRender?.epoch(event);

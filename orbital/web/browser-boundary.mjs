@@ -618,11 +618,12 @@ export function nativeImageTextures({gl,document,describe,seed,withPort,transfer
 }
 export async function bindSceneRenderPolicy(bytes,label="",environment=globalThis){
  let wasm,packet={},earthCss;
- let colorEffect,overlayEffect;
+ let colorEffect,overlayEffect,replaceTarget;
  const dispatch=nativeWebGLDispatch(),history=nativeUrlHistory(environment),numeric=nativeNumericRecord(),exchange=nativeBufferExchange();
  const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,...history.imports,...numeric.imports,...exchange.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
   color_command:command=>colorEffect(command)??0,
   overlay_command:command=>overlayEffect(command)??0,
+  replace_target:(width,variant)=>replaceTarget(width,variant),
   renderer_char:i=>label.charCodeAt(i),earth_css_char:i=>earthCss.charCodeAt(i),
  }});
  wasm=instance.exports;dispatch.attach(wasm.memory);history.attach(wasm.memory);exchange.attach(wasm.memory);
@@ -635,6 +636,11 @@ export async function bindSceneRenderPolicy(bytes,label="",environment=globalThi
    colorEffect=effect;
    try{return wasm.scene_render_color(passes,apple,body,pick,age);}
    finally{colorEffect=null;}
+  },
+  replaceShadow(profile,replace) {
+   replaceTarget=replace;
+   try{return wasm.scene_shadow_replace(profile);}
+   finally{replaceTarget=null;}
   },
   executeOverlays(effect){
    overlayEffect=effect;

@@ -5,6 +5,7 @@ browser=extern wasm "render_scene_browser" {
  i32(i32) earth_css_char;
  i32(i32) color_command;
  i32(i32) overlay_command;
+ i32(i32,i32) replace_target;
 };
 native_gl=extern wasm "native_webgl" {
  unit(i32,i32,f64,f64,f64,f64) execute;
@@ -827,6 +828,12 @@ i32 shadow_profile=0;
 i32(i32,i32) scene_shadow=fn(op,profile){
  if(op==1){shadow_profile=profile;scene_epoch(4)}
  else{if(profile!=shadow_profile){1}else{0}}
+};
+i32(i32) scene_shadow_replace=fn(profile){
+ if(profile==shadow_profile){0}else{
+  i32 received=browser.replace_target(profile>>1,profile&1);
+  if(received!=0){scene_shadow(1,profile);1}else{0}
+ }
 };
 unit(i32,i32,i32,i32) scene_motion=fn(camera,ephemera,active,probe){
  if(camera!=0){scene_epoch(1);};
