@@ -14,7 +14,7 @@ for(const pending of [0,1])for(const ready of [0,1])for(const visible of [0,1]){
 }
 for(const depth of [false,true])for(const cull of [false,true]){
  const draws=[];let edge,width;
- const gl={drawingBufferWidth:1200,drawingBufferHeight:600,canvas:{clientWidth:800},CULL_FACE:1,DEPTH_WRITEMASK:2,TRIANGLES:4,
+ const gl={drawingBufferWidth:1200,drawingBufferHeight:600,canvas:{clientWidth:800},CULL_FACE:2884,DEPTH_WRITEMASK:2930,TRIANGLES:4,
   createVertexArray(){return {};},getUniformLocation(_,n){return n;},isEnabled(){return cull;},getParameter(){return depth;},
   depthMask(v){draws.push(['depth',v]);},disable(v){draws.push(['disable',v]);},enable(v){draws.push(['enable',v]);},
   uniform1i(_,v){edge=v;},uniform1f(n,v){if(n==='width')width=v;},
@@ -22,6 +22,6 @@ for(const depth of [false,true])for(const cull of [false,true]){
   drawArrays(mode,first,num){draws.push([mode,first,num,edge,width]);}
  };
  bindBrowserEffects(gl,()=>({p:{}}),'',scene).sparks()(()=>{},[1,.1],{points:[],strength:1});
- assert.deepEqual(draws,[['depth',false],...(cull?[['disable',1]]:[]),[4,0,96,1,1.55*1.5],[4,0,96,0,.65*1.5],['depth',depth],...(cull?[['enable',1]]:[])]);
+ assert.deepEqual(draws,[['depth',false],...(cull?[['disable',gl.CULL_FACE]]:[]),[4,0,96,1,1.55*1.5],[4,0,96,0,.65*1.5],['depth',depth],...(cull?[['enable',gl.CULL_FACE]]:[])]);
 }
 console.log('PASS relay visibility, 48 exact width inputs, and both draw strokes with depth/cull restoration');
