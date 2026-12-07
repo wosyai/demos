@@ -1119,6 +1119,13 @@ unit(f64,f64,i32,i32,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,i32,f64,i32,f64
  station_uniform_int(17,materials>>4&1);
  station_uniform_int(18,finish);
 };
+station_contact=extern wasm "native_contact_record" {f64(i32) float_at;};
+unit(f64,f64,i32,i32,f64,f64,f64,f64,i32,i32,i32,i32,i32) scene_station_record=fn(lo,hi,practical,sky,cx,cy,cz,r,passes,playing,cargo,detailed,finish){
+ scene_station_commands(lo,hi,practical,sky,cx,cy,cz,r,passes,
+  station_contact.float_at(0),station_contact.float_at(1),station_contact.float_at(2),station_contact.float_at(3),
+  station_contact.float_at(12),station_contact.float_at(4),playing,render_record.float_at(20),cargo,
+  render_record.float_at(10),detailed,scene_material(4),finish);
+};
 i32(i32,i32) scene_avatar_view=fn(available,stock_view){if(stock_view!=0){2}else{if(available!=0){1}else{0}}};
 i32(i32) scene_upload_batch=fn(mesh_kind){
  if(mesh_kind==7){3}else{if(mesh_kind==8){2}else{if(mesh_kind==0){1}else{0}}}

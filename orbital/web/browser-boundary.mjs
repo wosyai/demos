@@ -665,7 +665,8 @@ export async function bindSceneRenderPolicy(bytes,label="",environment=globalThi
  const decoder=new TextDecoder("utf-8",{fatal:true});
  const receipts=nativeReceiptScope(["color_command","overlay_command","pick_command","replace_target","backdrop_binding","indexed_motion","indexed_ready","indexed_plan","selection_event"]);
  const dispatch=nativeWebGLDispatch(),history=nativeUrlHistory(environment),numeric=nativeNumericRecord(),exchange=nativeBufferExchange();
- const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,...history.imports,...numeric.imports,...exchange.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
+ const contact=nativeNumericRecord("native_contact_record");
+ const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,...history.imports,...numeric.imports,...contact.imports,...exchange.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
   ...receipts.ports,
   renderer_char:i=>label.charCodeAt(i),earth_css_char:i=>earthCss.charCodeAt(i),
   css_property(address,length){
@@ -681,6 +682,9 @@ export async function bindSceneRenderPolicy(bytes,label="",environment=globalThi
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]
  ]));
  return {...api,withNativePort:dispatch.withNativePort,withNumericRecord:numeric.withRecord,
+  withStation(port,frame,grip,...args){
+   return numeric.withRecord(frame,()=>contact.withRecord(grip,dispatch.withNativePort,port,wasm.scene_station_record,...args));
+  },
   bindBackdrop:(port,draw,prepare,...args)=>receipts.within("backdrop_binding",prepare,dispatch.withNativePort,port,draw,...args),
   executePick(port,draw,restore,args){
    try{return receipts.within("pick_command",draw,dispatch.withNativePort,port,wasm.scene_pick_draw,...args);}

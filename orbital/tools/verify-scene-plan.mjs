@@ -288,6 +288,15 @@ for(const identity of ['scene program','sky program']){
  ]);
  issues(0,0);
  assert.deepEqual(observed.slice(5,8),[['uniform4f','gripContact',0,0,0,0],['uniform1f','gripRadius',0],['uniform1i','routeLens',0]]);
+ const frame=new Float64Array(38),grip=new Float64Array(16);
+ frame[10]=2;frame[20]=3;grip.set([1,-1,1,2,.2]);grip[12]=.6;
+ for(const [passes,playing,ready] of [[4,1,1],[0,1,0],[4,0,1]]){
+  observed.length=0;
+  render.withNativePort(port,render.stationCommands,.06,100,1,0,2,3,5,.35,passes,1,-1,1,2,.6,.2,playing,3,ready,2,1,render.material(4),1);
+  const expected=observed.splice(0);
+  render.withStation(port,frame,grip,.06,100,1,0,2,3,5,.35,passes,playing,ready,1,1);
+  assert.deepEqual(observed,expected);
+ }
 }
 let checks=0;
 for(let n=0;n<256;n++){

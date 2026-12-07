@@ -445,9 +445,8 @@ function render(alpha) {
   stationPort=nativeWebGLPort(gl,scene.p,[],stationTextures);
   sceneRender.withNativePort(stationPort,sceneRender.stationLocations);
  }
- sceneRender.withNativePort(stationPort,sceneRender.stationCommands,...depthClip,+upgradedPractical,+upgradedSky,
-  ...renderCenter,passes,...rawGrip.slice(0,4),rawGrip[12],rawGrip[4],canPlay(),pose[20],cargo.ready,
-  pose[10],detailed,sceneRender.material(4),+stationFinish);
+ sceneRender.withStation(stationPort,pose,rawGrip,...depthClip,+upgradedPractical,+upgradedSky,
+  ...renderCenter,passes,canPlay(),cargo.ready,detailed,+stationFinish);
  let suitPose=pose,suitOptions=null,powerPart;
  const pick=sceneRender.withNumericRecord(equipmentRow,sceneRender.pickRecord,active,!!engine.network_shape);
  sceneRender.executeColor(passes,Number(appleVisible),Number(Boolean(body)),pick,appleElapsed,command=>{
