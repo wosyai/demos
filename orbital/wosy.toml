@@ -550,7 +550,6 @@ scene_shade = "scene_shade"
 scene_shadow_bias = "scene_shadow_bias"
 scene_shadow = "scene_shadow"
 scene_fx_layout = "scene_fx_layout"
-scene_fx_step = "scene_fx_step"
 scene_effect_commands = "scene_effect_commands"
 scene_spark_count = "scene_spark_count"
 scene_spark = "scene_spark"
@@ -597,3 +596,6 @@ run_runner = "render_scene_test"
 
 [targets.generic_browser_demo.artifacts.main.profiles.dev.exports]
 show_sample = "show_sample"
+
+[targets.generic_browser_demo.profiles.dev]
+main_artifact = "main"
