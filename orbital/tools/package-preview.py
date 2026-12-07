@@ -88,6 +88,8 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     # specially chosen docking point can hide a broken highlighted socket.
     check_cooling(root,wasm)
     node=os.environ.get('NODE','node')
+    menu_env={**os.environ,'ORBITAL_MENU_WASM':str(wasm['menu'].resolve(strict=True))}
+    subprocess.run([node,str(root/'tools/verify-hologram-layout.mjs')],cwd=root,env=menu_env,check=True)
     subprocess.run([node,str(root/'tools/verify-native-timer-animation.mjs'),
         str(wasm['menu'].resolve(strict=True))],cwd=root,check=True)
     subprocess.run([node,str(root/'tools/verify-native-glb-byte-span.mjs'),

@@ -136,6 +136,11 @@ for(const cue of [0,16])for(const kit of [0,2])for(const input of [0,2]){
  const flags=flight.flight_controls_packet(...args);
  const contact=entry*2,burn=eva*64;
  assert.equal(flight.flight_document_update(...args,contact,burn),flags);
+ for(const held of [0,2,4,7])for(const slot of [15,16,18,19]){
+  assert.equal(flight.interface_live_ink(1,slot,held),flight.menu_ink_recipe(1,slot,held,(flags>>1)&1,0,0,0));
+ }
+ assert.equal(flight.interface_shortcut_visible(19,0),(flags>>6)&1);
+
  for(const [key,bit] of [['touch-controls',2],['coast',64],['flight-instrument',1],['controls',1],['visor-instructions',1],['entry-keys',4],['flight-keys',8]])
   assert.equal(nodeFor(key).hidden,!(flags&bit));
  assert.equal(nodeFor('camera').disabled,!!(flags&16));
@@ -151,6 +156,40 @@ assert.equal(instrument.attrs.get('role'),'region');
 assert.equal(instrument.attrs.get('aria-label'),'Flight telemetry');
 assert.equal(instrument.attrs.get('aria-live'),'off');
 console.log('PASS flight DOM packet through the generic native document bridge',scenes);
+let shortcuts=0;
+for(const network of [0,1]){
+ flight.interface_network_controls(network);
+ for(const nativeVisible of [0,1])for(const slot of [20,21]){
+  assert.equal(flight.interface_shortcut_visible(slot,nativeVisible),nativeVisible);
+  assert.equal(flight.interface_live_ink(1,slot,0),network?3:0);
+  shortcuts++;
+ }
+}
+for(const active of [0,1])for(const held of [0,1])for(let code=0;code<=7;code++){
+ const expected=active&&code>=1&&code<=6&&!(held&&code===4)?code:0;
+ assert.equal(flight.secondary_document_packet(code,held,active),expected);
+ assert.equal(flight.interface_secondary_receipt(),expected);
+ assert.equal(flight.interface_shortcut_visible(18,1),Number(Boolean(expected)));
+ assert.equal(nodeFor('push-off').hidden,!expected);
+ shortcuts++;
+}
+for(const event of [0,1,4,5,3]){
+ flight.relay_asset(event,1);
+ for(const active of [0,1])for(const contact of [0,1]){
+  const bits=flight.relay_asset_display(0,active,1,contact,0,0);
+  assert.equal(flight.relay_asset_document(0,active,1,contact,0,0),bits);
+  flight.relay_asset_document(1,0,0,0,0,0);
+  assert.equal(flight.interface_relay_visible(),bits&1);
+  assert.equal(flight.interface_shortcut_visible(22,0),bits&1);
+  assert.equal(flight.interface_shortcut_visible(23,0),(bits>>1)&1);
+  for(const slot of [22,23])assert.equal(flight.interface_live_ink(1,slot,0),flight.menu_ink_recipe(1,slot,0,0,0,bits&1,(bits>>1)&1));
+  shortcuts++;
+ }
+}
+assert.equal(dom.lookupNode(flight.interface_shortcut_text_node,22),nodeFor('relay-asset-message'));
+assert.equal(dom.lookupNode(flight.interface_shortcut_text_node,23),null);
+console.log('PASS WOSY flight shortcut visibility, live receipts and relay readiness',shortcuts);
+
 
 const menuNodes=['pause-heading','resume','pause-options','pause-controls','pause-restart','pause-source',
  'pause-back','camera','quality-toggle','pause-suit-audio','flight-guide-0','flight-guide-1','flight-guide-2',

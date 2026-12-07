@@ -15,6 +15,23 @@ i32(i32,i32,i32,i32,i32,i32,i32) menu_ink_recipe=fn(state,address,held,touch,net
    (if(flight){3}else{0})+(if(message){4}else{0})
  }}
 };
+i32 current_flight_buttons=0;
+i32 current_relay_controls=0;
+i32 current_secondary_action=0;
+i32 current_network_controls=0;
+unit(i32) interface_network_controls=fn(visible){current_network_controls=visible;};
+i32() interface_secondary_receipt=fn{current_secondary_action};
+i32() interface_relay_visible=fn{current_relay_controls&1};
+i32(i32,i32,i32) interface_live_ink=fn(state,address,held){
+ menu_ink_recipe(state,address,held,(current_flight_buttons>>1)&1,current_network_controls,
+  current_relay_controls&1,(current_relay_controls>>1)&1)
+};
+i32(i32,i32) interface_shortcut_visible=fn(address,native_visible){
+ if(address==18){if(current_secondary_action!=0){1}else{0}}
+ else{if(address==19){(current_flight_buttons>>6)&1}
+ else{if(address==22){current_relay_controls&1}
+ else{if(address==23){(current_relay_controls>>1)&1}else{native_visible}}}}
+};
 f64[4][10] hud_ink=[
  [14.0,16.0,12.0,690.0],[19.0,15.0,12.0,690.0],[10.0,32.0,14.0,740.0],
  [10.0,48.0,13.0,700.0],[19.0,15.0,12.0,700.0],[0.0,28.0,12.0,670.0],
@@ -290,6 +307,9 @@ unit(i32) interface_targets=fn(request){
  interface_target(request,17,"flight-guide-4");
 };
 i32(i32) interface_shortcut_slot=fn(index){if(index>=0&&index<6){index+18}else{-1}};
+unit(i32) interface_shortcut_text_node=fn(address){
+ if(address==22){interface_target(address,22,"relay-asset-message");};
+};
 unit(i32) interface_document_node=fn(address){
  if(address>=0&&address<18){interface_targets(address);}
  else{if(address>=18){
@@ -472,7 +492,10 @@ i32(i32,i32,i32,bool) secondary_update=fn(code,held,active,document_packet){
  }
 };
 i32(i32,i32,i32) secondary_packet=fn(code,held,active){secondary_update(code,held,active,false)};
-i32(i32,i32,i32) secondary_document_packet=fn(code,held,active){secondary_update(code,held,active,true)};
+i32(i32,i32,i32) secondary_document_packet=fn(code,held,active){
+ current_secondary_action=secondary_update(code,held,active,true);
+ current_secondary_action
+};
 i32(i32,i32,i32,i32,i32,i32,i32,i32) held_hud_packet=fn(coarse,first,active,held,left,right,width,height){
  if(coarse!=1||first!=1||active!=1||held<8001||held>8013||width>=650||height<550||width>=height){0}
  else{if(left==1&&right==0){3}else{if(right==1&&left==0){5}else{0}}}
@@ -665,6 +688,7 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) flight_controls_packet=fn(active,pl
 };
 i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) flight_document_update=fn(active,playing,entry,entry_lock,eva,has_suit,camera,cues,kit,input,display,flags){
  i32 buttons=flight_control_flags(active,playing,entry,entry_lock,eva,has_suit,camera,cues,kit,input);
+ current_flight_buttons=buttons;
  flight_hide("touch-controls",1-(buttons>>1&1));
  flight_hide("coast",1-(buttons>>6&1));
  flight_aria("coast","pressed",flight_boolean(buttons&128));
@@ -766,7 +790,9 @@ i32(i32,i32,f64,i32,i32,i32) relay_asset_display=fn(command,active,deck,contact,
  relay_asset_presentation(command,active,deck,contact,kit,route,false)
 };
 i32(i32,i32,f64,i32,i32,i32) relay_asset_document=fn(command,active,deck,contact,kit,route){
- relay_asset_presentation(command,active,deck,contact,kit,route,true)
+ i32 bits=relay_asset_presentation(command,active,deck,contact,kit,route,true);
+ if(command!=1){current_relay_controls=bits;};
+ bits
 };
 
 keyboard=namespace menu_presentation "keyboard_policy.w";

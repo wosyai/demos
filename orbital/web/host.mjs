@@ -297,8 +297,6 @@ let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,mi
 const missionCaptions=nativeTextFields(5);
 let inkBounds={width:0,height:0,safe:{}};
 let visorCopy={section:"",objective:"",help:"",compact:"",prompt:""},visorBurn=false;
-const hudEffects={touch:false,network:false,relay:false,retry:false,secondary:0,
- coast:false,secondaryCopy:"",coastCopy:"",relayCopy:"",retryCopy:""};
 function presentVisorCopy(section,objective,help,compact,prompt){
  visorCopy={section,objective,help,compact,prompt};
  menuDOM.renderProvidedTexts([[20,objective],[21,help],[22,compact],[23,prompt],[24,section]],
@@ -372,8 +370,7 @@ function prepareHologramInterface(){
   if(!menuPolicy.interface_item_admission(r.width,r.height))return;
   items.push({kind,label,rect:[menuPolicy.menu_dom_coordinate(0,box.left,r.left),menuPolicy.menu_dom_coordinate(0,box.top,r.top),r.width,r.height],focus:document.activeElement===node,hover:node.matches(":hover"),...extra});
  };
- const facts=[held,hudEffects.touch,hudEffects.network,hudEffects.relay,hudEffects.retry];
- const recipe=slot=>menuPolicy.menu_ink_recipe(packet.state,slot,...facts);
+ const recipe=slot=>menuPolicy.interface_live_ink(packet.state,slot,held);
  const menuLayout=show?hologramLayout.menu(width,height,safe,withPanel?packet.rows.length:0):null;
  const panel=withPanel?{rect:menuLayout.panel,tag:packet.title[0],title:packet.title[1],status:packet.title[2]}:null;
  packet.rows.forEach(([slot,[label,value,mark]],i)=>{
@@ -383,18 +380,13 @@ function prepareHologramInterface(){
   if(kind===1){position(node,menuLayout.menu);item(node,kind,label);}
   if(kind===2)item(node,kind,label,{caption:!!(style&16),motion:[pointerPolicy.thumb_display(slot-15,0),pointerPolicy.thumb_display(slot-15,1)]});
  });
- const shortcuts=[
-  [!!hudEffects.secondary,hudEffects.secondaryCopy],[hudEffects.coast,hudEffects.coastCopy],
-  ...Array.from({length:missionPolicy.mission_touch_count()},(_,i)=>{
-   const node=menuDOM.lookupNode(menuPolicy.interface_document_node,menuPolicy.interface_shortcut_slot(i+2));
-   return [node&&!node.hidden,node?.textContent??""];
-  }),
-  [hudEffects.relay,hudEffects.relayCopy],[hudEffects.retry,hudEffects.retryCopy]
- ];
- if(show)shortcuts.forEach(([visible,label],index)=>{
-  const slot=menuPolicy.interface_shortcut_slot(index),kind=recipe(slot);
-  if(kind&&visible)item(menuDOM.lookupNode(menuPolicy.interface_document_node,slot),kind,label);
- });
+ if(show)for(let i=0;;i++){
+  const slot=menuPolicy.interface_shortcut_slot(i);
+  if(slot<0)break;
+  const kind=recipe(slot),node=menuDOM.lookupNode(menuPolicy.interface_document_node,slot);
+  if(kind&&menuPolicy.interface_shortcut_visible(slot,Number(Boolean(node&&!node.hidden))))
+   item(node,kind,menuDOM.lookupNode(menuPolicy.interface_shortcut_text_node,slot)?.textContent??node?.textContent??"");
+ }
  if(hologramControls.prepare({width,height,density:menuPolicy.visor_canvas_density(canvas.width,width),visible:show,panel,items}))invalidate();
 }
 function render(alpha) {
@@ -704,15 +696,9 @@ function hud(){
  const display=w.flight_display(r[8],active,flightStatus,lost);
  if(display&1)invalidate();
 
- const buttons=menuPolicy.flight_document_update(+active,play,isEntry,frame[29],
+ menuPolicy.flight_document_update(+active,play,isEntry,frame[29],
    +eva,+Boolean(apolloBody),engine.camera_mode(0),r[22],kit,engine.input_status(),display,flags);
- hudEffects.touch=!!(buttons&2);
- const queriedSecondary=secondaryInput(0);
- const secondaryView=menuString("secondary_document_packet",queriedSecondary,Number(interceptionPointerCaptured()),+active);
- hudEffects.secondary=secondaryView.state;
- hudEffects.secondaryCopy=secondaryView.text;
-
- hudEffects.coast=!!(buttons&64);
+ menuPolicy.secondary_document_packet(secondaryInput(0),Number(interceptionPointerCaptured()),+active);
  const coastReset=menuPolicy.coast_command(0,+active,play,r[22],kit,engine.input_status(),0);
  if(coastReset)engine.input_action(coastReset);
 
@@ -991,14 +977,14 @@ const lifecycleEffects=[
 ];
 const openingTransportEffects=[
  command=>flightLifecycle(command),
- command=>secondaryInput(command,hudEffects.secondary),
+ command=>secondaryInput(command,menuPolicy?.interface_secondary_receipt()??0),
  (command,event)=>dispatchCoast(command,false,event.timeStamp),
  command=>{
   quality.selectedIndex=sceneRender.quality(command,nativeQuality);
   quality.dispatchEvent(new Event("change"));invalidate();
  },
  ()=>spacecraftArt?.invalidateRoom(),reflectRendererQuality,
- command=>{requestRelayAsset(command,hudEffects.relay);updateRelayReadiness();}
+ command=>{requestRelayAsset(command,menuPolicy?.interface_relay_visible()??0);updateRelayReadiness();}
 ];
 registerNativeBootEvents(document,(slot,command,event)=>openingTransportEffects[slot](command,event),
  openingBoot.opening_transport_events,0);
@@ -1138,8 +1124,7 @@ try{
   (command,event)=>sendEscape(command,event)
  ];
  menuDOM.registerEvents((slot,command,event)=>lifecycleInputs[slot](command,event),menuPolicy.lifecycle_document_bindings);
- hudEffects.coastCopy=menuString("coast_copy").text;
- element(29).textContent=hudEffects.coastCopy;
+ element(29).textContent=menuString("coast_copy").text;
  if(flags&128)timing=setupTiming();
  modules.checked(5);
  const markerDOM=nativeDocument(document);
@@ -1306,7 +1291,7 @@ missionDocument.registerEvents(networkInput,missionPolicy.mission_touch_register
 missionDocument.registerEvents(()=>missionPolicy.mission_touch_from_blur(flightInputLive(),frame?.[15]??0,relayAssetReady()),missionPolicy.mission_blur_binding);
 function interceptionPointerCaptured(){return missionPolicy?.mission_hud_capture(5)??0;}
 function updateNetworkTouch(){
- if(missionPolicy)hudEffects.network=!!missionPolicy.mission_touch_update_document(Number(active),flightInputLive(),frame?.[15]??0,relayAssetReady());
+ if(missionPolicy)menuPolicy.interface_network_controls(missionPolicy.mission_touch_update_document(Number(active),flightInputLive(),frame?.[15]??0,relayAssetReady()));
 }
 
 
@@ -1315,10 +1300,8 @@ function secondaryInput(kind,receipt=0){
 }
 
 
-if(menuPolicy)hudEffects.retryCopy=menuString("relay_asset_document",1,0,0,0,0,0).text;
+if(menuPolicy)menuPolicy.relay_asset_document(1,0,0,0,0,0);
 function updateRelayReadiness(){
  if(!menuPolicy||!engine)return;
- const next=menuString("relay_asset_document",0,Number(active),frame?.[15]??0,engine.debris_pose(22),engine.kit_status(),engine.network_route(2));
- hudEffects.relay=!!(next.state&1);hudEffects.retry=!!(next.state&2);
- hudEffects.relayCopy=next.text;
+ menuPolicy.relay_asset_document(0,Number(active),frame?.[15]??0,engine.debris_pose(22),engine.kit_status(),engine.network_route(2));
 }
