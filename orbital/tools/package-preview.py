@@ -48,8 +48,12 @@ def check_cooling(root,wasm):
     env=dict(os.environ,ORBITAL_TEST_WASM=str(wasm['engine'].resolve(strict=True)),
              RELAY_PARTS_WASM=str(wasm['relay_parts'].resolve(strict=True)),
              ORBITAL_AUDIO_WASM=str(wasm['audio'].resolve(strict=True)))
-    subprocess.run([node,str(root/'tools/verify-mission-hud.mjs'),str(wasm['mission'].resolve(strict=True))],
-                   cwd=root,env=env,check=True)
+    for verifier in ('verify-mission-hud.mjs','verify-mission-keyboard.mjs'):
+        subprocess.run([node,str(root/'tools'/verifier),str(wasm['mission'].resolve(strict=True))],
+                       cwd=root,env=env,check=True)
+    pick_env=dict(env,ORBITAL_POINTER_WASM=str(wasm['pointer'].resolve(strict=True)),
+                  ORBITAL_RENDER_SCENE_WASM=str(wasm['render_scene'].resolve(strict=True)))
+    subprocess.run([node,str(root/'tools/verify-presented-pick.mjs')],cwd=root,env=pick_env,check=True)
     for controls in ([],['--keyboard']):
         subprocess.run([node,str(root/'tools/replay-relay-packet.mjs'),'--receipt','--normal-cooling-berth',*controls],
                        cwd=root,env=env,check=True)
