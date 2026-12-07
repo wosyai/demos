@@ -3191,7 +3191,7 @@ unit(f32,i32,f32,f32) tick = fn(dt,keys,look_x,look_y) {
         };
     };
     state[18]=hud.guidance_code(steer_cue);
-    cargo_phase=hud.cargo(alignment_stage,lock_kind,seat_clock,transfer_clock,transfer_pose);
+    cargo_phase=hud.cargo_for_alignment(alignment_stage,lock_kind,seat_clock,transfer_clock,transfer_pose);
     state[19]=hud.telemetry_stage(cargo_phase,alignment_stage);
     if(!external_arm && (mesh_x!=pilot_x || mesh_y!=pilot_y || mesh_z!=pilot_z || mesh_grip!=grip || mesh_deck!=deck)){
         if(deck==0){glove();}else{eva_glove();};

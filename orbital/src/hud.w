@@ -2,30 +2,30 @@
 enum Motion { floating; taking; held; pushing; }
 enum Cargo { rails; pin; approach; aligning; lowering; seated; closing; opening; parking; delivered; return_hatch; handle; locking; complete; }
 enum Steering { none; face_rail; slow_rail; counterthrust; right; left; up; down; hatch_right; hatch_left; ease_hatch; ease_console; rail_descend; rail_pass; scaffold_outboard; scaffold_along; hatch_level; hatch_square; }
-f32(Steering) guidance_code=fn(steering){
+f32(Steering) guidance_code=fn(steering_cue){
     f32 wire=0.0;
-    if(steering==Steering::face_rail){wire=1.0;};
-    if(steering==Steering::slow_rail){wire=2.0;};
-    if(steering==Steering::counterthrust){wire=3.0;};
-    if(steering==Steering::right){wire=4.0;};
-    if(steering==Steering::left){wire=5.0;};
-    if(steering==Steering::up){wire=6.0;};
-    if(steering==Steering::down){wire=7.0;};
-    if(steering==Steering::hatch_right){wire=8.0;};
-    if(steering==Steering::hatch_left){wire=9.0;};
-    if(steering==Steering::ease_hatch){wire=10.0;};
-    if(steering==Steering::ease_console){wire=11.0;};
-    if(steering==Steering::scaffold_outboard){wire=12.0;};
-    if(steering==Steering::scaffold_along){wire=13.0;};
-    if(steering==Steering::hatch_level){wire=14.0;};
-    if(steering==Steering::hatch_square){wire=15.0;};
+    if(steering_cue==Steering::face_rail){wire=1.0;};
+    if(steering_cue==Steering::slow_rail){wire=2.0;};
+    if(steering_cue==Steering::counterthrust){wire=3.0;};
+    if(steering_cue==Steering::right){wire=4.0;};
+    if(steering_cue==Steering::left){wire=5.0;};
+    if(steering_cue==Steering::up){wire=6.0;};
+    if(steering_cue==Steering::down){wire=7.0;};
+    if(steering_cue==Steering::hatch_right){wire=8.0;};
+    if(steering_cue==Steering::hatch_left){wire=9.0;};
+    if(steering_cue==Steering::ease_hatch){wire=10.0;};
+    if(steering_cue==Steering::ease_console){wire=11.0;};
+    if(steering_cue==Steering::scaffold_outboard){wire=12.0;};
+    if(steering_cue==Steering::scaffold_along){wire=13.0;};
+    if(steering_cue==Steering::hatch_level){wire=14.0;};
+    if(steering_cue==Steering::hatch_square){wire=15.0;};
     wire
 };
 
 Motion(i32) flight=fn(mode){
     if(mode==0){Motion::floating}else{if(mode==1){Motion::taking}else{if(mode==2){Motion::held}else{Motion::pushing}}}
 };
-Cargo(i32,i32,f32,f32,i32) cargo=fn(alignment,lock_kind,seat_clock,transfer_clock,transfer_pose){
+Cargo(i32,i32,f32,f32,i32) cargo_for_alignment=fn(alignment,lock_kind,seat_clock,transfer_clock,transfer_pose){
     Cargo stage=Cargo::rails;
     if(alignment==1){stage=Cargo::approach;};
     if(alignment==2){stage=Cargo::aligning;};
@@ -50,20 +50,20 @@ f32(Cargo,i32) telemetry_stage=fn(stage,alignment){
     if(stage==Cargo::locking){wire=6.5;};
     wire
 };
-i32(Motion,bool,bool,bool) instrument_status=fn(motion,contact,burn,drift){
+i32(Motion,bool,bool,bool) instrument_status=fn(motion_state,contact,burn,drift){
     if(contact){6}else{
-        if(motion==Motion::taking){3}else{
-            if(motion==Motion::held){2}else{
-                if(motion==Motion::pushing){4}else{if(burn){5}else{if(drift){1}else{0}}}
+        if(motion_state==Motion::taking){3}else{
+            if(motion_state==Motion::held){2}else{
+                if(motion_state==Motion::pushing){4}else{if(burn){5}else{if(drift){1}else{0}}}
             }
         }
     }
 };
-i32(Motion,bool,Steering) rail=fn(motion,reach,cue){
+i32(Motion,bool,Steering) rail=fn(motion_state,reach,cue){
     i32 message=0;
-    if(motion==Motion::pushing){message=1;}
-    else{if(motion==Motion::held){message=2;}
-    else{if(motion==Motion::taking){message=3;}
+    if(motion_state==Motion::pushing){message=1;}
+    else{if(motion_state==Motion::held){message=2;}
+    else{if(motion_state==Motion::taking){message=3;}
     else{if(reach){message=4;}else{
         if(cue==Steering::face_rail){message=5;};
         if(cue==Steering::slow_rail){message=6;};
@@ -73,17 +73,17 @@ i32(Motion,bool,Steering) rail=fn(motion,reach,cue){
     message
 };
 bool(Steering) aim_to_target=fn(cue){cue==Steering::right||cue==Steering::left||cue==Steering::up||cue==Steering::down};
-i32(Motion,Cargo,bool,bool,Steering,i32) outside=fn(motion,stage,locked,reach,cue,leg){
-    i32 message=rail(motion,reach,cue);
+i32(Motion,Cargo,bool,bool,Steering,i32) outside=fn(motion_state,stage,locked,reach,cue,leg){
+    i32 message=rail(motion_state,reach,cue);
     if(!locked){
         if(message==2 && leg==2){message=7;};
         if(stage==Cargo::pin){message=8;};
     }else{
         message=9;
-        if(motion==Motion::pushing){message=10;};
-        if(stage==Cargo::approach && motion!=Motion::pushing){
+        if(motion_state==Motion::pushing){message=10;};
+        if(stage==Cargo::approach && motion_state!=Motion::pushing){
             message=11;
-            if(motion==Motion::taking){message=12;}
+            if(motion_state==Motion::taking){message=12;}
             else{if(reach){message=13;}
             else{if(cue==Steering::counterthrust){message=14;}
             else{if(aim_to_target(cue)){message=15;}else{if(cue==Steering::ease_console){message=45;};};};};};
@@ -94,12 +94,12 @@ i32(Motion,Cargo,bool,bool,Steering,i32) outside=fn(motion,stage,locked,reach,cu
         if(stage==Cargo::closing){message=19;};
         if(stage==Cargo::opening){message=20;};
         if(stage==Cargo::parking){message=41;};
-        if(stage==Cargo::delivered){message=if(motion==Motion::pushing){22}else{21};};
+        if(stage==Cargo::delivered){message=if(motion_state==Motion::pushing){22}else{21};};
         if(stage==Cargo::return_hatch){
             message=if(cue==Steering::hatch_right){23}else{if(cue==Steering::hatch_left){24}else{22}};
             if(cue==Steering::scaffold_outboard){message=48;};
             if(cue==Steering::scaffold_along){message=49;};
-            if(motion==Motion::taking){message=25;}
+            if(motion_state==Motion::taking){message=25;}
             else{if(reach){message=26;}
             else{if(cue==Steering::counterthrust){message=27;}
             else{if(aim_to_target(cue)){message=28;}else{if(cue==Steering::ease_hatch){message=44;};
@@ -112,11 +112,11 @@ i32(Motion,Cargo,bool,bool,Steering,i32) outside=fn(motion,stage,locked,reach,cu
     };
     message
 };
-i32(Motion,bool,i32) training=fn(motion,reach,mark){
+i32(Motion,bool,i32) training=fn(motion_state,reach,mark){
     i32 message=32;
     if(reach){message=33;};
-    if(motion==Motion::taking){message=34;};
-    if(motion==Motion::held){message=35;};
+    if(motion_state==Motion::taking){message=34;};
+    if(motion_state==Motion::held){message=35;};
     if(mark==2){message=36;};
     message
 };
@@ -134,8 +134,8 @@ i32(f32,f32,f32) counter=fn(right,ahead,up){
     }
 };
 i32(Motion,Cargo,bool,bool,bool,bool,bool,bool,bool,bool,bool,i32,i32,Steering,i32) packet=
-fn(motion,stage,eva,locked,reach,reentry,entry,far,depleted,burn,warping,leg,mark,cue,opposite){
-    i32 message=if(eva){outside(motion,stage,locked,reach,cue,leg)}else{training(motion,reach,mark)};
+fn(motion_state,stage,eva,locked,reach,reentry,entry,far,depleted,burn,warping,leg,mark,cue,opposite){
+    i32 message=if(eva){outside(motion_state,stage,locked,reach,cue,leg)}else{training(motion_state,reach,mark)};
     i32 aim=0;bool hatch=false;
     if(message==15||message==28){aim=core.float_to_sint_trunc<i32>(guidance_code(cue));};
     if(message==23||message==24){aim=if(cue==Steering::hatch_right){4}else{5};hatch=stage==Cargo::return_hatch;};
@@ -143,12 +143,12 @@ fn(motion,stage,eva,locked,reach,reentry,entry,far,depleted,burn,warping,leg,mar
     if(far&&eva&&!reentry){message=if(warping){39}else{38};};
     if(entry){message=40;aim=0;hatch=false;};
     bool airlock=stage==Cargo::return_hatch||stage==Cargo::handle||stage==Cargo::locking||stage==Cargo::complete;
-    bool console=eva&&motion==Motion::held&&stage!=Cargo::rails&&stage!=Cargo::pin&&stage!=Cargo::approach&&!airlock;
+    bool console=eva&&motion_state==Motion::held&&stage!=Cargo::rails&&stage!=Cargo::pin&&stage!=Cargo::approach&&!airlock;
     bool animating=stage==Cargo::pin||stage==Cargo::lowering||stage==Cargo::closing||stage==Cargo::opening||stage==Cargo::parking||stage==Cargo::locking||stage==Cargo::complete;
-    bool interact=!entry&&!far&&!animating&&(motion==Motion::held||(motion==Motion::floating&&reach));
+    bool interact=!entry&&!far&&!animating&&(motion_state==Motion::held||(motion_state==Motion::floating&&reach));
     i32 section=if(reentry){6}else{if(eva){if(airlock){5}else{if(locked){4}else{leg+1}}}else{0}};
     message | (aim<<6) | (flag(hatch)<<9) | (flag(interact)<<10) | (flag(console)<<11) |
-    (flag(far&&eva&&!entry)<<12) | (flag(far)<<13) | (flag(depleted&&eva&&!reentry&&motion==Motion::floating&&!entry&&!far)<<14) |
+    (flag(far&&eva&&!entry)<<12) | (flag(far)<<13) | (flag(depleted&&eva&&!reentry&&motion_state==Motion::floating&&!entry&&!far)<<14) |
     (flag(burn)<<15) | (section<<16) | (opposite<<19)
 };
 enum CopyIntent { ordinary; counterthrust; arrival_pulse; empty_tank; }
