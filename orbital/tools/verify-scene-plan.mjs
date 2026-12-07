@@ -68,6 +68,25 @@ const render=await bindSceneRenderPolicy(readFileSync(renderScenePath));
  render.withNativePort(port,render.meshRange,18,17);
  assert.deepEqual(observed,[indices(18,34)]);
 }
+{
+ const fbo={},texture={},observed=[],gl={TEXTURE0:500,TEXTURE_2D:800,FRAMEBUFFER:36160,UNSIGNED_BYTE:5121};
+ let complete=true;
+ gl.checkFramebufferStatus=target=>{assert.equal(target,36160);return complete?36053:36055;};
+ for(const op of ['activeTexture','bindTexture','texImage2D','bindFramebuffer','disable','bindVertexArray','drawArrays'])
+  gl[op]=(...args)=>observed.push([op,...args]);
+ const port=nativeWebGLPort(gl,null,[],[texture,fbo,null]);
+ const begin=plan=>render.withNativePort(port,render.skyCommands,0,plan,640,360);
+ const bind=['bindFramebuffer',36160,fbo],release=['bindFramebuffer',36160,null];
+ const textureOn=[['activeTexture',503],['bindTexture',800,texture]];
+ assert.equal(begin(3),1);
+ assert.deepEqual(observed.splice(0),[...textureOn,['texImage2D',800,0,32856,640,360,0,6408,5121,null],bind,['disable',2929]]);
+ assert.equal(render.withNativePort(port,render.skyCommands,1,3,640,360),1);
+ assert.deepEqual(observed.splice(0),[['bindVertexArray',null],['drawArrays',4,0,3],release]);
+ assert.equal(render.sky(0,640,360),1);
+ complete=false;
+ assert.equal(begin(2),0);
+ assert.deepEqual(observed,[...textureOn,bind,release]);
+}
 // Exercise the actual WASM producer and the generic WebGL port, not a mock
 // WOSY command stream. A second target must not retain the first program.
 for(const identity of ['scene program','sky program']){

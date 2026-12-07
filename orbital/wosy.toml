@@ -582,6 +582,7 @@ scene_backing = "scene_backing"
 scene_ink = "scene_ink"
 scene_pick = "scene_pick"
 scene_sky = "scene_sky"
+scene_sky_commands = "scene_sky_commands"
 scene_sky_drawn = "scene_sky_drawn"
 
 [targets.render_scene.profiles.dev]

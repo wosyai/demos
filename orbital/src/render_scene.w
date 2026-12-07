@@ -363,6 +363,21 @@ i32(i32,i32,i32) scene_sky=fn(plan,width,height){
   }
  }
 };
+i32(i32,i32,i32,i32) scene_sky_commands=fn(phase,plan,width,height){
+ if(phase==0){
+  native_gl.execute(5,0,3.0,0.0,0.0,0.0);
+  if(plan==3){native_gl.execute(23,0,core.sint_to_float<f64>(width),core.sint_to_float<f64>(height),32856.0,6408.0);};
+  native_gl.execute(16,1,0.0,0.0,0.0,0.0);
+  if(native_gl.query(4)!=36053.0){native_gl.execute(16,2,0.0,0.0,0.0,0.0);0}
+  else{native_gl.execute(11,0,2929.0,0.0,0.0,0.0);1}
+ }else{
+  native_gl.execute(9,2,0.0,0.0,0.0,0.0);
+  native_gl.execute(13,0,4.0,0.0,3.0,0.0);
+  native_gl.execute(16,2,0.0,0.0,0.0,0.0);
+  backdrop_valid=true;
+  1
+ }
+};
 unit() scene_sky_drawn=fn{backdrop_valid=true;};
 i32(i32,i32) scene_photo=fn(fallback,sky){
  (if(fallback!=0){1}else{0})+(if(sky!=0){2}else{0})

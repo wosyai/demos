@@ -337,19 +337,13 @@ function bindOrbit(frame,photos){
 function bakeBackdrop(bind,w,h,orbit,photos){
  const plan=sceneRender.sky(engine.sky_plan(w,h,Number(upgradedSky),photos&1,photos>>2&1,sceneRender.epoch(2)),w,h);
  if(plan<2)return plan===1;
- gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,skyTexture);
- if(plan===3)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
- gl.bindFramebuffer(gl.FRAMEBUFFER,skyFbo);
- if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ const port=space.bakePort??=nativeWebGLPort(gl,space.p,[],[skyTexture,skyFbo,null]);
+ if(!sceneRender.withNativePort(port,sceneRender.skyCommands,0,plan,w,h)){
   failRequiredAsset(1,Error("The resized WebGL framebuffer is incomplete."));
   return null;
  }
- gl.disable(gl.DEPTH_TEST);bind(space);
- bindOrbit(orbit,photos);
- gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);
- sceneRender.skyDrawn();return true;
+ bind(space);bindOrbit(orbit,photos);
+ return Boolean(sceneRender.withNativePort(port,sceneRender.skyCommands,1,plan,w,h));
 }
 const zoomHud=$("visor-zoom");
 let zoomTimer,zoomCopy="";

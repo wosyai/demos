@@ -231,10 +231,11 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   (_,near,far)=>gl.depthRange(near,far),
   (_,compare)=>gl.depthFunc(compare),
   (index,x,y,z,w)=>gl.vertexAttrib4f(index,x,y,z,w),
+  (_,width,height,internal,layout)=>gl.texImage2D(gl.TEXTURE_2D,0,internal,width,height,0,layout,gl.UNSIGNED_BYTE,null),
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
-  ()=>gl.drawingBufferWidth,()=>gl.canvas.clientWidth,
+  ()=>gl.drawingBufferWidth,()=>gl.canvas.clientWidth,()=>gl.checkFramebufferStatus(gl.FRAMEBUFFER),
  ];
  return {
   execute(opcode,slot,x,y,z,w){
