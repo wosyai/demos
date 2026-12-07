@@ -8,6 +8,16 @@ for(const entry of WebAssembly.Module.imports(module)){
  if(entry.module==="native_webgl")continue;
  (links[entry.module]??={})[entry.name]=()=>0;
 }
+let batchInput,batchHandles;
+const bindBatchMesh=index=>{
+ const row=batchInput[index];[batchHandles[0],batchHandles[1],batchHandles[3],batchHandles[4]]=row.handles;
+};
+links.suit_mesh_view={
+ integer:(i,lane)=>batchInput[i].values[lane],
+ range:(i,slot,lane)=>batchInput[i].ranges?.[slot]?.[lane]??(lane?0:-1),
+ color:(i,lane)=>batchInput[i].rgba[lane],
+ bind:bindBatchMesh,
+};
 const {exports:e}=await WebAssembly.instantiate(module,links);
 native.attach(e.memory);e._start();
 const calls=[];let cull=false;
@@ -135,3 +145,37 @@ assert.deepEqual(calls.splice(0),[
  ["disable",3042],["depthMask",true],["bindVertexArray",null],["vertexAttrib4f",3,0,0,0,1],
 ]);
 console.log("Native pressure masks, WOSY visor visibility and focus pose, conditional additive jet draw, and restored graphics modes pass");
+
+const nativeMeshRows=[
+ {values:[1,4,0,0,1,120,30,0,5125],rgba:[.2,.3,.4,.5],handles:["fabric","fabric tex",null,"fabric elements"]},
+ {values:[1,8,0,0,0,90,0,0,5123],rgba:[1,1,1,.5],handles:["lens",null,null,"lens elements"]},
+ {values:[0,0,1,1,0,60,18,6,5123],rgba:[0,0,0,0],ranges:[[1,7],[2,8],[3,9],[4,10]],handles:["shell",null,"near","far"]},
+ {values:[1,16,0,0,0,120,0,0,5123],rgba:[1,.5,.3,1],handles:["helmet",null,null,"helmet elements"]},
+ {values:[1,8,0,0,0,21,0,0,5123],rgba:[1,1,1,.5],handles:["last lens",null,null,"last lens elements"]}
+];
+batchInput=nativeMeshRows;batchHandles=new Array(9).fill(null);
+const batchPort=nativeWebGLPort(gl,"batch avatar",[],batchHandles);
+const avatar=(fn,...args)=>native.withNativePort(batchPort,fn,...args);
+avatar(e.suit_view_locations,1);calls.length=0;
+for(const mode of [0,1,2])for(const hand of [0,1]){
+ const third=+(mode===2),range=e.suit_detail_range(mode,hand);
+ const old=()=>{
+  let state=0,lens=-1;avatar(e.suit_mesh_epoch,0,0);
+  for(const [i,row] of nativeMeshRows.entries()){
+   const [first,flags,near,baked,tex,count,nearCount,closeCount,kind]=row.values;
+   const command=e.suit_pass_mesh(mode,first,flags,near);
+   if(command===1){lens=i;continue;}
+   if(!command)continue;
+   bindBatchMesh(i);
+   state=avatar(e.suit_mesh_submit,state,mode,command,baked,tex,third,count,nearCount,closeCount,
+     ...(row.ranges?.[range]??[-1,0]),kind,...row.rgba);
+  }
+  avatar(e.suit_mesh_epoch,1,state);
+  return lens;
+ };
+ const lens=old(),expected=calls.splice(0);
+ assert.equal(avatar(e.suit_mesh_batch,nativeMeshRows.length,mode,third,hand),lens);
+ assert.deepEqual(calls.splice(0),expected);
+}
+assert.equal(avatar(e.suit_mesh_batch,0,1,0,0),-1);
+console.log("PASS WOSY avatar mesh batch: exact GPU order, materials, detail ranges and deferred lens for all view modes");

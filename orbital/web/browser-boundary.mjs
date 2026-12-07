@@ -1981,7 +1981,7 @@ export async function bindRelayParts(module,links) {
 export async function bindApolloHandPolicy(module,links){
  const nativeGraphics=nativeWebGLDispatch();
  let handInput,palette,shift,orientation,held,wireAddress,wireLanes,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls,catalogGroups;
- let digitRows,posePorts,gloveTags,gloveWords;
+ let digitRows,posePorts,gloveTags,gloveWords,meshBatch;
  const nameDecoder=new TextDecoder();
  const viewBasis=new Float64Array(4);
  const instance=await WebAssembly.instantiate(module,{...nativeGraphics.imports,...links,
@@ -1996,6 +1996,12 @@ export async function bindApolloHandPolicy(module,links){
   write:(kind,joint,...m)=>posePorts.write(kind,joint,m),
   report_vector:(side,lane,...v)=>posePorts.reportVector(side,lane,v),
   report_scalar:(...args)=>posePorts.reportScalar(...args)
+ },
+ suit_mesh_view:{
+  integer:(slot,lane)=>meshBatch.integer[slot][lane],
+  range:(slot,range,lane)=>meshBatch.rows[slot].ranges?.[range]?.[lane]??(lane?0:-1),
+  color:(slot,lane)=>meshBatch.rows[slot].color?.[lane]??0,
+  bind(slot){const m=meshBatch.rows[slot],r=meshBatch.resources;[r[0],r[1],r[3],r[4]]=[m.vao,m.tex,m.nearElements,m.elements];}
  },
  apollo_camera_math:{result(a,b,c,d){viewBasis[0]=a;viewBasis[1]=b;viewBasis[2]=c;viewBasis[3]=d;}},
  apollo_glove_view:{
@@ -2122,7 +2128,12 @@ export async function bindApolloHandPolicy(module,links){
   helmetPaletteBound:wasm.suit_helmet_palette_bound,
   paletteFloats:wasm.suit_palette_floats,
   pressureGrip:(stock,flags)=>[0,1].map(lane=>wasm.suit_grip_lane(stock,flags,lane)),
-  nativeView:{withPort:nativeGraphics.withNativePort,locations:wasm.suit_view_locations,submit:wasm.suit_view_submit,lens:wasm.suit_view_lens,mesh:wasm.suit_mesh_submit,meshEpoch:wasm.suit_mesh_epoch,palettePrepare:wasm.suit_palette_prepare,paletteUpdate:wasm.suit_palette_update,
+  nativeView:{withPort:nativeGraphics.withNativePort,locations:wasm.suit_view_locations,submit:wasm.suit_view_submit,lens:wasm.suit_view_lens,palettePrepare:wasm.suit_palette_prepare,paletteUpdate:wasm.suit_palette_update,
+   meshBatch(port,batch,mode,third,hand){
+    const previous=meshBatch,r=batch.resources;meshBatch=batch;
+    try{return nativeGraphics.withNativePort(port,wasm.suit_mesh_batch,batch.rows.length,mode,third,hand);}
+    finally{[r[0],r[1],r[3],r[4]]=[null,null,null,null];meshBatch=previous;}
+   },
    glove:wasm.suit_glove_submit,frame:wasm.suit_frame_shader,helmet:wasm.suit_helmet_shader,plume:wasm.suit_plume_shader,plumeDraw:wasm.suit_plume_draw,meshUpload:wasm.suit_geometry_upload,jetUpload:wasm.suit_jet_upload},
   suitPass:{defaults:()=>Array.from({length:7},(_,i)=>wasm.suit_draw_defaults(i)),flags:wasm.suit_frame_flags,seatMode:wasm.suit_seat_mode,equip:wasm.suit_add_equipment,plumes:wasm.suit_plume_joints,grip:wasm.suit_active_grip,cull:wasm.suit_cull,mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,baked:wasm.suit_baked_span,bakedBytes:wasm.suit_baked_bytes,unlitEarth:()=>Float32Array.from([0,1,2,3],wasm.suit_unlit_earth),plume:wasm.suit_show_plume},
   arm:{
@@ -2493,6 +2504,8 @@ function renderAvatar(gl,pose,meshes,hasEquipment,vertex,fragment,stock=false){
  const defaults=pass.defaults(),sun=defaults.slice(0,3),rollBasis=defaults.slice(3,5),clip=defaults.slice(5);
  const plumes=Array.from({length:pass.plumes(-1)},(_,i)=>({...plume,joint:pass.plumes(i)}));
  gl.bindVertexArray(null);
+ const batch={rows:meshes,resources:viewResources,integer:meshes.map(m=>[+!!m.first,m.flags,+!!m.nearElements,
+  +!!m.baked,+!!m.tex,m.len,m.nearCount??0,m.closeCount??0,m.kind??0])};
  let last=null,visor=null;
  return {
   stockEyeSeat:stock,
@@ -2510,22 +2523,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment,vertex,fragment,stock=false){
     const center=hand.arm.transform(last.palette.subarray(hand.helmetPaletteBound(0),hand.helmetPaletteBound(1)),point);
     native.withPort(viewPort,native.helmet,...last.helmetForward,...center);
    }
-   let materialState=0;
-   native.withPort(viewPort,native.meshEpoch,0,materialState);
-   for(const m of meshes){
-    const command=pass.mesh(mode,Boolean(m.first),m.flags,Boolean(m.nearElements));
-    if(command===1){visor=m;continue;}
-    if(command===0)continue;
-    viewResources[0]=m.vao;viewResources[1]=m.tex;viewResources[3]=m.nearElements;viewResources[4]=m.elements;
-    const range=m.ranges?.[pass.range(mode,Boolean(last.detailedHand))];
-    try{
-     materialState=native.withPort(viewPort,native.mesh,materialState,mode,command,+Boolean(m.baked),+Boolean(m.tex),
-      +thirdPerson,m.len,m.nearCount??0,m.closeCount??0,range?.[0]??-1,range?.[1]??0,m.kind??0,...(m.color??absentEarth));
-    }finally{
-     viewResources[0]=null;viewResources[1]=null;viewResources[3]=null;viewResources[4]=null;
-    }
-   }
-   native.withPort(viewPort,native.meshEpoch,1,materialState);
+   visor=meshes[native.meshBatch(viewPort,batch,mode,Number(thirdPerson),Number(Boolean(last.detailedHand)))];
    if(native.withPort(viewPort,native.plume,0,last.plume)){
     for(const m of plumes){
      viewResources[0]=m.vao;

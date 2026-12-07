@@ -246,6 +246,31 @@ i32(i32) suit_cull=fn(mode){if(mode==2){1}else{0}};
 i32(i32,i32,i32,i32) suit_pass_mode=fn(a,b,c,d){suit.mode(a,b,c,d)};
 i32(i32,i32,i32,i32) suit_pass_mesh=fn(a,b,c,d){suit.mesh(a,b,c,d)};
 i32(i32,i32) suit_detail_range=fn(a,b){suit.detail_range(a,b)};
+suit_mesh_view=extern wasm "suit_mesh_view" {
+ i32(i32,i32) integer;
+ i32(i32,i32,i32) range;
+ f64(i32,i32) color;
+ unit(i32) bind;
+};
+# Each mesh row is a native handle and its facts. WOSY owns the entire draw sequence.
+i32(i32,i32,i32,i32,i32,i32,i32) suit_mesh_walk=fn(at,count,mode,third,range,state,lens){
+ if(at>=count){suit_mesh_epoch(1,state);lens}else{
+  i32 command=suit_pass_mesh(mode,suit_mesh_view.integer(at,0),suit_mesh_view.integer(at,1),suit_mesh_view.integer(at,2));
+  if(command==1){suit_mesh_walk(at+1,count,mode,third,range,state,at)}
+  else{if(command==0){suit_mesh_walk(at+1,count,mode,third,range,state,lens)}else{
+   suit_mesh_view.bind(at);
+   i32 updated=suit_mesh_submit(state,mode,command,suit_mesh_view.integer(at,3),suit_mesh_view.integer(at,4),third,
+    suit_mesh_view.integer(at,5),suit_mesh_view.integer(at,6),suit_mesh_view.integer(at,7),
+    suit_mesh_view.range(at,range,0),suit_mesh_view.range(at,range,1),suit_mesh_view.integer(at,8),
+    suit_mesh_view.color(at,0),suit_mesh_view.color(at,1),suit_mesh_view.color(at,2),suit_mesh_view.color(at,3));
+   suit_mesh_walk(at+1,count,mode,third,range,updated,lens)
+  }}
+ }
+};
+i32(i32,i32,i32,i32) suit_mesh_batch=fn(count,mode,third,hand){
+ suit_mesh_epoch(0,0);
+ suit_mesh_walk(0,count,mode,third,suit_detail_range(mode,hand),0,-1)
+};
 i32(i32,i32,i32,i32,i32,i32,i32) suit_baked_span=fn(l,t,n,a,b,s,c){suit.baked_span(l,t,n,a,b,s,c)};
 i32(i32,i32,i32,f64) suit_wrist_route=fn(stock,route,object,reach){
  if(stock==0&&object!=0){0}else{if(route==1){1}else{if(stock==0){3}else{if(route==2){2}else{if(reach!=0.0){3}else{0}}}}}
