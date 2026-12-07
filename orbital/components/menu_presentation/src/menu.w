@@ -497,9 +497,9 @@ flight_document=extern wasm "native_document" {
  unsafe unit(*?u8,u32,*?u8,u32,*?u8,u32) aria;
  unsafe unit(*?u8,u32,*?u8,u32,i32) class_toggle;
 };
-unit(std.utf8,i32,i32) flight_register_click=fn(id,slot,operation){
+unit(std.utf8,i32,i32) flight_register_click=fn(id,event_slot,operation){
  std.utf8 event="click";
- unsafe{flight_document.listen(slot,operation,id.data,core.int_trunc<u32>(id.length),event.data,core.int_trunc<u32>(event.length));};
+ unsafe{flight_document.listen(event_slot,operation,id.data,core.int_trunc<u32>(id.length),event.data,core.int_trunc<u32>(event.length));};
 };
 unit() flight_command_document=fn{
  flight_register_click("menu",0,7);
