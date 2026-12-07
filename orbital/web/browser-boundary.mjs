@@ -240,9 +240,10 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
  ]));
  return {...api,bias:api.shadowBias,
   withNativePort(port,produce,...args){
+   const previous=nativeEffect;
    nativeEffect=port;
    try{return produce(...args);}
-   finally{nativeEffect=undefined;}
+   finally{nativeEffect=previous;}
   },
   executeColor(passes,apple,body,pick,effect){
    colorEffect=effect;

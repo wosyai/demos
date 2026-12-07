@@ -10,7 +10,7 @@ browser=extern wasm "render_scene_browser" {
  i32(i32) overlay_command;
 };
 # OWNERSHIP: WOSY emits an ordered program bind and uniforms. Native reads
-# opcodes and location slots; the values are already complete at the ABI.
+# OWNERSHIP: opcodes and location slots; the values are already complete at the ABI.
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,i32,f64,f64) scene_camera_commands=fn(x,y,z,bx,by,bz,bw,ox,oy,eva,rx,ry){
  browser.native_command(0,0,0.0,0.0,0.0,0.0);
  browser.native_command(3,0,x,y,z,0.0);
