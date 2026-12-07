@@ -29,7 +29,7 @@ unit() mission_hud_copy=fn{mission_ui.publish_copy();};
 i32(i32,f64) mission_hud_notice=fn(result,now){
     if(result==0){mission_ui.clear();0}else{mission_ui.accept(result,scene.network_route(2),scene.mission_message(),now)}
 };
-i32(i32,i32,i32,i32,f64,f64,f64,f64) mission_hud_view=fn(compact,pointer_captured,camera_ready,cartridge_asset,eye_x,eye_y,eye_z,now){
+i32(bool,i32,i32,i32,i32,f64,f64,f64,f64) hud=fn(draw,compact,pointer_captured,camera_ready,cartridge_asset,eye_x,eye_y,eye_z,now){
     i32 packet=scene.mission_message();
     i32 code=packet&255;
     if(code==0){0}else{
@@ -60,8 +60,14 @@ i32(i32,i32,i32,i32,f64,f64,f64,f64) mission_hud_view=fn(compact,pointer_capture
             .relative=if(intercept_metrics){scene.interception_guidance(2)}else{0.0};
             .closing=if(interception==2&&intercept_metrics){scene.interception_guidance(3)}else{0.0};
         };
-        mission_ui.present(query,packet,now)
+        mission_ui.present(query,packet,now,draw)
     }
+};
+i32(i32,i32,i32,i32,f64,f64,f64,f64) mission_hud_view=fn(compact,captured,camera,asset,x,y,z,now){
+    hud(false,compact,captured,camera,asset,x,y,z,now)
+};
+i32(i32,i32,i32,i32,i32,f64,f64,f64,f64) mission_hud_present=fn(live,compact,captured,camera,asset,x,y,z,now){
+    if(live==0){0}else{hud(true,compact,captured,camera,asset,x,y,z,now)}
 };
 unit(i32,i32,i32,f64,f64) mission_hud_line=fn(field,first,second,n0,n1){mission_ui.render_hud_line(field,first,second,n0,n1);};
 unit(i32) mission_hud_touch_label=fn(packet){touch_ui.touch_copy_line((packet>>8)&255);};

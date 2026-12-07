@@ -1,4 +1,4 @@
-import {nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeFetchResourcePhase,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeArrayTexture,nativeImageTextures,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
+import {nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeFetchResourcePhase,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeArrayTexture,nativeImageTextures,nativeDocument,nativeTextFields,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
 import {nativeBootMemoryRecords,nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let warningDocument,missionDocument;
 
@@ -296,18 +296,8 @@ let visualFuelRatio=null;
 let visualTelemetry={state:"",speed:null,altitude:null,fuel:null,capacity:null,oxygen:null,other:"",fuelRatio:null};
 const hologramLayout=createHologramLayout(()=>menuPolicy);
 let warningPolicy=null,warningObjective=0,warningText=[],warningPose=null;
-let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,missionPolicy=null,missionRows=null;
-const missionDecoder=new TextDecoder();
-let missionMetricText="";
-function missionTextSpan(p,n){
- missionMetricText+=missionDecoder.decode(new Uint8Array(missionPolicy.memory.buffer,p,n));
-}
-function missionResult(action,...facts){
- missionMetricText="";
- const state=missionPolicy[action](...facts);
- return {state,text:missionMetricText};
-}
-function missionText(action,...facts){return missionResult(action,...facts).text;}
+let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,missionPolicy=null;
+const missionCaptions=nativeTextFields(5);
 let inkBounds={width:0,height:0,safe:{}};
 let visorCopy={section:"",objective:"",help:"",compact:"",prompt:""},visorBurn=false;
 const hudEffects={touch:false,network:false,relay:false,retry:false,secondary:0,
@@ -1124,14 +1114,13 @@ try{
  const missionEffects=[()=>requestRelayAsset(6),updateNetworkHud,updateNetworkVisor,updateNetworkTouch,invalidate,hud];
  const missionModule=await modules.module(1);
  await nativeBootModule(document,missionModule,1,producers,{...missionDOM.imports,wasi_snapshot_preview1:nativeWasi("Mission HUD"),mission_browser:{effect:op=>missionEffects[op]()},mission_view:{
-  mission_prompt(p,n){
-   if(n!==9)throw Error("Unexpected mission prompt");
-   missionRows=new Float64Array(missionPolicy.memory.buffer,p,n).slice();
-  },
-  mission_copy:missionTextSpan,
-  mission_metric_text:(base,length,offset)=>missionTextSpan(base+offset,length),
-  mission_touch_copy:missionTextSpan
- }},exports=>{missionPolicy=exports;missionDOM.attach(exports.memory);missionDocument=missionDOM;});
+  mission_prompt(){throw Error("Expected native text fields");},
+  mission_text_slot:missionCaptions.select,
+  mission_display(objective,override){warningObjective=objective;markerOverride=override;},
+  mission_copy:missionCaptions.append,
+  mission_metric_text:missionCaptions.append,
+  mission_touch_copy:missionCaptions.append
+ }},exports=>{missionPolicy=exports;missionCaptions.attach(exports.memory);missionDOM.attach(exports.memory);missionDocument=missionDOM;});
  const controlInk=createControlInkTransport(nativeStyle);
  const visorArt=createVisorArtTransport(()=>menuPolicy,controlInk);
  await nativeBootModule(document,await modules.module(3),3,producers,{...menuDOM.imports,...controlInk.imports,...visorArt.imports,menu_view:{
@@ -1298,15 +1287,11 @@ try{
 function updateNetworkHud(){
  warningObjective=0;
  markerOverride=0;
- if(!flightInputLive()||!frame)return;
- const ptr=missionPolicy?.mission_hud_view(Number(coarseShadow),Number(interceptionPointerCaptured()),
-    Number(Boolean(lastPickCamera)),Number(Boolean(cartridgeArt)),visual?.[38]??0,visual?.[39]??0,visual?.[40]??0,performance.now());
- if(!ptr)return;
- const row=missionRows;
- const read=field=>missionText("mission_hud_line",field,row[field],row[5],row[7],row[8]);
- markerOverride=Number(Boolean(row[6]));
- warningObjective=row[1];
- presentVisorCopy(read(0),read(1),read(2),read(3),read(4));
+ if(!missionPolicy)return;
+ const fields=missionCaptions.collect(missionPolicy.mission_hud_present,Number(flightInputLive()&&!!frame),
+    Number(coarseShadow),Number(interceptionPointerCaptured()),Number(Boolean(lastPickCamera)),
+    Number(Boolean(cartridgeArt)),visual?.[38]??0,visual?.[39]??0,visual?.[40]??0,performance.now());
+ if(fields)presentVisorCopy(...fields);
 }
 
 function updateNetworkVisor(){

@@ -2941,6 +2941,29 @@ export function nativeUrlQuery(search){
 }
 
 // Standard document operations on bounded, synchronously consumed UTF-8.
+export function nativeTextFields(count){
+ if(!Number.isInteger(count)||count<1||count>1024)throw new RangeError("Invalid text field count");
+ const utf8=new TextDecoder();
+ let memory,fields=null,field=-1;
+ return {
+  attach(value){memory=value;},
+  select(slot){
+   if(!fields||!Number.isInteger(slot)||slot<0||slot>=count)throw new RangeError("Invalid text field");
+   field=slot;
+  },
+  append(pointer,length,offset=0){
+   if(field<0||!memory||!Number.isInteger(pointer)||!Number.isInteger(length)||!Number.isInteger(offset)||
+      pointer<0||length<0||offset<0||pointer+offset+length>memory.buffer.byteLength)throw new RangeError("Invalid text span");
+   fields[field]+=utf8.decode(new Uint8Array(memory.buffer,pointer+offset,length));
+  },
+  collect(produce,...facts){
+   if(fields)throw new Error("Nested native text fields");
+   fields=Array(count).fill("");field=-1;
+   try{return produce(...facts)?fields:null;}finally{fields=null;field=-1;}
+  }
+ };
+}
+
 export function nativeDocument(document){
  let memory,focusNode=null,staged=null,selection=null,eventBinding=null,currentEvent=null;
  const root=document.documentElement,decoder=new TextDecoder("utf-8",{fatal:true});

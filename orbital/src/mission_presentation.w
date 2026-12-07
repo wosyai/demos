@@ -1,6 +1,6 @@
 %%start
 std = namespace std "bootstrap.w";
-bridge=extern wasm "mission_view" { unsafe unit(*?u8,i32) mission_prompt; unsafe unit(*?u8,u32) mission_copy; unsafe unit(*?u8,u32,u32) mission_metric_text; };
+bridge=extern wasm "mission_view" { unsafe unit(*?u8,i32) mission_prompt; unsafe unit(*?u8,u32) mission_copy; unsafe unit(*?u8,u32,u32) mission_metric_text; unit(i32) mission_text_slot; unit(i32,i32) mission_display; };
 struct copy Query {
  i32 code; i32 mounted; i32 job; i32 target; i32 power_phase; i32 power_site; i32 power_ready;
  i32 intercept_phase; i32 fixture; i32 bearing;
@@ -366,7 +366,7 @@ Row(Row,Row) replace_notice=fn(a,b){
  {.objective=a.objective;.help=b.help;.compact=b.compact;.prompt=b.prompt;.target=a.target;}
 };
 f64[9] prompt_row=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
-i32(Query,i32,f64) present=fn(q,packet,now){
+i32(Query,i32,f64,bool) present=fn(q,packet,now,draw){
  i32 selected=base_caption(q);
  if(selected==0){0}else{
   Row value=row_catalog[core.int_extend<u64>(selected)];
@@ -403,8 +403,18 @@ i32(Query,i32,f64) present=fn(q,packet,now){
    value=replace_notice(value,row_catalog[core.int_extend<u64>(berth(tb))]);
   };
   i32 direction=if(value.target!=0){bearing(q.bearing)}else{0};
-  prompt_row=[1.0,real(value.objective),real(value.help),real(value.compact),real(value.prompt),real(direction),if(q.code==2){0.0}else{1.0},n0,n1];
-  unsafe {bridge.mission_prompt(core.pointer_cast<*?u8>(&?prompt_row[0]),9);};
+  i32 marker=if(q.code==2){0}else{1};
+  if(draw){
+   bridge.mission_display(value.objective,marker);
+   bridge.mission_text_slot(0);render_hud_line(0,1,direction,n0,n1);
+   bridge.mission_text_slot(1);render_hud_line(1,value.objective,direction,n0,n1);
+   bridge.mission_text_slot(2);render_hud_line(2,value.help,direction,n0,n1);
+   bridge.mission_text_slot(3);render_hud_line(3,value.compact,direction,n0,n1);
+   bridge.mission_text_slot(4);render_hud_line(4,value.prompt,direction,n0,n1);
+  }else{
+   prompt_row=[1.0,real(value.objective),real(value.help),real(value.compact),real(value.prompt),real(direction),real(marker),n0,n1];
+   unsafe {bridge.mission_prompt(core.pointer_cast<*?u8>(&?prompt_row[0]),9);};
+  };
   1
  }
 };

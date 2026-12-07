@@ -25,6 +25,7 @@ export function bindCoolingHints(engine) {
   mission_browser:{effect(){throw new Error("Unexpected keyboard effect");}},
   native_document:{event_effect(){throw new Error("Unexpected DOM event effect");},listen(){throw new Error('Unexpected event declaration');},listen_global(){throw new Error('Unexpected global event declaration');},hidden(){throw new Error('Unexpected touch visibility');},text_slice(){throw new Error('Unexpected touch label');}},
   mission_view:{
+   mission_text_slot(){},mission_display(){},
    mission_prompt:(p,n)=>row=Array.from(new Float64Array(hud.memory.buffer,p,n)),
    mission_copy:(p,n)=>copy(strings,p,n),mission_touch_copy:(p,n)=>copy(touch,p,n),
    mission_metric_text(){},mission_metric_integer(){}

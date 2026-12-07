@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {nativeWasi,nativeDocument} from '../web/browser-boundary.mjs';
+import {nativeWasi,nativeDocument,nativeTextFields} from '../web/browser-boundary.mjs';
 const mod=new WebAssembly.Module(readFileSync(process.argv[2]));
 const methods={};
 let packet=0,power=0,intercept=0,site=0,cooling=0,mask=0,picked=0;
@@ -21,25 +21,44 @@ const fake={mission_message:()=>packet,network_route:()=>site,power_part:()=>pow
 for(const {module,name} of WebAssembly.Module.imports(mod)){
  if(module==='native_document'){assert(['hidden','text_slice','listen','listen_global','event_effect'].includes(name));continue;}
  if(module==='mission_browser'){assert.equal(name,'effect');continue;}
- if(module==='mission_view'){assert(['mission_prompt','mission_copy','mission_touch_copy','mission_metric_text','mission_metric_integer'].includes(name));continue;}
+ if(module==='mission_view'){assert(['mission_prompt','mission_copy','mission_touch_copy','mission_metric_text','mission_metric_integer','mission_text_slot','mission_display'].includes(name));continue;}
  if(module==='wasi_snapshot_preview1'){assert.equal(name,'proc_exit');continue;}
  assert.equal(module,'mission_scene');
  assert.equal(typeof fake[name],'function');
  methods[name]=fake[name];
 }
+const fields=nativeTextFields(5);let drawing=false,display,line;
 let current,copy="",metric="";const presentationEffects=[];const decoder=new TextDecoder();
 const e=new WebAssembly.Instance(mod,{...touchDOM.imports,wasi_snapshot_preview1:nativeWasi('Mission HUD'),mission_scene:methods,mission_browser:{effect(op){presentationEffects.push(op);}},mission_view:{mission_prompt(p,n){
  current=Array.from(new Float64Array(e.memory.buffer,p,n));
-}, mission_copy(p,n){copy+=decoder.decode(new Uint8Array(e.memory.buffer,p,n),{stream:true});},
-mission_touch_copy(){},mission_metric_text(p,n,offset){metric+=new TextDecoder().decode(new Uint8Array(e.memory.buffer,p+offset,n));},
+}, mission_display(...scalars){display=scalars;},mission_text_slot:fields.select, mission_copy(p,n){if(drawing){fields.append(p,n);return;}const span=decoder.decode(new Uint8Array(e.memory.buffer,p,n),{stream:true});
+ if(line!==undefined)line+=span;else copy+=span;},
+mission_touch_copy(){},mission_metric_text(p,n,offset){if(drawing){fields.append(p,n,offset);return;}const span=new TextDecoder().decode(new Uint8Array(e.memory.buffer,p+offset,n));
+ if(line!==undefined)line+=span;else metric+=span;},
 mission_metric_integer(x){metric+=String(x);}
-}}).exports;touchDOM.attach(e.memory);e._start();
+}}).exports;touchDOM.attach(e.memory);fields.attach(e.memory);e._start();
 e.mission_hud_copy();const labels=(copy+decoder.decode()).split('\n');
 assert.equal(labels[0],"");assert.equal(labels[1],"EVA / NETWORK SERVICE");
 assert.equal(labels.length,256);
 const data=(now=100)=>{const p=e.mission_hud_view(1,0,1,1,0,0,0,now);return p?current:null;};
 assert.equal(data(),null);
 packet=15|(1<<10);const travel=data();assert.equal(travel[7],33.4);assert(travel[5]>0);assert.equal(e.mission_metrics_render(travel[1],travel[7],travel[8]),1);assert.equal(metric,"Cooling station · 33 m");
+function compareNativePresentation(live,now){
+ const legacy=data(now),expected=legacy?legacy.slice(0,5).map((value,i)=>{
+  line="";
+  e.mission_hud_line(i,value,legacy[5],legacy[7],legacy[8]);
+  const valueAtField=line;line=undefined;return valueAtField;
+ }):null;
+ display=undefined;
+ const native=e.mission_hud_present;
+ drawing=true;
+ let shown;
+ try{shown=fields.collect(native,live,1,0,1,1,0,0,0,now);}finally{drawing=false;}
+ assert.deepEqual(shown,live?expected:null);
+ assert.deepEqual(display,live&&legacy?[legacy[1],legacy[6]]:undefined);
+}
+compareNativePresentation(1,100);
+compareNativePresentation(0,100);
 packet=14;intercept=2;const catchRow=data();assert.equal(catchRow[7],30);assert.equal(catchRow[8],.24);assert.equal(catchRow[5],0);
 assert.equal(e.mission_fixture_receipt(-(101*16+2),100),1);
 assert.deepEqual(presentationEffects.splice(0),[4,1]);
@@ -51,6 +70,7 @@ assert.deepEqual(presentationEffects,[]);
 assert.equal(e.mission_fixture_receipt(4202,204),0);
 assert.deepEqual(presentationEffects.splice(0),[4,1,3]);
 assert.deepEqual(data(205),catchRow);
+compareNativePresentation(1,205);
 assert.equal(e.mission_hud_notice(-(101*16+2),300),1);
 assert.notEqual(data(2599)[2],catchRow[2]);assert.deepEqual(data(2600),catchRow);
 packet=7;power=3;site=3;assert.equal(data()[7],12);assert.equal(data()[8],.27);

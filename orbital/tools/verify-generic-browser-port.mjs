@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {nativeWasmModule,nativeWasmInterlinks,nativeWebGLPort,nativeWebGLDispatch,nativeDOMStyle,nativeDocument,nativeUrlHistory,nativeWasi,nativeResourcePort,prepareNativePresentationResources} from '../web/browser-boundary.mjs';
+import {nativeWasmModule,nativeWasmInterlinks,nativeWebGLPort,nativeWebGLDispatch,nativeDOMStyle,nativeDocument,nativeTextFields,nativeUrlHistory,nativeWasi,nativeResourcePort,prepareNativePresentationResources} from '../web/browser-boundary.mjs';
 
 const wasm=readFileSync(process.argv[2]??new URL('../.wosy/artifacts/generic_browser_demo/dev/main/main',import.meta.url));
 const dispatch=nativeWebGLDispatch(), style=nativeDOMStyle();
@@ -60,6 +60,22 @@ assert.equal(suppressed,2);
 dom.renderText(instance.exports.publish_plot_signal);
 assert.deepEqual(notices,[["plot:composed","ready"]]);
 assert.deepEqual(frames,[[{series:"density",unit:"kg/m³"},"https://example.invalid"]]);
+
+const captionMemory=new WebAssembly.Memory({initial:1});
+const captions=nativeTextFields(3);
+const captionBytes=new TextEncoder().encode("λ · kg/m³");
+new Uint8Array(captionMemory.buffer).set(captionBytes,10);
+captions.attach(captionMemory);
+assert.deepEqual(captions.collect(()=>{
+ captions.select(0);captions.append(10,2);
+ captions.select(2);captions.append(10,4,2);captions.append(10,captionBytes.length-6,6);
+ return 1;
+}),["λ",""," · kg/m³"]);
+assert.equal(captions.collect(()=>0),null);
+assert.throws(()=>captions.append(10,1),RangeError);
+assert.throws(()=>captions.collect(()=>captions.select(3)),RangeError);
+assert.throws(()=>captions.collect(()=>{captions.select(0);captions.append(65535,2);}),RangeError);
+assert.throws(()=>captions.collect(()=>captions.collect(()=>1)),/nested/i);
 
 const port=nativeWebGLPort(gl,program);
 dispatch.withNativePort(port,instance.exports.declare_plot_input);
