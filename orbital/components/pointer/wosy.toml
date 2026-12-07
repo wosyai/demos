@@ -23,6 +23,7 @@ run_runner = "test"
 [targets.pointer.artifacts.main.profiles.dev.exports]
 keyboard_effect = "keyboard_effect"
 keyboard_dispatch = "keyboard_dispatch"
+keyboard_route = "keyboard_route"
 fixture_effect = "fixture_effect"
 contact_event = "contact_event"
 active_touches = "active_touches"

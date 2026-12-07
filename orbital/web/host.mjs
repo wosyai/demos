@@ -950,10 +950,16 @@ canvas.addEventListener("wheel",e=>{
  if(!pointerPolicy)return;
  menuDOM.observeEvent(e,pointerPolicy.wheel_route,active,canPlay(),e.metaKey,e.altKey,e.cancelable,e.ctrlKey,e.deltaY,engine.camera_mode(0),engine.interface_lens(0,0),e.timeStamp,performance.now(),e.deltaMode,canvas.clientHeight);
 },{passive:false});
-const wheelEffects=[
+const inputReceipts=[
  command=>menuDOM.imports.native_document.event_effect(command),
  (command,value,time)=>gesture(command,value,time),
  (command,value)=>applyLens(engine.interface_lens(command,value)),
+ (command,value,time)=>engine.input_key_at(command,value,time),
+ (command,value,time)=>dispatchCoast(command,Boolean(value),time),
+ ()=>useNearbyEquipment(),
+ ()=>engine.network_release(),
+ ()=>updateNetworkHud(),
+ ()=>updateNetworkTouch(),
 ];
 canvas.addEventListener("pointerdown",e=>{
  const press=pointerPolicy?.pointer_press(active,e.button,e.pointerType==="touch",e.pointerType==="mouse",pointerContacts.canMouse(active),canPlay(),lockedLook());
@@ -1017,16 +1023,7 @@ function flightKeyboard(e,down){
  const blocked=keyboardFocus(0,node,e.shiftKey);
  const packet=menuPolicy.keyboard_flight(keyCode(e),Number(down),Number(active),Number(canPlay()),
    keyMods(e),blocked,Number(e.repeat),engine?.kit_status?.()??0);
- if(pointerPolicy?.keyboard_effect(packet))e.preventDefault();
- const action=pointerPolicy?.keyboard_dispatch(packet,down)??0,key=action&15;
- switch(action>>4){
-  case 1:engine.input_key_at(key,1,e.timeStamp);break;
-  case 2:engine.input_key_at(key,0,e.timeStamp);break;
-  case 3:if(pointerPolicy.pointer_opener(key,phase()))e.preventDefault();break;
-  case 4:dispatchCoast(1,e.repeat,e.timeStamp);break;
-  case 5:useNearbyEquipment();break;
-  case 6:engine.network_release();updateNetworkHud();updateNetworkTouch();break;
- }
+ if(pointerPolicy)menuDOM.observeEvent(e,pointerPolicy.keyboard_route,packet,down,phase(),e.repeat,e.timeStamp);
 }
 const pauseDialog=$("pause"),menuButton=$("menu");
 const quality=$("render-quality"),qualityLabel=quality.parentElement;
@@ -1262,7 +1259,7 @@ try{
   if(kind===2){engine.tick(0,0,dx,dy);invalidate();}
   else if(kind===1)engine.input_pointer_at(dx,dy,1,dispatchTime);
   else engine.input_pointer_at(dx,dy,0,dispatchTime);
- },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;},(effect,...facts)=>wheelEffects[effect](...facts));
+ },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;},(effect,...facts)=>inputReceipts[effect](...facts));
  syncDesktopHint();
  requireNativeFunctions(engine,timingTrace.text(startup.flight_engine_contract));
  if(!apolloHandResponse.ok)throw Error(startupDiagnostic(14));

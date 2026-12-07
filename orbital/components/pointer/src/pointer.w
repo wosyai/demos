@@ -8,7 +8,7 @@ browser = extern wasm "pointer_view" {
  i32(f32,f32,f32,f32,f32,f32) use_ray;
  unit(f64,f64,f64,f64) view;
  unit(f64,f64) pick_point;
- unit(i32,i32,f64,f64) wheel_output;
+ unit(i32,i32,f64,f64) event_output;
 };
 i32 free_mode=0;
 bool free_moved=false;
@@ -268,10 +268,10 @@ i32(i32,i32,i32,i32,i32,i32,f64,i32,f64,f64,f64) wheel_intent=fn(active,playing,
 unit(i32,i32,i32,i32,i32,i32,f64,i32,f64,f64,f64,i32,f64) wheel_route=fn(active,playing,meta,alt,cancelable,control,delta,camera_mode,lens,event_at,now,delta_mode,viewport_height){
  i32 action=wheel_intent(active,playing,meta,alt,cancelable,control,delta,camera_mode,lens,event_at,now);
  if(action!=0){
-  if(cancelable!=0){browser.wheel_output(0,1,0.0,event_at);};
+  if(cancelable!=0){browser.event_output(0,1,0.0,event_at);};
   f64 pixels=scroll_pixels(delta,delta_mode,viewport_height);
-  if(action==2){browser.wheel_output(1,6,pixels,event_at);};
-  if(action==3){browser.wheel_output(2,2,pixels,event_at);};
+  if(action==2){browser.event_output(1,6,pixels,event_at);};
+  if(action==3){browser.event_output(2,2,pixels,event_at);};
  };
 };
 i32(i32) keyboard_effect=fn(packet){
@@ -283,6 +283,18 @@ i32(i32,i32) keyboard_dispatch=fn(packet,down){
  else{if(cmd>=33&&cmd<=44&&down==0){32+cmd-33}
  else{if(cmd>=40&&cmd<=43){48+cmd-39}
  else{if(cmd==44){64}else{if(cmd==45){80}else{if(cmd==46){96}else{0}}}}}}
+};
+unit(i32,i32,i32,i32,f64) keyboard_route=fn(packet,down,phase,repeated,event_at){
+ if(keyboard_effect(packet)!=0){browser.event_output(0,1,0.0,event_at);};
+ i32 result=keyboard_dispatch(packet,down);
+ i32 key=result&15;
+ i32 action=result>>4;
+ if(action==1){browser.event_output(3,key,1.0,event_at);};
+ if(action==2){browser.event_output(3,key,0.0,event_at);};
+ if(action==3&&pointer_opener(key,phase)!=0){browser.event_output(0,1,0.0,event_at);};
+ if(action==4){browser.event_output(4,1,core.sint_to_float<f64>(repeated),event_at);};
+ if(action==5){browser.event_output(5,0,0.0,event_at);};
+ if(action==6){browser.event_output(6,0,0.0,event_at);browser.event_output(7,0,0.0,event_at);browser.event_output(8,0,0.0,event_at);};
 };
 i32(i32,i32) fixture_effect=fn(active,playing){if(active!=0&&playing!=0){1}else{0}};
 i32(i32,i32,i32) free_admit=fn(active,duplicate,mouse){
