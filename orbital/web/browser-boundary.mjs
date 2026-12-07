@@ -144,8 +144,8 @@ export function createSuitAudio(options = {}) {
   let liveArc,liveArcGain,arcLoop;
   function bufferFor(kind,looping=false) {
     const plan=synthesis.renderPlan(kind,ctx.sampleRate,looping);
-    const buffer=ctx.createBuffer(1,plan.length,ctx.sampleRate);
-    plan.copyTo(buffer.getChannelData(0));
+    const buffer=ctx.createBuffer(plan.channels,plan.length,ctx.sampleRate);
+    for(let index=0;index<plan.channels;index++)plan.copyTo(buffer.getChannelData(index),index);
     return buffer;
   }
   function stopArc() {
@@ -205,7 +205,7 @@ export function createSuitAudio(options = {}) {
     src.onended = () => { voices.delete(src); src.disconnect(); gain.disconnect(); };
     voices.add(src);  src.start();
     if (effect===2) {
-      options.onHapticHint?.({ kind: "contact", strength, serial });
+      options.onHapticHint?.({ kind:synthesis.hapticKind(),strength,serial });
     }
     return true;
   }
@@ -217,11 +217,13 @@ export function createSuitAudio(options = {}) {
 }
 
 export async function bindAudio({module,links,device,continuousRelay=false,present=()=>{}}) {
- let policy,target,nativeEventType,key;
+ let policy,target,nativeEventType,key,hapticKind;
  const decoder=new TextDecoder("utf-8",{fatal:true}),span=(p,n)=>decoder.decode(new Uint8Array(policy.memory.buffer,p,n));
  const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Suit audio"),...links,audio_event:{unit_at:index=>nativeEventType.charCodeAt(index)},sound:{
-   caption:(p,n)=>present(span(p,n)),preference_key:(p,n)=>{key=span(p,n);},voices:device.voices,clock:device.clock,continuous:v=>device.setArc(v),
+   caption:(p,n)=>present(span(p,n)),preference_key:(p,n)=>{key=span(p,n);},haptic_kind:(p,n)=>{hapticKind=span(p,n);},voices:device.voices,clock:device.clock,continuous:v=>device.setArc(v),
    pcm:(offset,p,count)=>{
+    if(!(target instanceof Float32Array)||offset<0||count<0||offset+count>target.length)
+     throw new RangeError("Invalid native PCM sample span");
     target.set(new Float32Array(policy.memory.buffer,p,count),offset);
    },
    cue:(k,p,s,id,h)=>Number(device.emit(k,p,s,id,h))
@@ -232,10 +234,20 @@ export async function bindAudio({module,links,device,continuousRelay=false,prese
  device.setSynthesis?.({
   renderPlan(kind,rate,looping){
    const length=policy.audio_buffer_length(kind,rate,Number(looping));
-   return {length,copyTo(channel){
-    target=channel;
-    try{policy.audio_render(kind,rate);}finally{target=null;}
+   const channels=policy.audio_pcm_channels(kind,rate,Number(looping));
+   if(!Number.isSafeInteger(channels)||channels<1||length<1)throw new RangeError("Invalid native PCM buffer layout");
+   return {length,channels,copyTo(channel,index){
+    if(!(channel instanceof Float32Array)||channel.length!==length||!Number.isInteger(index)||index<0||index>=channels)
+     throw new RangeError("Invalid native PCM channel");
+    const previous=target;target=channel;
+    try{if(!policy.audio_render_channel(kind,rate,index))throw new RangeError("PCM channel was not produced");}
+    finally{target=previous;}
    }};
+  },
+  hapticKind(){
+   hapticKind=null;policy.audio_haptic_kind();
+   if(!hapticKind)throw new ReferenceError("Native haptic hint name was not supplied");
+   const name=hapticKind;hapticKind=null;return name;
   },
   unlock(type,trusted,repeat,activation){
    nativeEventType=type;

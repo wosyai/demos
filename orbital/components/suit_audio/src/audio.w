@@ -5,7 +5,7 @@ world=extern wasm "scene" {
  i32(i32) network_route; i32(i32) cargo_event; i32(i32) field_event; f64(i32) field_event_strength;
  i32(i32) suit_event; f64(i32) power_part; f64(i32) relay_effects;
 };
-device=extern wasm "sound" {i32(i32,f64,f64,f64,i32) cue; f64() clock; i32() voices; unsafe unit(*?u8,u32) caption; unsafe unit(*?u8,u32) preference_key; unit(f64) continuous;};
+device=extern wasm "sound" {i32(i32,f64,f64,f64,i32) cue; f64() clock; i32() voices; unsafe unit(*?u8,u32) caption; unsafe unit(*?u8,u32) preference_key; unsafe unit(*?u8,u32) haptic_kind; unit(f64) continuous;};
 i32[22] kind=[1,2,2,3,3,1,3,4,4,1,3,1,3,1,2,5,1,2,4,0,4,6];
 i32[22] path=[1,2,2,1,2,1,1,3,3,1,1,1,1,2,2,1,1,2,3,1,1,2];
 f64[22] weight=[0.72,0.63,0.45,0.78,0.52,0.53,0.39,0.68,0.68,0.57,0.37,0.48,0.62,0.68,0.70,0.64,0.57,0.32,0.52,0.68,0.0,0.0];
@@ -62,6 +62,14 @@ i32(i32,f64,i32) audio_buffer_length=fn(k,r,l){synth.length(k,r,l)};
 unit(i32,i32,f64) audio_buffer_chunk=fn(k,o,r){synth.generate(k,o,r);};
 unit(i32,i32,i32,f64) fill_pcm=fn(cue_kind,offset,end,rate){if(offset<end){synth.generate(cue_kind,offset,rate);fill_pcm(cue_kind,offset+64,end,rate);};};
 unit(i32,f64) audio_render=fn(cue_kind,rate){fill_pcm(cue_kind,0,synth.length(cue_kind,rate,0),rate);};
+i32(i32,f64,i32) audio_pcm_channels=fn(k,r,l){if(synth.length(k,r,l)>0){1}else{0}};
+i32(i32,f64,i32) audio_render_channel=fn(k,r,channel){
+ if(channel==0){audio_render(k,r);1}else{0}
+};
+unit() audio_haptic_kind=fn{
+ std.utf8 identity="contact";
+ unsafe{device.haptic_kind(identity.data,core.int_trunc<u32>(identity.length));};
+};
 bool switch_ready=false;
 bool switch_pending=false;
 i32(i32,i32,i32) audio_switch=fn(op,trusted,repeat){
