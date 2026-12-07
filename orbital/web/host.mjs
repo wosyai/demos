@@ -5,7 +5,7 @@ let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
 let warningDocument;
 async function initializeStationPrograms(){
  [view,skinVertex,glsl3,glsl4,glsl5,depthFS,sunCompare,glsl8,glsl9,glsl10,svs,glsl12,skyCopyFS,glslSky]=await Promise.all(
-  Array.from({length:openingBoot.opening_resource_count()-openingBoot.opening_asset_count()},(_,index)=>
+  Array.from({length:openingBoot.opening_shader_count()},(_,index)=>
    readShader(nativeBootResource(document,openingBoot.opening_asset_count()+index)))
  );
 }
@@ -363,7 +363,7 @@ function requestRelayAsset(event=1,fact=0){
  if(!(packet&1))return;
  engine?.relay_render_ready(relayAssetReady());
  void Promise.resolve().then(async()=>{
-  const draw=await nativeEffects.debris(new URL("../assets/relay-debris.mesh",import.meta.url),relayPartsPolicy.decodeDebris,["default","reload"][packet>>1&1],menuPolicy.relay_asset_deadline());
+  const draw=await nativeEffects.debris(nativeBootResource(document,32),relayPartsPolicy.decodeDebris,["default","reload"][packet>>1&1],menuPolicy.relay_asset_deadline());
   if(flightFailed())return;
   if(typeof draw!=="function"||gl.isContextLost())throw Error("Relay renderer unavailable");
   relaySparks=nativeEffects.sparks();
@@ -1393,12 +1393,12 @@ try{
   };
  });
  maps.forEach((image,id)=>watchRequiredImage(image,startup.flight_material_asset(id),()=>uploadMap(image,id)));
- maps[4].src=new URL("../assets/hull-coat-wear.webp",import.meta.url).href;
- surfaces.src=new URL("../assets/surfaces.jpg?v=2",import.meta.url).href;
- maps[0].src=new URL("../assets/apollo-material.webp",import.meta.url).href;
- maps[1].src=new URL("../assets/thermal-panel.jpg?v=2",import.meta.url).href;
- maps[2].src=new URL("../assets/pressure-skin.jpg",import.meta.url).href;
- maps[3].src=new URL("../assets/cargo-fascia.jpg?v=1",import.meta.url).href;
+ maps[4].src=nativeBootResource(document,33).href;
+ surfaces.src=nativeBootResource(document,34).href;
+ maps[0].src=nativeBootResource(document,35).href;
+ maps[1].src=nativeBootResource(document,36).href;
+ maps[2].src=nativeBootResource(document,37).href;
+ maps[3].src=nativeBootResource(document,38).href;
  fineEarth=earthDetail(gl,space.p,()=>{invalidate(3);},(now,height)=>{
   const scanned=engine.globe_tiles(now,height)===1;
   return {row:tileRow,scanned};
@@ -1430,7 +1430,7 @@ try{
  }
  const low=sceneRender.earthAsset(getComputedStyle(main).getPropertyValue("--earth-fallback"),upgradedSky),photos=low.effects;
  if(photos&1)loadEarth(low.url,1);
- loadEarth(new URL("../assets/earth.jpg?v=2",import.meta.url).href,2);
+ loadEarth(nativeBootResource(document,39).href,2);
  moonTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,Uint8Array.from({length:4},(_,lane)=>sceneRender.photoSeed(3,lane)));
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
@@ -1445,14 +1445,14 @@ try{
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,moon);
    return ()=>{sceneRender.photoStatus(3);invalidate();};
   });
-  moon.src=new URL("../assets/moon-relief.webp?v=1",import.meta.url).href;
+  moon.src=nativeBootResource(document,40).href;
  }
  flightLifecycle(1);
  const suit=sessionExports.opening_suit;
  const mode=suit(0,wosyHome,wantsApollo);
  try{
   const load={
-   1:()=>waitForSuit(loadApolloBody(gl,new URL("../assets/apollo-body.glb?v=1",import.meta.url),avatarRig,sun+sunCompare+earthLightingShader(materialArt),relayPartsPolicy),suit(2,0,0)),
+   1:()=>waitForSuit(loadApolloBody(gl,nativeBootResource(document,41),avatarRig,sun+sunCompare+earthLightingShader(materialArt),relayPartsPolicy),suit(2,0,0)),
    2:()=>loadProceduralSuit(gl,avatarRig)
   };
   const route=suit(3,mode,0),operation=load[route];
@@ -1472,7 +1472,7 @@ try{
    throw Error(HTML_IN_CANVAS_ERROR);
   }
   try{
-   const response=await fetch(new URL("../wasm/plaque.wasm",import.meta.url));
+   const response=await fetch(nativeBootResource(document,42));
    if(!response.ok)throw Error("Plaque policy could not be downloaded.");
    plaquePolicy=await bindPlaquePolicy(await response.arrayBuffer(),coarseShadow);
    wosyWall=await initWosyWall(canvas,gl,program,view,()=>invalidate(),{policy:plaquePolicy,focused:()=>Object.values(plaqueActions).map(node=>document.activeElement===node||node.matches(":hover"))});}

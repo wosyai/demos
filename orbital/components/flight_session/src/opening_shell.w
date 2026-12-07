@@ -62,7 +62,8 @@ unit(std.utf8) opening_publish_asset_name=fn(path){
  unsafe{opening_assets.resource_name(path.data,core.int_trunc<i32>(path.length));};
 };
 i32() opening_asset_count=fn{18};
-i32() opening_resource_count=fn{32};
+i32() opening_shader_count=fn{14};
+i32() opening_resource_count=fn{43};
 unit(i32) opening_asset_name=fn(slot){
  if(slot==0){opening_publish_asset_name("wasm/engine.wasm");};
  if(slot==1){opening_publish_asset_name("wasm/mission.wasm");};
@@ -96,6 +97,20 @@ unit(i32) opening_asset_name=fn(slot){
  if(slot==29){opening_publish_asset_name("web/shaders/host-sfs-12.glsl");};
  if(slot==30){opening_publish_asset_name("web/shaders/host-skyCopyFS-13.glsl");};
  if(slot==31){opening_publish_asset_name("web/shaders/exterior-sky-airglow-exteriorSky-1.glsl");};
+ if(slot==32){opening_publish_asset_name("assets/relay-debris.mesh");};
+ if(slot==33){opening_publish_asset_name("assets/hull-coat-wear.webp");};
+ if(slot==34){opening_publish_asset_name("assets/surfaces.jpg");};
+ if(slot==35){opening_publish_asset_name("assets/apollo-material.webp");};
+ if(slot==36){opening_publish_asset_name("assets/thermal-panel.jpg");};
+ if(slot==37){opening_publish_asset_name("assets/pressure-skin.jpg");};
+ if(slot==38){opening_publish_asset_name("assets/cargo-fascia.jpg");};
+ if(slot==39){opening_publish_asset_name("assets/earth.jpg");};
+ if(slot==40){opening_publish_asset_name("assets/moon-relief.webp");};
+ if(slot==41){opening_publish_asset_name("assets/apollo-body.glb");};
+ if(slot==42){opening_publish_asset_name("wasm/plaque.wasm");};
+};
+i32(i32) opening_resource_version=fn(slot){
+ if(slot==34){2}else{if(slot==36){2}else{if(slot==38){1}else{if(slot==39){2}else{if(slot==40){1}else{if(slot==41){1}else{0}}}}}}
 };
 i32(i32,i32,i32,i32,i32) opening_failure=fn(operation,branded,selector_error,installed,reported){
  if(operation==0){

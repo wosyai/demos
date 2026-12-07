@@ -31,7 +31,7 @@ assert.match(entryTag,/src="[^"]+browser-boundary\.[^"]+\.mjs"/);
 assert(payload.length>0);
 const [,assetText]=entryTag.match(/data-wosy-assets="([^"]+)"/);
 const assets=JSON.parse(assetText.replaceAll('&quot;','"'));
-assert.equal(Object.keys(assets).length,32);
+assert.equal(Object.keys(assets).length,43);
 assert.match(assets["wasm/session.wasm"],/^\.\/session\.[a-f0-9]+\.wasm$/);
 assert.match(source,/<html[^>]+data-wosy-opening="selecting"/);
 assert.match(source,/@keyframes orbital-opening-delay/);
@@ -62,9 +62,16 @@ for(const [search,branded] of cases){
  assert.equal(wasm.opening_asset_mask(route),branded?0x3ffff:0x3dfff,search);
  assert.equal(wasm.opening_asset_count(),18);
  assert.equal(wasm.opening_resource_count(),Object.keys(assets).length);
- assert.equal(Object.keys(assets).slice(18).filter(x=>x.startsWith("web/shaders/")).length,14);
+ assert.equal(wasm.opening_shader_count(),14);
+ assert(Object.keys(assets).slice(18,32).every(x=>x.startsWith("web/shaders/")));
+ const queryVersions={"assets/surfaces.jpg":2,"assets/thermal-panel.jpg":2,"assets/cargo-fascia.jpg":1,
+  "assets/earth.jpg":2,"assets/moon-relief.webp":1,"assets/apollo-body.glb":1};
  assert.deepEqual(Array.from({length:wasm.opening_resource_count()},(_,i)=>nativeBootResource(document,i).href),
-   Object.values(assets).map(path=>new URL(path,document.baseURI).href));
+  Object.entries(assets).map(([name,path])=>{
+   const url=new URL(path,document.baseURI);
+   if(queryVersions[name])url.searchParams.set("v",String(queryVersions[name]));
+   return url.href;
+  }));
  assert.throws(()=>nativeBootResource(document,-1),ReferenceError);
  assert.throws(()=>nativeBootResource(document,wasm.opening_resource_count()),ReferenceError);
  const fault=wasm.opening_failure,mode=Number(branded);

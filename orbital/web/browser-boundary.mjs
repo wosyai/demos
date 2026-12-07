@@ -2902,7 +2902,10 @@ const bootResources=new WeakMap();
 export function nativeBootResource(document,slot){
  const state=bootResources.get(document);
  if(!state)throw new Error("Native boot resources unavailable");
- return state.port.resolve(state.resources,document.baseURI,state.wasm.opening_asset_name,slot);
+ const url=state.port.resolve(state.resources,document.baseURI,state.wasm.opening_asset_name,slot);
+ const version=state.wasm.opening_resource_version(slot);
+ if(version!==0)url.searchParams.set("v",String(version));
+ return url;
 }
 const bootInstances=new WeakMap();
 export const nativeBootExports=document=>bootInstances.get(document);
