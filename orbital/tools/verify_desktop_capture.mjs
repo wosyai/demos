@@ -164,7 +164,7 @@ if(process.argv[4]){
   lifecycleFact:index=>facts[index],
   lifecycleEffect:(kind,value)=>{
    if(kind===12)facts[0]=value;
-   if(kind===10||kind===28){reset.push(kind);enginePointer.wheel_cancel();}
+   if(kind===10||kind===28){reset.push(kind);enginePointer.pointer_reset();}
   },
  });
  flight=(await WebAssembly.instantiate(readFileSync(process.argv[4]),trace.imports)).instance.exports;
@@ -172,7 +172,7 @@ if(process.argv[4]){
  flight.flight_lifecycle(4,0,1,0,1);
  const host=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
  assert(host.includes('function clear(){engine?.input_clear();clearPointers();}'));
- assert(host.includes('function clearPointers(){pointerPolicy?.wheel_cancel();'));
+ assert(host.includes('function clearPointers(){pointerPolicy?.pointer_reset();'));
  for(const [event,effect] of [[14,10],[7,28]]){
   reset.length=0;facts[0]=1;
   assert.equal(enginePointer.wheel_intent(1,1,0,0,1,0,3,0,1,3000,3000),2);
