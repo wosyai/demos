@@ -1981,7 +1981,7 @@ export async function bindRelayParts(module,links) {
 export async function bindApolloHandPolicy(module,links){
  const nativeGraphics=nativeWebGLDispatch();
  let handInput,palette,shift,orientation,held,wireAddress,wireLanes,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls,catalogGroups;
- let digitRows,posePorts,gloveTags,gloveWords,meshBatch;
+ let digitRows,posePorts,gloveTags,gloveWords,meshBatch,paletteRead;
  const nameDecoder=new TextDecoder();
  const viewBasis=new Float64Array(4);
  const instance=await WebAssembly.instantiate(module,{...nativeGraphics.imports,...links,
@@ -2003,6 +2003,7 @@ export async function bindApolloHandPolicy(module,links){
   color:(slot,lane)=>meshBatch.rows[slot].color?.[lane]??0,
   bind(slot){const m=meshBatch.rows[slot],r=meshBatch.resources;[r[0],r[1],r[3],r[4]]=[m.vao,m.tex,m.nearElements,m.elements];}
  },
+ native_suit_palette:{read:lane=>paletteRead[lane]},
  apollo_camera_math:{result(a,b,c,d){viewBasis[0]=a;viewBasis[1]=b;viewBasis[2]=c;viewBasis[3]=d;}},
  apollo_glove_view:{
   tag(i){return gloveTags[i];},
@@ -2084,7 +2085,6 @@ export async function bindApolloHandPolicy(module,links){
   },
   cameraBasis(heading,tilt){wasm.suit_camera_basis(heading,tilt);return viewBasis;},
   legSteps(){return Array.from({length:wasm.suit_leg_step(-1,0)},(_,step)=>[0,1,2,3].map(lane=>wasm.suit_leg_step(step,lane)));},
-  helmetAnchor(){return [0,1,2,3].map(wasm.suit_helmet_anchor);},
   plumeMesh(){wasm.plume_mesh();return plume.span;},
   plumeMeshReceipt(){wasm.plume_mesh();return plume;},
   shellInto(target,joint,center,rx,ry,rz){
@@ -2134,7 +2134,9 @@ export async function bindApolloHandPolicy(module,links){
     try{return nativeGraphics.withNativePort(port,wasm.suit_mesh_batch,batch.rows.length,mode,third,hand);}
     finally{[r[0],r[1],r[3],r[4]]=[null,null,null,null];meshBatch=previous;}
    },
-   glove:wasm.suit_glove_submit,frame:wasm.suit_frame_shader,helmet:wasm.suit_helmet_shader,plume:wasm.suit_plume_pass,meshUpload:wasm.suit_geometry_upload,jetUpload:wasm.suit_jet_upload},
+   glove:wasm.suit_glove_submit,frame:wasm.suit_frame_shader,
+   helmetPass(port,mode,values,forward){paletteRead=values;try{nativeGraphics.withNativePort(port,wasm.suit_helmet_pass,mode,...forward);}finally{paletteRead=null;}},
+   plume:wasm.suit_plume_pass,meshUpload:wasm.suit_geometry_upload,jetUpload:wasm.suit_jet_upload},
   suitPass:{defaults:()=>Array.from({length:7},(_,i)=>wasm.suit_draw_defaults(i)),flags:wasm.suit_frame_flags,seatMode:wasm.suit_seat_mode,equip:wasm.suit_add_equipment,plumes:wasm.suit_plume_joints,grip:wasm.suit_active_grip,cull:wasm.suit_cull,mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,baked:wasm.suit_baked_span,bakedBytes:wasm.suit_baked_bytes,unlitEarth:()=>Float32Array.from([0,1,2,3],wasm.suit_unlit_earth),plume:wasm.suit_show_plume},
   arm:{
    affine(...values){wasm.arm_affine(...values);return armResult;},
@@ -2517,11 +2519,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment,vertex,fragment,stock=false){
    native.withPort(viewPort,native.frame,0,mode);
    viewResources[6]=last.palette;
    try{native.withPort(viewPort,native.paletteUpdate);}finally{viewResources[6]=null;}
-   if(native.withPort(viewPort,native.frame,1,mode)){
-    const hand=pose.rig.handPolicy,[, ...point]=hand.helmetAnchor();
-    const center=hand.arm.transform(last.palette.subarray(hand.helmetPaletteBound(0),hand.helmetPaletteBound(1)),point);
-    native.withPort(viewPort,native.helmet,...last.helmetForward,...center);
-   }
+   native.helmetPass(viewPort,mode,last.palette,last.helmetForward);
    visor=meshes[native.meshBatch(viewPort,batch,mode,Number(thirdPerson),Number(Boolean(last.detailedHand)))];
    viewResources[0]=plume.vao;
    try{native.withPort(viewPort,native.plume,last.plume,plume.len);}finally{viewResources[0]=null;}

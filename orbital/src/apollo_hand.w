@@ -139,6 +139,19 @@ unit(f64,f64,f64,f64,f64,f64) suit_helmet_shader=fn(fx,fy,fz,x,y,z){
  native_suit_gpu.execute(8,21,fx,fy,fz,0.0);
  native_suit_gpu.execute(8,22,x,y,z,0.0);
 };
+native_suit_palette=extern wasm "native_suit_palette" {f64(i32) read;};
+f64(i32,i32,f64,f64,f64) suit_palette_project=fn(base,lane,x,y,z){
+ native_suit_palette.read(base+lane)*x+native_suit_palette.read(base+lane+4)*y+
+   native_suit_palette.read(base+lane+8)*z+native_suit_palette.read(base+lane+12)
+};
+unit(i32,f64,f64,f64) suit_helmet_pass=fn(mode,fx,fy,fz){
+ if(suit_frame_shader(1,mode)!=0){
+  i32 base=suit_helmet_palette_bound(0);
+  f64 x=suit_helmet_anchor(1); f64 y=suit_helmet_anchor(2); f64 z=suit_helmet_anchor(3);
+  suit_helmet_shader(fx,fy,fz,suit_palette_project(base,0,x,y,z),
+   suit_palette_project(base,1,x,y,z),suit_palette_project(base,2,x,y,z));
+ };
+};
 i32(i32,f64) suit_plume_shader=fn(stage,strength){
  if(stage==0){
   i32 present=suit_show_plume(strength);

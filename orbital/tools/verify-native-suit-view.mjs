@@ -18,6 +18,9 @@ links.suit_mesh_view={
  color:(i,lane)=>batchInput[i].rgba[lane],
  bind:bindBatchMesh,
 };
+const paletteFacts=new Float32Array(96);
+const reads=[];
+links.native_suit_palette={read(i){reads.push(i);return paletteFacts[i];}};
 const {exports:e}=await WebAssembly.instantiate(module,links);
 native.attach(e.memory);e._start();
 const calls=[];let cull=false;
@@ -133,7 +136,14 @@ assert.deepEqual(calls.splice(0),[
  ["uniform1i","interiorOptic",0],["uniform1i","helmetInteriorPart",0],
  ["uniform3fv","helmetForward",[0,0,1]],["uniform3fv","stockVisorCenter",[1,2,3]],
 ]);
-assert.equal(phase(e.suit_frame_shader,1,2),0);
+paletteFacts.set([2,0,0,0,0,3,0,0,0,0,4,0,1,2,3,1],80);
+phase(e.suit_helmet_pass,1,0,0,1);
+assert.deepEqual(calls.splice(0),[["uniform1i","stockEyeSeat",1],["uniform1i","interiorOptic",0],
+ ["uniform1i","helmetInteriorPart",0],["uniform3fv","helmetForward",[0,0,1]],
+ ["uniform3fv","stockVisorCenter",[1+2*.215,2+3*1.675,3]]]);
+assert.deepEqual(reads.splice(0).sort((a,b)=>a-b),[80,81,82,84,85,86,88,89,90,92,93,94]);
+phase(e.suit_helmet_pass,2,0,0,1);
+assert.deepEqual(reads,[]);
 assert.deepEqual(calls.splice(0),[["uniform1i","stockEyeSeat",0],["uniform1i","interiorOptic",0],["uniform1i","helmetInteriorPart",0]]);
 assert.equal(phase(e.suit_plume_shader,0,0.03),0);
 assert.deepEqual(calls.splice(0),[]);
