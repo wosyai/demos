@@ -605,17 +605,11 @@ function createVisorArtTransport(getPolicy,controlInk){
   return [d.width,d.height,d.alertW,d.alertH,...d.route,...d.status,
    m?.on,m?.x??0,m?.y??0,m?.aim,t?.on,t?.x??0,t?.y??0,t?.edge,!!a,a?.x??0,a?.y??0,a?.angle??0];
  }
- function text(raw){
-  const s=String(raw??""),w=getPolicy().hud_copy;w(0);
-  for(let i=0;i<s.length;i++)w(1,s.charCodeAt(i),i);
-  return s.slice(w(2),w(3));
- }
- return {imports,label,text,
+ return {imports,label,
   observe(source,density,hardware,alert){
    if(!projection){readLabel="";getPolicy().visor_observation_paths();projection=readLabel.split(",").map(path=>path.split("."));}
    return controlInk.observe(projection.map(path=>path.reduce((value,key)=>value?.[key],source)),()=>getPolicy().visor_observe(density,hardware,alert));
   },
-  atlas:i=>row("visor_atlas_size",i).slice(0,4),
   raster:(i,density)=>row("visor_atlas_raster",i,density),
   tile(i,{route,status,alertW,alertH}){
    const args=[i,route[2],route[3],status[2],status[3],alertW,alertH];
@@ -624,7 +618,6 @@ function createVisorArtTransport(getPolicy,controlInk){
    return {width,height,clearWidth,clearHeight,sx,sy};
   },
   drawRecords:()=>getPolicy().visor_draw_records(),
-  uv:i=>row("visor_atlas_uv",i).slice(0,4),
   type:(i,w,n,k,low)=>row("visor_art_typography",i,w,n,k,low),
   boot(w,h,safe,panels=[]){
    vertices=null;
@@ -637,17 +630,10 @@ function createVisorArtTransport(getPolicy,controlInk){
   bootObserved:()=>getPolicy().visor_boot_observed(),
   color(...args){readLabel="";getPolicy().hud_color(...args);return readLabel;},
   inkMetrics:id=>[0,1,2,3].map(lane=>getPolicy().hud_ink_token(id,lane)),
-  metricOrder:flags=>[0,1,2,3,4].map(order=>getPolicy().hud_metric(order,...flags)),
   textWidth:(lane,width)=>getPolicy().hud_text_width(lane,width),
-  promptFits:(...a)=>getPolicy().hud_prompt_fits(...a),
-  dirtyLayers:(...a)=>getPolicy().hud_dirty_layers(...a),
-  observerMask:(...a)=>getPolicy().hud_observer_mask(...a),
-  telemetryRows:(...a)=>getPolicy().hud_telemetry_rows(...a),
   layoutRule:(id,flag=false,width=0)=>getPolicy().hud_layout(id,flag,width),
-  choice:(...a)=>getPolicy().hud_choice(...a),blocks:(...a)=>getPolicy().hud_blocks(...a),
   cache:(...a)=>getPolicy().visor_cache(...a),
   path(k,w,h){const out=[];receive("visor_art_path",[k,w,h],(x,y,op)=>out.push([x,y,op]));return out;},
-  compose(d,report,emit){receive("visor_art_compose",poseArgs(d,report),emit);},
   packedCompose(d,report){
    drawPacket=null;getPolicy().visor_packed_compose(...poseArgs(d,report));
    if(!drawPacket)throw Error("WOSY visor draw packet missing.");
