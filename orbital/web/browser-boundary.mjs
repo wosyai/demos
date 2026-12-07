@@ -1434,44 +1434,26 @@ export function earthDetail(gl,program,invalidate,query,residency,tileMount) {
  if(!gpu||readFault("before placeholder allocation"))throw Error("Earth texture initialization started with a WebGL error");
  allocate(gpu,0);
  if(readFault("placeholder allocation"))throw Error("Earth texture initialization failed");
- function upload(layer,transfer,image,mips){
-   // Existing WebGL errors belong to the commands before this transaction.
-   const prior=readFault("before tile upload");
-   if(prior)return residency.uploadResult(0,prior===-3,0);
-   let candidate=null,mayHaveOverwritten=false;
-   try{
-     if(transfer===2){
-       candidate=gl.createTexture();
-       if(!candidate)return residency.uploadResult(1,readFault("texture creation")===-3,0);
-       allocate(candidate,1);
-       const allocationFault=readFault("atlas allocation");
-       if(allocationFault)return allocationFault;
-     }
-     bind(candidate??gpu);
-     const bindingFault=readFault("tile texture binding");
-     if(bindingFault)return bindingFault;
-     mayHaveOverwritten=candidate===null;
-     try {
-       for(const [level,source] of [image,...mips].entries()){
-        resources[2]=source;
-        issue(residency.texels,layer,level);
-       }
-     }finally{resources[2]=null;}
-     const fault=readFault("tile mip upload");
-     if(fault)return residency.uploadResult(1,fault===-3,mayHaveOverwritten);
-     if(candidate){
-       const priorTexture=gpu;
-       gpu=candidate;candidate=null;
-       residency.uploadCommitted(transfer);
-       gl.deleteTexture(priorTexture);
-     }
-     return 1;
-   }catch{
-     const fault=readFault("WebGL exception");
-     return residency.uploadResult(1,fault===-3,mayHaveOverwritten);
-   }finally{
-     if(candidate)gl.deleteTexture(candidate);
-   }
+ function upload(layer,id,images){
+   let candidate=null,old;
+   const steps=[
+    ()=>readFault("before tile upload"),
+    ()=>{candidate=gl.createTexture();return candidate?0:(readFault("texture creation")||-1);},
+    ()=>{allocate(candidate,1);return readFault("atlas allocation");},
+    ()=>{bind(candidate??gpu);return readFault("tile texture binding");},
+    layer=>{
+     try{images.forEach((source,level)=>{resources[2]=source;issue(residency.texels,layer,level);});}
+     finally{resources[2]=null;}
+     return readFault("tile mip upload");
+    },
+    ()=>{old=gpu;gpu=candidate;candidate=null;return 0;},
+    ()=>{gl.deleteTexture(old);return 0;}
+   ];
+   try{return residency.transfer((step,lane)=>{
+    try{return steps[step](lane);}
+    catch{return readFault("WebGL exception")||-1;}
+   },layer,id);}
+   finally{if(candidate)gl.deleteTexture(candidate);}
  }
  function load(layer,id,key) {
    const image=new Image();
@@ -1487,9 +1469,7 @@ export function earthDetail(gl,program,invalidate,query,residency,tileMount) {
        // Resize away from the GL path; never rebuild the other eight layers' mips.
        for(let m=1;m<levels;m++){const w=residency.side(m);
          mips.push(await createImageBitmap(image,{resizeWidth:w,resizeHeight:w,resizeQuality}));}
-       const transfer=residency.upload(layer,id);
-       if(!transfer)return;
-       status=upload(layer,transfer,image,mips);
+       status=upload(layer,id,[image,...mips]);
      }catch{status=gl.isContextLost()?-3:-1;}finally{for(const bmp of mips)bmp.close();finish(status);}
    };
    image.onerror=()=>finish(-1);
@@ -1564,7 +1544,7 @@ export function nativeJsonFields(){
 }
 
 export async function bindRelayParts(module,links) {
- const nativeGraphics=nativeWebGLDispatch(),numeric=nativeNumericRecord();
+ const nativeGraphics=nativeWebGLDispatch(),numeric=nativeNumericRecord(),texture=nativeReceiptScope(["stage"]);
  function named(s,fn,mmu){name=typeof s==="string"?s:"";try{return fn(mmu?-name.length:name.length);}finally{name=null;}}
  let earthPages;
  const poses=[],waypointRow=new Float64Array(4);
@@ -1588,7 +1568,7 @@ export async function bindRelayParts(module,links) {
  const index=value=>policy.glb_index(Number.isFinite(value)?value:-1);
  const jsonFields=nativeJsonFields();
  const graphText=new TextDecoder();
- const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Relay parts"),...nativeGraphics.imports,...jsonFields.imports,...numeric.imports,...links,earth_residency_view:{
+ const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Relay parts"),...nativeGraphics.imports,...jsonFields.imports,...numeric.imports,...links,native_texture_transaction:texture.ports,earth_residency_view:{
   launch(layer,id,address,length){earthRequest=[layer,id,graphText.decode(new Uint8Array(policy.memory.buffer,address,length))];},
   page(layer,id){earthPages[layer]=id;},
  },relay_guide_view:{
@@ -1732,7 +1712,7 @@ export async function bindRelayParts(module,links) {
  earthPages=new Int32Array(policy.earth_tile_raster(1,1));
  policy.earth_tile_pages();
  const earth={withPort:nativeGraphics.withNativePort,locations:policy.earth_tile_locations,bind:policy.earth_tile_bind,allocate:policy.earth_tile_allocate,texels:policy.earth_tile_texels,present:policy.earth_tile_present,raster:policy.earth_tile_raster,side:policy.earth_tile_mip_side,pages:earthPages,update:(record,scanned)=>numeric.withRecord(record,policy.earth_tile_accept,scanned),
-  current:policy.earth_tile_current,upload:policy.earth_tile_upload,uploadResult:policy.earth_tile_upload_result,uploadCommitted:policy.earth_tile_upload_committed,finish:policy.earth_tile_finish,version:policy.earth_tile_version,uniform:policy.earth_tile_uniform,
+  current:policy.earth_tile_current,transfer:(stage,...args)=>texture.within("stage",stage,policy.earth_tile_transfer,...args),upload:policy.earth_tile_upload,uploadResult:policy.earth_tile_upload_result,uploadCommitted:policy.earth_tile_upload_committed,finish:policy.earth_tile_finish,version:policy.earth_tile_version,uniform:policy.earth_tile_uniform,
   next(now){earthRequest=null;policy.earth_tile_next(now);return earthRequest;}};
  function documentIntegerRows(json,produce){
   const previous=integerRows;

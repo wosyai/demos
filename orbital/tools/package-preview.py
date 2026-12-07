@@ -54,6 +54,7 @@ def check_cooling(root,wasm):
     pick_env=dict(env,ORBITAL_POINTER_WASM=str(wasm['pointer'].resolve(strict=True)),
                   ORBITAL_RENDER_SCENE_WASM=str(wasm['render_scene'].resolve(strict=True)))
     subprocess.run([node,str(root/'tools/verify-presented-pick.mjs')],cwd=root,env=pick_env,check=True)
+    subprocess.run([node,str(root/'tools/verify-earth-residency.mjs')],cwd=root,env=env,check=True)
     for controls in ([],['--keyboard']):
         subprocess.run([node,str(root/'tools/replay-relay-packet.mjs'),'--receipt','--normal-cooling-berth',*controls],
                        cwd=root,env=env,check=True)

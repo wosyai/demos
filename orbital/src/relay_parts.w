@@ -130,6 +130,33 @@ unit(i32,i32) earth_tile_texels=fn(layer,level){
  i32 width=earth_tile_mip_side(level);
  native_apple_gpu.volume_upload(2,35866,level,0,0,layer,width,width,1,6403,5121);
 };
+earth_transfer=extern wasm "native_texture_transaction" {i32(i32,i32) stage;};
+i32(i32,i32) earth_mip_status=fn(mode,fault){
+ if(fault!=0){earth_residency.upload_result(1,if(fault== -3){1}else{0},if(mode==1){1}else{0})}else{
+  if(mode==2){
+   earth_transfer.stage(5,0);
+   earth_residency.upload_committed(mode);
+   i32 dispose=earth_transfer.stage(6,0);
+   if(dispose!=0){earth_residency.upload_result(1,if(dispose== -3){1}else{0},0)}else{1}
+  }else{1}
+ }
+};
+i32(i32,i32) earth_tile_transfer=fn(layer,id){
+ i32 mode=earth_residency.upload_plan(layer,id);
+ if(mode==0){0}else{
+  i32 pre=earth_transfer.stage(0,0);
+  if(pre!=0){earth_residency.upload_result(0,if(pre== -3){1}else{0},0)}else{
+   i32 creation=if(mode==2){earth_transfer.stage(1,0)}else{0};
+   if(creation!=0){earth_residency.upload_result(1,if(creation== -3){1}else{0},0)}else{
+    i32 allocation=if(mode==2){earth_transfer.stage(2,0)}else{0};
+    if(allocation!=0){allocation}else{
+     i32 binding=earth_transfer.stage(3,0);
+     if(binding!=0){binding}else{earth_mip_status(mode,earth_transfer.stage(4,layer))}
+    }
+   }
+  }
+ }
+};
 i32(f64) earth_tile_present=fn(angle){
  earth_tile_bind(0);
  native_apple_gpu.execute(1,1,earth_texture_unit,0.0,0.0,0.0);

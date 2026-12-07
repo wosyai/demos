@@ -91,6 +91,23 @@ if(run){
 }
 
 const {earthDetail}=await import('../web/browser-boundary.mjs');
+for(const [faults,expected,order] of [
+ [{0:-1},-4,[0]],[{0:-3},-3,[0]],[{1:-1},-1,[0,1]],[{2:-1},-1,[0,1,2]],
+ [{3:-1},-1,[0,1,2,3]],[{4:-1},-1,[0,1,2,3,4]],[{},1,[0,1,2,3,4,5,6]],
+]){
+ const p=(await bindRelayParts(actualConfig,bytes)).earth,stages=[];
+ p.update(new Float64Array([1,4,-1,-1,-1,-1,-1,-1,-1,-1]),true);
+ const callback=(op,lane)=>{stages.push(op);assert.equal(lane,0);return faults[op]??0;};
+ assert.equal(p.transfer(callback,0,5),0);
+ assert.deepEqual(stages,[]);
+ assert.equal(p.transfer(callback,0,4),expected);
+ assert.deepEqual(stages,order);
+ if(expected===1){
+  stages.length=0;
+  assert.equal(p.transfer(op=>{stages.push(op);return op===4?-1:0;},0,4),-2);
+  assert.deepEqual(stages,[0,3,4]);
+ }
+}
 const fixture=(await bindRelayParts(actualConfig,bytes)).earth;
 const pending=[],uploaded=[],allocated=[],closed=[],filters=[],errors=[];
 let lost=false,faultLevel=-1,faultCode=0;
