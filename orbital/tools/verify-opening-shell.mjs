@@ -1,7 +1,6 @@
-import {createFlightTraceTransport,nativeUrlQuery} from "../web/browser-boundary.mjs";
+import {createFlightTraceTransport,nativeUrlQuery,nativeBoot,nativeBootExports} from "../web/browser-boundary.mjs";
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import vm from 'node:vm';
 {
  // Unrelated query consumer: strings retain ordinary URL/UTF-16 semantics;
  // addresses and keys are supplied by the producer, not host-side names.
@@ -29,8 +28,6 @@ const [entry,sessionFile]=process.argv.slice(2);
 const source=readFileSync(entry,'utf8');
 const [,entryTag,payload]=source.match(/(<script [^>]*?data-wosy-shell="([^"]+)"[^>]*>)<\/script>/);
 assert.match(entryTag,/src="[^"]+browser-boundary\.[^"]+\.mjs"/);
-const bridge=readFileSync(new URL('../web/browser-boundary.mjs',import.meta.url),'utf8');
-const boot=bridge.slice(bridge.indexOf('export async function bootOrbitalPage'),bridge.indexOf('const openingNode=')).replace('export ','');
 assert(payload.length>0);
 assert.match(source,/<html[^>]+data-wosy-opening="selecting"/);
 assert.match(source,/@keyframes orbital-opening-delay/);
@@ -43,25 +40,29 @@ const cases=[
  ['?entryDebug=1&quality=high&sky=legacy&practical=legacy&stationFinish=legacy&debug=timing',true],
 ];
 for(const [search,branded] of cases){
- const root={dataset:{wosyOpening:"selecting"}},general={textContent:""},brand={textContent:""};
- const document={currentScript:{dataset:{wosyShell:payload}},documentElement:root,title:'Wosy — A language for agents',
+ const attrs=new Map([["data-wosy-opening","selecting"]]);
+ const root={
+  setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),
+  getAttribute:k=>attrs.get(k)??null,
+ };
+ const general={textContent:""},brand={textContent:""};
+ const page={dataset:{wosyShell:payload}};
+ const document={documentElement:root,title:'Wosy — A language for agents',
    getElementById:id=>({"error":general,"wosy-opening-status":brand})[id]};
- const scope={URLSearchParams,nativeUrlQuery,location:{search},WebAssembly,Uint8Array,atob,document,Error};
- await vm.runInNewContext(boot+'\nbootOrbitalPage(document,document.currentScript,()=>Promise.reject(Error("simulated module failure")))',scope);
- assert.equal(scope.orbitalOpeningReceipt,Number(branded),search);
- assert.equal(scope.orbitalOpeningResource,Number(branded),search);
- const profile=scope.orbitalOpeningAssetMask;
- assert.equal(profile,branded?0x3ffff:0x3dfff,search);
- assert.equal(Object.getOwnPropertyDescriptor(scope,"orbitalOpeningAssetMask").writable,false);
- assert.equal(Object.getOwnPropertyDescriptor(scope,"orbitalOpeningResource").writable,false);
- const fault=scope.orbitalOpeningFault,mode=Number(branded);
+ await nativeBoot(document,page,()=>Promise.reject(Error("simulated module failure")),search);
+ const wasm=nativeBootExports(document);
+ const route=wasm.opening_native_request();
+ assert.equal(route,Number(branded),search);
+ assert.equal(wasm.opening_resource(route),Number(branded),search);
+ assert.equal(wasm.opening_asset_mask(route),branded?0x3ffff:0x3dfff,search);
+ const fault=wasm.opening_failure,mode=Number(branded);
  assert.equal(typeof fault,"function");
  assert.equal(fault(0,mode,1,0,0),7);
  assert.equal(fault(0,mode,0,0,0),11);
  assert.equal(fault(1,mode,0,0,0),mode?16:0);
  assert.equal(fault(2,mode,0,0,0),mode?2:0);
- assert.equal('wosyOpening' in root.dataset,branded,search);
- assert.equal('wosyBrand' in root.dataset,branded,search);
+ assert.equal(attrs.has("data-wosy-opening"),branded,search);
+ assert.equal(attrs.has("data-wosy-brand"),branded,search);
  assert.equal(Boolean(general.textContent),!branded);
  assert.equal(Boolean(brand.textContent),branded);
  assert.equal(document.title,branded?'Wosy — A language for agents':'Orbital / Kestrel Station');
@@ -79,5 +80,14 @@ for(const [search,branded] of cases){
  const pack=session.opening_options(1,...keys.map(option));
  assert.equal(session.opening_native_options(),pack,search);
  assert.equal(Boolean(pack&1),branded,search);
+}
+{
+ let effects=0,loads=0;
+ const document={documentElement:{setAttribute(){effects++;}}};
+ await nativeBoot(document,{dataset:{wosyShell:"not a Wasm module"}},
+  ()=>{loads++;},"");
+ assert.equal(nativeBootExports(document),undefined);
+ assert.equal(loads,0);
+ assert.equal(effects,0);
 }
 console.log('PASS same first-paint and session route in ten packaged URL cases and exact expanded option flags');

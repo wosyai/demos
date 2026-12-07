@@ -1,4 +1,5 @@
 %%start
+std=namespace std "bootstrap.w";
 i32(i32,i32) opening_shell=fn(orbital,procedural){
  if(orbital!=0||procedural!=0){0}else{1}
 };
@@ -64,5 +65,53 @@ i32(i32,i32,i32,i32,i32) opening_failure=fn(operation,branded,selector_error,ins
  }else{
   if(operation==2&&branded!=0){2}else{if(operation==3){if(branded!=0){2}else{1}}else{0}}
  }}
+};
+# OWNERSHIP: Browser effects consume literal UTF-8 synchronously; WOSY owns
+# every target, opening transition and message. No browser address is retained.
+opening_doc=extern wasm "native_document" {
+ unsafe unit(*?u8,i32) title;
+ unsafe unit(*?u8,i32,*?u8,i32) text;
+ unsafe unit(*?u8,i32,*?u8,i32) write_root_data;
+ unsafe unit(*?u8,i32) erase_root_data;
+ unsafe i32(*?u8,i32) has_text;
+ unsafe i32(*?u8,i32,*?u8,i32) root_data_equals;
+};
+unit(std.utf8) opening_title=fn(value){
+ unsafe{opening_doc.title(value.data,core.int_trunc<i32>(value.length));};
+};
+unit(std.utf8,std.utf8) opening_text=fn(id,value){
+ unsafe{opening_doc.text(id.data,core.int_trunc<i32>(id.length),value.data,core.int_trunc<i32>(value.length));};
+};
+unit(std.utf8,std.utf8) opening_data=fn(key,value){
+ unsafe{opening_doc.write_root_data(key.data,core.int_trunc<i32>(key.length),value.data,core.int_trunc<i32>(value.length));};
+};
+unit(std.utf8) opening_erase_data=fn(key){
+ unsafe{opening_doc.erase_root_data(key.data,core.int_trunc<i32>(key.length));};
+};
+i32(std.utf8) opening_has_text=fn(id){
+ unsafe{opening_doc.has_text(id.data,core.int_trunc<i32>(id.length))}
+};
+i32(std.utf8,std.utf8) opening_matches_data=fn(key,value){
+ unsafe{opening_doc.root_data_equals(key.data,core.int_trunc<i32>(key.length),value.data,core.int_trunc<i32>(value.length))}
+};
+unit() browser_boot_ready=fn{
+ if(opening_native_request()==0){
+  opening_title("Orbital / Kestrel Station");
+  opening_erase_data("wosy-opening");
+ }else{
+  opening_data("wosy-brand","");
+  opening_data("wosy-opening","loading");
+ };
+};
+unit() browser_boot_load_failed=fn{
+ if(opening_matches_data("wosy-opening","error")==0&&opening_has_text("error")==0){
+  i32 effect=opening_failure(3,opening_native_request(),0,0,0);
+  std.utf8 message="WOSY could not load the station view. Reload to try again.";
+  if(effect==1){opening_text("error",message);};
+  if(effect==2){
+   opening_text("wosy-opening-status",message);
+   opening_data("wosy-opening","error");
+  };
+ };
 };
 %%end

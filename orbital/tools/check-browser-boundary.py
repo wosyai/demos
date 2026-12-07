@@ -40,7 +40,7 @@ class Entry(HTMLParser):
             if not attributes.get("src"):
                 raise ValueError("Inline script is not an Orbital boundary")
             self.scripts.add(attributes["src"])
-            self.hosts.add(attributes.get("data-orbital-host"))
+            self.hosts.add(attributes.get("data-wosy-host"))
     def handle_endtag(self,tag):
         if tag=="script":self.active=False
     def handle_data(self,data):
@@ -53,5 +53,5 @@ if entry.scripts!={"./web/browser-boundary.mjs"}:
     raise SystemExit("Unexpected Orbital entry module: "+repr(entry.scripts))
 native=(ROOT/"web/browser-boundary.mjs").read_text(encoding="utf-8")
 host=(ROOT/"web/host.mjs").read_text(encoding="utf-8")
-if entry.hosts!={"./web/host.mjs"} or "import(new URL(openingNode.dataset.orbitalHost" not in native or 'from "./browser-boundary.mjs"' not in host:
+if entry.hosts!={"./web/host.mjs"} or "import(new URL(bootNode.dataset.wosyHost" not in native or 'from "./browser-boundary.mjs"' not in host:
     raise SystemExit("Not both native ports are reachable from the Orbital entry")

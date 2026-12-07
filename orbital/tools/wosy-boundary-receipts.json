@@ -10,11 +10,23 @@
   "components/flight_session/src/opening_shell.w": {
     "declared": [
       "native_query.value_length",
-      "native_query.value_unit"
+      "native_query.value_unit",
+      "opening_doc.erase_root_data",
+      "opening_doc.has_text",
+      "opening_doc.root_data_equals",
+      "opening_doc.text",
+      "opening_doc.title",
+      "opening_doc.write_root_data"
     ],
     "transfers": {
       "native_query.value_length(&?query_keys[start],length)": 1,
-      "native_query.value_unit(&?query_keys[start],length,index)": 1
+      "native_query.value_unit(&?query_keys[start],length,index)": 1,
+      "opening_doc.erase_root_data(key.data,core.int_trunc<i32>(key.length))": 1,
+      "opening_doc.has_text(id.data,core.int_trunc<i32>(id.length))": 1,
+      "opening_doc.root_data_equals(key.data,core.int_trunc<i32>(key.length),value.data,core.int_trunc<i32>(value.length))": 1,
+      "opening_doc.text(id.data,core.int_trunc<i32>(id.length),value.data,core.int_trunc<i32>(value.length))": 1,
+      "opening_doc.title(value.data,core.int_trunc<i32>(value.length))": 1,
+      "opening_doc.write_root_data(key.data,core.int_trunc<i32>(key.length),value.data,core.int_trunc<i32>(value.length))": 1
     }
   },
   "components/flight_session/src/opening_trace.w": {

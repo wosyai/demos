@@ -1,4 +1,4 @@
-import {nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,createDriftProjection,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
+import {nativeBootExports,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,createDriftProjection,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
 import {readShader,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
@@ -27,20 +27,13 @@ let avatarRig,rigRow;
 const $ = id => document.getElementById(id);
 const canvas = $("view");
 const main = canvas.parentElement;
-const openingReceipt=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningReceipt");
-const openingMode=openingReceipt?.value;
-const openingResourceReceipt=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningResource");
-const openingResource=openingResourceReceipt?.value;
-const openingAssetReceipt=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningAssetMask");
-const openingAssets=openingAssetReceipt?.value;
-const openingFault=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningFault");
-const embeddedOpeningFailure=openingFault?.value;
-if(openingReceipt?.writable!==false||openingReceipt.configurable!==false||
-   openingResourceReceipt?.writable!==false||openingResourceReceipt.configurable!==false||
-   !(Object.is(openingResource,0)||openingResource===1)||
-   openingAssetReceipt?.writable!==false||openingAssetReceipt.configurable!==false||!Number.isInteger(openingAssets)||openingAssets<0||
-   !(Object.is(openingMode,0)||openingMode===1)||openingFault?.writable!==false||
-   openingFault.configurable!==false||typeof embeddedOpeningFailure!=="function"){
+const openingBoot=nativeBootExports(document);
+const openingMode=openingBoot?.opening_native_request();
+const openingResource=openingBoot?.opening_resource(openingMode);
+const openingAssets=openingBoot?.opening_asset_mask(openingMode);
+const embeddedOpeningFailure=openingBoot?.opening_failure;
+if(!(openingResource===0||openingResource===1)||!Number.isInteger(openingAssets)||openingAssets<0||
+   !(openingMode===0||openingMode===1)||typeof embeddedOpeningFailure!=="function"){
  const error=openingContractError("The WOSY opening selector did not provide a valid route.");
  publishOpeningError(error,"opening-selector");
  throw error;

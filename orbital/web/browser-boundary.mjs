@@ -2761,41 +2761,48 @@ export function nativeUrlQuery(search){
  }}};
 }
 
-// The statically branded shell is visible before any module or asset fetch.
-// The embedded WOSY selector is the only owner of URL interpretation and opening policy.
-export async function bootOrbitalPage(document,page,loadHost){
- const root=document.documentElement;
- const writeFailure=(effect,message)=>{
-  if(effect&1)document.getElementById("error").textContent=message;
-  if(effect&2){
-   document.getElementById("wosy-opening-status").textContent=message;
-   root.dataset.wosyOpening="error";
-  }
+// Standard document operations on bounded, synchronously consumed UTF-8.
+export function nativeDocument(document){
+ let memory;
+ const root=document.documentElement,decoder=new TextDecoder("utf-8",{fatal:true});
+ const read=(offset,length)=>{
+  if(!memory||length<0||length>16384)throw new RangeError("Invalid native document span");
+  return decoder.decode(new Uint8Array(memory.buffer,offset,length));
  };
- let opening,route,resource,assets;
- try{
-  const bytes=page.dataset.wosyShell;
-  if(!bytes)throw Error("Missing WOSY opening artifact.");
-  const query=nativeUrlQuery(location.search);
-  const {instance}=await WebAssembly.instantiate(Uint8Array.from(atob(bytes),c=>c.charCodeAt(0)),query.imports);
-  opening=instance.exports;
-  query.attach(opening.memory);
-  route=opening.opening_native_request();
-  resource=opening.opening_resource(route);
-  assets=opening.opening_asset_mask(route);
-  if((route!==0&&route!==1)||resource<0||assets<0)throw Error("Invalid WOSY opening receipt.");
- }catch{
-  delete root.dataset.wosyOpening;
-  writeFailure(1,"The WOSY opening selector did not load. Reload the packaged game.");
-  return;
- }
- for(const [name,value] of [["orbitalOpeningFault",opening.opening_failure],["orbitalOpeningAssetMask",assets],["orbitalOpeningReceipt",route],["orbitalOpeningResource",resource]]){
-  Object.defineProperty(globalThis,name,{value});
- }
- if(route===0){document.title="Orbital / Kestrel Station";delete root.dataset.wosyOpening;}
- else{root.dataset.wosyBrand="";root.dataset.wosyOpening="loading";}
- try{await loadHost();}
- catch{if(root.dataset.wosyOpening!=="error"&&!document.getElementById("error").textContent)writeFailure(opening.opening_failure(3,route,0,0,0),"WOSY could not load the station view. Reload to try again.");}
+ const element=(p,n)=>{
+  const node=document.getElementById(read(p,n));
+  if(!node)throw new ReferenceError("Native document ID not found");
+  return node;
+ };
+ const attribute=(p,n)=>{
+  const name=read(p,n);
+  if(!/^[a-z][a-z0-9-]*$/.test(name))throw new RangeError("Invalid native document data name");
+  return "data-"+name;
+ };
+ return {attach(buffer){memory=buffer;},imports:{native_document:{
+  title:(p,n)=>{document.title=read(p,n);},
+  text:(p,n,v,w)=>{element(p,n).textContent=read(v,w);},
+  write_root_data:(p,n,v,w)=>root.setAttribute(attribute(p,n),read(v,w)),
+  erase_root_data:(p,n)=>root.removeAttribute(attribute(p,n)),
+  has_text:(p,n)=>Number(Boolean(element(p,n).textContent)),
+  root_data_equals:(p,n,v,w)=>Number(root.getAttribute(attribute(p,n))===read(v,w)),
+ }}};
 }
-const openingNode=typeof document==="object"?document.getElementById("orbital-opening-entry"):null;
-if(openingNode)void bootOrbitalPage(document,openingNode,()=>import(new URL(openingNode.dataset.orbitalHost,document.baseURI).href));
+const bootInstances=new WeakMap();
+export const nativeBootExports=document=>bootInstances.get(document);
+export async function nativeBoot(document,page,load,search){
+ const query=nativeUrlQuery(search),dom=nativeDocument(document);
+ let wasm;
+ try{
+  const bytes=Uint8Array.from(atob(page.dataset.wosyShell),c=>c.charCodeAt(0));
+  const {instance}=await WebAssembly.instantiate(bytes,{...query.imports,...dom.imports});
+  wasm=instance.exports;
+  query.attach(wasm.memory);dom.attach(wasm.memory);
+  wasm.browser_boot_ready();
+  bootInstances.set(document,wasm);
+ }catch{return;} // The static loading/timeout UI also covers a failed selector.
+ try{await load();}
+ catch{wasm.browser_boot_load_failed();}
+}
+const bootNode=typeof document==="object"?document.querySelector("script[data-wosy-shell][data-wosy-host]"):null;
+if(bootNode)void nativeBoot(document,bootNode,()=>import(new URL(bootNode.dataset.wosyHost,document.baseURI).href),location.search);
