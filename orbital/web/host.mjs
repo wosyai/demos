@@ -362,22 +362,24 @@ function prepareHologramInterface(){
   if(!menuPolicy.interface_item_admission(r.width,r.height))return;
   items.push({kind,label,rect:[menuPolicy.menu_dom_coordinate(0,box.left,r.left),menuPolicy.menu_dom_coordinate(0,box.top,r.top),r.width,r.height],focus:document.activeElement===node,hover:node.matches(":hover"),...extra});
  };
- const recipe=slot=>menuPolicy.interface_live_ink(packet.state,slot,held);
+ const recipe=(slot,visible)=>menuPolicy.interface_ink_route(packet.state,slot,held,visible);
  const menuLayout=show?hologramLayout.menu(width,height,safe,withPanel?packet.rows.length:0):null;
  const panel=withPanel?{rect:menuLayout.panel,tag:packet.title[0],title:packet.title[1],status:packet.title[2]}:null;
  packet.rows.forEach(([slot,[label,value,mark]],i)=>{
-  const style=recipe(slot),kind=style&7,node=menuDOM.lookupNode(menuPolicy.interface_document_node,slot);
+  const style=recipe(slot,1),kind=style&7,node=menuDOM.lookupNode(menuPolicy.interface_document_node,slot);
   if(!kind)return;
-  if(kind===5){position(node,menuLayout.rows[i]);item(node,kind,label,{value,mark,danger:!!(style&8)});}
-  if(kind===1){position(node,menuLayout.menu);item(node,kind,label);}
-  if(kind===2)item(node,kind,label,{caption:!!(style&16),motion:[pointerPolicy.thumb_display(slot-15,0),pointerPolicy.thumb_display(slot-15,1)]});
+  const placement=(style>>5)&3,motion=style>>7;
+  if(placement)position(node,placement===1?menuLayout.rows[i]:menuLayout.menu);
+  item(node,kind,label,motion?
+   {caption:!!(style&16),motion:[0,1].map(lane=>pointerPolicy.thumb_display(motion-1,lane))}:
+   placement===1?{value,mark,danger:!!(style&8)}:undefined);
  });
  if(show)for(let i=0;;i++){
   const slot=menuPolicy.interface_shortcut_slot(i);
   if(slot<0)break;
-  const kind=recipe(slot),node=menuDOM.lookupNode(menuPolicy.interface_document_node,slot);
-  if(kind&&menuPolicy.interface_shortcut_visible(slot,Number(Boolean(node&&!node.hidden))))
-   item(node,kind,menuDOM.lookupNode(menuPolicy.interface_shortcut_text_node,slot)?.textContent??node?.textContent??"");
+  const node=menuDOM.lookupNode(menuPolicy.interface_document_node,slot);
+  const kind=recipe(slot,Boolean(node&&!node.hidden))&7;
+  if(kind)item(node,kind,menuDOM.lookupNode(menuPolicy.interface_shortcut_text_node,slot)?.textContent??node?.textContent??"");
  }
  if(hologramControls.prepare({width,height,density:menuPolicy.visor_canvas_density(canvas.width,width),visible:show,panel,items}))invalidate();
 }

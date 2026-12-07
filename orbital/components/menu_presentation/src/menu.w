@@ -32,6 +32,17 @@ i32(i32,i32) interface_shortcut_visible=fn(address,native_visible){
  else{if(address==22){current_relay_controls&1}
  else{if(address==23){(current_relay_controls>>1)&1}else{native_visible}}}}
 };
+i32(i32,i32,i32,i32) interface_ink_route=fn(state,address,held,native_visible){
+ i32 style=interface_live_ink(state,address,held);
+ i32 kind=style&7;
+ if(address>=18){
+  if(kind!=0&&interface_shortcut_visible(address,native_visible)!=0){style}else{0}
+ }else{
+  i32 position=if(kind==5){1}else{if(kind==1){2}else{0}};
+  i32 motion=if(kind==2){address-14}else{0};
+  style|(position<<5)|(motion<<7)
+ }
+};
 f64[4][10] hud_ink=[
  [14.0,16.0,12.0,690.0],[19.0,15.0,12.0,690.0],[10.0,32.0,14.0,740.0],
  [10.0,48.0,13.0,700.0],[19.0,15.0,12.0,700.0],[0.0,28.0,12.0,670.0],

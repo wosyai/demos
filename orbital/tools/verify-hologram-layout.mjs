@@ -260,3 +260,20 @@ assert.equal(flight.interface_shortcut_slot(-1),-1);
 assert.equal(flight.interface_shortcut_slot(6),-1);
 assert.equal(dom.lookupNode(flight.interface_document_node,-1),null);
 console.log("PASS WOSY-selected shortcut native node identities");
+let controlRoutes=0;
+for(const state of [0,1,2])
+ for(const network of [0,1])
+  for(const held of [0,2,4,6])for(const visible of [0,1]){
+   // The real presentation policy owns menu and shortcut scope; this
+   // comparator derives native routing from the former browser semantics.
+   w.interface_network_controls(network);
+   for(let slot=1;slot<24;slot++){
+    const legacy=w.interface_live_ink(state,slot,held),kind=legacy&7;
+    const expected=slot>=18?
+     (kind&&w.interface_shortcut_visible(slot,visible)?legacy:0):
+     legacy|((kind===5?1:kind===1?2:0)<<5)|((kind===2?slot-14:0)<<7);
+    assert.equal(w.interface_ink_route(state,slot,held,visible),expected);
+    controlRoutes++;
+   }
+  }
+console.log('PASS WOSY hologram route has identical style, placement, motion and shortcut rules',controlRoutes);
