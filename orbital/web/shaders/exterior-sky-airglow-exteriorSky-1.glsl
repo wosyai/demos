@@ -187,16 +187,20 @@ vec3 orbitalStars(vec3 ray) {
  // same central contour. The domains are direction-space, continuous at
  // the turn seam and resolvable at different angular magnifications.
  float shoulderX=t+.58+.17*warp;
- float shoulderY=warp-.167+.34*shoulderX+.063*(trunk-.5);
- float shoulderMass=exp(-1.11*(skySquared(shoulderX/.26)+skySquared(shoulderY/.14)));
+ // Distort each mass along its own tangent. This gives the shoulder
+ // scalloped protrusions instead of another uniformly parallel band.
+ float surge=resolvedDust(q.yzx*39.+vec3(12.5,4.7,27.6),angularPixel,39.)-.5;
+ float sweep=resolvedDust(q.zxy*71.+vec3(7.3,22.1,5.9),angularPixel,71.)-.5;
+ float shoulderY=warp-.180+.38*shoulderX+.113*(trunk-.5)+.061*surge+.026*sweep;
+ float shoulderMass=exp(-1.11*(skySquared(shoulderX/.26)+skySquared(shoulderY/(.110+.058*cloudShoulder))));
  float flareX=t+.17-.57*warp;
- float flareY=warp+.041-.52*flareX+.082*(tumbling-.5);
+ float flareY=warp+.041-.52*flareX+.093*(tumbling-.5)-.047*surge+.022*sweep;
  float flareMass=exp(-1.19*(skySquared(flareX/.29)+skySquared(flareY/.088)));
  float emberX=t-.19-.25*warp;
- float emberY=warp-.040+.92*emberX+.038*(ripple-.5);
+ float emberY=warp-.040+.92*emberX+.065*(ripple-.5)-.020*sweep;
  float emberMass=exp(-1.10*(skySquared(emberX/.15)+skySquared(emberY/.13)));
  float gasShape=clamp(.61*shoulderMass+.80*flareMass+.71*emberMass,0.,1.);
- float billowEdges=smoothstep(.25,.74,.45*curls+.31*folds+.24*flecks);
+ float billowEdges=smoothstep(.21,.77,.33*curls+.26*folds+.19*flecks+.22*(surge+.5));
  float filamentEdges=smoothstep(.29,.76,.47*stringer+.36*flecks+.17*grain);
  vec3 gasComplex=visibleSide*(
    vec3(.42,.28,.60)*shoulderMass*(.24+.76*billowEdges)
