@@ -37,7 +37,7 @@ def link(fragment):
 program=link(frag)
 assert 'return sky+(1.-sky)*foreground;' in frag
 without_foreground=link(frag.replace('return sky+(1.-sky)*foreground;','return sky;'))
-shadow='float transmission=exp(-1.65*visibleSide*(mainDepth+.79*forkDepth));'
+shadow='float transmission=exp(-1.21*visibleSide*(mainDepth+.79*forkDepth)-.51*rearVein);'
 assert shadow in frag
 without_dust=link(frag.replace(shadow,'float transmission=1.;'))
 integration='vec3 unresolved=unresolvedTint*(1.-fade)*skyDensity*peak;'
@@ -107,5 +107,39 @@ for label,view,range_ in (
  print(label,'unresolved light 90th percentile',round(np.quantile(integrated,.90),2))
  comparisons.append(pixels)
 assert integration_by_view["wide beside the moon"]>integration_by_view["zoom beside the moon"]+3.
+# Actual world directions along the galactic plane, including the seam
+# opposite the front. Zoom in the rear too: it must not be an empty sky.
+weights=np.array([.2126,.7152,.0722])
+galaxy=np.array(packet[20:29]).reshape(3,3).T
+axis=np.array([.03,.87,.49]);axis/=np.linalg.norm(axis)
+core=np.array([.98,.02,-.18]);core/=np.linalg.norm(core)
+tangent=np.cross(axis,core);tangent/=np.linalg.norm(tangent)
+plane_core=np.cross(tangent,axis)
+def sky_camera(t, latitude=0., zoom=.65):
+ q=np.cos(t)*plane_core+np.sin(t)*tangent+latitude*axis
+ ray=np.linalg.solve(galaxy,q);ray/=np.linalg.norm(ray)
+ return np.arctan2(ray[0],-ray[2]),np.arcsin(ray[1]),zoom
+sectors=[]
+for i,t in enumerate(np.linspace(-np.pi,np.pi,13)[:-1]):
+ in_plane=render(sky_camera(t),without_foreground).astype(float)@weights
+ out_of_plane=render(sky_camera(t,.76),without_foreground).astype(float)@weights
+ center=np.s_[H//3:2*H//3,W//3:2*W//3]
+ density=float(np.mean(in_plane[center])-np.mean(out_of_plane[center]))
+ sectors.append(density)
+ assert density>9., (i,t,density)
+print('360-degree galactic density by 30-degree sector',np.round(sectors,1).tolist())
+assert np.mean(sectors[5:8])>1.45*np.mean(sectors[:2]+sectors[-2:])
+rear=render(sky_camera(np.pi,0.,.31))
+rear_diffuse=render(sky_camera(np.pi,0.,.31),without_foreground).astype(float)@weights
+contrast=rear.astype(float)@weights-rear_diffuse
+assert np.count_nonzero((contrast==maximum_filter(contrast,3))&(contrast>38))>70
+seam_left=render(sky_camera(np.pi-.012),without_foreground).astype(float)@weights
+seam_right=render(sky_camera(-np.pi+.012),without_foreground).astype(float)@weights
+assert abs(np.mean(seam_left)-np.mean(seam_right))<5.
+print('Rear zoom preserves foreground points; anti-core seam is continuous')
 if len(sys.argv)==2:
  Image.fromarray(np.concatenate(comparisons,axis=1)).save(sys.argv[1])
+ image=Path(sys.argv[1])
+ sectors_rgb=[render(sky_camera(t)) for t in (0.,np.pi/2,np.pi,-np.pi/2)]
+ Image.fromarray(np.concatenate(sectors_rgb,axis=1)).save(image.with_stem(image.stem+'-turn'))
+ Image.fromarray(rear).save(image.with_stem(image.stem+'-rear-zoom'))

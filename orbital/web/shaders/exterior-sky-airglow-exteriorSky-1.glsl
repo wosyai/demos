@@ -77,20 +77,44 @@ vec3 orbitalStars(vec3 ray) {
  float fanOpen=smoothstep(.04,.88,-t)*(1.-smoothstep(.97,1.65,-t));
  float taper=exp(-skySquared((t-.16)*1.68));
  float center=.031+.052*sin(2.25*t+.4)+.024*sin(5.6*t+1.2);
- float warp=latitude-center;
+ // Periodic stellar plane: all domain noise is evaluated in world-space
+ // direction, not raw longitude. The same gas structures cross the rear seam.
+ vec3 p0=q*7.8;
+ float roll=resolvedDust(p0+vec3(9.2,1.4,2.7),angularPixel,7.8)-.5;
+ float billows=resolvedDust(q*24.4+vec3(1.8,8.1,14.4),angularPixel,24.4)-.5;
+ float ripple=resolvedDust(q*57.0+vec3(6.2,12.3,9.7),angularPixel,57.)-.5;
+ float ringCenter=.022+.052*sin(2.*t+.4)+.024*sin(6.*t+1.2);
+ float facing=smoothstep(-.34,.76,longitude);
+ float foldedCenter=mix(ringCenter,center,facing)+.107*roll+.035*billows+.012*ripple;
+ float warp=latitude-foldedCenter;
  float radiusLeft=.052+.119*fanOpen+.024*taper;
  float bay=smoothstep(-.24,.12,t)*(1.-smoothstep(.25,.64,t));
  float radiusRight=.066+.289*fanOpen+.127*taper-.040*bay;
- float signedProfile=warp/mix(radiusLeft,radiusRight,smoothstep(-.024,.024,warp));
+ float fringe=resolvedDust(q*18.1+vec3(1.6,28.2,3.7),angularPixel,18.1);
+ float widthWarp=mix(.75,1.46,smoothstep(.19,.77,fringe+.27*billows));
+ float signedProfile=warp/(widthWarp*mix(radiusLeft,radiusRight,smoothstep(-.024,.024,warp)));
  float band=exp(-1.38*signedProfile*signedProfile);
  float veil=exp(-1.07*abs(signedProfile));
  float fan=fanOpen*exp(-skySquared((warp-.094-.038*sin(4.2*t))/(.105+.125*fanOpen)));
  float visibleSide=smoothstep(-.13,.80,longitude);
+ float farSide=1.-visibleSide;
+ // An asymmetric continuous ring, not a copy of the near view behind us.
+ // Rear clumps are narrower and sparser but join the near wings at both
+ // shoulders. The brightness envelope and actual gas ridges are separate.
+ float secondary=resolvedDust(q*13.+vec3(14.,19.,5.),angularPixel,13.);
+ float rearWidth=.070+.063*secondary+.043*roll;
+ float rearSpine=exp(-1.4*skySquared(warp/rearWidth));
+ float offshoot=exp(-skySquared((warp-.081+.094*billows)/(.068+.038*secondary)));
+ float rail=.26+.55*smoothstep(.27,.71,secondary);
+ float ringGas=farSide*(rearSpine*(.41+.72*rail)+.31*offshoot);
 
  // Overlapping, elongated lobes connect at a positive luminous floor.
  // This makes knots peaks along the existing silhouette, not closed blobs.
  float heartLine=.035-.052*sin(2.7*t+.67);
- float coreProfile=exp(-skySquared((warp-heartLine)/(.055+.092*fanOpen)));
+ float knots=resolvedDust(q*36.+vec3(18.7,0.2,14.4),angularPixel,36.);
+ float crest=warp-heartLine+.065*billows-.028*(knots-.5);
+ float coreProfile=.60*exp(-skySquared(crest/(.049+.089*fanOpen)))
+                   +.40*exp(-skySquared((warp-heartLine-.064*(fringe-.40))/(.092+.102*fanOpen)));
  float longGlow=(.43+.20*taper+.28*fanOpen)*coreProfile;
  float upperKnot=exp(-skySquared((t-.17)*6.1))*coreProfile;
  float lowerKnot=exp(-skySquared((t+.64)*4.65))
@@ -109,23 +133,32 @@ vec3 orbitalStars(vec3 ray) {
 
  // Texture follows the flow. It can brighten the shape but does not cut
  // black gaps into it. The same populations account for stars and glow.
- vec3 p=vec3(t*14.,warp*26.,longitude*9.7)+vec3(3.4,5.7,7.2);
+ vec3 p=vec3(sin(t)*13.,warp*25.,cos(t)*13.)+vec3(3.4,5.7,7.2);
  float folds=resolvedDust(p*2.2+vec3(2.7,9.1,4.8),angularPixel,48.);
  float flecks=resolvedDust(p.zxy*6.7+vec3(5.3,2.2,1.7),angularPixel,150.);
  float grain=resolvedDust(p.yzx*16.+vec3(7.1,4.5,2.2),angularPixel,336.);
  float lace=resolvedDust(p*35.+vec3(2.2,7.7,12.0),angularPixel,670.);
  float microCluster=smoothstep(.23,.78,.28*folds+.33*flecks+.26*grain+.13*lace);
- float population=visibleSide*clamp(.62*band+.39*fan+.23*hotShape,0.,1.);
+ float population=clamp(visibleSide*(.68*band+.43*fan+.29*hotShape)+.43*ringGas,0.,1.);
  float details=.72*microCluster+.28*grain;
   // Narrow streaks brighten portions of the continuous body, with
  // distinct orientation from the extinction veins.
- float flowCoord=warp+.052*sin(8.2*t)+.022*sin(21.3*t+.5);
- float crossFlow=warp-.051*sin(10.7*t-.65)+.014*sin(27.6*t);
- float curls=resolvedDust(vec3(t*27.,crossFlow*71.,longitude*17.)+vec3(8.3,1.9,11.2),angularPixel,84.);
- float stringer=resolvedDust(vec3(t*18.,flowCoord*126.,longitude*22.)+vec3(2.6,6.8,1.7),angularPixel,151.);
+ float flowCoord=warp+.045*sin(8.*t)+.022*sin(21.*t+.5)+.031*billows;
+ float crossFlow=warp-.051*sin(11.*t-.65)+.018*sin(28.*t)+.026*ripple;
+ float curls=resolvedDust(vec3(sin(t)*27.,crossFlow*71.,cos(t)*27.)+vec3(8.3,1.9,11.2),angularPixel,84.);
+ float stringer=resolvedDust(vec3(sin(t)*18.,flowCoord*126.,cos(t)*18.)+vec3(2.6,6.8,1.7),angularPixel,151.);
  float resolvedStructure=.42*stringer+.28*curls+.19*folds+.11*grain;
  float highlight=smoothstep(.31,.82,resolvedStructure);
- vec3 emission=baseLight*(1.+.47*details+1.04*highlight*band);
+ float turbulence=smoothstep(.23,.76,.42*folds+.25*flecks+.17*grain+.16*knots);
+ float bodyFlow=smoothstep(.19,.84,.34*folds+.34*curls+.22*flecks+.10*knots);
+ float glowBridge=visibleSide*exp(-skySquared((latitude-center-.035)/(.10+.10*fanOpen)))*
+                  (.78+.22*smoothstep(.18,.71,fringe));
+ // Emissive billows carry the same flow from large coherent structures to
+ // narrow corrugations. Leave a floor so gas never becomes a cutout.
+ vec3 backLight=mix(vec3(.28,.17,.34),vec3(.10,.26,.52),smoothstep(-.025,.115,warp+.05*roll));
+ vec3 emission=.88*baseLight*(.77+.49*details+.55*highlight*band+.32*bodyFlow+.33*turbulence)
+              +vec3(.72,.47,.38)*.093*glowBridge
+              +backLight*ringGas*(.38+.50*bodyFlow+.30*highlight);
 
  // Staggered dust streams are continuous curves with variable widths.
  // The outer branch exits the bright fan instead of looping around a knot.
@@ -134,26 +167,28 @@ vec3 orbitalStars(vec3 ray) {
  float feather=(flecks-.5)*.011+(grain-.5)*.006+(lace-.5)*.002;
  float mainSupport=smoothstep(-1.13,-.76,t)*(1.-smoothstep(.28,.78,t));
  float outerSupport=smoothstep(-1.06,-.84,t)*(1.-smoothstep(-.06,.28,t));
- float mainWidth=.008+.014*exp(-skySquared((t+.37)*3.8))+.005*folds+.004*sin(15.2*t);
- float outerWidth=.007+.011*fanOpen+.005*flecks;
- float mainDepth=mainSupport*exp(-pow(abs(warp-mainLine+feather)/mainWidth,1.35))
-                 *(.35+.29*folds+.25*flecks);
+ float mainWidth=.006+.009*exp(-skySquared((t+.37)*3.8))+.004*folds+.003*sin(15.2*t);
+ float outerWidth=.006+.008*fanOpen+.005*flecks;
+ float extinctionShape=warp-mainLine+feather-.022*(fringe-.5)+.019*roll;
+ float mainDepth=mainSupport*exp(-pow(abs(extinctionShape)/mainWidth,1.43))
+                 *(.22+.46*folds+.23*flecks)*(.31+.69*smoothstep(.26,.73,knots+.3*fringe));
  float forkDepth=outerSupport*exp(-pow(abs(warp-outerLine-.74*feather)/outerWidth,1.52))
                  *(.41+.19*grain+.13*folds);
- float transmission=exp(-1.65*visibleSide*(mainDepth+.79*forkDepth));
+ float rearVein=ringGas*exp(-pow(abs(warp-.018-.077*billows+.021*ripple)/(.012+.012*secondary),1.42));
+ float transmission=exp(-1.21*visibleSide*(mainDepth+.79*forkDepth)-.51*rearVein);
  vec3 dusk=vec3(.009,.020,.046);
  float galacticDensity=clamp(population*(.56+.44*microCluster),0.,1.);
  vec3 integratedTint=mix(vec3(.24,.29,.47),vec3(.48,.37,.30),clamp(.92*hotShape,0.,1.));
  vec3 distant=starPopulation(uv,gx,gy,vec2(1536.,768.),71.3,mix(.018,.64,galacticDensity),.46,integratedTint*.23)
             +starPopulation(uv,gx,gy,vec2(3072.,1536.),91.6,mix(.015,.85,galacticDensity),.31,integratedTint*.34)
             +starPopulation(uv,gx,gy,vec2(6144.,3072.),21.7,mix(.008,.93,galacticDensity),.25,integratedTint*.45);
- vec3 nebula=dusk+vec3(.006,.012,.024)*veil+emission*transmission;
+ vec3 nebula=dusk+vec3(.006,.012,.024)*(visibleSide*veil+.22*ringGas)+emission*transmission;
  nebula=nebula/(1.+.42*nebula);
  vec3 sky=nebula+distant*(.10+.90*transmission);
  // Scattered nearby points are physically in front of the dust; they
  // remain independent of the distant galactic clusters.
- vec3 foreground=starPopulation(uv,gx,gy,vec2(512.,256.),13.8,.053,1.33,vec3(0.))
-               +starPopulation(uv,gx,gy,vec2(1024.,512.),43.3,.105,.89,vec3(0.));
+ vec3 foreground=starPopulation(uv,gx,gy,vec2(512.,256.),13.8,.082,1.46,vec3(0.))
+               +starPopulation(uv,gx,gy,vec2(1024.,512.),43.3,.150,1.00,vec3(0.));
  // Foreground stars sit in front of the nebula. Blend toward their own
  // near-white light, without inheriting the tint or being veiled by dust.
  foreground=vec3(1.)-exp(-2.2*foreground);
