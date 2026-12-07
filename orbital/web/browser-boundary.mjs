@@ -206,15 +206,18 @@ export function requireCleanGpu(gl){
 
 // Fixed WebGL operations. Slot identities and values are prescribed by the
 // producer; these bindings do not know which part of the game is drawing.
-export function nativeUniformPort(gl,program,locations){
+export function nativeUniformPort(gl,program,locations,resources=[]){
  const operations=[
   ()=>gl.useProgram(program),
   (loc,x)=>gl.uniform1i(loc,x),
   (loc,x,y)=>gl.uniform2fv(loc,[x,y]),
   (loc,x,y,z)=>gl.uniform3f(loc,x,y,z),
   (loc,x,y,z,w)=>gl.uniform4f(loc,x,y,z,w),
+  (slot,unit)=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,resources[slot]);},
+  (loc,x)=>gl.uniform1f(loc,x),
+  (loc,x,y,z,w)=>gl.uniform4fv(loc,[x,y,z,w]),
  ];
- return (opcode,slot,x,y,z,w)=>operations[opcode](locations[slot],x,y,z,w);
+ return (opcode,slot,x,y,z,w)=>operations[opcode](opcode===5?slot:locations[slot],x,y,z,w);
 }
 export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
  let suitAddress,eyeAddress,wasm,packet={},gripRow,earthCss;

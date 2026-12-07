@@ -333,11 +333,13 @@ function meshes(program,eva,hullCamera=null,stationView=false){
 }
 let skyFbo,skyTexture,sceneRender,nativeEffects;
 let fineEarth;
+const orbitTextures=[];
+let orbitPort;
 function bindOrbit(frame,photos){
  fineEarth.bind();
- gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,earthTexture);gl.uniform1i(space.earth,1);gl.uniform1i(space.photo,photos&1);
- gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);gl.uniform1i(space.moonMap,9);gl.uniform1i(space.moonReady,photos>>2&1);
- gl.uniform1i(space.upgradedSky,Number(upgradedSky));gl.uniform1f(space.earthAngle,frame.spin);gl.uniform4fv(space.orbitCenter,frame.center);
+ orbitTextures[0]=earthTexture;orbitTextures[1]=moonTexture;
+ orbitPort??=nativeUniformPort(gl,space.p,[space.earth,space.photo,space.moonMap,space.moonReady,space.upgradedSky,space.earthAngle,space.orbitCenter],orbitTextures);
+ sceneRender.withNativePort(orbitPort,sceneRender.orbitCommands,photos&1,photos>>2&1,+upgradedSky,frame.spin,...frame.center);
 }
 function bakeBackdrop(bind,w,h,orbit,photos){
  const plan=sceneRender.sky(engine.sky_plan(w,h,Number(upgradedSky),photos&1,photos>>2&1,sceneRender.epoch(2)),w,h);
@@ -1443,7 +1445,7 @@ try{
  avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;},handPolicy,relayPartsPolicy);flightLifecycle(12);
  orbitalSun=skyArt.subarray(0,3);
  const sun=sunShader(skyArt);
- scene=program(vs(materialArt),fs(sun,materialArt));space=program(svs,sfs(sun,skyArt));skyCopy=program(svs,skyCopyFS);depth=program(depthVS(sun),depthFS);room=batch();hull=batch();networkHull=batch();hatchMesh=batch();
+ scene=program(vs(materialArt),fs(sun,materialArt));space=program(svs,sfs(sun,skyArt));orbitPort=undefined;skyCopy=program(svs,skyCopyFS);depth=program(depthVS(sun),depthFS);room=batch();hull=batch();networkHull=batch();hatchMesh=batch();
  // Standard Canvas2D text into existing WebGL; does not ask Chrome for
  // experimental HTML-in-Canvas. The independent world plaque startup remains exact.
  if(driftResponse!==null){

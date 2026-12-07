@@ -19,6 +19,17 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,i32,f64,f64) scene_camera_commands=fn(x
  browser.native_command(1,3,core.sint_to_float<f64>(eva),0.0,0.0,0.0);
  browser.native_command(2,4,rx,ry,0.0,0.0);
 };
+unit(i32,i32,i32,f64,f64,f64,f64,f64) scene_orbit_commands=fn(photo,moon,upgraded,spin,cx,cy,cz,radius){
+ browser.native_command(5,0,1.0,0.0,0.0,0.0);
+ browser.native_command(1,0,1.0,0.0,0.0,0.0);
+ browser.native_command(1,1,core.sint_to_float<f64>(photo),0.0,0.0,0.0);
+ browser.native_command(5,1,9.0,0.0,0.0,0.0);
+ browser.native_command(1,2,9.0,0.0,0.0,0.0);
+ browser.native_command(1,3,core.sint_to_float<f64>(moon),0.0,0.0,0.0);
+ browser.native_command(1,4,core.sint_to_float<f64>(upgraded),0.0,0.0,0.0);
+ browser.native_command(6,5,spin,0.0,0.0,0.0);
+ browser.native_command(7,6,cx,cy,cz,radius);
+};
 unit(i32) scene_shadow_bias=fn(detailed){
  if(detailed!=0){browser.shadow_bias(1.1,1.3);}else{browser.shadow_bias(1.25,1.8);};
 };

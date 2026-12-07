@@ -23,6 +23,20 @@ for(const identity of ['scene program','sky program']){
   ['uniform2fv',13,[1.9,2.3]],['uniform1i',14,1],['uniform2fv',15,[0,1]],
  ]);
 }
+{
+ const observed=[];
+ const gl={TEXTURE0:500,TEXTURE_2D:800};
+ for(const op of ['activeTexture','bindTexture','uniform1i','uniform1f','uniform4fv']){
+  gl[op]=(...args)=>observed.push([op,...args]);
+ }
+ const textures=[{},{}],port=nativeUniformPort(gl,null,[11,12,13,14,15,16,17],textures);
+ render.withNativePort(port,render.orbitCommands,1,0,1,1.25,-1,2,3,.8);
+ assert.deepEqual(observed,[
+  ['activeTexture',501],['bindTexture',800,textures[0]],['uniform1i',11,1],['uniform1i',12,1],
+  ['activeTexture',509],['bindTexture',800,textures[1]],['uniform1i',13,9],['uniform1i',14,0],
+  ['uniform1i',15,1],['uniform1f',16,1.25],['uniform4fv',17,[-1,2,3,.8]],
+ ]);
+}
 let checks=0;
 for(let n=0;n<256;n++){
  const [active,playing,station,visible,intro,eva,sky,earth]=Array.from({length:8},(_,i)=>n>>i&1);
