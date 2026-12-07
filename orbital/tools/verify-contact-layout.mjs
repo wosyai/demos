@@ -7,13 +7,27 @@ const bytes=readFileSync(process.env.ORBITAL_CONTACT_WASM??new URL('../.wosy/art
 const module=new WebAssembly.Module(bytes);
 const links=engine=>nativeWasmInterlinks(module,[["contact_engine",17]],new Map([[17,engine]]));
 function fixture(){
+ const ids={DEPTH_TEST:2929,CULL_FACE:2884,BLEND:3042,DEPTH_WRITEMASK:2930,BLEND_SRC_RGB:32969,BLEND_DST_RGB:32968,BLEND_SRC_ALPHA:32971,BLEND_DST_ALPHA:32970,TRIANGLES:4,ARRAY_BUFFER:34962,DYNAMIC_DRAW:35048,FLOAT:5126,TEXTURE0:33984,TEXTURE10:33994,TEXTURE_2D:3553,TEXTURE_MIN_FILTER:10241,TEXTURE_MAG_FILTER:10240,TEXTURE_WRAP_S:10242,TEXTURE_WRAP_T:10243,LINEAR:9729,CLAMP_TO_EDGE:33071,RGBA:6408,UNSIGNED_BYTE:5121,SRC_ALPHA:770,ONE_MINUS_SRC_ALPHA:771};
+ const enabled=new Set([ids.DEPTH_TEST,ids.CULL_FACE]);
+ let depthMask=true,blend=[1,0,1,0],program,vertexArray,textureUnit;
+ const textures=new Map(),uniforms=new Map();
  const info={verts:[],lastCount:0,uploadCount:0,labels:[],currentLabels:[],commands:[]};
  const ctx=new Proxy({clearRect(){info.commands=[];info.currentLabels=[];},fillText(...args){info.currentLabels.push(args);}}, {get(o,k){return o[k]??((...args)=>info.commands.push([k,...args]));},set(o,k,v){info.commands.push([k,v]);o[k]=v;return true;}});
- const gl=new Proxy({NO_ERROR:0,getError:()=>0,isContextLost:()=>false,bufferSubData(target,offset,ary){info.verts=Array.from(ary);},
+ const gl=new Proxy({...ids,NO_ERROR:0,createVertexArray:()=>1,createBuffer:()=>2,createTexture:()=>3,
+  isEnabled:i=>enabled.has(i), enable:i=>enabled.add(i),disable:i=>enabled.delete(i),
+  getParameter:i=>i===ids.DEPTH_WRITEMASK?depthMask:blend[[ids.BLEND_SRC_RGB,ids.BLEND_DST_RGB,ids.BLEND_SRC_ALPHA,ids.BLEND_DST_ALPHA].indexOf(i)],
+  depthMask:v=>{depthMask=v;},blendFunc:(a,b)=>{blend=[a,b,a,b];},blendFuncSeparate:(...values)=>{blend=values;},
+  useProgram:p=>{program=p;},bindVertexArray:v=>{vertexArray=v;},activeTexture:t=>{textureUnit=t;},
+  bindTexture:(t,v)=>textures.set(t,v),getUniformLocation:(_p,name)=>name,
+  uniform1i:(loc,v)=>uniforms.set(loc,[v]),uniform2f:(loc,...vs)=>uniforms.set(loc,vs),
+  getError:()=>0,isContextLost:()=>false,bufferSubData(target,offset,ary){info.verts=Array.from(ary);},
   texImage2D(){info.uploadCount++;info.labels=info.currentLabels;},
-  drawArrays(mode,offset,count){info.lastCount=count;}},
+  drawArrays(mode,offset,count){info.lastCount=count;
+   info.submission={mode,offset,count,enabled:[...enabled].sort(),depthMask,blend:[...blend],program,vertexArray,textureUnit,texture:textures.get(ids.TEXTURE_2D),uniforms:[...uniforms].sort()};
+  }},
  {get(o,k){return o[k]??(()=>{});}});
- return {gl,program:()=>({}),canvasFactory:()=>({getContext:()=>ctx}),info};
+ function state(){return {enabled:[...enabled].sort(),depthMask,blend:[...blend],vertexArray};}
+ return {gl,program:()=>({p:5}),canvasFactory:()=>({getContext:()=>ctx}),info,state};
 }
 const noEngine={scan_value(){throw Error("unexpected scan input");},field_debris_count(){throw Error("unexpected debris count");}};
 export function collect(engine,relay,scan,cargo){
@@ -31,7 +45,11 @@ export async function makeComparator(engine=noEngine){
   assert.equal(newDirty,oldDirty,'position dirty');
   a.info.lastCount=0;b.info.lastCount=0;old.render();cand.render();
   assert.equal(b.info.lastCount,a.info.lastCount);
-  if(a.info.lastCount)assert.deepEqual(b.info.verts,a.info.verts,'native input vertex bytes');
+  if(a.info.lastCount){
+   assert.deepEqual(b.info.verts,a.info.verts,'native input vertex bytes');
+   assert.deepEqual(b.info.submission,a.info.submission,'GPU program, uniforms and render state at submission');
+  }
+  assert.deepEqual(b.state(),a.state(),'WebGL blend/depth/cull state restored');
   assert.equal(b.info.uploadCount,a.info.uploadCount,'texture dirty');
   assert.deepEqual(b.info.labels,a.info.labels,'Canvas text and placement');
   assert.deepEqual(b.info.commands,a.info.commands,'Canvas drawing order, geometry and style');
