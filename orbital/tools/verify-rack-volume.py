@@ -89,7 +89,7 @@ for rec in struct.iter_unpack('<11f',out[:b.TABLE]):
             y=-.78+(row+.38)*1.56/3
             end=y+(.51 if row<1.5 else -.51)*1.56/3
             for (ax,ay,az),(bx,by,bz),z0 in (
-                ((.52,y,.82),(.70,(y+end)/2,.89),.84),
+                ((.52,y,.835),(.70,(y+end)/2,.89),.84),
                 ((.70,(y+end)/2,.89),(.85,end,.982),.973)):
                 t=(z0-az)/(bz-az)
                 assert 0<t<1
