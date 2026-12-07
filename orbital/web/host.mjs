@@ -1,4 +1,4 @@
-import {nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeFetchResourcePhase,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeArrayTexture,nativeImageTextures,nativeDocument,nativeTextFields,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
+import {nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeArrayTexture,nativeImageTextures,nativeDocument,nativeTextFields,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
 import {nativeBootMemoryRecords,nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let warningDocument,missionDocument;
 
@@ -1011,15 +1011,14 @@ const relaySound=element(28);
 let soundSwitch,soundFeed,relayPartsPolicy;
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
- const fetchPhase=phase=>nativeFetchResourcePhase(index=>openingDownload(openingMode,phase,index),
-  slot=>nativeBootResource(document,slot),url=>fetch(url));
- const [sessionResponse]=await fetchPhase(0).catch(cause=>{
-  throw openingContractError("The WOSY flight session could not be downloaded.",cause);
- });
+ const sessionModule=openingDownload(openingMode,0,0);
+ const sessionBytes=await nativeBootFetchResources(document,openingMode,0,()=> "Flight session could not be downloaded.")
+  .then(resources=>resources.bytes(sessionModule)).catch(cause=>{
+   throw openingContractError("The WOSY flight session could not be downloaded.",cause);
+  });
  let sessionExports,flags;
  try{
-  if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
-  await nativeBootModule(document,await sessionResponse.arrayBuffer(),2,new Map(),timingTrace.imports,exports=>{
+  await nativeBootModule(document,sessionBytes,sessionModule,new Map(),timingTrace.imports,exports=>{
    sessionExports=exports;startupQuery.attach(exports.memory);
   });
   flags=sessionExports.opening_native_options();
