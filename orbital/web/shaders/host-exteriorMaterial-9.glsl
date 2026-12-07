@@ -372,6 +372,20 @@ vec3 sunColor(vec3 n,vec3 worldDx,vec3 worldDy){
    if(hatchPlate)col*=mix(vec3(.96,.99,1.01),vec3(1.10,1.025,.92),wear*.67);
  }
  vec3 energy=col*(ambient+lamp*direct*shadow*1.44)+max(directMetal*spec,sunFinish)*shadow*lamp;
+ if(rackTray){
+   // Stamped ventilation in the tray fascia. The backing steel between cutouts
+   // stays visible at close range; at a distance the pattern converges to the
+   // original material instead of flickering against the projected silhouette.
+   vec2 bayUV=tex*vec2(3.7,8.);
+   vec2 footprint=abs(dFdx(bayUV))+abs(dFdy(bayUV));
+   vec2 local=abs(fract(bayUV)-.5);
+   float grille=1.-smoothstep(.0,.085,max(local.x-.34,(local.y-.10)*1.7));
+   float lip=1.-smoothstep(.015,.075,abs(local.y-.19));
+   lip*=1.-smoothstep(.29,.42,local.x);
+   float resolve=1.-smoothstep(.23,.77,max(footprint.x,footprint.y));
+   float stampShade=.30*(.18-grille)+.065*lip;
+   energy*=1.+resolve*stampShade;
+ }
  if(abs(material.y-{{material:126:1:8}})<{{material:127:1:8}}){
    // Recessed horizontal louvers. Fade to the original surface at coarse footprints.
    float footprint=(abs(worldDx.y)+abs(worldDy.y))/{{material:128:1:8}};
