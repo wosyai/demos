@@ -63,7 +63,7 @@ unit(std.utf8) opening_publish_asset_name=fn(path){
 };
 i32() opening_asset_count=fn{18};
 i32() opening_shader_count=fn{14};
-i32() opening_resource_count=fn{43};
+i32() opening_resource_count=fn{79};
 unit(i32) opening_asset_name=fn(slot){
  if(slot==0){opening_publish_asset_name("wasm/engine.wasm");};
  if(slot==1){opening_publish_asset_name("wasm/mission.wasm");};
@@ -108,6 +108,42 @@ unit(i32) opening_asset_name=fn(slot){
  if(slot==40){opening_publish_asset_name("assets/moon-relief.webp");};
  if(slot==41){opening_publish_asset_name("assets/apollo-body.glb");};
  if(slot==42){opening_publish_asset_name("wasm/plaque.wasm");};
+ if(slot==43){opening_publish_asset_name("web/shaders/apple-physical-vertex-1.glsl");};
+ if(slot==44){opening_publish_asset_name("web/shaders/apple-physical-fragment-2.glsl");};
+ if(slot==45){opening_publish_asset_name("web/shaders/wosy-wall-plaque-wosy-vertex-1.glsl");};
+ if(slot==46){opening_publish_asset_name("web/shaders/wosy-wall-plaque-wosy-fragment-2.glsl");};
+ if(slot==47){opening_publish_asset_name("web/shaders/reentry-glow-vertex-1.glsl");};
+ if(slot==48){opening_publish_asset_name("web/shaders/reentry-glow-fragment-2.glsl");};
+ if(slot==49){opening_publish_asset_name("web/shaders/power-module-drawing-vertex-1.glsl");};
+ if(slot==50){opening_publish_asset_name("web/shaders/power-module-drawing-fragment-2.glsl");};
+ if(slot==51){opening_publish_asset_name("web/shaders/coolant-cartridge-recessed-vertex-1.glsl");};
+ if(slot==52){opening_publish_asset_name("web/shaders/coolant-cartridge-recessed-fragment-2.glsl");};
+ if(slot==53){opening_publish_asset_name("web/shaders/field-debris-drawing-vertex-1.glsl");};
+ if(slot==54){opening_publish_asset_name("web/shaders/field-debris-drawing-fragment-2.glsl");};
+ if(slot==55){opening_publish_asset_name("web/shaders/relay-effects-continuous-vertex-1.glsl");};
+ if(slot==56){opening_publish_asset_name("web/shaders/relay-effects-continuous-fragment-2.glsl");};
+ if(slot==57){opening_publish_asset_name("web/shaders/cargo-interaction-mix-interactionMix-1.glsl");};
+ if(slot==58){opening_publish_asset_name("web/shaders/contact-ink-cargo-cycle-vertex-1.glsl");};
+ if(slot==59){opening_publish_asset_name("web/shaders/contact-ink-cargo-cycle-fragment-2.glsl");};
+ if(slot==60){opening_publish_asset_name("web/shaders/drift-projection-vertex-1.glsl");};
+ if(slot==61){opening_publish_asset_name("web/shaders/drift-projection-fragment-2.glsl");};
+ if(slot==62){opening_publish_asset_name("web/shaders/equipment-pick-targetSurface-1.glsl");};
+ if(slot==63){opening_publish_asset_name("web/shaders/equipment-pick-pickFragment-2.glsl");};
+ if(slot==64){opening_publish_asset_name("web/shaders/hologram-controls-held-vertex-1.glsl");};
+ if(slot==65){opening_publish_asset_name("web/shaders/hologram-controls-held-fragment-2.glsl");};
+ if(slot==66){opening_publish_asset_name("web/shaders/visor-boot-lidar-wosy-vertex-1.glsl");};
+ if(slot==67){opening_publish_asset_name("web/shaders/visor-boot-lidar-wosy-fragment-2.glsl");};
+ if(slot==68){opening_publish_asset_name("web/shaders/visor-holograph-thin-vertex-1.glsl");};
+ if(slot==69){opening_publish_asset_name("web/shaders/visor-holograph-thin-fragment-2.glsl");};
+ if(slot==70){opening_publish_asset_name("web/shaders/apollo-woven-suit-vertex-1.glsl");};
+ if(slot==71){opening_publish_asset_name("web/shaders/apollo-woven-suit-fragment-variant-3.glsl");};
+ if(slot==72){opening_publish_asset_name("web/shaders/apollo-woven-suit-fragment-variant-4.glsl");};
+ if(slot==73){opening_publish_asset_name("web/shaders/apollo-woven-suit-fragment-variant-5.glsl");};
+ if(slot==74){opening_publish_asset_name("web/shaders/apollo-woven-suit-fragment-variant-6.glsl");};
+ if(slot==75){opening_publish_asset_name("web/shaders/apollo-woven-suit-fragment-variant-7.glsl");};
+ if(slot==76){opening_publish_asset_name("web/shaders/apollo-woven-suit-fragment-variant-8.glsl");};
+ if(slot==77){opening_publish_asset_name("web/shaders/apollo-woven-suit-fragment-variant-9.glsl");};
+ if(slot==78){opening_publish_asset_name("web/shaders/apollo-woven-suit-fragment-2.glsl");};
 };
 i32(i32) opening_resource_version=fn(slot){
  if(slot==34){2}else{if(slot==36){2}else{if(slot==38){1}else{if(slot==39){2}else{if(slot==40){1}else{if(slot==41){1}else{0}}}}}}

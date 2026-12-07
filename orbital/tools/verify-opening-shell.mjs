@@ -31,7 +31,7 @@ assert.match(entryTag,/src="[^"]+browser-boundary\.[^"]+\.mjs"/);
 assert(payload.length>0);
 const [,assetText]=entryTag.match(/data-wosy-assets="([^"]+)"/);
 const assets=JSON.parse(assetText.replaceAll('&quot;','"'));
-assert.equal(Object.keys(assets).length,43);
+assert.equal(Object.keys(assets).length,79);
 assert.match(assets["wasm/session.wasm"],/^\.\/session\.[a-f0-9]+\.wasm$/);
 assert.match(source,/<html[^>]+data-wosy-opening="selecting"/);
 assert.match(source,/@keyframes orbital-opening-delay/);
@@ -64,6 +64,7 @@ for(const [search,branded] of cases){
  assert.equal(wasm.opening_resource_count(),Object.keys(assets).length);
  assert.equal(wasm.opening_shader_count(),14);
  assert(Object.keys(assets).slice(18,32).every(x=>x.startsWith("web/shaders/")));
+ assert(Object.keys(assets).slice(43,79).every(x=>x.startsWith("web/shaders/")));
  const queryVersions={"assets/surfaces.jpg":2,"assets/thermal-panel.jpg":2,"assets/cargo-fascia.jpg":1,
   "assets/earth.jpg":2,"assets/moon-relief.webp":1,"assets/apollo-body.glb":1};
  assert.deepEqual(Array.from({length:wasm.opening_resource_count()},(_,i)=>nativeBootResource(document,i).href),

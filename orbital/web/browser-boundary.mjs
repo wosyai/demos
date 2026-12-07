@@ -2365,10 +2365,10 @@ export function openApple(bytes,radius,policy) {
  return {parts,radius,images:plan.images,image:i=>{const a=j.images[i];return new Blob([raw(j.bufferViews[a.bufferView])],{type:a.mimeType})}};
 }
 
-export async function initApple(gl,program,view,radius,policy) {
+export async function initApple(gl,program,view,radius,policy,resource) {
 [apple_physical_glsl1,apple_physical_glsl2]=await Promise.all([
- readShader(new URL("./shaders/apple-physical-vertex-1.glsl",import.meta.url)),
- readShader(new URL("./shaders/apple-physical-fragment-2.glsl",import.meta.url))
+ readShader(resource(43)),
+ readShader(resource(44))
 ]);
  let renderer;
  const pending=new Map();
@@ -2537,11 +2537,11 @@ export async function prepareChalkAssets({loadFont,loadImage,timeout}){
   return woby;
  } finally {clearTimeout(timer);}
 }
-export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focused=()=>[]}={}){
+export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focused=()=>[],resource}={}){
  if(!supportsWosyWall(canvas,gl))throw Error(HTML_IN_CANVAS_ERROR);
 [wosy_wall_plaque_wosy_glsl1,wosy_wall_plaque_wosy_glsl2]=await Promise.all([
- readShader(new URL("./shaders/wosy-wall-plaque-wosy-vertex-1.glsl",import.meta.url)),
- readShader(new URL("./shaders/wosy-wall-plaque-wosy-fragment-2.glsl",import.meta.url))
+ readShader(resource(45)),
+ readShader(resource(46))
 ]);
  // The snapshot uses canvas drawing-buffer pixels, not CSS pixels. A default
  // 300×150 buffer on a wide canvas otherwise compresses a 600×400 sign to ~107×61.
@@ -2692,66 +2692,66 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
 }
 
 // Static native program sources. Optional opening artwork loads through its separate WOSY-selected route.
-export async function initializeNativePrograms(){
+export async function initializeNativePrograms(resource){
  await Promise.all([
   (async()=>{
 effectShaders=await Promise.all([
- ["./shaders/reentry-glow-vertex-1.glsl","./shaders/reentry-glow-fragment-2.glsl"],
- ["./shaders/power-module-drawing-vertex-1.glsl","./shaders/power-module-drawing-fragment-2.glsl"],
- ["./shaders/coolant-cartridge-recessed-vertex-1.glsl","./shaders/coolant-cartridge-recessed-fragment-2.glsl"],
- ["./shaders/field-debris-drawing-vertex-1.glsl","./shaders/field-debris-drawing-fragment-2.glsl"],
- ["./shaders/relay-effects-continuous-vertex-1.glsl","./shaders/relay-effects-continuous-fragment-2.glsl"],
-].map(pair=>Promise.all(pair.map(path=>readShader(new URL(path,import.meta.url))))));
-interactionSurfaceMix=await readShader(new URL("./shaders/cargo-interaction-mix-interactionMix-1.glsl",import.meta.url));
+ [47,48],
+ [49,50],
+ [51,52],
+ [53,54],
+ [55,56],
+].map(pair=>Promise.all(pair.map(slot=>readShader(resource(slot))))));
+interactionSurfaceMix=await readShader(resource(57));
   })(),
   (async()=>{
 [contact_ink_cargo_cycle_glsl1,contact_ink_cargo_cycle_glsl2]=await Promise.all([
- readShader(new URL("./shaders/contact-ink-cargo-cycle-vertex-1.glsl",import.meta.url)),
- readShader(new URL("./shaders/contact-ink-cargo-cycle-fragment-2.glsl",import.meta.url))
+ readShader(resource(58)),
+ readShader(resource(59))
 ]);
   })(),
   (async()=>{
 [drift_projection_glsl1,drift_projection_glsl2]=await Promise.all([
- readShader(new URL("./shaders/drift-projection-vertex-1.glsl",import.meta.url)),
- readShader(new URL("./shaders/drift-projection-fragment-2.glsl",import.meta.url))
+ readShader(resource(60)),
+ readShader(resource(61))
 ]);
   })(),
   (async()=>{
 [equipment_pick_glsl1,equipment_pick_glsl2]=await Promise.all([
- readShader(new URL("./shaders/equipment-pick-targetSurface-1.glsl",import.meta.url)),
- readShader(new URL("./shaders/equipment-pick-pickFragment-2.glsl",import.meta.url))
+ readShader(resource(62)),
+ readShader(resource(63))
 ]);
 targetSurface=equipment_pick_glsl1;pickFragment=composeShader(equipment_pick_glsl2,targetSurface);
   })(),
   (async()=>{
 [hologram_controls_held_glsl1,hologram_controls_held_glsl2]=await Promise.all([
- readShader(new URL("./shaders/hologram-controls-held-vertex-1.glsl",import.meta.url)),
- readShader(new URL("./shaders/hologram-controls-held-fragment-2.glsl",import.meta.url))
+ readShader(resource(64)),
+ readShader(resource(65))
 ]);
   })(),
   (async()=>{
 [visor_boot_lidar_wosy_glsl1,visor_boot_lidar_wosy_glsl2]=await Promise.all([
- readShader(new URL("./shaders/visor-boot-lidar-wosy-vertex-1.glsl",import.meta.url)),
- readShader(new URL("./shaders/visor-boot-lidar-wosy-fragment-2.glsl",import.meta.url))
+ readShader(resource(66)),
+ readShader(resource(67))
 ]);
   })(),
   (async()=>{
 [visor_holograph_thin_glsl1,visor_holograph_thin_glsl2]=await Promise.all([
- readShader(new URL("./shaders/visor-holograph-thin-vertex-1.glsl",import.meta.url)),
- readShader(new URL("./shaders/visor-holograph-thin-fragment-2.glsl",import.meta.url))
+ readShader(resource(68)),
+ readShader(resource(69))
 ]);
   })(),
   (async()=>{
 [apollo_woven_suit_glsl1,apollo_woven_suit_glsl3,apollo_woven_suit_glsl4,apollo_woven_suit_glsl5,apollo_woven_suit_glsl6,apollo_woven_suit_glsl7,apollo_woven_suit_glsl8,apollo_woven_suit_glsl9,apollo_woven_suit_glsl2]=await Promise.all([
- readShader(new URL("./shaders/apollo-woven-suit-vertex-1.glsl",import.meta.url)),
- readShader(new URL("./shaders/apollo-woven-suit-fragment-variant-3.glsl",import.meta.url)),
- readShader(new URL("./shaders/apollo-woven-suit-fragment-variant-4.glsl",import.meta.url)),
- readShader(new URL("./shaders/apollo-woven-suit-fragment-variant-5.glsl",import.meta.url)),
- readShader(new URL("./shaders/apollo-woven-suit-fragment-variant-6.glsl",import.meta.url)),
- readShader(new URL("./shaders/apollo-woven-suit-fragment-variant-7.glsl",import.meta.url)),
- readShader(new URL("./shaders/apollo-woven-suit-fragment-variant-8.glsl",import.meta.url)),
- readShader(new URL("./shaders/apollo-woven-suit-fragment-variant-9.glsl",import.meta.url)),
- readShader(new URL("./shaders/apollo-woven-suit-fragment-2.glsl",import.meta.url))
+ readShader(resource(70)),
+ readShader(resource(71)),
+ readShader(resource(72)),
+ readShader(resource(73)),
+ readShader(resource(74)),
+ readShader(resource(75)),
+ readShader(resource(76)),
+ readShader(resource(77)),
+ readShader(resource(78))
 ]);
   })(),
  ]);

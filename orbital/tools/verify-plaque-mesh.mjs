@@ -1,4 +1,4 @@
-import './fixtures/browser-shader-fetch.mjs';
+import {shaderResource} from './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -35,7 +35,7 @@ for(const [width,height] of [[320,568],[359,780],[360,780],[390,844],[430,932],[
  a.state.votes=b.state.votes=mask;a.state.available=b.state.available=false;
  const coarse=width<600,pa=await before.bindPlaquePolicy(original,coarse),pb=await after.bindPlaquePolicy(candidate,coarse);
  const sa=await before.initWosyWall(a.canvas,a.gl,()=>({}),"",()=>{},{policy:pa});
- const sb=await after.initWosyWall(b.canvas,b.gl,()=>({}),"",()=>{},{policy:pb});
+ const sb=await after.initWosyWall(b.canvas,b.gl,()=>({}),"",()=>{},{policy:pb,resource:shaderResource});
  assert.deepEqual(a.buffers,b.buffers,'all three complete Float32 GPU streams, including rear, mounts and points');
  assert.equal(b.buffers[0].length,93*6*4);
  assert.deepEqual(a.captured.map(([tex,n])=>[tex,capture(n)]),b.captured.map(([tex,n])=>[tex,capture(n)]));

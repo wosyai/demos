@@ -6,7 +6,7 @@ let warningDocument;
 async function initializeStationPrograms(){
  [view,skinVertex,glsl3,glsl4,glsl5,depthFS,sunCompare,glsl8,glsl9,glsl10,svs,glsl12,skyCopyFS,glslSky]=await Promise.all(
   Array.from({length:openingBoot.opening_shader_count()},(_,index)=>
-   readShader(nativeBootResource(document,openingBoot.opening_asset_count()+index)))
+   readShader(resource(openingBoot.opening_asset_count()+index)))
  );
 }
 
@@ -14,6 +14,7 @@ let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;
 let flightHud;
 let avatarRig,rigRow;
 const $ = id => document.getElementById(id);
+const resource=slot=>nativeBootResource(document,slot);
 const menuDOM=nativeDocument(document);
 const canvas = $("view");
 const main = canvas.parentElement;
@@ -362,7 +363,7 @@ function requestRelayAsset(event=1,fact=0){
  if(!(packet&1))return;
  engine?.relay_render_ready(relayAssetReady());
  void Promise.resolve().then(async()=>{
-  const draw=await nativeEffects.debris(nativeBootResource(document,32),relayPartsPolicy.decodeDebris,["default","reload"][packet>>1&1],menuPolicy.relay_asset_deadline());
+  const draw=await nativeEffects.debris(resource(32),relayPartsPolicy.decodeDebris,["default","reload"][packet>>1&1],menuPolicy.relay_asset_deadline());
   if(flightFailed())return;
   if(typeof draw!=="function"||gl.isContextLost())throw Error("Relay renderer unavailable");
   relaySparks=nativeEffects.sparks();
@@ -1212,7 +1213,7 @@ try{
  flightLifecycle(0);
  const [response,hints,,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse,sceneRenderResponse]=await Promise.all([
   ...Array.from({length:assetCount},(_,slot)=>slot===2?null:fetchAsset(slot)),
-  initializeStationPrograms(),initializeNativePrograms()
+  initializeStationPrograms(),initializeNativePrograms(resource)
  ]);
  if(!sceneRenderResponse.ok)throw Error("Scene render policy could not be downloaded.");
  sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),rendererLabel);
@@ -1392,12 +1393,12 @@ try{
   };
  });
  maps.forEach((image,id)=>watchRequiredImage(image,startup.flight_material_asset(id),()=>uploadMap(image,id)));
- maps[4].src=nativeBootResource(document,33).href;
- surfaces.src=nativeBootResource(document,34).href;
- maps[0].src=nativeBootResource(document,35).href;
- maps[1].src=nativeBootResource(document,36).href;
- maps[2].src=nativeBootResource(document,37).href;
- maps[3].src=nativeBootResource(document,38).href;
+ maps[4].src=resource(33).href;
+ surfaces.src=resource(34).href;
+ maps[0].src=resource(35).href;
+ maps[1].src=resource(36).href;
+ maps[2].src=resource(37).href;
+ maps[3].src=resource(38).href;
  fineEarth=earthDetail(gl,space.p,()=>{invalidate(3);},(now,height)=>{
   const scanned=engine.globe_tiles(now,height)===1;
   return {row:tileRow,scanned};
@@ -1429,7 +1430,7 @@ try{
  }
  const low=sceneRender.earthAsset(getComputedStyle(main).getPropertyValue("--earth-fallback"),upgradedSky),photos=low.effects;
  if(photos&1)loadEarth(low.url,1);
- loadEarth(nativeBootResource(document,39).href,2);
+ loadEarth(resource(39).href,2);
  moonTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,Uint8Array.from({length:4},(_,lane)=>sceneRender.photoSeed(3,lane)));
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
@@ -1444,14 +1445,14 @@ try{
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,moon);
    return ()=>{sceneRender.photoStatus(3);invalidate();};
   });
-  moon.src=nativeBootResource(document,40).href;
+  moon.src=resource(40).href;
  }
  flightLifecycle(1);
  const suit=sessionExports.opening_suit;
  const mode=suit(0,wosyHome,wantsApollo);
  try{
   const load={
-   1:()=>waitForSuit(loadApolloBody(gl,nativeBootResource(document,41),avatarRig,sun+sunCompare+earthLightingShader(materialArt),relayPartsPolicy),suit(2,0,0)),
+   1:()=>waitForSuit(loadApolloBody(gl,resource(41),avatarRig,sun+sunCompare+earthLightingShader(materialArt),relayPartsPolicy),suit(2,0,0)),
    2:()=>loadProceduralSuit(gl,avatarRig)
   };
   const route=suit(3,mode,0),operation=load[route];
@@ -1471,10 +1472,10 @@ try{
    throw Error(HTML_IN_CANVAS_ERROR);
   }
   try{
-   const response=await fetch(nativeBootResource(document,42));
+   const response=await fetch(resource(42));
    if(!response.ok)throw Error("Plaque policy could not be downloaded.");
    plaquePolicy=await bindPlaquePolicy(await response.arrayBuffer(),coarseShadow);
-   wosyWall=await initWosyWall(canvas,gl,program,view,()=>invalidate(),{policy:plaquePolicy,focused:()=>Object.values(plaqueActions).map(node=>document.activeElement===node||node.matches(":hover"))});}
+   wosyWall=await initWosyWall(canvas,gl,program,view,()=>invalidate(),{policy:plaquePolicy,resource,focused:()=>Object.values(plaqueActions).map(node=>document.activeElement===node||node.matches(":hover"))});}
   catch(error){fail("plaque-art",error);}
   const words=plaquePolicy.words;
   describePlaque=()=>{
@@ -1485,7 +1486,7 @@ try{
   describePlaque();plaqueLink.textContent=words[8];plaqueLink.href=words[9];plaqueStart.textContent=words[5];
   try{
    appleRadius=engine.opening_prop(0,7);
-   apple=await initApple(gl,program,view,appleRadius,relayPartsPolicy);
+   apple=await initApple(gl,program,view,appleRadius,relayPartsPolicy,resource);
   }catch(cause){throw Error("The opening apple could not load. Reload to try again.",{cause});}
  }
  if(flightFailed())throw requiredAssetFailure;

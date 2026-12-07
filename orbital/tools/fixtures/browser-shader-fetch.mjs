@@ -10,5 +10,13 @@ globalThis.fetch=function(input,init){
  return originalFetch(input,init);
 };
 
+const source=await readFile(new URL("../../components/flight_session/src/opening_shell.w",import.meta.url),"utf8");
+const declared=new Map(Array.from(source.matchAll(/slot==(\d+)\)\{opening_publish_asset_name\("(web\/shaders\/[^"]+)"\)/g),
+ ([,slot,path])=>[Number(slot),path]));
+export const shaderResource=slot=>{
+ const path=declared.get(slot);
+ if(!path)throw new ReferenceError("Missing source-declared shader "+slot);
+ return new URL("../../"+path,import.meta.url);
+};
 const {initializeNativePrograms}=await import("../../web/browser-boundary.mjs");
-await initializeNativePrograms();
+await initializeNativePrograms(shaderResource);

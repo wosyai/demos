@@ -1,4 +1,4 @@
-import './fixtures/browser-shader-fetch.mjs';
+import {shaderResource} from './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {bindPlaquePolicy,initWosyWall} from '../web/browser-boundary.mjs';
@@ -92,7 +92,7 @@ for(const coarse of [false,true])for(const [width,height] of [[320,568],[390,844
  const a=fixture(width,height),b=fixture(width,height);
  const sa=await original.initWosyWall(a.canvas,a.gl,()=>({}),"",()=>{},{coarse});
  const policy=await bindPlaquePolicy(bytes,coarse);
- const sb=await initWosyWall(b.canvas,b.gl,()=>({}),"",()=>{},{policy});
+ const sb=await initWosyWall(b.canvas,b.gl,()=>({}),"",()=>{},{policy,resource:shaderResource});
  assert.deepEqual([a.buffers[1],a.buffers[2],a.buffers[0]],b.buffers,'mesh and depth-sample buffers');
  assert.deepEqual(a.captured.map(([tex,n])=>[tex,capture(n)]),b.captured.map(([tex,n])=>[tex,capture(n)]),'exact HTML artwork, copy, labels and CSS');
  const aa=Object.fromEntries(['link','start','controls'].map(k=>[k,a.node('button')]));

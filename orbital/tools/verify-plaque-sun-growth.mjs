@@ -1,4 +1,4 @@
-import './fixtures/browser-shader-fetch.mjs';
+import {shaderResource} from './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -46,7 +46,7 @@ const gl=new Proxy({NO_ERROR:0,isContextLost:()=>false,getError:()=>0,
  drawArrays(_,start,count){assert.equal(start,0);assert(count>0);drawn++;}
 },{get:(target,key)=>target[key]??(()=>null)});
 const policy=await bindPlaquePolicy(asset('wasm/plaque.wasm'),false);
-const wall=await initWosyWall(canvas,gl,()=>({}),"",()=>{},{policy});
+const wall=await initWosyWall(canvas,gl,()=>({}),"",()=>{},{policy,resource:shaderResource});
 const links=Object.fromEntries(['link','start','controls'].map(name=>[name,node()]));
 wall(()=>{},new Float64Array([1,1]),ctx.orbitalSun,{eye:[0,0,0],basis:[1,0,1,0],optics:[height/width,1],roll:[1,0]},links,true,0);
 assert.equal(drawn,1);
