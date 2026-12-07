@@ -287,8 +287,8 @@ function requestRelayAsset(event=1,fact=0){
   relaySparks=nativeEffects.sparks();
   if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Relay WebGL initialization failed.");
   relayDebris=draw;invalidate();
-  engine?.relay_render_ready(menuPolicy.relay_asset_native_receipt(true));
- }).catch(error=>{engine?.relay_render_ready(menuPolicy.relay_asset_native_receipt(false));failRequiredAsset(field(3),error);});
+  engine?.relay_render_ready(menuPolicy.relay_asset_native_receipt(1));
+ }).catch(error=>{engine?.relay_render_ready(menuPolicy.relay_asset_native_receipt(0));failRequiredAsset(field(3),error);});
 }
 let menuPolicy=null,menuRows=null,menuText="";
 const visualTelemetrySlots=new Array(7).fill("");

@@ -708,8 +708,8 @@ i32(i32,i32) relay_asset_request=fn(event,fact){
 i32(i32) relay_asset_native=fn(lane){
  if(lane==0){32}else{if(lane==1){12000}else{if(lane==2){2}else{3}}}
 };
-i32(bool) relay_asset_native_receipt=fn(ready){
- relay_asset(if(ready){3}else{4},0);
+i32(i32) relay_asset_native_receipt=fn(ready){
+ relay_asset(if(ready!=0){3}else{4},0);
  relay_asset_ready()
 };
 i32() relay_asset_ready=fn{if(relay_load_state==2){1}else{0}};
