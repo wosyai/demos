@@ -1,4 +1,4 @@
-import {nativeBootExports,nativeBootInterlinks,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
+import {nativeBootExports,nativeBootInterlinks,nativeFetchResourcePhase,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
 import {nativeDownload,requireNativeFunctions,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
@@ -15,11 +15,11 @@ const main = canvas.parentElement;
 const openingBoot=nativeBootExports(document);
 const openingMode=openingBoot?.opening_native_request();
 const openingResource=openingBoot?.opening_resource(openingMode);
-const openingAssets=openingBoot?.opening_asset_mask(openingMode);
+const openingDownload=openingBoot?.opening_download_slot;
 const embeddedOpeningFailure=openingBoot?.opening_failure;
 const openingHostStatus=(effect,text="")=>
  renderNativeBootText(document,text,openingBoot?.opening_host_status,effect);
-if(!(openingResource===0||openingResource===1)||!Number.isInteger(openingAssets)||openingAssets<0||
+if(!(openingResource===0||openingResource===1)||typeof openingDownload!=="function"||
    !(openingMode===0||openingMode===1)||typeof embeddedOpeningFailure!=="function"){
  const error=openingContractError("The WOSY opening selector did not provide a valid route.");
  publishOpeningError(error,1);
@@ -1110,9 +1110,9 @@ let soundStorage,soundSwitch,soundFeed,relayPartsPolicy;
 try{soundStorage=window.localStorage;}catch{}
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
- const assetCount=openingBoot.opening_asset_count();
- const fetchAsset=slot=>(openingAssets>>slot&1)?fetch(nativeBootResource(document,slot)):null;
- const sessionResponse=await fetchAsset(2).catch(cause=>{
+ const fetchPhase=phase=>nativeFetchResourcePhase(index=>openingDownload(openingMode,phase,index),
+  slot=>nativeBootResource(document,slot),url=>fetch(url));
+ const [sessionResponse]=await fetchPhase(0).catch(cause=>{
   throw openingContractError("The WOSY flight session could not be downloaded.",cause);
  });
  let sessionExports,flags;
@@ -1135,9 +1135,8 @@ try{
  stationFinish=flags>>6&1;
  quality.selectedIndex=Number(nativeQuality);
  flightLifecycle(0);
- const [response,hints,,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse,sceneRenderResponse,stationPrograms]=await Promise.all([
-  ...Array.from({length:assetCount},(_,slot)=>slot===2?null:fetchAsset(slot)),
-  initializeNativePrograms(resource,openingBoot.opening_shader_load)
+ const [[response,hints,,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse,sceneRenderResponse],stationPrograms]=await Promise.all([
+  fetchPhase(1),initializeNativePrograms(resource,openingBoot.opening_shader_load)
  ]);
  [view,skinVertex,glsl3,glsl4,glsl5,depthFS,sunCompare,glsl8,glsl9,glsl10,svs,glsl12,skyCopyFS,glslSky]=stationPrograms;
  if(!sceneRenderResponse.ok)throw Error(startupDiagnostic(3));

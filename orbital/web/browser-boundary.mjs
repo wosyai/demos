@@ -2945,6 +2945,15 @@ export function assignNativeSources(handles,plan,resolve){
  }
 }
 const bootResources=new WeakMap();
+export async function nativeFetchResourcePhase(plan,resolve,fetchResource){
+ const count=plan(-1);
+ if(!Number.isSafeInteger(count)||count<0)throw new RangeError("Invalid native resource phase length");
+ const ordinals=Array.from({length:count},(_,i)=>plan(i));
+ for(const id of ordinals){
+  if(!Number.isSafeInteger(id)||id< -1)throw new RangeError("Invalid native resource slot");
+ }
+ return Promise.all(ordinals.map(id=>id===-1?null:fetchResource(resolve(id))));
+}
 export function nativeBootResource(document,slot){
  const state=bootResources.get(document);
  if(!state)throw new Error("Native boot resources unavailable");

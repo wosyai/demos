@@ -1,4 +1,4 @@
-import {createFlightTraceTransport,nativeUrlQuery,nativeBoot,nativeBootExports,nativeBootResource,assignNativeSources,renderNativeBootText} from "../web/browser-boundary.mjs";
+import {createFlightTraceTransport,nativeUrlQuery,nativeBoot,nativeBootExports,nativeBootResource,nativeFetchResourcePhase,assignNativeSources,renderNativeBootText} from "../web/browser-boundary.mjs";
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 {
@@ -68,6 +68,15 @@ for(const [search,branded] of cases){
  assert.equal(wasm.opening_resource(route),Number(branded),search);
  assert.equal(wasm.opening_asset_mask(route),branded?0x3ffff:0x3dfff,search);
  assert.equal(wasm.opening_asset_count(),18);
+ const fetched=[];
+ const fetchPhase=phase=>nativeFetchResourcePhase(index=>wasm.opening_download_slot(route,phase,index),
+  slot=>slot,async slot=>{fetched.push(slot);return {slot};});
+ assert.deepEqual(await fetchPhase(0),[{slot:2}],search);
+ assert.deepEqual(fetched,[2],search);
+ const expected=Array.from({length:18},(_,slot)=>slot===2||(slot===13&&!branded)?null:{slot});
+ assert.deepEqual(await fetchPhase(1),expected,search);
+ assert.deepEqual(fetched,[2,...expected.filter(Boolean).map(row=>row.slot)],search);
+ await assert.rejects(()=>fetchPhase(2),RangeError);
  assert.equal(wasm.opening_resource_count(),Object.keys(assets).length);
  assert.equal(wasm.opening_shader_count(),14);
  const shaderGroups=Array.from({length:wasm.opening_shader_load(-1,-1)},(_,g)=>[

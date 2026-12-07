@@ -79,6 +79,18 @@ unit(i32,i32) native_module_link_namespace=fn(consumer,index){
  if(consumer==11&&index==1){opening_publish_asset_name("earth_residency_scene");};
 };
 i32() opening_asset_count=fn{18};
+# OWNERSHIP: Download the route receipt first. The remainder is a concurrent
+# OWNERSHIP: resource group, with explicit omitted ordinals so consumers keep their roles.
+i32(i32,i32,i32) opening_download_slot=fn(route,phase,ordinal){
+ i32 mask=opening_asset_mask(route);
+ if(mask<0){-1}else{if(phase==0){
+  if(ordinal==-1){1}else{if(ordinal==0){2}else{-1}}
+ }else{if(phase==1){
+  if(ordinal==-1){opening_asset_count()}else{
+   if(ordinal>=0&&ordinal<opening_asset_count()&&ordinal!=2&&(mask&(1<<ordinal))!=0){ordinal}else{-1}
+  }
+ }else{-1}}}
+};
 i32() opening_shader_count=fn{14};
 i32() opening_resource_count=fn{84};
 # OWNERSHIP: Each loading group declares its first resource, count and prerequisite group.
