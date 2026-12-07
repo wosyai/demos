@@ -1915,7 +1915,7 @@ export async function bindApolloHandPolicy(module,links){
   equipment:(...m)=>posePorts.equipment(m),
   write:(kind,joint,...m)=>posePorts.write(kind,joint,m),
   report_vector:(side,lane,...v)=>posePorts.reportVector(side,lane,v),
-  report_scalar:(...args)=>posePorts.reportScalar(...args)
+  report_scalar:(...args)=>posePorts.reportScalar?.(...args)
  },
  suit_mesh_view:{
   integer:(slot,lane)=>meshBatch.integer[slot][lane],
@@ -1984,9 +1984,9 @@ export async function bindApolloHandPolicy(module,links){
  }
  const vec=(id,v)=>{armWire().set(v,0);wasm.arm_vector(id,0,0,0);return armResult;};
  return {
-  solvePose(ports,target,stock,contact,wrist,forward,count){
+  solvePose(ports,target,stock,contact,wrist,forward,count,observe){
    posePorts=ports;palette=target;
-   try{return wasm.suit_solve(stock,contact,wrist,forward,count);}
+   try{return wasm.suit_solve(stock,contact,wrist,forward,count,observe);}
    finally{posePorts=null;palette=null;}
   },
   cameraBasis(heading,tilt){wasm.suit_camera_basis(heading,tilt);return viewBasis;},
@@ -2122,12 +2122,11 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
 // Apollo glTF facts, mesh bindings and native draw handles.
 // GLB semantic names and lane layouts for the typed WOSY pose receipt.
 const sideName=["Left","Right"];
-const armDiagnostic=["shoulder","elbow","wrist","palm","requested"];
-const legDiagnostic=["hip","knee","ankle","ball"];
 
 function resolvePose(suit,frame,options,stock){
  const {rig,palette}=suit;
- const arms=[{},{}],legs=[{},{}],legPackets=[],stylePackets=[];
+ const legPackets=[],stylePackets=[];
+ const report=options.observePose;
  let contact,controls,routeStyle,plume,helmetForward;
  const names=side=>sideName[side];
  const profile=side=>suit.mmuGrip[names(side)];
@@ -2191,21 +2190,15 @@ function resolvePose(suit,frame,options,stock){
   },
   reportVector(side,lane,row){
    if(side===2){helmetForward=row;return;}
-   if(side<2)arms[side][armDiagnostic[lane]]=row;
-   else legs[side-3][legDiagnostic[lane]]=row;
+   report?.(side,lane,row);
   },
-  reportScalar(side,_lane,value){
-   if(side<2)arms[side].error=value;
-   else legs[side-3].mode=value;
-  }
+  reportScalar:report
  };
  const option=rig.handPolicy.contactOption(options.contact!==undefined,options.contact!==null);
- const flags=rig.handPolicy.solvePose(ports,palette,stock,option,options.wrist!=null,options.gripForward!=null,frame.length);
+ const flags=rig.handPolicy.solvePose(ports,palette,stock,option,options.wrist!=null,options.gripForward!=null,frame.length,typeof report==="function");
  const pressureGrip=rig.handPolicy.pressureGrip(stock,flags);
- if(!stock)return {palette,joints:{Left:arms[0],Right:arms[1]},detailedHand:Boolean(flags&1),pressureGrip,helmetForward,plume};
- suit.skin(suit.globals,suit.joints,palette);
- return {palette,activeGrip:pressureGrip,pressureGrip,
-  joints:{LeftLeg:legs[0],RightLeg:legs[1],Left:arms[0],Right:arms[1]},helmetForward,plume};
+ if(stock)suit.skin(suit.globals,suit.joints,palette);
+ return {palette,detailedHand:!stock&&Boolean(flags&1),pressureGrip,helmetForward,plume};
 }
 
 export class ApolloPose {
@@ -2353,7 +2346,6 @@ function renderAvatar(gl,pose,meshes,hasEquipment,vertex,fragment,stock=false){
     viewResources[0]=null;viewResources[1]=null;
    }
   },
-  diagnostics:()=>last?.joints,
  };
 }
 

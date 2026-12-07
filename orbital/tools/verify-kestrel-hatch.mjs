@@ -135,7 +135,8 @@ e.interface_command(1);assert.equal(e.cargo_cycle_action(4201),0);e.interface_co
 if(process.argv.includes('--hatch-clearance')){
  fly(-.55,-.06,-2.36,.45,.035);
  await import('./fixtures/browser-shader-fetch.mjs');
- const {bindAvatarRig,ApolloPose,openApolloGLB}=await import('../web/browser-boundary.mjs');
+ const {bindAvatarRig,openApolloGLB}=await import('../web/browser-boundary.mjs');
+ const {ApolloPose}=await import('./fixtures/pose-observer.mjs');
  const {bindApolloHandPolicy,bindRelayParts}=await import('./fixtures/component-interlink.mjs');
  const load=(setting,path)=>readFileSync(process.env[setting]??new URL(path,import.meta.url));
  const rel=await bindRelayParts(e,load('RELAY_PARTS_WASM','../.wosy/artifacts/relay_parts/dev/main/main'));

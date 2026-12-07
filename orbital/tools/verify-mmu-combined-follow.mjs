@@ -1,7 +1,8 @@
 import './fixtures/browser-shader-fetch.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import {ApolloPose,ProceduralPose,openApolloGLB} from '../web/browser-boundary.mjs';
+import {ApolloPose,ProceduralPose} from './fixtures/pose-observer.mjs';
+import {openApolloGLB} from '../web/browser-boundary.mjs';
 import {bindAvatarRig} from '../web/browser-boundary.mjs';
 import {bindApolloHandPolicy} from './fixtures/component-interlink.mjs';
 import {createFlightTraceTransport} from '../web/browser-boundary.mjs';

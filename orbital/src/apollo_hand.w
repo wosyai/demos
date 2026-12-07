@@ -753,13 +753,15 @@ unit(i32,i32,rig.Axes) pose_leg_step=fn(side,slot,axes){
   pose_leg_step(side,slot+1,axes);
  };
 };
-unit(i32,rig.Axes) pose_leg=fn(side,axes){
+unit(i32,rig.Axes,bool) pose_leg=fn(side,axes,observe){
  pose_leg_step(side,0,axes);
+ if(observe){
  pose_report(side+3,0,joint_origin(joint_index(side,1)));
  pose_report(side+3,1,joint_origin(joint_index(side,2)));
  pose_report(side+3,2,joint_origin(joint_index(side,3)));
  pose_report(side+3,3,joint_origin(joint_index(side,4)));
  pose_io.report_scalar(side+3,0,pose_io.read(4,side,0));
+ };
 };
 unit(i32,i32,i32,bool,f64,f64) pose_digits=fn(side,i,count,mmu,closure,fit){
  if(i<count){
@@ -776,7 +778,7 @@ unit(i32,i32,i32,bool,f64,f64) pose_digits=fn(side,i,count,mmu,closure,fit){
   pose_digits(side,i+1,count,mmu,closure,fit);
  };
 };
-i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool) solve_stock_arm=fn(side,body,head,gear,c,known,endpoint,custom){
+i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool,bool) solve_stock_arm=fn(side,body,head,gear,c,known,endpoint,custom,observe){
  i32 upper=joint_index(side,5);i32 lower=joint_index(side,6);
  i32 wrist=joint_index(side,7);i32 palm=joint_index(side,8);
  rig.Vec a=joint_origin(upper);rig.Vec b=joint_origin(lower);rig.Vec d=joint_origin(wrist);
@@ -839,11 +841,13 @@ i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool) solve_stock_arm=fn(si
   pose_write(1,thumb,arm.prod(joint_matrix(thumb),arm.turn(axis,opposition*fit+0.0+0.0)));
  };
  pose_digits(side,0,pose_io.knuckle_count(side),mmu,motion.closure,fit);
+ if(observe){
  pose_report(side,0,a);pose_report(side,1,joint_origin(lower));pose_report(side,2,joint_origin(wrist));
  pose_report(side,3,joint_origin(palm));pose_report(side,4,target);pose_io.report_scalar(side,0,solved.error);
+ };
  (held>>2)&1
 };
-i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool,rig.Vec) solve_procedural_arm=fn(side,body,head,gear,c,known,endpoint,custom,eye){
+i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool,rig.Vec,bool) solve_procedural_arm=fn(side,body,head,gear,c,known,endpoint,custom,eye,observe){
  f64 sign=core.sint_to_float<f64>(suit_pose_binding(1,side,0));
  rig.Vec shoulder=arm.transform(gear,rig.v(sign*0.228,-0.177,-0.076));
  rig.Vec stem=pose_vec(5,side,0);rig.Vec handle=pose_vec(5,side,3);
@@ -885,11 +889,14 @@ i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool,rig.Vec) solve_procedu
  pose_write(2,suit_pose_binding(3,side,1)/16,arm.aim_basis(shoulder,solved.elbow,body.up,body.right));
  pose_write(2,suit_pose_binding(3,side,2)/16,arm.aim_basis(solved.elbow,solved.wrist,body.up,body.right));
  pose_write(2,suit_pose_binding(3,side,3)/16,palm);
+ if(observe){
  pose_report(side,0,shoulder);pose_report(side,1,solved.elbow);pose_report(side,2,solved.wrist);
  pose_report(side,3,rig.add(solved.wrist,rig.mul(hand,depth)));pose_report(side,4,target);pose_io.report_scalar(side,0,solved.error);
+ };
  if(shifted){1}else{0}
 };
-i32(i32,i32,i32,i32,i32) suit_solve=fn(stock,options_contact,custom_wrist,custom_forward,count){
+i32(i32,i32,i32,i32,i32,i32) suit_solve=fn(stock,options_contact,custom_wrist,custom_forward,count,diagnostic){
+ bool observe=diagnostic!=0;
  rig.Vec eye=pose_vec(0,0,0);
  rig.Axes body=rig.facing(if(count>21){frame_lane(21)}else{frame_lane(3)},if(count>22){frame_lane(22)}else{frame_lane(4)});
  rig.Axes head=rig.facing(frame_lane(3),frame_lane(4));
@@ -902,7 +909,7 @@ i32(i32,i32,i32,i32,i32) suit_solve=fn(stock,options_contact,custom_wrist,custom
   pose_write(0,0,arm.placed_body(0,eye,body));
   i32 neck=joint_index(2,0);
   pose_write(1,neck,arm.align(joint_matrix(neck),body.forward,head.forward));
-  pose_leg(0,body);pose_leg(1,body);
+  pose_leg(0,body,observe);pose_leg(1,body,observe);
  }else{
   pose_write(2,suit_pose_binding(2,0,0)/16,gear);
   pose_write(2,suit_pose_binding(2,0,1)/16,arm.placed_body(1,eye,head));
@@ -912,12 +919,12 @@ i32(i32,i32,i32,i32,i32) suit_solve=fn(stock,options_contact,custom_wrist,custom
  Contact c=pose_contact_data(known,core.float_to_sint_trunc<i32>(frame_lane(20)));
  publish_head(0,head.forward);
  if(stock!=0){
-  i32 left=solve_stock_arm(0,body,head,gear,c,known,endpoint,custom_forward!=0);
-  i32 right=solve_stock_arm(1,body,head,gear,c,known,endpoint,custom_forward!=0);
+  i32 left=solve_stock_arm(0,body,head,gear,c,known,endpoint,custom_forward!=0,observe);
+  i32 right=solve_stock_arm(1,body,head,gear,c,known,endpoint,custom_forward!=0,observe);
   left*2+right*4
  }else{
-  i32 left=solve_procedural_arm(0,body,head,gear,c,known,endpoint,custom_forward!=0,eye);
-  i32 right=solve_procedural_arm(1,body,head,gear,c,known,endpoint,custom_forward!=0,eye);
+  i32 left=solve_procedural_arm(0,body,head,gear,c,known,endpoint,custom_forward!=0,eye,observe);
+  i32 right=solve_procedural_arm(1,body,head,gear,c,known,endpoint,custom_forward!=0,eye,observe);
   if(known||left!=0||right!=0){1}else{0}
  }
 };

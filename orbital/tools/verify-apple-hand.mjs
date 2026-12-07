@@ -5,7 +5,8 @@ import {openApolloGLB,ApolloPose,ProceduralPose} from './fixtures/apollo-hand-be
 import {bindAvatarRig as bindBaseline} from './fixtures/apollo-rig-before.mjs';
 import {bindAvatarRig} from '../web/browser-boundary.mjs';
 import {bindApolloHandPolicy} from './fixtures/component-interlink.mjs';
-import {ApolloPose as Candidate,ProceduralPose as Procedural,openApolloGLB as candidateGLB} from '../web/browser-boundary.mjs';
+import {ApolloPose as Candidate,ProceduralPose as Procedural} from './fixtures/pose-observer.mjs';
+import {openApolloGLB as candidateGLB} from '../web/browser-boundary.mjs';
 const bin=process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url);
 const M=new WebAssembly.Module(fs.readFileSync(bin));let e,S,V,rigRow;
 const im={};for(const {module,name} of WebAssembly.Module.imports(M))(im[module]??={})[name]=name==='frame'?(p,n)=>S=[...new Float32Array(e.memory.buffer,p,n)]:name==='visual'?(p,n)=>V=[...new Float64Array(e.memory.buffer,p,n)]:name==='avatar_rig'?(p,n)=>rigRow=[...new Float64Array(e.memory.buffer,p,n)]:()=>0;

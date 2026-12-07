@@ -1,5 +1,5 @@
 import './fixtures/browser-shader-fetch.mjs';
-import {ProceduralPose} from '../web/browser-boundary.mjs';
+import {ProceduralPose} from './fixtures/pose-observer.mjs';
 import {bindAvatarRig,nativeBoot,nativeBootMemoryRecords,nativeBootModule,nativeDocument,nativeNumericRecord} from '../web/browser-boundary.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
