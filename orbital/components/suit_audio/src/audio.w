@@ -124,6 +124,15 @@ i32(i32,i32,i32,i32,f64) audio_output=fn(op,x,y,z,level){
  }else{if(op==5){if(output_open()&&x!=0){if(y!=0){2}else{1}}else{0}}
  else{if(op==6){if(x!=0&&!output_disposed){1}else{0}}else{if(op==7&&output_muted){1}else{if(op==8){6}else{if(op==9&&output_open()&&x==0){1}else{0}}}}}}}}}}
 };
+device_output=extern wasm "native_audio_output" {unit(i32,i32,f64) effect;};
+unit(i32,i32,i32,f64) audio_loop_plan=fn(running,live,cached,strength){
+ i32 choice=audio_output(4,running,live,cached,strength);
+ if(choice==0){device_output.effect(0,0,0.0);}else{
+  if(choice==3){device_output.effect(1,audio_output(8,0,0,0,0.0),0.0);};
+  if(choice>1){device_output.effect(2,0,0.0);};
+  device_output.effect(3,0,audio_arc_gain(strength));
+ };
+};
 audio_event=extern wasm "audio_event" {i32(i32) unit_at;};
 i32(i32,i32,i32,f64) audio_unlock=fn(length,trusted,repeat,activation){
  i32 event_id=0;

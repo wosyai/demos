@@ -164,15 +164,11 @@ export function createSuitAudio(options = {}) {
     liveArcGain.gain.value=0;liveArc=liveArcGain=null;
     stop(source);
   }
+  const loopEffects=[stopArc,kind=>{arcLoop=bufferFor(kind,true);},
+    ()=>{({source:liveArc,gain:liveArcGain}=voice(arcLoop,0,{loop:true}));liveArc.start();},
+    (_kind,gain)=>{liveArcGain.gain.value=gain;}];
   function setArc(level){
-    const effect=command(4,running(),!!liveArc,!!arcLoop,level);
-    if(!effect){stopArc();return;}
-    if(effect!==1){
-      if(effect===3)arcLoop=bufferFor(command(8),true);
-      ({source:liveArc,gain:liveArcGain}=voice(arcLoop,0,{loop:true}));
-      liveArc.start();
-    }
-    liveArcGain.gain.value=synthesis.arcGain(level);
+   synthesis?.loopPlan(+running(),+!!liveArc,+!!arcLoop,level,(effect,...fields)=>loopEffects[effect](...fields));
   }
   function silence(){stopArc();for(const source of [...voices])stop(source);}
   function setMuted(value) {
@@ -237,9 +233,9 @@ export function nativeStringStorage(getStorage){
 
 export async function bindAudio({module,links,device,continuousRelay=false,present=()=>{},storage=()=>undefined}) {
  let policy,target,nativeEventType,hapticKind,switchApply,switchActivate;
- const preferences=nativeStringStorage(storage);
+ const preferences=nativeStringStorage(storage),loop=nativeReceiptScope(["effect"]);
  const decoder=new TextDecoder("utf-8",{fatal:true}),span=(p,n)=>decoder.decode(new Uint8Array(policy.memory.buffer,p,n));
- const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Suit audio"),...links,...preferences.imports,native_audio_switch:{apply:(...args)=>switchApply(...args),activate:()=>switchActivate()},audio_event:{unit_at:index=>nativeEventType.charCodeAt(index)},sound:{
+ const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Suit audio"),...links,...preferences.imports,native_audio_switch:{apply:(...args)=>switchApply(...args),activate:()=>switchActivate()},audio_event:{unit_at:index=>nativeEventType.charCodeAt(index)},native_audio_output:loop.ports,sound:{
    caption:(p,n)=>present(span(p,n)),haptic_kind:(p,n)=>{hapticKind=span(p,n);},voices:device.voices,clock:device.clock,continuous:v=>device.setArc(v),
    pcm:(offset,p,count)=>{
     if(!(target instanceof Float32Array)||offset<0||count<0||offset+count>target.length)
@@ -271,6 +267,7 @@ export async function bindAudio({module,links,device,continuousRelay=false,prese
    nativeEventType=type;
    try{return policy.audio_unlock(type.length,trusted,repeat,activation);}finally{nativeEventType=null;}
   },
+  loopPlan:(running,live,cached,level,effect)=>loop.within("effect",effect,policy.audio_loop_plan,running,live,cached,level),
   output:policy.audio_output,gain:policy.audio_gain,playback:policy.audio_playback,arcGain:policy.audio_arc_gain,masterGain:policy.audio_master_gain
  });
  return {sample:()=>policy.audio_sample(Number(continuousRelay)),reset:()=>{policy.audio_reset();device.reset();},
