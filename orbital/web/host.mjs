@@ -220,19 +220,19 @@ let skyFbo,skyTexture,sceneRender,nativeEffects;
 let fineEarth;
 const orbitTextures=[],stationTextures=[];
 let orbitPort,stationPort,mainSurfacePort;
-function bindOrbit(frame,photos){
+function bindOrbit(photos){
  fineEarth.bind();
  orbitTextures[0]=earthTexture;orbitTextures[1]=moonTexture;
  if(!orbitPort){
   orbitPort=nativeWebGLPort(gl,space.p,[],orbitTextures);
   sceneRender.withNativePort(orbitPort,sceneRender.orbitLocations);
  }
- sceneRender.withNativePort(orbitPort,sceneRender.orbitCommands,photos&1,photos>>2&1,+upgradedSky,frame.spin,...frame.center);
+ sceneRender.withNumericRecord(visual,sceneRender.withNativePort,orbitPort,sceneRender.orbitRecord,photos,+upgradedSky);
 }
-function bakeBackdrop(bind,w,h,orbit,photos){
+function bakeBackdrop(bind,w,h,photos){
  const plan=sceneRender.sky(engine.sky_plan(w,h,Number(upgradedSky),photos&1,photos>>2&1,sceneRender.epoch(2)),w,h);
  const port=space.bakePort??=nativeWebGLPort(gl,space.p,[],[skyTexture,skyFbo,null]);
- const result=sceneRender.bindBackdrop(port,sceneRender.backdropBake,()=>{bind(space);bindOrbit(orbit,photos);},plan,w,h);
+ const result=sceneRender.bindBackdrop(port,sceneRender.backdropBake,()=>{bind(space);bindOrbit(photos);},plan,w,h);
  if(result>=0)return Boolean(result);
  failRequiredAsset(1,Error("The resized WebGL framebuffer is incomplete."));
  return null;
@@ -399,7 +399,6 @@ function render(alpha) {
  const pose=renderPose,camera={eye:renderEye,yaw:visual[41],pitch:visual[42]};
  const viewport=pointerPolicy.render_view(pose[15],pose[32],visual[43],...renderOptics,sceneRender.lensValue(),!!apolloBody,!!apolloBody?.stockEyeSeat);
  const optics=viewOptics,depthClip=viewClip,roll=renderRoll;
- const orbit={spin:visual[48],center:renderCenter};
  const eva=!!(viewport&1);
  const stationView=!!(viewport&8),body=(viewport&16)?apolloBody:false,stockDepth=!!(viewport&32);
  const appleCamera={eye:camera.eye,basis:renderBasis,optics,roll};
@@ -444,7 +443,7 @@ function render(alpha) {
   }
   sceneRender.withNumericRecord(visual,()=>sceneRender.withNativePort(o.viewPort,sceneRender.cameraRecord,...optics,Number(eva)));
  };
- const cachedBackdrop=bakeBackdrop(bind,w,h,orbit,photos);
+ const cachedBackdrop=bakeBackdrop(bind,w,h,photos);
  if(cachedBackdrop===null)return false;
  sceneRender.withNativePort(mainSurfacePort,sceneRender.mainDepth);bind(scene);
  bindEquipment(gl,scene,equipmentRow,flightInputLive(),sceneRender);
@@ -455,7 +454,7 @@ function render(alpha) {
   sceneRender.withNativePort(stationPort,sceneRender.stationLocations);
  }
  sceneRender.withNativePort(stationPort,sceneRender.stationCommands,...depthClip,+upgradedPractical,+upgradedSky,
-  ...orbit.center,passes,...rawGrip.slice(0,4),rawGrip[12],rawGrip[4],canPlay(),pose[20],cargo.ready,
+  ...renderCenter,passes,...rawGrip.slice(0,4),rawGrip[12],rawGrip[4],canPlay(),pose[20],cargo.ready,
   pose[10],detailed,sceneRender.material(4),+stationFinish);
  let suitPose=pose,suitOptions=null,powerPart;
  const pick=sceneRender.withNumericRecord(equipmentRow,sceneRender.pickRecord,active,!!engine.network_shape);
@@ -519,7 +518,7 @@ function render(alpha) {
    case 12:{
     const suit=sceneRender.suit(viewport,visual[53],pose,camera.eye);
     suitPose=suit.pose;
-    suitOptions={camera:(suit.flags&1)?{eye:suit.eye,yaw:camera.yaw,pitch:camera.pitch}:camera,optics,thirdPerson:!!(suit.flags&2),cameraTransfer:!!(suit.flags&4),roll,sunDirection:orbitalSun,contact:grip,stationSun:!!(passes&512),earthLighting:(passes&1024)?orbit.center:null,shadowDetail:detailed,depthClip};
+    suitOptions={camera:(suit.flags&1)?{eye:suit.eye,yaw:camera.yaw,pitch:camera.pitch}:camera,optics,thirdPerson:!!(suit.flags&2),cameraTransfer:!!(suit.flags&4),roll,sunDirection:orbitalSun,contact:grip,stationSun:!!(passes&512),earthLighting:(passes&1024)?renderCenter:null,shadowDetail:detailed,depthClip};
     body.draw(suitPose,suitOptions);
     break;
    }
@@ -548,7 +547,7 @@ function render(alpha) {
     const port=skyCopy.nativePort??=nativeWebGLPort(gl,skyCopy.p,[],skyCopy.resources=[]);
     if(skyCopy.resources.length===0)sceneRender.withNativePort(port,sceneRender.backdropLocations);
     skyCopy.resources[0]=skyTexture;skyCopy.resources[1]=null;
-    sceneRender.bindBackdrop(port,sceneRender.backdropDraw,()=>{bind(space);bindOrbit(orbit,photos);},+cachedBackdrop,+stationView);
+    sceneRender.bindBackdrop(port,sceneRender.backdropDraw,()=>{bind(space);bindOrbit(photos);},+cachedBackdrop,+stationView);
     break;
    }
    case 17:{

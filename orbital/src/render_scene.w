@@ -517,6 +517,10 @@ i32() scene_equipment_record_id=fn{core.float_to_sint_trunc<i32>(render_record.f
 i32(i32,i32) scene_pick_record=fn(active,world_target){
  scene_pick(active,scene_equipment_record_id(),world_target)
 };
+unit(i32,i32) scene_orbit_record=fn(photos,upgraded){
+ scene_orbit_commands(photos&1,(photos>>2)&1,upgraded,render_record.float_at(48),render_record.float_at(49),
+  render_record.float_at(50),render_record.float_at(51),render_record.float_at(52));
+};
 unit(f64,f64,i32) scene_camera_record=fn(ox,oy,eva){
  scene_camera_commands(render_record.float_at(38),render_record.float_at(39),render_record.float_at(40),
   render_record.float_at(54),render_record.float_at(55),render_record.float_at(56),render_record.float_at(57),
