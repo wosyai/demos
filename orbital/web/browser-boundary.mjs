@@ -2779,7 +2779,14 @@ export function nativeDocument(document){
   if(!/^[a-z][a-z0-9-]*$/.test(name))throw new RangeError("Invalid native document data name");
   return "data-"+name;
  };
- return {attach(buffer){memory=buffer;},observeFocus(node,observe,...args){
+ const eventKey=which=>{
+  if(which!==0&&which!==1)throw new RangeError("Invalid native keyboard field");
+  return (which?currentEvent?.key:currentEvent?.code)??"";
+ };
+ return {attach(buffer){memory=buffer;},observeEvent(event,observe,...args){
+  const preceding=currentEvent;currentEvent=event;
+  try{return observe(...args);}finally{currentEvent=preceding;}
+ },observeFocus(node,observe,...args){
   const preceding=focusNode;focusNode=node;
   try{return observe(...args);}finally{focusNode=preceding;}
  },lookupNode(lookup,...args){
@@ -2807,6 +2814,11 @@ export function nativeDocument(document){
     const preceding=currentEvent;currentEvent=event;
     try{return dispatch(slot,op,event);}finally{currentEvent=preceding;}
    });
+  },
+  keyboard_length:which=>eventKey(which).length,
+  keyboard_unit(which,index){
+   if(index<0)throw new RangeError("Invalid native keyboard index");
+   return eventKey(which).charCodeAt(index)||0;
   },
   event_effect(operation){
    if(!currentEvent)return;

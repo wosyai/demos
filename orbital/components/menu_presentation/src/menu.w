@@ -483,6 +483,8 @@ i32(i32,i32,i32,i32,i32,i32,i32) coast_command=fn(request,active,playing,cues,ki
 };
 flight_document=extern wasm "native_document" {
  unsafe unit(i32,i32,*?u8,u32,*?u8,u32) listen;
+ i32(i32) keyboard_length;
+ i32(i32,i32) keyboard_unit;
  unsafe i32(i32,*?u8,u32) focus_matches;
  unsafe unit(i32,i32,*?u8,u32) stage_text;
  unit(i32,i32) stage_integer;
@@ -682,6 +684,18 @@ i32(i32,i32,i32,i32,i32,i32) keyboard_mission=fn(code,down,modified,blocked,repe
 };
 i32(i32,f64,f64) keyboard_escape_key=fn(count,first,second){
  if(count==6&&first==425209299013.0&&second==433799037025.0){1}else{0}
+};
+f64(i32,i32) keyboard_native_word=fn(field,index){
+ f64 first=core.sint_to_float<f64>(flight_document.keyboard_unit(field,index));
+ f64 second=core.sint_to_float<f64>(flight_document.keyboard_unit(field,index+1));
+ f64 third=core.sint_to_float<f64>(flight_document.keyboard_unit(field,index+2));
+ first+second*65536.0+third*4294967296.0
+};
+i32() keyboard_native_code=fn{
+ keyboard_code(flight_document.keyboard_length(0),keyboard_native_word(0,0),keyboard_native_word(0,3),keyboard_native_word(0,6),keyboard_native_word(0,9))
+};
+i32() keyboard_native_escape=fn{
+ keyboard_escape_key(flight_document.keyboard_length(1),keyboard_native_word(1,0),keyboard_native_word(1,3))
 };
 i32(i32,i32,i32,i32,i32,i32,i32,i32,f64) keyboard_escape=fn(event,modified,repeat,playing,phase,active,dialog,panel,now){
  keyboard.escape(event,modified,repeat,playing,phase,active,dialog,panel,now)

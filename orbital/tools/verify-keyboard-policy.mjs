@@ -24,7 +24,7 @@ assert.deepEqual(bindings.map(([id,type])=>[id,type]),routes.map(([id])=>[id,"cl
 for(const [origin,,action] of bindings)action({origin});
 assert.deepEqual(calls,routes);
 const host=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
-const encoder=host.slice(host.indexOf('function keyboardWord('),host.indexOf('function flightKeyboard('));
+const encoder=host.slice(host.indexOf('function keyCode('),host.indexOf('function flightKeyboard('));
 const {keyCode,keyMods,keyboardFocus,escapeKey}=vm.runInNewContext(
  encoder+'\n({keyCode,keyMods,keyboardFocus,escapeKey})',{menuPolicy,menuDOM});
 for(const [key,expected] of [["Escape",1],["Esc",0],["escape",0],["EscapeX",0],["Escape\0",0]]){

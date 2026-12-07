@@ -1018,13 +1018,10 @@ stickNodes.forEach((node,zone)=>{
 });
 window.addEventListener("blur",e=>atNativeTime(e,()=>flightLifecycle(14,0,e)));
 document.addEventListener("visibilitychange",e=>atNativeTime(e,()=>flightLifecycle(13,Number(document.hidden),e)));
-function keyboardWord(value,i){
- return (value.charCodeAt(i)||0)+(value.charCodeAt(i+1)||0)*65536+(value.charCodeAt(i+2)||0)*4294967296;
+function keyCode(event){
+ return menuDOM.observeEvent(event,menuPolicy.keyboard_native_code);
 }
-function keyCode({code}){
- return menuPolicy.keyboard_code(code.length,...[0,3,6,9].map(i=>keyboardWord(code,i)));
-}
-const escapeKey=({key})=>menuPolicy?.keyboard_escape_key(key.length,keyboardWord(key,0),keyboardWord(key,3));
+const escapeKey=event=>menuPolicy&&menuDOM.observeEvent(event,menuPolicy.keyboard_native_escape);
 const keyMods=e=>menuPolicy.keyboard_modifiers(e.altKey,e.ctrlKey,e.metaKey);
 function keyboardFocus(mode,node,shift){
  return menuDOM.observeFocus(node,menuPolicy.keyboard_document_focus,mode,shift);

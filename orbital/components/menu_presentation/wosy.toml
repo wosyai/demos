@@ -119,6 +119,8 @@ keyboard_document_focus = "keyboard_document_focus"
 keyboard_mission = "keyboard_mission"
 keyboard_escape = "keyboard_escape"
 keyboard_escape_key = "keyboard_escape_key"
+keyboard_native_code = "keyboard_native_code"
+keyboard_native_escape = "keyboard_native_escape"
 [targets.menu.profiles.dev]
 main_artifact = "main"
 [dependencies]
