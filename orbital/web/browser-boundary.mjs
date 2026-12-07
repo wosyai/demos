@@ -2737,7 +2737,7 @@ export function nativeTextFields(count){
 }
 
 export function nativeDocument(document){
- let memory,focusNode=null,staged=null,selection=null,eventBinding=null,currentEvent=null;
+ let memory,focusNode,staged=null,selection=null,eventBinding=null,currentEvent=null;
  const root=document.documentElement,decoder=new TextDecoder("utf-8",{fatal:true});
  const media=new Map(),timers=new Map();
  let consumeTimer=null,animation=null;
@@ -2873,6 +2873,9 @@ export function nativeDocument(document){
   listen_global_options(scope,slot,op,v,w,flags){
    listenTarget(globalEventTarget(scope),slot,op,read(v,w),eventOptions(flags));
   },
+  keyboard_flags(){
+   const e=currentEvent;return (e?.shiftKey?1:0)|(e?.altKey?2:0)|(e?.ctrlKey?4:0)|(e?.metaKey?8:0)|(e?.repeat?16:0);
+  },
   keyboard_length:which=>eventKey(which).length,
   keyboard_unit(which,index){
    if(index<0)throw new RangeError("Invalid native keyboard index");
@@ -2918,11 +2921,13 @@ export function nativeDocument(document){
    selection.node=element(p,n);
   },
   focus_matches(mode,p,n){
-   if(!focusNode)return 0;
+   const node=focusNode===undefined?currentEvent?.target:focusNode;
+   const HTML=document.defaultView?.HTMLElement;
+   if(!node||(focusNode===undefined&&(!HTML||!(node instanceof HTML))))return 0;
    const selector=read(p,n);
-   if(mode===0)return Number(Boolean(focusNode.matches(selector)));
-   if(mode===1)return Number(Boolean(focusNode.closest(selector)));
-   if(mode===2)return Number(focusNode===document.getElementById(selector));
+   if(mode===0)return Number(Boolean(node.matches(selector)));
+   if(mode===1)return Number(Boolean(node.closest(selector)));
+   if(mode===2)return Number(node===document.getElementById(selector));
    throw new RangeError("Invalid native DOM match");
   },
   title:(p,n)=>{document.title=read(p,n);},

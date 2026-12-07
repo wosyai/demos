@@ -845,21 +845,11 @@ function applyThumb(zone,width,x,y,cssX,cssY,at){
 function nativeThumbInput(zone,event,action){
  observePointer(event,pointerPolicy?.pointer_observe_thumb,action,zone,active,canPlay(),innerWidth);
 }
-function keyCode(event){
- return menuDOM.observeEvent(event,menuPolicy.keyboard_native_code);
-}
-const escapeKey=event=>menuPolicy&&menuDOM.observeEvent(event,menuPolicy.keyboard_native_escape);
-const keyMods=e=>menuPolicy.keyboard_modifiers(e.altKey,e.ctrlKey,e.metaKey);
-function keyboardFocus(mode,node,shift){
- return menuDOM.observeFocus(node,menuPolicy.keyboard_document_focus,mode,shift);
-}
 function flightKeyboard(e,down){
- if(!menuPolicy)return;
- const node=e.target instanceof HTMLElement?e.target:null;
- const blocked=keyboardFocus(0,node,e.shiftKey);
- const packet=menuPolicy.keyboard_flight(keyCode(e),Number(down),Number(active),Number(canPlay()),
-   keyMods(e),blocked,Number(e.repeat),engine?.kit_status?.()??0);
- if(pointerPolicy)menuDOM.observeEvent(e,pointerPolicy.keyboard_route,packet,down,phase(),e.repeat,e.timeStamp);
+ if(pointerPolicy)menuDOM.observeEvent(e,()=>{
+  const packet=menuPolicy.keyboard_observe_flight(down,active,canPlay(),engine?.kit_status?.()??0);
+  pointerPolicy.keyboard_route(packet,down,phase(),e.repeat,e.timeStamp);
+ });
 }
 const pauseDialog=element(15),menuButton=element(16);
 const quality=element(17),qualityLabel=quality.parentElement;
@@ -956,7 +946,7 @@ function syncPausePanel(preferred){
 }
 function sendEscape(kind,e){
  if(flightFailed())return;
- const route=menuPolicy?menuDOM.observeEvent(e,menuPolicy.keyboard_escape_lifecycle,kind,e?keyMods(e):0,Number(Boolean(e?.repeat)),
+ const route=menuPolicy?menuDOM.observeEvent(e,menuPolicy.keyboard_observe_escape,kind,
    Number(canPlay()),phase(),Number(active),Number(menuPaused()),engine?.interface_command(0)??0,performance.now()):0;
  if(route)flightLifecycle(route);
 }
@@ -1072,7 +1062,7 @@ try{
  }},exports=>{menuPolicy=exports;menuDOM.attach(exports.memory);nativeStyle.attach(exports.memory);});
  menuDOM.bindTimers(menuPolicy.zoom_document_timer);
  menuDOM.registerEvents((slot,command,event)=>flightLifecycle(command,slot,event),menuPolicy.flight_command_document);
- const keyboardActions=[flightKeyboard,(event,down)=>{if(escapeKey(event))sendEscape(Number(!down),event);},missionKeyboard];
+ const keyboardActions=[flightKeyboard,(event,down)=>sendEscape(Number(!down),event),missionKeyboard];
  menuDOM.registerEvents((slot,edge,event)=>keyboardActions[slot](event,Boolean(edge)),menuPolicy.keyboard_document_bindings);
  const canvasActions=[nativeWheel,nativePointerDown,nativePointerMove,(event,edge)=>nativePointerRelease(event,Boolean(edge)),nativeTouchRosterDown,nativeTouchRosterUp,nativeThumbInput.bind(null,0),nativeThumbInput.bind(null,1),nativeLockEvent,nativeDesktopMotion];
  menuDOM.registerEvents((slot,edge,event)=>canvasActions[slot](event,edge),menuPolicy.canvas_input_bindings);
@@ -1226,10 +1216,7 @@ function updateNetworkVisor(){
  }):null;
 }
 function missionKeyboard(e,down){
- const node=e.target instanceof HTMLElement?e.target:null;
- const blocked=menuPolicy?keyboardFocus(1,node,e.shiftKey):0;
- const intent=menuPolicy?.keyboard_mission(keyCode(e),Number(down),keyMods(e),
-    blocked,Number(e.repeat),Number(flightInputLive()))??0;
+ const intent=menuPolicy?.keyboard_observe_mission(down,flightInputLive())??0;
  if(intent)missionDocument.observeEvent(e,missionPolicy.mission_keyboard_dispatch,intent,down,flightInputLive(),relayAssetReady(),active,canPlay(),menuPaused());
 }
 function networkInput(i,op,e){

@@ -550,6 +550,7 @@ flight_document=extern wasm "native_document" {
  unsafe unit(i32,i32,i32,*?u8,u32) listen_global;
  unsafe unit(i32,i32,i32,*?u8,u32,i32) listen_global_options;
  unit(i32) event_effect;
+ i32() keyboard_flags;
  i32(i32) keyboard_length;
  i32(i32,i32) keyboard_unit;
  unsafe i32(i32,*?u8,u32) focus_matches;
@@ -900,6 +901,15 @@ i32() keyboard_native_code=fn{
 i32() keyboard_native_escape=fn{
  keyboard_escape_key(flight_document.keyboard_length(1),keyboard_native_word(1,0),keyboard_native_word(1,3))
 };
+i32(i32) keyboard_flag=fn(value){if(value!=0){1}else{0}};
+i32(i32,i32,i32,i32) keyboard_observe_flight=fn(down,active,playing,kit){
+ i32 flags=flight_document.keyboard_flags();
+ keyboard_flight(keyboard_native_code(),down,active,playing,keyboard_flag(flags&14),keyboard_document_focus(0,flags&1),keyboard_flag(flags&16),kit)
+};
+i32(i32,i32) keyboard_observe_mission=fn(down,live){
+ i32 flags=flight_document.keyboard_flags();
+ keyboard_mission(keyboard_native_code(),down,keyboard_flag(flags&14),keyboard_document_focus(1,flags&1),keyboard_flag(flags&16),live)
+};
 i32(i32,i32,i32,i32,i32,i32,i32,i32,f64) keyboard_escape=fn(event,modified,repeat,playing,phase,active,dialog,panel,now){
  keyboard.escape(event,modified,repeat,playing,phase,active,dialog,panel,now)
 };
@@ -908,6 +918,12 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32,f64) keyboard_escape_lifecycle=fn(event,modi
  if((packet&256)!=0){flight_document.event_effect(1);};
  i32 action=packet&255;
  if(action==1){11}else{if(action==2){7}else{if(action==3){8}else{if(action==4){16}else{0}}}}
+};
+i32(i32,i32,i32,i32,i32,i32,f64) keyboard_observe_escape=fn(kind,playing,phase,active,dialog,panel,now){
+ if(kind<2&&keyboard_native_escape()==0){0}else{
+  i32 flags=flight_document.keyboard_flags();
+  keyboard_escape_lifecycle(kind,keyboard_flag(flags&14),keyboard_flag(flags&16),playing,phase,active,dialog,panel,now)
+ }
 };
 art=namespace menu_presentation "visor_art.w";
 unit(f64,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64) visor_boot_mesh=fn(w,h,a,b,c,d,count,x1,y1,w1,h1,x2,y2,w2,h2){art.boot(w,h,a,b,c,d,count,x1,y1,w1,h1,x2,y2,w2,h2);};

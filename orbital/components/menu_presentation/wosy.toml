@@ -146,6 +146,9 @@ keyboard_native_code = "keyboard_native_code"
 keyboard_document_bindings = "keyboard_document_bindings"
 canvas_input_bindings = "canvas_input_bindings"
 keyboard_native_escape = "keyboard_native_escape"
+keyboard_observe_flight = "keyboard_observe_flight"
+keyboard_observe_mission = "keyboard_observe_mission"
+keyboard_observe_escape = "keyboard_observe_escape"
 [targets.menu.profiles.dev]
 main_artifact = "main"
 [dependencies]
