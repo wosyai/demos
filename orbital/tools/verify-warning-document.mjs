@@ -47,4 +47,4 @@ for(const kind of [0,1,2,3,4])for(const active of [0,1])for(const objective of [
   assert.equal(label.textContent,kind===1?'Relay dish missing':'Relay impact · 12.3 s');
  }
 }
-console.log('PASS warning DOM visibility, position, text and native classes across 20 state combinations');
+console.log('PASS warning DOM visibility, position, text and native attributes across 20 state combinations');

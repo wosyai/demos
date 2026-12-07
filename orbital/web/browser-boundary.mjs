@@ -2858,7 +2858,7 @@ export function nativeDocument(document){
   },
   style_number(p,n,v,w,value,unit){
    const style=element(p,n).style,name=read(v,w);
-   if(!/^[a-z][a-z-]*$/.test(name)||!Number.isFinite(value)||(unit<0||unit>2))
+   if(!/^[a-z][a-z-]*$/.test(name)||!Number.isFinite(value)||(unit!==0&&unit!==1&&unit!==2))
     throw new RangeError("Invalid native document style number");
    const css=String(value)+["","%","px"][unit];
    if(style.getPropertyValue(name)!==css)style.setProperty(name,css);
