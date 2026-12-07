@@ -200,7 +200,7 @@ function configureShadow(){
  const desired=profile>>>1,chooseDetail=Boolean(profile&1);
  if(!sceneRender.shadow(0,profile))return;
  const oldTexture=shadowTexture, oldFbo=shadowFbo;
- [shadowTexture,shadowFbo]=shadowBuffer(desired);
+ [shadowTexture,shadowFbo]=textureTarget(sceneRender.shadowTarget,desired);
  if(oldTexture)gl.deleteTexture(oldTexture);
  if(oldFbo)gl.deleteFramebuffer(oldFbo);
  shadowSize=desired;detailed=chooseDetail;sceneRender.shadow(1,profile);
@@ -1229,12 +1229,11 @@ $("pause-restart").onclick=()=>flightLifecycle(6);
  $(name).onclick=e=>flightLifecycle(4,slot,e);
 });
 let room,hull,networkHull,hatchMesh;
-function shadowBuffer(size){
+function textureTarget(produce,...facts){
  const texture=gl.createTexture(),target=gl.createFramebuffer();
  try{
-  if(!texture||!target||!sceneRender.withNativePort(
-    nativeWebGLPort(gl,null,[],[texture,target,null]),sceneRender.shadowTarget,size))
-   throw Error("Sun shadow buffer is unavailable.");
+  if(!texture||!target||!sceneRender.withNativePort(nativeWebGLPort(gl,null,[],[texture,target,null]),produce,...facts))
+   throw Error("Native texture-backed framebuffer is unavailable.");
   return [texture,target];
  }catch(error){
   if(texture)gl.deleteTexture(texture);
@@ -1405,14 +1404,7 @@ try{
  const fitText=await bindVisorText(await visorTextResponse.arrayBuffer());
  visorInstrument=createVisorInstrument(gl,program,{fitText,art:visorArt});
  pickEquipment=equipmentPicker(gl,program(vs(materialArt),pickFragment),meshes,pointerPolicy,sceneRender);
- skyTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,skyTexture);
- for(const mode of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,mode,gl.LINEAR);
- for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
- skyFbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,skyFbo);
- gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,skyTexture,0);
- if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error("Orbit backdrop buffer is unavailable.");
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ [skyTexture,skyFbo]=textureTarget(sceneRender.skyTarget);
  surfaceTexture=gl.createTexture();
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
  const mat=sceneRender.material,materialShape=sceneRender.materialShape;

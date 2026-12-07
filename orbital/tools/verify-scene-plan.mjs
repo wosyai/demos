@@ -54,6 +54,25 @@ const render=await bindSceneRenderPolicy(readFileSync(renderScenePath));
 }
 {
  const observed=[],texture={},framebuffer={};
+ const gl={TEXTURE_2D:3553,FRAMEBUFFER:36160,UNSIGNED_BYTE:5121};
+ for(const op of ['bindTexture','texImage2D','texParameteri','bindFramebuffer','framebufferTexture2D'])
+  gl[op]=(...args)=>observed.push([op,...args]);
+ let complete=true;
+ gl.checkFramebufferStatus=(...args)=>{observed.push(['checkFramebufferStatus',...args]);return complete?36053:36055;};
+ const port=nativeWebGLPort(gl,null,[],[texture,framebuffer,null]);
+ for(const status of [1,0]){
+  assert.equal(render.withNativePort(port,render.skyTarget),status);
+  assert.deepEqual(observed.splice(0),[
+   ['bindTexture',3553,texture],['texParameteri',3553,10241,9729],['texParameteri',3553,10240,9729],
+   ['texParameteri',3553,10242,33071],['texParameteri',3553,10243,33071],['texImage2D',3553,0,32856,1,1,0,6408,5121,null],
+   ['bindFramebuffer',36160,framebuffer],['framebufferTexture2D',36160,36064,3553,texture,0],
+   ['checkFramebufferStatus',36160],['bindFramebuffer',36160,null],
+  ]);
+  complete=false;
+ }
+}
+{
+ const observed=[],texture={},framebuffer={};
  const gl={TEXTURE_2D:3553,FRAMEBUFFER:36160};
  for(const op of ['bindTexture','texStorage2D','texParameteri','bindFramebuffer','framebufferTexture2D','drawBuffers','readBuffer'])
   gl[op]=(...args)=>observed.push([op,...args]);

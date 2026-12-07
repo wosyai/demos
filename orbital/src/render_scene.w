@@ -137,6 +137,19 @@ unit(i32,i32,i32,f64,f64,f64,f64,f64) scene_orbit_commands=fn(photo,moon,upgrade
 };
 # OWNERSHIP: The depth target recipe and order are scene policy.
 # OWNERSHIP: Slots are the supplied texture, framebuffer and the native default framebuffer.
+i32() scene_sky_target=fn{
+ native_gl.execute(30,0,0.0,0.0,0.0,0.0);
+ native_gl.execute(26,0,10241.0,9729.0,0.0,0.0);
+ native_gl.execute(26,0,10240.0,9729.0,0.0,0.0);
+ native_gl.execute(26,0,10242.0,33071.0,0.0,0.0);
+ native_gl.execute(26,0,10243.0,33071.0,0.0,0.0);
+ native_gl.execute(23,0,1.0,1.0,32856.0,6408.0);
+ native_gl.execute(16,1,0.0,0.0,0.0,0.0);
+ native_gl.execute(27,0,36064.0,0.0,0.0,0.0);
+ bool complete=native_gl.query(4)==36053.0;
+ native_gl.execute(16,2,0.0,0.0,0.0,0.0);
+ if(complete){1}else{0}
+};
 i32(i32) scene_shadow_target=fn(size){
  if(size<=0){0}else{
   f64 d=core.sint_to_float<f64>(size);
