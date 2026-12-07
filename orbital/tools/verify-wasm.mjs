@@ -1,14 +1,12 @@
 import './fixtures/browser-shader-fetch.mjs';
-import vm from 'node:vm';
 import {ProceduralPose} from '../web/browser-boundary.mjs';
-import {bindAvatarRig,nativeBoot,nativeBootMemoryRecords,nativeBootModule,nativeDocument} from '../web/browser-boundary.mjs';
+import {bindAvatarRig,nativeBoot,nativeBootMemoryRecords,nativeBootModule,nativeDocument,nativeNumericRecord} from '../web/browser-boundary.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 const path=process.argv[2] ?? new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url);
 const wasm=new WebAssembly.Module(readFileSync(path));
 const flightHudPath=process.env.ORBITAL_FLIGHT_HUD_WASM??new URL('../components/flight_hud/.wosy/artifacts/menu/dev/main/main',import.meta.url);
-const host=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
 const materialSource=readFileSync(new URL('../src/station_material.w',import.meta.url),'utf8');
 const profileDeclaration=materialSource.match(/^f64\[(\d+)\] profile=/m);
 assert.ok(profileDeclaration,'canonical WOSY station material wire declaration');
@@ -27,9 +25,15 @@ receiver.attach(new WebAssembly.Memory({initial:1}));
 receiver.imports.material_art(0,materialLanes);
 assert.equal(materialSample.length,materialLanes,"configured WOSY receiver matches the canonical WOSY profile");
 assert.throws(()=>receiver.imports.material_art(0,materialLanes-1),/Invalid native memory record/);
-const adapter=host.slice(host.indexOf('async function createFlightHud('),host.indexOf('function dispatchCoast('));
-const createFlightHud=vm.runInNewContext(adapter+'\ncreateFlightHud',{TextDecoder,WebAssembly,nativeDocument,nativeBootModule,document});
-const {w:flight,labels}=await createFlightHud(readFileSync(flightHudPath));
+let flight;
+const labels=Array(8).fill(''),hudDecoder=new TextDecoder(),hudDocument=nativeDocument(document);
+const measurements=nativeNumericRecord("native_measurement_record"),poses=nativeNumericRecord("native_pose_record");
+await nativeBootModule(document,readFileSync(flightHudPath),6,new Map(),{
+ ...hudDocument.imports,...measurements.imports,...poses.imports,
+ native_status_receipt:{publish(){throw Error("Unexpected observation from direct HUD oracle");}},
+ flight_view:{text(slot,p,n){labels[slot]+=hudDecoder.decode(new Uint8Array(flight.memory.buffer,p,n));}}
+},exports=>{flight=exports;hudDocument.attach(flight.memory);});
+
 function flightHud(r,leg,coarse,kit){
  labels.fill("");
  const f=flight.flight_packet(r[15],leg,r[16],r[17],r[18],r[19],r[20],r[21],r[22],r[6],r[5],+coarse,r[8],kit,r[4]);

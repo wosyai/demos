@@ -2,4 +2,4 @@ set -e
 for src in "$1:main" ./start.ll:start "$4:runtime"; do
  clang --target=wasm32-wasi -c -O2 -x ir "${src%:*}" -o "$2/${src##*:}.o"
 done
-wasm-ld --no-entry --allow-undefined --export-memory --export=_start --export=flight_packet --export=flight_visor_packet --export=flight_display --export=flight_document_display "$2/main.o" "$2/start.o" "$2/runtime.o" -o "$2/main"
+wasm-ld --no-entry --allow-undefined --export-memory --export=_start --export=flight_packet --export=flight_visor_packet --export=flight_native_observe --export=flight_display --export=flight_document_display "$2/main.o" "$2/start.o" "$2/runtime.o" -o "$2/main"

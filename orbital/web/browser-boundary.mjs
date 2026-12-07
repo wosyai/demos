@@ -509,9 +509,9 @@ export function nativeUrlHistory(environment){
   }
  }}};
 }
-export function nativeNumericRecord(){
+export function nativeNumericRecord(namespace="native_numeric_record"){
  let input;
- return {imports:{native_numeric_record:{
+ return {imports:{[namespace]:{
   float_at(index){
    if(!input||!Number.isInteger(index)||index<0||index>=input.length)
     throw new RangeError("Invalid native numeric record index");

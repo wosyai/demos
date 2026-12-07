@@ -1,4 +1,4 @@
-import {nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeArrayTexture,nativeImageTextures,nativeDocument,nativeTextFields,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
+import {nativeNumericRecord,nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeArrayTexture,nativeImageTextures,nativeDocument,nativeTextFields,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
 import {nativeBootMemoryRecords,nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let warningDocument,missionDocument;
 
@@ -656,11 +656,18 @@ function createVisorArtTransport(getPolicy,controlInk){
  };
 }
 async function createFlightHud(bytes){
- let w;
+ let w,receipt;
  const captions=nativeTextFields(5),dom=nativeDocument(document);
- await nativeBootModule(document,bytes,6,new Map(),{...dom.imports,flight_view:{text(i,p,n){captions.select(i);captions.append(p,n);}}},
+ const measures=nativeNumericRecord("native_measurement_record"),poses=nativeNumericRecord("native_pose_record");
+ await nativeBootModule(document,bytes,6,new Map(),{...dom.imports,...measures.imports,...poses.imports,
+  native_status_receipt:{publish:(...values)=>{receipt=values;}},
+  flight_view:{text(i,p,n){captions.select(i);captions.append(p,n);}}},
   exports=>{w=exports;captions.attach(w.memory);dom.attach(w.memory);});
- return {w,captions};
+ return {w,observe(rows,pose,...args){
+  receipt=null;
+  const copy=captions.collect(()=>{measures.withRecord(rows,()=>poses.withRecord(pose,w.flight_native_observe,...args));return true;});
+  return [copy,...receipt];
+ }};
 }
 function dispatchCoast(request,repeated,time){
  if(!menuPolicy||!engine)return;
@@ -674,12 +681,10 @@ function hud(){
 
  const eva=frame[15]===1;
  engine.hud_view();
- const [speed,driftAngle,drift,isEntry,lost,,,flightStatus]=hudRow;
- const {w,captions}=flightHud, r=hudRow, kit=engine.kit_status(), play=+!menuPaused();
- let flags;
- const copy=captions.collect(()=>{flags=w.flight_visor_packet(r[15],frame[16],r[16],r[17],r[18],r[19],r[20],r[21],r[22],r[6],r[5],+coarseShadow,r[8],kit,r[4]);return true;});
- const display=w.flight_display(r[8],active,flightStatus,lost);
- if(display&1)invalidate();
+ const [speed,,,isEntry,,,,flightStatus]=hudRow;
+ const {w,observe}=flightHud, r=hudRow, kit=engine.kit_status(), play=+!menuPaused();
+ const [copy,flags,display,redraw,burn,telemetry,drift,driftAngle]=observe(r,frame,active,coarseShadow,kit);
+ if(redraw)invalidate();
 
  menuPolicy.flight_document_update(+active,play,isEntry,frame[29],
    +eva,+Boolean(apolloBody),engine.camera_mode(0),r[22],kit,engine.input_status(),display,flags);
@@ -688,9 +693,9 @@ function hud(){
  if(coastReset)engine.input_action(coastReset);
 
 
- visorBurn=!!(flags&64);
+ visorBurn=!!burn;
  w.flight_document_display(display,flags,drift,driftAngle);
- const facts=[+active,+(isEntry===1),+eva,flags>>5&1,
+ const facts=[+active,+(isEntry===1),+eva,telemetry,
     flightStatus,speed,frame[31],engine.network_status(4),engine.network_status(0),frame[28],engine.entry_flow(5),frame[30]];
  visualTelemetrySlots.fill("");visualFuelRatio=null;
  menuDOM.renderProvidedText(menuString("telemetry_world",...facts).text,menuPolicy.flight_readout_document);
