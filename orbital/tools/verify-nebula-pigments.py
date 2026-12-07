@@ -40,6 +40,9 @@ without_foreground=link(frag.replace('return sky+(1.-sky)*foreground;','return s
 shadow='float transmission=exp(-1.65*nearer*(mainDepth+.79*forkDepth));'
 assert shadow in frag
 without_dust=link(frag.replace(shadow,'float transmission=1.;'))
+integration='vec3 unresolved=unresolvedTint*(1.-fade)*skyDensity*peak;'
+assert integration in frag
+only_resolved=link(frag.replace(integration,'vec3 unresolved=vec3(0.);'))
 G.glViewport(0,0,W,H)
 def render(view,variant=program):
  G.glUseProgram(variant)
@@ -50,6 +53,7 @@ def render(view,variant=program):
  return rows[::-1,:,:3].copy()
 
 comparisons=[]
+integration_by_view={}
 for label,view,range_ in (
     ('portrait beside the moon',(1.18,.605,.82),(28,52)),
     ('zoom beside the moon',(1.18,.605,.29),(48,83)),
@@ -81,6 +85,16 @@ for label,view,range_ in (
  assert occlusion.min()>=-1., label
  print(label,'largest connected dust vein',int(sizes.max()),'pixels')
  print(label,'visible foreground peaks over bright dust',front)
+ # Isolate subpixel stars. They must add a locally concentrated field,
+ # not a flat wash across the camera or another sky texture.
+ integrated=g-render(view,only_resolved).astype(float)@np.array([.2126,.7152,.0722])
+ assert integrated.min()>=-1.
+ integration_by_view[label]=np.quantile(integrated,.90)
+ if not label.startswith("zoom"):
+  assert integration_by_view[label]>3.0
+  assert integration_by_view[label]>3.*np.quantile(integrated,.30)
+ print(label,'unresolved light 90th percentile',round(np.quantile(integrated,.90),2))
  comparisons.append(pixels)
+assert integration_by_view["wide beside the moon"]>integration_by_view["zoom beside the moon"]+3.
 if len(sys.argv)==2:
  Image.fromarray(np.concatenate(comparisons,axis=1)).save(sys.argv[1])
