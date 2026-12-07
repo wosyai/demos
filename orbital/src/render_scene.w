@@ -105,6 +105,32 @@ unit(i32,i32,i32,i32,i32) scene_shadow_pass=fn(begin,detailed,size,width,height)
   native_gl.execute(17,0,0.0,0.0,core.sint_to_float<f64>(width),core.sint_to_float<f64>(height));
  };
 };
+u8[8] backdrop_uniform_name=[98,97,99,107,100,114,111,112];
+unit() scene_backdrop_locations=fn{
+ unsafe{native_gl.define_uniform(&?backdrop_uniform_name[0],8,0);};
+};
+unit(i32,i32,i32) scene_backdrop_commands=fn(phase,cached,interior){
+ if(phase==0){
+  native_gl.execute(10,0,0.0,0.0,0.0,0.0);
+  if(cached!=0){
+   native_gl.execute(0,0,0.0,0.0,0.0,0.0);
+   native_gl.execute(5,0,3.0,0.0,0.0,0.0);
+   native_gl.execute(1,0,3.0,0.0,0.0,0.0);
+  };
+ }else{
+  if(interior!=0){
+   native_gl.execute(20,0,1.0,1.0,0.0,0.0);
+   native_gl.execute(21,0,515.0,0.0,0.0,0.0);
+  };
+  native_gl.execute(9,1,0.0,0.0,0.0,0.0);
+  native_gl.execute(13,0,4.0,0.0,3.0,0.0);
+  native_gl.execute(10,0,1.0,0.0,0.0,0.0);
+  if(interior!=0){
+   native_gl.execute(20,0,0.0,1.0,0.0,0.0);
+   native_gl.execute(21,0,513.0,0.0,0.0,0.0);
+  };
+ };
+};
 i32() scene_spark_count=fn{96};
 f64(i32,f64,f64) scene_spark=fn(edge,pixels,css){
  f64 width=if(css==0.0||!(css==css)){pixels}else{css};

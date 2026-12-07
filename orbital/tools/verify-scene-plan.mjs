@@ -26,6 +26,27 @@ const render=await bindSceneRenderPolicy(readFileSync(renderScenePath));
   ]);
  }
 }
+{
+ const observed=[],program={},texture={};
+ const gl={TEXTURE0:500,TEXTURE_2D:800};
+ for(const op of ['depthMask','activeTexture','bindTexture','useProgram','uniform1i','depthRange','depthFunc','bindVertexArray','drawArrays'])
+  gl[op]=(...args)=>observed.push([op,...args]);
+ gl.getUniformLocation=(owner,name)=>{assert.equal(owner,program);assert.equal(name,'backdrop');return 71;};
+ const port=nativeWebGLPort(gl,program,[],[texture,null]);
+ render.withNativePort(port,render.backdropLocations);
+ for(const cached of [0,1])for(const interior of [0,1]){
+  render.withNativePort(port,render.backdropCommands,0,cached,interior);
+  assert.deepEqual(observed.splice(0),[
+   ['depthMask',false],...(cached?[['useProgram',program],['activeTexture',503],['bindTexture',800,texture],['uniform1i',71,3]]:[])
+  ]);
+  render.withNativePort(port,render.backdropCommands,1,cached,interior);
+  assert.deepEqual(observed.splice(0),[
+   ...(interior?[['depthRange',1,1],['depthFunc',515]]:[]),
+   ['bindVertexArray',null],['drawArrays',4,0,3],['depthMask',true],
+   ...(interior?[['depthRange',0,1],['depthFunc',513]]:[]),
+  ]);
+ }
+}
 // Exercise the actual WASM producer and the generic WebGL port, not a mock
 // WOSY command stream. A second target must not retain the first program.
 for(const identity of ['scene program','sky program']){

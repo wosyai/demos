@@ -228,6 +228,8 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   (_,x,y,width,height)=>gl.viewport(x,y,width,height),
   (_,mask)=>gl.clear(mask),
   (_,factor,units)=>gl.polygonOffset(factor,units),
+  (_,near,far)=>gl.depthRange(near,far),
+  (_,compare)=>gl.depthFunc(compare),
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),

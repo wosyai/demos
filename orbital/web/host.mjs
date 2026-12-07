@@ -208,7 +208,7 @@ function program(a,b) {
  }
  gl.linkProgram(p);
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
- return {p, depthClip:gl.getUniformLocation(p,"depthClip"), eye:gl.getUniformLocation(p,"eye"), basis:gl.getUniformLocation(p,"basis"), optics:gl.getUniformLocation(p,"optics"), roll:gl.getUniformLocation(p,"roll"), eva:gl.getUniformLocation(p,"eva"), backdrop:gl.getUniformLocation(p,"backdrop"),armPose:gl.getUniformLocation(p,"armPose")};
+ return {p, depthClip:gl.getUniformLocation(p,"depthClip"), eye:gl.getUniformLocation(p,"eye"), basis:gl.getUniformLocation(p,"basis"), optics:gl.getUniformLocation(p,"optics"), roll:gl.getUniformLocation(p,"roll"), eva:gl.getUniformLocation(p,"eva"), armPose:gl.getUniformLocation(p,"armPose")};
 }
 const coarseShadow=matchMedia("(pointer:coarse)").matches;
 const maxShadow=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):1024;
@@ -743,18 +743,12 @@ function render(alpha) {
     break;
    }
    case 16:{
-    // The background lies behind the mesh; early depth rejects the sky and globe
-    // across the station rather than shading those pixels and drawing over them.
-    gl.depthMask(false);
-    if(cachedBackdrop){
-      gl.useProgram(skyCopy.p);
-      gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,skyTexture);gl.uniform1i(skyCopy.backdrop,3);
-    }else{
-      bind(space);bindOrbit(orbit,photos);
-    }
-    if(stationView){gl.depthRange(1,1);gl.depthFunc(gl.LEQUAL);}
-    gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true);
-    if(stationView){gl.depthRange(0,1);gl.depthFunc(gl.LESS);}
+    const port=skyCopy.nativePort??=nativeWebGLPort(gl,skyCopy.p,[],skyCopy.resources=[]);
+    if(skyCopy.resources.length===0)sceneRender.withNativePort(port,sceneRender.backdropLocations);
+    skyCopy.resources[0]=skyTexture;skyCopy.resources[1]=null;
+    sceneRender.withNativePort(port,sceneRender.backdropCommands,0,+cachedBackdrop,+stationView);
+    if(!cachedBackdrop){bind(space);bindOrbit(orbit,photos);}
+    sceneRender.withNativePort(port,sceneRender.backdropCommands,1,+cachedBackdrop,+stationView);
     break;
    }
    case 17:{
