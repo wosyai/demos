@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {nativeWasmModule,nativeWasmInterlinks,nativeWebGLPort,nativeWebGLDispatch,nativeDOMStyle,nativeDocument,nativeTextFields,nativeUrlHistory,nativeWasi,nativeResourcePort,prepareNativePresentationResources} from '../web/browser-boundary.mjs';
+import {nativeWasmModule,nativeWasmInterlinks,nativeWebGLPort,nativeWebGLDispatch,nativeDOMStyle,nativeDocument,nativeTextFields,nativeStringStorage,nativeUrlHistory,nativeWasi,nativeResourcePort,prepareNativePresentationResources} from '../web/browser-boundary.mjs';
 
 const wasm=readFileSync(process.argv[2]??new URL('../.wosy/artifacts/generic_browser_demo/dev/main/main',import.meta.url));
 const dispatch=nativeWebGLDispatch(), style=nativeDOMStyle();
@@ -76,6 +76,25 @@ assert.throws(()=>captions.append(10,1),RangeError);
 assert.throws(()=>captions.collect(()=>captions.select(3)),RangeError);
 assert.throws(()=>captions.collect(()=>{captions.select(0);captions.append(65535,2);}),RangeError);
 assert.throws(()=>captions.collect(()=>captions.collect(()=>1)),/nested/i);
+
+const strings=new Map();
+let mayRead=true;
+const preferences=nativeStringStorage(()=>{
+ if(!mayRead)throw new Error("Denied fixture storage");
+ return {getItem:k=>strings.get(k),setItem:(k,v)=>strings.set(k,v)};
+});
+const store=preferences.imports.native_string_storage;
+preferences.attach(captionMemory);
+store.write(10,2,12,captionBytes.length-2);
+store.select(10,2);
+assert.equal(store.length()," · kg/m³".length);
+assert.equal(store.unit_at(1),"·".charCodeAt(0));
+assert.equal(strings.get("λ")," · kg/m³");
+mayRead=false;
+store.select(10,2);
+assert.equal(store.length(),0);
+store.write(10,2,12,captionBytes.length-2);
+assert.throws(()=>store.select(65535,2),RangeError);
 
 const port=nativeWebGLPort(gl,program);
 dispatch.withNativePort(port,instance.exports.declare_plot_input);

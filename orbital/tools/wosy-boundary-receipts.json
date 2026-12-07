@@ -232,12 +232,14 @@
     "declared": [
       "device.caption",
       "device.haptic_kind",
-      "device.preference_key"
+      "storage.select",
+      "storage.write"
     ],
     "transfers": {
       "device.caption(text.data,core.int_trunc<u32>(text.length))": 1,
       "device.haptic_kind(identity.data,core.int_trunc<u32>(identity.length))": 1,
-      "device.preference_key(key.data,core.int_trunc<u32>(key.length))": 1
+      "storage.select(sound_preference_key.data,core.int_trunc<u32>(sound_preference_key.length))": 1,
+      "storage.write(sound_preference_key.data,core.int_trunc<u32>(sound_preference_key.length),state_text.data,core.int_trunc<u32>(state_text.length))": 1
     }
   },
   "components/suit_audio/src/synth.w": {

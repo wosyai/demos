@@ -1028,8 +1028,7 @@ function textureTarget(produce,...facts){
 }
 const relayAudio=createSuitAudio({browser:{AudioContext:window.AudioContext,navigator:window.navigator}});
 const relaySound=element(28);
-let soundStorage,soundSwitch,soundFeed,relayPartsPolicy;
-try{soundStorage=window.localStorage;}catch{}
+let soundSwitch,soundFeed,relayPartsPolicy;
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
  const fetchPhase=phase=>nativeFetchResourcePhase(index=>openingDownload(openingMode,phase,index),
@@ -1086,8 +1085,8 @@ try{
  const spacecraftModule=await modules.module(9);
  spacecraftArt=await bindSpacecraftArt(spacecraftModule,nativeBootInterlinks(document,spacecraftModule,9,producers),await modules.bytes(10));
  const audioModule=await modules.module(4);
- soundFeed=await bindAudio({module:audioModule,links:nativeBootInterlinks(document,audioModule,4,producers),device:relayAudio,continuousRelay:true,present:s=>{relaySound.textContent=s;}});
- soundSwitch=bindSwitch({policy:soundFeed,audio:relayAudio,button:relaySound,storage:soundStorage,invalidate:()=>{invalidate();}});
+ soundFeed=await bindAudio({module:audioModule,links:nativeBootInterlinks(document,audioModule,4,producers),device:relayAudio,continuousRelay:true,storage:()=>window.localStorage,present:s=>{relaySound.textContent=s;}});
+ soundSwitch=bindSwitch({policy:soundFeed,audio:relayAudio,button:relaySound,invalidate:()=>{invalidate();}});
  registerNativeBootEvents(document,(_slot,_operation,event)=>soundSwitch.toggle(event),openingBoot.opening_sound_events);
  const decoder=new TextDecoder();
  modules.checked(8);

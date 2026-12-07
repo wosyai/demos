@@ -5,7 +5,7 @@ world=extern wasm "scene" {
  i32(i32) network_route; i32(i32) cargo_event; i32(i32) field_event; f64(i32) field_event_strength;
  i32(i32) suit_event; f64(i32) power_part; f64(i32) relay_effects;
 };
-device=extern wasm "sound" {i32(i32,f64,f64,f64,i32) cue; f64() clock; i32() voices; unsafe unit(*?u8,u32) caption; unsafe unit(*?u8,u32) preference_key; unsafe unit(*?u8,u32) haptic_kind; unit(f64) continuous;};
+device=extern wasm "sound" {i32(i32,f64,f64,f64,i32) cue; f64() clock; i32() voices; unsafe unit(*?u8,u32) caption; unsafe unit(*?u8,u32) haptic_kind; unit(f64) continuous;};
 i32[22] kind=[1,2,2,3,3,1,3,4,4,1,3,1,3,1,2,5,1,2,4,0,4,6];
 i32[22] path=[1,2,2,1,2,1,1,3,3,1,1,1,1,2,2,1,1,2,3,1,1,2];
 f64[22] weight=[0.72,0.63,0.45,0.78,0.52,0.53,0.39,0.68,0.68,0.57,0.37,0.48,0.62,0.68,0.70,0.64,0.57,0.32,0.52,0.68,0.0,0.0];
@@ -19,9 +19,28 @@ f64[7] last=[-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0];
 unit(i32) clear_last=fn(i){if(i<7){last[core.int_extend<u64>(i)]=-1.0;clear_last(i+1);};};
 unit(std.utf8) label=fn(text){unsafe{device.caption(text.data,core.int_trunc<u32>(text.length));};};
 i32(i32) audio_mute=fn(op){if(op==0||op==1){muted=op==1;};if(op==2){muted=!muted;};if(op>=0&&op<=2){if(muted){label("Enable suit sound");}else{label("Mute suit sound");};};if(muted){1}else{0}};
-unit() audio_read_preference_key=fn{
- std.utf8 key="wosy.orbital.soundMuted";
- unsafe{device.preference_key(key.data,core.int_trunc<u32>(key.length));};
+storage = extern wasm "native_string_storage" {
+ unsafe unit(*?u8,u32) select;
+ i32() length;
+ i32(i32) unit_at;
+ unsafe unit(*?u8,u32,*?u8,u32) write;
+};
+switch_effect = extern wasm "native_audio_switch" {
+ unit(i32,i32) apply;
+ unit() activate;
+};
+std.utf8 sound_preference_key="wosy.orbital.soundMuted";
+i32() get_sound_preference=fn{
+ unsafe{storage.select(sound_preference_key.data,core.int_trunc<u32>(sound_preference_key.length));};
+ if(storage.length()==1&&storage.unit_at(0)==49){1}else{0}
+};
+unit(i32) store_sound_preference=fn(state){
+ std.utf8 state_text=if(state!=0){"1"}else{"0"};
+ unsafe{storage.write(sound_preference_key.data,core.int_trunc<u32>(sound_preference_key.length),state_text.data,core.int_trunc<u32>(state_text.length));};
+};
+unit() audio_load_switch=fn{
+ i32 state=audio_mute(get_sound_preference());
+ switch_effect.apply(state,if(state!=0){0}else{1});
 };
 i32(i32,i32,i32) audio_preference=fn(op,length,first){
     if(op==0){audio_mute(if(length==1&&first==49){1}else{0})}
@@ -77,6 +96,15 @@ i32(i32,i32,i32) audio_switch=fn(op,trusted,repeat){
  else{if(op==1){switch_pending=false;switch_ready=trusted!=0;};
  if(op==2){if(trusted!=0){i32 next_mute=audio_mute(2);if(next_mute!=0){3}else{5}}else{0}}
  else{if(switch_ready){1}else{0}}}
+};
+unit(i32) audio_toggle_route=fn(trusted){
+ i32 outcome=audio_switch(2,trusted,0);
+ if((outcome&1)!=0){
+  i32 state=if((outcome&2)!=0){1}else{0};
+  switch_effect.apply(state,if(state!=0){0}else{1});
+  store_sound_preference(state);
+  if((outcome&4)!=0){switch_effect.activate();};
+ };
 };
 f64(f64) audio_playback=fn(s){synth.playback(s)};
 f64(f64,f64) audio_gain=fn(s,c){synth.gain(s,c)};

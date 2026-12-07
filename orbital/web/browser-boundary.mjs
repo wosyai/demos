@@ -216,11 +216,34 @@ export function createSuitAudio(options = {}) {
   return { setSynthesis:api=>{synthesis=api;command(0,false);}, clock:()=>ctx?.state==="running"?ctx.currentTime:-1, voices:()=>voices.size, unlock, emit, setArc, setMuted, setActive, reset, dispose };
 }
 
-export async function bindAudio({module,links,device,continuousRelay=false,present=()=>{}}) {
- let policy,target,nativeEventType,key,hapticKind;
+export function nativeStringStorage(getStorage){
+ let memory,text="";
+ const decoder=new TextDecoder("utf-8",{fatal:true});
+ function read(pointer,length){
+  if(!memory||pointer<0||length<0||length>16384||pointer+length>memory.buffer.byteLength)
+   throw new RangeError("Invalid native storage span");
+  return decoder.decode(new Uint8Array(memory.buffer,pointer,length));
+ }
+ return {attach:value=>{memory=value;},imports:{native_string_storage:{
+  select(pointer,length){
+   const key=read(pointer,length);
+   try{text=getStorage()?.getItem(key)??"";}catch{text="";}
+  },
+  length:()=>text.length,
+  unit_at:index=>text.charCodeAt(index)||0,
+  write(pointer,length,value,size){
+   const key=read(pointer,length),content=read(value,size);
+   try{getStorage()?.setItem(key,content);}catch{}
+  }
+ }}};
+}
+
+export async function bindAudio({module,links,device,continuousRelay=false,present=()=>{},storage=()=>undefined}) {
+ let policy,target,nativeEventType,hapticKind,switchApply,switchActivate;
+ const preferences=nativeStringStorage(storage);
  const decoder=new TextDecoder("utf-8",{fatal:true}),span=(p,n)=>decoder.decode(new Uint8Array(policy.memory.buffer,p,n));
- const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Suit audio"),...links,audio_event:{unit_at:index=>nativeEventType.charCodeAt(index)},sound:{
-   caption:(p,n)=>present(span(p,n)),preference_key:(p,n)=>{key=span(p,n);},haptic_kind:(p,n)=>{hapticKind=span(p,n);},voices:device.voices,clock:device.clock,continuous:v=>device.setArc(v),
+ const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Suit audio"),...links,...preferences.imports,native_audio_switch:{apply:(...args)=>switchApply(...args),activate:()=>switchActivate()},audio_event:{unit_at:index=>nativeEventType.charCodeAt(index)},sound:{
+   caption:(p,n)=>present(span(p,n)),haptic_kind:(p,n)=>{hapticKind=span(p,n);},voices:device.voices,clock:device.clock,continuous:v=>device.setArc(v),
    pcm:(offset,p,count)=>{
     if(!(target instanceof Float32Array)||offset<0||count<0||offset+count>target.length)
      throw new RangeError("Invalid native PCM sample span");
@@ -228,9 +251,7 @@ export async function bindAudio({module,links,device,continuousRelay=false,prese
    },
    cue:(k,p,s,id,h)=>Number(device.emit(k,p,s,id,h))
  }});
- policy=instance.exports;policy.__original_main();
- policy.audio_read_preference_key();
- if(!key)throw Error("Missing native storage key");
+ policy=instance.exports;preferences.attach(policy.memory);policy.__original_main();
  device.setSynthesis?.({
   renderPlan(kind,rate,looping){
    const length=policy.audio_buffer_length(kind,rate,Number(looping));
@@ -256,24 +277,26 @@ export async function bindAudio({module,links,device,continuousRelay=false,prese
   output:policy.audio_output,gain:policy.audio_gain,playback:policy.audio_playback,arcGain:policy.audio_arc_gain,masterGain:policy.audio_master_gain
  });
  return {sample:()=>policy.audio_sample(Number(continuousRelay)),reset:()=>{policy.audio_reset();device.reset();},
-   switch:policy.audio_switch,preference:policy.audio_preference,key,mute:op=>Boolean(policy.audio_mute(op))};
+   switch:policy.audio_switch,mute:op=>Boolean(policy.audio_mute(op)),
+   configureSwitch(apply,activate){
+    if(switchApply)throw new Error("Native switch already attached");
+    switchApply=apply;switchActivate=activate;policy.audio_load_switch();
+   },toggle:policy.audio_toggle_route};
+
 }
-export function bindSwitch({policy,audio,button,storage,invalidate=()=>{}}) {
- const {key}=policy;let saved,pending=null;
- try{saved=storage?.getItem(key);}catch{}
- const apply=muted=>{audio.setMuted(muted);button.setAttribute?.("aria-pressed",String(Boolean(policy.preference(2,0,0))));invalidate();};
- apply(Boolean(policy.preference(0,saved?.length??0,saved?.charCodeAt(0)??0)));
+export function bindSwitch({policy,audio,button,invalidate=()=>{}}) {
+ let pending=null,event=null;
  const activate=e=>{
   if(!policy.switch(0,+!!e?.isTrusted,+!!e?.repeat))return pending??Promise.resolve(!!policy.switch(3,0,0));
   audio.setActive(true);pending=Promise.resolve(audio.unlock(e)).then(ok=>!!policy.switch(1,+(ok===true),0),()=>!!policy.switch(1,0,0)).finally(()=>{pending=null;});return pending;
  };
- const toggle=e=>{
-  const outcome=policy.switch(2,+!!e.isTrusted,0);if(!(outcome&1))return;
-  const muted=!!(outcome&2);apply(muted);
-  try{storage?.setItem(key,String.fromCharCode(policy.preference(1,0,0)));}catch{}
-  if(outcome&4)activate(e);
- };
- return {activate,toggle,ready:()=>!!policy.switch(3,0,0),enabled:()=>!policy.mute(-1)};
+ policy.configureSwitch((muted,pressed)=>{
+  audio.setMuted(Boolean(muted));button.setAttribute?.("aria-pressed",String(Boolean(pressed)));invalidate();
+ },()=>activate(event));
+ return {activate,toggle(e){
+  const outer=event;event=e;
+  try{policy.toggle(+!!e?.isTrusted);}finally{event=outer;}
+ },ready:()=>!!policy.switch(3,0,0),enabled:()=>!policy.mute(-1)};
 }
 
 // Native pointer-lock lifecycle: the caller decides when to request it.

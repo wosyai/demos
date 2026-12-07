@@ -49,7 +49,7 @@ may not.
 | Flight Session trace and opening observation | Copy trace text bytes or decode the typed row's exact selected lanes with the finite presence mask. Neither callback uses retained Wasm views. |
 | Menu visor art and plaque | Copy typed mesh/draw packets, or decode immutable label, color, style and action spans. The copy precedes releasing temporary owners. |
 | Spacecraft | Fill exact fixed typed asset sections from the current asset, and copy only the emitted indexed mesh prefix. |
-| Suit audio | Decode caption and copy the declared PCM chunk into native audio storage before producer return. |
+| Suit audio | Decode caption, copy the declared PCM chunk into native audio storage, and synchronously decode the WOSY-selected persisted preference key and value. |
 | Turned mesh, plume, suit batch, contact art, indexed pack | Copy typed mesh/index/vertex packet or upload the indicated prefix directly to WebGL before returning. Inline browser decisions are not part of these transfers. |
 | Apollo equipment/hierarchy/palette/hand and arm pose | Exchange fixed matrix/pose packets and the already chosen joint-name spans. Hierarchy temporary views are scoped to each copy. Palette bank and arm wire receipts retain addresses only for named module-lifetime typed arrays; later synchronized use creates a fresh view against the current WebAssembly memory buffer. No heap/local address uses that exception. |
 | Apple GLB and sky | Fill owned typed input spans from admitted asset bytes and synchronously copy or upload output; the native typed-array type/stride comes from the packet wire. |
