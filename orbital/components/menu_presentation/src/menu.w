@@ -940,14 +940,14 @@ i32(i32,i32) hud_copy_visible=fn(compact_count,prompt_count){
 };
 # OWNERSHIP: The browser carries text values; native document identities and visibility stay here.
 unit(i32,i32) hud_copy_document=fn(compact_count,prompt_count){
- interface_apply(20,"objective");
- interface_apply(21,"help");
- interface_apply(22,"compact-help");
+ interface_apply(1,"objective");
+ interface_apply(2,"help");
+ interface_apply(3,"compact-help");
  i32 visible=hud_copy_visible(compact_count,prompt_count);
  flight_hide("compact-help",if((visible&1)==0){1}else{0});
  flight_hide("equipment-prompt",if((visible&2)==0){1}else{0});
- interface_apply(23,"equipment-prompt");
- interface_apply(24,"exercise");
+ interface_apply(4,"equipment-prompt");
+ interface_apply(0,"exercise");
 };
 i32(i32,i32) zoom_motion=fn(native_animation,reduced_motion){
  if(native_animation!=0&&reduced_motion==0){1}else{0}

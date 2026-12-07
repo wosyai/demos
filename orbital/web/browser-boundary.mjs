@@ -3062,15 +3062,11 @@ export function nativeDocument(document){
   if(staged)throw new Error("Nested native document text packet");
   staged=new Map();
   try{return draw(...args);}finally{staged=null;}
- },renderProvidedTexts(rows,draw,...args){
+ },renderProvidedTexts(values,draw,...args){
   if(staged||typeof draw!=="function")throw new TypeError("Invalid native text input");
-  const text=new Map();
-  for(const [slot,value] of rows){
-   if(!Number.isInteger(slot)||slot<0||slot>1023||text.has(slot)||typeof value!=="string"||value.length>16384)
-    throw new RangeError("Invalid native text field");
-   text.set(slot,value);
-  }
-  staged=text;
+  if(values.length>1024||values.some(value=>typeof value!=="string"||value.length>16384))
+   throw new RangeError("Invalid native text field");
+  staged=new Map(values.entries());
   try{return draw(...args);}finally{staged=null;}
 },renderProvidedText(value,draw,...args){
   if(staged||typeof value!=="string")throw new TypeError("Invalid native text input");

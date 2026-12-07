@@ -299,7 +299,7 @@ let inkBounds={width:0,height:0,safe:{}};
 let visorCopy={section:"",objective:"",help:"",compact:"",prompt:""},visorBurn=false;
 function presentVisorCopy(section,objective,help,compact,prompt){
  visorCopy={section,objective,help,compact,prompt};
- menuDOM.renderProvidedTexts([[20,objective],[21,help],[22,compact],[23,prompt],[24,section]],
+ menuDOM.renderProvidedTexts([section,objective,help,compact,prompt],
   menuPolicy.hud_copy_document,compact.length,prompt.length);
 }
 function visorCanvasBounds(){
