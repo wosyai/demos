@@ -315,15 +315,14 @@ function bakeBackdrop(bind,w,h,orbit,photos){
  bind(space);bindOrbit(orbit,photos);
  return Boolean(sceneRender.withNativePort(port,sceneRender.skyCommands,1,plan,w,h));
 }
-const zoomHud=$("visor-zoom");
 let zoomTimer,zoomCopy="";
-function hideZoom(){clearTimeout(zoomTimer);zoomCopy="";zoomHud.hidden=true;}
+function hideZoom(){clearTimeout(zoomTimer);zoomCopy="";menuPolicy?.zoom_document_hide();}
 function applyLens(next,notify=true){
  if(!sceneRender.lensApply(next))return;
  invalidate(3);invalidatePresentedPick();
- const badge=menuString("zoom_packet",Number(notify),next,Number(flightInputLive()),Number(engine.camera_mode(0)===0));
+ const badge=menuDOM.renderText(menuString,"zoom_document_packet",Number(notify),next,Number(flightInputLive()),Number(engine.camera_mode(0)===0));
  if(badge.state){
-  zoomCopy=badge.text;zoomHud.textContent=zoomCopy;zoomHud.hidden=false;
+  zoomCopy=badge.text;const zoomHud=menuDOM.lookupNode(menuPolicy.zoom_document_node);
   if(menuPolicy.zoom_motion(!!zoomHud.animate,reducedCameraMotion.matches)){
    zoomHud.getAnimations().forEach(animation=>animation.cancel());
    zoomHud.animate([0,1,2].map(key=>({opacity:sceneRender.zoomKey(0,key),offset:sceneRender.zoomKey(1,key)})),badge.state);

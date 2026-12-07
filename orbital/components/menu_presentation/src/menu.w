@@ -129,11 +129,13 @@ i32 slot=0;
 i32 part=0;
 bool record_interface_rows=false;
 bool interface_document_copy=false;
+bool zoom_document_copy=false;
 i32 interface_rows=0;
 unit(std.utf8) emit=fn(s){
  if(record_interface_rows&&slot>0){interface_rows=interface_rows|(1<<slot);};
  unsafe {view.text(slot,part,s.data,core.int_trunc<u32>(s.length));};
  if(interface_document_copy){interface_stage(slot,part,s);};
+ if(zoom_document_copy){unsafe{flight_document.stage_text(0,1,s.data,core.int_trunc<u32>(s.length));};};
 
 };
 unit(i32,i32) timing_copy=fn(line,flag){
@@ -314,20 +316,40 @@ i32(f64) oxygen_ceiling=fn(oxygen){
  i32 n=core.float_to_sint_trunc<i32>(oxygen);
  if(oxygen>core.sint_to_float<f64>(n)){n+1}else{n}
 };
+unit(i32) emit_integer=fn(value){
+ view.integer(value);
+ if(zoom_document_copy){flight_document.stage_integer(0,value);};
+};
 unit(i32,f64) fixed=fn(decimals,value){
  i32 scale=decimal_scale(decimals);i32 n=decimal_round(decimals,value);
- slot=0;part=0;view.integer(n/scale);
+ slot=0;part=0;emit_integer(n/scale);
  if(decimals!=0){
   slot=0;part=0;emit(".");
   i32 frac=n%scale;
   if(decimals==2&&frac<10){slot=0;part=0;emit("0");};
-  slot=0;part=0;view.integer(frac);
+  slot=0;part=0;emit_integer(frac);
  };
 };
 i32(i32,f64,i32,i32) zoom_packet=fn(event,zoom,active,first){
  if(event!=1||active==0||first==0){0}else{
   slot=0;part=0;emit("VISOR ");fixed(1,zoom);slot=0;part=0;emit("×");1200
  }
+};
+i32(i32,f64,i32,i32) zoom_document_packet=fn(event,zoom,active,first){
+ zoom_document_copy=true;
+ i32 duration=zoom_packet(event,zoom,active,first);
+ zoom_document_copy=false;
+ if(duration!=0){
+  std.utf8 id="visor-zoom";
+  unsafe{flight_document.present_text(0,0,id.data,core.int_trunc<u32>(id.length));};
+  flight_hide("visor-zoom",0);
+ };
+ duration
+};
+unit() zoom_document_hide=fn{flight_hide("visor-zoom",1);};
+unit() zoom_document_node=fn{
+ std.utf8 id="visor-zoom";
+ unsafe{flight_document.select_node(id.data,core.int_trunc<u32>(id.length));};
 };
 std.utf8 state_drift="DRIFT";
 std.utf8 state_anchored="ANCHORED";
@@ -453,6 +475,7 @@ i32(i32,i32,i32,i32,i32,i32,i32) coast_command=fn(request,active,playing,cues,ki
 flight_document=extern wasm "native_document" {
  unsafe i32(i32,*?u8,u32) focus_matches;
  unsafe unit(i32,i32,*?u8,u32) stage_text;
+ unit(i32,i32) stage_integer;
  unsafe unit(i32,i32,*?u8,u32) present_text;
  unsafe unit(*?u8,u32) select_node;
  unsafe unit(*?u8,u32,i32) hidden;
