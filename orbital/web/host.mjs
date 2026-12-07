@@ -784,11 +784,11 @@ function createVisorArtTransport(getPolicy,controlInk){
 }
 async function createFlightHud(bytes){
  let w;
- const labels=Array(8).fill(""),decode=new TextDecoder();
- w=(await WebAssembly.instantiate(bytes,{flight_view:{text(i,p,n){
+ const labels=Array(8).fill(""),decode=new TextDecoder(),dom=nativeDocument(document);
+ w=(await WebAssembly.instantiate(bytes,{...dom.imports,flight_view:{text(i,p,n){
   labels[i]+=decode.decode(new Uint8Array(w.memory.buffer,p,n));
  }}})).instance.exports;
- w._start();return {w,labels};
+ dom.attach(w.memory);w._start();return {w,labels};
 }
 function dispatchCoast(request,repeated,time){
  if(!menuPolicy||!engine)return;
@@ -823,8 +823,7 @@ function hud(){
 
 
  visorBurn=!!(flags&64);
- text("systems",labels[7]);
- main.classList.toggle("signal-lost",!!(display&4));
+ w.flight_document_display(display,flags,drift,driftAngle);
  const facts=[+active,+(isEntry===1),+eva,flags>>5&1,
     flightStatus,speed,frame[31],engine.network_status(4),engine.network_status(0),frame[28],engine.entry_flow(5),frame[30]];
  visualTelemetrySlots.fill("");visualFuelRatio=null;
@@ -832,10 +831,7 @@ function hud(){
  const [state,speedLabel,altitude,fuel,capacity,oxygen,other]=visualTelemetrySlots;
  visualTelemetry={state,speed:speedLabel||null,altitude:altitude||null,fuel:fuel||null,capacity:capacity||null,
    oxygen:oxygen||null,other,fuelRatio:visualFuelRatio};
- const vector=$("drift-vector");
- vector.style.opacity=String(drift);
- vector.style.transform="rotate("+driftAngle+"rad)";
- main.classList.toggle("console-hud",!!(flags&8));
+
  presentVisorCopy(labels[4],labels[0],labels[1],labels[3],labels[6]);
  updateNetworkHud();
 }

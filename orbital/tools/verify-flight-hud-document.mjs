@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {nativeDocument} from '../web/browser-boundary.mjs';
+
+const classNames=new Map(), styles=new Map();
+const nodes={
+ 'wosy-application':{classList:{toggle:(name,enable)=>classNames.set(name,enable)}},
+ 'systems':{textContent:''},
+ 'drift-vector':{style:{getPropertyValue:key=>styles.get(key),setProperty:(key,value)=>styles.set(key,value)}}
+};
+const dom=nativeDocument({documentElement:{},getElementById:id=>nodes[id]});
+const labels=new Map(), decoder=new TextDecoder('utf-8',{fatal:true});
+const {instance}=await WebAssembly.instantiate(readFileSync(process.argv[2]??
+ new URL('../components/flight_hud/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{
+ ...dom.imports,flight_view:{text(slot,p,n){
+  labels.set(slot,(labels.get(slot)??'')+decoder.decode(new Uint8Array(instance.exports.memory.buffer,p,n)));
+ }}
+});
+const w=instance.exports;
+dom.attach(w.memory);
+w._start();
+for(const lost of [0,1,0])for(const flags of [0,8,167]){
+ labels.clear();
+ assert.equal(w.flight_packet(0,0,1,0,0,0,0,0,flags,0,0,1,1,0,lost),flags);
+ assert.equal(nodes.systems.textContent,lost?'SIGNAL LOST':'SYSTEMS ONLINE');
+ assert.equal(labels.get(7),nodes.systems.textContent);
+ const display=w.flight_display(1,1,0,lost);
+ for(const [drift,angle] of [[.6,-.5],[0,0],[1,1.2]]){
+  w.flight_document_display(display,flags,drift,angle);
+  assert.equal(classNames.get('signal-lost'),Boolean(lost));
+  assert.equal(classNames.get('console-hud'),Boolean(flags&8));
+  assert.equal(styles.get('opacity'),String(drift));
+  assert.equal(nodes['drift-vector'].style.transform,`rotate(${angle}rad)`);
+ }
+}
+console.log('PASS flight HUD native document operations across 27 rendering packets');

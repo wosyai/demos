@@ -2846,6 +2846,7 @@ export function nativeDocument(document){
   hidden:(p,n,enabled)=>{element(p,n).hidden=Boolean(enabled);},
   disabled:(p,n,enabled)=>{element(p,n).disabled=Boolean(enabled);},
   class_toggle:(p,n,v,w,enabled)=>element(p,n).classList.toggle(read(v,w),Boolean(enabled)),
+  style_rotation(p,n,angle){element(p,n).style.transform="rotate("+String(angle)+"rad)";},
   style_number(p,n,v,w,value,unit){
    const style=element(p,n).style,name=read(v,w);
    if(!/^[a-z][a-z-]*$/.test(name)||!Number.isFinite(value)||(unit!==0&&unit!==1))

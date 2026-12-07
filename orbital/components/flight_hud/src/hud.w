@@ -2,6 +2,29 @@
 std=namespace std "bootstrap.w";
 sink=extern wasm "flight_view" {unsafe unit(i32,*?u8,u32) text;};
 unit(i32,std.utf8) emit=fn(slot,text){unsafe{sink.text(slot,text.data,core.int_trunc<u32>(text.length));};};
+native_document=extern wasm "native_document" {
+ unsafe unit(*?u8,u32,*?u8,u32) text;
+ unsafe unit(*?u8,u32,*?u8,u32,i32) class_toggle;
+ unsafe unit(*?u8,u32,*?u8,u32,f64,i32) style_number;
+ unsafe unit(*?u8,u32,f64) style_rotation;
+};
+unit(std.utf8,std.utf8) systems_copy=fn(id,value){
+ emit(7,value);
+ unsafe{native_document.text(id.data,core.int_trunc<u32>(id.length),value.data,core.int_trunc<u32>(value.length));};
+};
+unit(std.utf8,std.utf8,i32) display_class=fn(id,key,enabled){
+ unsafe{native_document.class_toggle(id.data,core.int_trunc<u32>(id.length),key.data,core.int_trunc<u32>(key.length),enabled);};
+};
+unit(i32,i32,f64,f64) flight_document_display=fn(display,flags,drift,angle){
+ display_class("wosy-application","signal-lost",display&4);
+ display_class("wosy-application","console-hud",flags&8);
+ std.utf8 vector="drift-vector";
+ std.utf8 opacity="opacity";
+ unsafe{
+  native_document.style_number(vector.data,core.int_trunc<u32>(vector.length),opacity.data,core.int_trunc<u32>(opacity.length),drift,0);
+  native_document.style_rotation(vector.data,core.int_trunc<u32>(vector.length),angle);
+ };
+};
 unit(i32) action_text=fn(v){if(v==1){emit(2,"Too far");};if(v==2){emit(2,"Letting go");};if(v==3){emit(2,"Let go");};if(v==4){emit(2,"Grip rail");};if(v==5){emit(2,"Face rail");};if(v==6){emit(2,"Slow down");};if(v==7){emit(2,"Seat cargo lock");};if(v==8){emit(2,"Seating pin");};if(v==9){emit(2,"Drift to align");};if(v==10){emit(2,"Clearing lock");};if(v==11){emit(2,"Out of reach");};if(v==12){emit(2,"Gripping handle");};if(v==13){emit(2,"Grip handle");};if(v==14){emit(2,"Counterthrust");};if(v==15){emit(2,"Aim at light");};if(v==16){emit(2,"Set alignment");};if(v==17){emit(2,"Lowering cargo");};if(v==18){emit(2,"Transfer cargo");};if(v==19){emit(2,"Closing keepers");};if(v==20){emit(2,"Opening grip");};if(v==21){emit(2,"Release & return");};if(v==22){emit(2,"Look right");};if(v==23){emit(2,"Look left");};if(v==24){emit(2,"Grip hatch");};if(v==25){emit(2,"Aim at handle");};if(v==26){emit(2,"Lock airlock");};if(v==27){emit(2,"Locking hatch");};if(v==28){emit(2,"Hatch locked");};if(v==29){emit(2,"Station not in this exercise");};if(v==30){emit(2,"Station out of reach");};if(v==31){emit(2,"Coasting through entry");};if(v==32){emit(2,"Arm clearing");};if(v==33){emit(2,"Entry in progress");};if(v==34){emit(2,"Reset to replay");};if(v==35){emit(2,"Rail ahead");};if(v==36){emit(2,"Scaffold ahead");};if(v==37){emit(2,"Level out");};if(v==38){emit(2,"Line up");};if(v==39){emit(2,"Vaulting forward");};if(v==40){emit(2,"Vault over rail");};};
 unit(i32) section_text=fn(v){if(v==0){emit(4,"TRAINING 01 / HANDRAIL");};if(v==1){emit(4,"EVA / 1 OF 3");};if(v==2){emit(4,"EVA / 2 OF 3");};if(v==3){emit(4,"EVA / 3 OF 3");};if(v==4){emit(4,"KESTREL / COOLANT CARTRIDGE");};if(v==5){emit(4,"EVA / AIRLOCK RETURN");};if(v==6){emit(4,"ORBIT / REENTRY");};};
 unit(i32) marker_text=fn(v){if(v==0){emit(5,"+");};if(v==1){emit(5,"+");};if(v==2){emit(5,"+");};if(v==3){emit(5,"+");};if(v==4){emit(5,"→");};if(v==5){emit(5,"←");};if(v==6){emit(5,"↑");};if(v==7){emit(5,"↓");};if(v==8){emit(5,"❯");};if(v==9){emit(5,"❮");};};
@@ -130,7 +153,7 @@ if(action==26&&equipment==1){if(coarse!=0){emit(6,"Tap the highlighted rail to l
 
 if(action==40&&equipment==1){if(coarse!=0){emit(6,"Tap the highlighted rail to vault forward.");}else{emit(6,"Press Space to vault forward.");};};if(action==40&&equipment==2){if(coarse!=0){emit(6,"Tap the highlighted metal of the rail to vault forward.");}else{emit(6,"Press Space to vault forward.");};};if(action==40&&equipment==3){if(coarse!=0){emit(6,"Tap the highlighted metal of the rail to vault forward.");}else{emit(6,"Press Space to vault forward.");};};if(action==40&&equipment==4){if(coarse!=0){emit(6,"Tap the highlighted cargo pin to vault forward.");}else{emit(6,"Press Space to vault forward.");};};if(action==40&&equipment==5){if(coarse!=0){emit(6,"Tap the highlighted console handle to vault forward.");}else{emit(6,"Press Space to vault forward.");};};if(action==40&&equipment==6){if(coarse!=0){emit(6,"Tap the highlighted hatch handle to vault forward.");}else{emit(6,"Press Space to vault forward.");};};
 };};
-if(lost==1){emit(7,"SIGNAL LOST");}else{emit(7,"SYSTEMS ONLINE");};
+if(lost==1){systems_copy("systems","SIGNAL LOST");}else{systems_copy("systems","SYSTEMS ONLINE");};
 flags&255
 };
 f64 last_equipment=0.0;
