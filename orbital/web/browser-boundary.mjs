@@ -2445,7 +2445,6 @@ function uploadApple(gl,program,view,model,bitmaps,whitePixel,attributes) {
 // DOM and HTML-in-Canvas plaque bindings.
 let wosy_wall_plaque_wosy_glsl1,wosy_wall_plaque_wosy_glsl2;
 // Freestanding face closes back to the ledger in station meters.
-const actionKinds=["link","start","controls"];
 export async function bindPlaquePolicy(bytes,coarse){
  const decoder=new TextDecoder(),words=[],palette=[];
  let wasm,profile,rect,projected,projectedStyles,meshPacket,summary,draw,surface,cssValues,queryFact;
@@ -2471,7 +2470,8 @@ export async function bindPlaquePolicy(bytes,coarse){
   projection_number(slot,value,precision){projectedStyles[slot]+=value.toFixed(precision);},
  }})).instance.exports;
  wasm._start();wasm.plaque_copy(Number(coarse));wasm.plaque_palette();
- const forms=[0,1,2].map(id=>{
+ const actionKinds=Array.from({length:wasm.plaque_native_layout(0,0)},(_,index)=>words[wasm.plaque_native_layout(1,index)]);
+ const forms=Array.from({length:wasm.plaque_native_layout(2,0)},(_,id)=>{
   wasm.plaque_profile(id);
   const [w,h,W,H,cx,cy,cz,planeX,planeZ,depthX,depthZ]=profile;
   const form={id,w,h,W,H,cx,cy,cz,planeX,planeZ,depthX,depthZ};
@@ -2479,7 +2479,7 @@ export async function bindPlaquePolicy(bytes,coarse){
   actionKinds.forEach((kind,index)=>{wasm.plaque_rect(id,index);form[kind]=rect;wasm.plaque_uv(id,index);form.uv[kind]=rect;});
   return form;
  });
- return {words,forms,wasm,palette,surface,
+ return {words,forms,wasm,palette,surface,actionKinds,
  queriesReady(queries,read){
   queryFact=index=>read(queries[index]);
   try{return Boolean(wasm.plaque_query_ready());}
@@ -2559,7 +2559,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
    await sprite.decode();return sprite;
   }
  });
- const {forms,wasm}=policy;
+ const {forms,wasm,actionKinds}=policy;
  const makeArt=(form,page)=>{
   const nodes=[],styles=[];
   policy.art(form.id,page,{
@@ -2621,7 +2621,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  });
  refresh();
  let selected=arts[0];
- const actions=actionKinds.map((kind,slot)=>({kind,slot,request:null,queries:Array.from({length:3},()=>gl.createQuery())}));
+ const actions=actionKinds.map((kind,slot)=>({kind,slot,request:null,queries:Array.from({length:wasm.plaque_native_layout(3,slot)},()=>gl.createQuery())}));
  const linkIndex=new WeakMap();
  const probe=(op,a,fact=0,row=null,now=0)=>wasm.plaque_probe(op,a.slot,row?.gpu.form.id??0,fact,
    ...(row?.projected.slice(0,4)??[0,0,0,0]),...(row?.clip??[0,0]),now);

@@ -52,6 +52,7 @@ unit(i32) plaque_copy=fn(coarse){
  text(21,"Plaque Wosy Sans");
  text(22,"Plaque Wosy Annotation");
  text(23,"The Wosy chalkboard art did not finish loading.");
+ text(24,"link");text(25,"start");text(26,"controls");
 };
 struct copy Form {f64 width;f64 height;f64 world_w;f64 world_h;f64 x;f64 y;f64 z;}
 struct copy Rect {f64 x;f64 y;f64 w;f64 h;}
@@ -300,6 +301,9 @@ i32(i32,i32) plaque_binding=fn(op,fact){
 };
 i32(i32,i32) plaque_native_resource=fn(mode,index){
  if(mode==0){2}else{if(mode==1){82+index}else{if(mode==2){81}else{if(mode==3){45+index}else{if(mode==4){21+index}else{23}}}}}
+};
+i32(i32,i32) plaque_native_layout=fn(mode,index){
+ if(mode==0){3}else{if(mode==1){24+index}else{3}}
 };
 i32(i32,i32,i32) plaque_focus=fn(link_hot,start_hot,controls_hot){if(link_hot!=0){1}else{if(start_hot!=0){2}else{if(controls_hot!=0){3}else{0}}}};
 i32(i32,i32) plaque_face_admitted=fn(clear,compatible){if(clear!=0&&compatible!=0){1}else{0}};
