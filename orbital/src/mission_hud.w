@@ -148,14 +148,19 @@ i32(i32,f64) mission_fixture_receipt=fn(result,now){
   if(accepted==1){1}else{0}
  }
 };
+i32(i32,i32,i32,i32,i32,i32) mission_secondary_receipt=fn(kind,active,playing,paused,receipt,consume_event){
+ i32 action=scene.secondary_input(kind,active,playing,paused,receipt);
+ if(consume_event!=0&&(action&8)!=0){touch_dom.event_effect(1);};
+ i32 mask=action&7;
+ if(kind!=0&&mask!=0){
+  mission_browser.effect(4);mission_browser.effect(5);mission_browser.effect(1);mission_browser.effect(3);
+ };
+ mask
+};
 unit() mission_refresh=fn{mission_browser.effect(1);mission_browser.effect(2);mission_browser.effect(3);};
 unit(i32,i32,i32,i32,i32,i32,i32) mission_keyboard_dispatch=fn(intent,down,input_live,asset_ready,active,playing,paused){
  if(intent==6){
-  i32 action=scene.secondary_input(2,active,playing,paused,0);
-  if((action&8)!=0){touch_dom.event_effect(1);};
-  if((action&7)!=0){
-   mission_browser.effect(4);mission_browser.effect(5);mission_browser.effect(1);mission_browser.effect(3);
-  };
+  mission_secondary_receipt(2,active,playing,paused,0,1);
  }else{
   if(intent!=0){
    i32 result=mission_hud_shortcut(intent,input_live,asset_ready);

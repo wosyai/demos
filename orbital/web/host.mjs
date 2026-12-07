@@ -1336,11 +1336,8 @@ function updateNetworkTouch(){
 }
 
 
-function secondaryInput(kind,receipt=0,event){
- const result=engine?.secondary_input(kind,active,canPlay(),menuPaused(),receipt)??0;
- if(result&8)event?.preventDefault();
- if(kind&&(result&7)){invalidate();hud();updateNetworkHud();updateNetworkTouch();}
- return result&7;
+function secondaryInput(kind,receipt=0){
+ return missionPolicy?.mission_secondary_receipt(kind,active,canPlay(),menuPaused(),receipt,0)??0;
 }
 
 

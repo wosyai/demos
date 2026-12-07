@@ -24,6 +24,14 @@ run(2,0,0,1,[["debris",2],1,2,3]);
 secondary=8;run(6,1,1,1,[["secondary",2,1,1,0,0],"default"]);
 secondary=5;run(6,1,1,1,[["secondary",2,1,1,0,0],4,5,1,3]);
 secondary=13;run(6,1,1,1,[["secondary",2,1,1,0,0],"default",4,5,1,3]);
+assert.equal(app.mission_secondary_receipt(0,1,1,0,0,0),5);
+assert.deepEqual(effects.splice(0),[["secondary",0,1,1,0,0]],"a HUD query must not schedule another HUD refresh");
+assert.equal(app.mission_secondary_receipt(1,1,1,0,71,0),5);
+assert.deepEqual(effects.splice(0),[["secondary",1,1,1,0,71],4,5,1,3]);
+secondary=0;
+assert.equal(app.mission_secondary_receipt(1,1,1,0,71,0),0);
+assert.deepEqual(effects.splice(0),[["secondary",1,1,1,0,71]],"a stale clicked receipt does not update the browser");
+
 app.mission_keyboard_blur();
 assert.deepEqual(effects.splice(0),[["debris",2],1,2,3]);
 const touch=app.mission_hud_touch(1,1,0,0);
