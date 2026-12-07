@@ -45,6 +45,19 @@ document_port=extern wasm "native_document" {
  unsafe unit(*?u8,i32,*?u8,i32) write_root_data;
  unsafe unit(i32,i32,*?u8,i32,*?u8,i32) listen;
  unit(i32) event_effect;
+ unit(i32,i32,i32,i32) broadcast_pairs;
+};
+unit(i32,std.utf8) stage_plot_signal=fn(channel,what){
+ unsafe{document_port.stage_text(channel,0,what.data,core.int_trunc<i32>(what.length));};
+};
+unit() publish_plot_signal=fn{
+ stage_plot_signal(14,"plot:composed");
+ stage_plot_signal(15,"ready");
+ stage_plot_signal(16,"series");
+ stage_plot_signal(17,"density");
+ stage_plot_signal(18,"unit");
+ stage_plot_signal(19,"kg/m³");
+ document_port.broadcast_pairs(14,15,16,2);
 };
 unit() bind_plot_status=fn{
  std.utf8 id="plot-status";

@@ -7,7 +7,13 @@ const dispatch=nativeWebGLDispatch(), style=nativeDOMStyle();
 const rootAttrs=new Map(),attrs=new Map(),status={textContent:"",style:{},setAttribute:(key,value)=>attrs.set(key,value)};
 const bound=[];
 status.addEventListener=(name,fn)=>bound.push([name,fn]);
-const document={title:"",documentElement:{setAttribute:(k,v)=>rootAttrs.set(k,v)},getElementById:id=>id==="plot-status"?status:null};
+const notices=[],frames=[],realm={
+ parent:{postMessage:(payload,origin)=>frames.push([payload,origin])},
+ location:{origin:"https://example.invalid"},
+ CustomEvent:class {constructor(type,{detail}){this.type=type;this.detail=detail;}},
+ dispatchEvent:({type,detail})=>notices.push([type,detail])
+};
+const document={title:"",defaultView:realm,documentElement:{setAttribute:(k,v)=>rootAttrs.set(k,v)},getElementById:id=>id==="plot-status"?status:null};
 const dom=nativeDocument(document),resource=nativeResourcePort(),urls=[];
 const history=nativeUrlHistory({
  location:{href:"https://example.invalid/data?x=17"},
@@ -33,6 +39,9 @@ instance.exports.plot_event(7,34); // No browser event exists outside its synchr
 assert.equal(suppressed,0);
 bound[0][1]({preventDefault(){suppressed++;}});
 assert.equal(suppressed,1);
+dom.renderText(instance.exports.publish_plot_signal);
+assert.deepEqual(notices,[["plot:composed","ready"]]);
+assert.deepEqual(frames,[[{series:"density",unit:"kg/m³"},"https://example.invalid"]]);
 
 const port=nativeWebGLPort(gl,program);
 dispatch.withNativePort(port,instance.exports.declare_plot_input);

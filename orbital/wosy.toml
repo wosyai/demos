@@ -637,6 +637,7 @@ plot_display_count = "plot_display_count"
 bookmark_plot_state = "bookmark_plot_state"
 plot_dataset = "plot_dataset"
 bind_plot_status = "bind_plot_status"
+publish_plot_signal = "publish_plot_signal"
 plot_event = "plot_event"
 
 [targets.generic_browser_demo.profiles.dev]
