@@ -584,7 +584,7 @@ command = ["sh","./tools/generic-browser-demo-builder"]
 toolchain_identity = "llvm-18.1.8;wosy-browser-command-fixture-v1"
 
 [targets.generic_browser_demo]
-root = "tools/fixtures/generic-browser-demo.w"
+root = "tools/fixtures/generic_browser_demo.w"
 
 [targets.generic_browser_demo.artifacts.main]
 artifact = "Main"
