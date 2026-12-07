@@ -1,4 +1,64 @@
 %%start
+contact_std=namespace std "bootstrap.w";
+native_graphics=extern wasm "native_webgl" {
+ unit(i32,i32,f64,f64,f64,f64) execute;
+ unit(i32,i32,i32,i32,i32,i32) attribute;
+ f64(i32) query;
+ unsafe unit(*?u8,i32,i32) define_uniform;
+};
+unit(i32,contact_std.utf8) contact_uniform=fn(slot,name){
+ unsafe{native_graphics.define_uniform(name.data,core.int_trunc<i32>(name.length),slot);};
+};
+unit() contact_surface_setup=fn{
+ contact_uniform(0,"surface");contact_uniform(1,"sheet");
+ native_graphics.execute(9,0,0.0,0.0,0.0,0.0);
+ native_graphics.execute(24,1,34962.0,0.0,0.0,0.0);
+ native_graphics.attribute(0,4,5126,0,16,0);
+ native_graphics.execute(9,4,0.0,0.0,0.0,0.0);
+ native_graphics.execute(5,2,10.0,0.0,0.0,0.0);
+ native_graphics.execute(26,0,10241.0,9729.0,0.0,0.0);
+ native_graphics.execute(26,0,10240.0,9729.0,0.0,0.0);
+ native_graphics.execute(26,0,10242.0,33071.0,0.0,0.0);
+ native_graphics.execute(26,0,10243.0,33071.0,0.0,0.0);
+};
+unit() contact_surface_allocate=fn{
+ native_graphics.execute(24,1,34962.0,0.0,0.0,0.0);
+ native_graphics.execute(45,0,34962.0,core.sint_to_float<f64>(contact_atlas(4)),35048.0,0.0);
+};
+unit(i32) contact_surface_update=fn(kind){
+ if(kind==0){
+  native_graphics.execute(5,2,10.0,0.0,0.0,0.0);
+  native_graphics.execute(48,3,6408.0,6408.0,5121.0,0.0);
+ }else{
+  native_graphics.execute(24,1,34962.0,0.0,0.0,0.0);
+  native_graphics.execute(42,5,34962.0,0.0,0.0,0.0);
+ };
+};
+unit(i32,f64,f64) contact_surface_draw=fn(count,w,h){
+ if(count>0){
+  f64 depth=native_graphics.query(6);f64 cull=native_graphics.query(1);
+  f64 blend=native_graphics.query(7);f64 mask=native_graphics.query(0);
+  f64 src=native_graphics.query(8);f64 dst=native_graphics.query(9);
+  f64 src_alpha=native_graphics.query(10);f64 dst_alpha=native_graphics.query(11);
+  native_graphics.execute(11,0,2929.0,0.0,0.0,0.0);
+  native_graphics.execute(11,0,2884.0,0.0,0.0,0.0);
+  native_graphics.execute(11,0,3042.0,1.0,0.0,0.0);
+  native_graphics.execute(10,0,0.0,0.0,0.0,0.0);
+  native_graphics.execute(12,0,770.0,771.0,0.0,0.0);
+  native_graphics.execute(0,0,0.0,0.0,0.0,0.0);
+  native_graphics.execute(5,2,10.0,0.0,0.0,0.0);
+  native_graphics.execute(1,1,10.0,0.0,0.0,0.0);
+  native_graphics.execute(39,0,w,h,0.0,0.0);
+  native_graphics.execute(9,0,0.0,0.0,0.0,0.0);
+  native_graphics.execute(13,0,4.0,0.0,core.sint_to_float<f64>(count),0.0);
+  native_graphics.execute(9,4,0.0,0.0,0.0,0.0);
+  native_graphics.execute(53,0,src,dst,src_alpha,dst_alpha);
+  native_graphics.execute(10,0,mask,0.0,0.0,0.0);
+  if(depth!=0.0){native_graphics.execute(11,0,2929.0,1.0,0.0,0.0);};
+  if(cull!=0.0){native_graphics.execute(11,0,2884.0,1.0,0.0,0.0);};
+  if(blend==0.0){native_graphics.execute(11,0,3042.0,0.0,0.0,0.0);};
+ };
+};
 art = namespace orbital "visor/contact_art.w";
 std = namespace std "bootstrap.w";
 input = extern wasm "contact_scene" {

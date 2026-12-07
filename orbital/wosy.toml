@@ -383,6 +383,10 @@ contact_layout = "contact_layout"
 contact_ink = "contact_ink"
 contact_theme = "contact_theme"
 contact_atlas = "contact_atlas"
+contact_surface_setup = "contact_surface_setup"
+contact_surface_allocate = "contact_surface_allocate"
+contact_surface_update = "contact_surface_update"
+contact_surface_draw = "contact_surface_draw"
 [targets.contact_layout.profiles.dev]
 main_artifact = "main"
 

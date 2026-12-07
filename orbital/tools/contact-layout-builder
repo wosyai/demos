@@ -7,4 +7,4 @@ sed "s/@contact_sqrt(/@${symbol}(/" ./tools/contact-layout-runtime.ll > "$2/cont
 for src in "$1:main" "$2/contact-layout-runtime.ll:start" "$4:runtime"; do
  clang --target=wasm32-wasi -c -O2 -x ir "${src%:*}" -o "$2/${src##*:}.o"
 done
-wasm-ld --no-entry --allow-undefined --export-memory --export=_start --export=contact_ink --export=contact_theme --export=contact_atlas --export=contact_layout "$2/main.o" "$2/start.o" "$2/runtime.o" -o "$2/main"
+wasm-ld --no-entry --allow-undefined --export-memory --export=_start --export=contact_ink --export=contact_theme --export=contact_atlas --export=contact_surface_setup --export=contact_surface_allocate --export=contact_surface_update --export=contact_surface_draw --export=contact_layout "$2/main.o" "$2/start.o" "$2/runtime.o" -o "$2/main"

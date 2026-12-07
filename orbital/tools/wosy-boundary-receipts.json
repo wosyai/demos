@@ -343,10 +343,12 @@
   },
   "src/contact_layout.w": {
     "declared": [
+      "native_graphics.define_uniform",
       "view.copy",
       "view.theme"
     ],
     "transfers": {
+      "native_graphics.define_uniform(name.data,core.int_trunc<i32>(name.length),slot)": 1,
       "view.copy(slot,part,s.data,core.int_trunc<u32>(s.length))": 1,
       "view.theme(slot,property,value.data,core.int_trunc<u32>(value.length))": 1
     }
