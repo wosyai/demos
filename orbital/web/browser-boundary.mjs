@@ -204,6 +204,17 @@ export function requireCleanGpu(gl){
  if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR||gl.isContextLost())throw Error("WebGL upload failed.");
 }
 
+export function compileWebGLProgram(gl,vertex,fragment){
+ const p=gl.createProgram();
+ for(const [kind,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+  const s=gl.createShader(kind);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+  gl.attachShader(p,s);gl.deleteShader(s);
+ }
+ gl.linkProgram(p);
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+ return p;
+}
 // Fixed WebGL operations. Slot identities and values are prescribed by the
 // producer; these bindings do not know which part of the game is drawing.
 export function nativeWebGLPort(gl,program,locations=[],resources=[]){
@@ -2099,17 +2110,7 @@ export function openApolloGLB(bytes,assets){
 
 const apolloVertex=()=>apollo_woven_suit_glsl1;
 const fragment=sunVisibility=>composeShader(apollo_woven_suit_glsl2,(sunVisibility?composeShader(apollo_woven_suit_glsl3,sunVisibility):""),(sunVisibility?apollo_woven_suit_glsl4:""),(sunVisibility?apollo_woven_suit_glsl5:""),(sunVisibility?apollo_woven_suit_glsl6:apollo_woven_suit_glsl7),(sunVisibility?apollo_woven_suit_glsl8:""),(sunVisibility?apollo_woven_suit_glsl9:""));
-function program(gl,sunVisibility){
- const p=gl.createProgram();
- for(const [kind,src] of [[gl.VERTEX_SHADER,apolloVertex()],[gl.FRAGMENT_SHADER,fragment(sunVisibility)]]){
-  const s=gl.createShader(kind);gl.shaderSource(s,src);gl.compileShader(s);
-  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
-  gl.attachShader(p,s);gl.deleteShader(s);
- }
- gl.linkProgram(p);
- if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
- return p;
-}
+const program=(gl,sunVisibility)=>compileWebGLProgram(gl,apolloVertex(),fragment(sunVisibility));
 function requireApolloGraphics(gl,body){
  const code=gl.getError();
  if(gl.isContextLost()||code!==gl.NO_ERROR)throw Error("Apollo WebGL initialization failed ("+code+").");
