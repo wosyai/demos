@@ -39,7 +39,7 @@ export function collect(engine,relay,scan,cargo){
  return rows;
 }
 export async function makeComparator(engine=noEngine){
- const a=fixture(),b=fixture(), old=oldInk(a.gl,a.program,{canvasFactory:a.canvasFactory}), cand=await newInk(b.gl,b.program,module,links(engine),{canvasFactory:b.canvasFactory});
+ const a=fixture(),b=fixture(), old=oldInk(a.gl,a.program,{canvasFactory:a.canvasFactory}), cand=await newInk(b.gl,b.program,module,links(engine),"","",{canvasFactory:b.canvasFactory});
  return (rows,w,h,scan=false,cargo=false)=>{
   const oldDirty=old.prepare(collect(engine,rows,scan,cargo),w,h),newDirty=cand.prepare(rows,w,h,scan,cargo);
   assert.equal(newDirty,oldDirty,'position dirty');
