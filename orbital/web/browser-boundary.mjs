@@ -258,16 +258,21 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   slot=>gl.bindRenderbuffer(gl.RENDERBUFFER,resources[slot]),
   (_,format,width,height)=>gl.renderbufferStorage(gl.RENDERBUFFER,format,width,height),
   (slot,attachment)=>gl.framebufferRenderbuffer(gl.FRAMEBUFFER,attachment,gl.RENDERBUFFER,resources[slot]),
+  (loc,source)=>gl.uniformMatrix3fv(loc,false,resources[source]),
+  (loc,source)=>gl.uniform3fv(loc,resources[source]),
+  (loc,x,y)=>gl.uniform2f(loc,x,y),
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
-  ()=>gl.drawingBufferWidth,()=>gl.canvas.clientWidth,()=>gl.checkFramebufferStatus(gl.FRAMEBUFFER),
+  ()=>gl.drawingBufferWidth,()=>gl.canvas.clientWidth,()=>gl.checkFramebufferStatus(gl.FRAMEBUFFER),()=>gl.drawingBufferHeight,
  ];
  return {
   execute(opcode,slot,x,y,z,w){
    const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15||opcode===16||opcode===24||opcode===27||opcode===30||opcode===34||opcode===36;
-   const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8);
-   if(!command||(resource&&!(slot in resources))||(uniform&&!(slot in locations)))
+   const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8)||(opcode>=37&&opcode<=39);
+   const copiedSource=opcode===37||opcode===38;
+   if(!command||(resource&&!(slot in resources))||(uniform&&!(slot in locations))||
+      (copiedSource&&(!Number.isInteger(x)||!(x in resources))))
     throw new RangeError("Invalid native WebGL opcode or slot");
    return command(resource||opcode===22||opcode===31||opcode===32?slot:(locations[slot]??null),x,y,z,w);
   },
@@ -583,44 +588,39 @@ export function bindBrowserEffects(gl,program,view,policy){
   gl.bindVertexArray(null);
   return vao;
  }
- function make(role,ports){
+ function make(role){
   const [vs,fs]=effectShaders[role];
   const shader=program(composeShader(vs,view),composeShader(fs,interactionSurfaceMix));
-  const u=Object.fromEntries(ports.map(name=>[name,gl.getUniformLocation(shader.p,name)]));
-  const bindings=[],port=nativeWebGLPort(gl,shader.p,[u.edge,u.width],bindings);
+  const resources=[],port=nativeWebGLPort(gl,shader.p,[],resources);
+  const execute=(program,...args)=>policy.withNativePort(port,program,...args);
+  execute(policy.effectLocations,role);
   function draw(vao,count){
-   bindings[0]=vao;
-   policy.withNativePort(port,policy.effectCommands,role,count);
+   resources[0]=vao;
+   execute(policy.effectCommands,role,count);
   }
-  return {shader,u,draw};
+  return {shader,execute,draw,resources};
  }
  return {
   reentry(vertices,count){
-   const role=0,{shader,u,draw}=make(role,['origin','axis','crossX','crossY','basis','optics','roll','heat','clock']);
-   const vao=mesh(role,vertices);
+   const role=0,{execute,draw}=make(role),vao=mesh(role,vertices);
    return (sample,basis,optics,roll)=>{
-    gl.useProgram(shader.p);
-    gl.uniform3fv(u.origin,sample.subarray(0,3));gl.uniform3fv(u.axis,sample.subarray(3,6));
-    gl.uniform3fv(u.crossX,sample.subarray(6,9));gl.uniform3fv(u.crossY,sample.subarray(9,12));
-    gl.uniform4fv(u.basis,basis);gl.uniform2fv(u.optics,optics);gl.uniform2fv(u.roll,roll);
-    gl.uniform1f(u.heat,sample[12]);gl.uniform1f(u.clock,sample[13]);draw(vao,count);
+    execute(policy.fxReentry,...sample.subarray(0,14),...basis,...optics,...roll);
+    draw(vao,count);
    };
   },
   power(model){
-   const role=1,vao=mesh(role,model.power),{shader,u,draw}=make(role,["center","halfExtent","sun","reachable"]);
+   const role=1,vao=mesh(role,model.power),{shader,execute,draw}=make(role);
    return (bind,clip,sun,center,extent,reach)=>{
     bind(shader);gl.uniform2fv(shader.depthClip,clip);
-    gl.uniform3fv(u.center,center);gl.uniform3fv(u.halfExtent,extent);
-    gl.uniform3fv(u.sun,sun);gl.uniform1i(u.reachable,Number(reach));
+    execute(policy.fxPower,...center,...extent,...sun,Number(reach));
     draw(vao,model.powerVertices);
    };
   },
   cartridge(model,count){
-   const role=2,vao=mesh(role,model.cartridge),{shader,u,draw}=make(role,["center","dimensions","turn","sun","reachable","fillLevel"]);
+   const role=2,vao=mesh(role,model.cartridge),{shader,execute,draw}=make(role);
    return (bind,clip,sun,center,extent,heading,reach,fill)=>{
     bind(shader);gl.uniform2fv(shader.depthClip,clip);
-    gl.uniform3fv(u.center,center);gl.uniform3fv(u.dimensions,extent);gl.uniform2fv(u.turn,model.rotation(heading));
-    gl.uniform3fv(u.sun,sun);gl.uniform1f(u.reachable,Number(Boolean(reach)));gl.uniform1f(u.fillLevel,fill);
+    execute(policy.fxCartridge,...center,...extent,...model.rotation(heading),...sun,Number(Boolean(reach)),fill);
     draw(vao,count);
    };
   },
@@ -628,23 +628,24 @@ export function bindBrowserEffects(gl,program,view,policy){
    const response=await fetch(asset,{signal:AbortSignal.timeout(deadline),cache});
    if(!response.ok)throw Error("Relay debris asset unavailable");
    const meshes=decode(await response.arrayBuffer()),role=3;
-   const {shader,u,draw}=make(role,["center","bodyAxes","radius","sun","reachable"]);
+   const {shader,execute,draw,resources}=make(role);
    const native=new Map(Array.from(meshes,([id,{verts,indices}])=>[id,{vao:mesh(role,verts,indices),count:indices.length}]));
    return (bind,clip,sun,pose)=>{
     const row=native.get(pose?.id);if(!row)return;
     bind(shader);gl.uniform2fv(shader.depthClip,clip);
-    gl.uniform3fv(u.center,pose.center);gl.uniformMatrix3fv(u.bodyAxes,false,pose.axes);
-    gl.uniform1i(u.reachable,Number(pose.reachable));gl.uniform1f(u.radius,pose.radius);gl.uniform3fv(u.sun,sun);
+    resources[1]=pose.axes;
+    execute(policy.fxDebris,...pose.center,Number(pose.reachable),pose.radius,...sun);
     draw(row.vao,row.count);
    };
   },
   sparks(){
-   const role=4,{shader,u,draw}=make(role,["knots[0]","rasterSize","strength","width","edge"]);
+   const role=4,{shader,execute,draw,resources}=make(role);
    const vao=gl.createVertexArray();
    return (bind,clip,frame)=>{
-    bind(shader);gl.uniform2fv(shader.depthClip,clip);gl.uniform3fv(u["knots[0]"],frame.points);
-    gl.uniform2f(u.rasterSize,gl.drawingBufferWidth,gl.drawingBufferHeight);
-    gl.uniform1f(u.strength,frame.strength);draw(vao,policy.sparkCount());
+    bind(shader);gl.uniform2fv(shader.depthClip,clip);
+    resources[1]=frame.points;
+    execute(policy.fxSparks,frame.strength);
+    draw(vao,policy.sparkCount());
    };
   }
  };

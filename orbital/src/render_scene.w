@@ -1,4 +1,5 @@
 %%start
+std=namespace std "bootstrap.w";
 browser=extern wasm "render_scene_browser" {
  i32(i32) renderer_char;
  i32(i32) earth_css_char;
@@ -229,6 +230,89 @@ i32(i32,i32,i32) scene_fx_layout=fn(role,ordinal,lane){
  }else{
   if(lane==0){ordinal}else{if(lane==1){if(role==0){4}else{if(role==2&&ordinal==3){1}else{3}}}else{ordinal*12}}
  }
+};
+# OWNERSHIP: Uniform declaration order and shader argument meanings are application data.
+unit(i32,std.utf8) effect_location=fn(slot,name){
+ unsafe{native_gl.define_uniform(name.data,core.int_trunc<i32>(name.length),slot);};
+};
+unit(i32) scene_effect_locations=fn(role){
+ if(role==0){
+  effect_location(0,"origin");
+  effect_location(1,"axis");
+  effect_location(2,"crossX");
+  effect_location(3,"crossY");
+  effect_location(4,"basis");
+  effect_location(5,"optics");
+  effect_location(6,"roll");
+  effect_location(7,"heat");
+  effect_location(8,"clock");
+ };
+ if(role==1){
+  effect_location(0,"center");
+  effect_location(1,"halfExtent");
+  effect_location(2,"sun");
+  effect_location(3,"reachable");
+ };
+ if(role==2){
+  effect_location(0,"center");
+  effect_location(1,"dimensions");
+  effect_location(2,"turn");
+  effect_location(3,"sun");
+  effect_location(4,"reachable");
+  effect_location(5,"fillLevel");
+ };
+ if(role==3){
+  effect_location(0,"center");
+  effect_location(1,"bodyAxes");
+  effect_location(2,"radius");
+  effect_location(3,"sun");
+  effect_location(4,"reachable");
+ };
+ if(role==4){
+  effect_location(2,"knots[0]");
+  effect_location(3,"rasterSize");
+  effect_location(4,"strength");
+  effect_location(1,"width");
+  effect_location(0,"edge");
+ };
+};
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_fx_reentry=fn(x,y,z,ax,ay,az,xx,xy,xz,yx,yy,yz,heat,time,a,b,c,d,ox,oy,rx,ry){
+ native_gl.execute(0,0,0.0,0.0,0.0,0.0);
+ native_gl.execute(8,0,x,y,z,0.0);
+ native_gl.execute(8,1,ax,ay,az,0.0);
+ native_gl.execute(8,2,xx,xy,xz,0.0);
+ native_gl.execute(8,3,yx,yy,yz,0.0);
+ native_gl.execute(7,4,a,b,c,d);
+ native_gl.execute(2,5,ox,oy,0.0,0.0);
+ native_gl.execute(2,6,rx,ry,0.0,0.0);
+ native_gl.execute(6,7,heat,0.0,0.0,0.0);
+ native_gl.execute(6,8,time,0.0,0.0,0.0);
+};
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_fx_power=fn(x,y,z,w,h,d,sx,sy,sz,reach){
+ native_gl.execute(8,0,x,y,z,0.0);
+ native_gl.execute(8,1,w,h,d,0.0);
+ native_gl.execute(8,2,sx,sy,sz,0.0);
+ native_gl.execute(1,3,reach,0.0,0.0,0.0);
+};
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_fx_cartridge=fn(x,y,z,w,h,d,cosine,sine,sx,sy,sz,reach,fill){
+ native_gl.execute(8,0,x,y,z,0.0);
+ native_gl.execute(8,1,w,h,d,0.0);
+ native_gl.execute(2,2,cosine,sine,0.0,0.0);
+ native_gl.execute(8,3,sx,sy,sz,0.0);
+ native_gl.execute(6,4,reach,0.0,0.0,0.0);
+ native_gl.execute(6,5,fill,0.0,0.0,0.0);
+};
+unit(f64,f64,f64,f64,f64,f64,f64,f64) scene_fx_debris=fn(x,y,z,reach,radius,sx,sy,sz){
+ native_gl.execute(8,0,x,y,z,0.0);
+ native_gl.execute(37,1,1.0,0.0,0.0,0.0);
+ native_gl.execute(1,4,reach,0.0,0.0,0.0);
+ native_gl.execute(6,2,radius,0.0,0.0,0.0);
+ native_gl.execute(8,3,sx,sy,sz,0.0);
+};
+unit(f64) scene_fx_sparks=fn(strength){
+ native_gl.execute(38,2,1.0,0.0,0.0,0.0);
+ native_gl.execute(39,3,native_gl.query(2),native_gl.query(5),0.0,0.0);
+ native_gl.execute(6,4,strength,0.0,0.0,0.0);
 };
 # OWNERSHIP: These commands specify native depth, blend, cull and draw effects. The host restores state only on request.
 i32(i32,i32) scene_fx_step=fn(role,step){
