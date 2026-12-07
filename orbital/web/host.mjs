@@ -1,4 +1,4 @@
-import {nativeNumericRecord,nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeArrayTexture,nativeImageTextures,nativeDocument,nativeTextFields,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
+import {nativeNumericRecord,nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeArrayTexture,nativeImageTextures,nativeDocument,nativeTextFields,nativeUrlQuery,nativeDOMStyle,nativeEffectGraphics,fetchNativeBytes,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
 import {nativeBootMemoryRecords,nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let warningDocument,missionDocument;
 
@@ -255,6 +255,11 @@ function updateFlightMarkers(){
 let powerArt=null;
 let glow=null,relayDebris=null,relayPose=null,relaySparks=null,relayFx=null;
 function relayAssetReady(){return menuPolicy?.relay_asset_ready()??0;}
+function submitEffectMesh(role,vertices,count=sceneRender.drawRecords(role,vertices.length)){
+ const data=nativeEffects.mesh(role,vertices);
+ data.count=count;
+ return nativeEffects.bind(role,data);
+}
 function requestRelayAsset(event=1,fact=0){
  if(flightFailed())return;
  const request=menuPolicy?.relay_asset_request(event,fact)??0;
@@ -262,10 +267,13 @@ function requestRelayAsset(event=1,fact=0){
  const field=menuPolicy.relay_asset_native;
  engine?.relay_render_ready(relayAssetReady());
  void Promise.resolve().then(async()=>{
-  const draw=await nativeEffects.debris(resource(field(0)),relayPartsPolicy.decodeDebris,["default","reload"][request-1],field(1),startupDiagnostic(field(2)));
+  const asset=await fetchNativeBytes(resource(field(0)),field(1),["default","reload"][request-1],startupDiagnostic(field(2)));
+  const meshes=relayPartsPolicy.decodeDebris(asset);
   if(flightFailed())return;
-  if(typeof draw!=="function"||gl.isContextLost())throw Error("Relay renderer unavailable");
-  relaySparks=nativeEffects.sparks();
+  const buffers=new Map(Array.from(meshes,([id,{verts,indices}])=>[id,nativeEffects.mesh(3,verts,indices)]));
+  const debris=nativeEffects.bind(3);
+  const draw=(bind,clip,sun,pose)=>pose&&debris(bind,[pose.center,pose.reachable,pose.radius,sun,clip],pose.axes,buffers.get(pose.id));
+  relaySparks=nativeEffects.bind(4,nativeEffects.mesh(4));
   if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Relay WebGL initialization failed.");
   relayDebris=draw;invalidate();
   engine?.relay_render_ready(menuPolicy.relay_asset_native_receipt(1));
@@ -473,7 +481,7 @@ function render(alpha) {
     break;
    }
    case 7:{
-    relaySparks(bind,depthClip,relayFx);
+    relaySparks(bind,[relayFx.strength,depthClip],relayFx.points);
     break;
    }
    case 8:{
@@ -481,11 +489,11 @@ function render(alpha) {
     return Number(Boolean(powerPart));
    }
    case 9:{
-    powerArt(bind,depthClip,orbitalSun,powerPart.position,powerPart.extent,powerPart.reach);
+    powerArt(bind,[powerPart.position,powerPart.extent,orbitalSun,powerPart.reach,depthClip]);
     break;
    }
    case 10:{
-    cartridgeArt(bind,depthClip,orbitalSun,cargo.position,cargo.axis,cargo.spin,cargo.glow,cargo.fill);
+    cartridgeArt(bind,[cargo.position,cargo.axis,turnedMesh.rotation(cargo.spin),orbitalSun,cargo.glow,cargo.fill,depthClip]);
     break;
    }
    case 11:{
@@ -540,9 +548,9 @@ function render(alpha) {
     break;
    }
    case 18:{
-    if(!glow){engine.reentry_shell();glow=nativeEffects.reentry(entryMesh,sceneRender.drawRecords(0,entryMesh.length));}
+    if(!glow){engine.reentry_shell();glow=submitEffectMesh(0,entryMesh);}
     engine.reentry_visual();
-    glow(entrySample,renderBasis,optics,roll);
+    glow(null,[entrySample.subarray(0,14),renderBasis,optics,roll]);
     break;
    }
   }
@@ -1023,7 +1031,7 @@ try{
  const displaySources=composeNativeBootShaderSources(document,shaderInputs,new Map(),openingBoot.opening_display_sources);
  sceneRender=await bindSceneRenderPolicy(await modules.bytes(17),rendererLabel);
  const displays=nativeProgramRecipes(new Map([[0,displaySources]]),openingBoot.opening_display_pipeline);
- nativeEffects=bindBrowserEffects(gl,program,displays,sceneRender);
+ nativeEffects=nativeEffectGraphics(gl,program,displays,sceneRender);
  const hardware=sceneRender.renderer(rendererLabel.length);rasterSoftware=hardware&1;detailHardware=hardware&2;
  modules.checked(1);modules.checked(0);
  const receiveRecord=[
@@ -1132,7 +1140,8 @@ try{
  contactInk=await createContactInk(gl,program,contactModule,nativeBootInterlinks(document,contactModule,12,producers),...programPlan.sources(6));
  const meshModule=await modules.module(15);
  turnedMesh=await bindTurnedMesh(meshModule,nativeBootInterlinks(document,meshModule,15,producers));
- cartridgeArt=nativeEffects.cartridge(turnedMesh,sceneRender.drawRecords(2,turnedMesh.cartridge.length));powerArt=nativeEffects.power(turnedMesh);
+ cartridgeArt=submitEffectMesh(2,turnedMesh.cartridge);
+ powerArt=submitEffectMesh(1,turnedMesh.power,turnedMesh.powerVertices);
  if(wosyHome)bootRenderer=createVisorBoot(gl,program,programPlan.sources(7),visorArt,sceneRender);
  hologramControls=createHologramControls(gl,program,programPlan.sources(8),menuPolicy,controlInk,sceneRender);
  document.documentElement.dataset.wosyHologram="";

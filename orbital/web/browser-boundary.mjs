@@ -905,74 +905,36 @@ export async function bindTurnedMesh(module,links){
   powerPose(visible){power=null;api.power_pose(Number(visible));return power;}};
 }
 
-// Core geometry API handles.
-export function bindBrowserEffects(gl,program,pipelines,policy){
+// Native vertex arrays and borrowed uniform/auxiliary inputs.
+export function nativeEffectGraphics(gl,program,pipelines,policy){
  function mesh(role,vertices,indices){
-  const vao=gl.createVertexArray(),buffer=data=>data?gl.createBuffer():null;
-  const resources=[vao,buffer(vertices),vertices,buffer(indices),indices,null];
+  const allocate=data=>data?gl.createBuffer():null;
+  const vao=gl.createVertexArray(),resources=[vao,allocate(vertices),vertices,allocate(indices),indices,null];
   policy.withNativePort(nativeWebGLPort(gl,null,[],resources),policy.fxMesh,role,+!!vertices,+!!indices);
-  return vao;
+  return {vao,count:indices?.length??0};
  }
- function make(role){
-  const shader=pipelines.create(role,program);
-  const resources=[],port=nativeWebGLPort(gl,shader.p,[],resources);
-  const execute=(program,...args)=>policy.withNativePort(port,program,...args);
-  execute(policy.effectLocations,role);
-  function draw(vao,count){
-   resources[0]=vao;
-   execute(policy.effectCommands,role,count);
-  }
-  return {shader,execute,draw,resources};
- }
- return {
-  reentry(vertices,count){
-   const role=0,{execute,draw}=make(role),vao=mesh(role,vertices);
-   return (sample,basis,optics,roll)=>{
-    execute(policy.fxReentry,...sample.subarray(0,14),...basis,...optics,...roll);
-    draw(vao,count);
-   };
-  },
-  power(model){
-   const role=1,vao=mesh(role,model.power),{shader,execute,draw}=make(role);
-   return (bind,clip,sun,center,extent,reach)=>{
-    bind(shader);
-    execute(policy.fxPower,...center,...extent,...sun,Number(reach),...clip);
-    draw(vao,model.powerVertices);
-   };
-  },
-  cartridge(model,count){
-   const role=2,vao=mesh(role,model.cartridge),{shader,execute,draw}=make(role);
-   return (bind,clip,sun,center,extent,heading,reach,fill)=>{
-    bind(shader);
-    execute(policy.fxCartridge,...center,...extent,...model.rotation(heading),...sun,Number(Boolean(reach)),fill,...clip);
-    draw(vao,count);
-   };
-  },
-  async debris(asset,decode,cache,deadline,diagnostic){
-   const response=await fetch(asset,{signal:AbortSignal.timeout(deadline),cache});
-   if(!response.ok)throw Error(diagnostic);
-   const meshes=decode(await response.arrayBuffer()),role=3;
-   const {shader,execute,draw,resources}=make(role);
-   const native=new Map(Array.from(meshes,([id,{verts,indices}])=>[id,{vao:mesh(role,verts,indices),count:indices.length}]));
-   return (bind,clip,sun,pose)=>{
-    const row=native.get(pose?.id);if(!row)return;
-    bind(shader);
-    resources[1]=pose.axes;
-    execute(policy.fxDebris,...pose.center,Number(pose.reachable),pose.radius,...sun,...clip);
-    draw(row.vao,row.count);
-   };
-  },
-  sparks(){
-   const role=4,{shader,execute,draw,resources}=make(role);
-   const vao=gl.createVertexArray();
-   return (bind,clip,frame)=>{
-    bind(shader);
-    resources[1]=frame.points;
-    execute(policy.fxSparks,frame.strength,...clip);
-    draw(vao,policy.sparkCount());
-   };
-  }
- };
+ return {mesh,bind(role,initialMesh){
+  const shader=pipelines.create(role,program),resources=[];
+  const port=nativeWebGLPort(gl,shader.p,[],resources), record=new Float64Array(policy.effectInputWidth(role));
+  policy.withNativePort(port,policy.effectLocations,role);
+  return (prepare,fields,auxiliary,entry=initialMesh)=>{
+   if(!entry)return;
+   let width=0;
+   for(const value of fields){
+    if(ArrayBuffer.isView(value)||Array.isArray(value)){record.set(value,width);width+=value.length;}
+    else record[width++]=value;
+   }
+   if(width!==record.length)throw new RangeError("Native uniform record width changed");
+   prepare?.(shader);
+   resources[0]=entry.vao;resources[1]=auxiliary;
+   policy.withNumericRecord(record,policy.withNativePort,port,policy.effectFrame,role,entry.count,width);
+  };
+ }};
+}
+export async function fetchNativeBytes(url,milliseconds,cache,error){
+ const response=await fetch(url,{signal:AbortSignal.timeout(milliseconds),cache});
+ if(!response.ok)throw Error(error);
+ return response.arrayBuffer();
 }
 
 // Contact atlas: Canvas2D and WebGL receipt sink.

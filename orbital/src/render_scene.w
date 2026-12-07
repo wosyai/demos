@@ -403,6 +403,20 @@ unit(i32,i32) scene_effect_commands=fn(role,count){
  native_gl.execute(9,0,0.0,0.0,0.0,0.0);
  effect_commands(role,0,scene_fx_step(role,-1),core.sint_to_float<f64>(count),0.0,0.0);
 };
+# OWNERSHIP: inspect native frame inputs and submit uniforms/geometry on the WOSY draw plan.
+i32(i32) scene_effect_input_width=fn(role){
+ if(role==0){22}else{if(role==1){12}else{if(role==2){15}else{if(role==3){10}else{if(role==4){3}else{-1}}}}}
+};
+unit(i32,i32,i32) scene_effect_frame=fn(role,count,width){
+ if(width>0&&width==scene_effect_input_width(role)){
+  if(role==0){scene_fx_reentry(render_record.float_at(0),render_record.float_at(1),render_record.float_at(2),render_record.float_at(3),render_record.float_at(4),render_record.float_at(5),render_record.float_at(6),render_record.float_at(7),render_record.float_at(8),render_record.float_at(9),render_record.float_at(10),render_record.float_at(11),render_record.float_at(12),render_record.float_at(13),render_record.float_at(14),render_record.float_at(15),render_record.float_at(16),render_record.float_at(17),render_record.float_at(18),render_record.float_at(19),render_record.float_at(20),render_record.float_at(21));};
+  if(role==1){scene_fx_power(render_record.float_at(0),render_record.float_at(1),render_record.float_at(2),render_record.float_at(3),render_record.float_at(4),render_record.float_at(5),render_record.float_at(6),render_record.float_at(7),render_record.float_at(8),render_record.float_at(9),render_record.float_at(10),render_record.float_at(11));};
+  if(role==2){scene_fx_cartridge(render_record.float_at(0),render_record.float_at(1),render_record.float_at(2),render_record.float_at(3),render_record.float_at(4),render_record.float_at(5),render_record.float_at(6),render_record.float_at(7),render_record.float_at(8),render_record.float_at(9),render_record.float_at(10),render_record.float_at(11),render_record.float_at(12),render_record.float_at(13),render_record.float_at(14));};
+  if(role==3){scene_fx_debris(render_record.float_at(0),render_record.float_at(1),render_record.float_at(2),render_record.float_at(3),render_record.float_at(4),render_record.float_at(5),render_record.float_at(6),render_record.float_at(7),render_record.float_at(8),render_record.float_at(9));};
+  if(role==4){scene_fx_sparks(render_record.float_at(0),render_record.float_at(1),render_record.float_at(2));};
+  scene_effect_commands(role,if(role==4){scene_spark_count()}else{count});
+ };
+};
 f64 previous_shade=-1.0;
 i32(f64) scene_shade=fn(fraction){
  if(!(fraction==previous_shade)){previous_shade=fraction;1}else{0}

@@ -25,6 +25,14 @@ const relay=await bindRelayParts(game,await readFile(resolve(project,".wosy/arti
 const handPath=process.argv[4]??new URL("../.wosy/artifacts/apollo_hand/dev/main/main",import.meta.url);
 const hand=await bindApolloHandPolicy(game,await readFile(handPath));
 const rig=bindAvatarRig(game,produce=>{rigRow=null;produce();return rigRow;},hand,relay);
+const reports=[];
+const solve=hand.solvePose;
+hand.solvePose=(ports,...args)=>{
+ assert.equal(args.at(-1),false,'The production renderer does not request evaluation probes');
+ return solve({...ports,reportVector(side,...fields){
+  reports.push(side);return ports.reportVector(side,...fields);
+ },reportScalar(){throw Error("Unexpected proof-only scalar during native draw");}},...args);
+};
 const input=Array.from(frame);
 for(const [yaw,pitch] of [[undefined,null],[0,-0],[1.25,-.75],[NaN,-Infinity]]){
  input[21]=yaw;input[22]=pitch;
@@ -85,4 +93,5 @@ for(const [stockMode,body] of [[false,procedural],[true,stock]]){
   assert.equal(culling,false);
  }
 }
+assert.deepEqual(reports,[2,2,2,2],"Every draw retains helmet direction, and only the visible draw fact crosses the ABI");
 console.log("Actual pinned stock GLB and procedural avatar run stock/1P and 3P WOSY solve through native GL command transport");

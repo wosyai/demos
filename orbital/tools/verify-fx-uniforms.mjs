@@ -13,15 +13,26 @@ const gl={
  uniform2f(loc,x,y){uniform('2f',loc,x,y);},uniform2fv(loc,vs){uniform('2fv',loc,...vs);},
  uniform3fv(loc,vs){uniform('3fv',loc,...vs);},uniform4fv(loc,vs){uniform('4fv',loc,...vs);},
  uniformMatrix3fv(loc,transpose,vs){uniform('m3',loc,transpose,...vs);},
+ bindVertexArray(vao){calls.push(['vao',vao]);},drawArrays(...a){calls.push(['draw',...a]);},drawElements(...a){calls.push(['indexed',...a]);},
+ depthMask(v){calls.push(['depth',v]);},enable(n){calls.push(['enable',n]);},disable(n){calls.push(['disable',n]);},
+ blendFunc(...a){calls.push(['blend',...a]);},isEnabled(){return true;},getParameter(){return true;},
+ DEPTH_WRITEMASK:2930,CULL_FACE:2884,
 };
 const verify=(role,method,input,names,expected,buffer)=>{
  calls.length=0;
- const resources=buffer?[null,buffer]:[];
+ const resources=[{},buffer];
  const port=nativeWebGLPort(gl,{},[],resources);
  policy.withNativePort(port,policy.effectLocations,role);
  assert.deepEqual(calls.splice(0),names.map(name=>['location',name]));
  policy.withNativePort(port,policy[method],...input);
  assert.deepEqual(calls,expected);
+ policy.withNativePort(port,policy.effectCommands,role,role===4?96:24);
+ const ordered=calls.splice(0);
+ assert.equal(policy.effectInputWidth(role),input.length);
+ policy.withNumericRecord(Float64Array.from(input),policy.withNativePort,port,policy.effectFrame,role,24,input.length);
+ assert.deepEqual(calls.splice(0),ordered);
+ policy.withNumericRecord(input,policy.withNativePort,port,policy.effectFrame,role,24,input.length-1);
+ assert.deepEqual(calls,[],'partially populated frame must not touch GL');
 };
 const seq=(n)=>Array.from({length:n},(_,index)=>index+1);
 verify(0,'fxReentry',seq(22),['origin','axis','crossX','crossY','basis','optics','roll','heat','clock'],[
