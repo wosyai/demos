@@ -581,6 +581,41 @@ export function nativeArrayTexture({gl,document,texture,slot,images,source,recip
  source(images);
 }
 
+export function nativeImageTextures({gl,document,describe,seed,withPort,transfer,url,weight,published,failed,alive,makeImage=()=>new Image()}){
+ const textures=Array.from({length:describe(-1,0)},(_,slot)=>{
+  const texture=gl.createTexture(),pixels=Uint8Array.from({length:seed(slot,-1)},(_,lane)=>seed(slot,lane));
+  nativeResourceTransfer(gl,withPort,texture,pixels,transfer,slot,0);
+  return texture;
+ });
+ requireCleanGpu(gl);
+ for(let row=0;row<describe(-1,1);row++){
+  if(!describe(row,0))continue;
+  const slot=describe(row,1),source=describe(row,2),failure=describe(row,3),quality=describe(row,4);
+  const image=makeImage();
+  image.onerror=error=>{if(alive())failed(failure,error);};
+  image.onload=()=>{
+   if(!alive())return;
+   try{
+    requireCleanGpu(gl);
+    const facts=[image.width,image.height],choice=quality?weight(0,quality,...facts):1;
+    if(!choice)return;
+    let pixels=image;
+    if(choice===2){
+     pixels=document.createElement("canvas");
+     pixels.width=weight(1,quality,...facts);pixels.height=weight(2,quality,...facts);
+     const ctx=pixels.getContext("2d");
+     ctx.imageSmoothingQuality=["low","medium","high"][weight(4,quality,...facts)];
+     ctx.drawImage(image,0,0,pixels.width,pixels.height);
+    }
+    nativeResourceTransfer(gl,withPort,textures[slot],pixels,transfer,slot,1);
+    requireCleanGpu(gl);
+    published(slot,quality,facts);
+   }catch(error){failed(failure,error);}
+  };
+  image.src=url(source);
+ }
+ return textures;
+}
 export async function bindSceneRenderPolicy(bytes,label="",environment=globalThis){
  let wasm,packet={},earthCss;
  let colorEffect,overlayEffect;

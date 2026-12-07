@@ -657,6 +657,38 @@ f64(i32) scene_css_inset=fn(n){
 i32(i32,i32) scene_photo_seed=fn(asset,lane){
  if(asset!=3){0}else{if(lane==0){150}else{if(lane==3){255}else{128}}}
 };
+i32(i32,i32,i32) scene_celestial_load=fn(row,lane,effects){
+ if(row<0){if(lane==0){2}else{3}}else{if(lane==0){
+  if(row==0){effects&1}else{if(row==1){1}else{if(row==2){(effects>>1)&1}else{0}}}
+ }else{if(lane==1){if(row==2){1}else{0}}
+ else{if(lane==2){if(row==0){-1}else{if(row==1){39}else{40}}}
+ else{if(lane==3){if(row==2){13}else{11}}
+ else{if(lane==4){if(row==2){0}else{row+1}}else{0}}}}}}
+};
+i32(i32,i32) scene_celestial_seed=fn(slot,lane){
+ if(lane<0){if(slot==0){3}else{4}}else{scene_photo_seed(if(slot==0){1}else{3},lane)}
+};
+unit(i32,i32) scene_celestial_transfer=fn(slot,operation){
+ bool alpha=slot!=0;
+ f64 format=if(alpha){6408.0}else{6407.0};
+ native_gl.execute(5,0,if(alpha){9.0}else{1.0},0.0,0.0,0.0);
+ if(operation==0){
+  native_gl.execute(50,1,format,format,1.0,1.0);
+  native_gl.execute(26,0,10241.0,9729.0,0.0,0.0);
+  if(alpha){
+   native_gl.execute(26,0,10240.0,9729.0,0.0,0.0);
+   native_gl.execute(26,0,10242.0,33071.0,0.0,0.0);
+   native_gl.execute(26,0,10243.0,33071.0,0.0,0.0);
+  };
+ }else{
+  native_gl.execute(48,1,format,format,5121.0,0.0);
+  if(!alpha){
+   native_gl.execute(49,0,0.0,0.0,0.0,0.0);
+   native_gl.execute(26,0,10241.0,9987.0,0.0,0.0);
+   native_gl.execute(26,0,10243.0,33071.0,0.0,0.0);
+  };
+ };
+};
 i32 celestial_ready=0;
 i32(i32) scene_photo_status=fn(uploaded){
  if(uploaded==1||uploaded==3){celestial_ready=celestial_ready|(1<<(uploaded-1));};
@@ -673,6 +705,10 @@ i32(i32) scene_epoch=fn(op){
  if(op==4){shadow_pending=true;};
  if(op==5){shadow_pending=false;};
  if(op==2){sky_epoch}else{if(op==6){if(shadow_pending){1}else{0}}else{world_epoch}}
+};
+unit(i32) scene_celestial_commit=fn(slot){
+ scene_photo_status(1+2*slot);
+ scene_epoch(if(slot==0){3}else{1});
 };
 i32(i32,i32,i32,i32,i32) scene_selection=fn(op,a,b,c,gpu){
  if(op==0){if(a!=0&&b!=0&&c!=0){1}else{0}}else{

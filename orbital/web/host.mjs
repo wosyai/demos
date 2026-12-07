@@ -1,4 +1,4 @@
-import {nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeFetchResourcePhase,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeArrayTexture,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
+import {nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeFetchResourcePhase,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeArrayTexture,nativeImageTextures,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
 import {nativeBootMemoryRecords,nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let warningDocument,missionDocument;
 
@@ -82,10 +82,6 @@ function uploadRequiredAsset(asset,upload){
   requireCleanGpu(gl);
   publish?.();
  }catch(cause){failRequiredAsset(asset,cause);}
-}
-function watchRequiredImage(image,asset,upload){
- image.onload=()=>uploadRequiredAsset(asset,()=>upload(image));
- image.onerror=error=>failRequiredAsset(asset,error);
 }
 const phase=()=>flightSession?.(0,0,0,0)??0;
 const canPlay=()=>Boolean(startup?.flight_activity(7));
@@ -1229,50 +1225,18 @@ try{
   const scanned=engine.globe_tiles(now,height)===1;
   return {row:tileRow,scanned};
  },relayPartsPolicy.earth,resource(79));
- earthTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,earthTexture);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,Uint8Array.from({length:3},(_,lane)=>sceneRender.photoSeed(1,lane)));
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
- function loadEarth(url,quality){
-  const earth=new Image();
-  watchRequiredImage(earth,11,()=>{
-   const facts=[quality,earth.width,earth.height,maxShadow],plan=engine.globe_photo(0,...facts);
-   if(!plan)return;
-   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,earthTexture);
-   let src=earth;
-   if(plan===2){
-    src=document.createElement("canvas");
-    src.width=engine.globe_photo(1,...facts);src.height=engine.globe_photo(2,...facts);
-    const ctx=src.getContext("2d");
-    ctx.imageSmoothingQuality=["low","medium","high"][engine.globe_photo(4,...facts)];ctx.drawImage(earth,0,0,src.width,src.height);
-   }
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src);
-  gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-   return ()=>{
-    engine.globe_photo(3,...facts);sceneRender.photoStatus(1);invalidate(3);
-   };
-  });
-  earth.src=url;
- }
- const low=sceneRender.earthAsset(getComputedStyle(main).getPropertyValue("--earth-fallback"),upgradedSky),photos=low.effects;
- if(photos&1)loadEarth(low.url,1);
- loadEarth(resource(39).href,2);
- moonTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,Uint8Array.from({length:4},(_,lane)=>sceneRender.photoSeed(3,lane)));
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
- requireCleanGpu(gl);
- if(photos&2){
-  const moon=new Image();
-  watchRequiredImage(moon,13,()=>{
-   gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,moonTexture);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,moon);
-   return ()=>{sceneRender.photoStatus(3);invalidate();};
-  });
-  moon.src=resource(40).href;
- }
+ const photos=sceneRender.earthAsset(getComputedStyle(main).getPropertyValue("--earth-fallback"),upgradedSky);
+ [earthTexture,moonTexture]=nativeImageTextures({
+  gl,document,describe:(row,lane)=>sceneRender.celestialLoad(row,lane,photos.effects),
+  seed:sceneRender.celestialSeed,withPort:sceneRender.withNativePort,transfer:sceneRender.celestialTransfer,
+  url:id=>id<0?photos.url:resource(id).href,
+  weight:(operation,quality,...dimensions)=>engine.globe_photo(operation,quality,...dimensions,maxShadow),
+  published:(slot,quality,dimensions)=>{
+   if(quality)engine.globe_photo(3,quality,...dimensions,maxShadow);
+   sceneRender.celestialCommit(slot);
+  },
+  failed:failRequiredAsset,alive:()=>!flightFailed()
+ });
  flightLifecycle(1);
  try{
   const load={
