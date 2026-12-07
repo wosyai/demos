@@ -1299,8 +1299,7 @@ try{
    const text=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));
    if(menuRows){
     const row=menuRows[slot]??=[];
-    if(part===5)row[4]+=text;
-    else row[part]=text;
+    row[part]=text;
    }else menuText+=text;
   },
   integer(n){menuText+=String(n);}

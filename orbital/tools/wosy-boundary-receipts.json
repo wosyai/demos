@@ -107,9 +107,6 @@
       "native_dom.style_pixel(&?menu_dimensions[4],3,page_y,precision)": 1,
       "native_dom.style_pixel(&?menu_dimensions[7],5,w,precision)": 1,
       "telemetry.text(destination,txt.data,core.int_trunc<u32>(txt.length))": 1,
-      "view.text(slot,4,s.data,core.int_trunc<u32>(s.length))": 1,
-      "view.text(slot,5,s.data,core.int_trunc<u32>(s.length))": 1,
-      "view.text(slot,5,separator.data,core.int_trunc<u32>(separator.length))": 1,
       "view.text(slot,part,s.data,core.int_trunc<u32>(s.length))": 1
     }
   },
