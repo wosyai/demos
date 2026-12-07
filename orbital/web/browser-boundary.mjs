@@ -2779,6 +2779,15 @@ export function nativeDocument(document){
   if(!/^[a-z][a-z0-9-]*$/.test(name))throw new RangeError("Invalid native document data name");
   return "data-"+name;
  };
+ const listenTarget=(target,slot,op,type)=>{
+  const dispatch=eventBinding;
+  if(!dispatch||slot<0||slot>1023||op<0||op>1023||!/^[a-z][a-z0-9:-]*$/.test(type))
+   throw new RangeError("Invalid native event declaration");
+  target.addEventListener(type,event=>{
+   const preceding=currentEvent;currentEvent=event;
+   try{return dispatch(slot,op,event);}finally{currentEvent=preceding;}
+  });
+ };
  const eventKey=which=>{
   if(which!==0&&which!==1)throw new RangeError("Invalid native keyboard field");
   return (which?currentEvent?.key:currentEvent?.code)??"";
@@ -2806,14 +2815,10 @@ export function nativeDocument(document){
   staged=new Map([[0,value]]);
   try{return draw(...args);}finally{staged=null;}
  },imports:{native_document:{
-  listen(slot,op,p,n,v,w){
-   const target=element(p,n),type=read(v,w),dispatch=eventBinding;
-   if(!dispatch||slot<0||slot>1023||op<0||op>1023||!/^[a-z][a-z0-9:-]*$/.test(type))
-    throw new RangeError("Invalid native element event declaration");
-   target.addEventListener(type,event=>{
-    const preceding=currentEvent;currentEvent=event;
-    try{return dispatch(slot,op,event);}finally{currentEvent=preceding;}
-   });
+  listen(slot,op,p,n,v,w){listenTarget(element(p,n),slot,op,read(v,w));},
+  listen_global(scope,slot,op,v,w){
+   if(scope!==0&&scope!==1)throw new RangeError("Invalid native global event target");
+   listenTarget(scope===0?document.defaultView:document,slot,op,read(v,w));
   },
   keyboard_length:which=>eventKey(which).length,
   keyboard_unit(which,index){

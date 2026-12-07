@@ -1027,8 +1027,6 @@ function flightKeyboard(e,down){
   case 6:engine.network_release();updateNetworkHud();updateNetworkTouch();break;
  }
 }
-window.addEventListener("keydown",e=>flightKeyboard(e,true));
-window.addEventListener("keyup",e=>flightKeyboard(e,false));
 const pauseDialog=$("pause"),menuButton=$("menu");
 const quality=$("render-quality"),qualityLabel=quality.parentElement;
 quality.addEventListener("change",()=>{
@@ -1114,9 +1112,7 @@ function sendEscape(kind,e){
  else if(action===3)flightLifecycle(8);
  else if(action===4)flightLifecycle(16);
 }
-window.addEventListener("keyup",e=>{if(escapeKey(e))sendEscape(1,e);});
 window.addEventListener("blur",()=>sendEscape(2));
-window.addEventListener("keydown",e=>{if(escapeKey(e))sendEscape(0,e);});
 pauseDialog.addEventListener("cancel",e=>sendEscape(4,e));
 $("quality-toggle").onclick=()=>{
  quality.selectedIndex=sceneRender.quality(1,nativeQuality);
@@ -1246,6 +1242,8 @@ try{
  nativeStyle.attach(menuPolicy.memory);
  menuPolicy._start();
  menuDOM.registerEvents((slot,command,event)=>flightLifecycle(command,slot,event),menuPolicy.flight_command_document);
+ const keyboardActions=[flightKeyboard,(event,down)=>{if(escapeKey(event))sendEscape(Number(!down),event);},missionKeyboard];
+ menuDOM.registerEvents((slot,edge,event)=>keyboardActions[slot](event,Boolean(edge)),menuPolicy.keyboard_document_bindings);
  hudEffects.coastCopy=menuString("coast_copy").text;
  $("coast").textContent=hudEffects.coastCopy;
  if(flags&128)timing=setupTiming();
@@ -1491,8 +1489,6 @@ function missionKeyboard(e,down){
    secondaryInput(2,0,e);
  }else if(intent&&forwardMissionShortcut(intent)&&down)e.preventDefault();
 }
-window.addEventListener("keydown",e=>missionKeyboard(e,true));
-window.addEventListener("keyup",e=>missionKeyboard(e,false));
 window.addEventListener("blur",()=>forwardMissionShortcut(2));
 const touchReceipts=new Int32Array(missionPolicy.mission_touch_count());
 function networkInput(i,op,e){

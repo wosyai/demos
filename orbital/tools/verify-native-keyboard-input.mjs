@@ -22,3 +22,23 @@ port.observeEvent({code:"Numpad2",key:"💫"},()=>{
 });
 assert.equal(length(1),0);
 console.log("PASS unchanged native keyboard reads, UTF-16, nesting and exception cleanup");
+const nativeGlobalCalls=[];
+const nativeGlobalTargets=[];
+const scoped=nativeDocument({
+ documentElement:{},
+ defaultView:{addEventListener:(type,callback)=>nativeGlobalTargets.push(["window",type,callback])},
+ addEventListener:(type,callback)=>nativeGlobalTargets.push(["document",type,callback])
+});
+const memory=new WebAssembly.Memory({initial:1});
+const type=new TextEncoder().encode("dragover");
+new Uint8Array(memory.buffer,64,type.length).set(type);
+scoped.attach(memory);
+const modes=scoped.imports.native_document;
+scoped.registerEvents((slot,operation,event)=>nativeGlobalCalls.push([slot,operation,event.target]),()=>{
+ modes.listen_global(0,6,3,64,type.length);
+ modes.listen_global(1,2,8,64,type.length);
+ assert.throws(()=>modes.listen_global(8,1,1,64,type.length),RangeError);
+});
+for(const [target,type,dispatch] of nativeGlobalTargets){assert.equal(type,"dragover");dispatch({target});}
+assert.deepEqual(nativeGlobalCalls,[[6,3,"window"],[2,8,"document"]]);
+console.log("PASS unchanged generic scoped native event transport for unrelated drag targets");

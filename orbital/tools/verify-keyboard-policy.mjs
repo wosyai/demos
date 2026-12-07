@@ -6,13 +6,13 @@ import {nativeWasi,nativeDocument} from '../web/browser-boundary.mjs';
 const w=new WebAssembly.Module(readFileSync(process.argv[2]));
 const plaqueLink={},plaqueStart={},plaqueControls={};
 const ids={"wosy-plaque-link":plaqueLink,"wosy-start-action":plaqueStart,"wosy-controls-action":plaqueControls};
-const bindings=[],calls=[];
+const bindings=[],calls=[],browserEvents=[];
 const routes=[
  ["menu",0,7],["resume",0,8],["pause-options",0,17],["pause-controls",0,18],["pause-back",0,19],
  ["pause-restart",0,6],["start",0,4],["training",1,4],["reentry",2,4],
 ];
 for(const [id] of routes)ids[id]={addEventListener:(type,action)=>bindings.push([id,type,action])};
-const menuDOM=nativeDocument({documentElement:{},getElementById:id=>ids[id]??null});
+const menuDOM=nativeDocument({documentElement:{},getElementById:id=>ids[id]??null,defaultView:{addEventListener:(type,call)=>browserEvents.push([type,call])}});
 const imports={wasi_snapshot_preview1:nativeWasi('Menu Presentation'),...menuDOM.imports};
 for(const {module,name} of WebAssembly.Module.imports(w))(imports[module]??={})[name]??=()=>0;
 const {keyboard_flight:f,keyboard_mission:m,keyboard_escape:esc,_start}=new WebAssembly.Instance(w,imports).exports;
@@ -23,6 +23,13 @@ menuDOM.registerEvents((slot,command,event)=>calls.push([event.origin,slot,comma
 assert.deepEqual(bindings.map(([id,type])=>[id,type]),routes.map(([id])=>[id,"click"]));
 for(const [origin,,action] of bindings)action({origin});
 assert.deepEqual(calls,routes);
+const routesByEvent={keydown:[[0,1],[1,1],[2,1]],keyup:[[0,0],[1,0],[2,0]]};
+const browserCalls=[];
+menuDOM.registerEvents((slot,edge,event)=>browserCalls.push([event.type,slot,edge]),menuPolicy.keyboard_document_bindings);
+assert.deepEqual(browserEvents.map(([event])=>event),["keydown","keyup","keyup","keydown","keydown","keyup"]);
+for(const type of ["keydown","keyup"])for(const [event,run] of browserEvents)if(event===type)run({type});
+for(const [event,routes] of Object.entries(routesByEvent))
+ assert.deepEqual(browserCalls.filter(([type])=>type===event).map(([,slot,edge])=>[slot,edge]),routes);
 const host=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
 const encoder=host.slice(host.indexOf('function keyCode('),host.indexOf('function flightKeyboard('));
 const {keyCode,keyMods,keyboardFocus,escapeKey}=vm.runInNewContext(
