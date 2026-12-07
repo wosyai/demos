@@ -892,7 +892,7 @@ export async function bindTurnedMesh(module,links){
 }
 
 // Core geometry API handles.
-export function bindBrowserEffects(gl,program,shaders,policy){
+export function bindBrowserEffects(gl,program,pipelines,policy){
  function mesh(role,vertices,indices){
   const vao=gl.createVertexArray(),buffer=data=>data?gl.createBuffer():null;
   const resources=[vao,buffer(vertices),vertices,buffer(indices),indices,null];
@@ -900,7 +900,7 @@ export function bindBrowserEffects(gl,program,shaders,policy){
   return vao;
  }
  function make(role){
-  const shader=program(shaders.get(role*2),shaders.get(role*2+1));
+  const shader=pipelines.create(role,program);
   const resources=[],port=nativeWebGLPort(gl,shader.p,[],resources);
   const execute=(program,...args)=>policy.withNativePort(port,program,...args);
   execute(policy.effectLocations,role);

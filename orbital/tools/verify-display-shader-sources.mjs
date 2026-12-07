@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {preparedOpeningShaders} from "./fixtures/opening-shader-fixture.mjs";
-import {composeShader} from "../web/browser-boundary.mjs";
+import {composeShader,nativeProgramRecipes} from "../web/browser-boundary.mjs";
 
 const root=new URL(process.env.ORBITAL_SOURCE_ROOT??"../",import.meta.url);
 const files=[
@@ -25,3 +25,7 @@ for(const [index,name] of files.entries()){
  assert.equal(produced.get(index),index<10?composeShader(shader,inputs[index%2]):shader,name);
 }
 console.log("PASS byte-identical 20 WOSY-selected effects, visor, control and common shader inputs");
+const programs=nativeProgramRecipes(new Map([[0,produced]]),fixtures.wasm.opening_display_pipeline);
+for(let slot=0;slot<5;slot++)assert.deepEqual(programs.sources(slot),[produced.get(slot*2),produced.get(slot*2+1)]);
+assert.deepEqual(programs.sources(fixtures.wasm.opening_visor_program()),[produced.get(14),produced.get(15)]);
+console.log("PASS exact shader pairs supplied by WOSY for the five flight programs and the visor");

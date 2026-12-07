@@ -661,6 +661,17 @@ i32(i32,i32) opening_program_source=fn(slot,lane){
   opening_program_lanes[core.int_extend<u64>(slot*4+lane)]
  }else{-1}}
 };
+i32() opening_visor_program=fn{5};
+i32(i32,i32) opening_display_pipeline=fn(slot,lane){
+ if(slot<0){if(slot== -1&&lane==0){6}else{-1}}else{
+  if(slot>5||lane<0||lane>3){-1}else{
+   if(lane==0||lane==2){0}else{
+    i32 source=if(slot==opening_visor_program()){14}else{2*slot};
+    source+(if(lane==3){1}else{0})
+   }
+  }
+ }
+};
 # OWNERSHIP: The opening prop fetches its shader pair only when selected by the opening route.
 i32(i32,i32) opening_prop_shader_load=fn(group,field){
  if(group==-1){1}else{if(group==0){

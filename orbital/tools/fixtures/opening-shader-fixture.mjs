@@ -23,5 +23,5 @@ export async function preparedOpeningShaders({
   return name;
  },wasm.opening_shader_load,name=>readFileSync(new URL(name,root),"utf8"),
  (slot,source)=>resources.set(slot,overrides.has(slot)?overrides.get(slot):source));
- return (name,packets,...args)=>shaders.produce(resources,packets,wasm[name],...args);
+ return Object.assign((name,packets,...args)=>shaders.produce(resources,packets,wasm[name],...args),{wasm});
 }

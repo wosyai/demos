@@ -1032,7 +1032,8 @@ try{
  ]);
  const displaySources=composeNativeBootShaderSources(document,shaderInputs,new Map(),openingBoot.opening_display_sources);
  sceneRender=await bindSceneRenderPolicy(await modules.bytes(17),rendererLabel);
- nativeEffects=bindBrowserEffects(gl,program,displaySources,sceneRender);
+ const displays=nativeProgramRecipes(new Map([[0,displaySources]]),openingBoot.opening_display_pipeline);
+ nativeEffects=bindBrowserEffects(gl,program,displays,sceneRender);
  const hardware=sceneRender.renderer(rendererLabel.length);rasterSoftware=hardware&1;detailHardware=hardware&2;
  modules.checked(1);modules.checked(0);
  const receiveRecord=[
@@ -1150,7 +1151,7 @@ try{
  hologramControls=createHologramControls(gl,program,programPlan.sources(8),menuPolicy,controlInk,sceneRender);
  document.documentElement.dataset.wosyHologram="";
  const fitText=await bindVisorText(await modules.bytes(16));
- visorInstrument=createVisorInstrument(gl,program,[displaySources.get(14),displaySources.get(15)],{fitText,art:visorArt,scene:sceneRender});
+ visorInstrument=createVisorInstrument(gl,program,displays.sources(openingBoot.opening_visor_program()),{fitText,art:visorArt,scene:sceneRender});
  pickEquipment=equipmentPicker(gl,programPlan.create(4,program),meshes,pointerPolicy,sceneRender);
  [skyTexture,skyFbo]=textureTarget(sceneRender.skyTarget);
  surfaceTexture=gl.createTexture();
