@@ -11,6 +11,40 @@ browser=extern wasm "render_scene_browser" {
 native_gl=extern wasm "native_webgl" {
  unit(i32,i32,f64,f64,f64,f64) execute;
  f64(i32) query;
+ unsafe unit(*?u8,i32,i32) define_uniform;
+};
+u8[21] camera_uniform_names=[101,121,101,98,97,115,105,115,111,112,116,105,99,115,101,118,97,114,111,108,108];
+unit() scene_camera_locations=fn{
+ unsafe{
+  native_gl.define_uniform(&?camera_uniform_names[0],3,0);
+  native_gl.define_uniform(&?camera_uniform_names[3],5,1);
+  native_gl.define_uniform(&?camera_uniform_names[8],6,2);
+  native_gl.define_uniform(&?camera_uniform_names[14],3,3);
+  native_gl.define_uniform(&?camera_uniform_names[17],4,4);
+ };
+};
+u8[61] orbit_uniform_names=[101,97,114,116,104,77,97,112,112,104,111,116,111,109,111,111,110,77,97,112,109,111,111,110,82,101,97,100,121,117,112,103,114,97,100,101,100,83,107,121,101,97,114,116,104,65,110,103,108,101,111,114,98,105,116,67,101,110,116,101,114];
+unit() scene_orbit_locations=fn{
+ unsafe{
+  native_gl.define_uniform(&?orbit_uniform_names[0],8,0);
+  native_gl.define_uniform(&?orbit_uniform_names[8],5,1);
+  native_gl.define_uniform(&?orbit_uniform_names[13],7,2);
+  native_gl.define_uniform(&?orbit_uniform_names[20],9,3);
+  native_gl.define_uniform(&?orbit_uniform_names[29],11,4);
+  native_gl.define_uniform(&?orbit_uniform_names[40],10,5);
+  native_gl.define_uniform(&?orbit_uniform_names[50],11,6);
+ };
+};
+u8[95] equipment_uniform_names=[101,113,117,105,112,109,101,110,116,73,100,101,113,117,105,112,109,101,110,116,82,97,105,108,67,117,101,101,113,117,105,112,109,101,110,116,83,117,114,102,97,99,101,69,112,115,105,108,111,110,101,113,117,105,112,109,101,110,116,83,117,114,102,97,99,101,84,97,103,115,101,113,117,105,112,109,101,110,116,76,111,119,101,113,117,105,112,109,101,110,116,72,105,103,104];
+unit() scene_equipment_locations=fn{
+ unsafe{
+  native_gl.define_uniform(&?equipment_uniform_names[0],11,0);
+  native_gl.define_uniform(&?equipment_uniform_names[11],16,1);
+  native_gl.define_uniform(&?equipment_uniform_names[27],23,2);
+  native_gl.define_uniform(&?equipment_uniform_names[50],20,3);
+  native_gl.define_uniform(&?equipment_uniform_names[70],12,4);
+  native_gl.define_uniform(&?equipment_uniform_names[82],13,5);
+ };
 };
 # OWNERSHIP: WOSY emits an ordered program bind and uniforms. Native reads
 # OWNERSHIP: opcodes and location slots; the values are already complete at the ABI.

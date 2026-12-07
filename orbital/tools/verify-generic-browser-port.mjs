@@ -9,12 +9,15 @@ const seen=[];
 const program={};
 const timeLocation={},seriesLocation={};
 const gl={
+ getUniformLocation:(id,name)=>{assert.equal(id,program);return {sample:timeLocation,seriesId:seriesLocation}[name];},
  useProgram:id=>seen.push(['program',id]),
  uniform2fv:(location,value)=>seen.push(['vector',location,value]),
  uniform1i:(location,value)=>seen.push(['int',location,value]),
 };
+dispatch.attach(instance.exports.memory);
 instance.exports._start();
-const port=nativeWebGLPort(gl,program,[timeLocation,seriesLocation]);
+const port=nativeWebGLPort(gl,program);
+dispatch.withNativePort(port,instance.exports.declare_plot_input);
 assert.throws(()=>port.execute(46,0,0,0,0,0),RangeError);
 assert.throws(()=>port.execute(1,2,0,0,0,0),RangeError);
 assert.throws(()=>instance.exports.show_sample(.125,2.75,4),/outside a submission/);

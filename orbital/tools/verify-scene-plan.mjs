@@ -16,7 +16,11 @@ for(const identity of ['scene program','sky program']){
  const observed=[];
  const gl=Object.fromEntries(['useProgram','uniform1i','uniform2fv','uniform3f','uniform4f'].map(
    op=>[op,(...args)=>observed.push([op,...args])]));
- const port=nativeWebGLPort(gl,identity,[11,12,13,14,15]);
+ const names=['eye','basis','optics','eva','roll'],declared=[];
+ gl.getUniformLocation=(program,name)=>{assert.equal(program,identity);declared.push(name);return 11+names.indexOf(name);};
+ const port=nativeWebGLPort(gl,identity);
+ render.withNativePort(port,render.cameraLocations);
+ assert.deepEqual(declared,names);
  render.withNativePort(port,render.cameraCommands,-1,2,-3,.9,-.1,.7,.3,1.9,2.3,1,0,1);
  assert.deepEqual(observed,[
   ['useProgram',identity],['uniform3f',11,-1,2,-3],['uniform4f',12,.9,-.1,.7,.3],

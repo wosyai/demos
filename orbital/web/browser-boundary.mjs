@@ -206,7 +206,7 @@ export function requireCleanGpu(gl){
 
 // Fixed WebGL operations. Slot identities and values are prescribed by the
 // producer; these bindings do not know which part of the game is drawing.
-export function nativeWebGLPort(gl,program,locations,resources=[]){
+export function nativeWebGLPort(gl,program,locations=[],resources=[]){
  const operations=[
   ()=>gl.useProgram(program),
   (loc,x)=>gl.uniform1i(loc,x),
@@ -236,6 +236,10 @@ export function nativeWebGLPort(gl,program,locations,resources=[]){
     throw new RangeError("Invalid native WebGL opcode or slot");
    return command(resource?slot:(locations[slot]??null),x,y,z,w);
   },
+  defineUniform(slot,name){
+   if(slot<0||slot>=256||slot in locations)throw new RangeError("Invalid native WebGL location declaration");
+   locations[slot]=gl.getUniformLocation(program,name);
+  },
   query(id){
    const operation=read[id];
    if(!operation)throw new RangeError("Invalid native WebGL observation");
@@ -245,12 +249,18 @@ export function nativeWebGLPort(gl,program,locations,resources=[]){
 }
 // A module may use this without knowing any other component or host object.
 export function nativeWebGLDispatch(){
- let receiver;
+ let receiver,memory;
+ const utf8=new TextDecoder('utf-8',{fatal:true});
  return {
+  attach(wasmMemory){memory=wasmMemory;},
   imports:{native_webgl:{
    execute(...record){
     if(!receiver)throw new Error("Native WebGL command outside a submission");
     receiver.execute(...record);
+   },
+   define_uniform(pointer,length,slot){
+    if(!receiver||!memory||length<1||length>4096)throw new Error("Invalid native WebGL location declaration");
+    receiver.defineUniform(slot,utf8.decode(new Uint8Array(memory.buffer,pointer,length)));
    },
    query(id){
     if(!receiver)throw new Error("Native WebGL observation outside a submission");
@@ -279,7 +289,7 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
    suitAddress=p;eyeAddress=e;
   }
  }});
- wasm=instance.exports;
+ wasm=instance.exports;dispatch.attach(wasm.memory);
  wasm._start();wasm.scene_suit_wire();
  const api=Object.fromEntries(Object.keys(wasm).filter(k=>k.startsWith("scene_")).map(k=>[
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]
@@ -722,11 +732,11 @@ let equipment_pick_glsl1,equipment_pick_glsl2;
 export let targetSurface;
 export let pickFragment;
 export function bindEquipment(gl,locations,row,visible,scenePolicy){
- const port=locations.selectionPort??=nativeWebGLPort(gl,locations.p,[
-  locations.equipmentId,locations.equipmentRailCue,locations.equipmentSurfaceEpsilon,
-  locations.equipmentSurfaceTags,locations.equipmentLow,locations.equipmentHigh,
- ]);
- return scenePolicy.withNativePort(port,scenePolicy.equipmentCommands,visible,row[8],...row.subarray(9,15));
+ if(!locations.selectionPort){
+  locations.selectionPort=nativeWebGLPort(gl,locations.p);
+  scenePolicy.withNativePort(locations.selectionPort,scenePolicy.equipmentLocations);
+ }
+ return scenePolicy.withNativePort(locations.selectionPort,scenePolicy.equipmentCommands,visible,row[8],...row.subarray(9,15));
 }
 export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
  const fbo=gl.createFramebuffer(),color=gl.createRenderbuffer(),depth=gl.createRenderbuffer(),sample=new Uint8Array(4);

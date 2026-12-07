@@ -515,7 +515,9 @@ run_runner = "render_scene_test"
 [targets.render_scene.artifacts.main.profiles.dev.exports]
 scene_plan = "scene_plan"
 scene_camera_commands = "scene_camera_commands"
+scene_camera_locations = "scene_camera_locations"
 scene_orbit_commands = "scene_orbit_commands"
+scene_orbit_locations = "scene_orbit_locations"
 scene_render_color = "scene_render_color"
 scene_render_overlays = "scene_render_overlays"
 scene_color_step = "scene_color_step"
@@ -530,6 +532,7 @@ scene_zoom_key = "scene_zoom_key"
 scene_equipment_id = "scene_equipment_id"
 scene_equipment_surface = "scene_equipment_surface"
 scene_equipment_commands = "scene_equipment_commands"
+scene_equipment_locations = "scene_equipment_locations"
 scene_renderer = "scene_renderer"
 scene_timing_renderer = "scene_timing_renderer"
 scene_material = "scene_material"
@@ -595,6 +598,7 @@ builder = "generic_browser_demo"
 run_runner = "render_scene_test"
 
 [targets.generic_browser_demo.artifacts.main.profiles.dev.exports]
+declare_plot_input = "declare_plot_input"
 show_sample = "show_sample"
 
 [targets.generic_browser_demo.profiles.dev]
