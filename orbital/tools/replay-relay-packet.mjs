@@ -91,6 +91,8 @@ verifyPacket('start');
 const cadence=Number(process.env.VISUAL_HZ??60),skip=Boolean(process.env.CULL);
 const hash=createHash("sha256"); let ticks=0, carried=0, draws=0;
 let maxBrace=0,maxClosure=0,poseRows=0,physicalMassRows=0;
+const cartridgeRender={gripFrames:0,seatFrames:0,gripTravel:0,maxGripError:0};
+let initialGrip,receivedSocket;
 const sample=()=>{
  meshes?.sample();
  const p=S.slice(0,3);
@@ -104,6 +106,11 @@ const sample=()=>{
 const summary=()=>{
  const coverage=cargo.summary();assert(coverage.count>100&&coverage.phases.length>=4&&coverage.located>0&&coverage.hiddenScan>0);
  console.log('PASS real cargo rendering decisions from Kestrel through live route:',coverage);
+ if(process.argv.includes('--verify-cooling-grip')){
+  assert.ok(cartridgeRender.gripFrames>30&&cartridgeRender.seatFrames>10,JSON.stringify(cartridgeRender));
+  assert.ok(cartridgeRender.gripTravel>3&&cartridgeRender.maxGripError<.00003);
+  console.log('PASS Cooling cartridge draw follows the physical glove in flight, then stays on the socket:',cartridgeRender);
+ }
  if(process.argv.includes('--power')){meshes?.finish();ephemera?.finish();}
  memoryProfile?.summary();transferAudit?.report();
  console.log('POSEHASH',hash.digest("hex"),JSON.stringify({ticks,carried,draws,maxBrace,maxClosure,poseRows,physicalMassRows}));};
@@ -111,7 +118,26 @@ e=new Proxy({...raw},{get(obj,k){const f=obj[k];return k==='tick'?(...args)=>{
  const out=f(...args);verifyArc();
  if(args[0]===0)return out;
  ticks++;memoryProfile?.tick(ticks);
- if(V&&ticks%3===0)cargo(true,true,true,V.slice(38,41));
+ if(V&&ticks%3===0){
+  const {got}=cargo(S[15]===1&&S[32]!==1,true,true,V.slice(38,41));
+  if(process.argv.includes('--verify-cooling-grip')&&S[15]===1&&S[32]!==1){
+   const phase=raw.spare_descriptor(0);
+   if(phase===2){
+    assert.equal(got.located,1,'Held cartridge reaches the draw packet');
+    const row=sample();
+    const error=Math.hypot(...got.position.map((v,i)=>v-row[i]-.11*row[i+3]));
+    cartridgeRender.maxGripError=Math.max(cartridgeRender.maxGripError,error);
+    initialGrip??=got.position;
+    cartridgeRender.gripTravel=Math.max(cartridgeRender.gripTravel,Math.hypot(...got.position.map((v,i)=>v-initialGrip[i])));
+    cartridgeRender.gripFrames++;
+   }else if(phase>=3){
+    assert.equal(got.located,1,'Seated cartridge reaches the draw packet');
+    receivedSocket??=got.position;
+    assert.deepEqual(got.position,receivedSocket,'Seated cartridge stops following the pilot');
+    cartridgeRender.seatFrames++;
+   }
+  }
+ }
  if(ticks%3===0)ephemera?.(true,ticks%6===0,1,raw.kit_status());
  const held=raw.power_part(0)===3;
  if(held)carried++;
