@@ -182,11 +182,33 @@ vec3 orbitalStars(vec3 ray) {
  float satGas=canopy*frontSpurs;
  float glowBridge=visibleSide*exp(-skySquared((latitude-center-.035)/(.10+.10*fanOpen)))*
                   (.78+.22*smoothstep(.18,.71,fringe));
+ // Separate cloud complexes have their own headings, edges and scales;
+ // a thin galactic bridge connects them, but they do not just tint the
+ // same central contour. The domains are direction-space, continuous at
+ // the turn seam and resolvable at different angular magnifications.
+ float shoulderX=t+.58+.17*warp;
+ float shoulderY=warp-.167+.34*shoulderX+.063*(trunk-.5);
+ float shoulderMass=exp(-1.11*(skySquared(shoulderX/.26)+skySquared(shoulderY/.14)));
+ float flareX=t+.17-.57*warp;
+ float flareY=warp+.041-.52*flareX+.082*(tumbling-.5);
+ float flareMass=exp(-1.19*(skySquared(flareX/.29)+skySquared(flareY/.088)));
+ float emberX=t-.19-.25*warp;
+ float emberY=warp-.040+.92*emberX+.038*(ripple-.5);
+ float emberMass=exp(-1.10*(skySquared(emberX/.15)+skySquared(emberY/.13)));
+ float gasShape=clamp(.61*shoulderMass+.80*flareMass+.71*emberMass,0.,1.);
+ float billowEdges=smoothstep(.25,.74,.45*curls+.31*folds+.24*flecks);
+ float filamentEdges=smoothstep(.29,.76,.47*stringer+.36*flecks+.17*grain);
+ vec3 gasComplex=visibleSide*(
+   vec3(.42,.28,.60)*shoulderMass*(.24+.76*billowEdges)
+   +vec3(.65,.37,.34)*flareMass*(.45+.55*filamentEdges)
+   +vec3(.70,.44,.37)*emberMass*(.35+.65*billowEdges));
+ float taperBridge=.65+.27*gasShape+.13*billowEdges;
  // Emissive billows carry the same flow from large coherent structures to
  // narrow corrugations. Leave a floor so gas never becomes a cutout.
  vec3 backLight=mix(vec3(.28,.17,.34),vec3(.10,.26,.52),smoothstep(-.025,.115,warp+.05*roll));
- vec3 emission=.88*baseLight*(.77+.49*details+.37*highlight*band+.36*bodyFlow+.33*turbulence)
-              +vec3(.72,.47,.38)*.093*glowBridge
+ vec3 emission=.85*baseLight*taperBridge*(.77+.49*details+.37*highlight*band+.36*bodyFlow+.33*turbulence)
+              +vec3(.72,.47,.38)*.086*glowBridge
+              +.30*gasComplex
               +visibleSide*vec3(.71,.40,.46)*(.31*plume)
               +satGas*mix(vec3(.58,.30,.45),vec3(.16,.31,.67),hueSide)*.145
               +visibleSide*foreReach*band*(1.-microCluster)*vec3(.58,.36,.47)*.114
@@ -209,7 +231,7 @@ vec3 orbitalStars(vec3 ray) {
  float rearVein=ringGas*exp(-pow(abs(warp-.018-.077*billows+.021*ripple)/(.012+.012*secondary),1.42));
  float transmission=exp(-1.21*visibleSide*(mainDepth+.79*forkDepth)-.51*rearVein);
  vec3 dusk=vec3(.009,.020,.046);
- float galacticDensity=clamp(population*(.50+.50*microCluster)+.085*visibleSide*plume+.25*satGas,0.,1.);
+ float galacticDensity=clamp(population*(.50+.50*microCluster)+.085*visibleSide*plume+.25*satGas+.11*visibleSide*gasShape,0.,1.);
  vec3 integratedTint=mix(vec3(.24,.29,.47),vec3(.48,.37,.30),clamp(.92*hotShape,0.,1.));
  vec3 distant=starPopulation(uv,gx,gy,vec2(1536.,768.),71.3,mix(.018,.64,galacticDensity),.46,integratedTint*.23)
             +starPopulation(uv,gx,gy,vec2(3072.,1536.),91.6,mix(.015,.85,galacticDensity),.31,integratedTint*.34)
@@ -219,8 +241,14 @@ vec3 orbitalStars(vec3 ray) {
  vec3 sky=nebula+distant*(.10+.90*transmission);
  // Scattered nearby points are physically in front of the dust; they
  // remain independent of the distant galactic clusters.
- vec3 foreground=starPopulation(uv,gx,gy,vec2(512.,256.),13.8,.082,1.46,vec3(0.))
-               +starPopulation(uv,gx,gy,vec2(1024.,512.),43.3,.150,1.00,vec3(0.));
+ // Nearby stars are not a uniformly sprinkled sheet: a broad
+ // two-scale angular density field leaves recognizable sparse patches.
+ // It has no dependence on nebular emission or extinction.
+ float neighborhood=.70*dustCloud(q*6.2+vec3(10.4,1.7,8.0))
+                   +.30*dustCloud(q*17.0+vec3(3.1,21.8,5.2));
+ float cluster=smoothstep(.22,.78,neighborhood);
+ vec3 foreground=starPopulation(uv,gx,gy,vec2(512.,256.),13.8,mix(.053,.102,cluster),1.53,vec3(0.))
+               +starPopulation(uv,gx,gy,vec2(1024.,512.),43.3,mix(.082,.179,cluster),1.11,vec3(0.));
  // Foreground stars sit in front of the nebula. Blend toward their own
  // near-white light, without inheriting the tint or being veiled by dust.
  foreground=vec3(1.)-exp(-2.2*foreground);
