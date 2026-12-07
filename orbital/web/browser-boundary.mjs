@@ -148,30 +148,33 @@ export function createSuitAudio(options = {}) {
     for(let index=0;index<plan.channels;index++)plan.copyTo(buffer.getChannelData(index),index);
     return buffer;
   }
-  function stopArc() {
-    if (!liveArc) return;
-    const src=liveArc,gain=liveArcGain;
-    liveArc=liveArcGain=null;
-    gain.gain.value=0;
-    try { src.stop(); } catch {}
+  function stop(source){try{source.stop();}catch{}}
+  function voice(buffer,level,{loop=false,rate}={}){
+    const source=ctx.createBufferSource(),gain=ctx.createGain();
+    source.buffer=buffer;source.loop=loop;gain.gain.value=level;
+    if(rate!==undefined)source.playbackRate.value=rate;
+    source.connect(gain).connect(master);
+    source.onended=()=>{voices.delete(source);source.disconnect();gain.disconnect();};
+    if(!loop)voices.add(source);
+    return {source,gain};
   }
-  function setArc(level) {
+  function stopArc(){
+    if(!liveArc)return;
+    const source=liveArc;
+    liveArcGain.gain.value=0;liveArc=liveArcGain=null;
+    stop(source);
+  }
+  function setArc(level){
     const effect=command(4,running(),!!liveArc,!!arcLoop,level);
     if(!effect){stopArc();return;}
     if(effect!==1){
       if(effect===3)arcLoop=bufferFor(command(8),true);
-      const src=ctx.createBufferSource(),gain=ctx.createGain();
-      src.buffer=arcLoop;src.loop=true;gain.gain.value=0;
-      src.connect(gain).connect(master);
-      src.onended=()=>{src.disconnect();gain.disconnect();};
-      liveArc=src;liveArcGain=gain;src.start();
+      ({source:liveArc,gain:liveArcGain}=voice(arcLoop,0,{loop:true}));
+      liveArc.start();
     }
     liveArcGain.gain.value=synthesis.arcGain(level);
   }
-  function silence() {
-    stopArc();
-    for (const s of [...voices]) { try { s.stop(); } catch {} }
-  }
+  function silence(){stopArc();for(const source of [...voices])stop(source);}
   function setMuted(value) {
     const muted=!!value,silent=command(0,muted);
     if (master) master.gain.value = synthesis.masterGain(muted);
@@ -196,14 +199,8 @@ export function createSuitAudio(options = {}) {
   function emit(kind,contact,strength,serial,haptic) {
     const effect=command(5,running(),haptic);
     if(!effect)return 0;
-    const src = ctx.createBufferSource(), gain = ctx.createGain();
     if(command(9,buffers.has(kind)))buffers.set(kind,bufferFor(kind));
-    src.buffer = buffers.get(kind);
-    src.playbackRate.value = synthesis.playback(strength);
-    gain.gain.value = synthesis.gain(strength,contact);
-    src.connect(gain).connect(master);
-    src.onended = () => { voices.delete(src); src.disconnect(); gain.disconnect(); };
-    voices.add(src);  src.start();
+    voice(buffers.get(kind),synthesis.gain(strength,contact),{rate:synthesis.playback(strength)}).source.start();
     if (effect===2) {
       options.onHapticHint?.({ kind:synthesis.hapticKind(),strength,serial });
     }

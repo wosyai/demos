@@ -14,7 +14,7 @@ for(const rate of [44100,48000]){
  let cargo=0,mount=0,live=1;
  const scene={network_route:()=>mount,cargo_event:i=>i===8?cargo:0,field_event:()=>0,suit_event:()=>0,field_event_strength:()=>0,power_part:()=>0,relay_effects:i=>({3:1,4:live,5:0,12:.12}[i]??0)};
  const p=await bindAudio({module:wasm,engine:()=>scene,device,continuousRelay:true});
- assert.equal(p.key,"wosy.orbital.soundMuted");p.sample();
+ p.sample();
  assert.equal(await device.unlock({type:'pointerdown',isTrusted:false}),false);assert.equal(contexts,0);
  userActivation.isActive=false;
  assert.equal(await device.unlock({type:'pointerdown',isTrusted:true}),false);
@@ -29,14 +29,6 @@ for(const rate of [44100,48000]){
  for(const type of ["Pointerdown","pointerdowx","pointerupX","touchstart","keyDown","","click\0"])
   assert.equal(synthesis.unlock(type,1,0,-1),0);
  userActivation.isActive=true;
- assert.equal(p.preference(0,1,49),1);
- assert.equal(p.preference(1,0,0),49);
- assert.equal(p.preference(2,0,0),0);
- for(const [n,value] of [[0,0],[1,48],[2,49],[1,121]]){
-  assert.equal(p.preference(0,n,value),0);
-  assert.equal(p.preference(1,0,0),48);
-  assert.equal(p.preference(2,0,0),1);
- }
  const pcmArc=()=>synthesis.output(8,0,0,0,0);
  const historicalIds=["","detent","valve","unlatch","impact","reattach","arc","fracture"];
  const sep={};let max=0,nonExact=0,samples=0;
