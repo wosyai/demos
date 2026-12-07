@@ -74,23 +74,7 @@ const startupDiagnostic=slot=>timingTrace.text(()=>startup.flight_startup_diagno
 function failRequiredAsset(asset,cause){
  if(!(startup.flight_activity(5)&4))return;
  requiredAssetFailure=Error(timingTrace.text(()=>startup.flight_required_asset_copy(asset)),{cause});
- const count=startup.flight_fatal_step(-1,wosyHome);
- for(let slot=0;slot<count;slot++){
-  switch(startup.flight_fatal_step(slot,wosyHome)){
-   case 1:activity(3);break;
-   case 2:relayAudio.setActive(false);break;
-   case 3:releaseDesktopLook();break;
-   case 4:engine?.interface_command(2);break;
-   case 5:pauseDialog.close();break;
-   case 6:$("launch-settings").append(qualityLabel);break;
-   case 7:$("intro").hidden=false;break;
-   case 8:openingHostStatus(1,requiredAssetFailure.message);break;
-   case 9:for(const id of ["start","training","reentry"])$(id).disabled=true;break;
-   case 10:setOpeningFailure(requiredAssetFailure.message);break;
-   case 11:reportOpeningFailure();break;
-   case 12:console.error(requiredAssetFailure);break;
-  }
- }
+ startup.flight_fatal_dispatch(wosyHome);
 }
 function uploadRequiredAsset(asset,upload){
  if(flightFailed())return;
@@ -1075,7 +1059,19 @@ const lifecycleEffects=[
  ()=>engine.material_profile(),
  enabled=>relayAudio.setActive(Boolean(enabled)),
  flags=>invalidate(flags),
- ()=>invalidatePresentedPick()
+ ()=>invalidatePresentedPick(),
+ ()=>activity(3),
+ ()=>relayAudio.setActive(false),
+ ()=>releaseDesktopLook(),
+ ()=>engine?.interface_command(2),
+ ()=>pauseDialog.close(),
+ ()=>$("launch-settings").append(qualityLabel),
+ ()=>{$("intro").hidden=false;},
+ ()=>openingHostStatus(1,requiredAssetFailure.message),
+ ()=>{for(const id of ["start","training","reentry"])$(id).disabled=true;},
+ ()=>setOpeningFailure(requiredAssetFailure.message),
+ ()=>reportOpeningFailure(),
+ ()=>console.error(requiredAssetFailure)
 ];
 $("camera").onclick=()=>flightLifecycle(20);
 $("push-off").onclick=()=>secondaryInput(1,hudEffects.secondary);

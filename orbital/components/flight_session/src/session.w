@@ -290,6 +290,16 @@ i32(i32,i32) flight_fatal_step=fn(slot,branded){
  if(!asset_failed){0}else{
  if(slot<0){12}else{if(slot>=12||(slot==9&&opening.opening_failure(2,branded,0,1,0)==0)){0}else{slot+1}}}
 };
+unit(i32,i32,i32) fatal_effects=fn(slot,count,branded){
+ if(slot<count){
+  i32 command=flight_fatal_step(slot,branded);
+  if(command!=0){lifecycle_io.effect(42+command,0.0,0.0,0.0,0.0);};
+  fatal_effects(slot+1,count,branded);
+ };
+};
+unit(i32) flight_fatal_dispatch=fn(branded){
+ fatal_effects(0,flight_fatal_step(-1,branded),branded);
+};
 i32(i32,i32,i32) session_opening_failure=fn(operation,branded,selector_error){
  i32 reported=0;
  if((operation==0&&selector_error==0)||operation==1){
