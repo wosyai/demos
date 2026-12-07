@@ -34,7 +34,7 @@ vec3 starPopulation(vec2 uv,vec2 gx,vec2 gy,vec2 bins,float seed,float skyDensit
  float determinant=dx.x*dy.y-dx.y*dy.x;
  vec2 width=max(vec2(.001),abs(dx)+abs(dy));
  float footprint=max(width.x,width.y);
- float fade=1.-smoothstep(.45,.91,footprint);
+ float fade=1.-smoothstep(.55,1.17,footprint);
  if(fade<=0.||abs(determinant)<.00000001)return vec3(0.);
  float exists=dustSeed(vec3(cell,seed));
  if(exists>skyDensity)return vec3(0.);
@@ -44,11 +44,15 @@ vec3 starPopulation(vec2 uv,vec2 gx,vec2 gy,vec2 bins,float seed,float skyDensit
  // stays a point at high zoom instead of stretching a texel or a sprite.
  vec2 offset=vec2(dy.y*delta.x-dy.x*delta.y,dx.x*delta.y-dx.y*delta.x)/determinant;
  float light=dustSeed(vec3(cell,seed+31.2));
- float radius=.68+.38*light;
+ float radius=.95+.75*light;
  vec2 cover=(integratedTent((offset+.5)/radius)-integratedTent((offset-.5)/radius))*radius;
  float temperature=dustSeed(vec3(cell,seed+61.9));
  vec3 spectrum=mix(vec3(1.,.88,.73),vec3(.77,.88,1.),temperature);
- return spectrum*(cover.x*cover.y*fade*peak*(.24+.76*light*light));
+  // The very brightest stars keep a restrained subpixel halo. Most remain
+ // white, with a slight warm/cool tint rather than the colour of the dust.
+ vec2 halo=(integratedTent((offset+.5)/(radius*1.8))-integratedTent((offset-.5)/(radius*1.8)))*(radius*1.8);
+ float shine=.29+.71*light*light;
+ return spectrum*fade*peak*(cover.x*cover.y*shine+.065*halo.x*halo.y*light*light);
 }
 
 vec3 orbitalStars(vec3 ray) {
@@ -60,10 +64,11 @@ vec3 orbitalStars(vec3 ray) {
  float angularPixel=max(length(dFdx(q)),length(dFdy(q)));
  // A wavy galactic plane plus independent wisps, dark lanes and bright
  // stellar nursery clouds. Fine structure appears only when resolvable.
- float warp=(dustCloud(q*3.3+vec3(7.2,2.8,4.1))-.5)*.24;
- float latitude=q.y+warp;
- float broad=exp(-abs(latitude)*9.);
- float lane=exp(-abs(latitude)*4.7);
+ float contour=dustCloud(q*3.3+vec3(7.2,2.8,4.1));
+ float drift=dustCloud(q*7.3+vec3(3.4,1.2,8.1));
+ float latitude=q.y+.24*q.z+.13*q.x+(contour-.5)*.42+(drift-.5)*.16;
+ float broad=exp(-abs(latitude)*5.8);
+ float lane=exp(-abs(latitude)*2.55);
  vec3 p=q*9.+vec3(3.4,5.7,7.2);
  float clumps=dustCloud(p);
  float folds=resolvedDust(p.yzx*2.31+vec3(2.7,9.1,4.8),angularPixel,21.);
@@ -71,20 +76,23 @@ vec3 orbitalStars(vec3 ray) {
  float filament=resolvedDust(p*10.6+vec3(8.1,1.2,3.7),angularPixel,96.);
  float grain=resolvedDust(p.yzx*23.+vec3(7.1,4.5,2.2),angularPixel,207.);
  float grit=resolvedDust(p.zxy*47.+vec3(.9,7.7,3.0),angularPixel,423.);
- float nebula=.28*clumps+.25*folds+.19*wisps+.13*filament+.10*grain+.05*grit;
+ float nebula=.22*clumps+.23*folds+.19*wisps+.15*filament+.13*grain+.08*grit;
  float cloud=smoothstep(.24,.74,nebula);
  float rupture=smoothstep(.25,.65,.59*folds+.41*wisps+latitude*1.65);
- float dust=lane*(.10+.40*broad)*cloud*mix(.32,1.,rupture);
+ float fineDust=.63+.37*smoothstep(.22,.74,.62*filament+.38*grain);
+ float plume=lane*(.14+.44*broad)*cloud;
+ float spur=.14*exp(-abs(latitude-.21*contour+.24*folds)*4.6)*smoothstep(.46,.72,.65*folds+.35*wisps);
+ float dust=(plume+spur)*mix(.30,1.,rupture)*fineDust;
  float coreRegion=.48+.52*smoothstep(-.63,.88,dot(q,vec3(.65,.05,-.76)));
- float warmth=smoothstep(.17,.47,dust)*coreRegion;
- vec3 blue=vec3(.17,.34,.78), mauve=vec3(.57,.29,.51), cream=vec3(1.,.72,.48);
+ float warmth=smoothstep(.13,.41,dust)*coreRegion;
+ vec3 blue=vec3(.22,.42,.75), mauve=vec3(.63,.38,.58), cream=vec3(1.,.80,.62);
  vec3 light=mix(mix(blue,mauve,smoothstep(.26,.75,clumps*.65+folds*.35)),cream,warmth);
- vec3 haze=1.34*dust*light+lane*vec3(.009,.015,.026)+vec3(.004,.008,.017);
+ vec3 haze=1.63*dust*light+lane*vec3(.009,.018,.032)+vec3(.009,.016,.031);
  float starDensity=clamp(.40*lane+.90*dust,0.,1.);
- vec3 stars=starPopulation(uv,gx,gy,vec2(512.,256.),13.8,mix(.037,.20,starDensity),.82)
-           +starPopulation(uv,gx,gy,vec2(1024.,512.),43.3,mix(.026,.28,starDensity),.42)
-           +starPopulation(uv,gx,gy,vec2(2048.,1024.),71.3,mix(.016,.36,starDensity),.26)
-           +starPopulation(uv,gx,gy,vec2(4096.,2048.),91.6,mix(.037,.42,starDensity),.17);
+ vec3 stars=starPopulation(uv,gx,gy,vec2(512.,256.),13.8,mix(.064,.24,starDensity),1.45)
+           +starPopulation(uv,gx,gy,vec2(1024.,512.),43.3,mix(.052,.31,starDensity),.89)
+           +starPopulation(uv,gx,gy,vec2(2048.,1024.),71.3,mix(.039,.40,starDensity),.53)
+           +starPopulation(uv,gx,gy,vec2(4096.,2048.),91.6,mix(.039,.43,starDensity),.29);
  return haze+1.16*stars;
 }
 vec3 orbitalMoon(vec3 backdrop,vec3 ray,vec3 sun) {

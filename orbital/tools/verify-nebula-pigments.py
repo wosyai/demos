@@ -42,7 +42,7 @@ def render(view):
  return rows[::-1,:,:3].copy()
 
 comparisons=[]
-for label,view in (('portrait',(2.12,.42,.82)),('zoom',(2.12,.42,.29)),('far',(2.12,.42,1.45))):
+for label,view in (('portrait beside the moon',(1.18,.605,.82)),('zoom beside the moon',(1.18,.605,.29)),('wide beside the moon',(1.18,.605,1.45))):
  pixels=render(view)
  assert np.array_equal(pixels,render(view)), 'same view must reproduce the same sky'
  assert not np.array_equal(pixels,render((view[0]+.03,*view[1:]))), 'sky must follow camera rotation'
@@ -50,8 +50,8 @@ for label,view in (('portrait',(2.12,.42,.82)),('zoom',(2.12,.42,.29)),('far',(2
  detail=g-gaussian_filter(g,2)
  peaks=np.count_nonzero((detail==maximum_filter(detail,3))&(detail>8))
  print(label,'luminance',round(g.mean(),2),'bright percentile',round(np.quantile(g,.99),2),'resolved points',peaks)
- assert 3<g.mean()<80 and np.quantile(g,.99)>20
- assert peaks>60
+ assert 12<g.mean()<45 and np.quantile(g,.99)>95
+ assert peaks>4500
  comparisons.append(pixels)
 if len(sys.argv)==2:
  Image.fromarray(np.concatenate(comparisons,axis=1)).save(sys.argv[1])
