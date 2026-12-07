@@ -115,7 +115,7 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     ],cwd=root,text=True))
     if len(set(resource_names))!=len(resource_names):
         raise ValueError('Duplicate resource names in the opening selector')
-    if any(not re.fullmatch(r'(?:assets|wasm)/[a-z0-9_.-]+',name) for name in resource_names):
+    if any(not re.fullmatch(r'(?:(?:assets|wasm)/[a-z0-9_.-]+|web/shaders/[A-Za-z0-9_.-]+\.glsl)',name) for name in resource_names):
         raise ValueError('Invalid resource names in the opening selector')
     def emit(logical):
         if logical in done:return done[logical]['url']

@@ -3,22 +3,10 @@ import {readShader,composeShader,interactionSurfaceMix,bindShader,compileWebGLPr
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
 async function initializeStationPrograms(){
- [view,skinVertex,glsl3,glsl4,glsl5,depthFS,sunCompare,glsl8,glsl9,glsl10,svs,glsl12,skyCopyFS,glslSky]=await Promise.all([
- readShader(new URL("./shaders/host-view-1.glsl",import.meta.url)),
- readShader(new URL("./shaders/host-skinVertex-2.glsl",import.meta.url)),
- readShader(new URL("./shaders/host-vs-3.glsl",import.meta.url)),
- readShader(new URL("./shaders/host-sunShader-4.glsl",import.meta.url)),
- readShader(new URL("./shaders/host-depthVS-5.glsl",import.meta.url)),
- readShader(new URL("./shaders/host-depthFS-6.glsl",import.meta.url)),
- readShader(new URL("./shaders/host-sunCompare-7.glsl",import.meta.url)),
- readShader(new URL("./shaders/host-earthLightingShader-8.glsl",import.meta.url)),
- readShader(new URL("./shaders/host-exteriorMaterial-9.glsl",import.meta.url)),
- readShader(new URL("./shaders/host-fs-10.glsl",import.meta.url)),
- readShader(new URL("./shaders/host-svs-11.glsl",import.meta.url)),
- readShader(new URL("./shaders/host-sfs-12.glsl",import.meta.url)),
- readShader(new URL("./shaders/host-skyCopyFS-13.glsl",import.meta.url)),
- readShader(new URL("./shaders/exterior-sky-airglow-exteriorSky-1.glsl",import.meta.url))
-]);
+ [view,skinVertex,glsl3,glsl4,glsl5,depthFS,sunCompare,glsl8,glsl9,glsl10,svs,glsl12,skyCopyFS,glslSky]=await Promise.all(
+  Array.from({length:openingBoot.opening_resource_count()-openingBoot.opening_asset_count()},(_,index)=>
+   readShader(nativeBootResource(document,openingBoot.opening_asset_count()+index)))
+ );
 }
 
 let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;

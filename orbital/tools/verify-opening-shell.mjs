@@ -60,11 +60,13 @@ for(const [search,branded] of cases){
  assert.equal(route,Number(branded),search);
  assert.equal(wasm.opening_resource(route),Number(branded),search);
  assert.equal(wasm.opening_asset_mask(route),branded?0x3ffff:0x3dfff,search);
- assert.equal(wasm.opening_asset_count(),Object.keys(assets).length);
- assert.deepEqual(Array.from({length:wasm.opening_asset_count()},(_,i)=>nativeBootResource(document,i).href),
+ assert.equal(wasm.opening_asset_count(),18);
+ assert.equal(wasm.opening_resource_count(),Object.keys(assets).length);
+ assert.equal(Object.keys(assets).slice(18).filter(x=>x.startsWith("web/shaders/")).length,14);
+ assert.deepEqual(Array.from({length:wasm.opening_resource_count()},(_,i)=>nativeBootResource(document,i).href),
    Object.values(assets).map(path=>new URL(path,document.baseURI).href));
  assert.throws(()=>nativeBootResource(document,-1),ReferenceError);
- assert.throws(()=>nativeBootResource(document,18),ReferenceError);
+ assert.throws(()=>nativeBootResource(document,wasm.opening_resource_count()),ReferenceError);
  const fault=wasm.opening_failure,mode=Number(branded);
  assert.equal(typeof fault,"function");
  assert.equal(fault(0,mode,1,0,0),7);

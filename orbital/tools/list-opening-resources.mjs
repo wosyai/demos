@@ -13,8 +13,8 @@ imports.native_boot_resource.resource_name=(p,n)=>{
  path=new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(memory.buffer,p,n));
 };
 const {exports}=new WebAssembly.Instance(module,imports);memory=exports.memory;
-const count=exports.opening_asset_count();
-if(count<1||count>30)throw new RangeError('Invalid compiled opening resource count');
+const count=exports.opening_resource_count();
+if(count<1||count>128)throw new RangeError('Invalid compiled opening resource count');
 const names=Array.from({length:count},(_,i)=>{
  path=null;exports.opening_asset_name(i);
  if(path===null)throw new ReferenceError('Opening resource name missing');

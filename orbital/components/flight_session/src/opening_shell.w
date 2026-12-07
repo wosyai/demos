@@ -62,6 +62,7 @@ unit(std.utf8) opening_publish_asset_name=fn(path){
  unsafe{opening_assets.resource_name(path.data,core.int_trunc<i32>(path.length));};
 };
 i32() opening_asset_count=fn{18};
+i32() opening_resource_count=fn{32};
 unit(i32) opening_asset_name=fn(slot){
  if(slot==0){opening_publish_asset_name("wasm/engine.wasm");};
  if(slot==1){opening_publish_asset_name("wasm/mission.wasm");};
@@ -81,6 +82,20 @@ unit(i32) opening_asset_name=fn(slot){
  if(slot==15){opening_publish_asset_name("wasm/turned_mesh.wasm");};
  if(slot==16){opening_publish_asset_name("wasm/visor_text.wasm");};
  if(slot==17){opening_publish_asset_name("wasm/render_scene.wasm");};
+ if(slot==18){opening_publish_asset_name("web/shaders/host-view-1.glsl");};
+ if(slot==19){opening_publish_asset_name("web/shaders/host-skinVertex-2.glsl");};
+ if(slot==20){opening_publish_asset_name("web/shaders/host-vs-3.glsl");};
+ if(slot==21){opening_publish_asset_name("web/shaders/host-sunShader-4.glsl");};
+ if(slot==22){opening_publish_asset_name("web/shaders/host-depthVS-5.glsl");};
+ if(slot==23){opening_publish_asset_name("web/shaders/host-depthFS-6.glsl");};
+ if(slot==24){opening_publish_asset_name("web/shaders/host-sunCompare-7.glsl");};
+ if(slot==25){opening_publish_asset_name("web/shaders/host-earthLightingShader-8.glsl");};
+ if(slot==26){opening_publish_asset_name("web/shaders/host-exteriorMaterial-9.glsl");};
+ if(slot==27){opening_publish_asset_name("web/shaders/host-fs-10.glsl");};
+ if(slot==28){opening_publish_asset_name("web/shaders/host-svs-11.glsl");};
+ if(slot==29){opening_publish_asset_name("web/shaders/host-sfs-12.glsl");};
+ if(slot==30){opening_publish_asset_name("web/shaders/host-skyCopyFS-13.glsl");};
+ if(slot==31){opening_publish_asset_name("web/shaders/exterior-sky-airglow-exteriorSky-1.glsl");};
 };
 i32(i32,i32,i32,i32,i32) opening_failure=fn(operation,branded,selector_error,installed,reported){
  if(operation==0){

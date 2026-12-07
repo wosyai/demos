@@ -1,3 +1,3 @@
 set -eu
 clang --target=wasm32-wasi -c -Oz -x ir "$1" -o "$2/main.o"
-wasm-ld --no-entry --export=main --allow-undefined --strip-all --export-memory --export=opening_shell --export=opening_request --export=opening_native_request --export=opening_resource --export=opening_asset_mask --export=opening_asset_count --export=opening_asset_name --export=opening_failure --export=browser_boot_ready --export=browser_boot_load_failed "$2/main.o" -o "$2/main"
+wasm-ld --no-entry --export=main --allow-undefined --strip-all --export-memory --export=opening_shell --export=opening_request --export=opening_native_request --export=opening_resource --export=opening_asset_mask --export=opening_asset_count --export=opening_resource_count --export=opening_asset_name --export=opening_failure --export=browser_boot_ready --export=browser_boot_load_failed "$2/main.o" -o "$2/main"
