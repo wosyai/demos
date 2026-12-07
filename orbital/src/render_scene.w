@@ -866,6 +866,39 @@ unit(i32,f64,f64,f64) scene_ink_draw=fn(enabled,fade,w,h){
   if(had_cull!=0.0){native_gl.execute(11,0,2884.0,1.0,0.0,0.0);};
  };
 };
+# OWNERSHIP: The native visor atlas holds only the bytes and graphics objects selected by WOSY.
+unit() scene_visor_setup=fn{
+ effect_location(0,"viewport");effect_location(1,"zones[0]");effect_location(2,"texCoords[0]");
+ effect_location(3,"motion[0]");effect_location(4,"visorInk");effect_location(5,"detached");
+ effect_location(6,"inkReveal");
+ scene_visor_bind();
+ native_gl.execute(26,0,10241.0,9729.0,0.0,0.0);
+ native_gl.execute(26,0,10240.0,9729.0,0.0,0.0);
+ native_gl.execute(26,0,10242.0,33071.0,0.0,0.0);
+ native_gl.execute(26,0,10243.0,33071.0,0.0,0.0);
+};
+unit() scene_visor_bind=fn{native_gl.execute(5,1,6.0,0.0,0.0,0.0);};
+unit(f64,f64) scene_visor_allocate=fn(w,h){native_gl.execute(23,0,w,h,32856.0,6408.0);};
+unit(f64,f64) scene_visor_upload=fn(x,y){native_gl.execute(56,2,x,y,6408.0,5121.0);};
+unit(f64,f64,f64,i32,i32) scene_visor_draw=fn(w,h,reveal,detached,count){
+ native_gl.execute(0,0,0.0,0.0,0.0,0.0);
+ native_gl.execute(1,4,6.0,0.0,0.0,0.0);
+ native_gl.execute(6,6,reveal,0.0,0.0,0.0);
+ native_gl.execute(1,5,core.sint_to_float<f64>(detached),0.0,0.0,0.0);
+ native_gl.execute(39,0,w,h,0.0,0.0);
+ native_gl.execute(54,1,2.0,0.0,0.0,0.0);
+ native_gl.execute(54,2,3.0,0.0,0.0,0.0);
+ native_gl.execute(55,3,4.0,0.0,0.0,0.0);
+ native_gl.execute(9,0,0.0,0.0,0.0,0.0);
+ native_gl.execute(11,0,2929.0,0.0,0.0,0.0);
+ native_gl.execute(10,0,0.0,0.0,0.0,0.0);
+ native_gl.execute(11,0,3042.0,1.0,0.0,0.0);
+ native_gl.execute(53,0,770.0,771.0,1.0,771.0);
+ native_gl.execute(13,0,4.0,0.0,core.sint_to_float<f64>(count),0.0);
+ native_gl.execute(11,0,3042.0,0.0,0.0,0.0);
+ native_gl.execute(10,0,1.0,0.0,0.0,0.0);
+ native_gl.execute(11,0,2929.0,1.0,0.0,0.0);
+};
 i32(i32) lowercase=fn(c){if(c>=65&&c<=90){c+32}else{c}};
 struct copy Token { u8[19] data; u64 length; }
 Token basic_render_driver_token={.data=[98,97,115,105,99,32,114,101,110,100,101,114,32,100,114,105,118,101,114];.length=19;};

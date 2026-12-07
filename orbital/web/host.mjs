@@ -1160,7 +1160,7 @@ try{
  hologramControls=createHologramControls(gl,program,programPlan.sources(8),menuPolicy,controlInk,sceneRender);
  document.documentElement.dataset.wosyHologram="";
  const fitText=await bindVisorText(await modules.bytes(16));
- visorInstrument=createVisorInstrument(gl,program,[displaySources.get(14),displaySources.get(15)],{fitText,art:visorArt});
+ visorInstrument=createVisorInstrument(gl,program,[displaySources.get(14),displaySources.get(15)],{fitText,art:visorArt,scene:sceneRender});
  pickEquipment=equipmentPicker(gl,programPlan.create(4,program),meshes,pointerPolicy,sceneRender);
  [skyTexture,skyFbo]=textureTarget(sceneRender.skyTarget);
  surfaceTexture=gl.createTexture();

@@ -64,6 +64,7 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     visor_env=dict(os.environ,
         ORBITAL_MENU_WASM=str(wasm['menu'].resolve(strict=True)),
         ORBITAL_VISOR_TEXT_WASM=str(wasm['visor_text'].resolve(strict=True)),
+        ORBITAL_RENDER_SCENE_WASM=str(wasm['render_scene'].resolve(strict=True)),
         ORBITAL_OPENING_WASM=str(wasm['opening_shell'].resolve(strict=True)))
     subprocess.run([os.environ.get('NODE','node'),str(root/'tools/verify-visor-cache.mjs')],
         cwd=root,env=visor_env,check=True)

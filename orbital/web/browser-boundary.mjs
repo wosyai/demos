@@ -409,6 +409,9 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   (loc,source)=>gl.uniform1iv(loc,resources[source]),
   (target,name,value)=>gl.texParameteri(target,name,value),
   (_,a,b,c,d)=>gl.blendFuncSeparate(a,b,c,d),
+  (loc,source)=>gl.uniform4fv(loc,resources[source]),
+  (loc,source)=>gl.uniform1fv(loc,resources[source]),
+  (slot,x,y,format,type)=>gl.texSubImage2D(gl.TEXTURE_2D,0,x,y,format,type,resources[slot]),
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
@@ -419,12 +422,12 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
  ];
  return {
   execute(opcode,slot,x,y,z,w){
-   const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15||opcode===16||opcode===24||opcode===27||opcode===30||opcode===34||opcode===36||(opcode>=40&&opcode<=43)||opcode===48||opcode===50;
-   const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8)||(opcode>=37&&opcode<=39)||opcode===46||opcode===51;
-   const copiedSource=opcode===37||opcode===38||opcode===46||opcode===51,byteSource=opcode===41||opcode===42||opcode===50;
+   const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15||opcode===16||opcode===24||opcode===27||opcode===30||opcode===34||opcode===36||(opcode>=40&&opcode<=43)||opcode===48||opcode===50||opcode===56;
+   const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8)||(opcode>=37&&opcode<=39)||opcode===46||opcode===51||opcode===54||opcode===55;
+   const copiedSource=opcode===37||opcode===38||opcode===46||opcode===51||opcode===54||opcode===55,byteSource=opcode===41||opcode===42||opcode===50;
    if(!command||(resource&&!(slot in resources))||(uniform&&!(slot in locations))||
       (copiedSource&&(!Number.isInteger(x)||!(x in resources)))||
-      (byteSource&&!ArrayBuffer.isView(resources[slot]))||(opcode===48&&resources[slot]==null)||
+      (byteSource&&!ArrayBuffer.isView(resources[slot]))||((opcode===48||opcode===56)&&resources[slot]==null)||
       (opcode===46&&(!(resources[x] instanceof Uint32Array)||resources[x].length!==3))||
       (opcode===51&&!(resources[x] instanceof Int32Array)))
     throw new RangeError("Invalid native WebGL opcode or slot");
@@ -1369,7 +1372,7 @@ function contents(ctx,paint,layout,report,tile,art){
 }
 
 // One WebGL draw for curved visor glass and WOSY direction marks.
-export function createVisorInstrument(gl,program,sources,{fitText,art,canvasFactory=()=>document.createElement('canvas')}={}){
+export function createVisorInstrument(gl,program,sources,{fitText,art,scene,canvasFactory=()=>document.createElement('canvas')}={}){
  const layers=[0,1,2].map(()=>{
   const sheet=canvasFactory(),ctx=sheet.getContext('2d');
   if(!ctx)throw Error('Visor text canvas is unavailable');
@@ -1377,14 +1380,9 @@ export function createVisorInstrument(gl,program,sources,{fitText,art,canvasFact
  });
  const pipeline=program(...sources);
  const prog=pipeline.p??pipeline;
- const atlas=gl.createTexture(),vao=gl.createVertexArray();
- const loc=name=>gl.getUniformLocation(prog,name);
- const v=loc('viewport'),z=loc('zones[0]'),tc=loc('texCoords[0]'),mt=loc('motion[0]'),inkLoc=loc('visorInk'),surfaceLoc=loc('detached'),revealLoc=loc('inkReveal');
- gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,atlas);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ const atlas=gl.createTexture(),vao=gl.createVertexArray(),resources=[vao,atlas,null,null,null];
+ const port=nativeWebGLPort(gl,prog,[],resources),emit=(produce,...args)=>scene.withNativePort(port,produce,...args);
+ emit(scene.visorSetup);
  const hardware=gl.getParameter(gl.MAX_TEXTURE_SIZE);
  if(!Number.isInteger(hardware)||hardware<1)throw Error("Visor texture limit is unavailable");
  let drawLayout=null,wire=null;
@@ -1413,26 +1411,24 @@ export function createVisorInstrument(gl,program,sources,{fitText,art,canvasFact
   if(!(plan&8))return false;
   const d=drawLayout;
   if(plan&23)requireCleanGpu(gl);
-  gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,atlas);
+  emit(scene.visorBind);
   if(plan&16){
    const [width,height]=art.raster(3,raster);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   emit(scene.visorAllocate,width,height);
    requireCleanGpu(gl);
    art.cache(2,0,0,0,16);
   }
   for(const [i,l] of layers.entries()){
    if(!(plan&(1<<i)))continue;
    const [x,y]=art.raster(i,raster);
-   gl.texSubImage2D(gl.TEXTURE_2D,0,x,y,gl.RGBA,gl.UNSIGNED_BYTE,l.sheet);
+   resources[2]=l.sheet;
+   try{emit(scene.visorUpload,x,y);}finally{resources[2]=null;}
    requireCleanGpu(gl);
    art.cache(2,0,0,0,1<<i);
   }
-  gl.useProgram(prog);gl.uniform1i(inkLoc,6);gl.uniform1f(revealLoc,reveal);gl.uniform1i(surfaceLoc,Number(d.detached));gl.uniform2f(v,d.width,d.height);
-  gl.uniform4fv(z,wire.zones);gl.uniform4fv(tc,wire.coords);gl.uniform1fv(mt,wire.motion);gl.bindVertexArray(vao);
-  gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);
-  gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-  gl.drawArrays(gl.TRIANGLES,0,art.drawRecords());
-  gl.disable(gl.BLEND);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);
+  [resources[2],resources[3],resources[4]]=[wire.zones,wire.coords,wire.motion];
+  try{emit(scene.visorDraw,d.width,d.height,reveal,Number(d.detached),art.drawRecords());}
+  finally{resources[2]=resources[3]=resources[4]=null;}
   return true;
  }
  return {prepare,render};

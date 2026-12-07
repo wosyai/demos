@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import {createControlInkTransport} from '../web/browser-boundary.mjs';
 import {createHologramLayout} from '../web/browser-boundary.mjs';
 import {createVisorArtTransport} from './fixtures/visor-art-host.mjs';
-import {bindVisorText,createVisorInstrument} from '../web/browser-boundary.mjs';
+import {bindVisorText,bindSceneRenderPolicy,createVisorInstrument} from '../web/browser-boundary.mjs';
 
 const bytes=readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url));
 async function fresh(){
@@ -90,6 +90,7 @@ const gl=new Proxy({NO_ERROR:0,getError:()=>0,isContextLost:()=>false,getParamet
 const d=live.layout.visor(390,844,true,{},false,0);
 const textBytes=readFileSync(process.env.ORBITAL_VISOR_TEXT_WASM??new URL('../.wosy/artifacts/visor_text/dev/main/main',import.meta.url));
 const fitText=await bindVisorText(textBytes);
+const renderScene=await bindSceneRenderPolicy(readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url)));
 for(const [a,b] of [
  ['coolING','Cooling'],['Σ','σ'],['ΟΣ','ος'],['ΣΣ','σσ'],['ΣΣ','σς'],
  ['AΣ\u0301 ','aς\u0301'],['AΣ\u0301B','aσ\u0301b'],
@@ -100,7 +101,7 @@ for(const [a,b] of [
 assert.equal(fitText.samePrompt(undefined,''),false);
 
 const instrument=createVisorInstrument(gl,()=>({p:0}),[displaySources.get(14),displaySources.get(15)],{
- fitText,art:live.art,canvasFactory:()=>({width:0,height:0,getContext:()=>ctx})
+ fitText,art:live.art,scene:renderScene,canvasFactory:()=>({width:0,height:0,getContext:()=>ctx})
 });
 const report={objective:'Cooling',telemetry:{speed:null,altitude:null,fuel:null,capacity:null,oxygen:null}};
 assert.equal(instrument.prepare({layout:d,report,density:1}),true);
