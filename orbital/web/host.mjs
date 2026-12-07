@@ -246,8 +246,7 @@ const renderPose=visualRow.subarray(0,38),renderEye=visualRow.subarray(38,41),re
 const equipmentSource=ownedHud.subarray(0,15);
 function batch() {
  const vao=gl.createVertexArray(), buffer=gl.createBuffer();
- gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
- for(const [i,n,offset] of [[0,3,0],[1,3,12],[2,2,24]]) {gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,offset);}
+ sceneRender.withNativePort(nativeWebGLPort(gl,null,[],[vao,buffer]),sceneRender.batchCommands);
  return {vao,buffer,num:0};
 }
 // The same committed indexed batch is read by the Sun shadow and color passes.

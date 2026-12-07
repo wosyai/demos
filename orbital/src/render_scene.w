@@ -8,6 +8,7 @@ browser=extern wasm "render_scene_browser" {
 };
 native_gl=extern wasm "native_webgl" {
  unit(i32,i32,f64,f64,f64,f64) execute;
+ unit(i32,i32,i32,i32,i32,i32) attribute;
  f64(i32) query;
  unsafe unit(*?u8,i32,i32) define_uniform;
 };
@@ -313,6 +314,13 @@ i32(i32,i32,i32,i32,i32,i32,i32) scene_mesh=fn(eva,hull,hatch,network,view,stati
  (if(eva!=0&&hatch!=0){2}else{0})+
  (if(eva!=0&&network!=0){if(view!=0){4}else{8}}else{0})+
  (if(static_only==0){if(eva!=0&&imported_arm!=0){16}else{32}}else{0})
+};
+unit() scene_batch_commands=fn{
+ native_gl.execute(9,0,0.0,0.0,0.0,0.0);
+ native_gl.execute(24,1,34962.0,0.0,0.0,0.0);
+ native_gl.attribute(0,3,5126,0,32,0);
+ native_gl.attribute(1,3,5126,0,32,12);
+ native_gl.attribute(2,2,5126,0,32,24);
 };
 u8[7] mesh_uniform_name=[97,114,109,80,111,115,101];
 unit() scene_mesh_locations=fn{

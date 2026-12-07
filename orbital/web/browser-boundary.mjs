@@ -243,6 +243,7 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   (_,compare)=>gl.depthFunc(compare),
   (index,x,y,z,w)=>gl.vertexAttrib4f(index,x,y,z,w),
   (_,width,height,internal,layout)=>gl.texImage2D(gl.TEXTURE_2D,0,internal,width,height,0,layout,gl.UNSIGNED_BYTE,null),
+  (slot,target)=>gl.bindBuffer(target,resources[slot]),
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
@@ -250,11 +251,14 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
  ];
  return {
   execute(opcode,slot,x,y,z,w){
-   const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15||opcode===16;
+   const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15||opcode===16||opcode===24;
    const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8);
    if(!command||(resource&&!(slot in resources))||(uniform&&!(slot in locations)))
     throw new RangeError("Invalid native WebGL opcode or slot");
    return command(resource||opcode===22?slot:(locations[slot]??null),x,y,z,w);
+  },
+  attribute(index,count,type,normalized,stride,offset){
+   gl.enableVertexAttribArray(index);gl.vertexAttribPointer(index,count,type,Boolean(normalized),stride,offset);
   },
   defineUniform(slot,name){
    if(slot<0||slot>=256||slot in locations)throw new RangeError("Invalid native WebGL location declaration");
@@ -277,6 +281,10 @@ export function nativeWebGLDispatch(){
    execute(...record){
     if(!receiver)throw new Error("Native WebGL command outside a submission");
     receiver.execute(...record);
+   },
+   attribute(...fields){
+    if(!receiver)throw new Error("Native WebGL attribute outside a submission");
+    receiver.attribute(...fields);
    },
    define_uniform(pointer,length,slot){
     if(!receiver||!memory||length<1||length>4096)throw new Error("Invalid native WebGL location declaration");

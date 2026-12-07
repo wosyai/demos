@@ -87,6 +87,18 @@ const render=await bindSceneRenderPolicy(readFileSync(renderScenePath));
  assert.equal(begin(2),0);
  assert.deepEqual(observed,[...textureOn,bind,release]);
 }
+{
+ const vao={},buffer={},observed=[];
+ const gl=Object.fromEntries(['bindVertexArray','bindBuffer','enableVertexAttribArray','vertexAttribPointer'].map(
+  op=>[op,(...args)=>observed.push([op,...args])]));
+ render.withNativePort(nativeWebGLPort(gl,null,[],[vao,buffer]),render.batchCommands);
+ assert.deepEqual(observed,[
+  ['bindVertexArray',vao],['bindBuffer',34962,buffer],
+  ['enableVertexAttribArray',0],['vertexAttribPointer',0,3,5126,false,32,0],
+  ['enableVertexAttribArray',1],['vertexAttribPointer',1,3,5126,false,32,12],
+  ['enableVertexAttribArray',2],['vertexAttribPointer',2,2,5126,false,32,24],
+ ]);
+}
 // Exercise the actual WASM producer and the generic WebGL port, not a mock
 // WOSY command stream. A second target must not retain the first program.
 for(const identity of ['scene program','sky program']){
