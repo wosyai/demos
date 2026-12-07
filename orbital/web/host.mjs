@@ -231,14 +231,11 @@ function bindOrbit(frame,photos){
 }
 function bakeBackdrop(bind,w,h,orbit,photos){
  const plan=sceneRender.sky(engine.sky_plan(w,h,Number(upgradedSky),photos&1,photos>>2&1,sceneRender.epoch(2)),w,h);
- if(plan<2)return plan===1;
  const port=space.bakePort??=nativeWebGLPort(gl,space.p,[],[skyTexture,skyFbo,null]);
- if(!sceneRender.withNativePort(port,sceneRender.skyCommands,0,plan,w,h)){
-  failRequiredAsset(1,Error("The resized WebGL framebuffer is incomplete."));
-  return null;
- }
- bind(space);bindOrbit(orbit,photos);
- return Boolean(sceneRender.withNativePort(port,sceneRender.skyCommands,1,plan,w,h));
+ const result=sceneRender.bindBackdrop(port,sceneRender.backdropBake,()=>{bind(space);bindOrbit(orbit,photos);},plan,w,h);
+ if(result>=0)return Boolean(result);
+ failRequiredAsset(1,Error("The resized WebGL framebuffer is incomplete."));
+ return null;
 }
 function hideZoom(){menuPolicy?.zoom_document_hide();}
 function applyLens(next,notify=true){
@@ -549,9 +546,7 @@ function render(alpha) {
     const port=skyCopy.nativePort??=nativeWebGLPort(gl,skyCopy.p,[],skyCopy.resources=[]);
     if(skyCopy.resources.length===0)sceneRender.withNativePort(port,sceneRender.backdropLocations);
     skyCopy.resources[0]=skyTexture;skyCopy.resources[1]=null;
-    sceneRender.withNativePort(port,sceneRender.backdropCommands,0,+cachedBackdrop,+stationView);
-    if(!cachedBackdrop){bind(space);bindOrbit(orbit,photos);}
-    sceneRender.withNativePort(port,sceneRender.backdropCommands,1,+cachedBackdrop,+stationView);
+    sceneRender.bindBackdrop(port,sceneRender.backdropDraw,()=>{bind(space);bindOrbit(orbit,photos);},+cachedBackdrop,+stationView);
     break;
    }
    case 17:{

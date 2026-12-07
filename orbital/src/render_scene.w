@@ -6,6 +6,7 @@ browser=extern wasm "render_scene_browser" {
  i32(i32) color_command;
  i32(i32) overlay_command;
  i32(i32) pick_command;
+ unit() backdrop_binding;
  i32(i32,i32) replace_target;
 };
 native_gl=extern wasm "native_webgl" {
@@ -609,6 +610,19 @@ i32(i32,i32,i32,i32) scene_sky_commands=fn(phase,plan,width,height){
   backdrop_valid=true;
   1
  }
+};
+i32(i32,i32,i32) scene_backdrop_bake=fn(plan,w,h){
+ if(plan<2){plan}else{
+  if(scene_sky_commands(0,plan,w,h)==0){-1}else{
+   browser.backdrop_binding();
+   scene_sky_commands(1,plan,w,h)
+  }
+ }
+};
+unit(i32,i32) scene_backdrop_draw=fn(cached,interior){
+ scene_backdrop_commands(0,cached,interior);
+ if(cached==0){browser.backdrop_binding();};
+ scene_backdrop_commands(1,cached,interior);
 };
 unit() scene_sky_drawn=fn{backdrop_valid=true;};
 i32(i32,i32) scene_photo=fn(fallback,sky){

@@ -105,6 +105,7 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         ('verify-native-plaque-lifetime.mjs','plaque'),
         ('verify-plaque-render.mjs','plaque'),
         ('verify-fx-uniforms.mjs','render_scene'),
+        ('verify-backdrop-flow.mjs','render_scene'),
     ):
         subprocess.run([node,str(root/'tools'/verifier),str(wasm[role].resolve(strict=True))],cwd=root,check=True)
     subprocess.run([node,str(root/'tools/verify-native-opening-sound.mjs'),

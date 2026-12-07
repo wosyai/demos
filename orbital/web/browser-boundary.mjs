@@ -668,15 +668,24 @@ export function nativeImageTextures({gl,document,describe,seed,withPort,transfer
  }
  return textures;
 }
+// Native callbacks exist only during one synchronous producer call.
+function nativeReceiptScope(names){
+ const slots=Object.fromEntries(names.map(name=>[name,null]));
+ return {ports:Object.fromEntries(names.map(name=>[name,(...args)=>{
+  if(!slots[name])throw new TypeError("Native receipt outside its scope: "+name);
+  return slots[name](...args)??0;
+ }])),
+ within(name,consumer,produce,...args){
+  const previous=slots[name];slots[name]=consumer;
+  try{return produce(...args);}finally{slots[name]=previous;}
+ }};
+}
 export async function bindSceneRenderPolicy(bytes,label="",environment=globalThis){
  let wasm,packet={},earthCss;
- let colorEffect,overlayEffect,replaceTarget,pickEffect;
+ const receipts=nativeReceiptScope(["color_command","overlay_command","pick_command","replace_target","backdrop_binding"]);
  const dispatch=nativeWebGLDispatch(),history=nativeUrlHistory(environment),numeric=nativeNumericRecord(),exchange=nativeBufferExchange();
  const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,...history.imports,...numeric.imports,...exchange.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
-  color_command:command=>colorEffect(command)??0,
-  overlay_command:command=>overlayEffect(command)??0,
-  pick_command:command=>pickEffect(command)??0,
-  replace_target:(width,variant)=>replaceTarget(width,variant),
+  ...receipts.ports,
   renderer_char:i=>label.charCodeAt(i),earth_css_char:i=>earthCss.charCodeAt(i),
  }});
  wasm=instance.exports;dispatch.attach(wasm.memory);history.attach(wasm.memory);exchange.attach(wasm.memory);
@@ -685,26 +694,14 @@ export async function bindSceneRenderPolicy(bytes,label="",environment=globalThi
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]
  ]));
  return {...api,withNativePort:dispatch.withNativePort,withNumericRecord:numeric.withRecord,
+  bindBackdrop:(port,draw,prepare,...args)=>receipts.within("backdrop_binding",prepare,dispatch.withNativePort,port,draw,...args),
   executePick(port,draw,restore,args){
-   pickEffect=draw;
-   try{return dispatch.withNativePort(port,wasm.scene_pick_draw,...args);}
-   finally{pickEffect=null;dispatch.withNativePort(port,wasm.scene_pick_pass,...restore);}
+   try{return receipts.within("pick_command",draw,dispatch.withNativePort,port,wasm.scene_pick_draw,...args);}
+   finally{dispatch.withNativePort(port,wasm.scene_pick_pass,...restore);}
   },
-  executeColor(passes,apple,body,pick,age,effect){
-   colorEffect=effect;
-   try{return wasm.scene_render_color(passes,apple,body,pick,age);}
-   finally{colorEffect=null;}
-  },
-  replaceShadow(profile,replace) {
-   replaceTarget=replace;
-   try{return wasm.scene_shadow_replace(profile);}
-   finally{replaceTarget=null;}
-  },
-  executeOverlays(effect){
-   overlayEffect=effect;
-   try{return wasm.scene_render_overlays();}
-   finally{overlayEffect=null;}
-  },
+  executeColor:(passes,apple,body,pick,age,effect)=>receipts.within("color_command",effect,wasm.scene_render_color,passes,apple,body,pick,age),
+  replaceShadow:(profile,replace)=>receipts.within("replace_target",replace,wasm.scene_shadow_replace,profile),
+  executeOverlays:effect=>receipts.within("overlay_command",effect,wasm.scene_render_overlays),
   cssInset(raw){
    earthCss=raw;
    try{return wasm.scene_css_inset(raw.length);}
