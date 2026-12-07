@@ -14,6 +14,10 @@ const gl={
  uniform1i:(location,value)=>seen.push(['int',location,value]),
 };
 instance.exports._start();
-dispatch.withNativePort(nativeUniformPort(gl,program,[timeLocation,seriesLocation]),instance.exports.show_sample,.125,2.75,4);
+const port=nativeUniformPort(gl,program,[timeLocation,seriesLocation]);
+assert.throws(()=>port(46,0,0,0,0,0),RangeError);
+assert.throws(()=>port(1,2,0,0,0,0),RangeError);
+assert.throws(()=>instance.exports.show_sample(.125,2.75,4),/outside a submission/);
+dispatch.withNativePort(port,instance.exports.show_sample,.125,2.75,4);
 assert.deepEqual(seen,[['program',program],['vector',timeLocation,[.125,2.75]],['int',seriesLocation,4]]);
 console.log('PASS independent data plot uses the unmodified Orbital WebGL transport');

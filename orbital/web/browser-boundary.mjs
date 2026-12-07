@@ -218,13 +218,21 @@ export function nativeUniformPort(gl,program,locations,resources=[]){
   (loc,x,y,z,w)=>gl.uniform4fv(loc,[x,y,z,w]),
   (loc,x,y,z)=>gl.uniform3fv(loc,[x,y,z]),
  ];
- return (opcode,slot,x,y,z,w)=>operations[opcode](opcode===5?slot:locations[slot],x,y,z,w);
+ return (opcode,slot,x,y,z,w)=>{
+  const command=operations[opcode];
+  if(!command||(opcode===5?!(slot in resources):(opcode!==0&&!(slot in locations))))
+   throw new RangeError("Invalid native WebGL opcode or slot");
+  return command(opcode===5?slot:(locations[slot]??null),x,y,z,w);
+ };
 }
 // A module may use this without knowing any other component or host object.
 export function nativeWebGLDispatch(){
  let receiver;
  return {
-  imports:{native_webgl:{execute(...record){receiver(...record);}}},
+  imports:{native_webgl:{execute(...record){
+   if(!receiver)throw new Error("Native WebGL command outside a submission");
+   receiver(...record);
+  }}},
   withNativePort(port,produce,...args){
    const previous=receiver;
    receiver=port;
