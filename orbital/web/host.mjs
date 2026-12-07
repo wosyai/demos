@@ -292,7 +292,7 @@ const hologramLayout=createHologramLayout(()=>menuPolicy);
 let warningPolicy=null,warningObjective=0,warningText=[],warningPose=null;
 let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,missionPolicy=null;
 const missionCaptions=nativeTextFields(5);
-let inkBounds={width:0,height:0,safe:{}};
+let inkBounds;
 let visorCopy={section:"",objective:"",help:"",compact:"",prompt:""},visorBurn=false;
 function presentVisorCopy(section,objective,help,compact,prompt){
  visorCopy={section,objective,help,compact,prompt};
@@ -301,7 +301,7 @@ function presentVisorCopy(section,objective,help,compact,prompt){
 }
 function visorCanvasBounds(){
  const width=canvas.clientWidth,height=canvas.clientHeight;
- if(menuPolicy.visor_bounds(0,width,height)){
+ if(!inkBounds||menuPolicy.visor_bounds(0,width,height)){
   const safe=sceneRender.cssInsets(getComputedStyle(main));
   inkBounds={width,height,safe};menuPolicy.visor_bounds(1,width,height);
  }
@@ -629,9 +629,9 @@ function createVisorArtTransport(getPolicy,controlInk){
   drawRecords:()=>getPolicy().visor_draw_records(),
   uv:i=>row("visor_atlas_uv",i).slice(0,4),
   type:(i,w,n,k,low)=>row("visor_art_typography",i,w,n,k,low),
-  boot(w,h,safe={},panels=[]){
+  boot(w,h,safe,panels=[]){
    vertices=null;
-   getPolicy().visor_boot_mesh(w,h,safe.left,safe.right,safe.top,safe.bottom,panels.length,...(panels[0]??[0,0,0,0]),...(panels[1]??[0,0,0,0]));
+   getPolicy().visor_boot_mesh(w,h,...safe,panels.length,...(panels[0]??[0,0,0,0]),...(panels[1]??[0,0,0,0]));
    if(!vertices)throw Error("WOSY visor mesh did not publish a buffer.");
    const out=vertices;vertices=null;return out;
   },

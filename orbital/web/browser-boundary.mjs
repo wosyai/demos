@@ -689,7 +689,7 @@ export async function bindSceneRenderPolicy(bytes,label="",environment=globalThi
   executeOverlays:effect=>receipts.within("overlay_command",effect,wasm.scene_render_overlays),
   cssInsets(computed){
    style=computed;
-   try{return Object.fromEntries(["top","right","bottom","left"].map((key,index)=>[key,wasm.scene_css_inset_field(index)]));}
+   try{return Array.from({length:4},(_,index)=>wasm.scene_css_inset_field(index));}
    finally{style=earthCss=undefined;}
   },
   materialTiles(asset){
@@ -768,7 +768,6 @@ export function createFlightTraceTransport(getSession,getFrame,frameHooks={},que
 export function createHologramLayout(getPolicy) {
  let rows=null;
  const view={rect(slot,x,y,w,h){rows[slot]=[x,y,w,h];}};
- const insets=s=>[Number(s.left),Number(s.right),Number(s.top),Number(s.bottom)];
  return {
   view,
   waypoint(layout,target){
@@ -780,14 +779,14 @@ export function createHologramLayout(getPolicy) {
   },
   menu(width,height,safe,count){
    rows=[];
-   getPolicy().menu_zones(width,height,...insets(safe),count);
+   getPolicy().menu_zones(width,height,...safe,count);
    const [menu,panel,...all]=rows;
    rows=null;
    return {menu,panel,rows:all};
   },
   visor(width,height,coarse,safe,leaveWindow,statusSlot){
    rows=[];
-   const ok=getPolicy()?.visor_zones(width,height,coarse,...insets(safe),leaveWindow,statusSlot);
+   const ok=getPolicy()?.visor_zones(width,height,coarse,...safe,leaveWindow,statusSlot);
    const [route,status,meta]=rows;
    rows=null;
    if(!ok)return null;

@@ -723,7 +723,7 @@ i32(std.utf8) scene_css_property_length=fn(name){
 };
 f64(i32) scene_css_inset_field=fn(lane){
  if(lane>=0&&lane<4){
-  std.utf8 name=if(lane==0){"--ink-top"}else{if(lane==1){"--ink-right"}else{if(lane==2){"--ink-bottom"}else{"--ink-left"}}};
+  std.utf8 name=if(lane==0){"--ink-left"}else{if(lane==1){"--ink-right"}else{if(lane==2){"--ink-top"}else{"--ink-bottom"}}};
   scene_css_inset(scene_css_property_length(name))
  }else{0.0}
 };

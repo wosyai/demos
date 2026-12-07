@@ -16,7 +16,7 @@ const insets=[{}, {top:36,left:15,right:12,bottom:27}];
 const over=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
 let ready=0,cross=0;
 for(const [width,height] of sizes)for(const safe of insets)for(const held of [0,1])for(const course of [false,true]){
- const view=hud.visor(width,height,width<600,safe,course,held);
+ const view=hud.visor(width,height,width<600,[safe.left,safe.right,safe.top,safe.bottom],course,held);
  for(const edge of [1,2,3,4])for(const x of [-5,-.86,-.43,0,.33,.86,5])for(const y of [-5,-.86,-.33,0,.44,.86,5]){
   const dot=hud.waypoint(view,{edge,x,y});
   assert(dot[0]>=9&&dot[1]>=9&&dot[0]+dot[2]<=width-9&&dot[1]+dot[3]<=height-9);
@@ -27,7 +27,7 @@ for(const [width,height] of sizes)for(const safe of insets)for(const held of [0,
  assert.deepEqual(hud.waypoint(view,{edge:0,x:.2,y:-.1}),[.2*width*.5+width*.5-13,.1*height*.5+height*.5-13,26,26]);
 }
 assert.equal(cross,0);
-const vista=hud.visor(390,844,true,{},false,0);
+const vista=hud.visor(390,844,true,[0,0,0,0],false,0);
 const rawX=(2*876/390)-1,rawY=1-(2*(-288)/844);
 const shot=hud.waypoint(vista,{edge:1,x:.86,y:.86*rawY/rawX});
 assert(shot[0]>390*.85&&shot[0]+34<=390-9&&shot[1]>=9&&shot[1]<=844-43);

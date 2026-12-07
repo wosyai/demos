@@ -26,7 +26,7 @@ for(const [width,height] of [[260,250],[390,844],[430,932],[718,390],[768,1024],
   for(const mask of [0,1,2,3,4,5,6,7])
    for(const edge of [0,1,2,3,4,5])
     for(const [x,y,angle] of [[0,0,0],[-2,1.1,122],[.3,-.5,-84],[1,-1,179]]){
-     const d=layout.visor(width,height,width<650,safe,Boolean(mask&2),mask&1);
+     const d=layout.visor(width,height,width<650,[safe.left,safe.right,safe.top,safe.bottom],Boolean(mask&2),mask&1);
      const r={marker:{on:!!(mask&1),x,y,aim:edge===1}, target:{on:!!(mask&2),x,y,edge}, warning:mask&4?{x,y,angle}:null};
      const rows=[];
      art.compose(d,r,(x,y,w,h,p,i)=>{assert.equal(rows[i],undefined);rows[i]=[x,y,w,h,p];});

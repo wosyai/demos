@@ -14,23 +14,24 @@ w=(await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM??new
  ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:isolatedMenuDocument(),menu_view:{text(){},integer(){}},menu_layout_view:adapter.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}})).instance.exports;
 w._start();
 const edges=[{left:0,right:0,top:0,bottom:0},{left:24,right:12,top:38,bottom:34},{left:11,right:43,top:27,bottom:8},{left:4.25,right:13.125,top:8.5,bottom:9.125}];
+const lanes=({left,right,top,bottom})=>[left,right,top,bottom];
 let menus=0,views=0;
 for(const x of [0,259,260,320,390,439,440,479,480,649,650,768,844,1366,1920])
  for(const y of [0,249,250,349,350,439,440,479,480,650,720,844,932,1080])
   for(const inset of edges){
    for(const count of [1,2,4,5,6,7,32]){
-    assert.deepEqual(adapter.menu(x,y,inset,count),interfaceLayout(x,y,inset,count));menus++;
+    assert.deepEqual(adapter.menu(x,y,lanes(inset),count),interfaceLayout(x,y,inset,count));menus++;
    }
-   assert.deepEqual(adapter.menu(x,y,inset,0).rows,[]);
+   assert.deepEqual(adapter.menu(x,y,lanes(inset),0).rows,[]);
    for(const coarse of [false,true])for(const leave of [false,true])for(const slot of [0,1]){
-    assert.deepEqual(adapter.visor(x,y,coarse,inset,leave,slot),visorLayout(x,y,coarse,inset,leave,slot));views++;
+    assert.deepEqual(adapter.visor(x,y,coarse,lanes(inset),leave,slot),visorLayout(x,y,coarse,inset,leave,slot));views++;
    }
   }
 const safe=edges[1];
-const phone=adapter.menu(390,844,safe,6);
+const phone=adapter.menu(390,844,lanes(safe),6);
 assert.equal(phone.rows.length,6);
 for(const row of phone.rows)assert(row[1]+row[3]<=844-safe.bottom,'touch row lies inside the safe viewport');
-assert.equal(adapter.visor(259,844,true,safe,false,0),null);
+assert.equal(adapter.visor(259,844,true,lanes(safe),false,0),null);
 console.log('PASS exact browser layout parity', {menus,views,mobileMenuRows:phone.rows.length});
 if(process.env.ORBITAL_BASE_MENU_WASM){
  async function bind(bytes){
