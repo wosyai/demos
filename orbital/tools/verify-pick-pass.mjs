@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {bindSceneRenderPolicy} from '../web/browser-boundary.mjs';
+
+const wasm=readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
+const policy=await bindSceneRenderPolicy(wasm);
+const seen=[];
+const port={execute(...args){seen.push(args);}};
+const viewport=[3,5,960,540];
+const pose=[1,2,3,0,0,0,1,1.5,2,1,0,1.0003,.08];
+const restore=[2,0,0,960,540];
+const visit=command=>{seen.push(command);return command===1?17:0;};
+assert.equal(policy.executePick(port,visit,restore,[...viewport,...pose]),17);
+assert.deepEqual(seen[0],[16,0,0,0,0,0]);
+assert.deepEqual(seen[1],[17,0,-3,-5,960,540]);
+assert.deepEqual(seen[seen.indexOf(0)-1],[2,5,1.0003,.08,0,0]);
+assert.deepEqual(seen.slice(seen.indexOf(0),seen.indexOf(1)+1),[0,[33,0,1,1,1,1],[0,0,0,0,0,0],1]);
+const reset=[[33,0,1,1,1,1],[16,1,0,0,0,0],[17,0,0,0,960,540]];
+assert.deepEqual(seen.slice(-3),reset);
+seen.length=0;
+assert.throws(()=>policy.executePick(port,()=>{throw Error('draw failed');},restore,[...viewport,...pose]),/draw failed/);
+assert.deepEqual(seen.slice(-3),reset);
+console.log('PASS pick viewport, camera, pass order, hit delivery and failure restoration');

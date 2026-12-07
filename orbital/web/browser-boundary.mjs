@@ -664,11 +664,12 @@ export function nativeImageTextures({gl,document,describe,seed,withPort,transfer
 }
 export async function bindSceneRenderPolicy(bytes,label="",environment=globalThis){
  let wasm,packet={},earthCss;
- let colorEffect,overlayEffect,replaceTarget;
+ let colorEffect,overlayEffect,replaceTarget,pickEffect;
  const dispatch=nativeWebGLDispatch(),history=nativeUrlHistory(environment),numeric=nativeNumericRecord(),exchange=nativeBufferExchange();
  const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,...history.imports,...numeric.imports,...exchange.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
   color_command:command=>colorEffect(command)??0,
   overlay_command:command=>overlayEffect(command)??0,
+  pick_command:command=>pickEffect(command)??0,
   replace_target:(width,variant)=>replaceTarget(width,variant),
   renderer_char:i=>label.charCodeAt(i),earth_css_char:i=>earthCss.charCodeAt(i),
  }});
@@ -678,6 +679,11 @@ export async function bindSceneRenderPolicy(bytes,label="",environment=globalThi
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]
  ]));
  return {...api,withNativePort:dispatch.withNativePort,withNumericRecord:numeric.withRecord,
+  executePick(port,draw,restore,args){
+   pickEffect=draw;
+   try{return dispatch.withNativePort(port,wasm.scene_pick_draw,...args);}
+   finally{pickEffect=null;dispatch.withNativePort(port,wasm.scene_pick_pass,...restore);}
+  },
   executeColor(passes,apple,body,pick,age,effect){
    colorEffect=effect;
    try{return wasm.scene_render_color(passes,apple,body,pick,age);}
@@ -1080,18 +1086,15 @@ export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
  }
  return (x,y,camera,row)=>{
   const {w,h,eye,basis,optics,roll,depthClip,eva,drawOccluder}=camera;
-  try{
-   submit(scenePolicy.pickPass,0,-pick.equipment_pixel(x,w),-pick.equipment_pixel(y,h),w,h);
-   submit(scenePolicy.pickCamera,...eye,...basis,...optics,...roll,...depthClip);
-   bindEquipment(gl,program,row,false,scenePolicy);drawOccluder(program);
-   submit(scenePolicy.pickPass,1,0,0,w,h);
-   const id=bindEquipment(gl,program,row,true,scenePolicy);
-   drawWorld(program,eva);
-   gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,sample);
-   return pick.equipment_hit(sample[0],id);
-  }finally{
-   submit(scenePolicy.pickPass,2,0,0,w,h);
-  }
+  const draws=[()=>drawOccluder(program),()=>drawWorld(program,eva)];
+  return scenePolicy.executePick(port,command=>{
+   const id=bindEquipment(gl,program,row,command,scenePolicy);
+   draws[command]();
+   if(command){
+    gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,sample);
+    return pick.equipment_hit(sample[0],id);
+   }
+  },[2,0,0,w,h],[pick.equipment_pixel(x,w),pick.equipment_pixel(y,h),w,h,...eye,...basis,...optics,...roll,...depthClip]);
  };
 }
 
