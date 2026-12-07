@@ -3,7 +3,6 @@ std=namespace std "bootstrap.w";
 browser=extern wasm "render_scene_browser" {
  i32(i32) renderer_char;
  i32(i32) earth_css_char;
- unsafe unit(*?u8,i32,*?u8,i32) suit_wire;
  i32(i32) color_command;
  i32(i32) overlay_command;
 };
@@ -442,18 +441,31 @@ f64[38] suit=[
  0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
 ];
 f64[3] eye=[0.0,0.0,0.0];
-unit() scene_suit_wire=fn{
- unsafe{browser.suit_wire(core.pointer_cast<*?u8>(&?suit[0]),38,core.pointer_cast<*?u8>(&?eye[0]),3);};
-};
 i32(i32,f64) scene_suit_packet=fn(viewport,transfer){
  bool body=(viewport&16)!=0;
  bool chase=(viewport&4)!=0;
  bool rebase=body&&(viewport&2)!=0;
  (if(rebase){1}else{0})+(if(chase){2}else{0})+(if(transfer==1.0&&!chase){4}else{0})
 };
-unit() scene_suit_rebase=fn{
- eye[0]=eye[0]-suit[0];eye[1]=eye[1]-suit[1];eye[2]=eye[2]-suit[2];
- suit[0]=0.0;suit[1]=0.0;suit[2]=0.0;
+suit_buffer=extern wasm "native_buffer_exchange" {
+ unsafe unit(i32,i32,*?u8,i32) read;
+ unsafe unit(i32,i32,*?u8,i32) publish;
+};
+i32(i32,f64) scene_suit_prepare=fn(viewport,transfer){
+ i32 result=scene_suit_packet(viewport,transfer);
+ if((result&1)!=0){
+  unsafe{
+   suit_buffer.read(0,1,core.pointer_cast<*?u8>(&?suit[0]),38);
+   suit_buffer.read(1,1,core.pointer_cast<*?u8>(&?eye[0]),3);
+  };
+  eye[0]=eye[0]-suit[0];eye[1]=eye[1]-suit[1];eye[2]=eye[2]-suit[2];
+  suit[0]=0.0;suit[1]=0.0;suit[2]=0.0;
+  unsafe{
+   suit_buffer.publish(0,1,core.pointer_cast<*?u8>(&?suit[0]),38);
+   suit_buffer.publish(1,1,core.pointer_cast<*?u8>(&?eye[0]),3);
+  };
+ };
+ result
 };
 i32(i32,i32,i32) scene_pick=fn(active,equipment_target,world_target){
  if(active!=0&&(equipment_target!=0||world_target!=0)){1}else{0}

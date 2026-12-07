@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import {pathToFileURL} from "node:url";
+const {nativeBufferExchange}=await import(process.argv[2]?pathToFileURL(process.argv[2]):new URL("../web/browser-boundary.mjs",import.meta.url));
+const port=nativeBufferExchange(),memory=new WebAssembly.Memory({initial:1});
+const {read,publish}=port.imports.native_buffer_exchange;
+port.attach(memory);
+const a=Float32Array.of(2,4,6),originalBytes=Uint8Array.of(8,9);
+assert.throws(()=>read(0,0,0,3),RangeError);
+const out=port.withRecords([a,originalBytes],()=>{
+ read(0,0,20,3);
+ assert.throws(()=>read(0,1,20,3),RangeError);
+ assert.throws(()=>read(0,0,20,2),RangeError);
+ assert.throws(()=>publish(0,0,65532,3),RangeError);
+ new Float32Array(memory.buffer,20,3)[1]=21;
+ assert.throws(()=>port.withRecords([Uint8Array.of(11)],()=>{read(0,2,36,1);throw Error("nested exchange");}),/nested exchange/);
+ publish(0,0,20,3);
+ return 19;
+});
+assert.equal(out.value,19);
+assert.deepEqual([...out.records[0]],[2,21,6]);
+assert.deepEqual([...a],[2,4,6]);
+assert.equal(out.records[1],originalBytes);
+new Float32Array(memory.buffer,20,3)[1]=-1;
+assert.equal(out.records[0][1],21);
+assert.throws(()=>publish(0,0,20,3),RangeError);
+console.log("Generic native buffer exchange preserves untouched identity, owns emitted snapshots and restores the scoped borrow");

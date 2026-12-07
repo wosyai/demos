@@ -482,21 +482,45 @@ export function nativeNumericRecord(){
   try{return produce(...args);}finally{input=previous;}
  }};
 }
+// One synchronous exchange. A producer can borrow the original records or
+// replace a slot with an independent snapshot. Slots and extents are receipts.
+export function nativeBufferExchange(){
+ let memory,exchange;
+ const records=[Float32Array,Float64Array,Uint8Array,Int32Array];
+ function view(slot,kind,address,count){
+  if(!memory||!exchange||!Number.isSafeInteger(slot)||slot<0||slot>=exchange.inputs.length||
+     !Number.isSafeInteger(address)||address<0||!Number.isSafeInteger(count)||count<0)
+   throw new RangeError("Invalid native exchange address");
+  const Type=records[kind],input=exchange.inputs[slot];
+  if(!Type||!(input instanceof Type)||input.length!==count||
+     address+count*Type.BYTES_PER_ELEMENT>memory.buffer.byteLength)
+   throw new RangeError("Invalid native exchange record shape");
+  return new Type(memory.buffer,address,count);
+ }
+ return {attach(value){if(!(value instanceof WebAssembly.Memory))throw new TypeError("Native exchange memory unavailable");memory=value;},
+  imports:{native_buffer_exchange:{
+   read(slot,kind,address,count){view(slot,kind,address,count).set(exchange.inputs[slot]);},
+   publish(slot,kind,address,count){const span=view(slot,kind,address,count);exchange.outputs[slot]=span.slice();},
+  }},
+  withRecords(inputs,produce,...args){
+   if(!Array.isArray(inputs)||typeof produce!=="function")throw new TypeError("Invalid native exchange receipt");
+   const previous=exchange;exchange={inputs,outputs:inputs.slice()};
+   try{return {value:produce(...args),records:exchange.outputs};}finally{exchange=previous;}
+  }
+ };
+}
+
 export async function bindSceneRenderPolicy(bytes,label="",environment=globalThis){
- let suitAddress,eyeAddress,wasm,packet={},earthCss;
+ let wasm,packet={},earthCss;
  let colorEffect,overlayEffect;
- const dispatch=nativeWebGLDispatch(),history=nativeUrlHistory(environment),numeric=nativeNumericRecord();
- const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,...history.imports,...numeric.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
+ const dispatch=nativeWebGLDispatch(),history=nativeUrlHistory(environment),numeric=nativeNumericRecord(),exchange=nativeBufferExchange();
+ const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,...history.imports,...numeric.imports,...exchange.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
   color_command:command=>colorEffect(command)??0,
   overlay_command:command=>overlayEffect(command)??0,
   renderer_char:i=>label.charCodeAt(i),earth_css_char:i=>earthCss.charCodeAt(i),
-  suit_wire(p,n,e,m){
-   if(n!==38||m!==3)throw Error("Bad suit packet");
-   suitAddress=p;eyeAddress=e;
-  }
  }});
- wasm=instance.exports;dispatch.attach(wasm.memory);history.attach(wasm.memory);
- wasm._start();wasm.scene_suit_wire();
+ wasm=instance.exports;dispatch.attach(wasm.memory);history.attach(wasm.memory);exchange.attach(wasm.memory);
+ wasm._start();
  const api=Object.fromEntries(Object.keys(wasm).filter(k=>k.startsWith("scene_")).map(k=>[
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]
  ]));
@@ -528,15 +552,8 @@ export async function bindSceneRenderPolicy(bytes,label="",environment=globalThi
    }finally{earthCss=undefined;}
   },
   suit(viewport,transfer,pose,eye){
-   const flags=wasm.scene_suit_packet(viewport,transfer);
-   if(flags&1){
-    new Float64Array(wasm.memory.buffer,suitAddress,38).set(pose);
-    new Float64Array(wasm.memory.buffer,eyeAddress,3).set(eye);
-    wasm.scene_suit_rebase();
-    pose=new Float64Array(wasm.memory.buffer,suitAddress,38).slice();
-    eye=new Float64Array(wasm.memory.buffer,eyeAddress,3).slice();
-   }
-   packet.flags=flags;packet.pose=pose;packet.eye=eye;return packet;
+   const {value,records}=exchange.withRecords([pose,eye],wasm.scene_suit_prepare,viewport,transfer);
+   packet.flags=value;[packet.pose,packet.eye]=records;return packet;
   }
  };
 }
