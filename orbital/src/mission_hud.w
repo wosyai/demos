@@ -218,5 +218,26 @@ i32(i32,i32) mission_touch_group_document=fn(first,second){
  mission_touch_hidden("network-touch",1-any);
  any
 };
+# OWNERSHIP: WOSY retains the single authored receipt for each touch control.
+i32[2] mission_presented_touch=[0,0];
+unit(i32,i32,i32,i32,i32,i32) mission_touch_from_event=fn(op,index,pointer,live,deck,asset){
+ if(index>=0&&index<2){
+  mission_touch_run(op,index,pointer,live,deck,mission_presented_touch[core.int_extend<u64>(index)],asset);
+ };
+};
+unit(i32,i32,i32) mission_touch_from_blur=fn(live,deck,asset){
+ mission_input_blur(live,deck,mission_presented_touch[0],mission_presented_touch[1],asset);
+};
+i32(i32,i32,i32,i32,i32) mission_touch_publish=fn(active,live,deck,asset,index){
+ i32 packet=mission_hud_touch_document(active,deck,index,mission_hud_capture(4,index,0,active,deck,0,asset));
+ mission_presented_touch[core.int_extend<u64>(index)]=packet;
+ if(packet==0){mission_touch_run(3,index,0,live,deck,packet,asset);};
+ packet
+};
+i32(i32,i32,i32,i32) mission_touch_update_document=fn(active,live,deck,asset){
+ i32 first=mission_touch_publish(active,live,deck,asset,0);
+ i32 second=mission_touch_publish(active,live,deck,asset,1);
+ mission_touch_group_document(first,second)
+};
 i32(i32,i32,i32) mission_prompt_recipe=fn(lane,first_length,second_length){mission_ui.prompt_recipe(lane,first_length,second_length)};
 %%end

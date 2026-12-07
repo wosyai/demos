@@ -27,8 +27,8 @@ for(const {module,name} of WebAssembly.Module.imports(mod)){
  assert.equal(typeof fake[name],'function');
  methods[name]=fake[name];
 }
-let current,copy="",metric="";const decoder=new TextDecoder();
-const e=new WebAssembly.Instance(mod,{...touchDOM.imports,wasi_snapshot_preview1:nativeWasi('Mission HUD'),mission_scene:methods,mission_browser:{effect(){throw new Error("Unexpected keyboard effect");}},mission_view:{mission_prompt(p,n){
+let current,copy="",metric="";const presentationEffects=[];const decoder=new TextDecoder();
+const e=new WebAssembly.Instance(mod,{...touchDOM.imports,wasi_snapshot_preview1:nativeWasi('Mission HUD'),mission_scene:methods,mission_browser:{effect(op){presentationEffects.push(op);}},mission_view:{mission_prompt(p,n){
  current=Array.from(new Float64Array(e.memory.buffer,p,n));
 }, mission_copy(p,n){copy+=decoder.decode(new Uint8Array(e.memory.buffer,p,n),{stream:true});},
 mission_touch_copy(){},mission_metric_text(p,n,offset){metric+=new TextDecoder().decode(new Uint8Array(e.memory.buffer,p+offset,n));},
@@ -104,3 +104,25 @@ assert.equal(control.listeners[6][1]({...pointer,pointerId:74}),0); // wrong poi
 assert.equal(control.listeners[6][1](pointer),1); // pointerup
 assert.deepEqual(nativeEffects,[['stop'],['prevent'],['capture',73],['stop']]);
 console.log('PASS mission touch labels, visibility and indexed native controls across',docCases,'states');
+
+mask=16;intercept=5;picked=0;
+presentationEffects.length=0;
+assert.equal(e.mission_touch_update_document(1,1,1,1),1);
+assert.equal(e.mission_hud_capture(5),0);
+touchDOM.registerEvents((index,operation,event)=>
+ e.mission_touch_from_event(operation,index,event.pointerId,1,1,1),e.mission_touch_register);
+const admitted=control.listeners.at(-5)[1];
+const released=control.listeners.at(-4)[1];
+nativeEffects.length=0;
+admitted(pointer);
+assert.equal(e.mission_hud_capture(5),1);
+assert.deepEqual(nativeEffects,[['stop'],['prevent'],['capture',73]]);
+assert.deepEqual(presentationEffects,[1,2,3]);
+released({...pointer,pointerId:74});assert.equal(e.mission_hud_capture(5),1);
+released(pointer);assert.equal(e.mission_hud_capture(5),0);
+assert.deepEqual(nativeEffects,[['stop'],['prevent'],['capture',73],['stop']]);
+admitted(pointer);assert.equal(e.mission_hud_capture(5),1);
+e.mission_touch_from_blur(1,1,1);assert.equal(e.mission_hud_capture(5),0);
+assert.equal(e.mission_touch_update_document(0,0,1,1),0);
+assert.equal(touchNodes.get('network-touch').hidden,true);
+console.log('PASS WOSY owns the published touch receipts, matching native pointer, blur release and group visibility');
