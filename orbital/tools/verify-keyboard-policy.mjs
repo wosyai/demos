@@ -6,6 +6,12 @@ import {nativeWasi,nativeDocument} from '../web/browser-boundary.mjs';
 const w=new WebAssembly.Module(readFileSync(process.argv[2]));
 const plaqueLink={},plaqueStart={},plaqueControls={};
 const ids={"wosy-plaque-link":plaqueLink,"wosy-start-action":plaqueStart,"wosy-controls-action":plaqueControls};
+const bindings=[],calls=[];
+const routes=[
+ ["menu",0,7],["resume",0,8],["pause-options",0,17],["pause-controls",0,18],["pause-back",0,19],
+ ["pause-restart",0,6],["start",0,4],["training",1,4],["reentry",2,4],
+];
+for(const [id] of routes)ids[id]={addEventListener:(type,action)=>bindings.push([id,type,action])};
 const menuDOM=nativeDocument({documentElement:{},getElementById:id=>ids[id]??null});
 const imports={wasi_snapshot_preview1:nativeWasi('Menu Presentation'),...menuDOM.imports};
 for(const {module,name} of WebAssembly.Module.imports(w))(imports[module]??={})[name]??=()=>0;
@@ -13,6 +19,10 @@ const {keyboard_flight:f,keyboard_mission:m,keyboard_escape:esc,_start}=new WebA
 _start();
 const menuPolicy=new WebAssembly.Instance(w,imports).exports;
 menuDOM.attach(menuPolicy.memory);menuPolicy._start();
+menuDOM.registerEvents((slot,command,event)=>calls.push([event.origin,slot,command]),menuPolicy.flight_command_document);
+assert.deepEqual(bindings.map(([id,type])=>[id,type]),routes.map(([id])=>[id,"click"]));
+for(const [origin,,action] of bindings)action({origin});
+assert.deepEqual(calls,routes);
 const host=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
 const encoder=host.slice(host.indexOf('function keyboardWord('),host.indexOf('function flightKeyboard('));
 const {keyCode,keyMods,keyboardFocus,escapeKey}=vm.runInNewContext(

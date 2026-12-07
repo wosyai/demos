@@ -1139,19 +1139,10 @@ window.addEventListener("keyup",e=>{if(escapeKey(e))sendEscape(1,e);});
 window.addEventListener("blur",()=>sendEscape(2));
 window.addEventListener("keydown",e=>{if(escapeKey(e))sendEscape(0,e);});
 pauseDialog.addEventListener("cancel",e=>sendEscape(4,e));
-menuButton.onclick=()=>flightLifecycle(7);
-$("resume").onclick=e=>flightLifecycle(8,0,e);
-$("pause-options").onclick=()=>flightLifecycle(17);
-$("pause-controls").onclick=()=>flightLifecycle(18);
-$("pause-back").onclick=()=>flightLifecycle(19);
 $("quality-toggle").onclick=()=>{
  quality.selectedIndex=sceneRender.quality(1,nativeQuality);
  quality.dispatchEvent(new Event("change"));invalidate();
 };
-$("pause-restart").onclick=()=>flightLifecycle(6);
-["start","training","reentry"].forEach((name,slot)=>{
- $(name).onclick=e=>flightLifecycle(4,slot,e);
-});
 let room,hull,networkHull,hatchMesh;
 function textureTarget(produce,...facts){
  const texture=gl.createTexture(),target=gl.createFramebuffer();
@@ -1275,6 +1266,7 @@ try{
  menuDOM.attach(menuPolicy.memory);
  nativeStyle.attach(menuPolicy.memory);
  menuPolicy._start();
+ menuDOM.registerEvents((slot,command,event)=>flightLifecycle(command,slot,event),menuPolicy.flight_command_document);
  hudEffects.coastCopy=menuString("coast_copy").text;
  $("coast").textContent=hudEffects.coastCopy;
  if(flags&128)timing=setupTiming();
