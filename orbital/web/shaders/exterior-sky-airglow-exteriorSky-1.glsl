@@ -62,58 +62,57 @@ vec3 orbitalStars(vec3 ray) {
  vec2 gx=dFdx(uv),gy=dFdy(uv);
  gx.x-=round(gx.x);gy.x-=round(gy.x);
  float angularPixel=max(length(dFdx(q)),length(dFdy(q)));
- // A wavy galactic plane plus independent wisps, dark lanes and bright
- // stellar nursery clouds. Fine structure appears only when resolvable.
- float contour=dustCloud(q*3.3+vec3(7.2,2.8,4.1));
- float drift=dustCloud(q*7.3+vec3(3.4,1.2,8.1));
- float latitude=q.y+.24*q.z+.13*q.x+(contour-.5)*.42+(drift-.5)*.16;
- float broad=exp(-abs(latitude)*5.8);
- float lane=exp(-abs(latitude)*2.55);
- vec3 p=q*9.+vec3(3.4,5.7,7.2);
- float clumps=dustCloud(p);
- float folds=resolvedDust(p.yzx*2.31+vec3(2.7,9.1,4.8),angularPixel,21.);
- float wisps=resolvedDust(p.zxy*4.9+vec3(5.3,2.2,1.7),angularPixel,45.);
- float filament=resolvedDust(p*10.6+vec3(8.1,1.2,3.7),angularPixel,96.);
- float grain=resolvedDust(p.yzx*23.+vec3(7.1,4.5,2.2),angularPixel,207.);
- float grit=resolvedDust(p.zxy*47.+vec3(.9,7.7,3.0),angularPixel,423.);
- // Brightness contains dust structure down to the current pixel footprint.
- // Hue is independent of those fine octaves: nearby wisps share their
- // cloud's colour instead of alternating gold/blue at every density peak.
- vec3 v=p.zxy*84.+vec3(2.2,7.7,12.0);
- float lace=resolvedDust(v,angularPixel,756.);
- float thread=resolvedDust(v.yzx*2.05+vec3(5.8,1.2,3.7),angularPixel,1550.);
- float nebula=.20*clumps+.21*folds+.17*wisps+.14*filament+.12*grain+.08*grit+.05*lace+.03*thread;
- float cloud=smoothstep(.24,.73,nebula);
- float rupture=smoothstep(.25,.65,.59*folds+.41*wisps+latitude*1.65);
- float coarseVein=.58*filament+.42*grain;
- float smallVein=.54*grit+.31*lace+.15*thread;
- float detail=(.68+.32*smoothstep(.22,.74,coarseVein))
-              *(1.+.63*(smallVein-.5));
- float plume=lane*(.14+.44*broad)*cloud;
- float spur=.14*exp(-abs(latitude-.21*contour+.24*folds)*4.6)*smoothstep(.46,.72,.65*folds+.35*wisps);
- float dust=(plume+spur)*mix(.30,1.,rupture)*detail;
+ // A long, inclined galactic lane. The core is a continuous volume,
+ // brightest near its centre; fine dust only modulates that volume.
+ vec3 axis=normalize(vec3(.03,.87,.49));
+ vec3 coreDir=normalize(vec3(.98,.02,-.18));
+ float contour=dustCloud(q*3.0+vec3(7.2,2.8,4.1));
+ float curl=dustCloud(q*6.6+vec3(2.3,6.2,1.8));
+ float latitude=dot(q,axis)+(contour-.5)*.20+(curl-.5)*.11;
+ float longitude=dot(q,coreDir);
+ float band=exp(-abs(latitude)*5.4);
+ float envelope=exp(-abs(latitude)*2.40);
+ float core=smoothstep(.40,.99,longitude)*band;
 
- // Two extended regions in the galactic plane, with soft asymmetric
- // edges, keep the gold clustered. Violet is the zone where the cooler
- // envelope and the warm cloud overlap, not a separate coloured stripe.
- vec3 warmCenter=normalize(vec3(.89,.07,.45));
- vec3 warmCompanion=normalize(vec3(-.67,.03,-.74));
- float driftHue=(contour-.5)*.27+(dustCloud(q*1.8+vec3(2.2,7.1,4.2))-.5)*.19;
- float warmField=max(dot(q,warmCenter)+driftHue,dot(q,warmCompanion)+driftHue-.15);
- float gold=smoothstep(.77,.975,warmField);
- float outer=smoothstep(.07,.46,abs(latitude)+.14*(contour-.5));
- vec3 blue=vec3(.11,.39,.93), violet=vec3(.38,.29,.70);
- vec3 amber=vec3(1.03,.63,.42), pearl=vec3(1.15,.84,.66);
- vec3 cool=mix(violet,blue,outer);
- vec3 warm=mix(amber,pearl,smoothstep(.20,.43,dust));
- vec3 light=mix(cool,warm,gold*(1.-.59*outer));
- vec3 haze=1.88*dust*light+lane*vec3(.012,.021,.039)+vec3(.009,.016,.031);
- float starDensity=clamp(.40*lane+.90*dust,0.,1.);
- vec3 stars=starPopulation(uv,gx,gy,vec2(512.,256.),13.8,mix(.064,.24,starDensity),1.45)
-           +starPopulation(uv,gx,gy,vec2(1024.,512.),43.3,mix(.052,.31,starDensity),.89)
-           +starPopulation(uv,gx,gy,vec2(2048.,1024.),71.3,mix(.039,.40,starDensity),.53)
-           +starPopulation(uv,gx,gy,vec2(4096.,2048.),91.6,mix(.039,.43,starDensity),.29);
- return haze+1.16*stars;
+ vec3 p=q*10.+vec3(3.4,5.7,7.2);
+ float clumps=dustCloud(p);
+ float folds=resolvedDust(p.yzx*2.06+vec3(2.7,9.1,4.8),angularPixel,21.);
+ float wisps=resolvedDust(p.zxy*4.55+vec3(5.3,2.2,1.7),angularPixel,46.);
+ float filament=resolvedDust(p*9.6+vec3(8.1,1.2,3.7),angularPixel,96.);
+ float grain=resolvedDust(p.yzx*20.7+vec3(7.1,4.5,2.2),angularPixel,207.);
+ float grit=resolvedDust(p.zxy*42.3+vec3(.9,7.7,3.0),angularPixel,423.);
+ float lace=resolvedDust(p*85.+vec3(2.2,7.7,12.0),angularPixel,850.);
+ float thread=resolvedDust(p.yzx*166.+vec3(5.8,1.2,3.7),angularPixel,1660.);
+ float fine=.43*filament+.26*grain+.19*grit+.08*lace+.04*thread;
+ float coarse=.31*clumps+.38*folds+.31*wisps;
+ float plume=.37+.63*smoothstep(.24,.73,coarse);
+ // Dark interstellar lanes cut through the glowing volume rather than
+ // painting alternating coloured splotches over it.
+ float extinction=smoothstep(.35,.72,.56*coarse+.44*fine);
+ float rift=1.-smoothstep(.018,.112,abs(coarse-(.438+.06*(fine-.5))));
+ float opacity=band*clamp(.52*(1.-extinction)+.58*rift,0.,1.);
+ float texture=clamp(1.+1.15*(fine-.5),.55,1.38);
+ float knots=smoothstep(.50,.78,coarse+.24*(fine-.5));
+ float glow=(.09*envelope+.25*band+core*(.53+.46*knots))*plume*(1.-.87*opacity)*texture;
+ float coreColour=core*(.74+.26*contour);
+ vec3 cool=vec3(.10,.28,.73);
+ vec3 bridge=vec3(.36,.26,.63);
+ vec3 hot=vec3(1.,.74,.58);
+ vec3 pigment=mix(mix(cool,bridge,smoothstep(.10,.59,band)),hot,smoothstep(.20,.85,coreColour));
+ vec3 dusk=vec3(.012,.022,.041);
+ // A soft sky glow biases navy; warm central dust lifts toward pearl.
+ vec3 nebula=dusk+vec3(.011,.022,.040)*envelope+pigment*(.88*glow/(1.+glow*1.10));
+
+ float concentration=clamp(.39*envelope+.55*core,0.,1.);
+ vec3 distant=starPopulation(uv,gx,gy,vec2(2048.,1024.),71.3,mix(.024,.30,concentration),.45)
+            +starPopulation(uv,gx,gy,vec2(4096.,2048.),91.6,mix(.026,.38,concentration),.24);
+ vec3 sky=nebula+distant*(1.-.65*opacity);
+ vec3 foreground=starPopulation(uv,gx,gy,vec2(512.,256.),13.8,mix(.055,.19,concentration),1.65)
+               +starPopulation(uv,gx,gy,vec2(1024.,512.),43.3,mix(.046,.27,concentration),1.08);
+ // Foreground stars sit in front of the nebula. Blend toward their own
+ // near-white light, without inheriting the tint or being veiled by dust.
+ foreground=vec3(1.)-exp(-2.2*foreground);
+ return sky+(1.-sky)*foreground;
 }
 vec3 orbitalMoon(vec3 backdrop,vec3 ray,vec3 sun) {
   // Showcase angular size, independent of the orbital dynamics.

@@ -31,11 +31,16 @@ void main(){
  pix=vec4(orbitalStars(ray),1.);
 }
 '''
-program=G.glCreateProgram();G.glAttachShader(program,vert);G.glAttachShader(program,shader(0x8b30,frag.encode()));G.glLinkProgram(program);check('Program',program,0x8b82)
-G.glUseProgram(program);G.glViewport(0,0,W,H)
-camera=G.glGetUniformLocation(program,b'camera')
-def render(view):
- G.glUniform3f(camera,*view)
+def link(fragment):
+ program=G.glCreateProgram();G.glAttachShader(program,vert);G.glAttachShader(program,shader(0x8b30,fragment.encode()));G.glLinkProgram(program);check('Program',program,0x8b82)
+ return program
+program=link(frag)
+assert 'return sky+(1.-sky)*foreground;' in frag
+without_foreground=link(frag.replace('return sky+(1.-sky)*foreground;','return sky;'))
+G.glViewport(0,0,W,H)
+def render(view,variant=program):
+ G.glUseProgram(variant)
+ G.glUniform3f(G.glGetUniformLocation(variant,b'camera'),*view)
  G.glDrawArrays(4,0,3);rows=np.empty((H,W,4),np.uint8)
  G.glReadPixels(0,0,W,H,0x1908,0x1401,f.from_buffer(rows))
  assert not G.glGetError()
@@ -52,6 +57,12 @@ for label,view in (('portrait beside the moon',(1.18,.605,.82)),('zoom beside th
  print(label,'luminance',round(g.mean(),2),'bright percentile',round(np.quantile(g,.99),2),'resolved points',peaks)
  assert 12<g.mean()<45 and np.quantile(g,.99)>95
  assert peaks>4500
+ diffuse=render(view,without_foreground).astype(float)@np.array([.2126,.7152,.0722])
+ cloud=diffuse>np.quantile(diffuse,.85)
+ contrast=g-diffuse
+ front=np.count_nonzero(cloud&(contrast>32)&(contrast==maximum_filter(contrast,3)))
+ assert front>35, (label,front)
+ print(label,'visible foreground peaks over bright dust',front)
  comparisons.append(pixels)
 if len(sys.argv)==2:
  Image.fromarray(np.concatenate(comparisons,axis=1)).save(sys.argv[1])
