@@ -76,18 +76,38 @@ vec3 orbitalStars(vec3 ray) {
  float filament=resolvedDust(p*10.6+vec3(8.1,1.2,3.7),angularPixel,96.);
  float grain=resolvedDust(p.yzx*23.+vec3(7.1,4.5,2.2),angularPixel,207.);
  float grit=resolvedDust(p.zxy*47.+vec3(.9,7.7,3.0),angularPixel,423.);
- float nebula=.22*clumps+.23*folds+.19*wisps+.15*filament+.13*grain+.08*grit;
- float cloud=smoothstep(.24,.74,nebula);
+ // Brightness contains dust structure down to the current pixel footprint.
+ // Hue is independent of those fine octaves: nearby wisps share their
+ // cloud's colour instead of alternating gold/blue at every density peak.
+ vec3 v=p.zxy*84.+vec3(2.2,7.7,12.0);
+ float lace=resolvedDust(v,angularPixel,756.);
+ float thread=resolvedDust(v.yzx*2.05+vec3(5.8,1.2,3.7),angularPixel,1550.);
+ float nebula=.20*clumps+.21*folds+.17*wisps+.14*filament+.12*grain+.08*grit+.05*lace+.03*thread;
+ float cloud=smoothstep(.24,.73,nebula);
  float rupture=smoothstep(.25,.65,.59*folds+.41*wisps+latitude*1.65);
- float fineDust=.63+.37*smoothstep(.22,.74,.62*filament+.38*grain);
+ float coarseVein=.58*filament+.42*grain;
+ float smallVein=.54*grit+.31*lace+.15*thread;
+ float detail=(.68+.32*smoothstep(.22,.74,coarseVein))
+              *(1.+.63*(smallVein-.5));
  float plume=lane*(.14+.44*broad)*cloud;
  float spur=.14*exp(-abs(latitude-.21*contour+.24*folds)*4.6)*smoothstep(.46,.72,.65*folds+.35*wisps);
- float dust=(plume+spur)*mix(.30,1.,rupture)*fineDust;
- float coreRegion=.48+.52*smoothstep(-.63,.88,dot(q,vec3(.65,.05,-.76)));
- float warmth=smoothstep(.13,.41,dust)*coreRegion;
- vec3 blue=vec3(.22,.42,.75), mauve=vec3(.63,.38,.58), cream=vec3(1.,.80,.62);
- vec3 light=mix(mix(blue,mauve,smoothstep(.26,.75,clumps*.65+folds*.35)),cream,warmth);
- vec3 haze=1.63*dust*light+lane*vec3(.009,.018,.032)+vec3(.009,.016,.031);
+ float dust=(plume+spur)*mix(.30,1.,rupture)*detail;
+
+ // Two extended regions in the galactic plane, with soft asymmetric
+ // edges, keep the gold clustered. Violet is the zone where the cooler
+ // envelope and the warm cloud overlap, not a separate coloured stripe.
+ vec3 warmCenter=normalize(vec3(.89,.07,.45));
+ vec3 warmCompanion=normalize(vec3(-.67,.03,-.74));
+ float driftHue=(contour-.5)*.27+(dustCloud(q*1.8+vec3(2.2,7.1,4.2))-.5)*.19;
+ float warmField=max(dot(q,warmCenter)+driftHue,dot(q,warmCompanion)+driftHue-.15);
+ float gold=smoothstep(.77,.975,warmField);
+ float outer=smoothstep(.07,.46,abs(latitude)+.14*(contour-.5));
+ vec3 blue=vec3(.11,.39,.93), violet=vec3(.38,.29,.70);
+ vec3 amber=vec3(1.03,.63,.42), pearl=vec3(1.15,.84,.66);
+ vec3 cool=mix(violet,blue,outer);
+ vec3 warm=mix(amber,pearl,smoothstep(.20,.43,dust));
+ vec3 light=mix(cool,warm,gold*(1.-.59*outer));
+ vec3 haze=1.88*dust*light+lane*vec3(.012,.021,.039)+vec3(.009,.016,.031);
  float starDensity=clamp(.40*lane+.90*dust,0.,1.);
  vec3 stars=starPopulation(uv,gx,gy,vec2(512.,256.),13.8,mix(.064,.24,starDensity),1.45)
            +starPopulation(uv,gx,gy,vec2(1024.,512.),43.3,mix(.052,.31,starDensity),.89)
