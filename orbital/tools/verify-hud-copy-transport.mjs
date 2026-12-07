@@ -30,6 +30,7 @@ for(const [run,[compact,prompt]] of [["",""],["Short",""],["","Grip"],["Short","
  assert.deepEqual(edits,order);
 }
 assert.throws(()=>dom.renderProvidedTexts(["a",0],menu.hud_copy_document,0,0),/Invalid native text field/);
+assert.throws(()=>dom.renderProvidedTexts(Array(2),menu.hud_copy_document,0,0),/Invalid native text field/);
 assert.throws(()=>dom.renderProvidedTexts(["valid"],()=>{throw Error("native error");}),/native error/);
 assert.equal(dom.renderProvidedTexts(["fresh"],()=>3),3);
 console.log("PASS typed WOSY presentation owns all five field identities, exact change/visibility ordering, missing-empty states, invalid value rejection and clean reuse");

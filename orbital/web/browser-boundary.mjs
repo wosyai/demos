@@ -3064,7 +3064,7 @@ export function nativeDocument(document){
   try{return draw(...args);}finally{staged=null;}
  },renderProvidedTexts(values,draw,...args){
   if(staged||typeof draw!=="function")throw new TypeError("Invalid native text input");
-  if(values.length>1024||values.some(value=>typeof value!=="string"||value.length>16384))
+  if(values.length>1024||values.includes(undefined)||values.some(value=>typeof value!=="string"||value.length>16384))
    throw new RangeError("Invalid native text field");
   staged=new Map(values.entries());
   try{return draw(...args);}finally{staged=null;}

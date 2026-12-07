@@ -273,13 +273,16 @@ unit(i32,i32,std.utf8) interface_stage=fn(address,piece,value){
   };
  };};
 };
+unit(i32,i32,std.utf8) document_copy_field=fn(address,aria,id){
+ unsafe{flight_document.present_text(address,aria,id.data,core.int_trunc<u32>(id.length));};
+};
 unit(i32,std.utf8) interface_apply=fn(address,id){
  if(address>0&&(address<14||address==17)){
   i32 hide=if((interface_rows&(1<<address))==0){1}else{0};
   unsafe{flight_document.hidden(id.data,core.int_trunc<u32>(id.length),hide);};
  };
  i32 aria=if(address==15||address==16){1}else{0};
- unsafe{flight_document.present_text(address,aria,id.data,core.int_trunc<u32>(id.length));};
+ document_copy_field(address,aria,id);
 };
 unit(i32,i32,std.utf8) interface_target=fn(request,address,id){
  if(request<0){interface_apply(address,id);}else{if(request==address){
@@ -940,14 +943,14 @@ i32(i32,i32) hud_copy_visible=fn(compact_count,prompt_count){
 };
 # OWNERSHIP: The browser carries text values; native document identities and visibility stay here.
 unit(i32,i32) hud_copy_document=fn(compact_count,prompt_count){
- interface_apply(1,"objective");
- interface_apply(2,"help");
- interface_apply(3,"compact-help");
+ document_copy_field(1,0,"objective");
+ document_copy_field(2,0,"help");
+ document_copy_field(3,0,"compact-help");
  i32 visible=hud_copy_visible(compact_count,prompt_count);
  flight_hide("compact-help",if((visible&1)==0){1}else{0});
  flight_hide("equipment-prompt",if((visible&2)==0){1}else{0});
- interface_apply(4,"equipment-prompt");
- interface_apply(0,"exercise");
+ document_copy_field(4,0,"equipment-prompt");
+ document_copy_field(0,0,"exercise");
 };
 i32(i32,i32) zoom_motion=fn(native_animation,reduced_motion){
  if(native_animation!=0&&reduced_motion==0){1}else{0}
