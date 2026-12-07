@@ -2,7 +2,7 @@ import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createDriftProjection as baseRenderer} from './fixtures/drift-overlay-before.mjs';
-import {bindDriftPolicy} from '../web/browser-boundary.mjs';
+import {bindDriftPolicy,nativeWasmInterlinks} from '../web/browser-boundary.mjs';
 const bytes=readFileSync(process.env.ORBITAL_DRIFT_WASM??new URL('../.wosy/artifacts/drift/dev/main/main',import.meta.url));
 function trace(){
  const state={calls:[],shader:[]};
@@ -20,7 +20,9 @@ export async function compareDrift(engine){
  const a=trace(),b=trace();
  a.draw=baseRenderer(a.gl,a.program,a.view);
  const wrapper={scan_value:engine.scan_value,drift_horizon(){newSamples++;return engine.drift_horizon();}};
- const policy=await bindDriftPolicy(wrapper,bytes,b.gl,b.program,b.view);
+ const module=new WebAssembly.Module(bytes);
+ const links=nativeWasmInterlinks(module,[["drift_scene",17]],new Map([[17,wrapper]]));
+ const policy=await bindDriftPolicy(module,links,b.gl,b.program,b.view);
  assert.deepEqual(a.shader,b.shader,"shader source parity");
  function clear(){saved=null;deadline=0;horizon=0;policy.clear();}
  function step({active=true,playing=true,station=true,hidden=false,mode=0,tracked=0,now=0,raster=1,frame,clip=[1.02,.1]}){

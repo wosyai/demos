@@ -1259,7 +1259,8 @@ try{
  // experimental HTML-in-Canvas. The independent world plaque startup remains exact.
  if(driftResponse!==null){
   if(!driftResponse.ok)throw Error(startupDiagnostic(15));
-  driftPolicy=await bindDriftPolicy(engine,await driftResponse.arrayBuffer(),gl,program,view);
+  const driftModule=await WebAssembly.compile(await driftResponse.arrayBuffer());
+  driftPolicy=await bindDriftPolicy(driftModule,nativeBootInterlinks(document,driftModule,13,producers),gl,program,view);
  }
  if(!contactResponse.ok)throw Error(startupDiagnostic(16));
  contactInk=await createContactInk(gl,program,engine,await contactResponse.arrayBuffer());

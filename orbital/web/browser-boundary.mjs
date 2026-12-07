@@ -734,13 +734,13 @@ export async function createContactInk(gl,program,engine,bytes,{canvasFactory=()
 }
 
 let drift_projection_glsl1,drift_projection_glsl2;
-export async function bindDriftPolicy(engine,bytes,gl,program,view){
+export async function bindDriftPolicy(module,links,gl,program,view){
  let bind;
  const owner=program(composeShader(drift_projection_glsl1,view),drift_projection_glsl2);
  const vao=gl.createVertexArray();
  if(!vao)throw Error("Native vertex array unavailable");
  const port=nativeWebGLPort(gl,owner.p,[],[vao,null]),dispatch=nativeWebGLDispatch();
- const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,drift_scene:engine,drift_view:{
+ const instance=await WebAssembly.instantiate(module,{...dispatch.imports,...links,drift_view:{
   bind_camera:()=>bind(owner),
  }});
  const policy=instance.exports;dispatch.attach(policy.memory);
