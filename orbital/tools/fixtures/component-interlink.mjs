@@ -1,3 +1,4 @@
+import {bindApolloDiagnostics} from "./apollo-diagnostics.mjs";
 import {bindApolloHandPolicy as bindApollo,bindRelayParts as bindRelay,bindAudio as bindSound,nativeWasmInterlinks} from '../../web/browser-boundary.mjs';
 
 function scenarioLinks(bytes,engine,namespaces) {
@@ -10,8 +11,17 @@ function scenarioLinks(bytes,engine,namespaces) {
  return [module,links];
 }
 
-export function bindApolloHandPolicy(engine,bytes) {
- return bindApollo(...scenarioLinks(bytes,engine,['apollo_hand_scene']));
+export async function bindApolloHandPolicy(engine,bytes) {
+ const [module,links]=scenarioLinks(bytes,engine,['apollo_hand_scene']);
+ const live=await bindApollo(module,links);
+ let probes;
+ const resolve=()=>probes??=bindApolloDiagnostics(module,links);
+ const expose=(port,select)=>new Proxy(port,{get(target,key,receiver){
+  if(Reflect.has(target,key)||typeof key!=="string"||key==="then")return Reflect.get(target,key,receiver);
+  return select(resolve())[key];
+ }});
+ live.arm=expose(live.arm,diagnostics=>diagnostics.arm);
+ return expose(live,diagnostics=>diagnostics);
 }
 
 export function bindRelayParts(engine,bytes) {
@@ -21,4 +31,8 @@ export function bindRelayParts(engine,bytes) {
 export function bindAudio({module,engine,...configuration}) {
  const [compiled,links]=scenarioLinks(module,engine(),['scene']);
  return bindSound({module:compiled,links,...configuration});
+}
+
+export function bindProductionApolloHandPolicy(engine,bytes) {
+ return bindApollo(...scenarioLinks(bytes,engine,['apollo_hand_scene']));
 }

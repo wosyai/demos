@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {resolve} from "node:path";
 import {bindAvatarRig,loadProceduralSuit,loadApolloBody} from "../web/browser-boundary.mjs";
-import {bindRelayParts,bindApolloHandPolicy} from "./fixtures/component-interlink.mjs";
+import {bindRelayParts,bindProductionApolloHandPolicy as bindApolloHandPolicy} from "./fixtures/component-interlink.mjs";
 
 const project=resolve(process.argv[2]),asset=await readFile(process.argv[3]);
 const fetchFile=globalThis.fetch;
