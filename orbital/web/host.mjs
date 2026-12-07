@@ -1072,10 +1072,17 @@ const lifecycleEffects=[
  ()=>reportOpeningFailure(),
  ()=>console.error(requiredAssetFailure)
 ];
-$("camera").onclick=()=>flightLifecycle(20);
-$("push-off").onclick=()=>secondaryInput(1,hudEffects.secondary);
-$("coast").onclick=e=>dispatchCoast(1,false,e.timeStamp);
-$("reset").onclick=()=>flightLifecycle(5);
+const openingTransportEffects=[
+ command=>flightLifecycle(command),
+ command=>secondaryInput(command,hudEffects.secondary),
+ (command,event)=>dispatchCoast(command,false,event.timeStamp),
+ command=>{
+  quality.selectedIndex=sceneRender.quality(command,nativeQuality);
+  quality.dispatchEvent(new Event("change"));invalidate();
+ }
+];
+registerNativeBootEvents(document,(slot,command,event)=>openingTransportEffects[slot](command,event),
+ openingBoot.opening_transport_events,0);
 function syncPausePanel(preferred){
  if(menuPolicy)readMenu();
  preferred?.focus();invalidate();
@@ -1086,10 +1093,7 @@ function sendEscape(kind,e){
    Number(canPlay()),phase(),Number(active),Number(menuPaused()),engine?.interface_command(0)??0,performance.now()):0;
  if(route)flightLifecycle(route);
 }
-$("quality-toggle").onclick=()=>{
- quality.selectedIndex=sceneRender.quality(1,nativeQuality);
- quality.dispatchEvent(new Event("change"));invalidate();
-};
+
 let room,hull,networkHull,hatchMesh;
 function textureTarget(produce,...facts){
  const texture=gl.createTexture(),target=gl.createFramebuffer();
@@ -1431,9 +1435,12 @@ try{
  }
  if(flightFailed())throw requiredAssetFailure;
  flightLifecycle(3);
- for(const id of ["start","training","reentry"])$(id)?.addEventListener("click",soundSwitch.activate,{capture:true});
- canvas.addEventListener("pointerdown",event=>{if(startup.audio_contact(menuPaused()))soundSwitch.activate(event);},{capture:true});
- window.addEventListener("blur",()=>flightLifecycle(15));
+ const effects=[
+  (_,event)=>soundSwitch.activate(event),
+  (_,event)=>{if(startup.audio_contact(menuPaused()))soundSwitch.activate(event);},
+  command=>flightLifecycle(command)
+ ];
+ registerNativeBootEvents(document,(slot,command,event)=>effects[slot](command,event),openingBoot.opening_finish_events,0);
  requestAnimationFrame(animate);
 }catch(e){
  applyOpeningFailure(openingFailureReceipt(0,e),e);

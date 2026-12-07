@@ -215,6 +215,7 @@ i32(i32,i32,i32,i32,i32) opening_failure=fn(operation,branded,selector_error,ins
 # OWNERSHIP: Every target, opening transition and message. No browser address is retained.
 opening_doc=extern wasm "native_document" {
  unsafe unit(i32,i32,*?u8,i32,*?u8,i32) listen;
+ unsafe unit(i32,i32,*?u8,i32,*?u8,i32,i32) listen_options;
  unsafe unit(i32,i32,i32,*?u8,i32,i32) listen_global_options;
  unsafe unit(*?u8,i32) title;
  unsafe unit(*?u8,i32,*?u8,i32) text;
@@ -244,6 +245,35 @@ unit(i32) opening_plaque_events=fn(index){
    unsafe{opening_doc.listen(slot,operation,id.data,core.int_trunc<i32>(id.length),event.data,core.int_trunc<i32>(event.length));};
   };
   opening_plaque_events(index+1);
+ };
+};
+# OWNERSHIP: Native audio permission and final blur use exact authored document edges.
+std.utf8[4] opening_finish_ids=["start","training","reentry","view"];
+unit(i32) opening_finish_events=fn(index){
+ if(index>=0&&index<4){
+  std.utf8 route_id=opening_finish_ids[core.int_extend<u64>(index)];
+  std.utf8 event_name=if(index==3){"pointerdown"}else{"click"};
+  i32 receipt=if(index==3){1}else{0};
+  unsafe{opening_doc.listen_options(receipt,0,route_id.data,core.int_trunc<i32>(route_id.length),event_name.data,core.int_trunc<i32>(event_name.length),1);};
+  opening_finish_events(index+1);
+ }else{
+  if(index==4){
+   std.utf8 lost="blur";
+   unsafe{opening_doc.listen_global_options(0,2,15,lost.data,core.int_trunc<i32>(lost.length),0);};
+  };
+ };
+};
+# OWNERSHIP: Browser control identities and ordered command mapping belong to the opening plan.
+std.utf8[5] opening_transport_controls=["camera","push-off","coast","reset","quality-toggle"];
+i32[5] opening_transport_commands=[20,1,1,5,1];
+i32[5] opening_transport_channels=[0,1,2,0,3];
+unit(i32) opening_transport_events=fn(index){
+ if(index>=0&&index<5){
+  u64 offset=core.int_extend<u64>(index);
+  std.utf8 route_id=opening_transport_controls[offset];
+  std.utf8 event_name="click";
+  unsafe{opening_doc.listen(opening_transport_channels[offset],opening_transport_commands[offset],route_id.data,core.int_trunc<i32>(route_id.length),event_name.data,core.int_trunc<i32>(event_name.length));};
+  opening_transport_events(index+1);
  };
 };
 unit(std.utf8) opening_title=fn(value){
