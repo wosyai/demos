@@ -965,6 +965,8 @@ const inputReceipts=[
  },
  ()=>failRequiredAsset(2,Error("Cannot register the current native pointer.")),
  (_operation,x,y)=>tryEquipment(x,y),
+ (zone,id)=>stickNodes[zone].setPointerCapture(id),
+ (zone,_value,at)=>{resetStickVisual(stickNodes[zone]);engine.input_release_at(zone,at);},
 ];
 function nativePointerDown(e){
  if(pointerPolicy)menuDOM.observeEvent(e,pointerPolicy.pointer_press_route,active,e.button,e.pointerType==="touch",e.pointerType==="mouse",canPlay(),lockedLook(),e.pointerId,e.clientX,e.clientY,e.timeStamp);
@@ -991,14 +993,9 @@ function applyThumb(zone,width,x,y,cssX,cssY){
  node.style.setProperty("--stick-y",`${cssY}px`);
  engine.input_stick_at(zone,width,x,y,dispatchTime);
 }
-stickNodes.forEach((node,zone)=>{
- const listen=(kind,e)=>atNativeTime(e,()=>pointerPolicy?.thumb_input(kind,zone,e.pointerId,e.pointerType==="touch",active,canPlay(),innerWidth,e.clientX,e.clientY));
- node.addEventListener("pointerdown",e=>{if(listen(2,e))node.setPointerCapture(e.pointerId);});
- node.addEventListener("pointermove",e=>listen(3,e));
- for(const type of ["pointerup","pointercancel","lostpointercapture"])node.addEventListener(type,e=>{
-  if(listen(4,e)){resetStickVisual(node);engine.input_release_at(zone,e.timeStamp);}
- });
-});
+function nativeThumbInput(zone,event,action){
+ atNativeTime(event,()=>pointerPolicy?.thumb_route(action,zone,event.pointerId,event.pointerType==="touch",active,canPlay(),innerWidth,event.clientX,event.clientY,event.timeStamp));
+}
 window.addEventListener("blur",e=>atNativeTime(e,()=>flightLifecycle(14,0,e)));
 document.addEventListener("visibilitychange",e=>atNativeTime(e,()=>flightLifecycle(13,Number(document.hidden),e)));
 function keyCode(event){
@@ -1235,8 +1232,8 @@ try{
  menuDOM.registerEvents((slot,command,event)=>flightLifecycle(command,slot,event),menuPolicy.flight_command_document);
  const keyboardActions=[flightKeyboard,(event,down)=>{if(escapeKey(event))sendEscape(Number(!down),event);},missionKeyboard];
  menuDOM.registerEvents((slot,edge,event)=>keyboardActions[slot](event,Boolean(edge)),menuPolicy.keyboard_document_bindings);
- const canvasActions=[nativeWheel,nativePointerDown,nativePointerMove,nativePointerRelease,nativeTouchRosterDown,nativeTouchRosterUp];
- menuDOM.registerEvents((slot,edge,event)=>canvasActions[slot](event,Boolean(edge)),menuPolicy.canvas_input_bindings);
+ const canvasActions=[nativeWheel,nativePointerDown,nativePointerMove,(event,edge)=>nativePointerRelease(event,Boolean(edge)),nativeTouchRosterDown,nativeTouchRosterUp,nativeThumbInput.bind(null,0),nativeThumbInput.bind(null,1)];
+ menuDOM.registerEvents((slot,edge,event)=>canvasActions[slot](event,edge),menuPolicy.canvas_input_bindings);
  hudEffects.coastCopy=menuString("coast_copy").text;
  $("coast").textContent=hudEffects.coastCopy;
  if(flags&128)timing=setupTiming();

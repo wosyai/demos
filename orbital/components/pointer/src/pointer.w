@@ -135,6 +135,11 @@ i32(i32,i32,i32,i32,i32,i32,f64,f64,f64) thumb_input=fn(op,zone,native,touch,act
   }
  }
 };
+unit(i32,i32,i32,i32,i32,i32,f64,f64,f64,f64) thumb_route=fn(op,zone,native,touch,active,playing,width,x,y,at){
+ i32 outcome=thumb_input(op,zone,native,touch,active,playing,width,x,y);
+ if(outcome!=0&&op==2){browser.event_output(13,zone,core.sint_to_float<f64>(native),at);};
+ if(outcome!=0&&op==4){browser.event_output(14,zone,0.0,at);};
+};
 i32(i32,i32,i32,i32,i32,f64,f64) mouse_input=fn(op,native,count,active,phase,x,y){
  if(op==0){if(mouse_owned){1}else{0}}else{
   if(op==1){pointer_allowed(1,active,0,if(mouse_owned){1}else{0},count)}else{
