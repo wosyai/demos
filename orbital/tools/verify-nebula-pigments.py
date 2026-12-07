@@ -47,7 +47,11 @@ def render(view,variant=program):
  return rows[::-1,:,:3].copy()
 
 comparisons=[]
-for label,view in (('portrait beside the moon',(1.18,.605,.82)),('zoom beside the moon',(1.18,.605,.29)),('wide beside the moon',(1.18,.605,1.45))):
+for label,view,range_ in (
+    ('portrait beside the moon',(1.18,.605,.82),(40,57)),
+    ('zoom beside the moon',(1.18,.605,.29),(70,95)),
+    ('wide beside the moon',(1.18,.605,1.45),(29,42)),
+):
  pixels=render(view)
  assert np.array_equal(pixels,render(view)), 'same view must reproduce the same sky'
  assert not np.array_equal(pixels,render((view[0]+.03,*view[1:]))), 'sky must follow camera rotation'
@@ -55,8 +59,9 @@ for label,view in (('portrait beside the moon',(1.18,.605,.82)),('zoom beside th
  detail=g-gaussian_filter(g,2)
  peaks=np.count_nonzero((detail==maximum_filter(detail,3))&(detail>8))
  print(label,'luminance',round(g.mean(),2),'bright percentile',round(np.quantile(g,.99),2),'resolved points',peaks)
- assert 12<g.mean()<45 and np.quantile(g,.99)>95
- assert peaks>4500
+ assert range_[0]<g.mean()<range_[1] and np.quantile(g,.99)>150
+ assert np.count_nonzero(np.min(pixels,axis=2)>=250)<.012*g.size, 'stellar peaks must not turn the core white'
+ assert peaks>7400
  diffuse=render(view,without_foreground).astype(float)@np.array([.2126,.7152,.0722])
  cloud=diffuse>np.quantile(diffuse,.85)
  contrast=g-diffuse

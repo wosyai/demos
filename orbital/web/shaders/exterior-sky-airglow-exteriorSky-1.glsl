@@ -93,22 +93,24 @@ vec3 orbitalStars(vec3 ray) {
  float opacity=band*clamp(.52*(1.-extinction)+.58*rift,0.,1.);
  float texture=clamp(1.+1.15*(fine-.5),.55,1.38);
  float knots=smoothstep(.50,.78,coarse+.24*(fine-.5));
- float glow=(.09*envelope+.25*band+core*(.53+.46*knots))*plume*(1.-.87*opacity)*texture;
+ float radiantCore=pow(core,1.45)*(.37+.63*smoothstep(.31,.72,coarse+.46*(fine-.5)));
+ float glow=(.095*envelope+.38*band+core*(.68+.57*knots))*plume*(1.-.88*opacity)*texture;
+ glow+=.78*radiantCore*(1.-.91*opacity);
  float coreColour=core*(.74+.26*contour);
- vec3 cool=vec3(.10,.28,.73);
+ vec3 cool=vec3(.12,.31,.79);
  vec3 bridge=vec3(.36,.26,.63);
- vec3 hot=vec3(1.,.74,.58);
+ vec3 hot=mix(vec3(1.06,.74,.60),vec3(1.18,1.02,.85),smoothstep(.18,.67,radiantCore));
  vec3 pigment=mix(mix(cool,bridge,smoothstep(.10,.59,band)),hot,smoothstep(.20,.85,coreColour));
  vec3 dusk=vec3(.012,.022,.041);
  // A soft sky glow biases navy; warm central dust lifts toward pearl.
- vec3 nebula=dusk+vec3(.011,.022,.040)*envelope+pigment*(.88*glow/(1.+glow*1.10));
+ vec3 nebula=dusk+vec3(.011,.022,.040)*envelope+pigment*(.93*glow/(1.+glow*.72));
 
- float concentration=clamp(.39*envelope+.55*core,0.,1.);
- vec3 distant=starPopulation(uv,gx,gy,vec2(2048.,1024.),71.3,mix(.024,.30,concentration),.45)
-            +starPopulation(uv,gx,gy,vec2(4096.,2048.),91.6,mix(.026,.38,concentration),.24);
+ float concentration=clamp(.27*envelope+.63*band+.56*core,0.,1.);
+ vec3 distant=starPopulation(uv,gx,gy,vec2(2048.,1024.),71.3,mix(.020,.44,concentration),.54)
+            +starPopulation(uv,gx,gy,vec2(4096.,2048.),91.6,mix(.024,.51,concentration),.30);
  vec3 sky=nebula+distant*(1.-.65*opacity);
- vec3 foreground=starPopulation(uv,gx,gy,vec2(512.,256.),13.8,mix(.055,.19,concentration),1.65)
-               +starPopulation(uv,gx,gy,vec2(1024.,512.),43.3,mix(.046,.27,concentration),1.08);
+ vec3 foreground=starPopulation(uv,gx,gy,vec2(512.,256.),13.8,mix(.052,.23,concentration),1.69)
+               +starPopulation(uv,gx,gy,vec2(1024.,512.),43.3,mix(.040,.31,concentration),1.18);
  // Foreground stars sit in front of the nebula. Blend toward their own
  // near-white light, without inheriting the tint or being veiled by dust.
  foreground=vec3(1.)-exp(-2.2*foreground);
