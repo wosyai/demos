@@ -184,3 +184,18 @@ for(const held of [0,1])for(const active of [0,1])for(let code=-1;code<=7;code++
  }
 }
 console.log('PASS secondary object-action labels and accessibility across 36 combinations');
+assert.equal(flight.relay_asset_document(1,0,0,0,0,0),0);
+assert.equal(nodeFor('relay-asset-retry').textContent,'Retry debris load');
+for(const [operation,state] of [[1,1],[4,3],[6,1],[3,2]]){
+ flight.relay_asset(operation,1);
+ assert.equal(flight.relay_asset(0,0),state);
+ for(const active of [0,1])for(const deck of [0,1])for(const contact of [0,1])for(const kit of [0,2])for(const route of [0,1]){
+  const local=active&&deck&&(contact||kit===2&&route===1);
+  const visible=Boolean(local&&(state===1||state===3)),retry=state===3;
+  assert.equal(flight.relay_asset_document(0,active,deck,contact,kit,route),Number(visible)+2*Number(retry));
+  assert.equal(nodeFor('relay-asset-panel').hidden,!visible);
+  assert.equal(nodeFor('relay-asset-retry').hidden,!retry);
+  assert.equal(nodeFor('relay-asset-message').textContent,retry?'Debris unavailable. You can keep flying.':'Loading debris…');
+ }
+}
+console.log('PASS relay asset state, live text and retry visibility across 128 combinations');

@@ -545,15 +545,33 @@ i32() relay_asset_ready=fn{if(relay_load_state==2){1}else{0}};
 i32(i32,f64,i32) relay_local=fn(active,deck,contact){
  if(active!=0&&deck==1.0&&contact==1){1}else{0}
 };
-i32(i32,i32,f64,i32,i32,i32) relay_asset_display=fn(command,active,deck,contact,kit,route){
+unit(std.utf8,std.utf8,bool) relay_label=fn(id,value,document_packet){
+ slot=0;part=0;
+ unsafe{view.text(0,0,value.data,core.int_trunc<u32>(value.length));};
+ if(document_packet){
+  unsafe{flight_document.text(id.data,core.int_trunc<u32>(id.length),value.data,core.int_trunc<u32>(value.length));};
+ };
+};
+i32(i32,i32,f64,i32,i32,i32,bool) relay_asset_presentation=fn(command,active,deck,contact,kit,route,document_packet){
  i32 local=relay_local(active,deck,contact);
  bool cooling=active!=0&&deck==1.0&&kit==2&&route==1;
- if(command==1){slot=0;part=0;emit("Retry debris load");0}else{
-  slot=0;part=0;
-  if(relay_load_state==3){emit("Debris unavailable. You can keep flying.");}else{emit("Loading debris…");};
-  (if((relay_load_state==1||relay_load_state==3)&&(local!=0||cooling)){1}else{0})+
-  (if(relay_load_state==3){2}else{0})
+ if(command==1){relay_label("relay-asset-retry","Retry debris load",document_packet);0}else{
+  if(relay_load_state==3){relay_label("relay-asset-message","Debris unavailable. You can keep flying.",document_packet);}
+  else{relay_label("relay-asset-message","Loading debris…",document_packet);};
+  i32 visible=if((relay_load_state==1||relay_load_state==3)&&(local!=0||cooling)){1}else{0};
+  i32 retry=if(relay_load_state==3){1}else{0};
+  if(document_packet){
+   flight_hide("relay-asset-panel",1-visible);
+   flight_hide("relay-asset-retry",1-retry);
+  };
+  visible+2*retry
  }
+};
+i32(i32,i32,f64,i32,i32,i32) relay_asset_display=fn(command,active,deck,contact,kit,route){
+ relay_asset_presentation(command,active,deck,contact,kit,route,false)
+};
+i32(i32,i32,f64,i32,i32,i32) relay_asset_document=fn(command,active,deck,contact,kit,route){
+ relay_asset_presentation(command,active,deck,contact,kit,route,true)
 };
 
 keyboard=namespace menu_presentation "keyboard_policy.w";

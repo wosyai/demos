@@ -1603,19 +1603,13 @@ function secondaryInput(kind,receipt=0,event){
 }
 
 
-const relayLoadPanel=document.createElement("div");
-relayLoadPanel.className="relay-asset-state";relayLoadPanel.hidden=true;
-const relayLoadText=document.createElement("output"),relayLoadRetry=document.createElement("button");
-relayLoadText.setAttribute("aria-live","polite");
-relayLoadRetry.type="button";if(menuPolicy)relayLoadRetry.textContent=hudEffects.retryCopy=menuString("relay_asset_display",1,0,0,0,0,0).text;
-relayLoadPanel.append(relayLoadText,relayLoadRetry);document.body.append(relayLoadPanel);
+const relayLoadPanel=$("relay-asset-panel"),relayLoadRetry=$("relay-asset-retry");
+if(menuPolicy)hudEffects.retryCopy=menuString("relay_asset_document",1,0,0,0,0,0).text;
 function updateRelayReadiness(){
  if(!menuPolicy||!engine)return;
- const next=menuString("relay_asset_display",0,Number(active),frame?.[15]??0,engine.debris_pose(22),engine.kit_status(),engine.network_route(2));
+ const next=menuString("relay_asset_document",0,Number(active),frame?.[15]??0,engine.debris_pose(22),engine.kit_status(),engine.network_route(2));
  hudEffects.relay=!!(next.state&1);hudEffects.retry=!!(next.state&2);
- relayLoadPanel.hidden=!hudEffects.relay;relayLoadRetry.hidden=!hudEffects.retry;
  hudEffects.relayCopy=next.text;
- if(relayLoadText.textContent!==hudEffects.relayCopy)relayLoadText.textContent=hudEffects.relayCopy;
 }
 relayLoadRetry.addEventListener("click",()=>{
  requestRelayAsset(5,hudEffects.relay);updateRelayReadiness();
