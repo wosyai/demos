@@ -4,6 +4,8 @@ std=namespace std "bootstrap.w";
 native_suit_gpu=extern wasm "native_webgl" {
  unit(i32,i32,f64,f64,f64,f64) execute;
  f64(i32) query;
+ unit(i32,i32,i32,i32,i32,i32) attribute;
+ unit(i32,i32,i32,i32,i32) integer_attribute;
  unsafe unit(*?u8,i32,i32) define_uniform;
  unsafe unit(*?u8,i32,i32) block_binding;
 };
@@ -163,6 +165,36 @@ unit(i32,i32) suit_plume_draw=fn(joint,count){
  native_suit_gpu.execute(9,0,0.0,0.0,0.0,0.0);
  native_suit_gpu.execute(47,3,core.sint_to_float<f64>(joint),0.0,0.0,0.0);
  native_suit_gpu.execute(13,0,4.0,0.0,core.sint_to_float<f64>(count),0.0);
+};
+# OWNERSHIP: Baked suit and plume allocation sizes/attribute formats remain authored here.
+unit(i32) suit_geometry_binding=fn(row){
+ if(row<suit_vertex_binding(-1,0)){
+  i32 stream=suit_vertex_binding(row,5);
+  i32 slot=suit_vertex_binding(row,0);i32 width=suit_vertex_binding(row,1);
+  i32 format=suit_vertex_binding(row,2);i32 stride=suit_vertex_binding(row,3);
+  i32 offset=suit_vertex_binding(row,4);
+  native_suit_gpu.execute(24,2+stream,34962.0,0.0,0.0,0.0);
+  if(format==5126){native_suit_gpu.attribute(slot,width,format,0,stride,offset);}
+  else{native_suit_gpu.integer_attribute(slot,width,format,stride,offset);};
+  suit_geometry_binding(row+1);
+ };
+};
+unit() suit_geometry_upload=fn{
+ native_suit_gpu.execute(9,0,0.0,0.0,0.0,0.0);
+ native_suit_gpu.execute(24,1,34963.0,0.0,0.0,0.0);
+ native_suit_gpu.execute(41,4,34963.0,35044.0,0.0,0.0);
+ native_suit_gpu.execute(24,2,34962.0,0.0,0.0,0.0);
+ native_suit_gpu.execute(41,5,34962.0,35044.0,0.0,0.0);
+ native_suit_gpu.execute(24,3,34962.0,0.0,0.0,0.0);
+ native_suit_gpu.execute(41,6,34962.0,35044.0,0.0,0.0);
+ suit_geometry_binding(0);
+};
+unit() suit_jet_upload=fn{
+ native_suit_gpu.execute(9,0,0.0,0.0,0.0,0.0);
+ native_suit_gpu.execute(24,1,34962.0,0.0,0.0,0.0);
+ native_suit_gpu.execute(41,2,34962.0,35044.0,0.0,0.0);
+ native_suit_gpu.attribute(0,3,5126,0,20,0);
+ native_suit_gpu.attribute(2,2,5126,0,20,12);
 };
 view_math=extern wasm "apollo_camera_math" {unit(f64,f64,f64,f64) result;};
 unit(f64,f64) suit_camera_basis=fn(heading,tilt){

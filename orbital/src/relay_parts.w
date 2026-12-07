@@ -2,6 +2,8 @@
 std=namespace std "bootstrap.w";
 native_apple_gpu=extern wasm "native_webgl" {
  unit(i32,i32,f64,f64,f64,f64) execute;
+ unit(i32,i32,i32,i32,i32,i32) attribute;
+ unit(i32,i32,i32,i32,i32) integer_attribute;
  unsafe unit(*?u8,i32,i32) define_uniform;
 };
 unit(i32,std.utf8) apple_draw_location=fn(slot,name){
@@ -30,6 +32,36 @@ unit(i32,i32,i32,f64,f64,f64,f64) apple_draw_part=fn(painted,count,index_type,r,
  native_apple_gpu.execute(5,1,5.0,0.0,0.0,0.0);
  native_apple_gpu.execute(9,0,0.0,0.0,0.0,0.0);
  native_apple_gpu.execute(14,0,4.0,core.sint_to_float<f64>(count),core.sint_to_float<f64>(index_type),0.0);
+};
+# OWNERSHIP: Stock color images and the prop's decoded images use distinct authored formats.
+unit(i32) asset_texture_begin=fn(kind){
+ native_apple_gpu.execute(44,0,if(kind==0){8.0}else{5.0},0.0,0.0,0.0);
+};
+unit(i32) asset_texture_image=fn(kind){
+ native_apple_gpu.execute(30,0,0.0,0.0,0.0,0.0);
+ native_apple_gpu.execute(48,1,if(kind==0){35907.0}else{32856.0},6408.0,5121.0,0.0);
+ if(kind==0){native_apple_gpu.execute(26,0,10241.0,9987.0,0.0,0.0);};
+ native_apple_gpu.execute(49,0,0.0,0.0,0.0,0.0);
+ if(kind!=0){native_apple_gpu.execute(26,0,10241.0,9987.0,0.0,0.0);};
+};
+unit() asset_untextured_texel=fn{
+ native_apple_gpu.execute(30,0,0.0,0.0,0.0,0.0);
+ native_apple_gpu.execute(50,1,32856.0,6408.0,1.0,1.0);
+ native_apple_gpu.execute(26,0,10241.0,9729.0,0.0,0.0);
+};
+# OWNERSHIP: Asset geometry upload and attribute formats use named, typed WebGL primitives.
+unit() asset_mesh_begin=fn{
+ native_apple_gpu.execute(9,0,0.0,0.0,0.0,0.0);
+};
+unit(i32,i32,i32,i32) asset_mesh_attribute=fn(slot,width,format,integer){
+ native_apple_gpu.execute(24,0,34962.0,0.0,0.0,0.0);
+ native_apple_gpu.execute(41,1,34962.0,35044.0,0.0,0.0);
+ if(integer!=0){native_apple_gpu.integer_attribute(slot,width,format,0,0);}
+ else{native_apple_gpu.attribute(slot,width,format,0,0,0);};
+};
+unit() asset_mesh_elements=fn{
+ native_apple_gpu.execute(24,0,34963.0,0.0,0.0,0.0);
+ native_apple_gpu.execute(41,1,34963.0,35044.0,0.0,0.0);
 };
 equipment=namespace orbital "apollo_equipment.w";
 f64(f64,f64,f64) apollo_equipment=fn(x,y,z){equipment.project(x,y,z)};

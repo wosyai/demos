@@ -348,6 +348,9 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   (_,target,bytes,usage)=>gl.bufferData(target,bytes,usage),
   (loc,source)=>gl.uniform3uiv(loc,resources[source]),
   (slot,x,y,z,w)=>gl.vertexAttribI4ui(slot,x,y,z,w),
+  (slot,internal,layout,type)=>gl.texImage2D(gl.TEXTURE_2D,0,internal,layout,type,resources[slot]),
+  ()=>gl.generateMipmap(gl.TEXTURE_2D),
+  (slot,internal,layout,width,height)=>gl.texImage2D(gl.TEXTURE_2D,0,internal,width,height,0,layout,gl.UNSIGNED_BYTE,resources[slot]),
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
@@ -355,18 +358,21 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
  ];
  return {
   execute(opcode,slot,x,y,z,w){
-   const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15||opcode===16||opcode===24||opcode===27||opcode===30||opcode===34||opcode===36||(opcode>=40&&opcode<=43);
+   const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15||opcode===16||opcode===24||opcode===27||opcode===30||opcode===34||opcode===36||(opcode>=40&&opcode<=43)||opcode===48||opcode===50;
    const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8)||(opcode>=37&&opcode<=39)||opcode===46;
-   const copiedSource=opcode===37||opcode===38||opcode===46,byteSource=opcode===41||opcode===42;
+   const copiedSource=opcode===37||opcode===38||opcode===46,byteSource=opcode===41||opcode===42||opcode===50;
    if(!command||(resource&&!(slot in resources))||(uniform&&!(slot in locations))||
       (copiedSource&&(!Number.isInteger(x)||!(x in resources)))||
-      (byteSource&&!ArrayBuffer.isView(resources[slot]))||
+      (byteSource&&!ArrayBuffer.isView(resources[slot]))||(opcode===48&&resources[slot]==null)||
       (opcode===46&&(!(resources[x] instanceof Uint32Array)||resources[x].length!==3)))
     throw new RangeError("Invalid native WebGL opcode or slot");
    return command(resource||opcode===22||opcode===31||opcode===32||opcode===47?slot:(locations[slot]??null),x,y,z,w);
   },
   attribute(index,count,type,normalized,stride,offset){
    gl.enableVertexAttribArray(index);gl.vertexAttribPointer(index,count,type,Boolean(normalized),stride,offset);
+  },
+  integerAttribute(index,count,type,stride,offset){
+   gl.enableVertexAttribArray(index);gl.vertexAttribIPointer(index,count,type,stride,offset);
   },
   bindBlock(binding,name){
    if(!Number.isInteger(binding)||binding<0)throw new RangeError("Invalid native WebGL block binding");
@@ -397,6 +403,10 @@ export function nativeWebGLDispatch(){
    attribute(...fields){
     if(!receiver)throw new Error("Native WebGL attribute outside a submission");
     receiver.attribute(...fields);
+   },
+   integer_attribute(...fields){
+    if(!receiver)throw new Error("Native WebGL integer attribute outside a submission");
+    receiver.integerAttribute(...fields);
    },
    define_uniform(pointer,length,slot){
     if(!receiver||!memory||length<1||length>4096)throw new Error("Invalid native WebGL location declaration");
@@ -1595,6 +1605,8 @@ export async function bindRelayParts(module,links) {
  }
  return {poses,cargo,ephemera,apple,earth,
  withNativeGraphics:nativeGraphics.withNativePort,
+ assetTextureBegin:policy.asset_texture_begin,assetTextureImage:policy.asset_texture_image,assetUntexturedTexel:policy.asset_untextured_texel,
+ assetMeshBegin:policy.asset_mesh_begin,assetMeshAttribute:policy.asset_mesh_attribute,assetMeshElements:policy.asset_mesh_elements,
  appleDrawLocations:policy.apple_draw_locations,appleDrawFrame:policy.apple_draw_frame,appleDrawPart:policy.apple_draw_part,
  sceneVisibility:policy.scene_visibility,sceneContactMask:policy.scene_contact_mask,
  plaqueDismissal:policy.scene_plaque_dismissal,
@@ -1908,7 +1920,7 @@ export async function bindApolloHandPolicy(module,links){
   paletteFloats:wasm.suit_palette_floats,
   pressureGrip:(stock,flags)=>[0,1].map(lane=>wasm.suit_grip_lane(stock,flags,lane)),
   nativeView:{withPort:nativeGraphics.withNativePort,locations:wasm.suit_view_locations,submit:wasm.suit_view_submit,lens:wasm.suit_view_lens,mesh:wasm.suit_mesh_submit,meshEpoch:wasm.suit_mesh_epoch,palettePrepare:wasm.suit_palette_prepare,paletteUpdate:wasm.suit_palette_update,
-   glove:wasm.suit_glove_submit,frame:wasm.suit_frame_shader,helmet:wasm.suit_helmet_shader,plume:wasm.suit_plume_shader,plumeDraw:wasm.suit_plume_draw},
+   glove:wasm.suit_glove_submit,frame:wasm.suit_frame_shader,helmet:wasm.suit_helmet_shader,plume:wasm.suit_plume_shader,plumeDraw:wasm.suit_plume_draw,meshUpload:wasm.suit_geometry_upload,jetUpload:wasm.suit_jet_upload},
   suitPass:{defaults:()=>Array.from({length:7},(_,i)=>wasm.suit_draw_defaults(i)),flags:wasm.suit_frame_flags,seatMode:wasm.suit_seat_mode,equip:wasm.suit_add_equipment,plumes:wasm.suit_plume_joints,grip:wasm.suit_active_grip,cull:wasm.suit_cull,mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,baked:wasm.suit_baked_span,bakedBytes:wasm.suit_baked_bytes,unlitEarth:()=>Float32Array.from([0,1,2,3],wasm.suit_unlit_earth),plume:wasm.suit_show_plume},
   arm:{
    affine(...values){wasm.arm_affine(...values);return armResult;},
@@ -2234,6 +2246,9 @@ function requireApolloGraphics(gl,body){
  if(gl.isContextLost()||code!==gl.NO_ERROR)throw Error("Apollo WebGL initialization failed ("+code+").");
  return body;
 }
+export function nativeResourceTransfer(gl,withPort,texture,data,produce,...args){
+ return withPort(nativeWebGLPort(gl,null,[],[texture,data]),produce,...args);
+}
 export async function loadApolloBody(gl,url,rig,vertex,fragment,assets){
  const response=await fetch(url);
  if(!response.ok)throw Error('Apollo mesh: '+response.status);
@@ -2243,34 +2258,31 @@ export async function loadApolloBody(gl,url,rig,vertex,fragment,assets){
  if(!assets.apolloStock(hash))throw Error("Unexpected Apollo suit asset.");
  const asset=openApolloGLB(raw,assets), pose=new ApolloPose(asset,rig,assets);
  const plan=assets.stockUploadPlan(asset.json),textures=new Map([[-1,null]]);
- const TEX=8;
  for(const i of plan.images){
   const pixels=await createImageBitmap(asset.image(i),{colorSpaceConversion:'none'});
   const tex=gl.createTexture();
-  gl.activeTexture(gl.TEXTURE0+TEX);gl.bindTexture(gl.TEXTURE_2D,tex);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.SRGB8_ALPHA8,gl.RGBA,gl.UNSIGNED_BYTE,pixels);pixels.close();
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);
+  try{
+   nativeResourceTransfer(gl,assets.withNativeGraphics,null,null,assets.assetTextureBegin,0);
+   nativeResourceTransfer(gl,assets.withNativeGraphics,tex,pixels,assets.assetTextureImage,0);
+  }finally{pixels.close();}
   textures.set(i,tex);
  }
  const meshes=[];
  for(const part of plan.primitives){
-  const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+  const vao=gl.createVertexArray();nativeResourceTransfer(gl,assets.withNativeGraphics,vao,null,assets.assetMeshBegin);
   for(const {slot,accessor,width,format,integer} of part.attributes){
    const data=asset.accessor(accessor);
-   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
-   gl.enableVertexAttribArray(slot);
-   if(integer)gl.vertexAttribIPointer(slot,width,format,0,0);
-   else gl.vertexAttribPointer(slot,width,format,false,0,0);
+   nativeResourceTransfer(gl,assets.withNativeGraphics,gl.createBuffer(),data,assets.assetMeshAttribute,slot,width,format,+integer);
   }
   const indices=asset.accessor(part.accessor);
   const elements=gl.createBuffer();
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+  nativeResourceTransfer(gl,assets.withNativeGraphics,elements,indices,assets.assetMeshElements);
   let nearElements=null,nearCount=0;
   if(part.sleeveJoints>=0){
    const names=asset.json.skins[0].joints.map(i=>asset.json.nodes[i].name);
    const sleeve=assets.apolloSleeve(names,asset.accessor(part.sleeveJoints),asset.accessor(part.sleeveWeights),indices);
    nearElements=gl.createBuffer();nearCount=sleeve.length;
-   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,nearElements);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,sleeve,gl.STATIC_DRAW);
+   nativeResourceTransfer(gl,assets.withNativeGraphics,nearElements,sleeve,assets.assetMeshElements);
   }
   if(!textures.has(part.image))throw Error("WOSY Apollo upload plan refers to a missing native texture.");
   meshes.push({flags:part.flags,vao,first:!!(part.flags&1),elements,nearElements,nearCount,len:indices.length,
@@ -2292,7 +2304,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment,vertex,fragment,stock=false){
  viewResources[5]=gl.createBuffer();
  native.withPort(viewPort,native.palettePrepare,pose.palette.byteLength);
  if(pass.equip(hasEquipment))meshes.push(...rigidMesh(gl,pose.rig.handPolicy,createEquipment(pose.rig.neutralControls(),pose.rig.handPolicy)));
- const plume=createPlume(gl,pose.rig.handPolicy.plumeMeshReceipt());
+ const plume=createPlume(gl,pose.rig.handPolicy.plumeMeshReceipt(),native);
  const defaults=pass.defaults(),sun=defaults.slice(0,3),rollBasis=defaults.slice(3,5),clip=defaults.slice(5);
  const plumes=Array.from({length:pass.plumes(-1)},(_,i)=>({...plume,joint:pass.plumes(i)}));
  gl.bindVertexArray(null);
@@ -2351,22 +2363,15 @@ function renderAvatar(gl,pose,meshes,hasEquipment,vertex,fragment,stock=false){
 }
 
 // Round the load-bearing silhouette; seams and fasteners are physical geometry.
+export function nativeMeshStorage(gl,data,withPort,write){
+ const vao=gl.createVertexArray(),resources=[vao,...data.map(()=>gl.createBuffer()),...data];
+ withPort(nativeWebGLPort(gl,null,[],resources),write);
+ return vao;
+}
 function rigidMesh(gl,hand,groups){
- // Draw the near prefix or the full rigid suit as one indexed batch. The
- // original bone palette supplies transforms without CPU vertex uploads.
- const vao=gl.createVertexArray();gl.bindVertexArray(vao);
  const {vertices,indices,joints,elements,ranges,nearCount,closeCount}=hand.packSuit(groups);
- gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,elements,gl.STATIC_DRAW);
- const streams=[vertices,joints].map(values=>{
-  const buffer=gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,values,gl.STATIC_DRAW);
-  return buffer;
- });
- for(const [slot,width,type,stride,offset,stream] of hand.suitVertexBindings()){
-  gl.bindBuffer(gl.ARRAY_BUFFER,streams[stream]);gl.enableVertexAttribArray(slot);
-  if(type===gl.FLOAT)gl.vertexAttribPointer(slot,width,type,false,stride,offset);
-  else gl.vertexAttribIPointer(slot,width,type,stride,offset);
- }
+ const native=hand.nativeView;
+ const vao=nativeMeshStorage(gl,[elements,vertices,joints],native.withPort,native.meshUpload);
  return [{vao,len:indices.length,nearCount,closeCount,first:true,baked:true,ranges}];
 }
 function meshCatalog(hand,emit,controls){
@@ -2382,13 +2387,8 @@ function meshCatalog(hand,emit,controls){
 function createEquipment(neutralControls,hand){
  return meshCatalog(hand,hand.equipmentCatalog,neutralControls);
 }
-function createPlume(gl,{span,count}){
- const vao=gl.createVertexArray(),buffer=gl.createBuffer();
- gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
- gl.bufferData(gl.ARRAY_BUFFER,span,gl.STATIC_DRAW);
- gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);
- gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,2,gl.FLOAT,false,20,12);
- return {vao,len:count};
+function createPlume(gl,{span,count},native){
+ return {vao:nativeMeshStorage(gl,[span],native.withPort,native.jetUpload),len:count};
 }
 
 // Original low-poly EVA suit. No download, imported topology, texture, or bone store.
@@ -2460,24 +2460,22 @@ function uploadApple(gl,program,vertex,fragment,model,bitmaps,whitePixel,attribu
  resources.push(['Program',p.p]);
  const submitted=[null,null,null],port=nativeWebGLPort(gl,p.p,[],submitted);
  policy.withNativeGraphics(port,policy.appleDrawLocations);
- gl.activeTexture(gl.TEXTURE5);
- const white=allocate("Texture");if(!white)throw Error("Apple GL untextured sampler allocation failed.");gl.bindTexture(gl.TEXTURE_2D,white);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,whitePixel);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);images.set(-1,white);
+ nativeResourceTransfer(gl,policy.withNativeGraphics,null,null,policy.assetTextureBegin,1);
+ const white=allocate("Texture");
+ nativeResourceTransfer(gl,policy.withNativeGraphics,white,whitePixel,policy.assetUntexturedTexel);
+ images.set(-1,white);
  for(const [image,bitmap] of bitmaps) {
-  const tex=allocate("Texture");if(!tex)throw Error("Apple GL texture allocation failed.");gl.bindTexture(gl.TEXTURE_2D,tex);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
-  gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  const tex=allocate("Texture");
+  nativeResourceTransfer(gl,policy.withNativeGraphics,tex,bitmap,policy.assetTextureImage,1);
   images.set(image,tex);
  }
  const meshes=model.parts.map(({pos,normal,uv,indices,kind,shade,texture:materialTexture,painted})=>{
-  const vao=allocate("VertexArray");if(!vao)throw Error("Apple GL mesh allocation failed.");gl.bindVertexArray(vao);
+  const vao=allocate("VertexArray");nativeResourceTransfer(gl,policy.withNativeGraphics,vao,null,policy.assetMeshBegin);
   const values=[pos,normal,uv];
   for(const {slot:i,width:n,type} of attributes) {
-   const buf=allocate("Buffer");if(!buf)throw Error("Apple GL buffer allocation failed.");gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,values[i],gl.STATIC_DRAW);
-   gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,type,false,0,0);
+   const buf=allocate("Buffer");nativeResourceTransfer(gl,policy.withNativeGraphics,buf,values[i],policy.assetMeshAttribute,i,n,type,0);
   }
-  const index=allocate("Buffer");if(!index)throw Error("Apple GL index allocation failed.");gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+  const index=allocate("Buffer");nativeResourceTransfer(gl,policy.withNativeGraphics,index,indices,policy.assetMeshElements);
   const texture=images.get(materialTexture);
   if(!texture)throw Error("A required Apple material texture was not uploaded.");
   return {vao,num:indices.length,type:kind,shade,texture,painted};
