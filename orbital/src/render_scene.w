@@ -857,6 +857,31 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32,f64,f64,f64) scene_upload_receipt=fn(words,i
  }}}}
 };
 f64(i32,i32) scene_upload_offset=fn(lane,entry){core.sint_to_float<f64>(entry)*(if(lane==0){32.0}else{2.0})};
+# OWNERSHIP: The domain producer chooses full storage versus actuator ranges;
+# OWNERSHIP: native resources 0–2 are handles and 3–4 are synchronous byte views.
+unit(i32,i32,i32) scene_buffer_transfer=fn(mode,base,start){
+ if(mode==1||mode==2){
+  native_gl.execute(9,0,0.0,0.0,0.0,0.0);
+  native_gl.execute(24,1,34962.0,0.0,0.0,0.0);
+  if(mode==1){
+   native_gl.execute(41,3,34962.0,35044.0,0.0,0.0);
+   native_gl.execute(40,2,0.0,0.0,0.0,0.0);
+   native_gl.execute(24,2,34963.0,0.0,0.0,0.0);
+   native_gl.execute(41,4,34963.0,35044.0,0.0,0.0);
+  }else{
+   native_gl.execute(42,3,34962.0,scene_upload_offset(0,base),0.0,0.0);
+   native_gl.execute(24,2,34963.0,0.0,0.0,0.0);
+   native_gl.execute(42,4,34963.0,scene_upload_offset(1,start),0.0,0.0);
+  };
+ };
+};
+unit(i32,i32) scene_main_viewport=fn(width,height){
+ native_gl.execute(17,0,0.0,0.0,core.sint_to_float<f64>(width),core.sint_to_float<f64>(height));
+};
+unit() scene_main_depth=fn{
+ native_gl.execute(18,0,256.0,0.0,0.0,0.0);
+ native_gl.execute(11,0,2929.0,1.0,0.0,0.0);
+};
 unit(i32,i32) scene_mesh_range=fn(count,start){
  native_gl.execute(14,0,4.0,core.sint_to_float<f64>(count),5123.0,scene_upload_offset(1,start));
 };

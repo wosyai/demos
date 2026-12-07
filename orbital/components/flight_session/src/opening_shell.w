@@ -61,6 +61,29 @@ opening_assets=extern wasm "native_boot_resource" { unsafe unit(*?u8,i32) resour
 unit(std.utf8) opening_publish_asset_name=fn(path){
  unsafe{opening_assets.resource_name(path.data,core.int_trunc<i32>(path.length));};
 };
+unit(i32,i32) opening_graphics_name=fn(kind,index){
+ if(kind==0&&index==0){opening_publish_asset_name("webgl2");};
+ if(kind==1){
+  if(index==0){opening_publish_asset_name("alpha");};
+  if(index==1){opening_publish_asset_name("antialias");};
+  if(index==2){opening_publish_asset_name("preserveDrawingBuffer");};
+ };
+ if(kind==2){
+  if(index==0){opening_publish_asset_name("MAX_VIEWPORT_DIMS");};
+  if(index==1){opening_publish_asset_name("MAX_TEXTURE_SIZE");};
+  if(index==2){opening_publish_asset_name("MAX_RENDERBUFFER_SIZE");};
+  if(index==3){opening_publish_asset_name("UNMASKED_RENDERER_WEBGL");};
+ };
+ if(kind==3&&index==0){opening_publish_asset_name("WEBGL_debug_renderer_info");};
+};
+# OWNERSHIP: Context options and observed graphics capabilities for this surface.
+# OWNERSHIP: A capability provider of -1 means the context itself.
+i32(i32,i32,i32) opening_graphics_descriptor=fn(kind,index,field){
+ if(index==-1){if(kind==1){3}else{if(kind==2){4}else{if(kind==3){1}else{-1}}}}
+ else{if(kind==1&&index>=0&&index<3&&field==0){0}
+ else{if(kind==2&&index>=0&&index<4&&field==0){if(index==3){0}else{-1}}
+ else{-1}}}
+};
 i32(i32,i32) native_module_link_provider=fn(consumer,index){
  if(consumer==11){if(index==-1){2}else{if(index==0||index==1){0}else{-1}}}
  else{if(consumer==1||consumer==4||consumer==8||consumer==9||consumer==12||consumer==13||consumer==14||consumer==15){if(index==-1){1}else{if(index==0){0}else{-1}}}

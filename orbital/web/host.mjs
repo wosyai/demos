@@ -1,4 +1,4 @@
-import {registerNativeBootEvents,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeFetchResourcePhase,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
+import {registerNativeBootEvents,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeFetchResourcePhase,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
 import {nativeBootMemoryRecords,nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let depthFS,svs,skyCopyFS;
 let warningDocument,missionDocument;
@@ -127,12 +127,11 @@ function plaqueNativeEvent(slot,operation,event){
 registerNativeBootEvents(document,plaqueNativeEvent,openingBoot.opening_plaque_events,0);
 const setOpeningFailure=message=>openingHostStatus(2,message);
 const clearOpening=()=>openingHostStatus(4);
-const gl = canvas.getContext("webgl2", {alpha:false, antialias:false, preserveDrawingBuffer:false});
-const hardDimensions=gl?gl.getParameter(gl.MAX_VIEWPORT_DIMS):[1,1];
-const textureLimit=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):1;
-const framebufferLimit=gl?gl.getParameter(gl.MAX_RENDERBUFFER_SIZE):1;
-const rendererInfo=gl?.getExtension("WEBGL_debug_renderer_info");
-const rendererLabel=rendererInfo?String(gl.getParameter(rendererInfo.UNMASKED_RENDERER_WEBGL)):"";
+const {context:gl,capabilities:graphicsFacts,extensions:graphicsExtensions}=nativeBootGraphicsSurface(document,canvas);
+const hardDimensions=graphicsFacts[0];
+const textureLimit=graphicsFacts[1];
+const framebufferLimit=graphicsFacts[2];
+const rendererLabel=graphicsExtensions[0]?String(graphicsFacts[3]):"";
 let rasterSoftware,detailHardware;
 // An infinite far plane preserves the physical station silhouette as it shrinks.
 const viewLanes=new Float64Array(4),viewOptics=viewLanes.subarray(0,2),viewClip=viewLanes.subarray(2);
@@ -143,7 +142,7 @@ let orbitalSun, skyArt,materialArt;
 function program(a,b){return {p:compileWebGLProgram(gl,a,b)};}
 openingBoot.opening_display_facts();
 const coarseShadow=Boolean(openingBoot.opening_coarse_pointer());
-const maxShadow=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):1024;
+const maxShadow=graphicsFacts[1];
 let shadowSize=0, detailed=false;
 function configureShadow(){
  const profile=engine.quality_shadow(Number(nativeQuality),Number(detailHardware),Number(coarseShadow),maxShadow);
@@ -177,9 +176,10 @@ function pickSlot(){
 const pickSlots=[null,pickSlot(),pickSlot()],pickNdc=new Float64Array(2);
 let renderPose,renderEye,renderOptics,renderRoll,renderCenter,renderBasis,equipmentSource;
 function batch() {
- const vao=gl.createVertexArray(), buffer=gl.createBuffer();
- sceneRender.withNativePort(nativeWebGLPort(gl,null,[],[vao,buffer]),sceneRender.batchCommands);
- return {vao,buffer,num:0};
+ const vao=gl.createVertexArray(),resources=[vao,gl.createBuffer(),null,null,null];
+ const port=nativeWebGLPort(gl,null,[],resources);
+ sceneRender.withNativePort(port,sceneRender.batchCommands);
+ return {vao,port,resources,get indices(){return resources[2];},num:0};
 }
 // The same committed indexed batch is read by the Sun shadow and color passes.
 function uploadIndexed(...args){
@@ -209,26 +209,18 @@ function uploadIndexedBatch(p,n,e,ne,kind,base,start){
   ()=>spacecraftArt.captureHull(vertices,elements),
   ()=>spacecraftArt.captureRoomSlice(id,base,start,vertices,elements)
  ];
- gl.bindVertexArray(batch.vao);gl.bindBuffer(gl.ARRAY_BUFFER,batch.buffer);
- const transferNative=[null,()=>{
-  gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
-  batch.indices??=gl.createBuffer();
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,batch.indices);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,elements,gl.STATIC_DRAW);
-  return ()=>{
-   captures[receipt(4)]();
+ batch.resources[3]=vertices;batch.resources[4]=elements;
+ try{sceneRender.withNativePort(batch.port,sceneRender.bufferTransfer,transfer,base,start);}
+ finally{batch.resources[3]=null;batch.resources[4]=null;}
+ return ()=>{
+  captures[receipt(4)]();
+  if(transfer===1){
    sceneRender.uploadCommit(kind,n,ne);
    batch.num=receipt(3);
    if(receipt(5))batch.art=artRanges;
-   invalidate(4);
-  };
- },()=>{
-  gl.bufferSubData(gl.ARRAY_BUFFER,sceneRender.uploadOffset(0,base),vertices);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,batch.indices);
-  gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,sceneRender.uploadOffset(1,start),elements);
-  return ()=>{captures[receipt(4)]();invalidate(4);};
- }];
- return transferNative[transfer]();
+  }
+  invalidate(4);
+ };
 }
 function meshes(program,eva,hullCamera=null,stationView=false){
  const port=program.meshPort??=nativeWebGLPort(gl,program.p,[],program.meshResources=[]);
@@ -248,7 +240,7 @@ function meshes(program,eva,hullCamera=null,stationView=false){
 let skyFbo,skyTexture,sceneRender,nativeEffects;
 let fineEarth;
 const orbitTextures=[],stationTextures=[];
-let orbitPort,stationPort;
+let orbitPort,stationPort,mainSurfacePort;
 function bindOrbit(frame,photos){
  fineEarth.bind();
  orbitTextures[0]=earthTexture;orbitTextures[1]=moonTexture;
@@ -450,7 +442,7 @@ function render(alpha) {
  if(sceneRender.shade(fraction))invalidate();
  const backing=sceneRender.backing(w,h,canvas.width,canvas.height);
  if(backing&1){canvas.width=w;canvas.height=h;invalidatePresentedPick();}
- gl.viewport(0,0,w,h);
+ sceneRender.withNativePort(mainSurfacePort??=nativeWebGLPort(gl,null),sceneRender.mainViewport,w,h);
  // One owned presentation row; Wasm can grow or republish independently of WebGL.
  engine.project_viewport(alpha,w,h,sceneRender.avatarView(!!apolloBody,!!apolloBody?.stockEyeSeat));
  updateFlightMarkers();
@@ -506,8 +498,7 @@ function render(alpha) {
  };
  const cachedBackdrop=bakeBackdrop(bind,w,h,orbit,photos);
  if(cachedBackdrop===null)return false;
- gl.clear(gl.DEPTH_BUFFER_BIT);
- gl.enable(gl.DEPTH_TEST);bind(scene);
+ sceneRender.withNativePort(mainSurfacePort,sceneRender.mainDepth);bind(scene);
  bindEquipment(gl,scene,equipmentRow,flightInputLive(),sceneRender);
  const rawGrip=avatarRig.stationGripPacket(pose),grip=avatarRig.stationGripContact(rawGrip);
  stationTextures[0]=shadowTexture;stationTextures[1]=surfaceTexture;
@@ -792,7 +783,7 @@ const timingTrace=createFlightTraceTransport(()=>startup,()=>frame,{
  cameraGesture:(...facts)=>engine.camera_gesture_effects(...facts)
 },startupQuery);
 function setupTiming(){
- const renderer=sceneRender.timingRenderer(!!rendererInfo,!!rasterSoftware);
+ const renderer=sceneRender.timingRenderer(!!graphicsExtensions[0],!!rasterSoftware);
  const effects=[
   ()=>menuPolicy.timing_document_state(startup.timing_trace_toggle()),
   ()=>{

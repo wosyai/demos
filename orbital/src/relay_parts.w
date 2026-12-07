@@ -1,4 +1,36 @@
 %%start
+std=namespace std "bootstrap.w";
+native_apple_gpu=extern wasm "native_webgl" {
+ unit(i32,i32,f64,f64,f64,f64) execute;
+ unsafe unit(*?u8,i32,i32) define_uniform;
+};
+unit(i32,std.utf8) apple_draw_location=fn(slot,name){
+ unsafe{native_apple_gpu.define_uniform(name.data,core.int_trunc<i32>(name.length),slot);};
+};
+unit() apple_draw_locations=fn{
+ apple_draw_location(0,"depthClip");apple_draw_location(1,"center");
+ apple_draw_location(2,"rigid");apple_draw_location(3,"reachable");
+ apple_draw_location(4,"worldBasis");apple_draw_location(5,"spin");
+ apple_draw_location(6,"sun");apple_draw_location(7,"map");
+ apple_draw_location(8,"shade");apple_draw_location(9,"painted");
+};
+unit(i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) apple_draw_frame=fn(rigid,reachable,near,far,px,py,pz,sx,sy,sz,c,s){
+ native_apple_gpu.execute(2,0,near,far,0.0,0.0);
+ native_apple_gpu.execute(8,1,px,py,pz,0.0);
+ native_apple_gpu.execute(1,2,core.sint_to_float<f64>(rigid),0.0,0.0,0.0);
+ native_apple_gpu.execute(1,3,core.sint_to_float<f64>(reachable),0.0,0.0,0.0);
+ if(rigid!=0){native_apple_gpu.execute(37,4,2.0,0.0,0.0,0.0);}
+ else{native_apple_gpu.execute(2,5,c,s,0.0,0.0);};
+ native_apple_gpu.execute(8,6,sx,sy,sz,0.0);
+ native_apple_gpu.execute(1,7,5.0,0.0,0.0,0.0);
+};
+unit(i32,i32,i32,f64,f64,f64,f64) apple_draw_part=fn(painted,count,index_type,r,g,b,a){
+ native_apple_gpu.execute(7,8,r,g,b,a);
+ native_apple_gpu.execute(1,9,core.sint_to_float<f64>(painted),0.0,0.0,0.0);
+ native_apple_gpu.execute(5,1,5.0,0.0,0.0,0.0);
+ native_apple_gpu.execute(9,0,0.0,0.0,0.0,0.0);
+ native_apple_gpu.execute(14,0,4.0,core.sint_to_float<f64>(count),core.sint_to_float<f64>(index_type),0.0);
+};
 equipment=namespace orbital "apollo_equipment.w";
 f64(f64,f64,f64) apollo_equipment=fn(x,y,z){equipment.project(x,y,z)};
 hierarchy=namespace orbital "apollo_hierarchy.w";

@@ -340,6 +340,9 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   (loc,source)=>gl.uniformMatrix3fv(loc,false,resources[source]),
   (loc,source)=>gl.uniform3fv(loc,resources[source]),
   (loc,x,y)=>gl.uniform2f(loc,x,y),
+  slot=>{if(resources[slot]==null)resources[slot]=gl.createBuffer();},
+  (slot,target,usage)=>gl.bufferData(target,resources[slot],usage),
+  (slot,target,offset)=>gl.bufferSubData(target,offset,resources[slot]),
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
@@ -347,11 +350,12 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
  ];
  return {
   execute(opcode,slot,x,y,z,w){
-   const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15||opcode===16||opcode===24||opcode===27||opcode===30||opcode===34||opcode===36;
+   const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15||opcode===16||opcode===24||opcode===27||opcode===30||opcode===34||opcode===36||(opcode>=40&&opcode<=42);
    const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8)||(opcode>=37&&opcode<=39);
-   const copiedSource=opcode===37||opcode===38;
+   const copiedSource=opcode===37||opcode===38,byteSource=opcode===41||opcode===42;
    if(!command||(resource&&!(slot in resources))||(uniform&&!(slot in locations))||
-      (copiedSource&&(!Number.isInteger(x)||!(x in resources))))
+      (copiedSource&&(!Number.isInteger(x)||!(x in resources)))||
+      (byteSource&&!ArrayBuffer.isView(resources[slot])))
     throw new RangeError("Invalid native WebGL opcode or slot");
    return command(resource||opcode===22||opcode===31||opcode===32?slot:(locations[slot]??null),x,y,z,w);
   },
@@ -1339,6 +1343,7 @@ export function earthDetail(gl,program,invalidate,query,residency,tileMount) {
 // Native JSON facts and binary buffer transfer ports.
 
 export async function bindRelayParts(module,links) {
+ const nativeGraphics=nativeWebGLDispatch();
  function named(s,fn,mmu){name=typeof s==="string"?s:"";try{return fn(mmu?-name.length:name.length);}finally{name=null;}}
  let earthPages;
  const poses=[],waypointRow=new Float64Array(4);
@@ -1375,7 +1380,7 @@ export async function bindRelayParts(module,links) {
   return Number(json.materials?.[index]!==undefined);
  };
  const graphText=new TextDecoder();
- const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Relay parts"),...links,earth_residency_view:{
+ const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Relay parts"),...nativeGraphics.imports,...links,earth_residency_view:{
   launch(layer,id,address,length){earthRequest=[layer,id,graphText.decode(new Uint8Array(policy.memory.buffer,address,length))];},
   page(layer,id){earthPages[layer]=id;},
  },relay_guide_view:{
@@ -1544,7 +1549,7 @@ export async function bindRelayParts(module,links) {
   }
  }});
  const policy=instance.exports;
- policy._start();
+ nativeGraphics.attach(policy.memory);policy._start();
  earthPages=new Int32Array(policy.earth_tile_raster(1,1));
  policy.earth_tile_pages();
  const earth={raster:policy.earth_tile_raster,side:policy.earth_tile_mip_side,pages:earthPages,update(ids){for(const [i,id] of ids.entries())policy.earth_tile_wanted(i,id);},
@@ -1560,6 +1565,8 @@ export async function bindRelayParts(module,links) {
   }finally{assetGraph=null;stockUpload=null;activePrimitive=null;materialFacts=null;name=null;appleNode=null;}
  }
  return {poses,cargo,ephemera,apple,earth,
+ withNativeGraphics:nativeGraphics.withNativePort,
+ appleDrawLocations:policy.apple_draw_locations,appleDrawFrame:policy.apple_draw_frame,appleDrawPart:policy.apple_draw_part,
  sceneVisibility:policy.scene_visibility,sceneContactMask:policy.scene_contact_mask,
  plaqueDismissal:policy.scene_plaque_dismissal,
  waypoint(...fields){policy.relay_waypoint(...fields);return waypointRow;},
@@ -2433,14 +2440,14 @@ export async function initApple(gl,program,vertex,fragment,radius,policy,url) {
   if(!response.ok)throw Error('Apple asset was not available.');
   const model=openApple(await response.arrayBuffer(),radius,policy);
   for(const image of model.images)pending.set(image,await createImageBitmap(model.image(image),{colorSpaceConversion:'none'}));
-  renderer=uploadApple(gl,program,vertex,fragment,model,pending,policy.whitePixel(),policy.appleLayout());
+  renderer=uploadApple(gl,program,vertex,fragment,model,pending,policy.whitePixel(),policy.appleLayout(),policy);
  }finally{
   for(const bitmap of pending.values())bitmap.close();
  }
  return renderer;
 }
 
-function uploadApple(gl,program,vertex,fragment,model,bitmaps,whitePixel,attributes) {
+function uploadApple(gl,program,vertex,fragment,model,bitmaps,whitePixel,attributes,policy) {
  const images=new Map(), resources=[];
  const allocate=kind=>{
    const handle=gl['create'+kind]();
@@ -2450,9 +2457,8 @@ function uploadApple(gl,program,vertex,fragment,model,bitmaps,whitePixel,attribu
  try {
  const p=program(vertex,fragment);
  resources.push(['Program',p.p]);
- const uniform=name=>gl.getUniformLocation(p.p,name);
- const center=uniform('center'),spin=uniform('spin'),sun=uniform('sun'),shade=uniform('shade'),map=uniform('map'),painted=uniform('painted');
- const rigid=uniform('rigid'),basis=uniform('worldBasis'),reachable=uniform('reachable');
+ const submitted=[null,null,null],port=nativeWebGLPort(gl,p.p,[],submitted);
+ policy.withNativeGraphics(port,policy.appleDrawLocations);
  gl.activeTexture(gl.TEXTURE5);
  const white=allocate("Texture");if(!white)throw Error("Apple GL untextured sampler allocation failed.");gl.bindTexture(gl.TEXTURE_2D,white);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,whitePixel);
@@ -2480,16 +2486,15 @@ function uploadApple(gl,program,vertex,fragment,model,bitmaps,whitePixel,attribu
  if(error!==gl.NO_ERROR)throw Error('Apple GL upload failed ('+error+').');
  return (bind,clip,direction,pose)=>{
    if(!pose)return;
-   bind(p);gl.uniform2fv(p.depthClip,clip);gl.uniform3fv(center,pose.center);
-   gl.uniform1i(rigid,pose.rigid);gl.uniform1i(reachable,pose.reachable);
-   if(pose.rigid)gl.uniformMatrix3fv(basis,false,pose.axes);
-   else gl.uniform2fv(spin,pose.spin);
-   gl.uniform3fv(sun,direction);
-   gl.activeTexture(gl.TEXTURE5);gl.uniform1i(map,5);
-   for(const mesh of meshes){
-    gl.uniform4fv(shade,mesh.shade);gl.uniform1i(painted,Number(mesh.painted));
-    gl.bindTexture(gl.TEXTURE_2D,mesh.texture);gl.bindVertexArray(mesh.vao);gl.drawElements(gl.TRIANGLES,mesh.num,mesh.type,0);
-   }
+   bind(p);
+   submitted[2]=pose.axes;
+   try{
+    policy.withNativeGraphics(port,policy.appleDrawFrame,+pose.rigid,+pose.reachable,...clip,...pose.center,...direction,...pose.spin);
+    for(const mesh of meshes){
+     submitted[0]=mesh.vao;submitted[1]=mesh.texture;
+     policy.withNativeGraphics(port,policy.appleDrawPart,+mesh.painted,mesh.num,mesh.type,...mesh.shade);
+    }
+   }finally{submitted[2]=null;}
  };
  }catch(error){
    gl.bindVertexArray(null);
@@ -3059,6 +3064,41 @@ export function nativeBootNode(document,slot){
  const names=state.names;
  if(!names.has(slot))names.set(slot,state.port.name(state.wasm.opening_document_node,slot));
  return document.getElementById(names.get(slot));
+}
+export function nativeGraphicsSurface(canvas,name,descriptor){
+ const count=kind=>{
+  const result=descriptor(kind,-1,0);
+  if(!Number.isSafeInteger(result)||result<0||result>64)
+   throw new RangeError("Invalid graphics description length");
+  return result;
+ };
+ const contextName=name(0,0),options=Object.create(null);
+ for(let i=0,n=count(1);i<n;i++){
+  const key=name(1,i),flag=descriptor(1,i,0);
+  if((flag!==0&&flag!==1)||Object.hasOwn(options,key))
+   throw new RangeError("Invalid graphics context option");
+  options[key]=Boolean(flag);
+ }
+ const extNames=Array.from({length:count(3)},(_,i)=>name(3,i));
+ const probes=Array.from({length:count(2)},(_,i)=>{
+  const provider=descriptor(2,i,0);
+  if(!Number.isInteger(provider)||provider< -1||provider>=extNames.length)
+   throw new RangeError("Invalid graphics capability provider");
+  return [name(2,i),provider];
+ });
+ const context=canvas.getContext(contextName,options);
+ const extensions=context?extNames.map(key=>context.getExtension(key)):[];
+ const capabilities=probes.map(([key,provider])=>{
+  const source=provider===-1?context:extensions[provider];
+  return source?context.getParameter(source[key]):null;
+ });
+ return {context,capabilities,extensions:extensions.map(Boolean)};
+}
+export function nativeBootGraphicsSurface(document,canvas){
+ const state=bootResources.get(document);
+ if(!state)throw new Error("Native boot graphics surface unavailable");
+ return nativeGraphicsSurface(canvas,(...args)=>state.port.name(state.wasm.opening_graphics_name,...args),
+  state.wasm.opening_graphics_descriptor);
 }
 export function nativeBootResource(document,slot){
  const state=bootResources.get(document);
