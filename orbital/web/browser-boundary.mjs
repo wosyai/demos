@@ -2841,6 +2841,11 @@ export function nativeDocument(document){
    const node=element(p,n),value=read(v,w);
    if(node.textContent!==value)node.textContent=value;
   },
+  text_slice(p,n,v,w,offset){
+   if(offset<0||offset>16384)throw new RangeError("Invalid native text slice offset");
+   const node=element(p,n),value=read(v+offset,w);
+   if(node.textContent!==value)node.textContent=value;
+  },
   has_attribute:(p,n,k,l)=>Number(element(p,n).hasAttribute(safeKey(k,l))),
   erase_attribute:(p,n,k,l)=>element(p,n).removeAttribute(safeKey(k,l)),
   set_attribute:(p,n,k,l,v,w)=>element(p,n).setAttribute(safeKey(k,l),read(v,w)),

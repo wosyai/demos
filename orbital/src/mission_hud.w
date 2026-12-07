@@ -1,4 +1,5 @@
 %%start
+std=namespace std "bootstrap.w";
 touch_ui = namespace orbital "mission_touch.w";
 mission_ui = namespace orbital "mission_presentation.w";
 scene = extern wasm "mission_scene" {
@@ -128,5 +129,27 @@ i32(i32,i32,i32) mission_hud_shortcut=fn(intent,active,asset_ready){
 i32(i32,f64,f64) mission_metrics_render=fn(code,n0,n1){mission_ui.render_metric(code,n0,n1)};
 i32(i32) mission_touch_host=fn(packet){if(packet==0){2}else{1}};
 i32(i32,i32) mission_touch_group=fn(first_visible,second_visible){if(first_visible!=0||second_visible!=0){1}else{0}};
+touch_dom=extern wasm "native_document" {unsafe unit(*?u8,u32,i32) hidden;};
+unit(std.utf8,i32) mission_touch_hidden=fn(id,hidden){
+ unsafe{touch_dom.hidden(id.data,core.int_trunc<u32>(id.length),hidden);};
+};
+i32(i32,i32,i32,i32) mission_hud_touch_document=fn(active,deck,index,captured){
+ i32 packet=mission_hud_touch(active,deck,index,captured);
+ i32 hide=if(packet==0){1}else{0};
+ i32 label=(packet>>8)&255;
+ if(index==0){
+  mission_touch_hidden("network-touch-primary",hide);
+  if(hide==0){touch_ui.touch_copy_node(label,"network-touch-primary");};
+ }else{if(index==1){
+  mission_touch_hidden("network-touch-secondary",hide);
+  if(hide==0){touch_ui.touch_copy_node(label,"network-touch-secondary");};
+ };};
+ packet
+};
+i32(i32,i32) mission_touch_group_document=fn(first,second){
+ i32 any=mission_touch_group(first,second);
+ mission_touch_hidden("network-touch",1-any);
+ any
+};
 i32(i32,i32,i32) mission_prompt_recipe=fn(lane,first_length,second_length){mission_ui.prompt_recipe(lane,first_length,second_length)};
 %%end

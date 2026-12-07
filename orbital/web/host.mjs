@@ -384,11 +384,12 @@ let missionMetricText="";
 function missionTextSpan(p,n){
  missionMetricText+=missionDecoder.decode(new Uint8Array(missionPolicy.memory.buffer,p,n));
 }
-function missionText(action,...facts){
+function missionResult(action,...facts){
  missionMetricText="";
- missionPolicy[action](...facts);
- return missionMetricText;
+ const state=missionPolicy[action](...facts);
+ return {state,text:missionMetricText};
 }
+function missionText(action,...facts){return missionResult(action,...facts).text;}
 let inkBounds={width:0,height:0,safe:{}};
 let visorCopy={section:"",objective:"",help:"",compact:"",prompt:""},visorBurn=false;
 const hudEffects={touch:false,network:false,relay:false,retry:false,secondary:0,
@@ -1256,7 +1257,8 @@ try{
  })).instance.exports;
  warningDOM.attach(warningPolicy.memory);warningDocument=warningDOM;
  warningPolicy._start();
- const hintModule=await WebAssembly.instantiate(await hints.arrayBuffer(),{wasi_snapshot_preview1:nativeWasi("Mission HUD"),mission_scene:engine,mission_view:{
+ const missionDOM=nativeDocument(document);
+ const hintModule=await WebAssembly.instantiate(await hints.arrayBuffer(),{...missionDOM.imports,wasi_snapshot_preview1:nativeWasi("Mission HUD"),mission_scene:engine,mission_view:{
   mission_prompt(p,n){
    if(n!==9)throw Error("Unexpected mission prompt");
    missionRows=new Float64Array(missionPolicy.memory.buffer,p,n).slice();
@@ -1266,7 +1268,7 @@ try{
   mission_touch_copy:missionTextSpan
  }});
  missionPolicy=hintModule.instance.exports;
- missionPolicy._start();
+ missionDOM.attach(missionPolicy.memory);missionPolicy._start();
  const controlInk=createControlInkTransport(nativeStyle);
  const visorArt=createVisorArtTransport(()=>menuPolicy,controlInk);
  if(!menuResponse.ok)throw Error("Menu presentation could not be downloaded.");
@@ -1540,9 +1542,7 @@ function missionKeyboard(e,down){
 window.addEventListener("keydown",e=>missionKeyboard(e,true));
 window.addEventListener("keyup",e=>missionKeyboard(e,false));
 window.addEventListener("blur",()=>forwardMissionShortcut(2));
-const networkTouch=document.createElement("div");
-networkTouch.className="network-touch";networkTouch.hidden=true;
-const touchButtons=[document.createElement("button"),document.createElement("button")];
+const touchButtons=Array.from($("network-touch").children);
 const touchReceipts=new Int32Array(touchButtons.length);
 function networkInput(i,op,e){
  const flags=missionPolicy?.mission_hud_capture(op,i,e?.pointerId,flightInputLive(),frame?.[15]??0,touchReceipts[i],relayAssetReady())??0;
@@ -1553,27 +1553,23 @@ function networkInput(i,op,e){
  if(flags&1){updateNetworkHud();updateNetworkVisor();updateNetworkTouch();}
 }
 touchButtons.forEach((button,i)=>{
- button.type="button";networkTouch.append(button);
  for(const [type,op] of [["pointerdown",0],["pointerup",1],["pointercancel",1],["lostpointercapture",1],["click",2]])
   button.addEventListener(type,e=>networkInput(i,op,e));
 });
-document.body.append(networkTouch);
 window.addEventListener("blur",()=>touchButtons.forEach((_,i)=>networkInput(i,3)));
 function interceptionPointerCaptured(){return missionPolicy?.mission_hud_capture(5)??0;}
 function updateNetworkTouch(){
  if(!missionPolicy)return;
  const present=[];
  for(let i=0;i<touchButtons.length;i++){
-  const button=touchButtons[i];
-  const packet=missionPolicy.mission_hud_touch(Number(active),frame?.[15]??0,i,missionPolicy.mission_hud_capture(4,i));
-  const effects=missionPolicy.mission_touch_host(packet);
+  const shown=missionResult("mission_hud_touch_document",Number(active),frame?.[15]??0,i,missionPolicy.mission_hud_capture(4,i));
+  const packet=shown.state,effects=missionPolicy.mission_touch_host(packet);
   present[i]=packet;touchReceipts[i]=packet;
-  hudEffects.networkVisible[i]=!!(effects&1);button.hidden=!hudEffects.networkVisible[i];
+  hudEffects.networkVisible[i]=!!(effects&1);
   if(effects&2){networkInput(i,3);continue;}
-  const label=hudEffects.networkCopy[i]=missionText("mission_hud_touch_label",packet);
-  if(button.textContent!==label)button.textContent=label;
+  hudEffects.networkCopy[i]=shown.text;
  }
- hudEffects.network=!!missionPolicy.mission_touch_group(...present);networkTouch.hidden=!hudEffects.network;
+ hudEffects.network=!!missionPolicy.mission_touch_group_document(...present);
 }
 
 

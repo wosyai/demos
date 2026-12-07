@@ -354,6 +354,14 @@
       "bridge.indexed(core.pointer_cast<*?u8>(&?positions[v0][v1][v2][v3][0]),n_vert*8,core.pointer_cast<*?u8>(&?indices[i0][i1][i2][i3]),n_element,kind,first_vert,first_element)": 1
     }
   },
+  "src/mission_hud.w": {
+    "declared": [
+      "touch_dom.hidden"
+    ],
+    "transfers": {
+      "touch_dom.hidden(id.data,core.int_trunc<u32>(id.length),hidden)": 1
+    }
+  },
   "src/mission_presentation.w": {
     "declared": [
       "bridge.mission_copy",
@@ -372,11 +380,13 @@
   "src/mission_touch.w": {
     "declared": [
       "bridge.mission_metric_text",
-      "bridge.mission_touch_copy"
+      "bridge.mission_touch_copy",
+      "document.text_slice"
     ],
     "transfers": {
       "bridge.mission_metric_text(touch_catalog.data,core.int_trunc<u32>(positive_size),core.bitcast<u32>(start))": 1,
-      "bridge.mission_touch_copy(text.data,core.int_trunc<u32>(text.length))": 1
+      "bridge.mission_touch_copy(text.data,core.int_trunc<u32>(text.length))": 1,
+      "document.text_slice(id.data,core.int_trunc<u32>(id.length),touch_catalog.data,core.int_trunc<u32>(positive_size),core.bitcast<u32>(start))": 1
     }
   },
   "src/relay_parts.w": {

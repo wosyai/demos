@@ -1,16 +1,22 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {nativeWasi} from '../web/browser-boundary.mjs';
+import {nativeWasi,nativeDocument} from '../web/browser-boundary.mjs';
 const mod=new WebAssembly.Module(readFileSync(process.argv[2]));
 const methods={};
-let packet=0,power=0,intercept=0,site=0,cooling=0;
+let packet=0,power=0,intercept=0,site=0,cooling=0,mask=0,picked=0;
+const touchNodes=new Map();
+const touchDOM=nativeDocument({documentElement:{},getElementById(id){
+ if(!touchNodes.has(id))touchNodes.set(id,{hidden:true,textContent:''});
+ return touchNodes.get(id);
+}});
 const fake={mission_message:()=>packet,network_route:()=>site,power_part:()=>power,
  interception_guidance:i=>[intercept,.3,.24,-.10][i]??0,cooling_fixture_ready:()=>cooling,
  mission_target:()=>33.4,mission_bearing:()=>3,power_reseat:i=>[4,0,0,0,.112,.27][i]??0,
  camera_clip:()=>1,spare_descriptor:()=>0,cooling_latch_action:()=>0,cargo_guidance:()=>0,
- interface_actions:()=>0,relay_part_focus:()=>0,debris_control:()=>0,kit_take:()=>{},network_release:()=>{},
+ interface_actions:()=>mask,relay_part_focus:()=>picked,debris_control:()=>0,kit_take:()=>{},network_release:()=>{},
  debris_pose:()=>0,relay_part_take:()=>0,kit_status:()=>0};
 for(const {module,name} of WebAssembly.Module.imports(mod)){
+ if(module==='native_document'){assert(['hidden','text_slice'].includes(name));continue;}
  if(module==='mission_view'){assert(['mission_prompt','mission_copy','mission_touch_copy','mission_metric_text','mission_metric_integer'].includes(name));continue;}
  if(module==='wasi_snapshot_preview1'){assert.equal(name,'proc_exit');continue;}
  assert.equal(module,'mission_scene');
@@ -18,12 +24,12 @@ for(const {module,name} of WebAssembly.Module.imports(mod)){
  methods[name]=fake[name];
 }
 let current,copy="",metric="";const decoder=new TextDecoder();
-const e=new WebAssembly.Instance(mod,{wasi_snapshot_preview1:nativeWasi('Mission HUD'),mission_scene:methods,mission_view:{mission_prompt(p,n){
+const e=new WebAssembly.Instance(mod,{...touchDOM.imports,wasi_snapshot_preview1:nativeWasi('Mission HUD'),mission_scene:methods,mission_view:{mission_prompt(p,n){
  current=Array.from(new Float64Array(e.memory.buffer,p,n));
 }, mission_copy(p,n){copy+=decoder.decode(new Uint8Array(e.memory.buffer,p,n),{stream:true});},
 mission_touch_copy(){},mission_metric_text(p,n,offset){metric+=new TextDecoder().decode(new Uint8Array(e.memory.buffer,p+offset,n));},
 mission_metric_integer(x){metric+=String(x);}
-}}).exports;e._start();
+}}).exports;touchDOM.attach(e.memory);e._start();
 e.mission_hud_copy();const labels=(copy+decoder.decode()).split('\n');
 assert.equal(labels[0],"");assert.equal(labels[1],"EVA / NETWORK SERVICE");
 assert.equal(labels.length,256);
@@ -47,3 +53,24 @@ for(const [code,id,name] of [[19,102,'socket'],[20,103,'latch']]){
  }
 }
 console.log('Mission HUD standalone FFI/view/notice/rounding/power smoke passed.');
+
+let docCases=0;
+for(const active of [0,1])for(const deck of [0,1])for(const pointers of [0,1,3])for(const key of [0,1,2])
+for(const actions of [0,1,2,4,8,16,128,256,15,144,511]){
+ mask=actions;picked=key;intercept=pointers===1?5:7;
+ const receipt=[];
+ for(let index=0;index<2;index++){
+  const state=e.mission_hud_touch(active,deck,index,pointers>>index&1);
+  metric='';e.mission_hud_touch_label(state);const expected=metric;
+  metric='';
+  assert.equal(e.mission_hud_touch_document(active,deck,index,pointers>>index&1),state);
+  const control=touchNodes.get(index?'network-touch-secondary':'network-touch-primary');
+  assert.equal(control.hidden,!state);
+  if(state){assert.equal(metric,expected);assert.equal(control.textContent,expected);}
+  receipt.push(state);
+ }
+ assert.equal(e.mission_touch_group_document(...receipt),Number(receipt.some(Boolean)));
+ assert.equal(touchNodes.get('network-touch').hidden,!receipt.some(Boolean));
+ docCases++;
+}
+console.log('PASS mission touch labels, visibility and indexed native controls across',docCases,'states');
