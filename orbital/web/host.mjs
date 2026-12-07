@@ -601,7 +601,9 @@ function render(alpha) {
  if(hudRow)equipmentRow.set(equipmentSource);
  if(passes&1){
    sceneRender.epoch(5);
-   const depthPort=nativeWebGLPort(gl,depth.p,[],[shadowFbo,null]);
+   const depthResources=depth.resources??=[null,null];
+   const depthPort=depth.nativePort??=nativeWebGLPort(gl,depth.p,[],depthResources);
+   depthResources[0]=shadowFbo;
    sceneRender.withNativePort(depthPort,sceneRender.shadowPass,1,+detailed,shadowSize,w,h);
    meshes(depth,eva);
    sceneRender.withNativePort(depthPort,sceneRender.shadowPass,0,+detailed,shadowSize,w,h);
