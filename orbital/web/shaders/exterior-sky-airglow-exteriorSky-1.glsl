@@ -209,10 +209,13 @@ vec3 orbitalStars(vec3 ray) {
  // Finer gas cells warp independently in direction-space. Their peaks
  // gather on the existing lobes rather than making continuous ridges
  // from one edge of the front to the other.
- vec3 shellDomain=q+axis*(.032*surge+.016*sweep)+tangent*(.044*billows+.017*ripple);
- float gasCells=resolvedDust(shellDomain*90.+vec3(14.4,11.5,2.5),angularPixel,90.);
- float gasLace=resolvedDust(shellDomain.yzx*198.+vec3(7.2,2.6,23.4),angularPixel,198.);
- float gastips=smoothstep(.43,.80,.66*gasCells+.34*gasLace);
+ float gastips=0.;
+ if(visibleSide*gasShape>.0012){
+  vec3 shellDomain=q+axis*(.032*surge+.016*sweep)+tangent*(.044*billows+.017*ripple);
+  float gasCells=resolvedDust(shellDomain*90.+vec3(14.4,11.5,2.5),angularPixel,90.);
+  float gasLace=resolvedDust(shellDomain.yzx*198.+vec3(7.2,2.6,23.4),angularPixel,198.);
+  gastips=smoothstep(.43,.80,.66*gasCells+.34*gasLace);
+ }
  float pinkLobes=visibleSide*(.90*flareMass+.66*emberMass);
  float purpleLobes=visibleSide*.72*shoulderMass;
  float taperBridge=.65+.27*gasShape+.13*billowEdges;
