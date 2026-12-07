@@ -2772,7 +2772,7 @@ export function nativeUrlQuery(search){
 
 // Standard document operations on bounded, synchronously consumed UTF-8.
 export function nativeDocument(document){
- let memory,focusNode=null,staged=null,selection=null;
+ let memory,focusNode=null,staged=null,selection=null,eventBinding=null;
  const root=document.documentElement,decoder=new TextDecoder("utf-8",{fatal:true});
  const read=(offset,length)=>{
   if(!memory||length<0||length>16384)throw new RangeError("Invalid native document span");
@@ -2800,11 +2800,21 @@ export function nativeDocument(document){
   if(selection)throw new Error("Nested native document node lookup");
   selection={node:null};
   try{lookup(...args);return selection.node;}finally{selection=null;}
+ },registerEvents(consume,produce,...args){
+  if(eventBinding||typeof consume!=="function")throw new TypeError("Invalid native event binding");
+  eventBinding=consume;
+  try{return produce(...args);}finally{eventBinding=null;}
  },renderText(draw,...args){
   if(staged)throw new Error("Nested native document text packet");
   staged=new Map();
   try{return draw(...args);}finally{staged=null;}
  },imports:{native_document:{
+  listen(slot,op,p,n,v,w){
+   const target=element(p,n),type=read(v,w),dispatch=eventBinding;
+   if(!dispatch||slot<0||slot>1023||op<0||op>1023||!/^[a-z][a-z0-9:-]*$/.test(type))
+    throw new RangeError("Invalid native element event declaration");
+   target.addEventListener(type,event=>dispatch(slot,op,event));
+  },
   stage_text(channel,op,p,n){
    if(!staged||channel<0||channel>1023||(op!==0&&op!==1))throw new RangeError("Invalid native document text stage");
    const text=read(p,n),previous=op?(staged.get(channel)??""):"";

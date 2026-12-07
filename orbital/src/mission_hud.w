@@ -129,7 +129,29 @@ i32(i32,i32,i32) mission_hud_shortcut=fn(intent,active,asset_ready){
 i32(i32,f64,f64) mission_metrics_render=fn(code,n0,n1){mission_ui.render_metric(code,n0,n1)};
 i32(i32) mission_touch_host=fn(packet){if(packet==0){2}else{1}};
 i32(i32,i32) mission_touch_group=fn(first_visible,second_visible){if(first_visible!=0||second_visible!=0){1}else{0}};
-touch_dom=extern wasm "native_document" {unsafe unit(*?u8,u32,i32) hidden;};
+touch_dom=extern wasm "native_document" {
+ unsafe unit(*?u8,u32,i32) hidden;
+ unsafe unit(i32,i32,*?u8,u32,*?u8,u32) listen;
+};
+i32() mission_touch_count=fn{2};
+unit(i32,std.utf8) mission_touch_element_events=fn(slot,id){
+ std.utf8 down="pointerdown";
+ std.utf8 up="pointerup";
+ std.utf8 cancel="pointercancel";
+ std.utf8 lost="lostpointercapture";
+ std.utf8 activate="click";
+ unsafe{
+  touch_dom.listen(slot,0,id.data,core.int_trunc<u32>(id.length),down.data,core.int_trunc<u32>(down.length));
+  touch_dom.listen(slot,1,id.data,core.int_trunc<u32>(id.length),up.data,core.int_trunc<u32>(up.length));
+  touch_dom.listen(slot,1,id.data,core.int_trunc<u32>(id.length),cancel.data,core.int_trunc<u32>(cancel.length));
+  touch_dom.listen(slot,1,id.data,core.int_trunc<u32>(id.length),lost.data,core.int_trunc<u32>(lost.length));
+  touch_dom.listen(slot,2,id.data,core.int_trunc<u32>(id.length),activate.data,core.int_trunc<u32>(activate.length));
+ };
+};
+unit() mission_touch_register=fn{
+ mission_touch_element_events(0,"network-touch-primary");
+ mission_touch_element_events(1,"network-touch-secondary");
+};
 unit(std.utf8,i32) mission_touch_hidden=fn(id,hidden){
  unsafe{touch_dom.hidden(id.data,core.int_trunc<u32>(id.length),hidden);};
 };

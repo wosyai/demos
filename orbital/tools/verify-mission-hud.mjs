@@ -6,7 +6,10 @@ const methods={};
 let packet=0,power=0,intercept=0,site=0,cooling=0,mask=0,picked=0;
 const touchNodes=new Map();
 const touchDOM=nativeDocument({documentElement:{},getElementById(id){
- if(!touchNodes.has(id))touchNodes.set(id,{hidden:true,textContent:''});
+ if(!touchNodes.has(id)){
+  const listeners=[];
+  touchNodes.set(id,{hidden:true,textContent:'',listeners,addEventListener:(type,run)=>listeners.push([type,run])});
+ }
  return touchNodes.get(id);
 }});
 const fake={mission_message:()=>packet,network_route:()=>site,power_part:()=>power,
@@ -16,7 +19,7 @@ const fake={mission_message:()=>packet,network_route:()=>site,power_part:()=>pow
  interface_actions:()=>mask,relay_part_focus:()=>picked,debris_control:()=>0,kit_take:()=>{},network_release:()=>{},
  debris_pose:()=>0,relay_part_take:()=>0,kit_status:()=>0};
 for(const {module,name} of WebAssembly.Module.imports(mod)){
- if(module==='native_document'){assert(['hidden','text_slice'].includes(name));continue;}
+ if(module==='native_document'){assert(['hidden','text_slice','listen'].includes(name));continue;}
  if(module==='mission_view'){assert(['mission_prompt','mission_copy','mission_touch_copy','mission_metric_text','mission_metric_integer'].includes(name));continue;}
  if(module==='wasi_snapshot_preview1'){assert.equal(name,'proc_exit');continue;}
  assert.equal(module,'mission_scene');
@@ -54,6 +57,17 @@ for(const [code,id,name] of [[19,102,'socket'],[20,103,'latch']]){
 }
 console.log('Mission HUD standalone FFI/view/notice/rounding/power smoke passed.');
 
+const forwarded=[];
+touchDOM.registerEvents((index,operation,event)=>forwarded.push([index,operation,event]),e.mission_touch_register);
+assert.equal(e.mission_touch_count(),2);
+for(const [index,id] of ['network-touch-primary','network-touch-secondary'].entries()){
+ const listeners=touchNodes.get(id).listeners;
+ const types=['pointerdown','pointerup','pointercancel','lostpointercapture','click'];
+ assert.deepEqual(listeners.map(([type])=>type),types);
+ for(const [type,run] of listeners)run({type});
+ assert.deepEqual(forwarded.slice(index*5),( [0,1,1,1,2] ).map((operation,i)=>[index,operation,{type:types[i]}]));
+}
+console.log('PASS WOSY declares event targets, order and operation IDs without native app routing tables');
 let docCases=0;
 for(const active of [0,1])for(const deck of [0,1])for(const pointers of [0,1,3])for(const key of [0,1,2])
 for(const actions of [0,1,2,4,8,16,128,256,15,144,511]){

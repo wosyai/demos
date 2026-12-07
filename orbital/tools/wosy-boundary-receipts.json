@@ -358,10 +358,16 @@
   },
   "src/mission_hud.w": {
     "declared": [
-      "touch_dom.hidden"
+      "touch_dom.hidden",
+      "touch_dom.listen"
     ],
     "transfers": {
-      "touch_dom.hidden(id.data,core.int_trunc<u32>(id.length),hidden)": 1
+      "touch_dom.hidden(id.data,core.int_trunc<u32>(id.length),hidden)": 1,
+      "touch_dom.listen(slot,0,id.data,core.int_trunc<u32>(id.length),down.data,core.int_trunc<u32>(down.length))": 1,
+      "touch_dom.listen(slot,1,id.data,core.int_trunc<u32>(id.length),cancel.data,core.int_trunc<u32>(cancel.length))": 1,
+      "touch_dom.listen(slot,1,id.data,core.int_trunc<u32>(id.length),lost.data,core.int_trunc<u32>(lost.length))": 1,
+      "touch_dom.listen(slot,1,id.data,core.int_trunc<u32>(id.length),up.data,core.int_trunc<u32>(up.length))": 1,
+      "touch_dom.listen(slot,2,id.data,core.int_trunc<u32>(id.length),activate.data,core.int_trunc<u32>(activate.length))": 1
     }
   },
   "src/mission_presentation.w": {

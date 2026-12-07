@@ -2,7 +2,7 @@ import {nativeBootExports,nativeBootResource,assignNativeSources,nativeDocument,
 import {readShader,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
-let warningDocument;
+let warningDocument,missionDocument;
 async function initializeStationPrograms(){
  [view,skinVertex,glsl3,glsl4,glsl5,depthFS,sunCompare,glsl8,glsl9,glsl10,svs,glsl12,skyCopyFS,glslSky]=await Promise.all(
   Array.from({length:openingBoot.opening_shader_count()},(_,index)=>
@@ -1267,7 +1267,7 @@ try{
   mission_touch_copy:missionTextSpan
  }});
  missionPolicy=hintModule.instance.exports;
- missionDOM.attach(missionPolicy.memory);missionPolicy._start();
+ missionDOM.attach(missionPolicy.memory);missionDocument=missionDOM;missionPolicy._start();
  const controlInk=createControlInkTransport(nativeStyle);
  const visorArt=createVisorArtTransport(()=>menuPolicy,controlInk);
  if(!menuResponse.ok)throw Error("Menu presentation could not be downloaded.");
@@ -1536,8 +1536,7 @@ function missionKeyboard(e,down){
 window.addEventListener("keydown",e=>missionKeyboard(e,true));
 window.addEventListener("keyup",e=>missionKeyboard(e,false));
 window.addEventListener("blur",()=>forwardMissionShortcut(2));
-const touchButtons=Array.from($("network-touch").children);
-const touchReceipts=new Int32Array(touchButtons.length);
+const touchReceipts=new Int32Array(missionPolicy.mission_touch_count());
 function networkInput(i,op,e){
  const flags=missionPolicy?.mission_hud_capture(op,i,e?.pointerId,flightInputLive(),frame?.[15]??0,touchReceipts[i],relayAssetReady())??0;
  if(flags&2)requestRelayAsset(6);
@@ -1546,16 +1545,13 @@ function networkInput(i,op,e){
  if(flags&16)e.currentTarget.setPointerCapture(e.pointerId);
  if(flags&1){updateNetworkHud();updateNetworkVisor();updateNetworkTouch();}
 }
-touchButtons.forEach((button,i)=>{
- for(const [type,op] of [["pointerdown",0],["pointerup",1],["pointercancel",1],["lostpointercapture",1],["click",2]])
-  button.addEventListener(type,e=>networkInput(i,op,e));
-});
-window.addEventListener("blur",()=>touchButtons.forEach((_,i)=>networkInput(i,3)));
+missionDocument.registerEvents(networkInput,missionPolicy.mission_touch_register);
+window.addEventListener("blur",()=>touchReceipts.forEach((_,i)=>networkInput(i,3)));
 function interceptionPointerCaptured(){return missionPolicy?.mission_hud_capture(5)??0;}
 function updateNetworkTouch(){
  if(!missionPolicy)return;
  const present=[];
- for(let i=0;i<touchButtons.length;i++){
+ for(let i=0;i<touchReceipts.length;i++){
   const shown=missionResult("mission_hud_touch_document",Number(active),frame?.[15]??0,i,missionPolicy.mission_hud_capture(4,i));
   const packet=shown.state,effects=missionPolicy.mission_touch_host(packet);
   present[i]=packet;touchReceipts[i]=packet;
