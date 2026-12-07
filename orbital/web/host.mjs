@@ -1,4 +1,4 @@
-import {nativeBootExports,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
+import {nativeBootExports,nativeBootResource,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
 import {readShader,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
@@ -1230,15 +1230,9 @@ let soundStorage,soundSwitch,soundFeed,relayPartsPolicy;
 try{soundStorage=window.localStorage;}catch{}
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
- const endpoint=[
-  "../wasm/engine.wasm","../wasm/mission.wasm","../wasm/session.wasm","../wasm/menu.wasm",
-  "../wasm/audio.wasm","../wasm/marker.wasm","../wasm/flight_hud.wasm","../wasm/pointer.wasm",
-  "../wasm/warning.wasm","../wasm/spacecraft.wasm","../assets/spacecraft-art.mesh","../wasm/relay_parts.wasm",
-  "../wasm/contact_layout.wasm","../wasm/drift.wasm","../wasm/apollo_hand.wasm","../wasm/turned_mesh.wasm",
-  "../wasm/visor_text.wasm","../wasm/render_scene.wasm",
- ];
- const fetchAsset=(path,slot)=>(openingAssets>>slot&1)?fetch(new URL(path,import.meta.url)):null;
- const sessionResponse=await fetchAsset(endpoint[2],2).catch(cause=>{
+ const assetCount=openingBoot.opening_asset_count();
+ const fetchAsset=slot=>(openingAssets>>slot&1)?fetch(nativeBootResource(document,slot)):null;
+ const sessionResponse=await fetchAsset(2).catch(cause=>{
   throw openingContractError("The WOSY flight session could not be downloaded.",cause);
  });
  let sessionExports,flags;
@@ -1261,7 +1255,7 @@ try{
  quality.selectedIndex=Number(nativeQuality);
  flightLifecycle(0);
  const [response,hints,,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse,sceneRenderResponse]=await Promise.all([
-  ...endpoint.map((path,slot)=>slot===2?null:fetchAsset(path,slot)),
+  ...Array.from({length:assetCount},(_,slot)=>slot===2?null:fetchAsset(slot)),
   initializeStationPrograms(),initializeNativePrograms()
  ]);
  if(!sceneRenderResponse.ok)throw Error("Scene render policy could not be downloaded.");

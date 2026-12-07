@@ -1,4 +1,4 @@
-import {createFlightTraceTransport,nativeUrlQuery,nativeBoot,nativeBootExports} from "../web/browser-boundary.mjs";
+import {createFlightTraceTransport,nativeUrlQuery,nativeBoot,nativeBootExports,nativeBootResource} from "../web/browser-boundary.mjs";
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 {
@@ -29,6 +29,10 @@ const source=readFileSync(entry,'utf8');
 const [,entryTag,payload]=source.match(/(<script [^>]*?data-wosy-shell="([^"]+)"[^>]*>)<\/script>/);
 assert.match(entryTag,/src="[^"]+browser-boundary\.[^"]+\.mjs"/);
 assert(payload.length>0);
+const [,assetText]=entryTag.match(/data-wosy-assets="([^"]+)"/);
+const assets=JSON.parse(assetText.replaceAll('&quot;','"'));
+assert.equal(Object.keys(assets).length,18);
+assert.match(assets["wasm/session.wasm"],/^\.\/session\.[a-f0-9]+\.wasm$/);
 assert.match(source,/<html[^>]+data-wosy-opening="selecting"/);
 assert.match(source,/@keyframes orbital-opening-delay/);
 assert.match(source,/id="opening-transport-warning"/);
@@ -47,8 +51,8 @@ for(const [search,branded] of cases){
  };
  const general={textContent:""},brand={textContent:""},aria=new Map();
  const entryNodes=Object.fromEntries(['wosy-entry-kicker','wosy-entry-title','wosy-entry-description'].map(id=>[id,{textContent:""}]));
- const page={dataset:{wosyShell:payload}};
- const document={documentElement:root,title:'Wosy — A language for agents',
+ const page={dataset:{wosyShell:payload,wosyAssets:JSON.stringify(assets)}};
+ const document={baseURI:"https://example.invalid/preview/",documentElement:root,title:'Wosy — A language for agents',
    getElementById:id=>({"error":general,"wosy-opening-status":brand,"wosy-application":{setAttribute:(k,v)=>aria.set(k,v)},...entryNodes})[id]};
  await nativeBoot(document,page,()=>Promise.reject(Error("simulated module failure")),search);
  const wasm=nativeBootExports(document);
@@ -56,6 +60,11 @@ for(const [search,branded] of cases){
  assert.equal(route,Number(branded),search);
  assert.equal(wasm.opening_resource(route),Number(branded),search);
  assert.equal(wasm.opening_asset_mask(route),branded?0x3ffff:0x3dfff,search);
+ assert.equal(wasm.opening_asset_count(),Object.keys(assets).length);
+ assert.deepEqual(Array.from({length:wasm.opening_asset_count()},(_,i)=>nativeBootResource(document,i).href),
+   Object.values(assets).map(path=>new URL(path,document.baseURI).href));
+ assert.throws(()=>nativeBootResource(document,-1),ReferenceError);
+ assert.throws(()=>nativeBootResource(document,18),ReferenceError);
  const fault=wasm.opening_failure,mode=Number(branded);
  assert.equal(typeof fault,"function");
  assert.equal(fault(0,mode,1,0,0),7);

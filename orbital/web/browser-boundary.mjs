@@ -2816,17 +2816,47 @@ export function nativeDocument(document){
   root_data_equals:(p,n,v,w)=>Number(root.getAttribute(attribute(p,n))===read(v,w)),
  }}};
 }
+// Wasm declares names, not origins. The packaged document supplies
+// immutable relative resource URLs; this port performs only the lookup.
+export function nativeResourcePort(){
+ let memory,observed=null;
+ const decoder=new TextDecoder("utf-8",{fatal:true});
+ return {
+  attach(value){memory=value;},
+  imports:{native_boot_resource:{resource_name(p,n){
+   if(!memory||n<1||n>512||observed!==null)throw new RangeError("Invalid native resource name");
+   observed=decoder.decode(new Uint8Array(memory.buffer,p,n));
+  }}},
+  name(produce,...args){
+   observed=null;
+   try{produce(...args);return observed;}finally{observed=null;}
+  }
+ };
+}
+const bootResources=new WeakMap();
+export function nativeBootResource(document,slot){
+ const state=bootResources.get(document);
+ if(!state)throw new Error("Native boot resources unavailable");
+ const name=state.port.name(state.wasm.opening_asset_name,slot);
+ if(typeof name!=="string"||!Object.hasOwn(state.resources,name))throw new ReferenceError("Unknown native boot resource");
+ const path=state.resources[name];
+ if(typeof path!=="string"||!/^\.\/[a-z0-9][a-z0-9_.-]*$/i.test(path))throw new TypeError("Invalid native resource path");
+ return new URL(path,document.baseURI);
+}
 const bootInstances=new WeakMap();
 export const nativeBootExports=document=>bootInstances.get(document);
 export async function nativeBoot(document,page,load,search){
- const query=nativeUrlQuery(search),dom=nativeDocument(document);
+ const query=nativeUrlQuery(search),dom=nativeDocument(document),port=nativeResourcePort();
  let wasm;
  try{
   const bytes=Uint8Array.from(atob(page.dataset.wosyShell),c=>c.charCodeAt(0));
-  const {instance}=await WebAssembly.instantiate(bytes,{...query.imports,...dom.imports});
+  const {instance}=await WebAssembly.instantiate(bytes,{...query.imports,...dom.imports,...port.imports});
   wasm=instance.exports;
-  query.attach(wasm.memory);dom.attach(wasm.memory);
+  query.attach(wasm.memory);dom.attach(wasm.memory);port.attach(wasm.memory);
+  const resources=JSON.parse(page.dataset.wosyAssets??"null");
+  if(!resources||typeof resources!=="object"||Array.isArray(resources))throw new TypeError("Native resource table is unavailable");
   wasm.browser_boot_ready();
+  bootResources.set(document,{port,wasm,resources});
   bootInstances.set(document,wasm);
  }catch{
   document.documentElement.setAttribute("data-wosy-native-loader","failed");

@@ -3,6 +3,7 @@ import argparse
 import base64
 import hashlib
 import importlib.util
+from html import escape
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -108,6 +109,14 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         raise ValueError('Invalid WOSY opening selector')
     tiles=sorted(k for k in digests if k.startswith(TILES))
     tile_prefix=TILES.rstrip('/')+'.'+sha(''.join(digests[k] for k in tiles).encode())[:16]+'/'
+    resource_names=json.loads(subprocess.check_output([
+        os.environ.get('NODE','node'),str(root/'tools/list-opening-resources.mjs'),
+        str(wasm['opening_shell'].resolve(strict=True)),
+    ],cwd=root,text=True))
+    if len(set(resource_names))!=len(resource_names):
+        raise ValueError('Duplicate resource names in the opening selector')
+    if any(not re.fullmatch(r'(?:assets|wasm)/[a-z0-9_.-]+',name) for name in resource_names):
+        raise ValueError('Invalid resource names in the opening selector')
     def emit(logical):
         if logical in done:return done[logical]['url']
         if logical in stack:raise ValueError('Cycle in browser references: '+logical)
@@ -138,6 +147,9 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
                 return m[1]+'./'+url+(m[3] or '')+m[1]
             source=TOKEN.sub(rewrite,source)
             if logical==entry:
+                if source.count('data-wosy-assets=""')!=1:raise ValueError('Expected exactly one native resource table slot')
+                table=json.dumps({name:'./'+emit(name) for name in resource_names},separators=(',',':'))
+                source=source.replace('data-wosy-assets=""','data-wosy-assets="'+escape(table,quote=True)+'"')
                 if source.count('data-wosy-shell=""')!=1:raise ValueError('Expected exactly one opening selector slot')
                 source=source.replace('data-wosy-shell=""','data-wosy-shell="'+base64.b64encode(shell).decode('ascii')+'"')
             src=source.encode()

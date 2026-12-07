@@ -55,6 +55,33 @@ i32(i32) opening_resource=fn(route){if(route==1){1}else{if(route==0){0}else{-1}}
 i32(i32) opening_asset_mask=fn(route){
  if(route==1){262143}else{if(route==0){262143-8192}else{-1}}
 };
+# OWNERSHIP: Stable asset names are declared once here; the packager
+# OWNERSHIP: resolves these names to immutable browser resources.
+opening_assets=extern wasm "native_boot_resource" { unsafe unit(*?u8,i32) resource_name; };
+unit(std.utf8) opening_publish_asset_name=fn(path){
+ unsafe{opening_assets.resource_name(path.data,core.int_trunc<i32>(path.length));};
+};
+i32() opening_asset_count=fn{18};
+unit(i32) opening_asset_name=fn(slot){
+ if(slot==0){opening_publish_asset_name("wasm/engine.wasm");};
+ if(slot==1){opening_publish_asset_name("wasm/mission.wasm");};
+ if(slot==2){opening_publish_asset_name("wasm/session.wasm");};
+ if(slot==3){opening_publish_asset_name("wasm/menu.wasm");};
+ if(slot==4){opening_publish_asset_name("wasm/audio.wasm");};
+ if(slot==5){opening_publish_asset_name("wasm/marker.wasm");};
+ if(slot==6){opening_publish_asset_name("wasm/flight_hud.wasm");};
+ if(slot==7){opening_publish_asset_name("wasm/pointer.wasm");};
+ if(slot==8){opening_publish_asset_name("wasm/warning.wasm");};
+ if(slot==9){opening_publish_asset_name("wasm/spacecraft.wasm");};
+ if(slot==10){opening_publish_asset_name("assets/spacecraft-art.mesh");};
+ if(slot==11){opening_publish_asset_name("wasm/relay_parts.wasm");};
+ if(slot==12){opening_publish_asset_name("wasm/contact_layout.wasm");};
+ if(slot==13){opening_publish_asset_name("wasm/drift.wasm");};
+ if(slot==14){opening_publish_asset_name("wasm/apollo_hand.wasm");};
+ if(slot==15){opening_publish_asset_name("wasm/turned_mesh.wasm");};
+ if(slot==16){opening_publish_asset_name("wasm/visor_text.wasm");};
+ if(slot==17){opening_publish_asset_name("wasm/render_scene.wasm");};
+};
 i32(i32,i32,i32,i32,i32) opening_failure=fn(operation,branded,selector_error,installed,reported){
  if(operation==0){
   if(selector_error!=0){7}else{if(installed==0){11}else{

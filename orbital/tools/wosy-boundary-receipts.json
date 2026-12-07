@@ -11,6 +11,7 @@
     "declared": [
       "native_query.value_length",
       "native_query.value_unit",
+      "opening_assets.resource_name",
       "opening_doc.aria",
       "opening_doc.erase_root_data",
       "opening_doc.has_text",
@@ -22,6 +23,7 @@
     "transfers": {
       "native_query.value_length(&?query_keys[start],length)": 1,
       "native_query.value_unit(&?query_keys[start],length,index)": 1,
+      "opening_assets.resource_name(path.data,core.int_trunc<i32>(path.length))": 1,
       "opening_doc.aria(id.data,core.int_trunc<i32>(id.length),key.data,core.int_trunc<i32>(key.length),value.data,core.int_trunc<i32>(value.length))": 1,
       "opening_doc.erase_root_data(key.data,core.int_trunc<i32>(key.length))": 1,
       "opening_doc.has_text(id.data,core.int_trunc<i32>(id.length))": 1,
