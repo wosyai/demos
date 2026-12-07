@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {nativeWasmInterlinks,nativeWebGLPort,nativeWebGLDispatch,nativeDOMStyle,nativeDocument,nativeUrlHistory,nativeWasi,nativeResourcePort,prepareNativePresentationResources} from '../web/browser-boundary.mjs';
+import {nativeWasmModule,nativeWasmInterlinks,nativeWebGLPort,nativeWebGLDispatch,nativeDOMStyle,nativeDocument,nativeUrlHistory,nativeWasi,nativeResourcePort,prepareNativePresentationResources} from '../web/browser-boundary.mjs';
 
 const wasm=readFileSync(process.argv[2]??new URL('../.wosy/artifacts/generic_browser_demo/dev/main/main',import.meta.url));
 const dispatch=nativeWebGLDispatch(), style=nativeDOMStyle();
@@ -24,7 +24,12 @@ const imports={...dispatch.imports,...style.imports,...dom.imports,...history.im
 const module=new WebAssembly.Module(wasm);
 const provider=new WebAssembly.Instance(module,{...imports,measurement_source:{sample_profile(){assert.fail("Provider export must not call the unlinked import");}}}).exports;
 const links=[["measurement_source",17]],producers=new Map([[17,provider]]);
-const instance=new WebAssembly.Instance(module,{...imports,...nativeWasmInterlinks(module,links,producers)});
+const moduleImports={...imports,...nativeWasmInterlinks(module,links,producers)};
+await assert.rejects(()=>nativeWasmModule(module,moduleImports,{name:"missing-native-entry",requireZero:true,delayed:false}),WebAssembly.LinkError);
+const instance=await nativeWasmModule(module,moduleImports,{name:"_start",requireZero:false,delayed:true},exports=>{
+ assert(exports.memory instanceof WebAssembly.Memory);
+ dispatch.attach(exports.memory);style.attach(exports.memory);dom.attach(exports.memory);history.attach(exports.memory);resource.attach(exports.memory);
+});
 assert.equal(instance.exports.linked_sample(20.25),41.5);
 assert.equal(instance.exports.linked_sample(-1.125),-1.25);
 assert.throws(()=>nativeWasmInterlinks(module,links,new Map()),ReferenceError);
@@ -40,8 +45,8 @@ const gl={
  uniform2fv:(location,value)=>seen.push(['vector',location,value]),
  uniform1i:(location,value)=>seen.push(['int',location,value]),
 };
-dispatch.attach(instance.exports.memory);style.attach(instance.exports.memory);dom.attach(instance.exports.memory);history.attach(instance.exports.memory);resource.attach(instance.exports.memory);
-instance.exports._start();
+instance.initialize();
+assert.throws(()=>instance.initialize(),/already invoked/);
 assert.throws(()=>dom.registerEvents(null,instance.exports.bind_plot_status),TypeError);
 dom.registerEvents((slot,op)=>instance.exports.plot_event(slot,op),instance.exports.bind_plot_status);
 assert.deepEqual(bound.map(([name,,options,scope])=>[name,options,scope]),[

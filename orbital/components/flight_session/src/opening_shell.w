@@ -84,6 +84,17 @@ i32(i32,i32,i32) opening_graphics_descriptor=fn(kind,index,field){
  else{if(kind==2&&index>=0&&index<4&&field==0){if(index==3){0}else{-1}}
  else{-1}}}
 };
+# OWNERSHIP: Native initialization name, result contract and whether a start is deferred.
+i32(i32) opening_module_initializer=fn(consumer){
+ if(consumer==2){1}else{if(consumer==0){2}else{
+ if(consumer==1||consumer==3||consumer==5||consumer==6||consumer==8){0}else{-1}
+ }}
+};
+unit(i32) opening_module_entry=fn(consumer){
+ i32 kind=opening_module_initializer(consumer);
+ if(kind==1){opening_publish_asset_name("main");};
+ if(kind==0||kind==2){opening_publish_asset_name("_start");};
+};
 i32(i32,i32) native_module_link_provider=fn(consumer,index){
  if(consumer==11){if(index==-1){2}else{if(index==0||index==1){0}else{-1}}}
  else{if(consumer==1||consumer==4||consumer==8||consumer==9||consumer==12||consumer==13||consumer==14||consumer==15){if(index==-1){1}else{if(index==0){0}else{-1}}}
@@ -623,6 +634,24 @@ unit(i32) opening_avatar_sources=fn(route){
 unit(i32) opening_render_sources=fn(route){
  opening_station_sources();
  opening_avatar_sources(route);
+};
+# OWNERSHIP: Each pipeline names its vertex/fragment within authored source groups.
+# OWNERSHIP: 0 display, 1 scene rendering, 2 projection/selection.
+i32[36] opening_program_lanes=[
+ 1,0,1,4,
+ 0,18,1,6,
+ 0,18,0,19,
+ 1,7,0,17,
+ 1,0,2,4,
+ 2,2,2,3,
+ 2,0,2,1,
+ 0,12,0,13,
+ 0,10,0,11
+];
+i32(i32,i32) opening_program_source=fn(slot,lane){
+ if(slot==-1&&lane==0){9}else{if(slot>=0&&slot<9&&lane>=0&&lane<4){
+  opening_program_lanes[core.int_extend<u64>(slot*4+lane)]
+ }else{-1}}
 };
 # OWNERSHIP: The opening prop fetches its shader pair only when selected by the opening route.
 i32(i32,i32) opening_prop_shader_load=fn(group,field){

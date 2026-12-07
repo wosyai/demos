@@ -1,4 +1,4 @@
-import {createFlightTraceTransport,nativeUrlQuery,nativeBoot,nativeBootExports,nativeBootResource,nativeFetchResourcePhase,assignNativeSources,renderNativeBootText} from "../web/browser-boundary.mjs";
+import {nativeBootModule,nativeProgramRecipes,createFlightTraceTransport,nativeUrlQuery,nativeBoot,nativeBootExports,nativeBootResource,nativeFetchResourcePhase,assignNativeSources,renderNativeBootText} from "../web/browser-boundary.mjs";
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 {
@@ -98,6 +98,13 @@ for(const [search,branded] of cases){
    if(queryVersions[name])url.searchParams.set("v",String(queryVersions[name]));
    return url.href;
   }));
+ const groups=new Map(Array.from({length:3},(_,g)=>[g,new Map(Array.from({length:20},(_,i)=>[i,`source-group-${g}-ordinal-${i}`]))]));
+ const expectedPrograms=[[1,0,1,4],[0,18,1,6],[0,18,0,19],[1,7,0,17],[1,0,2,4],[2,2,2,3],[2,0,2,1],[0,12,0,13],[0,10,0,11]];
+ const plan=nativeProgramRecipes(groups,wasm.opening_program_source);
+ assert.deepEqual(Array.from({length:expectedPrograms.length},(_,slot)=>plan.create(slot,(vs,fs)=>[vs,fs])),
+  expectedPrograms.map(([vg,vs,fg,fs])=>[groups.get(vg).get(vs),groups.get(fg).get(fs)]));
+ assert.throws(()=>plan.sources(-1),RangeError);
+ assert.throws(()=>nativeProgramRecipes(new Map(),wasm.opening_program_source),ReferenceError);
  const assignments=[];
  const sources=Array.from({length:6},(_,i)=>({set src(url){assignments.push([i,url]);}}));
  assignNativeSources(sources,wasm.opening_material_sources,slot=>nativeBootResource(document,slot));
@@ -142,9 +149,12 @@ for(const [search,branded] of cases){
  const nativeSessionQuery=nativeUrlQuery(search);
  let session;
  const sessionTrace=createFlightTraceTransport(()=>session,()=>null,{},nativeSessionQuery);
- session=(await WebAssembly.instantiate(sessionBytes,sessionTrace.imports)).instance.exports;
- nativeSessionQuery.attach(session.memory);
- assert.equal(session.main(),0);
+ const booted=await nativeBootModule(document,sessionBytes,2,new Map(),sessionTrace.imports,exports=>{
+  session=exports;nativeSessionQuery.attach(exports.memory);
+ });
+ assert.equal(booted.exports,session);
+ assert.throws(()=>booted.initialize(),/already invoked/);
+ await assert.rejects(()=>nativeBootModule(document,sessionBytes,13,new Map(),sessionTrace.imports),RangeError);
  assert.deepEqual([0,1,2].map(id=>sessionTrace.text(()=>session.flight_startup_diagnostic(id))),[
   "The EVA suit did not finish loading.",
   "The Wosy spacewalk requires HTML-in-Canvas (Chrome 157 or another browser exposing the feature).",

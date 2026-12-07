@@ -299,14 +299,23 @@ export function requireCleanGpu(gl){
 
 export function compileWebGLProgram(gl,vertex,fragment){
  const p=gl.createProgram();
- for(const [kind,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
-  const s=gl.createShader(kind);gl.shaderSource(s,src);gl.compileShader(s);
-  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
-  gl.attachShader(p,s);gl.deleteShader(s);
- }
- gl.linkProgram(p);
- if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
- return p;
+ if(!p)throw Error("Native WebGL program allocation failed");
+ let ready=false;
+ try{
+  for(const [kind,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+   const shader=gl.createShader(kind);
+   if(!shader)throw Error("Native WebGL shader allocation failed");
+   try{
+    gl.shaderSource(shader,source);gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(p,shader);
+   }finally{gl.deleteShader(shader);}
+  }
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+  ready=true;
+  return p;
+ }finally{if(!ready)gl.deleteProgram(p);}
 }
 // Fixed WebGL operations. Slot identities and values are prescribed by the
 // producer; these bindings do not know which part of the game is drawing.
@@ -3112,6 +3121,40 @@ export function nativeWasmInterlinks(module,links,producers){
  }
  return native;
 }
+// Instantiation and exact initialization transport. Producers declare both
+// the export name and its accepted native result independently of the module.
+export async function nativeWasmModule(source,imports,initializer,attach=()=>{}){
+ const {name,requireZero,delayed}=initializer;
+ if(typeof name!=="string"||!name||typeof requireZero!=="boolean"||typeof delayed!=="boolean")
+  throw new TypeError("Invalid native module initializer");
+ const module=source instanceof WebAssembly.Module?source:await WebAssembly.compile(source);
+ const declared=WebAssembly.Module.exports(module).find(item=>item.name===name);
+ if(declared?.kind!=="function")throw new WebAssembly.LinkError("Native module initializer unavailable");
+ const {exports}=await WebAssembly.instantiate(module,imports);
+ attach(exports);
+ let state=0;
+ function initialize(){
+  if(state!==0)throw new Error("Native module initializer was already invoked");
+  state=1;
+  const result=exports[name]();
+  if(requireZero&&result!==0)throw new Error("Native module initialization failed");
+  state=2;
+ }
+ if(!delayed)initialize();
+ return {exports,initialize};
+}
+export async function nativeBootModule(document,source,consumer,producers,imports,attach=()=>{}){
+ const state=bootResources.get(document);
+ if(!state)throw new Error("Native module initialization plan unavailable");
+ const mode=state.wasm.opening_module_initializer(consumer);
+ if(!Number.isInteger(mode)||mode<0||mode>2)throw new RangeError("Native module initialization mode unavailable");
+ const name=state.port.name(state.wasm.opening_module_entry,consumer);
+ const module=source instanceof WebAssembly.Module?source:await WebAssembly.compile(source);
+ const dependencies=nativeBootInterlinks(document,module,consumer,producers);
+ if(Object.keys(dependencies).some(key=>Object.hasOwn(imports,key)))
+  throw new WebAssembly.LinkError("Native and producer module namespaces overlap");
+ return nativeWasmModule(module,{...imports,...dependencies},{name,requireZero:mode===1,delayed:mode===2},attach);
+}
 export function nativeMemoryRecords(descriptors,consume){
  const imports=Object.create(null),retained=new Map();
  let memory;
@@ -3176,6 +3219,25 @@ export function registerNativeBootEvents(document,consume,produce,...args){
  const boot=bootResources.get(document);
  if(!boot)throw new Error("Native boot event port unavailable");
  return boot.dom.registerEvents(consume,produce,...args);
+}
+// Source pairs come from a producer; compilation remains a native operation
+// and is performed only when the binding's consumer requests the pipeline.
+export function nativeProgramRecipes(groups,describe){
+ const count=describe(-1,0);
+ if(!Number.isSafeInteger(count)||count<1||count>256)throw new RangeError("Invalid native program recipe count");
+ const sources=Array.from({length:count},(_,slot)=>{
+  const row=[0,1,2,3].map(lane=>describe(slot,lane));
+  if(row.some(x=>!Number.isSafeInteger(x)||x<0))throw new RangeError("Invalid native shader source receipt");
+  const vertex=groups.get(row[0])?.get(row[1]),fragment=groups.get(row[2])?.get(row[3]);
+  if(typeof vertex!=="string"||!vertex||typeof fragment!=="string"||!fragment)
+   throw new ReferenceError("Native shader program source unavailable");
+  return Object.freeze([vertex,fragment]);
+ });
+ function sourcePair(slot){
+  if(!Number.isSafeInteger(slot)||slot<0||slot>=sources.length)throw new RangeError("Native shader program is not declared");
+  return sources[slot];
+ }
+ return {sources:sourcePair,create:(slot,compile)=>compile(...sourcePair(slot))};
 }
 export function composeNativeBootShaderSources(document,resources,packets,produce,...args){
  const state=bootResources.get(document);

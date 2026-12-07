@@ -1,6 +1,5 @@
-import {registerNativeBootEvents,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeFetchResourcePhase,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
+import {nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeFetchResourcePhase,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
 import {nativeBootMemoryRecords,nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
-let depthFS,svs,skyCopyFS;
 let warningDocument,missionDocument;
 
 let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;
@@ -156,7 +155,7 @@ function configureShadow(){
 }
 let visual=null,tileRow=null,entryMesh=null,entrySample=null,renderPlan=null,hudRow=null;
 const invalidate=(event=1)=>sceneRender?.epoch(event);
-let scene,space,skyCopy,depth,shadowFbo,shadowTexture,earthTexture,moonTexture,surfaceTexture,engine,active=false, frame=null;
+let scene,space,skyCopy,depth,shadowFbo,shadowTexture,earthTexture,moonTexture,surfaceTexture,engine,initializeEngine,active=false, frame=null;
 let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
 // Wosy frame: [0..4] eye/aim, [5..7] velocity, [8..20] mission/contact;
 // [21..22] body aim, [23..25] applied acceleration, [26] contact,
@@ -716,10 +715,10 @@ function createVisorArtTransport(getPolicy,controlInk){
 async function createFlightHud(bytes){
  let w;
  const labels=Array(8).fill(""),decode=new TextDecoder(),dom=nativeDocument(document);
- w=(await WebAssembly.instantiate(bytes,{...dom.imports,flight_view:{text(i,p,n){
+ await nativeBootModule(document,bytes,6,new Map(),{...dom.imports,flight_view:{text(i,p,n){
   labels[i]+=decode.decode(new Uint8Array(w.memory.buffer,p,n));
- }}})).instance.exports;
- dom.attach(w.memory);w._start();return {w,labels};
+ }}},exports=>{w=exports;dom.attach(w.memory);});
+ return {w,labels};
 }
 function dispatchCoast(request,repeated,time){
  if(!menuPolicy||!engine)return;
@@ -1023,7 +1022,7 @@ const lifecycleEffects=[
  (present,progress,ink)=>{bootFrame=present?progress:null;bootInk=ink;},
  arm=>engine.select_arm(arm),
  ()=>{for(const slot of [25,26,27])element(slot).disabled=false;},
- ()=>engine._start(),
+ ()=>initializeEngine(),
  ()=>engine.celestial_profile(),
  ()=>engine.material_profile(),
  enabled=>relayAudio.setActive(Boolean(enabled)),
@@ -1093,9 +1092,9 @@ try{
  let sessionExports,flags;
  try{
   if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
-  sessionExports=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer(),timingTrace.imports)).instance.exports;
-  startupQuery.attach(sessionExports.memory);
-  if(sessionExports.main()!==0)throw new Error("Native module initialization failed");
+  await nativeBootModule(document,await sessionResponse.arrayBuffer(),2,new Map(),timingTrace.imports,exports=>{
+   sessionExports=exports;startupQuery.attach(exports.memory);
+  });
   flags=sessionExports.opening_native_options();
   if(!Number.isInteger(flags)||flags<0||flags>255||(flags&1)!==openingMode||
      typeof sessionExports.session_opening_failure!=="function")throw Error("Invalid opening route receipt.");
@@ -1115,7 +1114,6 @@ try{
   nativeBootFetchResources(document,openingMode,1,startupDiagnostic),loadNativeResources(resource,openingBoot.opening_shader_load,readShader,(id,source)=>shaderInputs.set(id,source))
  ]);
  const displaySources=composeNativeBootShaderSources(document,shaderInputs,new Map(),openingBoot.opening_display_sources);
- [depthFS,svs,skyCopyFS]=[17,18,19].map(slot=>displaySources.get(slot));
  sceneRender=await bindSceneRenderPolicy(await modules.bytes(17),rendererLabel);
  nativeEffects=bindBrowserEffects(gl,program,displaySources,sceneRender);
  const hardware=sceneRender.renderer(rendererLabel.length);rasterSoftware=hardware&1;detailHardware=hardware&2;
@@ -1128,12 +1126,11 @@ try{
  const recordPort=nativeBootMemoryRecords(document,(id,row)=>receiveRecord[id](row));
  [renderPose,renderEye,renderOptics,renderRoll,renderCenter,renderBasis]=Array.from({length:6},(_,index)=>recordPort.view(8,index));
  equipmentSource=recordPort.view(3,0);
- const {instance}=await WebAssembly.instantiate(await modules.bytes(0),{
+ const transport=await nativeBootModule(document,await modules.module(0),0,new Map(),{
   orbital:{indexed:uploadIndexed,hands:()=>{},...recordPort.imports},
   wasi_snapshot_preview1:{proc_exit(n){throw Error("Station exited: "+n);}}
- });
- engine=instance.exports;
- recordPort.attach(engine.memory);
+ },exports=>{engine=exports;recordPort.attach(exports.memory);});
+ initializeEngine=transport.initialize;
  const producers=new Map([[0,engine]]);
  const relayModule=await modules.module(11);
  relayPartsPolicy=await bindRelayParts(relayModule,nativeBootInterlinks(document,relayModule,11,producers));
@@ -1148,19 +1145,17 @@ try{
  modules.checked(8);
  const warningDOM=nativeDocument(document);
  const warningModule=await modules.module(8);
- warningPolicy=(await WebAssembly.instantiate(warningModule,{
-  ...warningDOM.imports,...nativeBootInterlinks(document,warningModule,8,producers),warning_view:{
+ await nativeBootModule(document,warningModule,8,producers,{
+  ...warningDOM.imports,warning_view:{
    text(field,p,n){warningText[field]=(warningText[field]??"")+decoder.decode(new Uint8Array(warningPolicy.memory.buffer,p,n));},
    number(field,n){warningText[field]=(warningText[field]??"")+String(n);},
    pose(...fields){warningPose=fields;}
   }
- })).exports;
- warningDOM.attach(warningPolicy.memory);warningDocument=warningDOM;
- warningPolicy._start();
+ },exports=>{warningPolicy=exports;warningDOM.attach(exports.memory);warningDocument=warningDOM;});
  const missionDOM=nativeDocument(document);
  const missionEffects=[()=>requestRelayAsset(6),updateNetworkHud,updateNetworkVisor,updateNetworkTouch,invalidate,hud];
  const missionModule=await modules.module(1);
- const hintModule=await WebAssembly.instantiate(missionModule,{...missionDOM.imports,wasi_snapshot_preview1:nativeWasi("Mission HUD"),...nativeBootInterlinks(document,missionModule,1,producers),mission_browser:{effect:op=>missionEffects[op]()},mission_view:{
+ await nativeBootModule(document,missionModule,1,producers,{...missionDOM.imports,wasi_snapshot_preview1:nativeWasi("Mission HUD"),mission_browser:{effect:op=>missionEffects[op]()},mission_view:{
   mission_prompt(p,n){
    if(n!==9)throw Error("Unexpected mission prompt");
    missionRows=new Float64Array(missionPolicy.memory.buffer,p,n).slice();
@@ -1168,12 +1163,10 @@ try{
   mission_copy:missionTextSpan,
   mission_metric_text:(base,length,offset)=>missionTextSpan(base+offset,length),
   mission_touch_copy:missionTextSpan
- }});
- missionPolicy=hintModule.exports;
- missionDOM.attach(missionPolicy.memory);missionDocument=missionDOM;missionPolicy._start();
+ }},exports=>{missionPolicy=exports;missionDOM.attach(exports.memory);missionDocument=missionDOM;});
  const controlInk=createControlInkTransport(nativeStyle);
  const visorArt=createVisorArtTransport(()=>menuPolicy,controlInk);
- menuPolicy=(await WebAssembly.instantiate(await modules.bytes(3),{...menuDOM.imports,...controlInk.imports,...visorArt.imports,menu_view:{
+ await nativeBootModule(document,await modules.module(3),3,producers,{...menuDOM.imports,...controlInk.imports,...visorArt.imports,menu_view:{
   text(slot,part,p,n){
    const text=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));
    if(menuRows){
@@ -1186,10 +1179,7 @@ try{
   text(slot,p,n){visualTelemetrySlots[slot]+=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));},
   integer(slot,n){visualTelemetrySlots[slot]+=String(n);},
   fuel_ratio(value){visualFuelRatio=value;}
- }})).instance.exports;
- menuDOM.attach(menuPolicy.memory);
- nativeStyle.attach(menuPolicy.memory);
- menuPolicy._start();
+ }},exports=>{menuPolicy=exports;menuDOM.attach(exports.memory);nativeStyle.attach(exports.memory);});
  menuDOM.registerEvents((slot,command,event)=>flightLifecycle(command,slot,event),menuPolicy.flight_command_document);
  const keyboardActions=[flightKeyboard,(event,down)=>{if(escapeKey(event))sendEscape(Number(!down),event);},missionKeyboard];
  menuDOM.registerEvents((slot,edge,event)=>keyboardActions[slot](event,Boolean(edge)),menuPolicy.keyboard_document_bindings);
@@ -1206,11 +1196,9 @@ try{
  if(flags&128)timing=setupTiming();
  modules.checked(5);
  const markerDOM=nativeDocument(document);
- markerPolicy=(await WebAssembly.instantiate(await modules.bytes(5),{
+ await nativeBootModule(document,await modules.module(5),5,producers,{
   ...markerDOM.imports,marker_out:{frame:syncMarkerFrame}
- })).instance.exports;
- markerDOM.attach(markerPolicy.memory);
- markerPolicy._start();
+ },exports=>{markerPolicy=exports;markerDOM.attach(exports.memory);});
  flightHud=await createFlightHud(await modules.bytes(6));
  pointerPolicy=await bindPointerIntent(await modules.bytes(7),gesture,(dx,dy,kind)=>{
   if(kind===2){engine.tick(0,0,dx,dy);invalidate();}
@@ -1226,26 +1214,28 @@ try{
  const suit=sessionExports.opening_suit;
  const mode=suit(0,wosyHome,wantsApollo),route=suit(3,mode,0);
  const shaderSources=composeNativeBootShaderSources(document,shaderInputs,new Map([[0,materialArt],[1,skyArt]]),openingBoot.opening_render_sources,route);
- const stationVertex=shaderSources.get(0);
  const projectionSources=composeNativeBootShaderSources(document,shaderInputs,new Map(),openingBoot.opening_projection_sources);
- scene=program(stationVertex,shaderSources.get(4));space=program(svs,shaderSources.get(6));orbitPort=stationPort=undefined;skyCopy=program(svs,skyCopyFS);depth=program(shaderSources.get(7),depthFS);room=batch();hull=batch();networkHull=batch();hatchMesh=batch();
+ const programPlan=nativeProgramRecipes(new Map([[0,displaySources],[1,shaderSources],[2,projectionSources]]),openingBoot.opening_program_source);
+ scene=programPlan.create(0,program);space=programPlan.create(1,program);orbitPort=stationPort=undefined;
+ skyCopy=programPlan.create(2,program);depth=programPlan.create(3,program);
+ room=batch();hull=batch();networkHull=batch();hatchMesh=batch();
  // Standard Canvas2D text into existing WebGL; does not ask Chrome for
  // experimental HTML-in-Canvas. The independent world plaque startup remains exact.
  if(modules.has(13)){
   const driftModule=await modules.module(13);
-  driftPolicy=await bindDriftPolicy(driftModule,nativeBootInterlinks(document,driftModule,13,producers),gl,program,projectionSources.get(2),projectionSources.get(3));
+  driftPolicy=await bindDriftPolicy(driftModule,nativeBootInterlinks(document,driftModule,13,producers),gl,program,...programPlan.sources(5));
  }
  const contactModule=await modules.module(12);
- contactInk=await createContactInk(gl,program,contactModule,nativeBootInterlinks(document,contactModule,12,producers),projectionSources.get(0),projectionSources.get(1));
+ contactInk=await createContactInk(gl,program,contactModule,nativeBootInterlinks(document,contactModule,12,producers),...programPlan.sources(6));
  const meshModule=await modules.module(15);
  turnedMesh=await bindTurnedMesh(meshModule,nativeBootInterlinks(document,meshModule,15,producers));
  cartridgeArt=nativeEffects.cartridge(turnedMesh,sceneRender.drawRecords(2,turnedMesh.cartridge.length));powerArt=nativeEffects.power(turnedMesh);
- if(wosyHome)bootRenderer=createVisorBoot(gl,program,[displaySources.get(12),displaySources.get(13)],visorArt,length=>sceneRender.drawRecords(1,length));
- hologramControls=createHologramControls(gl,program,[displaySources.get(10),displaySources.get(11)],menuPolicy,controlInk);
+ if(wosyHome)bootRenderer=createVisorBoot(gl,program,programPlan.sources(7),visorArt,length=>sceneRender.drawRecords(1,length));
+ hologramControls=createHologramControls(gl,program,programPlan.sources(8),menuPolicy,controlInk);
  document.documentElement.dataset.wosyHologram="";
  const fitText=await bindVisorText(await modules.bytes(16));
  visorInstrument=createVisorInstrument(gl,program,[displaySources.get(14),displaySources.get(15)],{fitText,art:visorArt});
- pickEquipment=equipmentPicker(gl,program(stationVertex,projectionSources.get(4)),meshes,pointerPolicy,sceneRender);
+ pickEquipment=equipmentPicker(gl,programPlan.create(4,program),meshes,pointerPolicy,sceneRender);
  [skyTexture,skyFbo]=textureTarget(sceneRender.skyTarget);
  surfaceTexture=gl.createTexture();
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
