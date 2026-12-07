@@ -6,10 +6,11 @@ const wasm=readFileSync(process.argv[2]??new URL('../.wosy/artifacts/generic_bro
 const dispatch=nativeWebGLDispatch(), style=nativeDOMStyle();
 const rootAttrs=new Map(),attrs=new Map(),status={textContent:"",style:{},setAttribute:(key,value)=>attrs.set(key,value)};
 const bound=[];
-status.addEventListener=(name,fn)=>bound.push([name,fn]);
+status.addEventListener=(name,fn,options)=>bound.push([name,fn,options,"element"]);
 const notices=[],frames=[],realm={
  parent:{postMessage:(payload,origin)=>frames.push([payload,origin])},
  location:{origin:"https://example.invalid"},
+ addEventListener:(name,fn,options)=>bound.push([name,fn,options,"window"]),
  CustomEvent:class {constructor(type,{detail}){this.type=type;this.detail=detail;}},
  dispatchEvent:({type,detail})=>notices.push([type,detail])
 };
@@ -33,12 +34,14 @@ dispatch.attach(instance.exports.memory);style.attach(instance.exports.memory);d
 instance.exports._start();
 assert.throws(()=>dom.registerEvents(null,instance.exports.bind_plot_status),TypeError);
 dom.registerEvents((slot,op)=>instance.exports.plot_event(slot,op),instance.exports.bind_plot_status);
-assert.deepEqual(bound.map(([name])=>name),["click"]);
+assert.deepEqual(bound.map(([name,,options,scope])=>[name,options,scope]),[
+ ["click",{capture:false,passive:false},"element"],["pointermove",{capture:true},"window"],
+]);
 let suppressed=0;
 instance.exports.plot_event(7,34); // No browser event exists outside its synchronous listener.
 assert.equal(suppressed,0);
-bound[0][1]({preventDefault(){suppressed++;}});
-assert.equal(suppressed,1);
+for(const [,dispatch] of bound)dispatch({preventDefault(){suppressed++;}});
+assert.equal(suppressed,2);
 dom.renderText(instance.exports.publish_plot_signal);
 assert.deepEqual(notices,[["plot:composed","ready"]]);
 assert.deepEqual(frames,[[{series:"density",unit:"kg/m³"},"https://example.invalid"]]);

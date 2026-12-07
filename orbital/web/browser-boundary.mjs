@@ -2779,6 +2779,14 @@ export function nativeDocument(document){
   if(!/^[a-z][a-z0-9-]*$/.test(name))throw new RangeError("Invalid native document data name");
   return "data-"+name;
  };
+ const eventOptions=flags=>{
+  if(!Number.isInteger(flags)||flags<0||flags>3)throw new RangeError("Invalid native event options");
+  return {capture:!!(flags&1),...(flags&2?{passive:false}:{})};
+ };
+ const globalEventTarget=scope=>{
+  if(scope!==0&&scope!==1)throw new RangeError("Invalid native global event target");
+  return scope===0?document.defaultView:document;
+ };
  const listenTarget=(target,slot,op,type,options)=>{
   const dispatch=eventBinding;
   if(!dispatch||slot<0||slot>1023||op<0||op>1023||!/^[a-z][a-z0-9:-]*$/.test(type))
@@ -2817,12 +2825,13 @@ export function nativeDocument(document){
  },imports:{native_document:{
   listen(slot,op,p,n,v,w){listenTarget(element(p,n),slot,op,read(v,w));},
   listen_options(slot,op,p,n,v,w,flags){
-   if(flags<0||flags>3)throw new RangeError("Invalid native event options");
-   listenTarget(element(p,n),slot,op,read(v,w),{capture:!!(flags&1),...(flags&2?{passive:false}:{})});
+   listenTarget(element(p,n),slot,op,read(v,w),eventOptions(flags));
   },
   listen_global(scope,slot,op,v,w){
-   if(scope!==0&&scope!==1)throw new RangeError("Invalid native global event target");
-   listenTarget(scope===0?document.defaultView:document,slot,op,read(v,w));
+   listenTarget(globalEventTarget(scope),slot,op,read(v,w));
+  },
+  listen_global_options(scope,slot,op,v,w,flags){
+   listenTarget(globalEventTarget(scope),slot,op,read(v,w),eventOptions(flags));
   },
   keyboard_length:which=>eventKey(which).length,
   keyboard_unit(which,index){

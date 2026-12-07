@@ -486,6 +486,7 @@ flight_document=extern wasm "native_document" {
  unsafe unit(i32,i32,*?u8,u32,*?u8,u32) listen;
  unsafe unit(i32,i32,*?u8,u32,*?u8,u32,i32) listen_options;
  unsafe unit(i32,i32,i32,*?u8,u32) listen_global;
+ unsafe unit(i32,i32,i32,*?u8,u32,i32) listen_global_options;
  i32(i32) keyboard_length;
  i32(i32,i32) keyboard_unit;
  unsafe i32(i32,*?u8,u32) focus_matches;
@@ -534,7 +535,16 @@ unit(i32,i32,std.utf8,i32) canvas_input_listener=fn(action,edge,event,options){
  std.utf8 surface_id="view";
  unsafe{flight_document.listen_options(action,edge,surface_id.data,core.int_trunc<u32>(surface_id.length),event.data,core.int_trunc<u32>(event.length),options);};
 };
+unit(std.utf8) canvas_roster_release=fn(event){
+ unsafe{flight_document.listen_global_options(0,5,0,event.data,core.int_trunc<u32>(event.length),1);};
+};
 unit() canvas_input_bindings=fn{
+ std.utf8 container="wosy-application";
+ std.utf8 press="pointerdown";
+ unsafe{flight_document.listen_options(4,0,container.data,core.int_trunc<u32>(container.length),press.data,core.int_trunc<u32>(press.length),1);};
+ canvas_roster_release("pointerup");
+ canvas_roster_release("pointercancel");
+ canvas_roster_release("lostpointercapture");
  canvas_input_listener(0,0,"wheel",2);
  canvas_input_listener(1,0,"pointerdown",0);
  canvas_input_listener(2,0,"pointermove",0);

@@ -43,7 +43,8 @@ document_port=extern wasm "native_document" {
  unsafe unit(i32,i32,*?u8,i32) present_text;
  unsafe unit(*?u8,i32) select_node;
  unsafe unit(*?u8,i32,*?u8,i32) write_root_data;
- unsafe unit(i32,i32,*?u8,i32,*?u8,i32) listen;
+ unsafe unit(i32,i32,*?u8,i32,*?u8,i32,i32) listen_options;
+ unsafe unit(i32,i32,i32,*?u8,i32,i32) listen_global_options;
  unit(i32) event_effect;
  unit(i32,i32,i32,i32) broadcast_pairs;
 };
@@ -62,7 +63,11 @@ unit() publish_plot_signal=fn{
 unit() bind_plot_status=fn{
  std.utf8 id="plot-status";
  std.utf8 button_event="click";
- unsafe{document_port.listen(7,34,id.data,core.int_trunc<i32>(id.length),button_event.data,core.int_trunc<i32>(button_event.length));};
+ std.utf8 chart_move="pointermove";
+ unsafe{
+  document_port.listen_options(7,34,id.data,core.int_trunc<i32>(id.length),button_event.data,core.int_trunc<i32>(button_event.length),2);
+  document_port.listen_global_options(0,7,34,chart_move.data,core.int_trunc<i32>(chart_move.length),1);
+ };
 };
 unit(i32,i32) plot_event=fn(slot,op){
  if(slot==7&&op==34){document_port.event_effect(1);};

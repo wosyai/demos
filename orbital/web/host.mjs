@@ -940,11 +940,10 @@ function tryEquipment(clientX,clientY){
   if(sceneRender.selection(2,selected))engine.equipment_activate(selected);
  }
 }
-main.addEventListener("pointerdown",e=>{
+function nativeTouchRosterDown(e){
  if(pointerPolicy?.touch_roster_admit(active,e.pointerType==="touch",e.target===canvas,!!e.target?.closest?.(".thumb-zone")))pointerContacts.touchDown(e.pointerId);
-},true);
-for(const type of ["pointerup","pointercancel","lostpointercapture"])
- window.addEventListener(type,e=>pointerContacts.touchUp(e.pointerId),true);
+}
+function nativeTouchRosterUp(e){pointerContacts.touchUp(e.pointerId);}
 function clear(){engine?.input_clear();clearPointers();}
 function nativeWheel(e){
  if(!pointerPolicy)return;
@@ -1242,7 +1241,7 @@ try{
  menuDOM.registerEvents((slot,command,event)=>flightLifecycle(command,slot,event),menuPolicy.flight_command_document);
  const keyboardActions=[flightKeyboard,(event,down)=>{if(escapeKey(event))sendEscape(Number(!down),event);},missionKeyboard];
  menuDOM.registerEvents((slot,edge,event)=>keyboardActions[slot](event,Boolean(edge)),menuPolicy.keyboard_document_bindings);
- const canvasActions=[nativeWheel,nativePointerDown,nativePointerMove,nativePointerRelease];
+ const canvasActions=[nativeWheel,nativePointerDown,nativePointerMove,nativePointerRelease,nativeTouchRosterDown,nativeTouchRosterUp];
  menuDOM.registerEvents((slot,edge,event)=>canvasActions[slot](event,Boolean(edge)),menuPolicy.canvas_input_bindings);
  hudEffects.coastCopy=menuString("coast_copy").text;
  $("coast").textContent=hudEffects.coastCopy;
