@@ -264,4 +264,19 @@ i32(i32,i32,i32,i32) mission_touch_update_document=fn(active,live,deck,asset){
  mission_touch_group_document(first,second)
 };
 i32(i32,i32,i32) mission_prompt_recipe=fn(lane,first_length,second_length){mission_ui.prompt_recipe(lane,first_length,second_length)};
+mission_record=extern wasm "native_numeric_record" {f64(i32) number_at;i32(i32) present;};
+f64(i32) mission_value=fn(i){if(mission_record.present(i)!=0){mission_record.number_at(i)}else{0.0}};
+i32() mission_deck=fn{core.float_to_sint_trunc<i32>(mission_value(15))};
+i32(i32,i32,i32,i32,i32,f64) mission_hud_record=fn(live,compact,captured,camera,asset,now){
+ mission_hud_present(live,compact,captured,camera,asset,mission_value(38),mission_value(39),mission_value(40),now)
+};
+unit(i32,i32,i32,i32,i32) mission_touch_event_record=fn(op,index,pointer,live,asset){
+ mission_touch_from_event(op,index,pointer,live,mission_deck(),asset);
+};
+unit(i32,i32) mission_touch_blur_record=fn(live,asset){
+ mission_touch_from_blur(live,mission_deck(),asset);
+};
+i32(i32,i32,i32) mission_touch_update_record=fn(active,live,asset){
+ mission_touch_update_document(active,live,mission_deck(),asset)
+};
 %%end

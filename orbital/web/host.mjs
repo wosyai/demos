@@ -284,7 +284,7 @@ let visualTelemetry={state:"",speed:null,altitude:null,fuel:null,capacity:null,o
 const hologramLayout=createHologramLayout(()=>menuPolicy);
 let warningPolicy=null,warningObjective=0,warningPose=null;
 let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,missionPolicy=null;
-const missionCaptions=nativeTextFields(5);
+const missionCaptions=nativeTextFields(5),missionRecord=nativeNumericRecord();
 let inkBounds;
 let visorCopy={section:"",objective:"",help:"",compact:"",prompt:""},visorBurn=false;
 function presentVisorCopy(section,objective,help,compact,prompt){
@@ -1065,7 +1065,7 @@ try{
  const missionDOM=nativeDocument(document);
  const missionEffects=[()=>requestRelayAsset(6),updateNetworkHud,updateNetworkVisor,updateNetworkTouch,invalidate,hud];
  const missionModule=await modules.module(1);
- await nativeBootModule(document,missionModule,1,producers,{...missionDOM.imports,wasi_snapshot_preview1:nativeWasi("Mission HUD"),mission_browser:{effect:op=>missionEffects[op]()},mission_view:{
+ await nativeBootModule(document,missionModule,1,producers,{...missionDOM.imports,...missionRecord.imports,wasi_snapshot_preview1:nativeWasi("Mission HUD"),mission_browser:{effect:op=>missionEffects[op]()},mission_view:{
   mission_prompt(){throw Error("Expected native text fields");},
   mission_text_slot:missionCaptions.select,
   mission_display(objective,override){warningObjective=objective;markerOverride=override;},
@@ -1233,9 +1233,8 @@ try{
 
 function updateNetworkHud(){
  if(!missionPolicy)return;
- const fields=missionCaptions.collect(missionPolicy.mission_hud_present,Number(flightInputLive()&&!!frame),
-    Number(coarseShadow),Number(interceptionPointerCaptured()),Number(Boolean(lastPickCamera)),
-    Number(Boolean(cartridgeArt)),visual?.[38]??0,visual?.[39]??0,visual?.[40]??0,performance.now());
+ const fields=missionCaptions.collect(()=>missionRecord.withRecord(visual??[],missionPolicy.mission_hud_record,
+    flightInputLive()&&!!frame,coarseShadow,interceptionPointerCaptured(),!!lastPickCamera,!!cartridgeArt,performance.now()));
  if(fields)presentVisorCopy(...fields);
 }
 
@@ -1258,13 +1257,13 @@ function missionKeyboard(e,down){
  if(intent)missionDocument.observeEvent(e,missionPolicy.mission_keyboard_dispatch,intent,down,flightInputLive(),relayAssetReady(),active,canPlay(),menuPaused());
 }
 function networkInput(i,op,e){
- missionPolicy?.mission_touch_from_event(op,i,e?.pointerId,flightInputLive(),frame?.[15]??0,relayAssetReady());
+ if(missionPolicy)missionRecord.withRecord(frame??[],missionPolicy.mission_touch_event_record,op,i,e?.pointerId,flightInputLive(),relayAssetReady());
 }
 missionDocument.registerEvents(networkInput,missionPolicy.mission_touch_register);
-missionDocument.registerEvents(()=>missionPolicy.mission_touch_from_blur(flightInputLive(),frame?.[15]??0,relayAssetReady()),missionPolicy.mission_blur_binding);
+missionDocument.registerEvents(()=>missionRecord.withRecord(frame??[],missionPolicy.mission_touch_blur_record,flightInputLive(),relayAssetReady()),missionPolicy.mission_blur_binding);
 function interceptionPointerCaptured(){return missionPolicy?.mission_hud_capture(5)??0;}
 function updateNetworkTouch(){
- if(missionPolicy)menuPolicy.interface_network_controls(missionPolicy.mission_touch_update_document(Number(active),flightInputLive(),frame?.[15]??0,relayAssetReady()));
+ if(missionPolicy)menuPolicy.interface_network_controls(missionRecord.withRecord(frame??[],missionPolicy.mission_touch_update_record,active,flightInputLive(),relayAssetReady()));
 }
 
 

@@ -21,7 +21,7 @@ export function bindCoolingHints(engine) {
  let hud,row;
  hud=new WebAssembly.Instance(new WebAssembly.Module(load('ORBITAL_MISSION_WASM')),{
   wasi_snapshot_preview1:nativeWasi("Mission HUD"),
-  mission_scene:engine,
+native_numeric_record:{number_at(){throw new Error("Unexpected native observation");},present(){return 0;}},  mission_scene:engine,
   mission_browser:{effect(){throw new Error("Unexpected keyboard effect");}},
   native_document:{event_effect(){throw new Error("Unexpected DOM event effect");},listen(){throw new Error('Unexpected event declaration');},listen_global(){throw new Error('Unexpected global event declaration');},hidden(){throw new Error('Unexpected touch visibility');},text_slice(){throw new Error('Unexpected touch label');}},
   mission_view:{

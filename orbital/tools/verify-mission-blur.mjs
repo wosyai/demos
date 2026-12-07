@@ -5,7 +5,7 @@ const module=new WebAssembly.Module(readFileSync(process.argv[2]));
 function instance(){
  const registered=[],calls=[];
  const port=nativeDocument({documentElement:{},defaultView:{addEventListener(...args){registered.push(args);}}});
- const hooks={...port.imports,mission_browser:{effect(op){calls.push(["effect",op]);}},mission_scene:{
+ const hooks={...port.imports,mission_browser:{effect(op){calls.push(["effect",op]);}},native_numeric_record:{number_at(){throw new Error("Unexpected native observation");},present(){return 0;}},mission_scene:{
   interface_actions:()=>16,interception_guidance:()=>5,debris_control(op){calls.push(["debris",op]);return 1;}
  }};
  for(const {module:ns,name} of WebAssembly.Module.imports(module))(hooks[ns]??={})[name]??=()=>0;

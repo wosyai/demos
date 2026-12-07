@@ -4,7 +4,7 @@ import {nativeDocument} from "../web/browser-boundary.mjs";
 const effects=[];let secondary=0;
 const port=nativeDocument({documentElement:{}});
 const module=new WebAssembly.Module(readFileSync(process.argv[2]));
-const imports={...port.imports,mission_scene:{
+const imports={...port.imports,native_numeric_record:{number_at(){throw new Error("Unexpected native observation");},present(){return 0;}},mission_scene:{
  debris_pose:()=>1,interface_actions:()=>8,
  debris_control(i){effects.push(["debris",i]);},
  secondary_input(...args){effects.push(["secondary",...args]);return secondary;},
