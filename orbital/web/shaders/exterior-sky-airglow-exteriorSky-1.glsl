@@ -106,18 +106,24 @@ vec3 orbitalStars(vec3 ray) {
  float trailA=across+.11-.87*(clumps-.5)-.42*(folds-.5)-.22*(grain-.5);
  float trailB=across-.36+.68*(contour-.5)+.31*(wisps-.5)+.16*(grit-.5);
  float wispyDust=.29*exp(-6.8*abs(trailA))+.20*exp(-7.4*abs(trailB));
- float glow=(body*(.32+1.10*structure)*(1.+.63*(fine-.5))
-           +(.30+.75*localCore)*threads*smoothstep(.41,.78,ridge))
-            *(1.-wispyDust);
+ // The narrow ridges are light emitted by the cloud. They don't
+ // subtract pixels, so their fine detail cannot produce a dark cutout.
+ float resolvedTangle=smoothstep(.44,.81,.42*filament+.30*grain+.20*grit+.08*lace);
+ float flowLight=(.18+.46*localCore)*(.50*filamentA+.50*spine)*resolvedTangle;
+ float glow=(body*(.30+1.05*structure)*(1.+.68*(fine-.5))
+           +(.29+.70*localCore)*threads*smoothstep(.41,.78,ridge)
+           +flowLight)*(1.-wispyDust);
 
  // Cool diffuse light wraps the warm core. Let the strongest concentrations
  // turn pale peach while keeping the base navy and not turning it white.
  vec3 dusk=vec3(.009,.017,.041);
- vec3 cool=vec3(.13,.29,.70);
- vec3 rose=vec3(.50,.30,.48);
- vec3 hot=mix(vec3(1.03,.67,.54),vec3(1.09,.92,.78),smoothstep(.39,.97,glow));
- float warmth=smoothstep(.11,.75,localCore*threads*(.95+.23*structure));
- vec3 pigment=mix(mix(cool,rose,smoothstep(.26,.94,band)),hot,warmth);
+ vec3 blue=vec3(.11,.31,.82), violet=vec3(.41,.24,.62), rose=vec3(.63,.33,.49);
+ vec3 hot=mix(vec3(1.02,.63,.56),vec3(1.09,.90,.78),smoothstep(.47,1.03,glow));
+ float hueArc=smoothstep(.24,.76,.71*contour+.29*curl);
+ vec3 cool=mix(blue,violet,hueArc);
+ float roseVeil=smoothstep(.14,.77,band)*(.44+.23*positiveEnd);
+ float warmth=smoothstep(.21,.82,localCore*(.38+.67*spine)+.11*contour);
+ vec3 pigment=mix(mix(cool,rose,roseVeil),hot,warmth);
  vec3 nebula=dusk+vec3(.010,.020,.036)*envelope+pigment*(.94*glow/(1.+.80*glow));
  // Extinction applies gently to the most distant stars, not to the cloud
  // itself or the crisp, foreground star population.
