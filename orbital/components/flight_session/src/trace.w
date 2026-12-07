@@ -108,7 +108,10 @@ unit(f64,f64,f64) readout=fn(w,h,p90){
  if(p90<0.0){trace_dash_emit();}else{number(p90,true,true);};
  trace_suffix_emit();flush();
 };
-unit() filename=fn{trace_filename_emit();};
+unit(i32) download_label=fn(field){
+ if(field==0){trace_filename_emit();};
+ if(field==1){send_text("application/json");};
+};
 unit() asset_emit_0=fn{send_text("The indexed station mesh");};
 unit() asset_emit_1=fn{send_text("The orbit backdrop");};
 unit() asset_emit_2=fn{send_text("Input contact storage");};

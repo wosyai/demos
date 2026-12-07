@@ -268,7 +268,7 @@ i32(f64,i32,f64,f64) timing_trace_frame=fn(t,active,w,h){
 };
 unit(i32) timing_trace_report=fn(renderer){trace.report(renderer);};
 unit(f64,f64) timing_trace_readout=fn(w,h){trace.readout(w,h,timing_value(2));};
-unit() timing_trace_filename=fn{trace.filename();};
+unit(i32) timing_trace_filename=fn(field){trace.download_label(field);};
 i32() timing_trace_revoke=fn{1000};
 unit(i32) flight_required_asset_copy=fn(id){trace.required_asset(id);};
 unit(i32) flight_startup_diagnostic=fn(kind){trace.startup_diagnostic(kind);};

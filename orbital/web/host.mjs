@@ -1,5 +1,5 @@
 import {nativeBootExports,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
-import {requireNativeFunctions,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
+import {nativeDownload,requireNativeFunctions,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
 let warningDocument,missionDocument;
@@ -851,10 +851,8 @@ function setupTiming(){
  };
  save.onclick=()=>{
    const bytes=timingTrace.collect(()=>startup.timing_trace_report(renderer));
-   const url=URL.createObjectURL(new Blob(bytes,{type:"application/json"}));
-   const a=document.createElement("a");a.href=url;
-   a.download=timingTrace.text(startup.timing_trace_filename);a.click();
-   setTimeout(()=>URL.revokeObjectURL(url),startup.timing_trace_revoke());
+   const label=field=>timingTrace.text(()=>startup.timing_trace_filename(field));
+   nativeDownload(document,bytes,label(0),label(1),startup.timing_trace_revoke());
  };
  return t=>{
    const w=canvas.width,h=canvas.height;

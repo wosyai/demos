@@ -27,6 +27,17 @@ export function bindShader(source,packets,includes={}){
 
 
 // Abortable native wait. A WOSY receipt supplies both timeout and next action.
+export function nativeDownload(document,bytes,name,type,hold){
+ if(!name||!type||!Number.isInteger(hold)||hold<0)throw new RangeError("Invalid native download declaration");
+ const realm=document.defaultView;
+ const url=realm.URL.createObjectURL(new realm.Blob(bytes,{type}));
+ try{
+  const link=document.createElement("a");
+  link.href=url;link.download=name;link.click();
+ }finally{
+  realm.setTimeout(()=>realm.URL.revokeObjectURL(url),hold);
+ }
+}
 export async function waitForNativeResource(bodyPromise,timeout,timeoutMessage){
  let timer;
  try{
