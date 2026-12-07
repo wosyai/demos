@@ -48,6 +48,13 @@ if(process.argv[3]){
   assert.throws(()=>nativeBootNode(d,30),/Native name not supplied/);
   const authoredDiagnostics=Array.from({length:18},(_,slot)=>nativeBootExports(d).opening_fetch_diagnostic(slot));
   assert.deepEqual(authoredDiagnostics,[5,4,-1,10,8,11,12,13,9,7,7,6,16,15,14,17,18,3]);
+  const initial=nativeBootExports(d).opening_download_slot(route,0,0);
+  const startup=await nativeBootFetchResources(d,route,0,String,async url=>{
+   visited.push(Number(url.pathname.split(".")[0].slice(1)));return new Response(plot);
+  });
+  assert.deepEqual(visited,[initial]);
+  assert.deepEqual(Buffer.from(await startup.bytes(initial)),plot);
+  visited.length=0;
   const boot=await nativeBootFetchResources(d,route,1,id=>"authored diagnostic "+id,async url=>{
    const slot=Number(url.pathname.split(".")[0].slice(1));visited.push(slot);
    return slot===0?new Response("no",{status:400}):new Response(plot);
