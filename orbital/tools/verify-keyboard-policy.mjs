@@ -2,18 +2,21 @@ import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {nativeWasi} from '../web/browser-boundary.mjs';
+import {nativeWasi,nativeDocument} from '../web/browser-boundary.mjs';
 const w=new WebAssembly.Module(readFileSync(process.argv[2]));
-const imports={wasi_snapshot_preview1:nativeWasi('Menu Presentation')};
+const plaqueLink={},plaqueStart={},plaqueControls={};
+const ids={"wosy-plaque-link":plaqueLink,"wosy-start-action":plaqueStart,"wosy-controls-action":plaqueControls};
+const menuDOM=nativeDocument({documentElement:{},getElementById:id=>ids[id]??null});
+const imports={wasi_snapshot_preview1:nativeWasi('Menu Presentation'),...menuDOM.imports};
 for(const {module,name} of WebAssembly.Module.imports(w))(imports[module]??={})[name]??=()=>0;
 const {keyboard_flight:f,keyboard_mission:m,keyboard_escape:esc,_start}=new WebAssembly.Instance(w,imports).exports;
 _start();
 const menuPolicy=new WebAssembly.Instance(w,imports).exports;
+menuDOM.attach(menuPolicy.memory);menuPolicy._start();
 const host=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
 const encoder=host.slice(host.indexOf('function keyboardWord('),host.indexOf('function flightKeyboard('));
-const plaqueLink={},plaqueStart={},plaqueControls={};
 const {keyCode,keyMods,keyboardFocus,escapeKey}=vm.runInNewContext(
- encoder+'\n({keyCode,keyMods,keyboardFocus,escapeKey})',{menuPolicy,plaqueLink,plaqueStart,plaqueControls});
+ encoder+'\n({keyCode,keyMods,keyboardFocus,escapeKey})',{menuPolicy,menuDOM});
 for(const [key,expected] of [["Escape",1],["Esc",0],["escape",0],["EscapeX",0],["Escape\0",0]]){
  assert.equal(escapeKey({key}),expected);
 }

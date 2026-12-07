@@ -13,7 +13,7 @@ async function fresh(){
  const art=createVisorArtTransport(()=>w),layout=createHologramLayout(()=>w);
  art.observe=(fields,density,hardware,alert)=>controller.observe(fields,()=>w.visor_observe(density,hardware,alert));
  w=(await WebAssembly.instantiate(bytes,{...art.imports,...controller.imports,menu_layout_view:layout.view,
-  native_document:{hidden(){},disabled(){},aria(){},class_toggle(){}},menu_view:{text(){},integer(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
+  native_document:{hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;}},menu_view:{text(){},integer(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
  })).instance.exports;
  w._start();return {art,layout};
 }

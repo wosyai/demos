@@ -14,7 +14,7 @@ async function fixture(useWosy){
  let policy, copy="", consumed=0;
  const decoder=new TextDecoder('utf-8',{fatal:true});
  const imports={
-  ...createControlInkTransport().imports,native_document:{hidden(){},disabled(){},aria(){},class_toggle(){}},menu_view:{text(_i,_j,p,n){copy+=decoder.decode(new Uint8Array(policy.memory.buffer,p,n));},integer(i){copy+=String(i);}},
+  ...createControlInkTransport().imports,native_document:{hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;}},menu_view:{text(_i,_j,p,n){copy+=decoder.decode(new Uint8Array(policy.memory.buffer,p,n));},integer(i){copy+=String(i);}},
   menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
  };
  for(const {module:namespace,name} of WebAssembly.Module.imports(module))(imports[namespace]??={})[name]??=()=>0;

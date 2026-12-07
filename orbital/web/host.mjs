@@ -25,6 +25,7 @@ let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;
 let flightHud;
 let avatarRig,rigRow;
 const $ = id => document.getElementById(id);
+const menuDOM=nativeDocument(document);
 const canvas = $("view");
 const main = canvas.parentElement;
 const openingBoot=nativeBootExports(document);
@@ -1085,9 +1086,7 @@ function keyCode({code}){
 const escapeKey=({key})=>menuPolicy?.keyboard_escape_key(key.length,keyboardWord(key,0),keyboardWord(key,3));
 const keyMods=e=>menuPolicy.keyboard_modifiers(e.altKey,e.ctrlKey,e.metaKey);
 function keyboardFocus(mode,node,shift){
- const targets=["select","input","textarea","[contenteditable]"].map(tag=>Boolean(node?.matches(tag)));
- const ancestors=["button","select","input","dialog","textarea","[contenteditable]","a"].map(tag=>Boolean(node?.closest(tag)));
- return menuPolicy.keyboard_focus(mode,...targets,node===plaqueLink,node===plaqueStart,node===plaqueControls,...ancestors,shift);
+ return menuDOM.observeFocus(node,menuPolicy.keyboard_document_focus,mode,shift);
 }
 function flightKeyboard(e,down){
  if(!menuPolicy)return;
@@ -1313,7 +1312,6 @@ try{
  const controlInk=createControlInkTransport(nativeStyle);
  const visorArt=createVisorArtTransport(()=>menuPolicy,controlInk);
  if(!menuResponse.ok)throw Error("Menu presentation could not be downloaded.");
- const menuDOM=nativeDocument(document);
  menuPolicy=(await WebAssembly.instantiate(await menuResponse.arrayBuffer(),{...menuDOM.imports,...controlInk.imports,...visorArt.imports,menu_view:{
   text(slot,part,p,n){
    const text=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));

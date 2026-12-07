@@ -2773,7 +2773,7 @@ export function nativeUrlQuery(search){
 
 // Standard document operations on bounded, synchronously consumed UTF-8.
 export function nativeDocument(document){
- let memory;
+ let memory,focusNode=null;
  const root=document.documentElement,decoder=new TextDecoder("utf-8",{fatal:true});
  const read=(offset,length)=>{
   if(!memory||length<0||length>16384)throw new RangeError("Invalid native document span");
@@ -2789,7 +2789,18 @@ export function nativeDocument(document){
   if(!/^[a-z][a-z0-9-]*$/.test(name))throw new RangeError("Invalid native document data name");
   return "data-"+name;
  };
- return {attach(buffer){memory=buffer;},imports:{native_document:{
+ return {attach(buffer){memory=buffer;},observeFocus(node,observe,...args){
+  const preceding=focusNode;focusNode=node;
+  try{return observe(...args);}finally{focusNode=preceding;}
+ },imports:{native_document:{
+  focus_matches(mode,p,n){
+   if(!focusNode)return 0;
+   const selector=read(p,n);
+   if(mode===0)return Number(Boolean(focusNode.matches(selector)));
+   if(mode===1)return Number(Boolean(focusNode.closest(selector)));
+   if(mode===2)return Number(focusNode===document.getElementById(selector));
+   throw new RangeError("Invalid native DOM match");
+  },
   title:(p,n)=>{document.title=read(p,n);},
   text(p,n,v,w){
    const node=element(p,n),value=read(v,w);

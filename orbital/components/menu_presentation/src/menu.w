@@ -392,6 +392,7 @@ i32(i32,i32,i32,i32,i32,i32,i32) coast_command=fn(request,active,playing,cues,ki
  else{if(request==0&&active==1&&playing==1&&!allowed&&(input&2)!=0){2}else{0}}
 };
 flight_document=extern wasm "native_document" {
+ unsafe i32(i32,*?u8,u32) focus_matches;
  unsafe unit(*?u8,u32,i32) hidden;
  unsafe unit(*?u8,u32,i32) disabled;
  unsafe unit(*?u8,u32,*?u8,u32,*?u8,u32) aria;
@@ -508,6 +509,20 @@ fn(mode,select_target,input_target,text_target,editable_target,plaque_link,plaqu
   (if(button_ancestor!=0||input_ancestor!=0||dialog_ancestor!=0||text_ancestor!=0||editable_ancestor!=0){1}else{0})+
   (if(select_ancestor!=0){2}else{0})
  }
+};
+i32(i32,std.utf8) keyboard_focus_fact=fn(source,selector){
+ unsafe{flight_document.focus_matches(source,selector.data,core.int_trunc<u32>(selector.length))}
+};
+i32(i32,i32) keyboard_document_focus=fn(mode,shift){
+ keyboard_focus(mode,
+  keyboard_focus_fact(0,"select"),keyboard_focus_fact(0,"input"),
+  keyboard_focus_fact(0,"textarea"),keyboard_focus_fact(0,"[contenteditable]"),
+  keyboard_focus_fact(2,"wosy-plaque-link"),keyboard_focus_fact(2,"wosy-start-action"),
+  keyboard_focus_fact(2,"wosy-controls-action"),
+  keyboard_focus_fact(1,"button"),keyboard_focus_fact(1,"select"),
+  keyboard_focus_fact(1,"input"),keyboard_focus_fact(1,"dialog"),
+  keyboard_focus_fact(1,"textarea"),keyboard_focus_fact(1,"[contenteditable]"),
+  keyboard_focus_fact(1,"a"),shift)
 };
 i32(i32,i32,i32,i32,i32,i32,i32,i32) keyboard_flight=fn(code,down,active,playing,modified,blocked,repeat,kit){
  keyboard.flight(code,down,active,playing,modified,blocked,repeat,kit)
