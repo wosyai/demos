@@ -138,11 +138,12 @@ unit(std.utf8) emit=fn(s){
  if(interface_document_copy){interface_stage(slot,part,s);};
 
 };
+std.utf8(i32,i32) timing_document_copy=fn(line,flag){
+ if(line==0){"Local timing diagnostics"}else{if(line==1){if(flag==1){"Stop trace"}else{"Record trace"}}else{"Save trace"}}
+};
 unit(i32,i32) timing_copy=fn(line,flag){
  slot=0;part=0;
- if(line==0){emit("Local timing diagnostics");};
- if(line==1){if(flag==1){emit("Stop trace");}else{emit("Record trace");};};
- if(line==2){emit("Save trace");};
+ if(line>=0&&line<=2){emit(timing_document_copy(line,flag));};
  if(line==3){if(flag==0){emit("renderer not reported");}else{if(flag==1){emit("software rasterizer");}else{emit("renderer not identified as software");};};};
  if(line==4){emit(" backing · rAF P90 ");};
  if(line==5){emit(" ms");};
@@ -594,6 +595,30 @@ i32() relay_asset_deadline=fn{12000};
 i32() relay_asset_ready=fn{if(relay_load_state==2){1}else{0}};
 i32(i32,f64,i32) relay_local=fn(active,deck,contact){
  if(active!=0&&deck==1.0&&contact==1){1}else{0}
+};
+unit(std.utf8,std.utf8) timing_label=fn(id,label){
+ unsafe{flight_document.text(id.data,core.int_trunc<u32>(id.length),label.data,core.int_trunc<u32>(label.length));};
+};
+unit(i32) timing_document_state=fn(state){
+ timing_label("timing-start",timing_document_copy(1,state));
+ std.utf8 save_id="timing-save";
+ unsafe{flight_document.disabled(save_id.data,core.int_trunc<u32>(save_id.length),timing_save_disabled(state));};
+};
+unit() timing_document_mount=fn{
+ flight_aria("timing-panel","label",timing_document_copy(0,0));
+ timing_label("timing-save",timing_document_copy(2,0));
+ timing_document_state(0);
+ flight_register_click("timing-start",0,0);
+ flight_register_click("timing-save",1,0);
+ flight_hide("timing-panel",0);
+};
+unit() timing_document_start=fn{
+ std.utf8 start_id="timing-start";
+ unsafe{flight_document.select_node(start_id.data,core.int_trunc<u32>(start_id.length));};
+};
+unit() timing_document_readout=fn{
+ std.utf8 readout_id="timing-readout";
+ unsafe{flight_document.present_text(0,0,readout_id.data,core.int_trunc<u32>(readout_id.length));};
 };
 unit(std.utf8,std.utf8,bool) relay_label=fn(id,value,document_packet){
  slot=0;part=0;

@@ -837,30 +837,22 @@ const timingTrace=createFlightTraceTransport(()=>startup,()=>frame,{
  cameraGesture:(...facts)=>engine.camera_gesture_effects(...facts)
 },startupQuery);
 function setupTiming(){
- const copy=(line,flag=0)=>menuString("timing_copy",line,flag).text;
- const panel=document.createElement("aside");
- panel.setAttribute("aria-label",copy(0));
- panel.className="orbital-timing";
- const readout=document.createElement("output"), start=document.createElement("button"), save=document.createElement("button");
- start.type=save.type="button";start.textContent=copy(1);save.textContent=copy(2);save.disabled=true;
- panel.append(readout,start,save);document.querySelector("main").append(panel);
  const renderer=sceneRender.timingRenderer(!!rendererInfo,!!rasterSoftware);
- start.onclick=()=>{
-   const state=startup.timing_trace_toggle();
-   start.textContent=copy(1,state);save.disabled=Boolean(menuPolicy.timing_save_disabled(state));
- };
- save.onclick=()=>{
+ const effects=[
+  ()=>menuPolicy.timing_document_state(startup.timing_trace_toggle()),
+  ()=>{
    const bytes=timingTrace.collect(()=>startup.timing_trace_report(renderer));
    const label=field=>timingTrace.text(()=>startup.timing_trace_filename(field));
    nativeDownload(document,bytes,label(0),label(1),startup.timing_trace_revoke());
- };
+  }
+ ];
+ menuDOM.registerEvents(slot=>effects[slot](),menuPolicy.timing_document_mount);
  return t=>{
    const w=canvas.width,h=canvas.height;
    const event=startup.timing_trace_frame(t,startup.flight_view_active(active,0,!!frame),w,h);
-   if(event&2)start.click();
-   if(event&4)readout.textContent=timingTrace.text(()=>startup.timing_trace_readout(w,h));
+   if(event&2)menuDOM.lookupNode(menuPolicy.timing_document_start).click();
+   if(event&4)menuDOM.renderProvidedText(timingTrace.text(()=>startup.timing_trace_readout(w,h)),menuPolicy.timing_document_readout);
  };
-
 }
 const frameFacts=[()=>Number(active),()=>Number(document.hidden),()=>Number(canPlay()),()=>Number(menuPaused())];
 let cameraMoving=0;
