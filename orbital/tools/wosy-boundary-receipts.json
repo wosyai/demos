@@ -464,13 +464,11 @@
   "src/relay_parts.w": {
     "declared": [
       "json_fields.read",
-      "material_browser.attribute",
       "material_browser.white_pixel",
       "native_apple_gpu.define_uniform"
     ],
     "transfers": {
       "json_fields.read(path.data,core.int_trunc<i32>(path.length),index,slot,lane,kind)": 1,
-      "material_browser.attribute(slot,key.data,core.int_trunc<i32>(key.length),width,integer)": 1,
       "material_browser.white_pixel(core.pointer_cast<*?u8>(&?white_texel[0]),4)": 1,
       "native_apple_gpu.define_uniform(name.data,core.int_trunc<i32>(name.length),slot)": 1
     }

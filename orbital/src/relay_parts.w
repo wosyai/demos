@@ -67,6 +67,7 @@ unit() asset_mesh_elements=fn{
 };
 equipment=namespace orbital "apollo_equipment.w";
 f64(f64,f64,f64) apollo_equipment=fn(x,y,z){equipment.project(x,y,z)};
+f64() apollo_equipment_record=fn{apollo_equipment(relay_observation.float_at(23),relay_observation.float_at(24),relay_observation.float_at(25))};
 hierarchy=namespace orbital "apollo_hierarchy.w";
 i32(i32,i32,i32) apollo_hierarchy_prepare=fn(n,r,q){hierarchy.prepare(n,r,q)};
 unit(i32) apollo_hierarchy_apply=fn(n){hierarchy.apply(n);};
@@ -86,16 +87,16 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) relay_wayp
  relay_guide.waypoint(ex,ey,ez,a,b,c,d,r,s,ox,oy,z,route,x,y,edge);
 };
 earth_residency=namespace orbital "earth_residency.w";
-earth_observation=extern wasm "native_numeric_record" {f64(i32) float_at;};
+relay_observation=extern wasm "native_numeric_record" {f64(i32) float_at;};
 unit(i32) earth_tile_accept_slots=fn(layer){
  if(layer<earth_residency.raster(1,1)){
-  earth_residency.set(layer,core.float_to_sint_trunc<i32>(earth_observation.float_at(layer+1)));
+  earth_residency.set(layer,core.float_to_sint_trunc<i32>(relay_observation.float_at(layer+1)));
   earth_tile_accept_slots(layer+1);
  };
 };
 f64(i32) earth_tile_accept=fn(scanned){
  if(scanned!=0){earth_tile_accept_slots(0);};
- earth_observation.float_at(0)
+ relay_observation.float_at(0)
 };
 i32(i32,i32,i32) earth_tile_current=fn(layer,id,phase){earth_residency.transfer(layer,id,phase)};
 i32(i32,i32) earth_tile_upload=fn(layer,id){earth_residency.upload_plan(layer,id)};
@@ -165,16 +166,6 @@ i32(f64) earth_tile_present=fn(angle){
  if(dirty!=0){native_apple_gpu.execute(51,0,1.0,0.0,0.0,0.0);};
  dirty
 };
-apple_image_input=extern wasm "apple_image_input" { i32(i32) source; };
-bool(i32,i32,i32) apple_previous_image=fn(at,end,id){
- if(at>=end){false}else{apple_image_input.source(at)==id||apple_previous_image(at+1,end,id)}
-};
-i32(i32,i32) apple_image_request=fn(at,total){
- if(at<0||at>=total){-1}else{
-  i32 id=apple_image_input.source(at);
-  if(id<0||apple_previous_image(0,at,id)){-1}else{id}
- }
-};
 i32() earth_tile_version=fn{earth_residency.version()};
 apollo_asset=namespace orbital "apollo_asset.w";
 i32(i32) apollo_arm_joint=fn(length){apollo_asset.arm_joint(length)};
@@ -221,20 +212,9 @@ i32(f64,f64,f64,f64,i32,f64,i32,f64,f64) apple_decode_accessor=fn(s,b,p,c,os,o,s
 };
 i32(i32) apple_blank_uv=fn(n){apple_glb.blank_uv(n)};
 material_browser=extern wasm "glb_material_browser" {
- unsafe unit(i32,*?u8,i32,i32,i32) attribute;
  unsafe unit(*?u8,i32) white_pixel;
 };
 asset_std=namespace std "bootstrap.w";
-asset_std.utf8[5] apollo_channels=["POSITION","NORMAL","TEXCOORD_0","JOINTS_0","WEIGHTS_0"];
-unit(i32) apollo_vertex_layout=fn(slot){
- if(slot<5){
-  asset_std.utf8 key=apollo_channels[core.int_extend<u64>(slot)];
-  i32 width=if(slot<2){3}else{if(slot==2){2}else{4}};
-  i32 integer=if(slot==3){1}else{0};
-  unsafe{material_browser.attribute(slot,key.data,core.int_trunc<i32>(key.length),width,integer);};
-  apollo_vertex_layout(slot+1);
- };
-};
 # OWNERSHIP: Native JSON is a typed observation of paths owned exclusively by this module.
 json_fields=extern wasm "native_json_fields" {unsafe f64(*?u8,i32,i32,i32,i32,i32) read;};
 f64(asset_std.utf8,i32,i32,i32,i32) field=fn(path,index,slot,lane,kind){

@@ -1555,8 +1555,8 @@ export async function bindRelayParts(module,links) {
  const fieldPool=[],fieldRows=[];
  const apple={center:new Float64Array(3),axes:new Float32Array(9),spin:new Float32Array(2)};
  const cargo={position:new Float64Array(3),axis:new Float64Array(3)};
- let packedInput,packedOutput,vertexLayout,whitePixel,skinPorts,stockUpload,activePrimitive,borrowedAsset,assetResult,integerRows;
- let ink,appleParts,appleImages,assetData,assetMeshes,appleIndices;
+ let packedInput,packedOutput,whitePixel,skinPorts,stockUpload,activePrimitive,borrowedAsset,assetResult,integerRows;
+ let ink,appleParts,assetData,assetMeshes,appleIndices;
  let name,arms,joints,weights,triangles,covered,kept,keptLength,paletteBases,bodyHash,hierarchy,equipment;
  let hierarchyMemory, hierarchyMatrices=new Map();
  const matrixLane=p=>{
@@ -1613,9 +1613,6 @@ export async function bindRelayParts(module,links) {
    stockUpload.primitives.push({position,normals,uv,accessor,format,texture,painted,shade});
   },
  },glb_material_browser:{
-  attribute(slot,p,n,width,integer){
-   vertexLayout.push({slot,key:new TextDecoder().decode(new Uint8Array(policy.memory.buffer,p,n)),width,integer});
-  },
   white_pixel(p,n){whitePixel=new Uint8Array(policy.memory.buffer,p,n).slice();},
  },native_asset_spans:{
   integer_lane(group,value){
@@ -1638,7 +1635,7 @@ export async function bindRelayParts(module,links) {
    const Type={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[tag];
    packedOutput=new Type(policy.memory.buffer,pointer,length).slice();
   }
- },apple_image_input:{source:at=>appleImages[at].texture},apple_asset_buffer:{
+ },apple_asset_buffer:{
   triangle_index(index){return appleIndices[index];},
   position_words(part){return appleParts[part].pos.length;},
   read(part,index,axis){return appleParts[part].pos[index*3+axis];},
@@ -1762,7 +1759,7 @@ export async function bindRelayParts(module,links) {
    return {length,offset:policy.apple_glb_section(bytes.byteLength,length,0),base:policy.apple_glb_section(bytes.byteLength,length,1),bin:policy.apple_glb_section(bytes.byteLength,length,2)};
   }finally{assetData=null;}
  },applePolicy:policy.apple_asset_policy,appleAssetView:policy.apple_glb_view,appleAssetAccessor:policy.apple_glb_accessor,
- appleStart:policy.apple_embedded_start,appleAccessorLane:policy.apple_accessor_lane,applePrimitive:policy.apple_glb_primitive,appleAccessShape:policy.apple_glb_shape,
+ applePrimitive:policy.apple_glb_primitive,appleAccessShape:policy.apple_glb_shape,
  appleNode(count,node){return !!jsonFields.withSource({nodes:[node]},()=>policy.apple_json_node(count,0));},
  appleAttributes(pos,normal,uv,indices){
   appleIndices=indices;
@@ -1771,40 +1768,18 @@ export async function bindRelayParts(module,links) {
    indices instanceof Uint8Array||indices instanceof Uint16Array||indices instanceof Uint32Array);}
   finally{appleIndices=null;}
  },
- appleImageRequest(parts,index){
-  appleImages=parts;
-  try{return policy.apple_image_request(index,parts.length);}
-  finally{appleImages=null;}
- },
  stockUploadPlan:json=>plannedUpload(json,policy.apollo_upload_plan),
  appleUploadPlan:json=>plannedUpload(json,policy.apple_upload_plan),
  appleLayout(){
   const count=policy.apple_vertex_layout(-1,0);
   return Array.from({length:count},(_,slot)=>({slot:policy.apple_vertex_layout(slot,0),width:policy.apple_vertex_layout(slot,1),type:policy.apple_vertex_layout(slot,2)}));
  },
- appleMaterial(image){
-  return {texture:policy.apple_material_binding(image,0),painted:policy.apple_material_binding(image,1)};
- },
- apolloVertexLayout(){
-  vertexLayout=[];
-  try{policy.apollo_vertex_layout(0);return vertexLayout;}
-  finally{vertexLayout=null;}
- },
  whitePixel(){
   whitePixel=null;policy.apple_white_pixel();
   if(!whitePixel)throw Error("Missing WOSY untextured texel.");
   return whitePixel;
  },
- indexFormat:policy.glb_index_format,
  glbScene:policy.glb_scene,apolloLocalSource:policy.apollo_local_source,
- glbArity:entry=>named(entry,policy.glb_arity),
- appleDecodedAccessor(bytes,...fields){
-  packedInput=bytes;packedOutput=null;
-  try{
-   if(!policy.apple_decode_accessor(...fields)||!packedOutput)throw Error("Invalid apple accessor range.");
-   return packedOutput;
-  }finally{packedInput=null;packedOutput=null;}
- },
  appleBlankUV(lanes){
   packedOutput=null;
   try{
@@ -1812,8 +1787,6 @@ export async function bindRelayParts(module,links) {
    return packedOutput;
   }finally{packedOutput=null;}
  },
- appleCheckedAccessor:policy.apple_checked_accessor,appleUvSpan:policy.apple_uv_span,
- apolloCheckedAccessor:policy.apollo_checked_accessor,apolloImageStart:policy.apollo_image_start,
  apolloMatrixCount:policy.apollo_matrix_count,apolloMatrixLane:policy.apollo_matrix_lane,
  apolloMesh:entry=>named(entry,policy.apollo_mesh_flags),
  apolloGloveJoint:(entry,mmu)=>named(entry,policy.apollo_glove_joint,mmu),
@@ -1824,7 +1797,7 @@ export async function bindRelayParts(module,links) {
  },
  apolloEquipment(palette,frame,gear,controls){
   equipment={palette,gear,controls};
-  try{return {plume:policy.apollo_equipment(frame[23],frame[24],frame[25]),controls};}
+  try{return {plume:numeric.withRecord(frame,policy.apollo_equipment_record),controls};}
   finally{equipment=null;}
  },
  apolloHierarchy(nodes,roots,locals,required){
