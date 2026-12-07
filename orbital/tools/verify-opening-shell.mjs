@@ -31,7 +31,7 @@ assert.match(entryTag,/src="[^"]+browser-boundary\.[^"]+\.mjs"/);
 assert(payload.length>0);
 const [,assetText]=entryTag.match(/data-wosy-assets="([^"]+)"/);
 const assets=JSON.parse(assetText.replaceAll('&quot;','"'));
-assert.equal(Object.keys(assets).length,18);
+assert.equal(Object.keys(assets).length,32);
 assert.match(assets["wasm/session.wasm"],/^\.\/session\.[a-f0-9]+\.wasm$/);
 assert.match(source,/<html[^>]+data-wosy-opening="selecting"/);
 assert.match(source,/@keyframes orbital-opening-delay/);
