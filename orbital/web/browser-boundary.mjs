@@ -2696,70 +2696,38 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  });
 }
 
-// Static native program sources. Optional opening artwork loads through its separate WOSY-selected route.
-export async function initializeNativePrograms(resource){
- await Promise.all([
-  (async()=>{
-effectShaders=await Promise.all([
- [47,48],
- [49,50],
- [51,52],
- [53,54],
- [55,56],
-].map(pair=>Promise.all(pair.map(slot=>readShader(resource(slot))))));
-interactionSurfaceMix=await readShader(resource(57));
-  })(),
-  (async()=>{
-[contact_ink_cargo_cycle_glsl1,contact_ink_cargo_cycle_glsl2]=await Promise.all([
- readShader(resource(58)),
- readShader(resource(59))
-]);
-  })(),
-  (async()=>{
-[drift_projection_glsl1,drift_projection_glsl2]=await Promise.all([
- readShader(resource(60)),
- readShader(resource(61))
-]);
-  })(),
-  (async()=>{
-[equipment_pick_glsl1,equipment_pick_glsl2]=await Promise.all([
- readShader(resource(62)),
- readShader(resource(63))
-]);
-targetSurface=equipment_pick_glsl1;pickFragment=composeShader(equipment_pick_glsl2,targetSurface);
-  })(),
-  (async()=>{
-[hologram_controls_held_glsl1,hologram_controls_held_glsl2]=await Promise.all([
- readShader(resource(64)),
- readShader(resource(65))
-]);
-  })(),
-  (async()=>{
-[visor_boot_lidar_wosy_glsl1,visor_boot_lidar_wosy_glsl2]=await Promise.all([
- readShader(resource(66)),
- readShader(resource(67))
-]);
-  })(),
-  (async()=>{
-[visor_holograph_thin_glsl1,visor_holograph_thin_glsl2]=await Promise.all([
- readShader(resource(68)),
- readShader(resource(69))
-]);
-  })(),
-  (async()=>{
-[apollo_woven_suit_glsl1,apollo_woven_suit_glsl3,apollo_woven_suit_glsl4,apollo_woven_suit_glsl5,apollo_woven_suit_glsl6,apollo_woven_suit_glsl7,apollo_woven_suit_glsl8,apollo_woven_suit_glsl9,apollo_woven_suit_glsl2]=await Promise.all([
- readShader(resource(70)),
- readShader(resource(71)),
- readShader(resource(72)),
- readShader(resource(73)),
- readShader(resource(74)),
- readShader(resource(75)),
- readShader(resource(76)),
- readShader(resource(77)),
- readShader(resource(78))
-]);
-  })(),
- ]);
+// Run a checked native resource plan. Dependencies may point only to an
+// earlier group. WOSY chooses resources and ordering; native code only loads.
+export async function loadNativeResources(resolve,describe,read=readShader){
+ const count=describe(-1,-1);
+ if(!Number.isInteger(count)||count<1||count>64)throw RangeError("Invalid native resource group count");
+ const groups=Array.from({length:count},(_,index)=>{
+  const size=describe(index,-1),after=describe(index,-2);
+  if(!Number.isInteger(size)||size<1||size>64||!Number.isInteger(after)||after< -1||after>=index)
+   throw RangeError("Invalid native resource group");
+  const slots=Array.from({length:size},(_,i)=>describe(index,i));
+  if(slots.some(slot=>!Number.isInteger(slot)||slot<0))throw RangeError("Invalid native resource slot");
+  return {slots,after};
+ });
+ const pending=[];
+ for(const {slots,after} of groups){
+  const submit=()=>Promise.all(slots.map(slot=>read(resolve(slot))));
+  pending.push(after<0?submit():pending[after].then(submit));
+ }
+ return Promise.all(pending);
+}
+export async function initializeNativePrograms(resource,describe){
+ const [effects,mix,contact,drift,pick,layout,boot,visor,avatar]=await loadNativeResources(resource,describe);
+ effectShaders=Array.from({length:effects.length/2},(_,i)=>effects.slice(i*2,i*2+2));
+ [interactionSurfaceMix]=mix;
+ [contact_ink_cargo_cycle_glsl1,contact_ink_cargo_cycle_glsl2]=contact;
+ [drift_projection_glsl1,drift_projection_glsl2]=drift;
+ [equipment_pick_glsl1,equipment_pick_glsl2]=pick;
+ targetSurface=equipment_pick_glsl1;pickFragment=composeShader(equipment_pick_glsl2,targetSurface);
+ [hologram_controls_held_glsl1,hologram_controls_held_glsl2]=layout;
+ [visor_boot_lidar_wosy_glsl1,visor_boot_lidar_wosy_glsl2]=boot;
+ [visor_holograph_thin_glsl1,visor_holograph_thin_glsl2]=visor;
+ [apollo_woven_suit_glsl1,apollo_woven_suit_glsl3,apollo_woven_suit_glsl4,apollo_woven_suit_glsl5,apollo_woven_suit_glsl6,apollo_woven_suit_glsl7,apollo_woven_suit_glsl8,apollo_woven_suit_glsl9,apollo_woven_suit_glsl2]=avatar;
 }
 
 export function nativeUrlQuery(search){

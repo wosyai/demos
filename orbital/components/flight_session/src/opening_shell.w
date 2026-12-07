@@ -64,6 +64,20 @@ unit(std.utf8) opening_publish_asset_name=fn(path){
 i32() opening_asset_count=fn{18};
 i32() opening_shader_count=fn{14};
 i32() opening_resource_count=fn{84};
+# OWNERSHIP: Each loading group declares its first resource, count and prerequisite group.
+i32[9] shader_group_first=[47,57,58,60,62,64,66,68,70];
+i32[9] shader_group_count=[10,1,2,2,2,2,2,2,9];
+i32[9] shader_group_after=[-1,0,-1,-1,-1,-1,-1,-1,-1];
+i32(i32,i32) opening_shader_load=fn(group,field){
+ if(group==-1){9}else{
+  if(group<0||group>=9){-1}else{
+   u64 g=core.int_extend<u64>(group);
+   if(field==-2){shader_group_after[g]}
+   else{if(field==-1){shader_group_count[g]}
+   else{if(field>=0&&field<shader_group_count[g]){shader_group_first[g]+field}else{-1}}}
+  }
+ }
+};
 unit(i32) opening_asset_name=fn(slot){
  if(slot==0){opening_publish_asset_name("wasm/engine.wasm");};
  if(slot==1){opening_publish_asset_name("wasm/mission.wasm");};

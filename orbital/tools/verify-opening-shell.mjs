@@ -64,6 +64,13 @@ for(const [search,branded] of cases){
  assert.equal(wasm.opening_asset_count(),18);
  assert.equal(wasm.opening_resource_count(),Object.keys(assets).length);
  assert.equal(wasm.opening_shader_count(),14);
+ const shaderGroups=Array.from({length:wasm.opening_shader_load(-1,-1)},(_,g)=>[
+   wasm.opening_shader_load(g,-2),
+   ...Array.from({length:wasm.opening_shader_load(g,-1)},(_,i)=>wasm.opening_shader_load(g,i))
+ ]);
+ assert.deepEqual(shaderGroups,[[-1,47,48,49,50,51,52,53,54,55,56],[0,57],
+   [-1,58,59],[-1,60,61],[-1,62,63],[-1,64,65],[-1,66,67],[-1,68,69],[-1,70,71,72,73,74,75,76,77,78]]);
+
  assert(Object.keys(assets).slice(18,32).every(x=>x.startsWith("web/shaders/")));
  assert(Object.keys(assets).slice(43,79).every(x=>x.startsWith("web/shaders/")));
  const queryVersions={"assets/surfaces.jpg":2,"assets/thermal-panel.jpg":2,"assets/cargo-fascia.jpg":1,

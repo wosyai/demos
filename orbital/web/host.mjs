@@ -1206,7 +1206,7 @@ try{
  flightLifecycle(0);
  const [response,hints,,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse,sceneRenderResponse]=await Promise.all([
   ...Array.from({length:assetCount},(_,slot)=>slot===2?null:fetchAsset(slot)),
-  initializeStationPrograms(),initializeNativePrograms(resource)
+  initializeStationPrograms(),initializeNativePrograms(resource,openingBoot.opening_shader_load)
  ]);
  if(!sceneRenderResponse.ok)throw Error(startupDiagnostic(3));
  sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),rendererLabel);
