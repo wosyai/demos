@@ -135,15 +135,14 @@ e.interface_command(1);assert.equal(e.cargo_cycle_action(4201),0);e.interface_co
 if(process.argv.includes('--hatch-clearance')){
  fly(-.55,-.06,-2.36,.45,.035);
  await import('./fixtures/browser-shader-fetch.mjs');
- const {bindAvatarRig,ApolloPose}=await import('../web/browser-boundary.mjs');
+ const {bindAvatarRig,ApolloPose,openApolloGLB}=await import('../web/browser-boundary.mjs');
  const {bindApolloHandPolicy,bindRelayParts}=await import('./fixtures/component-interlink.mjs');
- const {openApolloGLB}=await import('./fixtures/apollo-hand-before.mjs');
  const load=(setting,path)=>readFileSync(process.env[setting]??new URL(path,import.meta.url));
  const rel=await bindRelayParts(e,load('RELAY_PARTS_WASM','../.wosy/artifacts/relay_parts/dev/main/main'));
  const hand=await bindApolloHandPolicy(e,load('ORBITAL_APOLLO_HAND_WASM','../.wosy/artifacts/apollo_hand/dev/main/main'));
  const rig=bindAvatarRig(e,p=>{rigRow=null;p();return rigRow;},hand,rel);
  const bytes=load('APOLLO_BODY','../assets/apollo-body.glb');
- const pose=new ApolloPose(openApolloGLB(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)),rig,rel);
+ const pose=new ApolloPose(openApolloGLB(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),rel),rig,rel);
  e.camera_mode(3);for(let n=0;n<10;n++)e.camera_advance(.05,0);assert.equal(e.camera_mode(0),1);
  const start=S.slice(0,3), opening=!process.argv.includes('--closed-control');
  if(opening)assert.equal(e.cargo_cycle_action(4201),4201);
