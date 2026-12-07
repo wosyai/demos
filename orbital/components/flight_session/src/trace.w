@@ -129,6 +129,23 @@ unit(i32) startup_diagnostic=fn(kind){
  if(kind==0){send_text("The EVA suit did not finish loading.");};
  if(kind==1){send_text("The Wosy spacewalk requires HTML-in-Canvas (Chrome 157 or another browser exposing the feature).");};
  if(kind==2){send_text("Relay debris asset unavailable");};
+ if(kind==3){send_text("Scene render policy could not be downloaded.");};
+ if(kind==4){send_text("Mission HUD could not be downloaded.");};
+ if(kind==5){send_text("The station engine could not be downloaded.");};
+ if(kind==6){send_text("Relay parts presentation could not be downloaded.");};
+ if(kind==7){send_text("Spacecraft art could not be downloaded.");};
+ if(kind==8){send_text("Suit audio could not be downloaded.");};
+ if(kind==9){send_text("Network warning policy could not be downloaded.");};
+ if(kind==10){send_text("Menu presentation could not be downloaded.");};
+ if(kind==11){send_text("Flight marker policy could not be downloaded.");};
+ if(kind==12){send_text("Flight HUD could not be downloaded.");};
+ if(kind==13){send_text("Pointer intent could not be downloaded.");};
+ if(kind==14){send_text("Apollo hand presentation could not be downloaded.");};
+ if(kind==15){send_text("Drift presentation could not be downloaded.");};
+ if(kind==16){send_text("Contact presentation could not be downloaded.");};
+ if(kind==17){send_text("Turned mesh could not be downloaded.");};
+ if(kind==18){send_text("Visor text presentation could not be downloaded.");};
+ if(kind==19){send_text("Plaque policy could not be downloaded.");};
 };
 unit(i32) required_asset=fn(id){
  if(id==0){asset_emit_0();asset_emit_14();};

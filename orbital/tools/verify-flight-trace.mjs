@@ -55,3 +55,28 @@ assert.deepEqual(projected.at(-1).appleCenter,[0,null,9]);
 assert.equal(projected.at(-1).openingPhase,'');
 assert.equal(projected.at(-1).oxygen,null);
 assert.equal(projected.at(-1).fuel,0);
+
+const componentFailures=[
+ [3,"Scene render policy could not be downloaded."],
+ [4,"Mission HUD could not be downloaded."],
+ [5,"The station engine could not be downloaded."],
+ [6,"Relay parts presentation could not be downloaded."],
+ [7,"Spacecraft art could not be downloaded."],
+ [8,"Suit audio could not be downloaded."],
+ [9,"Network warning policy could not be downloaded."],
+ [10,"Menu presentation could not be downloaded."],
+ [11,"Flight marker policy could not be downloaded."],
+ [12,"Flight HUD could not be downloaded."],
+ [13,"Pointer intent could not be downloaded."],
+ [14,"Apollo hand presentation could not be downloaded."],
+ [15,"Drift presentation could not be downloaded."],
+ [16,"Contact presentation could not be downloaded."],
+ [17,"Turned mesh could not be downloaded."],
+ [18,"Visor text presentation could not be downloaded."],
+ [19,"Plaque policy could not be downloaded."],
+];
+for(const [id,expected] of componentFailures){
+ assert.equal(transport.text(()=>session.flight_startup_diagnostic(id)),expected);
+}
+assert.equal(transport.text(()=>session.flight_startup_diagnostic(-1)),"");
+assert.equal(transport.text(()=>session.flight_startup_diagnostic(20)),"");

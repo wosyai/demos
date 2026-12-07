@@ -1215,12 +1215,12 @@ try{
   ...Array.from({length:assetCount},(_,slot)=>slot===2?null:fetchAsset(slot)),
   initializeStationPrograms(),initializeNativePrograms(resource)
  ]);
- if(!sceneRenderResponse.ok)throw Error("Scene render policy could not be downloaded.");
+ if(!sceneRenderResponse.ok)throw Error(startupDiagnostic(3));
  sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),rendererLabel);
  nativeEffects=bindBrowserEffects(gl,program,view,sceneRender);
  const hardware=sceneRender.renderer(rendererLabel.length);rasterSoftware=hardware&1;detailHardware=hardware&2;
- if(!hints.ok)throw Error("Mission HUD could not be downloaded.");
- if(!response.ok)throw Error("The station engine could not be downloaded.");
+ if(!hints.ok)throw Error(startupDiagnostic(4));
+ if(!response.ok)throw Error(startupDiagnostic(5));
  const {instance}=await WebAssembly.instantiate(await response.arrayBuffer(),{
   orbital:{
    indexed:uploadIndexed,hands:()=>{},
@@ -1238,15 +1238,15 @@ try{
   wasi_snapshot_preview1:{proc_exit(n){throw Error("Station exited: "+n);}}
  });
  engine=instance.exports;
- if(!relayPartsResponse.ok)throw Error("Relay parts presentation could not be downloaded.");
+ if(!relayPartsResponse.ok)throw Error(startupDiagnostic(6));
  relayPartsPolicy=await bindRelayParts(engine,await relayPartsResponse.arrayBuffer());
- if(!spacecraftResponse.ok||!spacecraftMeshResponse.ok)throw Error("Spacecraft art could not be downloaded.");
+ if(!spacecraftResponse.ok||!spacecraftMeshResponse.ok)throw Error(startupDiagnostic(7));
  spacecraftArt=await bindSpacecraftArt(engine,await spacecraftResponse.arrayBuffer(),await spacecraftMeshResponse.arrayBuffer());
- if(!soundResponse.ok)throw Error("Suit audio could not be downloaded.");
+ if(!soundResponse.ok)throw Error(startupDiagnostic(8));
  soundFeed=await bindAudio({module:await soundResponse.arrayBuffer(),engine:()=>engine,device:relayAudio,continuousRelay:true,present:s=>{relaySound.textContent=s;}});
  soundSwitch=bindSwitch({policy:soundFeed,audio:relayAudio,button:relaySound,storage:soundStorage,invalidate:()=>{invalidate();}});
  const decoder=new TextDecoder();
- if(!warningResponse.ok)throw Error("Network warning policy could not be downloaded.");
+ if(!warningResponse.ok)throw Error(startupDiagnostic(9));
  const warningDOM=nativeDocument(document);
  warningPolicy=(await WebAssembly.instantiate(await warningResponse.arrayBuffer(),{
   ...warningDOM.imports,warning_scene:engine,warning_view:{
@@ -1271,7 +1271,7 @@ try{
  missionDOM.attach(missionPolicy.memory);missionDocument=missionDOM;missionPolicy._start();
  const controlInk=createControlInkTransport(nativeStyle);
  const visorArt=createVisorArtTransport(()=>menuPolicy,controlInk);
- if(!menuResponse.ok)throw Error("Menu presentation could not be downloaded.");
+ if(!menuResponse.ok)throw Error(startupDiagnostic(10));
  menuPolicy=(await WebAssembly.instantiate(await menuResponse.arrayBuffer(),{...menuDOM.imports,...controlInk.imports,...visorArt.imports,menu_view:{
   text(slot,part,p,n){
    const text=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));
@@ -1292,16 +1292,16 @@ try{
  hudEffects.coastCopy=menuString("coast_copy").text;
  $("coast").textContent=hudEffects.coastCopy;
  if(flags&128)timing=setupTiming();
- if(!markerResponse.ok)throw Error("Flight marker policy could not be downloaded.");
+ if(!markerResponse.ok)throw Error(startupDiagnostic(11));
  const markerDOM=nativeDocument(document);
  markerPolicy=(await WebAssembly.instantiate(await markerResponse.arrayBuffer(),{
   ...markerDOM.imports,marker_out:{frame:syncMarkerFrame}
  })).instance.exports;
  markerDOM.attach(markerPolicy.memory);
  markerPolicy._start();
- if(!flightHudResponse.ok)throw Error("Flight HUD could not be downloaded.");
+ if(!flightHudResponse.ok)throw Error(startupDiagnostic(12));
  flightHud=await createFlightHud(await flightHudResponse.arrayBuffer());
- if(!pointerResponse.ok)throw Error("Pointer intent could not be downloaded.");
+ if(!pointerResponse.ok)throw Error(startupDiagnostic(13));
  pointerPolicy=await bindPointerIntent(await pointerResponse.arrayBuffer(),gesture,(dx,dy,kind)=>{
   if(kind===2){engine.tick(0,0,dx,dy);invalidate();}
   else if(kind===1)engine.input_pointer_at(dx,dy,1,dispatchTime);
@@ -1309,7 +1309,7 @@ try{
  },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;});
  syncDesktopHint();
  for(const key of ["camera_advance","camera_scrub","camera_pause_toggle","camera_gesture_effects","interface_command","interface_actions","context_action","interface_lens","mission_message","mission_target","mission_bearing","visor_alert","visor_alert_value","relay_part_descriptor","relay_part_focus","relay_part_take","cooling_latch_action","cooling_fixture_ready","cargo_cycle","cargo_scene","cargo_guidance","cargo_shell","cargo_cycle_action","cargo_compartment","cargo_event","opening_prop","scan_contacts","scan_value","spare_descriptor","world_use_ray","world_pick_blocked","world_pick_target","field_debris_count","field_debris","field_prop","field_focus","field_ready","field_grip","field_begin","field_event","field_event_strength","secondary_input","interception_guidance","power_part","power_reseat","power_action","avatar_object_pose","avatar_object_motion"])if(typeof engine[key]!=="function")throw Error("The station engine is missing "+key+".");
- if(!apolloHandResponse.ok)throw Error("Apollo hand presentation could not be downloaded.");
+ if(!apolloHandResponse.ok)throw Error(startupDiagnostic(14));
  const handPolicy=await bindApolloHandPolicy(engine,await apolloHandResponse.arrayBuffer());
  avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;},handPolicy,relayPartsPolicy);flightLifecycle(12);
  orbitalSun=skyArt.subarray(0,3);
@@ -1318,18 +1318,18 @@ try{
  // Standard Canvas2D text into existing WebGL; does not ask Chrome for
  // experimental HTML-in-Canvas. The independent world plaque startup remains exact.
  if(driftResponse!==null){
-  if(!driftResponse.ok)throw Error("Drift presentation could not be downloaded.");
+  if(!driftResponse.ok)throw Error(startupDiagnostic(15));
   driftPolicy=await bindDriftPolicy(engine,await driftResponse.arrayBuffer(),gl,program,view);
  }
- if(!contactResponse.ok)throw Error("Contact presentation could not be downloaded.");
+ if(!contactResponse.ok)throw Error(startupDiagnostic(16));
  contactInk=await createContactInk(gl,program,engine,await contactResponse.arrayBuffer());
- if(!meshResponse.ok)throw Error("Turned mesh could not be downloaded.");
+ if(!meshResponse.ok)throw Error(startupDiagnostic(17));
  turnedMesh=await bindTurnedMesh(await meshResponse.arrayBuffer(),engine);
  cartridgeArt=nativeEffects.cartridge(turnedMesh,sceneRender.drawRecords(2,turnedMesh.cartridge.length));powerArt=nativeEffects.power(turnedMesh);
  if(wosyHome)bootRenderer=createVisorBoot(gl,program,visorArt,length=>sceneRender.drawRecords(1,length));
  hologramControls=createHologramControls(gl,program,menuPolicy,controlInk);
  document.documentElement.dataset.wosyHologram="";
- if(!visorTextResponse.ok)throw Error("Visor text presentation could not be downloaded.");
+ if(!visorTextResponse.ok)throw Error(startupDiagnostic(18));
  const fitText=await bindVisorText(await visorTextResponse.arrayBuffer());
  visorInstrument=createVisorInstrument(gl,program,{fitText,art:visorArt});
  pickEquipment=equipmentPicker(gl,program(vs(materialArt),pickFragment),meshes,pointerPolicy,sceneRender);
@@ -1468,7 +1468,7 @@ try{
   }
   try{
    const response=await fetch(resource(42));
-   if(!response.ok)throw Error("Plaque policy could not be downloaded.");
+   if(!response.ok)throw Error(startupDiagnostic(19));
    plaquePolicy=await bindPlaquePolicy(await response.arrayBuffer(),coarseShadow);
    wosyWall=await initWosyWall(canvas,gl,program,view,()=>invalidate(),{policy:plaquePolicy,resource,missingCapabilityMessage:startupDiagnostic(1),focused:()=>Object.values(plaqueActions).map(node=>document.activeElement===node||node.matches(":hover"))});}
   catch(error){fail("plaque-art",error);}
