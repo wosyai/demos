@@ -1209,7 +1209,7 @@ try{
  warningPolicy._start();
  const missionDOM=nativeDocument(document);
  const missionEffects=[()=>requestRelayAsset(6),updateNetworkHud,updateNetworkVisor,updateNetworkTouch,invalidate,hud];
- const hintModule=await WebAssembly.instantiate(await hints.arrayBuffer(),{...missionDOM.imports,wasi_snapshot_preview1:nativeWasi("Mission HUD"),mission_scene:engine,mission_keyboard_browser:{effect:op=>missionEffects[op]()},mission_view:{
+ const hintModule=await WebAssembly.instantiate(await hints.arrayBuffer(),{...missionDOM.imports,wasi_snapshot_preview1:nativeWasi("Mission HUD"),mission_scene:engine,mission_browser:{effect:op=>missionEffects[op]()},mission_view:{
   mission_prompt(p,n){
    if(n!==9)throw Error("Unexpected mission prompt");
    missionRows=new Float64Array(missionPolicy.memory.buffer,p,n).slice();
@@ -1473,12 +1473,6 @@ function updateNetworkVisor(){
     Number(Boolean(clip)),clip?.[0]??0,clip?.[1]??0,bounds.height,warningObjective,bounds.left,bounds.top,bounds.width):0;
  inkWarning=proven?{label:warningText[0],x:warningPose[2],y:warningPose[3],angle:warningPose[4]}:null;
 }
-function forwardMissionShortcut(intent){
- const receipt=missionPolicy?.mission_hud_shortcut(intent,Number(flightInputLive()),relayAssetReady())??0;
- if(receipt===2)requestRelayAsset(6);
- if(receipt){updateNetworkHud();updateNetworkVisor();updateNetworkTouch();}
- return receipt;
-}
 function missionKeyboard(e,down){
  const node=e.target instanceof HTMLElement?e.target:null;
  const blocked=menuPolicy?keyboardFocus(1,node,e.shiftKey):0;
@@ -1486,12 +1480,10 @@ function missionKeyboard(e,down){
     blocked,Number(e.repeat),Number(flightInputLive()))??0;
  if(intent)missionDocument.observeEvent(e,missionPolicy.mission_keyboard_dispatch,intent,down,flightInputLive(),relayAssetReady(),active,canPlay(),menuPaused());
 }
-window.addEventListener("blur",()=>forwardMissionShortcut(2));
+window.addEventListener("blur",()=>missionPolicy?.mission_keyboard_blur());
 const touchReceipts=new Int32Array(missionPolicy.mission_touch_count());
 function networkInput(i,op,e){
- const flags=missionPolicy?.mission_touch_dispatch(op,i,e?.pointerId,flightInputLive(),frame?.[15]??0,touchReceipts[i],relayAssetReady())??0;
- if(flags&2)requestRelayAsset(6);
- if(flags&1){updateNetworkHud();updateNetworkVisor();updateNetworkTouch();}
+ missionPolicy?.mission_touch_run(op,i,e?.pointerId,flightInputLive(),frame?.[15]??0,touchReceipts[i],relayAssetReady());
 }
 missionDocument.registerEvents(networkInput,missionPolicy.mission_touch_register);
 window.addEventListener("blur",()=>touchReceipts.forEach((_,i)=>networkInput(i,3)));

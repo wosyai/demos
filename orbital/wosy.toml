@@ -200,6 +200,8 @@ mission_hud_capture = "mission_hud_capture"
 mission_touch_dispatch = "mission_touch_dispatch"
 mission_hud_shortcut = "mission_hud_shortcut"
 mission_keyboard_dispatch = "mission_keyboard_dispatch"
+mission_keyboard_blur = "mission_keyboard_blur"
+mission_touch_run = "mission_touch_run"
 
 [targets.mission_hud.profiles.dev]
 main_artifact = "main"

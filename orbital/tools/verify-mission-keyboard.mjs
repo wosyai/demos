@@ -5,10 +5,10 @@ const effects=[];let secondary=0;
 const port=nativeDocument({documentElement:{}});
 const module=new WebAssembly.Module(readFileSync(process.argv[2]));
 const imports={...port.imports,mission_scene:{
- debris_pose:()=>1,
+ debris_pose:()=>1,interface_actions:()=>8,
  debris_control(i){effects.push(["debris",i]);},
  secondary_input(...args){effects.push(["secondary",...args]);return secondary;},
-},mission_keyboard_browser:{effect:i=>effects.push(i)}};
+},mission_browser:{effect:i=>effects.push(i)}};
 for(const {module:space,name} of WebAssembly.Module.imports(module))(imports[space]??={})[name]??=()=>0;
 const app=new WebAssembly.Instance(module,imports).exports;
 port.attach(app.memory);app._start();
@@ -24,4 +24,11 @@ run(2,0,0,1,[["debris",2],1,2,3]);
 secondary=8;run(6,1,1,1,[["secondary",2,1,1,0,0],"default"]);
 secondary=5;run(6,1,1,1,[["secondary",2,1,1,0,0],4,5,1,3]);
 secondary=13;run(6,1,1,1,[["secondary",2,1,1,0,0],"default",4,5,1,3]);
-console.log("PASS authored mission shortcut, default, release, startup and native presentation ordering");
+app.mission_keyboard_blur();
+assert.deepEqual(effects.splice(0),[["debris",2],1,2,3]);
+const touch=app.mission_hud_touch(1,1,0,0);
+const click=ready=>port.observeEvent({stopPropagation(){effects.push("stop");}},
+ app.mission_touch_run,2,0,33,1,1,touch,ready);
+click(0);assert.deepEqual(effects.splice(0),["stop",0,1,2,3]);
+click(1);assert.deepEqual(effects.splice(0),[["debris",4],"stop",1,2,3]);
+console.log("PASS authored mission keyboard, touch, blur, default, release, startup and presentation ordering");

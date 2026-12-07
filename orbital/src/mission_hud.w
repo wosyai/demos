@@ -135,20 +135,21 @@ touch_dom=extern wasm "native_document" {
  unsafe unit(i32,i32,*?u8,u32,*?u8,u32) listen;
  unit(i32) event_effect;
 };
-keyboard_browser=extern wasm "mission_keyboard_browser" {unit(i32) effect;};
+mission_browser=extern wasm "mission_browser" {unit(i32) effect;};
+unit() mission_refresh=fn{mission_browser.effect(1);mission_browser.effect(2);mission_browser.effect(3);};
 unit(i32,i32,i32,i32,i32,i32,i32) mission_keyboard_dispatch=fn(intent,down,input_live,asset_ready,active,playing,paused){
  if(intent==6){
   i32 action=scene.secondary_input(2,active,playing,paused,0);
   if((action&8)!=0){touch_dom.event_effect(1);};
   if((action&7)!=0){
-   keyboard_browser.effect(4);keyboard_browser.effect(5);keyboard_browser.effect(1);keyboard_browser.effect(3);
+   mission_browser.effect(4);mission_browser.effect(5);mission_browser.effect(1);mission_browser.effect(3);
   };
  }else{
   if(intent!=0){
    i32 result=mission_hud_shortcut(intent,input_live,asset_ready);
-   if(result==2){keyboard_browser.effect(0);};
+   if(result==2){mission_browser.effect(0);};
    if(result!=0){
-    keyboard_browser.effect(1);keyboard_browser.effect(2);keyboard_browser.effect(3);
+    mission_refresh();
     if(down!=0){touch_dom.event_effect(1);};
    };
   };
@@ -160,6 +161,12 @@ i32(i32,i32,i32,i32,i32,i32,i32) mission_touch_dispatch=fn(op,button,native,acti
  if((flags&8)!=0){touch_dom.event_effect(1);};
  if((flags&16)!=0){touch_dom.event_effect(2);};
  flags&3
+};
+unit() mission_keyboard_blur=fn{mission_keyboard_dispatch(2,0,0,0,0,0,0);};
+unit(i32,i32,i32,i32,i32,i32,i32) mission_touch_run=fn(op,button,native,active,deck,shown,asset){
+ i32 flags=mission_touch_dispatch(op,button,native,active,deck,shown,asset);
+ if((flags&2)!=0){mission_browser.effect(0);};
+ if((flags&1)!=0){mission_refresh();};
 };
 i32() mission_touch_count=fn{2};
 unit(i32,std.utf8) mission_touch_element_events=fn(slot,id){

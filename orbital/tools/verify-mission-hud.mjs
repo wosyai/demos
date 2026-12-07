@@ -20,7 +20,7 @@ const fake={mission_message:()=>packet,network_route:()=>site,power_part:()=>pow
  debris_pose:()=>0,relay_part_take:()=>0,kit_status:()=>0,secondary_input(){throw new Error("Unexpected secondary input");}};
 for(const {module,name} of WebAssembly.Module.imports(mod)){
  if(module==='native_document'){assert(['hidden','text_slice','listen','event_effect'].includes(name));continue;}
- if(module==='mission_keyboard_browser'){assert.equal(name,'effect');continue;}
+ if(module==='mission_browser'){assert.equal(name,'effect');continue;}
  if(module==='mission_view'){assert(['mission_prompt','mission_copy','mission_touch_copy','mission_metric_text','mission_metric_integer'].includes(name));continue;}
  if(module==='wasi_snapshot_preview1'){assert.equal(name,'proc_exit');continue;}
  assert.equal(module,'mission_scene');
@@ -28,7 +28,7 @@ for(const {module,name} of WebAssembly.Module.imports(mod)){
  methods[name]=fake[name];
 }
 let current,copy="",metric="";const decoder=new TextDecoder();
-const e=new WebAssembly.Instance(mod,{...touchDOM.imports,wasi_snapshot_preview1:nativeWasi('Mission HUD'),mission_scene:methods,mission_keyboard_browser:{effect(){throw new Error("Unexpected keyboard effect");}},mission_view:{mission_prompt(p,n){
+const e=new WebAssembly.Instance(mod,{...touchDOM.imports,wasi_snapshot_preview1:nativeWasi('Mission HUD'),mission_scene:methods,mission_browser:{effect(){throw new Error("Unexpected keyboard effect");}},mission_view:{mission_prompt(p,n){
  current=Array.from(new Float64Array(e.memory.buffer,p,n));
 }, mission_copy(p,n){copy+=decoder.decode(new Uint8Array(e.memory.buffer,p,n),{stream:true});},
 mission_touch_copy(){},mission_metric_text(p,n,offset){metric+=new TextDecoder().decode(new Uint8Array(e.memory.buffer,p+offset,n));},
