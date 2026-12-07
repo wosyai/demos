@@ -364,7 +364,8 @@
   "src/render_scene.w": {
     "declared": [
       "browser.suit_wire",
-      "native_gl.define_uniform"
+      "native_gl.define_uniform",
+      "native_history.replace_query"
     ],
     "transfers": {
       "browser.suit_wire(core.pointer_cast<*?u8>(&?suit[0]),38,core.pointer_cast<*?u8>(&?eye[0]),3)": 1,
@@ -407,7 +408,8 @@
       "native_gl.define_uniform(&?station_uniform_names[78],10,6)": 1,
       "native_gl.define_uniform(&?station_uniform_names[88],9,7)": 1,
       "native_gl.define_uniform(&?station_uniform_names[97],10,8)": 1,
-      "native_gl.define_uniform(&?station_uniform_names[9],13,1)": 1
+      "native_gl.define_uniform(&?station_uniform_names[9],13,1)": 1,
+      "native_history.replace_query(&?quality_query_bytes[0],7,&?quality_query_bytes[7],4,full)": 1
     }
   },
   "src/sky_art.w": {

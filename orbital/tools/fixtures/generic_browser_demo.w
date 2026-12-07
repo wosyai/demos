@@ -27,6 +27,14 @@ document_port=extern wasm "native_document" {
  unsafe unit(*?u8,i32,*?u8,i32) text;
  unsafe unit(*?u8,i32,*?u8,i32) write_root_data;
 };
+history=extern wasm "native_url_history" {
+ unsafe unit(*?u8,i32,*?u8,i32,i32) replace_query;
+};
+unit() bookmark_plot_state=fn{
+ std.utf8 key="series";
+ std.utf8 value="profiles";
+ unsafe{history.replace_query(key.data,core.int_trunc<i32>(key.length),value.data,core.int_trunc<i32>(value.length),1);};
+};
 unit() show_plot_document=fn{
  std.utf8 title="Scientific sample plot";
  std.utf8 status_id="plot-status";

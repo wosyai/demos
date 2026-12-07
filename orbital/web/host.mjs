@@ -1127,10 +1127,7 @@ const pauseDialog=$("pause"),menuButton=$("menu");
 const quality=$("render-quality"),qualityLabel=quality.parentElement;
 quality.addEventListener("change",()=>{
  if(!sceneRender)return;
- nativeQuality=!!sceneRender.quality(0,quality.selectedIndex);
- const url=new URL(location.href);
- if(nativeQuality)url.searchParams.set("quality","full");else url.searchParams.delete("quality");
- history.replaceState(null,"",url);
+ nativeQuality=Boolean(sceneRender.updateQuality(quality.selectedIndex));
  if(engine)configureShadow();
  invalidate();
 });

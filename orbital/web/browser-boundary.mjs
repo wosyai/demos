@@ -317,11 +317,28 @@ export function nativeWebGLDispatch(){
   },
  };
 }
-export async function bindSceneRenderPolicy(bytes,label=""){
+// Apply one query update to the current URL. The producer owns keys,
+// values, and whether a field is removed.
+export function nativeUrlHistory(environment){
+ let memory;
+ const decode=new TextDecoder("utf-8",{fatal:true});
+ const bytes=(p,n)=>{
+  if(!memory||n<0||n>4096)throw new RangeError("Invalid native URL update span");
+  return decode.decode(new Uint8Array(memory.buffer,p,n));
+ };
+ return {attach(buffer){memory=buffer;},imports:{native_url_history:{
+  replace_query(p,n,v,w,set){
+   const key=bytes(p,n),url=new URL(environment.location.href);
+   if(set)url.searchParams.set(key,bytes(v,w));else url.searchParams.delete(key);
+   environment.history.replaceState(null,"",url);
+  }
+ }}};
+}
+export async function bindSceneRenderPolicy(bytes,label="",environment=globalThis){
  let suitAddress,eyeAddress,wasm,packet={},earthCss;
  let colorEffect,overlayEffect;
- const dispatch=nativeWebGLDispatch();
- const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
+ const dispatch=nativeWebGLDispatch(),history=nativeUrlHistory(environment);
+ const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,...history.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
   color_command:command=>colorEffect(command)??0,
   overlay_command:command=>overlayEffect(command)??0,
   renderer_char:i=>label.charCodeAt(i),earth_css_char:i=>earthCss.charCodeAt(i),
@@ -330,7 +347,7 @@ export async function bindSceneRenderPolicy(bytes,label=""){
    suitAddress=p;eyeAddress=e;
   }
  }});
- wasm=instance.exports;dispatch.attach(wasm.memory);
+ wasm=instance.exports;dispatch.attach(wasm.memory);history.attach(wasm.memory);
  wasm._start();wasm.scene_suit_wire();
  const api=Object.fromEntries(Object.keys(wasm).filter(k=>k.startsWith("scene_")).map(k=>[
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]

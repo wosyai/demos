@@ -12,6 +12,9 @@ native_gl=extern wasm "native_webgl" {
  f64(i32) query;
  unsafe unit(*?u8,i32,i32) define_uniform;
 };
+native_history=extern wasm "native_url_history" {
+ unsafe unit(*?u8,i32,*?u8,i32,i32) replace_query;
+};
 u8[21] camera_uniform_names=[101,121,101,98,97,115,105,115,111,112,116,105,99,115,101,118,97,114,111,108,108];
 unit() scene_camera_locations=fn{
  unsafe{
@@ -781,6 +784,12 @@ unit(i32,i32,i32) scene_upload_commit=fn(kind,words,indices){
 i32(i32,i32) scene_quality=fn(quality_event,quality_option){
  if(quality_event==1){if(quality_option==1){0}else{1}}
  else{if(quality_option==1){1}else{0}}
+};
+u8[11] quality_query_bytes=[113,117,97,108,105,116,121,102,117,108,108];
+i32(i32) scene_update_quality=fn(option){
+ i32 full=scene_quality(0,option);
+ unsafe{native_history.replace_query(&?quality_query_bytes[0],7,&?quality_query_bytes[7],4,full);};
+ full
 };
 i32(i32,i32) scene_timing_renderer=fn(reported,software){
  if(reported==0){0}else{if(software!=0){1}else{2}}

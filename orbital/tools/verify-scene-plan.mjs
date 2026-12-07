@@ -9,7 +9,18 @@ for(const {module,name} of WebAssembly.Module.imports(relayModule)){
  (imports[module]??={})[name]??=()=>{throw Error('Unexpected host dependency in pure Relay Parts policy: '+module+'.'+name);};
 }
 const relay=new WebAssembly.Instance(relayModule,imports).exports;relay._start();
-const render=await bindSceneRenderPolicy(readFileSync(renderScenePath));
+const observations=[];
+const environment={
+ location:{href:"https://test.invalid/space?quality=auto&quality=old&other=17#brief"},
+ history:{replaceState:(state,title,url)=>observations.push([state,title,url.href])},
+};
+const render=await bindSceneRenderPolicy(readFileSync(renderScenePath),"",environment);
+assert.equal(render.updateQuality(1),1);
+assert.equal(render.updateQuality(0),0);
+assert.deepEqual(observations,[
+ [null,"","https://test.invalid/space?quality=full&other=17#brief"],
+ [null,"","https://test.invalid/space?other=17#brief"],
+]);
 {
  const observed=[],fbo={},color={},depth={};
  const gl={FRAMEBUFFER:36160,RENDERBUFFER:36161};
