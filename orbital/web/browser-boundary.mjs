@@ -2717,7 +2717,7 @@ export async function loadNativeResources(resolve,describe,read=readShader){
  return Promise.all(pending);
 }
 export async function initializeNativePrograms(resource,describe){
- const [effects,mix,contact,drift,pick,layout,boot,visor,avatar]=await loadNativeResources(resource,describe);
+ const [effects,mix,contact,drift,pick,layout,boot,visor,avatar,station]=await loadNativeResources(resource,describe);
  effectShaders=Array.from({length:effects.length/2},(_,i)=>effects.slice(i*2,i*2+2));
  [interactionSurfaceMix]=mix;
  [contact_ink_cargo_cycle_glsl1,contact_ink_cargo_cycle_glsl2]=contact;
@@ -2728,6 +2728,7 @@ export async function initializeNativePrograms(resource,describe){
  [visor_boot_lidar_wosy_glsl1,visor_boot_lidar_wosy_glsl2]=boot;
  [visor_holograph_thin_glsl1,visor_holograph_thin_glsl2]=visor;
  [apollo_woven_suit_glsl1,apollo_woven_suit_glsl3,apollo_woven_suit_glsl4,apollo_woven_suit_glsl5,apollo_woven_suit_glsl6,apollo_woven_suit_glsl7,apollo_woven_suit_glsl8,apollo_woven_suit_glsl9,apollo_woven_suit_glsl2]=avatar;
+ return station;
 }
 
 export function nativeUrlQuery(search){

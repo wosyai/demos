@@ -65,12 +65,12 @@ i32() opening_asset_count=fn{18};
 i32() opening_shader_count=fn{14};
 i32() opening_resource_count=fn{84};
 # OWNERSHIP: Each loading group declares its first resource, count and prerequisite group.
-i32[9] shader_group_first=[47,57,58,60,62,64,66,68,70];
-i32[9] shader_group_count=[10,1,2,2,2,2,2,2,9];
-i32[9] shader_group_after=[-1,0,-1,-1,-1,-1,-1,-1,-1];
+i32[10] shader_group_first=[47,57,58,60,62,64,66,68,70,18];
+i32[10] shader_group_count=[10,1,2,2,2,2,2,2,9,14];
+i32[10] shader_group_after=[-1,0,-1,-1,-1,-1,-1,-1,-1,-1];
 i32(i32,i32) opening_shader_load=fn(group,field){
- if(group==-1){9}else{
-  if(group<0||group>=9){-1}else{
+ if(group==-1){10}else{
+  if(group<0||group>=10){-1}else{
    u64 g=core.int_extend<u64>(group);
    if(field==-2){shader_group_after[g]}
    else{if(field==-1){shader_group_count[g]}

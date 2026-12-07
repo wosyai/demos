@@ -22,7 +22,7 @@ const {initializeNativePrograms}=await import("../../web/browser-boundary.mjs");
 // Base fixture transport reads the authored WOSY tables for tests that supply
 // only one isolated module. Packaged-opening tests run the real WASM export.
 function groupTable(name){
- const values=source.match(new RegExp("i32\\[9\\] "+name+"=\\[([^]+?)\\];"))[1];
+ const values=source.match(new RegExp("i32\\[\\d+\\] "+name+"=\\[([^]+?)\\];"))[1];
  return values.split(",").map(Number);
 }
 const first=groupTable("shader_group_first"),count=groupTable("shader_group_count"),after=groupTable("shader_group_after");

@@ -69,7 +69,7 @@ for(const [search,branded] of cases){
    ...Array.from({length:wasm.opening_shader_load(g,-1)},(_,i)=>wasm.opening_shader_load(g,i))
  ]);
  assert.deepEqual(shaderGroups,[[-1,47,48,49,50,51,52,53,54,55,56],[0,57],
-   [-1,58,59],[-1,60,61],[-1,62,63],[-1,64,65],[-1,66,67],[-1,68,69],[-1,70,71,72,73,74,75,76,77,78]]);
+   [-1,58,59],[-1,60,61],[-1,62,63],[-1,64,65],[-1,66,67],[-1,68,69],[-1,70,71,72,73,74,75,76,77,78],[-1,18,19,20,21,22,23,24,25,26,27,28,29,30,31]]);
 
  assert(Object.keys(assets).slice(18,32).every(x=>x.startsWith("web/shaders/")));
  assert(Object.keys(assets).slice(43,79).every(x=>x.startsWith("web/shaders/")));
