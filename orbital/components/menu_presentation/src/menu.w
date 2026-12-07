@@ -199,7 +199,7 @@ unit(f64,f64,f64,f64,f64,f64) menu_position=fn(ox,oy,x,y,w,h){
   native_dom.style_pixel(&?menu_dimensions[12],6,h,precision);
  };
 };
-unit() coast_copy=fn{slot=0;part=0;emit("Coast ×120");};
+unit() coast_copy=fn{timing_label("coast","Coast ×120");};
 i32(i32,i32) hud_color=fn(layer,mode){art.color(layer,mode)};
 i32 bounds_w=0;i32 bounds_h=0;
 i32(i32,i32,i32) visor_bounds=fn(commit,width,height){
@@ -945,6 +945,7 @@ i32(i32,i32) hud_copy_visible=fn(compact_count,prompt_count){
  (if(compact_count>0){1}else{0})+(if(prompt_count>0){2}else{0})
 };
 # OWNERSHIP: The browser carries text values; native document identities and visibility stay here.
+unit() flight_readout_document=fn{document_copy_field(0,0,"flight-speed");};
 unit(i32,i32) hud_copy_document=fn(compact_count,prompt_count){
  document_copy_field(1,0,"objective");
  document_copy_field(2,0,"help");

@@ -122,6 +122,12 @@ flight=(await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM
 })).instance.exports;
 dom.attach(flight.memory);
 flight._start();
+dom.renderProvidedText('Fixture speed 7.5 m/s',flight.flight_readout_document);
+assert.equal(nodeFor('flight-speed').textContent,'Fixture speed 7.5 m/s');
+dom.renderProvidedText('',flight.flight_readout_document);
+assert.equal(nodeFor('flight-speed').textContent,'');
+flight.coast_copy();
+assert.equal(nodeFor('coast').textContent,'Coast ×120');
 const instrument=nodeFor('flight-instrument');
 instrument.setAttribute('aria-hidden','true');
 for(const [phase,label] of [[0,'ready'],[1,'starting'],[2,'playing'],[3,'']]){

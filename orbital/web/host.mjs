@@ -702,7 +702,7 @@ function hud(){
  const facts=[+active,+(isEntry===1),+eva,flags>>5&1,
     flightStatus,speed,frame[31],engine.network_status(4),engine.network_status(0),frame[28],engine.entry_flow(5),frame[30]];
  visualTelemetrySlots.fill("");visualFuelRatio=null;
- text(13,menuString("telemetry_world",...facts).text);
+ menuDOM.renderProvidedText(menuString("telemetry_world",...facts).text,menuPolicy.flight_readout_document);
  const [state,speedLabel,altitude,fuel,capacity,oxygen,other]=visualTelemetrySlots;
  visualTelemetry={state,speed:speedLabel||null,altitude:altitude||null,fuel:fuel||null,capacity:capacity||null,
    oxygen:oxygen||null,other,fuelRatio:visualFuelRatio};
@@ -710,7 +710,6 @@ function hud(){
  presentVisorCopy(...copy);
  updateNetworkHud();
 }
-function text(slot,value){const node=element(slot);if(node.textContent!==value)node.textContent=value;}
 let timing;
 const startupQuery=nativeUrlQuery(location.search);
 const timingTrace=createFlightTraceTransport(()=>startup,()=>frame,{
@@ -1119,7 +1118,7 @@ try{
   (command,event)=>sendEscape(command,event)
  ];
  menuDOM.registerEvents((slot,command,event)=>lifecycleInputs[slot](command,event),menuPolicy.lifecycle_document_bindings);
- element(29).textContent=menuString("coast_copy").text;
+ menuPolicy.coast_copy();
  if(flags&128)timing=setupTiming();
  modules.checked(5);
  const markerDOM=nativeDocument(document);
