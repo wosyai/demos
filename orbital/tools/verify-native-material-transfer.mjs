@@ -19,7 +19,7 @@ const viewport=()=>{
 const policy=await newPolicy(), images=imageList(), view=viewport(), committed=[];
 let live=true,fault,release;
 const wait=new Promise(resolve=>release=resolve);
-nativeArrayTexture({...view,images,slot:4,texture:{},source(){},receipt:policy.materialTransfer,recipe:id=>policy.materialTiles(id-1),asset:id=>id,
+nativeArrayTexture({...view,images,slot:4,texture:{},source(){},receipt:policy.materialTransfer,recipe:policy.materialTiles,asset:id=>id,
  done(){committed.push(policy.material(4));},failed(id,err){fault={id,err};live=false;},alive:()=>live,
  bitmap:async image=>{await wait;return {close:()=>view.log.push(['close',image.i])};}
 });
@@ -51,7 +51,7 @@ assert.equal(policy.material(4),31);
 
 const next=await newPolicy(), nextView=viewport(), nextImages=imageList();
 let clean=0,published=0, rejected;
-nativeArrayTexture({...nextView,images:nextImages,slot:4,texture:{},source(){},receipt:next.materialTransfer,recipe:id=>next.materialTiles(id-1),asset:id=>id,
+nativeArrayTexture({...nextView,images:nextImages,slot:4,texture:{},source(){},receipt:next.materialTransfer,recipe:next.materialTiles,asset:id=>id,
  done(){published++;},failed(id,err){rejected={id,err};},alive:()=>!rejected,
  bitmap:async (image,x)=>{if(x)throw Error('decode fixture');return {close:()=>clean++};}
 });

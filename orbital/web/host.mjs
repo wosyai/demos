@@ -1173,8 +1173,8 @@ try{
  nativeArrayTexture({gl,document,texture:surfaceTexture,slot:4,
   images:Array.from({length:sceneRender.materialAssetCount()},()=>new Image()),
   source:images=>assignNativeSources(images,openingBoot.opening_material_sources,resource),
-  recipe:id=>sceneRender.materialTiles(id-1),receipt:sceneRender.materialTransfer,
-  asset:id=>id===0?10:startup.flight_material_asset(id-1),done:invalidate,
+  recipe:sceneRender.materialTiles,receipt:sceneRender.materialTransfer,
+  asset:startup.flight_material_asset,done:invalidate,
   failed:failRequiredAsset,alive:()=>!flightFailed()
  });
  fineEarth=earthDetail(gl,space.p,()=>{invalidate(3);},(now,height)=>{

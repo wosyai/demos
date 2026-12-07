@@ -127,7 +127,7 @@ unit() asset_emit_11=fn{send_text("The Earth texture");};
 unit() asset_emit_12=fn{send_text("The starfield");};
 unit() asset_emit_13=fn{send_text("The Moon texture");};
 unit() asset_emit_14=fn{send_text(" could not load. Reload to try again.");};
-i32(i32) material_asset=fn(slot){if(slot>=0&&slot<5){5+slot}else{-1}};
+i32(i32) material_asset=fn(id){if(id==0){10}else{if(id>0&&id<=5){4+id}else{-1}}};
 unit() engine_contract=fn{
  send_text("The station engine is missing ");
  send_text("\ncamera_advance\ncamera_scrub\ncamera_pause_toggle\ncamera_gesture_effects");

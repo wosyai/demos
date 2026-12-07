@@ -766,7 +766,8 @@ i32(i32,i32,i32,i32) scene_material_transfer=fn(op,id,w,h){
   }
  }else{0}}}}
 };
-i32(i32,i32,i32) scene_material_tile=fn(asset,ordinal,lane){
+i32(i32,i32,i32) scene_material_tile=fn(id,ordinal,lane){
+ i32 asset=if(id>=0&&id<scene_material_asset_count()){id-1}else{-2};
  i32 side=scene_material_shape(5,0);
  i32 columns=if(asset<0){scene_material_shape(3,0)}else{if(asset==0){scene_material_shape(4,0)}else{1}};
  i32 tiles=if(asset< -1||asset>=scene_material_shape(7,0)){0}else{if(asset== -1){scene_material_shape(2,0)*columns}else{if(asset==0){columns}else{if(asset<3){1}else{material_mip_levels}}}};

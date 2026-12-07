@@ -161,6 +161,7 @@ for(const [search,branded] of cases){
   session=exports;nativeSessionQuery.attach(exports.memory);
  });
  assert.equal(booted.exports,session);
+ assert.deepEqual([-2147483648,-1,0,1,2,3,4,5,6,2147483647].map(id=>session.flight_material_asset(id)),[-1,-1,10,5,6,7,8,9,-1,-1]);
  assert.throws(()=>booted.initialize(),/already invoked/);
  await assert.rejects(()=>nativeBootModule(document,sessionBytes,13,new Map(),sessionTrace.imports),RangeError);
  assert.deepEqual([0,1,2].map(id=>sessionTrace.text(()=>session.flight_startup_diagnostic(id))),[
