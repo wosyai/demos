@@ -208,7 +208,7 @@ function program(a,b) {
  }
  gl.linkProgram(p);
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
- return {p, depthClip:gl.getUniformLocation(p,"depthClip"), eye:gl.getUniformLocation(p,"eye"), basis:gl.getUniformLocation(p,"basis"), optics:gl.getUniformLocation(p,"optics"), roll:gl.getUniformLocation(p,"roll"), eva:gl.getUniformLocation(p,"eva"), backdrop:gl.getUniformLocation(p,"backdrop"), sunMap:gl.getUniformLocation(p,"sunMap"),armPose:gl.getUniformLocation(p,"armPose"),armSurfaceReady:gl.getUniformLocation(p,"armSurfaceReady"),panelStampReady:gl.getUniformLocation(p,"panelStampReady"),pressureStampReady:gl.getUniformLocation(p,"pressureStampReady"),fasciaStampReady:gl.getUniformLocation(p,"fasciaStampReady"), hullCoatReady:gl.getUniformLocation(p,"hullCoatReady"), stationFinish:gl.getUniformLocation(p,"stationFinish"), rackLightMask:gl.getUniformLocation(p,"rackLightMask"),surfaceTile:gl.getUniformLocation(p,"surfaceTile"), routeLens:gl.getUniformLocation(p,"routeLens"),cargoReady:gl.getUniformLocation(p,"cargoReady"), routeReach:gl.getUniformLocation(p,"routeReach"), detailedShadow:gl.getUniformLocation(p,"detailedShadow"),lightingUpgrade:gl.getUniformLocation(p,"lightingUpgrade"),practicalLighting:gl.getUniformLocation(p,"practicalLighting"),earthLighting:gl.getUniformLocation(p,"earthLighting"),gripContact:gl.getUniformLocation(p,"gripContact"),gripRadius:gl.getUniformLocation(p,"gripRadius")};
+ return {p, depthClip:gl.getUniformLocation(p,"depthClip"), eye:gl.getUniformLocation(p,"eye"), basis:gl.getUniformLocation(p,"basis"), optics:gl.getUniformLocation(p,"optics"), roll:gl.getUniformLocation(p,"roll"), eva:gl.getUniformLocation(p,"eva"), backdrop:gl.getUniformLocation(p,"backdrop"),armPose:gl.getUniformLocation(p,"armPose")};
 }
 const coarseShadow=matchMedia("(pointer:coarse)").matches;
 const maxShadow=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):1024;
@@ -332,8 +332,8 @@ function meshes(program,eva,hullCamera=null,stationView=false){
 }
 let skyFbo,skyTexture,sceneRender,nativeEffects;
 let fineEarth;
-const orbitTextures=[];
-let orbitPort;
+const orbitTextures=[],stationTextures=[];
+let orbitPort,stationPort;
 function bindOrbit(frame,photos){
  fineEarth.bind();
  orbitTextures[0]=earthTexture;orbitTextures[1]=moonTexture;
@@ -641,21 +641,18 @@ function render(alpha) {
  };
  const cachedBackdrop=bakeBackdrop(bind,w,h,orbit,photos);
  if(cachedBackdrop===null)return false;
- const atlas=sceneRender.material(4);
  gl.clear(gl.DEPTH_BUFFER_BIT);
- gl.enable(gl.DEPTH_TEST);bind(scene);gl.uniform2fv(scene.depthClip,depthClip);
- gl.uniform1i(scene.rackLightMask,sceneRender.rackLights(1,0));
+ gl.enable(gl.DEPTH_TEST);bind(scene);
  bindEquipment(gl,scene,equipmentRow,flightInputLive(),sceneRender);
- gl.uniform1i(scene.practicalLighting,Number(upgradedPractical));gl.uniform1i(scene.lightingUpgrade,Number(upgradedSky));gl.uniform4fv(scene.earthLighting,orbit.center);
- // Both suit solvers use this same Wosy-derived rail anchor; shade only in contact.
- const rawGrip=avatarRig.stationGripPacket(pose);
- const [gripX,gripY,gripZ,gripProgress,gripRadius]=sceneRender.grip(passes,rawGrip);
- gl.uniform4f(scene.gripContact,gripX,gripY,gripZ,gripProgress);
- gl.uniform1f(scene.gripRadius,gripRadius);
- const grip=avatarRig.stationGripContact(rawGrip);
- gl.uniform1i(scene.routeLens,sceneRender.lens(canPlay(),pose[20]));gl.uniform1i(scene.cargoReady,cargo.ready);gl.uniform1i(scene.routeReach,pose[10]);
- gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(scene.sunMap,2);gl.uniform1i(scene.detailedShadow,Number(detailed));
- gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);gl.uniform1i(scene.surfaceTile,4);gl.uniform1i(scene.armSurfaceReady,(atlas>>0&1));gl.uniform1i(scene.panelStampReady,(atlas>>1&1));gl.uniform1i(scene.pressureStampReady,(atlas>>2&1));gl.uniform1i(scene.fasciaStampReady,(atlas>>3&1));gl.uniform1i(scene.hullCoatReady,(atlas>>4&1));gl.uniform1i(scene.stationFinish,Number(stationFinish));
+ const rawGrip=avatarRig.stationGripPacket(pose),grip=avatarRig.stationGripContact(rawGrip);
+ stationTextures[0]=shadowTexture;stationTextures[1]=surfaceTexture;
+ if(!stationPort){
+  stationPort=nativeWebGLPort(gl,scene.p,[],stationTextures);
+  sceneRender.withNativePort(stationPort,sceneRender.stationLocations);
+ }
+ sceneRender.withNativePort(stationPort,sceneRender.stationCommands,...depthClip,+upgradedPractical,+upgradedSky,
+  ...orbit.center,passes,...rawGrip.slice(0,4),rawGrip[12],rawGrip[4],canPlay(),pose[20],cargo.ready,
+  pose[10],detailed,sceneRender.material(4),+stationFinish);
  let suitPose=pose,suitOptions=null,powerPart;
  const pick=sceneRender.pick(active,equipmentRow[8],!!engine.network_shape);
  sceneRender.executeColor(passes,Number(appleVisible),Number(Boolean(body)),pick,command=>{
@@ -1454,7 +1451,7 @@ try{
  avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;},handPolicy,relayPartsPolicy);flightLifecycle(12);
  orbitalSun=skyArt.subarray(0,3);
  const sun=sunShader(skyArt);
- scene=program(vs(materialArt),fs(sun,materialArt));space=program(svs,sfs(sun,skyArt));orbitPort=undefined;skyCopy=program(svs,skyCopyFS);depth=program(depthVS(sun),depthFS);room=batch();hull=batch();networkHull=batch();hatchMesh=batch();
+ scene=program(vs(materialArt),fs(sun,materialArt));space=program(svs,sfs(sun,skyArt));orbitPort=stationPort=undefined;skyCopy=program(svs,skyCopyFS);depth=program(depthVS(sun),depthFS);room=batch();hull=batch();networkHull=batch();hatchMesh=batch();
  // Standard Canvas2D text into existing WebGL; does not ask Chrome for
  // experimental HTML-in-Canvas. The independent world plaque startup remains exact.
  if(driftResponse!==null){

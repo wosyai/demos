@@ -336,7 +336,26 @@
       "native_gl.define_uniform(&?orbit_uniform_names[29],11,4)": 1,
       "native_gl.define_uniform(&?orbit_uniform_names[40],10,5)": 1,
       "native_gl.define_uniform(&?orbit_uniform_names[50],11,6)": 1,
-      "native_gl.define_uniform(&?orbit_uniform_names[8],5,1)": 1
+      "native_gl.define_uniform(&?orbit_uniform_names[8],5,1)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[0],9,0)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[107],10,9)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[117],6,10)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[123],14,11)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[137],11,12)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[148],15,13)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[163],15,14)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[178],18,15)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[196],16,16)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[212],13,17)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[225],13,18)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[22],17,2)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[39],15,3)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[54],13,4)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[67],11,5)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[78],10,6)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[88],9,7)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[97],10,8)": 1,
+      "native_gl.define_uniform(&?station_uniform_names[9],13,1)": 1
     }
   },
   "src/sky_art.w": {

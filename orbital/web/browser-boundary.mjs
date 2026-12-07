@@ -223,6 +223,7 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   (_,src,dst)=>gl.blendFunc(src,dst),
   (_,mode,first,count)=>gl.drawArrays(mode,first,count),
   (_,mode,count,type,offset)=>gl.drawElements(mode,count,type,offset),
+  (slot,unit)=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D_ARRAY,resources[slot]);},
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
@@ -230,7 +231,7 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
  ];
  return {
   execute(opcode,slot,x,y,z,w){
-   const command=operations[opcode],resource=opcode===5||opcode===9;
+   const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15;
    const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8);
    if(!command||(resource&&!(slot in resources))||(uniform&&!(slot in locations)))
     throw new RangeError("Invalid native WebGL opcode or slot");
@@ -276,13 +277,12 @@ export function nativeWebGLDispatch(){
  };
 }
 export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
- let suitAddress,eyeAddress,wasm,packet={},gripRow,earthCss;
+ let suitAddress,eyeAddress,wasm,packet={},earthCss;
  let colorEffect,overlayEffect;
  const dispatch=nativeWebGLDispatch();
  const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
   color_command:command=>colorEffect(command)??0,
   overlay_command:command=>overlayEffect(command)??0,
-  grip_uniforms(...values){gripRow=values;},
   shadow_bias,renderer_char:i=>label.charCodeAt(i),earth_css_char:i=>earthCss.charCodeAt(i),
   suit_wire(p,n,e,m){
    if(n!==38||m!==3)throw Error("Bad suit packet");
@@ -320,10 +320,6 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
     const receipt=lane=>wasm.scene_earth_css(lane,raw.length,+sky);
     return {effects:receipt(0),url:raw.slice(receipt(1),receipt(2))};
    }finally{earthCss=undefined;}
-  },
-  grip(passes,p){
-   wasm.scene_grip(passes,p[0],p[1],p[2],p[3],p[12],p[4]);
-   return gripRow;
   },
   suit(viewport,transfer,pose,eye){
    const flags=wasm.scene_suit_packet(viewport,transfer);

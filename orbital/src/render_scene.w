@@ -4,7 +4,6 @@ browser=extern wasm "render_scene_browser" {
  i32(i32) earth_css_char;
  unsafe unit(*?u8,i32,*?u8,i32) suit_wire;
  unit(f64,f64) shadow_bias;
- unit(f64,f64,f64,f64,f64) grip_uniforms;
  i32(i32) color_command;
  i32(i32) overlay_command;
 };
@@ -44,6 +43,30 @@ unit() scene_equipment_locations=fn{
   native_gl.define_uniform(&?equipment_uniform_names[50],20,3);
   native_gl.define_uniform(&?equipment_uniform_names[70],12,4);
   native_gl.define_uniform(&?equipment_uniform_names[82],13,5);
+ };
+};
+u8[238] station_uniform_names=[100,101,112,116,104,67,108,105,112,114,97,99,107,76,105,103,104,116,77,97,115,107,112,114,97,99,116,105,99,97,108,76,105,103,104,116,105,110,103,108,105,103,104,116,105,110,103,85,112,103,114,97,100,101,101,97,114,116,104,76,105,103,104,116,105,110,103,103,114,105,112,67,111,110,116,97,99,116,103,114,105,112,82,97,100,105,117,115,114,111,117,116,101,76,101,110,115,99,97,114,103,111,82,101,97,100,121,114,111,117,116,101,82,101,97,99,104,115,117,110,77,97,112,100,101,116,97,105,108,101,100,83,104,97,100,111,119,115,117,114,102,97,99,101,84,105,108,101,97,114,109,83,117,114,102,97,99,101,82,101,97,100,121,112,97,110,101,108,83,116,97,109,112,82,101,97,100,121,112,114,101,115,115,117,114,101,83,116,97,109,112,82,101,97,100,121,102,97,115,99,105,97,83,116,97,109,112,82,101,97,100,121,104,117,108,108,67,111,97,116,82,101,97,100,121,115,116,97,116,105,111,110,70,105,110,105,115,104];
+unit() scene_station_locations=fn{
+ unsafe{
+  native_gl.define_uniform(&?station_uniform_names[0],9,0);
+  native_gl.define_uniform(&?station_uniform_names[9],13,1);
+  native_gl.define_uniform(&?station_uniform_names[22],17,2);
+  native_gl.define_uniform(&?station_uniform_names[39],15,3);
+  native_gl.define_uniform(&?station_uniform_names[54],13,4);
+  native_gl.define_uniform(&?station_uniform_names[67],11,5);
+  native_gl.define_uniform(&?station_uniform_names[78],10,6);
+  native_gl.define_uniform(&?station_uniform_names[88],9,7);
+  native_gl.define_uniform(&?station_uniform_names[97],10,8);
+  native_gl.define_uniform(&?station_uniform_names[107],10,9);
+  native_gl.define_uniform(&?station_uniform_names[117],6,10);
+  native_gl.define_uniform(&?station_uniform_names[123],14,11);
+  native_gl.define_uniform(&?station_uniform_names[137],11,12);
+  native_gl.define_uniform(&?station_uniform_names[148],15,13);
+  native_gl.define_uniform(&?station_uniform_names[163],15,14);
+  native_gl.define_uniform(&?station_uniform_names[178],18,15);
+  native_gl.define_uniform(&?station_uniform_names[196],16,16);
+  native_gl.define_uniform(&?station_uniform_names[212],13,17);
+  native_gl.define_uniform(&?station_uniform_names[225],13,18);
  };
 };
 # OWNERSHIP: WOSY emits an ordered program bind and uniforms. Native reads
@@ -207,10 +230,6 @@ i32(i32,i32) render_overlays=fn(slot,ink){
  }
 };
 i32() scene_render_overlays=fn{render_overlays(0,0)};
-unit(i32,f64,f64,f64,f64,f64,f64) scene_grip=fn(passes,valid,x,y,z,progress,radius){
- if((passes&4)!=0&&valid!=0.0){browser.grip_uniforms(x,y,z,progress,radius);}
- else{browser.grip_uniforms(0.0,0.0,0.0,0.0,0.0);};
-};
 f64[38] suit=[
  0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,
  0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
@@ -517,6 +536,35 @@ i32(i32,i32,f64,f64,f64,f64,f64,f64) scene_equipment_commands=fn(visible,selecte
   native_gl.execute(8,5,high_x,high_y,high_z,0.0);
  };
  id
+};
+unit(i32,i32) station_uniform_int=fn(slot,value){native_gl.execute(1,slot,core.sint_to_float<f64>(value),0.0,0.0,0.0);};
+unit(f64,f64,i32,i32,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,i32,f64,i32,f64,i32,i32,i32) scene_station_commands=fn(lo,hi,practical,sky,cx,cy,cz,r,passes,valid,x,y,z,progress,radius,playing,lens,cargo,reach,detailed,materials,finish){
+ native_gl.execute(2,0,lo,hi,0.0,0.0);
+ station_uniform_int(1,scene_rack_lights(1,0.0));
+ station_uniform_int(2,practical);
+ station_uniform_int(3,sky);
+ native_gl.execute(7,4,cx,cy,cz,r);
+ if((passes&4)!=0&&valid!=0.0){
+  native_gl.execute(4,5,x,y,z,progress);
+  native_gl.execute(6,6,radius,0.0,0.0,0.0);
+ }else{
+  native_gl.execute(4,5,0.0,0.0,0.0,0.0);
+  native_gl.execute(6,6,0.0,0.0,0.0,0.0);
+ };
+ native_gl.execute(1,7,scene_lens(playing,lens),0.0,0.0,0.0);
+ station_uniform_int(8,cargo);
+ native_gl.execute(1,9,reach,0.0,0.0,0.0);
+ native_gl.execute(5,0,2.0,0.0,0.0,0.0);
+ station_uniform_int(10,2);
+ station_uniform_int(11,detailed);
+ native_gl.execute(15,1,4.0,0.0,0.0,0.0);
+ station_uniform_int(12,4);
+ station_uniform_int(13,materials&1);
+ station_uniform_int(14,materials>>1&1);
+ station_uniform_int(15,materials>>2&1);
+ station_uniform_int(16,materials>>3&1);
+ station_uniform_int(17,materials>>4&1);
+ station_uniform_int(18,finish);
 };
 i32(i32,i32) scene_avatar_view=fn(available,stock_view){if(stock_view!=0){2}else{if(available!=0){1}else{0}}};
 f64(i32,i32) scene_zoom_key=fn(lane,key){

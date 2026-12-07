@@ -79,6 +79,31 @@ for(const identity of ['scene program','sky program']){
   assert.deepEqual(observed.splice(0),[start,...expected[role]]);
  }
 }
+{
+ const observed=[],names=[],textureA={},textureB={};
+ const gl={TEXTURE0:500,TEXTURE_2D:800,TEXTURE_2D_ARRAY:801};
+ for(const op of ['activeTexture','bindTexture','uniform1i','uniform1f','uniform2fv','uniform4f','uniform4fv'])
+  gl[op]=(...args)=>observed.push([op,...args]);
+ gl.getUniformLocation=(_program,name)=>{names.push(name);return name;};
+ const port=nativeWebGLPort(gl,null,[],[textureA,textureB]);
+ render.withNativePort(port,render.stationLocations);
+ assert.deepEqual(names,['depthClip','rackLightMask','practicalLighting','lightingUpgrade','earthLighting','gripContact','gripRadius','routeLens','cargoReady','routeReach','sunMap','detailedShadow','surfaceTile','armSurfaceReady','panelStampReady','pressureStampReady','fasciaStampReady','hullCoatReady','stationFinish']);
+ const issues=(passes,playing)=>render.withNativePort(port,render.stationCommands,
+  .06,100,1,0,2,3,5,.35,passes,1,-1,1,2,.6,.2,playing,3,1,2,1,21,1);
+ issues(4,1);
+ assert.deepEqual(observed.splice(0),[
+  ['uniform2fv','depthClip',[.06,100]],['uniform1i','rackLightMask',render.rackLights(1,0)],
+  ['uniform1i','practicalLighting',1],['uniform1i','lightingUpgrade',0],['uniform4fv','earthLighting',[2,3,5,.35]],
+  ['uniform4f','gripContact',-1,1,2,.6],['uniform1f','gripRadius',.2],['uniform1i','routeLens',3],
+  ['uniform1i','cargoReady',1],['uniform1i','routeReach',2],
+  ['activeTexture',502],['bindTexture',800,textureA],['uniform1i','sunMap',2],['uniform1i','detailedShadow',1],
+  ['activeTexture',504],['bindTexture',801,textureB],['uniform1i','surfaceTile',4],
+  ['uniform1i','armSurfaceReady',1],['uniform1i','panelStampReady',0],['uniform1i','pressureStampReady',1],
+  ['uniform1i','fasciaStampReady',0],['uniform1i','hullCoatReady',1],['uniform1i','stationFinish',1],
+ ]);
+ issues(0,0);
+ assert.deepEqual(observed.slice(5,8),[['uniform4f','gripContact',0,0,0,0],['uniform1f','gripRadius',0],['uniform1i','routeLens',0]]);
+}
 let checks=0;
 for(let n=0;n<256;n++){
  const [active,playing,station,visible,intro,eva,sky,earth]=Array.from({length:8},(_,i)=>n>>i&1);
