@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 const deck=process.argv[2],receipt=JSON.parse(fs.readFileSync(path.join(deck,'preview-receipt.json')));
 const hudOverride=process.argv[3],engineOverride=process.argv[4];
 const mod=id=>new WebAssembly.Module(fs.readFileSync(id==='flight_hud'&&hudOverride?hudOverride:id==='engine'&&engineOverride?engineOverride:path.join(deck,receipt.files['wasm/'+id+'.wasm'].url)));
-const decode=new TextDecoder();
-function load(id,callbacks={}){
+const decode=new TextDecoder("utf-8",{fatal:true});
+function load(id,namespace="",callbacks={}){
  const m=mod(id),i={};
- for(const {module,name} of WebAssembly.Module.imports(m))(i[module]??={})[name]=(...a)=>callbacks[name]?.(...a)??0;
+ for(const {module,name} of WebAssembly.Module.imports(m))(i[module]??={})[name]=(...a)=>(module===namespace?callbacks[name]?.(...a):undefined)??0;
  const e=new WebAssembly.Instance(m,i).exports;e._start?.();return e;
 }
 const menu=load('menu'),session=load('session');
@@ -17,13 +17,18 @@ function keyCode(s){const word=i=>(s.charCodeAt(i)||0)+(s.charCodeAt(i+1)||0)*65
 const maxSpeed=f=>Math.max(...f.slice(5,8).map(Math.abs));
 function scenario(branded,coarse,attempt){
  let frame,hud,labels, e,w;
- e=load('engine',{frame(p,n){frame=Array.from(new Float32Array(e.memory.buffer,p,n));},hud_view(p,n){hud=Array.from(new Float64Array(e.memory.buffer,p,n));}});
- const pointer=load('pointer',{
+ e=load('engine','orbital',{frame(p,n){frame=Array.from(new Float32Array(e.memory.buffer,p,n));},hud_view(p,n){hud=Array.from(new Float64Array(e.memory.buffer,p,n));}});
+ const pointer=load('pointer','pointer_view',{
   look(dx,dy,kind){e.input_pointer(dx,dy,kind);},
   camera(op,value){return e.camera_gesture(op,value,0);},
   stick(zone,width,x,y){e.input_stick(zone,width,x,y);}
  });
- w=load('flight_hud',{text(s,p,n){labels[s]+=decode.decode(new Uint8Array(w.memory.buffer,p,n));}});
+ w=load('flight_hud','flight_view',{text(s,p,n){
+  assert(s>=0&&s<labels.length&&n>=0&&n<=512,"valid HUD text record");
+  const value=decode.decode(new Uint8Array(w.memory.buffer,p,n));
+  assert(!value.includes("\0"),"HUD text may not include unrelated binary data");
+  labels[s]+=value;
+ }});
  const key=(s,down)=>{
   const packet=menu.keyboard_flight(keyCode(s),Number(down),1,1,0,0,0,e.kit_status());
   const action=pointer.keyboard_dispatch(packet,Number(down));

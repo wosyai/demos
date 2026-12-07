@@ -267,9 +267,13 @@
   },
   "src/apollo_hand.w": {
     "declared": [
+      "native_suit_gpu.block_binding",
+      "native_suit_gpu.define_uniform",
       "pose_io.joint_index"
     ],
     "transfers": {
+      "native_suit_gpu.block_binding(name.data,core.int_trunc<i32>(name.length),binding)": 1,
+      "native_suit_gpu.define_uniform(name.data,core.int_trunc<i32>(name.length),slot)": 1,
       "pose_io.joint_index(prefix.data,core.int_trunc<i32>(prefix.length),suffix.data,core.int_trunc<i32>(suffix.length))": 1
     }
   },

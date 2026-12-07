@@ -1,5 +1,169 @@
 %%start
 camera_trig=namespace orbital "visor/camera_trig.w";
+std=namespace std "bootstrap.w";
+native_suit_gpu=extern wasm "native_webgl" {
+ unit(i32,i32,f64,f64,f64,f64) execute;
+ f64(i32) query;
+ unsafe unit(*?u8,i32,i32) define_uniform;
+ unsafe unit(*?u8,i32,i32) block_binding;
+};
+unit(i32,std.utf8) suit_view_uniform=fn(slot,name){
+ unsafe{native_suit_gpu.define_uniform(name.data,core.int_trunc<i32>(name.length),slot);};
+};
+unit(i32) suit_view_locations=fn(stock){
+ suit_view_uniform(0,"eye");suit_view_uniform(1,"basis");
+ suit_view_uniform(2,"optics");suit_view_uniform(3,"roll");
+ suit_view_uniform(4,"depthClip");suit_view_uniform(5,"sunDirection");
+ suit_view_uniform(6,"activeGrip");suit_view_uniform(11,"baked");
+ suit_view_uniform(12,"plume");suit_view_uniform(13,"interiorOptic");
+ suit_view_uniform(14,"baseColor");suit_view_uniform(15,"mapped");
+ suit_view_uniform(16,"pressureFabric");suit_view_uniform(17,"helmetInteriorPart");
+ suit_view_uniform(18,"albedo");suit_view_uniform(19,"firstPerson");
+ suit_view_uniform(20,"stockEyeSeat");suit_view_uniform(21,"helmetForward");
+ suit_view_uniform(22,"stockVisorCenter");suit_view_uniform(23,"leftPressureGlove");
+ suit_view_uniform(24,"rightPressureGlove");
+ if(stock!=0){
+  suit_view_uniform(7,"stationSun");suit_view_uniform(8,"sunMap");
+  suit_view_uniform(9,"detailedShadow");suit_view_uniform(10,"earthLighting");
+ };
+};
+unit(i32,i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) suit_view_submit=fn(mode,stock,station,shadows,earth,ex,ey,ez,heading,tilt,ox,oy,rx,ry,near,far,sx,sy,sz,gx,gy,lx,ly,lz,lw){
+ native_suit_gpu.execute(0,0,0.0,0.0,0.0,0.0);
+ native_suit_gpu.execute(8,0,ex,ey,ez,0.0);
+ native_suit_gpu.execute(39,6,suit_active_grip(mode,gx),suit_active_grip(mode,gy),0.0,0.0);
+ if(stock!=0){
+  native_suit_gpu.execute(1,8,2.0,0.0,0.0,0.0);
+  native_suit_gpu.execute(1,7,core.sint_to_float<f64>(station),0.0,0.0,0.0);
+  if(station!=0){
+   native_suit_gpu.execute(1,9,core.sint_to_float<f64>(shadows),0.0,0.0,0.0);
+   if(earth!=0){native_suit_gpu.execute(7,10,lx,ly,lz,lw);}
+   else{native_suit_gpu.execute(7,10,suit_unlit_earth(0),suit_unlit_earth(1),suit_unlit_earth(2),suit_unlit_earth(3));};
+  };
+ };
+ f64 ch,f64 sh=camera_trig.camera_basis(heading);
+ f64 ct,f64 st=camera_trig.camera_basis(tilt);
+ native_suit_gpu.execute(4,1,ch,sh,ct,st);
+ native_suit_gpu.execute(2,4,near,far,0.0,0.0);
+ native_suit_gpu.execute(2,2,ox,oy,0.0,0.0);
+ native_suit_gpu.execute(2,3,rx,ry,0.0,0.0);
+ native_suit_gpu.execute(8,5,sx,sy,sz,0.0);
+};
+# OWNERSHIP: Draw the registered interior visor only when the pose owns one.
+unit(i32,i32,i32,f64,f64,f64,f64) suit_view_lens=fn(present,count,index_type,r,g,b,a){
+ if(present!=0){
+  native_suit_gpu.execute(0,0,0.0,0.0,0.0,0.0);
+  native_suit_gpu.execute(1,11,0.0,0.0,0.0,0.0);
+  native_suit_gpu.execute(6,12,0.0,0.0,0.0,0.0);
+  native_suit_gpu.execute(10,0,0.0,0.0,0.0,0.0);
+  native_suit_gpu.execute(11,0,3042.0,1.0,0.0,0.0);
+  native_suit_gpu.execute(12,0,770.0,771.0,0.0,0.0);
+  native_suit_gpu.execute(9,0,0.0,0.0,0.0,0.0);
+  native_suit_gpu.execute(24,1,34963.0,0.0,0.0,0.0);
+  native_suit_gpu.execute(1,13,1.0,0.0,0.0,0.0);
+  native_suit_gpu.execute(7,14,r,g,b,a);
+  native_suit_gpu.execute(14,0,4.0,core.sint_to_float<f64>(count),core.sint_to_float<f64>(index_type),0.0);
+  native_suit_gpu.execute(11,0,3042.0,0.0,0.0,0.0);
+  native_suit_gpu.execute(10,0,1.0,0.0,0.0,0.0);
+  native_suit_gpu.execute(1,13,0.0,0.0,0.0,0.0);
+  native_suit_gpu.execute(9,2,0.0,0.0,0.0,0.0);
+ };
+};
+# OWNERSHIP: Issue the selected mesh's GPU commands; storage handles are native only.
+i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,f64,f64,f64,f64) suit_mesh_submit=fn(previous,mode,command,baked,texture,third,count,near_n,close_n,start,partial_n,index_type,r,g,b,a){
+ i32 interior=command>>4;
+ i32 fabric=if((command&4)!=0){1}else{0};
+ if(interior!=(previous>>1)){native_suit_gpu.execute(1,17,core.sint_to_float<f64>(interior),0.0,0.0,0.0);};
+ if(fabric!=(previous&1)){native_suit_gpu.execute(1,16,core.sint_to_float<f64>(fabric),0.0,0.0,0.0);};
+ native_suit_gpu.execute(9,0,0.0,0.0,0.0,0.0);
+ if(texture!=0){native_suit_gpu.execute(30,1,0.0,0.0,0.0,0.0);};
+ native_suit_gpu.execute(1,15,core.sint_to_float<f64>(texture),0.0,0.0,0.0);
+ native_suit_gpu.execute(1,11,core.sint_to_float<f64>(baked),0.0,0.0,0.0);
+ if(baked!=0){
+  native_suit_gpu.execute(22,4,1.0,0.0,0.0,0.0);
+  bool add_cull=suit_cull(mode)!=0&&native_suit_gpu.query(1)==0.0;
+  if(add_cull){native_suit_gpu.execute(11,0,2884.0,1.0,0.0,0.0);};
+  i32 n=suit_baked_span(0,third,count,near_n,close_n,start,partial_n);
+  i32 offset=suit_baked_bytes(third,count,near_n,close_n,start,partial_n);
+  native_suit_gpu.execute(14,0,4.0,core.sint_to_float<f64>(n),5123.0,core.sint_to_float<f64>(offset));
+  if(add_cull){native_suit_gpu.execute(11,0,2884.0,0.0,0.0,0.0);};
+ }else{
+  native_suit_gpu.execute(7,14,r,g,b,a);
+  bool near=(command&8)!=0;
+  native_suit_gpu.execute(24,if(near){3}else{4},34963.0,0.0,0.0,0.0);
+  native_suit_gpu.execute(14,0,4.0,core.sint_to_float<f64>(if(near){near_n}else{count}),core.sint_to_float<f64>(index_type),0.0);
+ };
+ (interior<<1)+fabric
+};
+unit(i32,i32) suit_mesh_epoch=fn(finish,state){
+ if(finish==0){native_suit_gpu.execute(1,16,0.0,0.0,0.0,0.0);}
+ else{if((state>>1)!=0){native_suit_gpu.execute(1,17,0.0,0.0,0.0,0.0);};};
+};
+# OWNERSHIP: Use one persistent palette buffer; its updates borrow the native typed data only during the submission.
+unit(i32,std.utf8) suit_palette_binding=fn(binding,name){
+ unsafe{native_suit_gpu.block_binding(name.data,core.int_trunc<i32>(name.length),binding);};
+};
+unit(i32) suit_palette_prepare=fn(bytes){
+ suit_palette_binding(3,"ApolloJoints");
+ native_suit_gpu.execute(24,5,35345.0,0.0,0.0,0.0);
+ native_suit_gpu.execute(45,0,35345.0,core.sint_to_float<f64>(bytes),35048.0,0.0);
+};
+unit() suit_palette_update=fn{
+ native_suit_gpu.execute(24,5,35345.0,0.0,0.0,0.0);
+ native_suit_gpu.execute(42,6,35345.0,0.0,0.0,0.0);
+ native_suit_gpu.execute(43,5,35345.0,3.0,0.0,0.0);
+ native_suit_gpu.execute(44,0,8.0,0.0,0.0,0.0);
+};
+unit() suit_glove_submit=fn{
+ native_suit_gpu.execute(0,0,0.0,0.0,0.0,0.0);
+ native_suit_gpu.execute(46,23,7.0,0.0,0.0,0.0);
+ native_suit_gpu.execute(46,24,8.0,0.0,0.0,0.0);
+};
+i32(i32,i32) suit_frame_shader=fn(stage,mode){
+ i32 flags=suit_frame_flags(mode);
+ if(stage==0){
+  native_suit_gpu.execute(1,18,8.0,0.0,0.0,0.0);
+  native_suit_gpu.execute(6,12,0.0,0.0,0.0,0.0);
+  native_suit_gpu.execute(1,19,core.sint_to_float<f64>(flags&1),0.0,0.0,0.0);
+  0
+ }else{
+  i32 inside=if((flags&2)!=0){1}else{0};
+  native_suit_gpu.execute(1,20,core.sint_to_float<f64>(inside),0.0,0.0,0.0);
+  native_suit_gpu.execute(1,13,0.0,0.0,0.0,0.0);
+  native_suit_gpu.execute(1,17,0.0,0.0,0.0,0.0);
+  inside
+ }
+};
+unit(f64,f64,f64,f64,f64,f64) suit_helmet_shader=fn(fx,fy,fz,x,y,z){
+ native_suit_gpu.execute(8,21,fx,fy,fz,0.0);
+ native_suit_gpu.execute(8,22,x,y,z,0.0);
+};
+i32(i32,f64) suit_plume_shader=fn(stage,strength){
+ if(stage==0){
+  i32 present=suit_show_plume(strength);
+  if(present!=0){
+   native_suit_gpu.execute(10,0,0.0,0.0,0.0,0.0);
+   native_suit_gpu.execute(11,0,3042.0,1.0,0.0,0.0);
+   native_suit_gpu.execute(12,0,770.0,1.0,0.0,0.0);
+   native_suit_gpu.execute(6,12,strength,0.0,0.0,0.0);
+   native_suit_gpu.execute(1,11,0.0,0.0,0.0,0.0);
+   native_suit_gpu.execute(22,4,1.0,0.0,0.0,0.0);
+  };
+  present
+ }else{if(stage==1){
+  native_suit_gpu.execute(11,0,3042.0,0.0,0.0,0.0);
+  native_suit_gpu.execute(10,0,1.0,0.0,0.0,0.0);
+  0
+ }else{
+  native_suit_gpu.execute(9,2,0.0,0.0,0.0,0.0);
+  native_suit_gpu.execute(22,3,0.0,0.0,0.0,1.0);
+  0
+ }}
+};
+unit(i32,i32) suit_plume_draw=fn(joint,count){
+ native_suit_gpu.execute(9,0,0.0,0.0,0.0,0.0);
+ native_suit_gpu.execute(47,3,core.sint_to_float<f64>(joint),0.0,0.0,0.0);
+ native_suit_gpu.execute(13,0,4.0,0.0,core.sint_to_float<f64>(count),0.0);
+};
 view_math=extern wasm "apollo_camera_math" {unit(f64,f64,f64,f64) result;};
 unit(f64,f64) suit_camera_basis=fn(heading,tilt){
  f64 heading_cos,f64 heading_sin=camera_trig.camera_basis(heading);

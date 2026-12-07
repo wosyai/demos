@@ -343,6 +343,11 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   slot=>{if(resources[slot]==null)resources[slot]=gl.createBuffer();},
   (slot,target,usage)=>gl.bufferData(target,resources[slot],usage),
   (slot,target,offset)=>gl.bufferSubData(target,offset,resources[slot]),
+  (slot,target,index)=>gl.bindBufferBase(target,index,resources[slot]),
+  (_,unit)=>gl.activeTexture(gl.TEXTURE0+unit),
+  (_,target,bytes,usage)=>gl.bufferData(target,bytes,usage),
+  (loc,source)=>gl.uniform3uiv(loc,resources[source]),
+  (slot,x,y,z,w)=>gl.vertexAttribI4ui(slot,x,y,z,w),
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
@@ -350,17 +355,22 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
  ];
  return {
   execute(opcode,slot,x,y,z,w){
-   const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15||opcode===16||opcode===24||opcode===27||opcode===30||opcode===34||opcode===36||(opcode>=40&&opcode<=42);
-   const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8)||(opcode>=37&&opcode<=39);
-   const copiedSource=opcode===37||opcode===38,byteSource=opcode===41||opcode===42;
+   const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15||opcode===16||opcode===24||opcode===27||opcode===30||opcode===34||opcode===36||(opcode>=40&&opcode<=43);
+   const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8)||(opcode>=37&&opcode<=39)||opcode===46;
+   const copiedSource=opcode===37||opcode===38||opcode===46,byteSource=opcode===41||opcode===42;
    if(!command||(resource&&!(slot in resources))||(uniform&&!(slot in locations))||
       (copiedSource&&(!Number.isInteger(x)||!(x in resources)))||
-      (byteSource&&!ArrayBuffer.isView(resources[slot])))
+      (byteSource&&!ArrayBuffer.isView(resources[slot]))||
+      (opcode===46&&(!(resources[x] instanceof Uint32Array)||resources[x].length!==3)))
     throw new RangeError("Invalid native WebGL opcode or slot");
-   return command(resource||opcode===22||opcode===31||opcode===32?slot:(locations[slot]??null),x,y,z,w);
+   return command(resource||opcode===22||opcode===31||opcode===32||opcode===47?slot:(locations[slot]??null),x,y,z,w);
   },
   attribute(index,count,type,normalized,stride,offset){
    gl.enableVertexAttribArray(index);gl.vertexAttribPointer(index,count,type,Boolean(normalized),stride,offset);
+  },
+  bindBlock(binding,name){
+   if(!Number.isInteger(binding)||binding<0)throw new RangeError("Invalid native WebGL block binding");
+   gl.uniformBlockBinding(program,gl.getUniformBlockIndex(program,name),binding);
   },
   defineUniform(slot,name){
    if(slot<0||slot>=256||slot in locations)throw new RangeError("Invalid native WebGL location declaration");
@@ -391,6 +401,10 @@ export function nativeWebGLDispatch(){
    define_uniform(pointer,length,slot){
     if(!receiver||!memory||length<1||length>4096)throw new Error("Invalid native WebGL location declaration");
     receiver.defineUniform(slot,utf8.decode(new Uint8Array(memory.buffer,pointer,length)));
+   },
+   block_binding(pointer,length,slot){
+    if(!receiver||!memory||length<1||length>4096)throw new Error("Invalid native WebGL block name");
+    receiver.bindBlock(slot,utf8.decode(new Uint8Array(memory.buffer,pointer,length)));
    },
    query(id){
     if(!receiver)throw new Error("Native WebGL observation outside a submission");
@@ -1735,11 +1749,12 @@ export async function bindRelayParts(module,links) {
 // Typed browser-facing Apollo ports.
 
 export async function bindApolloHandPolicy(module,links){
+ const nativeGraphics=nativeWebGLDispatch();
  let handInput,palette,shift,orientation,held,wireAddress,wireLanes,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls,catalogGroups;
  let digitRows,posePorts,gloveTags,gloveWords;
  const nameDecoder=new TextDecoder();
  const viewBasis=new Float64Array(4);
- const instance=await WebAssembly.instantiate(module,{...links,
+ const instance=await WebAssembly.instantiate(module,{...nativeGraphics.imports,...links,
  apollo_solve_view:{
   read:(...args)=>posePorts.read(...args),pose_fact:(...args)=>posePorts.poseFact(...args),joint_index(prefix,prefixLength,suffix,suffixLength){
    const memory=wasm.memory.buffer;
@@ -1808,7 +1823,7 @@ export async function bindApolloHandPolicy(module,links){
    held={handle:[hx,hy,hz],wrist:[x,y,z],palm:[px,py,pz],weight,closure,phase};
   }
  }});
- const wasm=instance.exports;wasm._start();wasm.arm_wire();
+ const wasm=instance.exports;nativeGraphics.attach(wasm.memory);wasm._start();wasm.arm_wire();
  const armWire=()=>new Float64Array(wasm.memory.buffer,wireAddress,wireLanes);
  function receiveCatalog(emit,sink,controls){
   const rows=catalogRows=[],groups=catalogGroups=[];catalogMaterials=[];catalogControls=controls;
@@ -1877,6 +1892,8 @@ export async function bindApolloHandPolicy(module,links){
   helmetPaletteBound:wasm.suit_helmet_palette_bound,
   paletteFloats:wasm.suit_palette_floats,
   pressureGrip:(stock,flags)=>[0,1].map(lane=>wasm.suit_grip_lane(stock,flags,lane)),
+  nativeView:{withPort:nativeGraphics.withNativePort,locations:wasm.suit_view_locations,submit:wasm.suit_view_submit,lens:wasm.suit_view_lens,mesh:wasm.suit_mesh_submit,meshEpoch:wasm.suit_mesh_epoch,palettePrepare:wasm.suit_palette_prepare,paletteUpdate:wasm.suit_palette_update,
+   glove:wasm.suit_glove_submit,frame:wasm.suit_frame_shader,helmet:wasm.suit_helmet_shader,plume:wasm.suit_plume_shader,plumeDraw:wasm.suit_plume_draw},
   suitPass:{defaults:()=>Array.from({length:7},(_,i)=>wasm.suit_draw_defaults(i)),flags:wasm.suit_frame_flags,seatMode:wasm.suit_seat_mode,equip:wasm.suit_add_equipment,plumes:wasm.suit_plume_joints,grip:wasm.suit_active_grip,cull:wasm.suit_cull,mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,baked:wasm.suit_baked_span,bakedBytes:wasm.suit_baked_bytes,unlitEarth:()=>Float32Array.from([0,1,2,3],wasm.suit_unlit_earth),plume:wasm.suit_show_plume},
   arm:{
    affine(...values){wasm.arm_affine(...values);return armResult;},
@@ -2250,15 +2267,15 @@ export async function loadApolloBody(gl,url,rig,vertex,fragment,assets){
 
 function renderAvatar(gl,pose,meshes,hasEquipment,vertex,fragment,stock=false){
  const p=compileWebGLProgram(gl,vertex,fragment);
- const U=Object.fromEntries(['eye','basis','optics','roll','depthClip','sunDirection','firstPerson','stockEyeSeat','plume','interiorOptic','helmetInteriorPart','helmetForward','stockVisorCenter','baseColor','baked','mapped','albedo','pressureFabric','activeGrip','leftPressureGlove','rightPressureGlove'].map(n=>[n,gl.getUniformLocation(p,n)]));
- const S=stock?Object.fromEntries(['stationSun','sunMap','detailedShadow','earthLighting'].map(n=>[n,gl.getUniformLocation(p,n)])):null;
+ const native=pose.rig.handPolicy.nativeView,viewResources=Array(9).fill(null);
+ const viewPort=nativeWebGLPort(gl,p,[],viewResources);
+ native.withPort(viewPort,native.locations,+stock);
  const gloveMasks=pose.gloveMasks;
- gl.useProgram(p);
- gl.uniform3uiv(U.leftPressureGlove,gloveMasks[0]);gl.uniform3uiv(U.rightPressureGlove,gloveMasks[1]);
- const pass=pose.rig.handPolicy.suitPass,unlitEarth=pass.unlitEarth();
- const UBO=3, TEX=8, palette=gl.createBuffer();
- gl.uniformBlockBinding(p,gl.getUniformBlockIndex(p,'ApolloJoints'),UBO);
- gl.bindBuffer(gl.UNIFORM_BUFFER,palette);gl.bufferData(gl.UNIFORM_BUFFER,pose.palette.byteLength,gl.DYNAMIC_DRAW);
+ viewResources[7]=gloveMasks[0];viewResources[8]=gloveMasks[1];
+ try{native.withPort(viewPort,native.glove);}finally{viewResources[7]=null;viewResources[8]=null;}
+ const pass=pose.rig.handPolicy.suitPass,absentEarth=[0,0,0,0];
+ viewResources[5]=gl.createBuffer();
+ native.withPort(viewPort,native.palettePrepare,pose.palette.byteLength);
  if(pass.equip(hasEquipment))meshes.push(...rigidMesh(gl,pose.rig.handPolicy,createEquipment(pose.rig.neutralControls(),pose.rig.handPolicy)));
  const plume=createPlume(gl,pose.rig.handPolicy.plumeMeshReceipt());
  const defaults=pass.defaults(),sun=defaults.slice(0,3),rollBasis=defaults.slice(3,5),clip=defaults.slice(5);
@@ -2269,81 +2286,50 @@ function renderAvatar(gl,pose,meshes,hasEquipment,vertex,fragment,stock=false){
   stockEyeSeat:stock,
   draw(frame,{camera, optics, thirdPerson=false, sunDirection=sun, roll=rollBasis,stationSun=false,earthLighting,shadowDetail=false,depthClip=clip,...opts}){
    last=pose.solve(frame,opts);visor=null;
-   gl.useProgram(p);gl.uniform3fv(U.eye,camera.eye);
-   const mode=pass.seatMode(thirdPerson,Boolean(opts.cameraTransfer),stock,frame[32]),flags=pass.flags(mode);
-   gl.uniform2f(U.activeGrip,pass.grip(mode,last.pressureGrip[0]),pass.grip(mode,last.pressureGrip[1]));
-   if(S){
-    gl.uniform1i(S.sunMap,2);
-    gl.uniform1i(S.stationSun,Number(stationSun));
-    if(stationSun){
-     gl.uniform1i(S.detailedShadow,Number(shadowDetail));
-     gl.uniform4fv(S.earthLighting,earthLighting??unlitEarth);
-    }
-   }
-   const basis=pose.rig.handPolicy.cameraBasis(camera.yaw,camera.pitch);
-   gl.uniform4f(U.basis,basis[0],basis[1],basis[2],basis[3]);
-   gl.uniform2fv(U.depthClip,depthClip);gl.uniform2fv(U.optics,optics);gl.uniform2fv(U.roll,roll);gl.uniform3fv(U.sunDirection,sunDirection);
-   gl.uniform1i(U.albedo,TEX);gl.uniform1f(U.plume,0);gl.uniform1i(U.firstPerson,flags&1);
-   gl.bindBuffer(gl.UNIFORM_BUFFER,palette);gl.bufferSubData(gl.UNIFORM_BUFFER,0,last.palette);
-   gl.bindBufferBase(gl.UNIFORM_BUFFER,UBO,palette);gl.activeTexture(gl.TEXTURE0+TEX);
-   const fullInterior=(flags&2)!==0;
-   gl.uniform1i(U.stockEyeSeat,Number(fullInterior));
-   gl.uniform1i(U.interiorOptic,0);gl.uniform1i(U.helmetInteriorPart,0);
-   if(fullInterior){
-    gl.uniform3fv(U.helmetForward,last.helmetForward);
-    // The original, hash-registered visor and lining share rigid Chest slot 5.
-    // +X is outward; coordinates are within the clear stock visor bounds.
+   const mode=pass.seatMode(thirdPerson,Boolean(opts.cameraTransfer),stock,frame[32]);
+   native.withPort(viewPort,native.submit,mode,+stock,+stationSun,+shadowDetail,+Boolean(earthLighting),
+    ...camera.eye,camera.yaw,camera.pitch,...optics,...roll,...depthClip,...sunDirection,
+    ...last.pressureGrip,...(earthLighting??absentEarth));
+   native.withPort(viewPort,native.frame,0,mode);
+   viewResources[6]=last.palette;
+   try{native.withPort(viewPort,native.paletteUpdate);}finally{viewResources[6]=null;}
+   if(native.withPort(viewPort,native.frame,1,mode)){
     const hand=pose.rig.handPolicy,[, ...point]=hand.helmetAnchor();
-    gl.uniform3fv(U.stockVisorCenter,hand.arm.transform(last.palette.subarray(hand.helmetPaletteBound(0),hand.helmetPaletteBound(1)),point));
+    const center=hand.arm.transform(last.palette.subarray(hand.helmetPaletteBound(0),hand.helmetPaletteBound(1)),point);
+    native.withPort(viewPort,native.helmet,...last.helmetForward,...center);
    }
-   let lining=0, fabric=false;
-   gl.uniform1i(U.pressureFabric,0);
+   let materialState=0;
+   native.withPort(viewPort,native.meshEpoch,0,materialState);
    for(const m of meshes){
     const command=pass.mesh(mode,Boolean(m.first),m.flags,Boolean(m.nearElements));
     if(command===1){visor=m;continue;}
     if(command===0)continue;
-    const inside=command>>>4;
-    if(inside!==lining){gl.uniform1i(U.helmetInteriorPart,inside);lining=inside;}
-    const useFabric=(command&4)!==0;
-    if(useFabric!==fabric){gl.uniform1i(U.pressureFabric,useFabric);fabric=useFabric;}
-    gl.bindVertexArray(m.vao);
-    if(m.tex)gl.bindTexture(gl.TEXTURE_2D,m.tex);
-    gl.uniform1i(U.mapped,Boolean(m.tex));gl.uniform1i(U.baked,Boolean(m.baked));
-    if(m.baked){
-     gl.vertexAttrib4f(4,1,0,0,0);
-     const cull=pass.cull(mode)&&!gl.isEnabled(gl.CULL_FACE);
-     if(cull)gl.enable(gl.CULL_FACE);
-     const range=m.ranges?.[pass.range(mode,Boolean(last.detailedHand))];
-     const args=[thirdPerson,m.len,m.nearCount,m.closeCount,range?.[0]??-1,range?.[1]??0];
-     gl.drawElements(gl.TRIANGLES,pass.baked(0,...args),gl.UNSIGNED_SHORT,pass.bakedBytes(...args));
-     if(cull)gl.disable(gl.CULL_FACE);
-    }else{
-     gl.uniform4fv(U.baseColor,m.color);
-     const near=(command&8)!==0;
-     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,near?m.nearElements:m.elements);
-     gl.drawElements(gl.TRIANGLES,near?m.nearCount:m.len,m.kind,0);
+    viewResources[0]=m.vao;viewResources[1]=m.tex;viewResources[3]=m.nearElements;viewResources[4]=m.elements;
+    const range=m.ranges?.[pass.range(mode,Boolean(last.detailedHand))];
+    try{
+     materialState=native.withPort(viewPort,native.mesh,materialState,mode,command,+Boolean(m.baked),+Boolean(m.tex),
+      +thirdPerson,m.len,m.nearCount??0,m.closeCount??0,range?.[0]??-1,range?.[1]??0,m.kind??0,...(m.color??absentEarth));
+    }finally{
+     viewResources[0]=null;viewResources[1]=null;viewResources[3]=null;viewResources[4]=null;
     }
    }
-   if(lining)gl.uniform1i(U.helmetInteriorPart,0);
-   if(pass.plume(last.plume)){
-    gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
-    gl.uniform1f(U.plume,last.plume);gl.uniform1i(U.baked,0);gl.vertexAttrib4f(4,1,0,0,0);
+   native.withPort(viewPort,native.meshEpoch,1,materialState);
+   if(native.withPort(viewPort,native.plume,0,last.plume)){
     for(const m of plumes){
-     gl.bindVertexArray(m.vao);gl.vertexAttribI4ui(3,m.joint,0,0,0);
-     gl.drawArrays(gl.TRIANGLES,0,m.len);
+     viewResources[0]=m.vao;
+     try{native.withPort(viewPort,native.plumeDraw,m.joint,m.len);}finally{viewResources[0]=null;}
     }
-    gl.disable(gl.BLEND);gl.depthMask(true);
+    native.withPort(viewPort,native.plume,1,0);
    }
-   gl.bindVertexArray(null);gl.vertexAttrib4f(3,0,0,0,1);
+   native.withPort(viewPort,native.plume,2,0);
   },
   drawInteriorVisor(){
-   if(!visor)return;
-   gl.useProgram(p);gl.uniform1i(U.baked,0);gl.uniform1f(U.plume,0);
-   gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-   gl.bindVertexArray(visor.vao);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,visor.elements);
-   gl.uniform1i(U.interiorOptic,1);gl.uniform4fv(U.baseColor,visor.color);
-   gl.drawElements(gl.TRIANGLES,visor.len,visor.kind,0);
-   gl.disable(gl.BLEND);gl.depthMask(true);gl.uniform1i(U.interiorOptic,0);gl.bindVertexArray(null);
+   viewResources[0]=visor?.vao??null;viewResources[1]=visor?.elements??null;
+   try{
+    native.withPort(viewPort,native.lens,+Boolean(visor),visor?.len??0,visor?.kind??0,...(visor?.color??absentEarth));
+   }finally{
+    viewResources[0]=null;viewResources[1]=null;
+   }
   },
   diagnostics:()=>last?.joints,
  };
