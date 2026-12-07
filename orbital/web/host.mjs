@@ -795,21 +795,18 @@ function useNearbyEquipment(){
 syncDesktopHint();
 function clearPointers(){pointerPolicy?.pointer_reset();menuPolicy?.flight_thumb_style(-1,0,0,0);invalidatePresentedPick();}
 function tryEquipment(clientX,clientY){
- if(!sceneRender.selection(0,active,canPlay(),!!lastPickCamera))return;
- const bounds=canvas.getBoundingClientRect(),shown=lastPickCamera.rect;
- const pick=pointerPolicy.pick_from_presented(gl.isContextLost(),lastPickCamera.w,lastPickCamera.h,canvas.width,canvas.height,
-    shown.left,shown.top,shown.width,shown.height,bounds.left,bounds.top,bounds.width,bounds.height,clientX,clientY);
- if(pick<0){invalidatePresentedPick();return;}
- if(!pick)return;
- const x=pickNdc[0],y=pickNdc[1];
- const {eye,basis,optics,roll}=lastPickCamera;
- const result=pointerPolicy.presented_ray(x,y,...eye,...basis,...optics,...roll);
- const effect=sceneRender.selection(1,result,engine.world_pick_blocked(),pickFrame?.[8]??0,!!pickEquipment);
- if(effect===1)receiveFixtureAction(result);
- if(effect===2){
-  const selected=pickEquipment(x,y,lastPickCamera,pickFrame);
-  if(sceneRender.selection(2,selected))engine.equipment_activate(selected);
- }
+ const q=lastPickCamera;
+ sceneRender.dispatchSelection([
+  (_id,x,y)=>{
+   const bounds=canvas.getBoundingClientRect(),shown=q.rect;
+   return pointerPolicy.pick_from_presented(gl.isContextLost(),q.w,q.h,canvas.width,canvas.height,
+    shown.left,shown.top,shown.width,shown.height,bounds.left,bounds.top,bounds.width,bounds.height,x,y);
+  },
+  invalidatePresentedPick,
+  ()=>pointerPolicy.presented_ray(...pickNdc,...q.eye,...q.basis,...q.optics,...q.roll),
+  engine.world_pick_blocked,receiveFixtureAction,()=>pickEquipment(...pickNdc,q,pickFrame),
+  engine.equipment_activate,
+ ],active,canPlay(),!!q,pickFrame?.[8]??0,!!pickEquipment,clientX,clientY);
 }
 function nativeTouchRosterDown(e){
  const group=menuDOM.observeFocus(e.target?.closest?e.target:null,menuPolicy.touch_event_group);

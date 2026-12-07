@@ -13,6 +13,7 @@ browser=extern wasm "render_scene_browser" {
  f64(i32) indexed_motion;
  i32(i32) indexed_ready;
  unit(i32,i32,i32,i32,i32) indexed_plan;
+ i32(i32,i32,f64,f64) selection_event;
 };
 native_gl=extern wasm "native_webgl" {
  unit(i32,i32,f64,f64,f64,f64) execute;
@@ -790,6 +791,22 @@ i32(i32,i32,i32,i32,i32) scene_selection=fn(op,a,b,c,gpu){
  if(op==0){if(a!=0&&b!=0&&c!=0){1}else{0}}else{
  if(op==1){if(a!=0){1}else{if(b!=0){0}else{if(c!=0&&gpu!=0){2}else{0}}}}
  else{if(op==2){if(a!=0){1}else{0}}else{0}}}
+};
+unit(i32,i32,i32,i32,i32,f64,f64) scene_dispatch_selection=fn(active,playing,present,ready,gpu,x,y){
+ if(scene_selection(0,active,playing,present,0)!=0){
+  i32 point=browser.selection_event(0,0,x,y);
+  if(point<0){browser.selection_event(1,0,0.0,0.0);}
+  else{if(point>0){
+   i32 physical=browser.selection_event(2,0,0.0,0.0);
+   i32 blocked=browser.selection_event(3,0,0.0,0.0);
+   i32 action=scene_selection(1,physical,blocked,ready,gpu);
+   if(action==1){browser.selection_event(4,physical,0.0,0.0);}
+   else{if(action==2){
+    i32 selected=browser.selection_event(5,0,0.0,0.0);
+    if(scene_selection(2,selected,0,0,0)!=0){browser.selection_event(6,selected,0.0,0.0);};
+   };};
+  };};
+ };
 };
 i32 material_mip_levels=10;
 i32 atlas_side=0;
