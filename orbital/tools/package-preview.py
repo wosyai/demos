@@ -112,6 +112,7 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         str(root/'web/browser-boundary.mjs'),str(wasm['opening_shell'].resolve(strict=True)),
         str(wasm['audio'].resolve(strict=True))],cwd=root,check=True)
     render_env={**os.environ,'ORBITAL_RENDER_SCENE_WASM':str(wasm['render_scene'].resolve(strict=True)),
+                'ORBITAL_POINTER_WASM':str(wasm['pointer'].resolve(strict=True)),
                 'ORBITAL_CONTACT_WASM':str(wasm['contact_layout'].resolve(strict=True))}
     for verifier in ('verify-pick-pass.mjs','verify-contact-layout.mjs'):
         subprocess.run([node,str(root/'tools'/verifier)],cwd=root,env=render_env,check=True)

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindSceneRenderPolicy} from '../web/browser-boundary.mjs';
+import {bindPointerIntent,bindSceneRenderPolicy,equipmentPicker} from '../web/browser-boundary.mjs';
 
 const wasm=readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
 const policy=await bindSceneRenderPolicy(wasm);
@@ -21,3 +21,25 @@ seen.length=0;
 assert.throws(()=>policy.executePick(port,()=>{throw Error('draw failed');},restore,[...viewport,...pose]),/draw failed/);
 assert.deepEqual(seen.slice(-3),reset);
 console.log('PASS pick viewport, camera, pass order, hit delivery and failure restoration');
+const pointer=await bindPointerIntent(readFileSync(process.env.ORBITAL_POINTER_WASM??
+ new URL('../components/pointer/.wosy/artifacts/pointer/dev/main/main',import.meta.url)),()=>{},()=>{},()=>{},()=>{},()=>{});
+const glLog=[],uniform=new Map();
+let red=255;
+const gl=new Proxy({
+ FRAMEBUFFER:36160,RENDERBUFFER:36161,RGBA:6408,UNSIGNED_BYTE:5121,COLOR:6144,DEPTH:6145,
+ checkFramebufferStatus:()=>36053,createFramebuffer:()=>"pick target",createRenderbuffer:()=>({}),
+ getUniformLocation:(_program,name)=>name,uniform1i:(name,value)=>uniform.set(name,value),
+ readPixels(x,y,w,h,format,type,array){glLog.push(['read',x,y,w,h,format,type]);array[0]=red;}
+},{get(base,method){return base[method]??((...args)=>glLog.push([method,...args]));}});
+const draws=[],stagedRows=new Float32Array(15);
+stagedRows.set([37,1,2,3,4,5,6],8);
+const device=equipmentPicker(gl,{p:'pick program'},(_program,mode)=>draws.push([mode,uniform.get('equipmentId')]),pointer,policy);
+const cam={w:960,h:540,eva:true,eye:[1,2,3],basis:[0,0,0,1],optics:[1.5,2],roll:[1,0],depthClip:[1.0003,.08],
+ drawOccluder:()=>draws.push(['occluder',uniform.get('equipmentId')])};
+assert.equal(device(-.25,.1,cam,stagedRows),37);
+assert.deepEqual(draws.splice(0),[['occluder',0],[true,37]]);
+assert.deepEqual(glLog.findLast(row=>row[0]==='read'),['read',0,0,1,1,6408,5121]);
+assert.deepEqual(glLog.slice(-2),[['bindFramebuffer',36160,null],['viewport',0,0,960,540]]);
+red=0;
+assert.equal(device(0,0,cam,stagedRows),0);
+console.log('PASS actual scene and pointer WASM select only an unoccluded readback');
