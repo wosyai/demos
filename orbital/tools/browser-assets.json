@@ -523,7 +523,7 @@
     "moon-relief.webp": "6f8448744d3387cbf1dd73ae3ec7bc57d321ca89b3bc00ef6016f9226218825f",
     "pressure-skin.jpg": "f4fc5fd5bf75ed8e215b1230902a01ef19caefd095e8763523fdc31c85cb42ca",
     "relay-debris.mesh": "d177323c7df79a7801dd007e1377ed026394629716fa24070aa3f28f8934891d",
-    "spacecraft-art.mesh": "5cc97210b5cbe56f361707ba12bbb070e23915b85f68785725b43d29c1c5835b",
+    "spacecraft-art.mesh": "09d5c7b2559890722d0c0dd00c079ba15c3547cf5e4a2bfdd6b24f9910cfc7ff",
     "surfaces.jpg": "d5d73a93822733a78034061c4abe2bbe6807c57934d1ea792b0074594494d37e",
     "thermal-panel.jpg": "76848c762e6d96ac2fdc9ffa8c20bcd521a95e6bae6253cd9674cecc045f6fc0",
     "woby-original-chalk.webp": "2a646aaa9eb14e757c93d520f7c3ba6ce0cb0b8337bd06ccd69853df54fbff0d",
@@ -536,7 +536,7 @@
   "source_assets": {
     "spacecraft-art.mesh": {
       "recipe": "tools/bake-rack-faces.py",
-      "recipe_sha256": "238d81e4e5b1f9e6abb04e10dd073699f68c3deddecf5ae614383a252c62bd46",
+      "recipe_sha256": "029f1b84e92358b57d3b0b77bfa4a8e1116ad7d66d481db42e8c2e90811a3d77",
       "baseline": "b8b7bffec5159bad53bdcbaa1247284e3874ead0",
       "baseline_sha256": "beabad87c0890b62813b91e280ad6d4035ff64f521850fbf9d15144f3d6e57f7"
     },

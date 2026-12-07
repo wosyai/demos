@@ -56,7 +56,7 @@ def rack(rec, style, rows, _frame_count):
                   (right,y,side*deep),(right,y,side*shallow)]
         quad(points if side > 0 else points[::-1], color)
 
-    def cable(points, side, color, full_profile=True):
+    def cable(points, side, color, depth_segments=2):
         # Two crossing strips per span give the cable a usable silhouette from
         # head-on and from oblique views, with shared joints instead of open gaps.
         gauge = .023
@@ -72,7 +72,7 @@ def rack(rec, style, rows, _frame_count):
                 return x,y,side*(z+sign*.029)
             return x+sign*dx,y+sign*dy,side*z
         for i in range(len(points)-1):
-            for depth in ((False,True) if full_profile else (False,)):
+            for depth in ((False,True) if i < depth_segments else (False,)):
                 q = [strip_end(i,-1,depth),strip_end(i+1,-1,depth),
                      strip_end(i+1,1,depth),strip_end(i,1,depth)]
                 shade = color if not depth else tuple(c*.66 for c in color[:3])+(color[3],)
@@ -119,9 +119,13 @@ def rack(rec, style, rows, _frame_count):
         dest = y + (.51 if row < rows/2 else -.51)*height
         # A real connection: tray-side plug -> a bowed lead -> power rail.
         core = (.67,.39,.18,.649) if style != "cooling" else (.25,.55,.43,.649)
-        cable([(.52,y,.82),(.70,(y+dest)/2,.89),(.85,dest,.95)],side,core)
+        # The compact Relay bay has one fewer spare quad. Fork thickness
+        # still shows at the curved shoulder; reserve its last quad for a
+        # real seat at the opposite (power-bus) end, rather than a loose lead.
+        slim = spare == 5
+        cable([(.52,y,.82),(.70,(y+dest)/2,.89),(.85,dest,.95)],side,core,1 if slim else 2)
         panel(2,side,(.466,y-.052,.548,y+.052),.16,FRAME)
-        used = 5
+        used = 4 if slim else 5
         if spare >= 7:
             second = (row+max(1,rows//2))%rows
             y2 = -.78 + (second+.52)*height
@@ -129,7 +133,7 @@ def rack(rec, style, rows, _frame_count):
             signal = (.68,.51,.22,.649) if style == "cooling" else (.33,.57,.62,.649)
             # The thin signal lead starts flush with another module and ends
             # on the rail; it has a flat profile like a short ribbon cable.
-            cable([(.51,y2,.79),(.66,y2,.87),(.85,dst2,.95)],side,signal,False)
+            cable([(.51,y2,.79),(.66,y2,.87),(.85,dst2,.95)],side,signal,0)
             used += 2
         if used < spare:
             panel(2,side,(.81,dest-.06,.90,dest+.06),.027,FRAME)
