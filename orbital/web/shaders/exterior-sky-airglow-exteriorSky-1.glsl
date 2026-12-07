@@ -70,42 +70,59 @@ vec3 orbitalStars(vec3 ray) {
  float curl=dustCloud(q*6.6+vec3(2.3,6.2,1.8));
  float latitude=dot(q,axis)+(contour-.5)*.20+(curl-.5)*.11;
  float longitude=dot(q,coreDir);
- float band=exp(-abs(latitude)*5.4);
- float envelope=exp(-abs(latitude)*2.40);
- float core=smoothstep(.40,.99,longitude)*band;
+ vec3 tangent=normalize(cross(axis,coreDir));
+ float along=dot(q,tangent);
+ // Broad emission, not a bright noise pattern with holes cut out of it.
+ // A softer, wider skirt underlies three elongated, overlapping currents.
+ float positiveEnd=smoothstep(-.66,.43,along);
+ float width=mix(.093,.20,positiveEnd);
+ float across=latitude/width;
+ float envelope=exp(-.72*abs(across));
+ float band=exp(-.98*across*across);
+ float core=smoothstep(.49,.995,longitude)*band;
 
- vec3 p=q*10.+vec3(3.4,5.7,7.2);
+ // Stretch turbulence along the flow. It only adds and shapes detail
+ // within the emission; it never drives an inverted extinction mask.
+ vec3 p=vec3(along*5.1,latitude*17.2,longitude*7.2)+vec3(3.4,5.7,7.2);
  float clumps=dustCloud(p);
- float folds=resolvedDust(p.yzx*2.06+vec3(2.7,9.1,4.8),angularPixel,21.);
- float wisps=resolvedDust(p.zxy*4.55+vec3(5.3,2.2,1.7),angularPixel,46.);
- float filament=resolvedDust(p*9.6+vec3(8.1,1.2,3.7),angularPixel,96.);
- float grain=resolvedDust(p.yzx*20.7+vec3(7.1,4.5,2.2),angularPixel,207.);
- float grit=resolvedDust(p.zxy*42.3+vec3(.9,7.7,3.0),angularPixel,423.);
- float lace=resolvedDust(p*85.+vec3(2.2,7.7,12.0),angularPixel,850.);
- float thread=resolvedDust(p.yzx*166.+vec3(5.8,1.2,3.7),angularPixel,1660.);
- float fine=.43*filament+.26*grain+.19*grit+.08*lace+.04*thread;
- float coarse=.31*clumps+.38*folds+.31*wisps;
- float plume=.37+.63*smoothstep(.24,.73,coarse);
- // Dark interstellar lanes cut through the glowing volume rather than
- // painting alternating coloured splotches over it.
- float extinction=smoothstep(.35,.72,.56*coarse+.44*fine);
- float rift=1.-smoothstep(.018,.112,abs(coarse-(.438+.06*(fine-.5))));
- float opacity=band*clamp(.52*(1.-extinction)+.58*rift,0.,1.);
- float texture=clamp(1.+1.15*(fine-.5),.55,1.38);
- float knots=smoothstep(.50,.78,coarse+.24*(fine-.5));
- float radiantCore=pow(core,1.45)*(.37+.63*smoothstep(.31,.72,coarse+.46*(fine-.5)));
- float glow=(.095*envelope+.38*band+core*(.68+.57*knots))*plume*(1.-.88*opacity)*texture;
- glow+=.78*radiantCore*(1.-.91*opacity);
- float coreColour=core*(.74+.26*contour);
- vec3 cool=vec3(.12,.31,.79);
- vec3 bridge=vec3(.36,.26,.63);
- vec3 hot=mix(vec3(1.06,.74,.60),vec3(1.18,1.02,.85),smoothstep(.18,.67,radiantCore));
- vec3 pigment=mix(mix(cool,bridge,smoothstep(.10,.59,band)),hot,smoothstep(.20,.85,coreColour));
- vec3 dusk=vec3(.012,.022,.041);
- // A soft sky glow biases navy; warm central dust lifts toward pearl.
- vec3 nebula=dusk+vec3(.011,.022,.040)*envelope+pigment*(.93*glow/(1.+glow*.72));
+ float folds=resolvedDust(p.yzx*2.0+vec3(2.7,9.1,4.8),angularPixel,34.);
+ float wisps=resolvedDust(p.zxy*3.8+vec3(5.3,2.2,1.7),angularPixel,65.);
+ float filament=resolvedDust(p*6.9+vec3(8.1,1.2,3.7),angularPixel,119.);
+ float grain=resolvedDust(p.yzx*14.+vec3(7.1,4.5,2.2),angularPixel,241.);
+ float grit=resolvedDust(p.zxy*29.+vec3(.9,7.7,3.0),angularPixel,499.);
+ float lace=resolvedDust(p*54.+vec3(2.2,7.7,12.0),angularPixel,928.);
+ float fine=.39*filament+.30*grain+.20*grit+.11*lace;
+ float structure=.26*clumps+.36*folds+.24*wisps+.14*fine;
+ float current=across-(.29*(clumps-.5)+.17*(folds-.5));
+ float spine=exp(-2.6*(current+.12)*(current+.12));
+ float curlA=across-.48-.60*(contour-.5)-.16*(wisps-.5);
+ float curlB=across+.57+.50*(curl-.5)+.16*(wisps-.5);
+ float filamentA=exp(-4.0*curlA*curlA);
+ float filamentB=exp(-3.2*curlB*curlB);
+ float threads=.59*spine+.21*filamentA+.20*filamentB;
+ float localCore=pow(smoothstep(.57,.995,longitude),1.7)*mix(.37,1.13,positiveEnd);
+ float body=.16*envelope+.33*band+localCore*(.28*band+.88*threads);
+ float ridge=.54*folds+.26*wisps+.20*fine;
+ float trailA=across+.11-.87*(clumps-.5)-.42*(folds-.5)-.22*(grain-.5);
+ float trailB=across-.36+.68*(contour-.5)+.31*(wisps-.5)+.16*(grit-.5);
+ float wispyDust=.29*exp(-6.8*abs(trailA))+.20*exp(-7.4*abs(trailB));
+ float glow=(body*(.32+1.10*structure)*(1.+.63*(fine-.5))
+           +(.30+.75*localCore)*threads*smoothstep(.41,.78,ridge))
+            *(1.-wispyDust);
 
- float concentration=clamp(.27*envelope+.63*band+.56*core,0.,1.);
+ // Cool diffuse light wraps the warm core. Let the strongest concentrations
+ // turn pale peach while keeping the base navy and not turning it white.
+ vec3 dusk=vec3(.009,.017,.041);
+ vec3 cool=vec3(.13,.29,.70);
+ vec3 rose=vec3(.50,.30,.48);
+ vec3 hot=mix(vec3(1.03,.67,.54),vec3(1.09,.92,.78),smoothstep(.39,.97,glow));
+ float warmth=smoothstep(.11,.75,localCore*threads*(.95+.23*structure));
+ vec3 pigment=mix(mix(cool,rose,smoothstep(.26,.94,band)),hot,warmth);
+ vec3 nebula=dusk+vec3(.010,.020,.036)*envelope+pigment*(.94*glow/(1.+.80*glow));
+ // Extinction applies gently to the most distant stars, not to the cloud
+ // itself or the crisp, foreground star population.
+ float opacity=.24*band*(.62+.38*structure);
+ float concentration=clamp(.31*envelope+.69*band+.60*core,0.,1.);
  vec3 distant=starPopulation(uv,gx,gy,vec2(2048.,1024.),71.3,mix(.020,.44,concentration),.54)
             +starPopulation(uv,gx,gy,vec2(4096.,2048.),91.6,mix(.024,.51,concentration),.30);
  vec3 sky=nebula+distant*(1.-.65*opacity);

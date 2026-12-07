@@ -48,9 +48,9 @@ def render(view,variant=program):
 
 comparisons=[]
 for label,view,range_ in (
-    ('portrait beside the moon',(1.18,.605,.82),(40,57)),
-    ('zoom beside the moon',(1.18,.605,.29),(70,95)),
-    ('wide beside the moon',(1.18,.605,1.45),(29,42)),
+    ('portrait beside the moon',(1.18,.605,.82),(31,52)),
+    ('zoom beside the moon',(1.18,.605,.29),(67,95)),
+    ('wide beside the moon',(1.18,.605,1.45),(20,39)),
 ):
  pixels=render(view)
  assert np.array_equal(pixels,render(view)), 'same view must reproduce the same sky'
@@ -61,7 +61,7 @@ for label,view,range_ in (
  print(label,'luminance',round(g.mean(),2),'bright percentile',round(np.quantile(g,.99),2),'resolved points',peaks)
  assert range_[0]<g.mean()<range_[1] and np.quantile(g,.99)>150
  assert np.count_nonzero(np.min(pixels,axis=2)>=250)<.012*g.size, 'stellar peaks must not turn the core white'
- assert peaks>7400
+ assert peaks>5500
  diffuse=render(view,without_foreground).astype(float)@np.array([.2126,.7152,.0722])
  cloud=diffuse>np.quantile(diffuse,.85)
  contrast=g-diffuse
