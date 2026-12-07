@@ -516,9 +516,11 @@ export function nativeNumericRecord(){
    if(!input||!Number.isInteger(index)||index<0||index>=input.length)
     throw new RangeError("Invalid native numeric record index");
    return input[index];
-  }
+  },
+  number_at(index){return input[index];},
+  present(index){return Number(input[index]!=null);}
  }},withRecord(values,produce,...args){
-  if(!(values instanceof Float64Array||values instanceof Float32Array)||typeof produce!=="function")
+  if(!(Array.isArray(values)||values instanceof Float64Array||values instanceof Float32Array)||typeof produce!=="function")
    throw new TypeError("Invalid native numeric record");
   const previous=input;input=values;
   try{return produce(...args);}finally{input=previous;}
@@ -1919,12 +1921,14 @@ export async function bindRelayParts(module,links) {
 // Typed browser-facing Apollo ports.
 
 export async function bindApolloHandPolicy(module,links){
- const nativeGraphics=nativeWebGLDispatch();
+ const nativeGraphics=nativeWebGLDispatch(),numeric=nativeNumericRecord();
+ let rigFacts;
  let handInput,palette,shift,orientation,held,wireAddress,wireLanes,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls,catalogGroups;
  let digitRows,posePorts,gloveTags,gloveWords,meshBatch,paletteRead;
  const nameDecoder=new TextDecoder();
  const viewBasis=new Float64Array(4);
- const instance=await WebAssembly.instantiate(module,{...nativeGraphics.imports,...links,
+ const instance=await WebAssembly.instantiate(module,{...nativeGraphics.imports,...numeric.imports,...links,
+ apollo_rig_record:{lanes(count,...values){rigFacts=values.slice(0,count);}},
  apollo_solve_view:{
   read:(...args)=>posePorts.read(...args),pose_fact:(...args)=>posePorts.poseFact(...args),joint_index(prefix,prefixLength,suffix,suffixLength){
    const memory=wasm.memory.buffer;
@@ -2053,7 +2057,12 @@ export async function bindApolloHandPolicy(module,links){
   },
   bodyCatalog:sink=>receiveCatalog(wasm.suit_body_catalog,sink),
   equipmentCatalog:(sink,controls)=>receiveCatalog(wasm.suit_equipment_catalog,sink,controls),
-  rigControl:wasm.suit_rig_control, rigDefault:wasm.suit_rig_default,
+  rigControl:wasm.suit_rig_control,
+  rigFrame(record,kind,variant=0){
+   rigFacts=null;
+   try{numeric.withRecord(record,wasm.suit_rig_frame,kind,variant);return rigFacts;}
+   finally{rigFacts=null;}
+  },
   suitDirection:wasm.suit_direction, reachStep:wasm.suit_reach_step,
   refitStep:wasm.suit_refit_step,
   armSteps:path=>Array.from({length:wasm.suit_arm_step(path,-1)},(_,step)=>wasm.suit_arm_step(path,step)),
@@ -2175,8 +2184,7 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
  };
  let neutral,grasps;
  const openArticulation=[];
- const {rigControl,rigDefault}=handPolicy;
- const readDefault=(v,d)=>rigDefault(v!=null,v,d);
+ const {rigControl}=handPolicy;
  return {
   equipment(palette,frame,gear){
    return scenePolicy.apolloEquipment(palette,frame,gear,this.controls(frame));
@@ -2200,7 +2208,7 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
    })();
   },
   stationGripPacket(frame,apolloFirstRail=false){
-   return checked("avatar_grip",16,frame[0],frame[1],frame[2],frame[12],frame[13],frame[14],frame[8],frame[19],handPolicy.railValid(frame[15],frame[29],apolloFirstRail,frame[19],frame[16]));
+   return checked("avatar_grip",16,...handPolicy.rigFrame(frame,0,+apolloFirstRail));
   },
   stationGripContact(p){
    if(!p[0])return null;
@@ -2217,12 +2225,12 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
    return vec(checked("avatar_approach",3,...rest,...c.center,...c.wrist,c.progress,weight,c.radius,Number(releasing)),0);
   },
   axes(frame){
-   const p=checked("avatar_facing",18,readDefault(frame[21],frame[3]),readDefault(frame[22],frame[4]),frame[3],frame[4]);
+   const p=checked("avatar_facing",18,...handPolicy.rigFrame(frame,1));
    const at=i=>({forward:vec(p,i),up:vec(p,i+3),right:vec(p,i+6)});
    return {body:at(0),head:at(9)};
   },
   controls(frame){
-   return controlRow(rigDefault(Boolean(frame[33]),frame[33],0),rigDefault(Boolean(frame[34]),frame[34],0),rigDefault(Boolean(frame[35]),frame[35],0),rigDefault(Boolean(frame[36]),frame[36],0),rigDefault(Boolean(frame[8]),frame[8],0));
+   return controlRow(...handPolicy.rigFrame(frame,2));
   },
   railArticulation(reach,spanError,registered,side,phase=0,rail=0){
    const authored=()=>{

@@ -25,6 +25,18 @@ const relay=await bindRelayParts(game,await readFile(resolve(project,".wosy/arti
 const handPath=process.argv[4]??new URL("../.wosy/artifacts/apollo_hand/dev/main/main",import.meta.url);
 const hand=await bindApolloHandPolicy(game,await readFile(handPath));
 const rig=bindAvatarRig(game,produce=>{rigRow=null;produce();return rigRow;},hand,relay);
+const input=Array.from(frame);
+for(const [yaw,pitch] of [[undefined,null],[0,-0],[1.25,-.75],[NaN,-Infinity]]){
+ input[21]=yaw;input[22]=pitch;
+ assert.deepEqual(hand.rigFrame(input,1),[yaw??input[3],pitch??input[4],input[3],input[4]]);
+}
+[input[33],input[34],input[35],input[36],input[8]]=[NaN,-0,-4.5,Infinity,2];
+assert.deepEqual(hand.rigFrame(input,2),[0,0,-4.5,Infinity,2]);
+for(const eva of [0,1])for(const entry of [0,1])for(const stock of [0,1])for(const stage of [0,1,5])for(const leg of [0,1]){
+ [input[15],input[29],input[19],input[16]]=[eva,entry,stage,leg];
+ assert.deepEqual(hand.rigFrame(input,0,stock),[...input.slice(0,3),...input.slice(12,15),input[8],stage,hand.railValid(eva,entry,stock,stage,leg)]);
+}
+
 
 const events=[];
 let allocated=0,culling=false;

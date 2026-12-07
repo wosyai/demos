@@ -346,7 +346,6 @@ i32(i32,f64) suit_rig_control=fn(op,value){
  else{if(op==1){if(value==0.0){1}else{0}}
  else{if(op==2){if(value==0.0){1}else{0}}else{if(op==4||value!=0.0){1}else{0}}}}
 };
-f64(i32,f64,f64) suit_rig_default=fn(present,value,other){if(present!=0){value}else{other}};
 i32(f64) suit_show_plume=fn(a){suit.show_plume(a)};
 plume=namespace orbital "visor/plume_mesh.w";
 unit() plume_mesh=fn{plume.publish();};
@@ -503,6 +502,26 @@ i32(f64,f64,i32,f64,f64) rail_valid=fn(eva,entry,apollo,stage,leg){
     if(eva==1.0&&entry!=1.0){if(apollo==0){1}else{
         if(leg==0.0&&stage==0.0){2}else{if(leg!=0.0||stage>=5.0){3}else{1}}
     }}else{0}
+};
+rig_frame=extern wasm "native_numeric_record" {f64(i32) number_at;i32(i32) present;};
+rig_result=extern wasm "apollo_rig_record" {unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64) lanes;};
+f64(i32) rig_number=fn(i){rig_frame.number_at(i)};
+f64(i32) rig_control_input=fn(i){
+ f64 value=rig_number(i);
+ if(value==value&&value!=0.0){value}else{0.0}
+};
+unit(i32,i32) suit_rig_frame=fn(family,variant){
+ if(family==0){
+  i32 rail=rail_valid(rig_number(15),rig_number(29),variant,rig_number(19),rig_number(16));
+  rig_result.lanes(9,rig_number(0),rig_number(1),rig_number(2),rig_number(12),rig_number(13),rig_number(14),rig_number(8),rig_number(19),core.sint_to_float<f64>(rail));
+ };
+ if(family==1){
+  f64 yaw=rig_number(3);f64 pitch=rig_number(4);
+  rig_result.lanes(4,if(rig_frame.present(21)!=0){rig_number(21)}else{yaw},if(rig_frame.present(22)!=0){rig_number(22)}else{pitch},yaw,pitch,0.0,0.0,0.0,0.0,0.0);
+ };
+ if(family==2){
+  rig_result.lanes(5,rig_control_input(33),rig_control_input(34),rig_control_input(35),rig_control_input(36),rig_control_input(8),0.0,0.0,0.0,0.0);
+ };
 };
 f64(f64,f64,f64,f64,f64,f64,f64) rail_roll=fn(ax,ay,az,fx,fy,fz,swing){
     rig.Vec forward=rig.v(fx,fy,fz);
