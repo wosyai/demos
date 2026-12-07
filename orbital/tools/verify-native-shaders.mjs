@@ -35,6 +35,16 @@ if(openingPath){
  const resources=new Map(names.map((file,i)=>[18+i,load(file)]));
  resources.set(57,load('cargo-interaction-mix-interactionMix-1'));
  resources.set(62,load('equipment-pick-targetSurface-1'));
+ for(const [id,file] of [
+   [58,'contact-ink-cargo-cycle-vertex-1'],[59,'contact-ink-cargo-cycle-fragment-2'],
+   [60,'drift-projection-vertex-1'],[61,'drift-projection-fragment-2'],
+   [63,'equipment-pick-pickFragment-2']
+ ])resources.set(id,load(file));
+ const projection=composeNativeBootShaderSources(document,resources,new Map(),wasm.opening_projection_sources);
+ assert.deepEqual([...projection.values()],[resources.get(58),resources.get(59),
+  composeShader(resources.get(60),resources.get(18)),resources.get(61),
+  composeShader(resources.get(63),resources.get(62))]);
+ console.log('5 contact, drift and selection shader sources remain byte-equivalent');
  const raw=id=>resources.get(id), view=raw(18),skinVertex=raw(19),sunCompare=raw(24);
  for(const scale of [1,3.5]){
   const material=Float64Array.from({length:132},(_,i)=>(i+.25)*scale),

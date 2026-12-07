@@ -419,4 +419,19 @@ unit() opening_station_sources=fn{
  opening_shader.append(19);
  opening_shader.compose(7);
 };
+# OWNERSHIP: Contact ink, drift and selection each consume the shader strings authored here.
+unit() opening_projection_sources=fn{
+ opening_shader.begin(58);
+ opening_shader.compose(0);
+ opening_shader.begin(59);
+ opening_shader.compose(1);
+ opening_shader.begin(60);
+ opening_shader.append(18);
+ opening_shader.compose(2);
+ opening_shader.begin(61);
+ opening_shader.compose(3);
+ opening_shader.begin(63);
+ opening_shader.append(62);
+ opening_shader.compose(4);
+};
 %%end

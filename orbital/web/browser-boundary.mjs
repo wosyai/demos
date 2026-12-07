@@ -714,7 +714,6 @@ export function bindBrowserEffects(gl,program,view,policy){
 }
 
 // Contact atlas: Canvas2D and WebGL receipt sink.
-let contact_ink_cargo_cycle_glsl1,contact_ink_cargo_cycle_glsl2;
 export async function bindContactLayout(module,links,sink){
  let rows,policy;
  const decode=new TextDecoder();
@@ -738,11 +737,11 @@ export async function bindContactLayout(module,links,sink){
  packet.paint=policy.contact_ink;packet.atlas=policy.contact_atlas;return packet;
 }
 
-export async function createContactInk(gl,program,module,links,{canvasFactory=()=>document.createElement("canvas")}={}){
+export async function createContactInk(gl,program,module,links,vertex,fragment,{canvasFactory=()=>document.createElement("canvas")}={}){
  const sheet=canvasFactory(),ctx=sheet.getContext("2d");
  if(!ctx)throw Error("Contact text surface unavailable");
 
- const p=program(contact_ink_cargo_cycle_glsl1,contact_ink_cargo_cycle_glsl2);
+ const p=program(vertex,fragment);
  const vao=gl.createVertexArray(),vbo=gl.createBuffer(),tex=gl.createTexture();
  const uSurface=gl.getUniformLocation(p.p,"surface"),uSheet=gl.getUniformLocation(p.p,"sheet");
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
@@ -801,10 +800,9 @@ export async function createContactInk(gl,program,module,links,{canvasFactory=()
  };
 }
 
-let drift_projection_glsl1,drift_projection_glsl2;
-export async function bindDriftPolicy(module,links,gl,program,view){
+export async function bindDriftPolicy(module,links,gl,program,vertex,fragment){
  let bind;
- const owner=program(composeShader(drift_projection_glsl1,view),drift_projection_glsl2);
+ const owner=program(vertex,fragment);
  const vao=gl.createVertexArray();
  if(!vao)throw Error("Native vertex array unavailable");
  const port=nativeWebGLPort(gl,owner.p,[],[vao,null]),dispatch=nativeWebGLDispatch();
@@ -826,11 +824,9 @@ export async function bindDriftPolicy(module,links,gl,program,view){
 }
 
 // WebGL depth and pixel-readback sink.
-let equipment_pick_glsl1,equipment_pick_glsl2;
 // Bind pick and highlight to the same authored station surfaces; bounds and
 // actionability are supplied by the current Wosy mission state.
 export let targetSurface;
-export let pickFragment;
 export function bindEquipment(gl,locations,row,visible,scenePolicy){
  if(!locations.selectionPort){
   locations.selectionPort=nativeWebGLPort(gl,locations.p);
@@ -2772,13 +2768,10 @@ export async function loadNativeResources(resolve,describe,read=readShader,onSou
  return Promise.all(pending);
 }
 export async function initializeNativePrograms(resource,describe,onSource){
- const [effects,mix,contact,drift,pick,layout,boot,visor,avatar,station]=await loadNativeResources(resource,describe,readShader,onSource);
+ const [effects,mix,,,pick,layout,boot,visor,avatar,station]=await loadNativeResources(resource,describe,readShader,onSource);
  effectShaders=Array.from({length:effects.length/2},(_,i)=>effects.slice(i*2,i*2+2));
  [interactionSurfaceMix]=mix;
- [contact_ink_cargo_cycle_glsl1,contact_ink_cargo_cycle_glsl2]=contact;
- [drift_projection_glsl1,drift_projection_glsl2]=drift;
- [equipment_pick_glsl1,equipment_pick_glsl2]=pick;
- targetSurface=equipment_pick_glsl1;pickFragment=composeShader(equipment_pick_glsl2,targetSurface);
+ [targetSurface]=pick;
  [hologram_controls_held_glsl1,hologram_controls_held_glsl2]=layout;
  [visor_boot_lidar_wosy_glsl1,visor_boot_lidar_wosy_glsl2]=boot;
  [visor_holograph_thin_glsl1,visor_holograph_thin_glsl2]=visor;

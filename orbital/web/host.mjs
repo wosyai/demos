@@ -1,4 +1,4 @@
-import {registerNativeBootEvents,nativeBootExports,nativeBootInterlinks,nativeFetchResourcePhase,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
+import {registerNativeBootEvents,nativeBootExports,nativeBootInterlinks,nativeFetchResourcePhase,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
 import {nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let view,depthFS,sunCompare,svs,skyCopyFS;
 let warningDocument,missionDocument;
@@ -1255,17 +1255,18 @@ try{
  orbitalSun=skyArt.subarray(0,3);
  const shaderSources=composeNativeBootShaderSources(document,shaderInputs,new Map([[0,materialArt],[1,skyArt]]),openingBoot.opening_station_sources);
  const stationVertex=shaderSources.get(0),sun=shaderSources.get(1);
+ const projectionSources=composeNativeBootShaderSources(document,shaderInputs,new Map(),openingBoot.opening_projection_sources);
  scene=program(stationVertex,shaderSources.get(4));space=program(svs,shaderSources.get(6));orbitPort=stationPort=undefined;skyCopy=program(svs,skyCopyFS);depth=program(shaderSources.get(7),depthFS);room=batch();hull=batch();networkHull=batch();hatchMesh=batch();
  // Standard Canvas2D text into existing WebGL; does not ask Chrome for
  // experimental HTML-in-Canvas. The independent world plaque startup remains exact.
  if(driftResponse!==null){
   if(!driftResponse.ok)throw Error(startupDiagnostic(15));
   const driftModule=await WebAssembly.compile(await driftResponse.arrayBuffer());
-  driftPolicy=await bindDriftPolicy(driftModule,nativeBootInterlinks(document,driftModule,13,producers),gl,program,view);
+  driftPolicy=await bindDriftPolicy(driftModule,nativeBootInterlinks(document,driftModule,13,producers),gl,program,projectionSources.get(2),projectionSources.get(3));
  }
  if(!contactResponse.ok)throw Error(startupDiagnostic(16));
  const contactModule=await WebAssembly.compile(await contactResponse.arrayBuffer());
- contactInk=await createContactInk(gl,program,contactModule,nativeBootInterlinks(document,contactModule,12,producers));
+ contactInk=await createContactInk(gl,program,contactModule,nativeBootInterlinks(document,contactModule,12,producers),projectionSources.get(0),projectionSources.get(1));
  if(!meshResponse.ok)throw Error(startupDiagnostic(17));
  const meshModule=await WebAssembly.compile(await meshResponse.arrayBuffer());
  turnedMesh=await bindTurnedMesh(meshModule,nativeBootInterlinks(document,meshModule,15,producers));
@@ -1276,7 +1277,7 @@ try{
  if(!visorTextResponse.ok)throw Error(startupDiagnostic(18));
  const fitText=await bindVisorText(await visorTextResponse.arrayBuffer());
  visorInstrument=createVisorInstrument(gl,program,{fitText,art:visorArt});
- pickEquipment=equipmentPicker(gl,program(stationVertex,pickFragment),meshes,pointerPolicy,sceneRender);
+ pickEquipment=equipmentPicker(gl,program(stationVertex,projectionSources.get(4)),meshes,pointerPolicy,sceneRender);
  [skyTexture,skyFbo]=textureTarget(sceneRender.skyTarget);
  surfaceTexture=gl.createTexture();
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
