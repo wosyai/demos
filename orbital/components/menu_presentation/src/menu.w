@@ -499,6 +499,8 @@ flight_document=extern wasm "native_document" {
  unsafe unit(*?u8,u32,i32) disabled;
  unsafe unit(*?u8,u32,*?u8,u32,*?u8,u32) aria;
  unsafe unit(*?u8,u32,*?u8,u32,i32) class_toggle;
+ unsafe unit(*?u8,u32,*?u8,u32,*?u8,u32) style_keyword;
+ unsafe unit(*?u8,u32,*?u8,u32,f64,i32) style_number;
 };
 unit(std.utf8,i32,i32) flight_register_click=fn(id,event_slot,operation){
  std.utf8 event="click";
@@ -536,6 +538,22 @@ unit() flight_instrument_accessibility=fn{
   flight_attribute("flight-instrument","role","region");
   flight_aria("flight-instrument","label","Flight telemetry");
   flight_aria("flight-instrument","live","off");
+ };
+};
+unit(std.utf8,std.utf8,f64) flight_style_pixel=fn(id,property,value){
+ unsafe{flight_document.style_number(id.data,core.int_trunc<u32>(id.length),property.data,core.int_trunc<u32>(property.length),value,2);};
+};
+unit(std.utf8,std.utf8,std.utf8) flight_style_keyword=fn(id,property,value){
+ unsafe{flight_document.style_keyword(id.data,core.int_trunc<u32>(id.length),property.data,core.int_trunc<u32>(property.length),value.data,core.int_trunc<u32>(value.length));};
+};
+unit(i32,f64,f64,f64) flight_telemetry_position=fn(enabled,x,y,w){
+ std.utf8 node_id="flight-instrument";
+ if(enabled!=0){
+  flight_style_pixel(node_id,"left",x);flight_style_pixel(node_id,"top",y);flight_style_pixel(node_id,"width",w);
+  flight_style_keyword(node_id,"right","auto");flight_style_keyword(node_id,"bottom","auto");flight_style_keyword(node_id,"max-width","none");
+ }else{
+  flight_style_keyword(node_id,"left","");flight_style_keyword(node_id,"top","");flight_style_keyword(node_id,"width","");
+  flight_style_keyword(node_id,"right","");flight_style_keyword(node_id,"bottom","");flight_style_keyword(node_id,"max-width","");
  };
 };
 std.utf8(i32) flight_boolean=fn(flag){if(flag!=0){"true"}else{"false"}};

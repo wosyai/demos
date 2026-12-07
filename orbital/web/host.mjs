@@ -402,20 +402,12 @@ function visorDisplay(width,height,show){
    engine.field_grip(2,0),engine.field_grip(0,0),engine.field_grip(1,0),width,height,
    engine.interception_guidance(0),engine.debris_pose(0))??0;
 }
-function placeAccessibleTelemetry(layout){
- const n=$("flight-instrument"),style=n.style;
- const v=layout?.status;
- const positions=v?{left:v[0]+"px",top:v[1]+"px",width:v[2]+"px",right:"auto",bottom:"auto",maxWidth:"none"}:{};
- for(const k of ["left","top","width","right","bottom","maxWidth"]){
-  const next=positions[k]??"";
-  if(style[k]!==next)style[k]=next;
- }
-}
 function prepareVisorInk(show,detached){
  const {width,height,safe}=visorCanvasBounds();
  const display=visorDisplay(width,height,show),statusSlot=display&1,leaveWindow=Boolean(display&8);
  const layout=hologramLayout.visor(width,height,coarseShadow,safe,leaveWindow,statusSlot);
- placeAccessibleTelemetry(statusSlot?layout:null);
+ const placement=statusSlot?layout?.status:null;
+ menuPolicy.flight_telemetry_position(Number(!!placement),placement?.[0]??0,placement?.[1]??0,placement?.[2]??0);
  if(!visorInstrument)return;
  const warning=inkWarning;
  const report={
