@@ -484,6 +484,7 @@ i32(i32,i32,i32,i32,i32,i32,i32) coast_command=fn(request,active,playing,cues,ki
 };
 flight_document=extern wasm "native_document" {
  unsafe unit(i32,i32,*?u8,u32,*?u8,u32) listen;
+ unsafe unit(i32,i32,*?u8,u32,*?u8,u32,i32) listen_options;
  unsafe unit(i32,i32,i32,*?u8,u32) listen_global;
  i32(i32) keyboard_length;
  i32(i32,i32) keyboard_unit;
@@ -528,6 +529,18 @@ unit() keyboard_document_bindings=fn{
  keyboard_register_global(1,1,"keydown");
  keyboard_register_global(2,1,"keydown");
  keyboard_register_global(2,0,"keyup");
+};
+unit(i32,i32,std.utf8,i32) canvas_input_listener=fn(action,edge,event,options){
+ std.utf8 surface_id="view";
+ unsafe{flight_document.listen_options(action,edge,surface_id.data,core.int_trunc<u32>(surface_id.length),event.data,core.int_trunc<u32>(event.length),options);};
+};
+unit() canvas_input_bindings=fn{
+ canvas_input_listener(0,0,"wheel",2);
+ canvas_input_listener(1,0,"pointerdown",0);
+ canvas_input_listener(2,0,"pointermove",0);
+ canvas_input_listener(3,1,"pointerup",0);
+ canvas_input_listener(3,0,"pointercancel",0);
+ canvas_input_listener(3,0,"lostpointercapture",0);
 };
 unit(std.utf8,i32) flight_hide=fn(id,hidden){
  unsafe{flight_document.hidden(id.data,core.int_trunc<u32>(id.length),hidden);};

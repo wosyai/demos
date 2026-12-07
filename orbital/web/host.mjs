@@ -946,10 +946,10 @@ main.addEventListener("pointerdown",e=>{
 for(const type of ["pointerup","pointercancel","lostpointercapture"])
  window.addEventListener(type,e=>pointerContacts.touchUp(e.pointerId),true);
 function clear(){engine?.input_clear();clearPointers();}
-canvas.addEventListener("wheel",e=>{
+function nativeWheel(e){
  if(!pointerPolicy)return;
  menuDOM.observeEvent(e,pointerPolicy.wheel_route,active,canPlay(),e.metaKey,e.altKey,e.cancelable,e.ctrlKey,e.deltaY,engine.camera_mode(0),engine.interface_lens(0,0),e.timeStamp,performance.now(),e.deltaMode,canvas.clientHeight);
-},{passive:false});
+}
 const inputReceipts=[
  command=>menuDOM.imports.native_document.event_effect(command),
  (command,value,time)=>gesture(command,value,time),
@@ -961,7 +961,7 @@ const inputReceipts=[
  ()=>updateNetworkHud(),
  ()=>updateNetworkTouch(),
 ];
-canvas.addEventListener("pointerdown",e=>{
+function nativePointerDown(e){
  const press=pointerPolicy?.pointer_press(active,e.button,e.pointerType==="touch",e.pointerType==="mouse",pointerContacts.canMouse(active),canPlay(),lockedLook());
  if(!press)return;
  if(press===1){if(pointerContacts.beginFree(e,active))canvas.setPointerCapture(e.pointerId);return;}
@@ -969,20 +969,19 @@ canvas.addEventListener("pointerdown",e=>{
  if(press===4&&captureDesktopLook())return;
  pointerContacts.beginMouse(e);
  canvas.setPointerCapture(e.pointerId);
-});
-canvas.addEventListener("pointermove",e=>{
+}
+function nativePointerMove(e){
  if(e.pointerType==="touch"){
   if(atNativeTime(e,()=>pointerContacts.moveFree(e))===2&&e.cancelable)e.preventDefault();
   return;
  }
  atNativeTime(e,()=>pointerContacts.moveMouse(e,phase()));
-});
-for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(event,e=>{
+}
+function nativePointerRelease(e,up){
  const route=pointerContacts.releaseRoute(e.pointerType==="touch",e.pointerId);
- const up=event==="pointerup";
  const release=[null,pointerContacts.endFree,pointerContacts.endMouse][route];
  if(release?.(e,up))tryEquipment(e.clientX,e.clientY);
-});
+}
 function resetStickVisual(node){
  node.style.removeProperty("--stick-x");node.style.removeProperty("--stick-y");
 }
@@ -1243,6 +1242,8 @@ try{
  menuDOM.registerEvents((slot,command,event)=>flightLifecycle(command,slot,event),menuPolicy.flight_command_document);
  const keyboardActions=[flightKeyboard,(event,down)=>{if(escapeKey(event))sendEscape(Number(!down),event);},missionKeyboard];
  menuDOM.registerEvents((slot,edge,event)=>keyboardActions[slot](event,Boolean(edge)),menuPolicy.keyboard_document_bindings);
+ const canvasActions=[nativeWheel,nativePointerDown,nativePointerMove,nativePointerRelease];
+ menuDOM.registerEvents((slot,edge,event)=>canvasActions[slot](event,Boolean(edge)),menuPolicy.canvas_input_bindings);
  hudEffects.coastCopy=menuString("coast_copy").text;
  $("coast").textContent=hudEffects.coastCopy;
  if(flags&128)timing=setupTiming();
