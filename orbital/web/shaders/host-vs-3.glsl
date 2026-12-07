@@ -9,7 +9,7 @@ out vec3 surface;
 out vec3 world;
 out vec2 material;
 flat out int metalFinish;
-flat out int cargoCollar;
+flat out int cargoControlSurface;
 out vec3 fittedNormal;
 out vec2 armUV;
 {{include:view}}
@@ -28,8 +28,12 @@ void main(){
  gl_Position=vec4(p.x*optics.x,p.y*optics.y,-depthClip.x*p.z-depthClip.y,-p.z);
  surface=color.rgb;world=actual;material=armPose.w<0.?mat:vec2(.92,.181);
  metalFinish=0;
- cargoCollar=abs(material.y-1.20)<.0001?1:0;
- if(cargoCollar==1)material.y=.34;
+ // WOSY geometry tags carry the control identity, plus its idle material.
+ cargoControlSurface=0;
+ if(abs(material.y-1.20)<.0001){material.y=.34;cargoControlSurface=4201;}
+ else if(abs(material.y-1.21)<.0001){material.y=.71;cargoControlSurface=4201;}
+ else if(abs(material.y-1.22)<.0001){material.y=.62;cargoControlSurface=4201;}
+ else if(abs(material.y-1.23)<.0001){material.y=.64;cargoControlSurface=4202;}
  if(abs(material.y-{{material:113:1:8}})<.00010){material.y=.11;metalFinish=1;}
  else if(abs(material.y-{{material:114:1:8}})<.00010){material.y=.62;metalFinish=2;}
  else if(abs(material.y-{{material:115:1:8}})<.00010){material.y=.632;metalFinish=3;}

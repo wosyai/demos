@@ -41,12 +41,12 @@ uniform vec3 sampleCenter,sampleColor;
 uniform float sampleTag;uniform int sampleAxis;
 out vec3 world,surface,fittedNormal;
 out vec2 material,armUV;
-flat out int metalFinish,cargoCollar;
+flat out int metalFinish,cargoControlSurface;
 void main(){
  vec2 uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
  vec2 q=(uv-.5)*.15;world=sampleCenter+(sampleAxis==0?vec3(0.,q.x,q.y):sampleAxis==1?vec3(q.x,0.,q.y):vec3(q,0.));surface=sampleColor;
  material=vec2(.82,sampleTag);fittedNormal=vec3(0.);armUV=vec2(0.);
- metalFinish=0;cargoCollar=0;gl_Position=vec4(uv*2.-1.,0.,1.);
+ metalFinish=0;cargoControlSurface=0;gl_Position=vec4(uv*2.-1.,0.,1.);
 }''')
 program={}
 for label in ('material',):

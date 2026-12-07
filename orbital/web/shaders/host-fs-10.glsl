@@ -4,7 +4,7 @@ in vec3 surface;
 in vec3 world;
 in vec2 material;
 flat in int metalFinish;
-flat in int cargoCollar;
+flat in int cargoControlSurface;
 in vec3 fittedNormal;
 in vec2 armUV;
 out vec4 pix;
@@ -54,13 +54,7 @@ void main(){
    if(dot(fittedNormal,fittedNormal)>.2)normal=normalize(fittedNormal);
    if(dot(normal,eye-world)<0.)normal=-normal;
    vec3 lit=equipmentLight(sunColor(normal,worldDx,worldDy),normal,worldDx,worldDy);
-   // 4202 is the existing metal front actuation plate, not its route
-   // lens, cyan indicator strip, or the surrounding recessed housing.
-   // Match only its physical face inside the original Wosy hit range.
-   bool fillPlate=cargoReady==4202&&abs(material.y-.64)<.0002&&
-       all(greaterThanEqual(world,vec3(1.045,-.385,-4.888)))&&
-       all(lessThanEqual(world,vec3(1.455,-.215,-4.879)));
-   if(fillPlate||(cargoCollar==1&&cargoReady==4201))lit=interactionLight(lit,normal);
+   if(cargoReady!=0&&cargoControlSurface==cargoReady)lit=interactionLight(lit,normal);
    pix=vec4(lit,1.);return;
  }
  float overhead=smoothstep(-1.2,1.52,world.y);

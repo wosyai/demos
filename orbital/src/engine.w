@@ -978,7 +978,8 @@ unit() alignment_console = fn {
     paint(0.14,0.19,0.21,0.66);
     console_ring(0.75,0.0,-4.992,-4.992,0);
     console_guide(1.04);console_guide(1.49);
-    paint(0.43,0.49,0.49,0.64);
+    // The fill pad is the selectable metal, not the adjacent indicator or housing.
+    paint(0.43,0.49,0.49,1.23);
     box(1.075,-0.320,-4.980,0.380,0.105,0.098);
     paint(0.58,0.65,0.66,0.62);
     round_shell(0.90,pin,-4.81,1.48,pin,-4.81,0.087,0.087,0,0,26);
@@ -1095,9 +1096,11 @@ unit() airlock = fn {
     round_shell(-0.887,bolt,-2.48,-0.866,bolt,-2.48,0.082,0.090,0,0,16);
     paint(0.89,0.62,0.22,1.20);
     round_shell(-0.866,bolt,-2.48,-0.821,bolt,-2.48,0.090,0.090,0,0,16);
-    paint(0.57,0.61,0.61,0.71);
+    // Mark the selectable nose as well as the collar; the front face is
+    // what the pilot actually sees when approaching along the handle axis.
+    paint(0.57,0.61,0.61,1.21);
     round_shell(-0.821,bolt,-2.48,-0.795,bolt,-2.48,0.090,0.061,0,0,16);
-    paint(0.16,0.22,0.25,0.62);
+    paint(0.16,0.22,0.25,1.22);
     sweep(-0.794,bolt,-2.48,-0.794,bolt,-2.48,0.061,0.0,0,0,16);
     paint(0.65,0.66,0.59,0.71);
     sweep(-0.792,bolt,-2.48,-0.782,bolt,-2.48,0.032,0.025,0,0,6);
@@ -1698,7 +1701,7 @@ f32(i32,i32) cargo_point=fn(id,lane_xyz){
 bool(i32) cargo_control_reachable=fn(id){
     bool fill=id==4202&&cargo_locked&&alignment_stage==1&&cargo_fill_stage==0;
     bool open=id==4201&&cargo_fill_stage==2&&cooling_spare==0&&cargo_transfer_clock>=cargo_transfer_seconds;
-    if(deck!=1||atmosphere||mode!=0||(!fill&&!open)){false}else{
+    if(deck!=1||atmosphere||mode!=0||visor_phase!=0||(!fill&&!open)){false}else{
         f32 x=cargo_point(id,0);f32 y=cargo_point(id,1);f32 z=cargo_point(id,2);
         f32 dx=pilot_x-x;f32 dy=pilot_y-y;f32 dz=pilot_z-z;
         f32 reach_sq=if(id==4201){1.69}else{1.0};
