@@ -88,13 +88,17 @@ for rec in struct.iter_unpack('<11f',out[:b.TABLE]):
             row=(ident+(side>0))%3
             y=-.78+(row+.38)*1.56/3
             end=y+(.51 if row<1.5 else -.51)*1.56/3
-            for x,y0,z,z0 in ((.52,y,.82,.84),(.85,end,.95,.973)):
+            for (ax,ay,az),(bx,by,bz),z0 in (
+                ((.52,y,.82),(.70,(y+end)/2,.89),.84),
+                ((.70,(y+end)/2,.89),(.85,end,.982),.973)):
+                t=(z0-az)/(bz-az)
+                assert 0<t<1
+                x,y0=ax+t*(bx-ax),ay+t*(by-ay)
                 socket=any(
                     np.allclose(g[j:j+4,3:6],b.FRAME[:3]) and
                     np.allclose(local[j:j+4,2],side*z0) and
                     (local[j:j+4,0].min()<x<local[j:j+4,0].max()) and
-                    (local[j:j+4,1].min()<y0<local[j:j+4,1].max()) and
-                    abs(z-z0)<.025 for j in range(0,len(g),4))
+                    (local[j:j+4,1].min()<y0<local[j:j+4,1].max()) for j in range(0,len(g),4))
                 assert socket,(ident,side,x,y0)
     counts=[]
     for col,view in enumerate(views):

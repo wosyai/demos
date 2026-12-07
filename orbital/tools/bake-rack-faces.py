@@ -123,7 +123,7 @@ def rack(rec, style, rows, _frame_count):
         # still shows at the curved shoulder; reserve its last quad for a
         # real seat at the opposite (power-bus) end, rather than a loose lead.
         slim = spare == 5
-        cable([(.52,y,.82),(.70,(y+dest)/2,.89),(.85,dest,.95)],side,core,1 if slim else 2)
+        cable([(.52,y,.82),(.70,(y+dest)/2,.89),(.85,dest,.982 if slim else .95)],side,core,1 if slim else 2)
         panel(2,side,(.466,y-.052,.548,y+.052),.16,FRAME)
         used = 4 if slim else 5
         if spare >= 7:
