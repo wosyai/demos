@@ -525,12 +525,15 @@ unit(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,f64,f64) plaque_native_route=fn(op,
     plaque_end_hold(slot);
     plaque_dispatch(0,slot,native,primary,touches,touch,active,phase,detail,x,y);
    };
-  }else{if(op==1||op==2){
+  };
+  if(op==1||op==2){
    if(plaque_dispatch(op,slot,native,primary,touches,touch,active,phase,detail,x,y)==2){plaque_end_hold(slot);};
-  }else{if(op==3){
+  };
+  if(op==3){
    i32 delay=plaque_dispatch(3,slot,native,primary,touches,touch,active,phase,detail,x,y);
    if(delay>0){plaque_events.timer_start(slot,delay);};
-  }else{if(op==4){
+  };
+  if(op==4){
    if(failed!=0){
     plaque_events.event_effect(1);
     plaque_end_hold(slot);
@@ -543,7 +546,7 @@ unit(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,f64,f64) plaque_native_route=fn(op,
     plaque_end_hold(slot);
     plaque_dispatch(6,slot,0,0,touches,0,active,phase,0,0.0,0.0);
    };
-  }}}};
+  };
  };};
 };
 %%end
