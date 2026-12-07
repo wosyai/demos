@@ -2,4 +2,4 @@ set -eu
 for src in "$1:main" ./tools/render-scene-start.ll:start "$4:runtime"; do
  clang --target=wasm32-wasi -c -O2 -x ir "${src%:*}" -o "$2/${src##*:}.o"
 done
-wasm-ld --no-entry --allow-undefined --export-memory --export=_start --export=declare_plot_input --export=declare_plot_geometry --export=show_plot_geometry --export=show_sample --export=place_plot_label --export=show_plot_document --export=select_plot_status --export=plot_display_count --export=bookmark_plot_state --export=plot_dataset "$2/main.o" "$2/start.o" "$2/runtime.o" -o "$2/main"
+wasm-ld --no-entry --allow-undefined --export-memory --export=_start --export=declare_plot_input --export=declare_plot_geometry --export=show_plot_geometry --export=show_sample --export=place_plot_label --export=show_plot_document --export=select_plot_status --export=plot_display_count --export=bookmark_plot_state --export=plot_dataset --export=bind_plot_status --export=plot_event "$2/main.o" "$2/start.o" "$2/runtime.o" -o "$2/main"

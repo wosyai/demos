@@ -197,6 +197,7 @@ mission_hud_touch_labels = "mission_hud_touch_labels"
 mission_hud_touch = "mission_hud_touch"
 mission_hud_apply_touch = "mission_hud_apply_touch"
 mission_hud_capture = "mission_hud_capture"
+mission_touch_dispatch = "mission_touch_dispatch"
 mission_hud_shortcut = "mission_hud_shortcut"
 
 [targets.mission_hud.profiles.dev]
@@ -635,6 +636,8 @@ select_plot_status = "select_plot_status"
 plot_display_count = "plot_display_count"
 bookmark_plot_state = "bookmark_plot_state"
 plot_dataset = "plot_dataset"
+bind_plot_status = "bind_plot_status"
+plot_event = "plot_event"
 
 [targets.generic_browser_demo.profiles.dev]
 main_artifact = "main"
