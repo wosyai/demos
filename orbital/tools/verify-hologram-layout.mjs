@@ -173,19 +173,6 @@ for(const active of [0,1])for(const held of [0,1])for(let code=0;code<=7;code++)
  assert.equal(nodeFor('push-off').hidden,!expected);
  shortcuts++;
 }
-for(const event of [0,1,4,5,3]){
- flight.relay_asset(event,1);
- for(const active of [0,1])for(const contact of [0,1]){
-  const bits=flight.relay_asset_display(0,active,1,contact,0,0);
-  assert.equal(flight.relay_asset_document(0,active,1,contact,0,0),bits);
-  flight.relay_asset_document(1,0,0,0,0,0);
-  assert.equal(flight.interface_relay_visible(),bits&1);
-  assert.equal(flight.interface_shortcut_visible(22,0),bits&1);
-  assert.equal(flight.interface_shortcut_visible(23,0),(bits>>1)&1);
-  for(const slot of [22,23])assert.equal(flight.interface_live_ink(1,slot,0),flight.menu_ink_recipe(1,slot,0,0,0,bits&1,(bits>>1)&1));
-  shortcuts++;
- }
-}
 assert.equal(dom.lookupNode(flight.interface_shortcut_text_node,22),nodeFor('relay-asset-message'));
 assert.equal(dom.lookupNode(flight.interface_shortcut_text_node,23),null);
 console.log('PASS WOSY flight shortcut visibility, live receipts and relay readiness',shortcuts);
@@ -236,6 +223,10 @@ for(const [operation,state] of [[1,1],[4,3],[6,1],[3,2]]){
   assert.equal(nodeFor('relay-asset-panel').hidden,!visible);
   assert.equal(nodeFor('relay-asset-retry').hidden,!retry);
   assert.equal(nodeFor('relay-asset-message').textContent,retry?'Debris unavailable. You can keep flying.':'Loading debris…');
+  assert.equal(flight.interface_relay_visible(),Number(visible));
+  assert.equal(flight.interface_shortcut_visible(22,0),Number(visible));
+  assert.equal(flight.interface_shortcut_visible(23,0),Number(retry));
+  for(const slot of [22,23])assert.equal(flight.interface_live_ink(1,slot,0),flight.menu_ink_recipe(1,slot,0,0,0,Number(visible),Number(retry)));
  }
 }
 console.log('PASS relay asset state, live text and retry visibility across 128 combinations');
