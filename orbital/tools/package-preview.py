@@ -103,11 +103,17 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         ('verify-thumb-route.mjs','pointer'),
         ('verify-desktop-lock-route.mjs','pointer'),
         ('verify-native-plaque-lifetime.mjs','plaque'),
+        ('verify-plaque-render.mjs','plaque'),
+        ('verify-fx-uniforms.mjs','render_scene'),
     ):
         subprocess.run([node,str(root/'tools'/verifier),str(wasm[role].resolve(strict=True))],cwd=root,check=True)
     subprocess.run([node,str(root/'tools/verify-native-opening-sound.mjs'),
         str(root/'web/browser-boundary.mjs'),str(wasm['opening_shell'].resolve(strict=True)),
         str(wasm['audio'].resolve(strict=True))],cwd=root,check=True)
+    render_env={**os.environ,'ORBITAL_RENDER_SCENE_WASM':str(wasm['render_scene'].resolve(strict=True)),
+                'ORBITAL_CONTACT_WASM':str(wasm['contact_layout'].resolve(strict=True))}
+    for verifier in ('verify-pick-pass.mjs','verify-contact-layout.mjs'):
+        subprocess.run([node,str(root/'tools'/verifier)],cwd=root,env=render_env,check=True)
     subprocess.run([node,str(root/'tools/verify-native-material-transfer.mjs'),
         str(root/'web/browser-boundary.mjs'),str(wasm['render_scene'].resolve(strict=True))],cwd=root,check=True)
     subprocess.run([node,str(root/'tools/verify-rack-redraw.mjs'),
