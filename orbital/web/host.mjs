@@ -1247,19 +1247,18 @@ $("pause-restart").onclick=()=>flightLifecycle(6);
 });
 let room,hull,networkHull,hatchMesh;
 function shadowBuffer(size){
-   const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
-   gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,size,size);
-   for(const mode of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,mode,gl.LINEAR);
-   for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE);
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
-   const fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
-   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,tex,0);
-   gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
-   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error("Sun shadow buffer is unavailable.");
-   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-   return [tex,fbo];
+ const texture=gl.createTexture(),target=gl.createFramebuffer();
+ try{
+  if(!texture||!target||!sceneRender.withNativePort(
+    nativeWebGLPort(gl,null,[],[texture,target,null]),sceneRender.shadowTarget,size))
+   throw Error("Sun shadow buffer is unavailable.");
+  return [texture,target];
+ }catch(error){
+  if(texture)gl.deleteTexture(texture);
+  if(target)gl.deleteFramebuffer(target);
+  throw error;
  }
+}
 const relayAudio=createSuitAudio({browser:{AudioContext:window.AudioContext,navigator:window.navigator}});
 const relaySound=document.createElement("button");
 relaySound.type="button";$("pause-settings").append(relaySound);

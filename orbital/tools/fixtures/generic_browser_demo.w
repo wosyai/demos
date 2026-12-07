@@ -1,4 +1,5 @@
 %%start
+std=namespace std "bootstrap.w";
 native_gl=extern wasm "native_webgl" {
  unit(i32,i32,f64,f64,f64,f64) execute;
  unsafe unit(*?u8,i32,i32) define_uniform;
@@ -20,5 +21,22 @@ unit(f64,f64,i32) show_sample=fn(time,value,series){
  native_gl.execute(0,0,0.0,0.0,0.0,0.0);
  native_gl.execute(2,0,time,value,0.0,0.0);
  native_gl.execute(1,1,core.sint_to_float<f64>(series),0.0,0.0,0.0);
+};
+document_port=extern wasm "native_document" {
+ unsafe unit(*?u8,i32) title;
+ unsafe unit(*?u8,i32,*?u8,i32) text;
+ unsafe unit(*?u8,i32,*?u8,i32) write_root_data;
+};
+unit() show_plot_document=fn{
+ std.utf8 title="Scientific sample plot";
+ std.utf8 status_id="plot-status";
+ std.utf8 status="Samples ready";
+ std.utf8 key="plot-state";
+ std.utf8 ready="ready";
+ unsafe{
+  document_port.title(title.data,core.int_trunc<i32>(title.length));
+  document_port.text(status_id.data,core.int_trunc<i32>(status_id.length),status.data,core.int_trunc<i32>(status.length));
+  document_port.write_root_data(key.data,core.int_trunc<i32>(key.length),ready.data,core.int_trunc<i32>(ready.length));
+ };
 };
 %%end

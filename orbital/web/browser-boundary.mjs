@@ -244,6 +244,12 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   (index,x,y,z,w)=>gl.vertexAttrib4f(index,x,y,z,w),
   (_,width,height,internal,layout)=>gl.texImage2D(gl.TEXTURE_2D,0,internal,width,height,0,layout,gl.UNSIGNED_BYTE,null),
   (slot,target)=>gl.bindBuffer(target,resources[slot]),
+  (_,width,height,format,levels)=>gl.texStorage2D(gl.TEXTURE_2D,levels,format,width,height),
+  (_,name,value)=>gl.texParameteri(gl.TEXTURE_2D,name,value),
+  (slot,attachment,level)=>gl.framebufferTexture2D(gl.FRAMEBUFFER,attachment,gl.TEXTURE_2D,resources[slot],level),
+  (_,buffer)=>gl.drawBuffers([buffer]),
+  (_,buffer)=>gl.readBuffer(buffer),
+  slot=>gl.bindTexture(gl.TEXTURE_2D,resources[slot]),
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
@@ -251,7 +257,7 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
  ];
  return {
   execute(opcode,slot,x,y,z,w){
-   const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15||opcode===16||opcode===24;
+   const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15||opcode===16||opcode===24||opcode===27||opcode===30;
    const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8);
    if(!command||(resource&&!(slot in resources))||(uniform&&!(slot in locations)))
     throw new RangeError("Invalid native WebGL opcode or slot");

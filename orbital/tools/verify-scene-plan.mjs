@@ -11,6 +11,30 @@ for(const {module,name} of WebAssembly.Module.imports(relayModule)){
 const relay=new WebAssembly.Instance(relayModule,imports).exports;relay._start();
 const render=await bindSceneRenderPolicy(readFileSync(renderScenePath));
 {
+ const observed=[],texture={},framebuffer={};
+ const gl={TEXTURE_2D:3553,FRAMEBUFFER:36160};
+ for(const op of ['bindTexture','texStorage2D','texParameteri','bindFramebuffer','framebufferTexture2D','drawBuffers','readBuffer'])
+  gl[op]=(...args)=>observed.push([op,...args]);
+ let complete=true;
+ gl.checkFramebufferStatus=(...args)=>{observed.push(['checkFramebufferStatus',...args]);return complete?36053:36055;};
+ const port=nativeWebGLPort(gl,null,[],[texture,framebuffer,null]);
+ assert.equal(render.withNativePort(port,render.shadowTarget,0),0);
+ assert.deepEqual(observed,[]);
+ for(const size of [256,1024]){
+  assert.equal(render.withNativePort(port,render.shadowTarget,size),Number(complete));
+  assert.deepEqual(observed.splice(0),[
+   ['bindTexture',3553,texture],['texStorage2D',3553,1,33190,size,size],
+   ['texParameteri',3553,10241,9729],['texParameteri',3553,10240,9729],
+   ['texParameteri',3553,10242,33071],['texParameteri',3553,10243,33071],
+   ['texParameteri',3553,34892,34894],['texParameteri',3553,34893,515],
+   ['bindFramebuffer',36160,framebuffer],['framebufferTexture2D',36160,36096,3553,texture,0],
+   ['drawBuffers',[0]],['readBuffer',0],['checkFramebufferStatus',36160],
+   ['bindFramebuffer',36160,null],
+  ]);
+  complete=false;
+ }
+}
+{
  const observed=[],program={},fbo={};
  const gl={FRAMEBUFFER:36160};
  for(const op of ['bindFramebuffer','viewport','enable','clear','useProgram','polygonOffset','disable'])

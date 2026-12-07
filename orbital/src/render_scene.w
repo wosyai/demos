@@ -90,6 +90,28 @@ unit(i32,i32,i32,f64,f64,f64,f64,f64) scene_orbit_commands=fn(photo,moon,upgrade
  native_gl.execute(6,5,spin,0.0,0.0,0.0);
  native_gl.execute(7,6,cx,cy,cz,radius);
 };
+# OWNERSHIP: The depth target recipe and order are scene policy. Slots
+# are the supplied texture, framebuffer and the native default framebuffer.
+i32(i32) scene_shadow_target=fn(size){
+ if(size<=0){0}else{
+  f64 d=core.sint_to_float<f64>(size);
+  native_gl.execute(30,0,0.0,0.0,0.0,0.0);
+  native_gl.execute(25,0,d,d,33190.0,1.0);
+  native_gl.execute(26,0,10241.0,9729.0,0.0,0.0);
+  native_gl.execute(26,0,10240.0,9729.0,0.0,0.0);
+  native_gl.execute(26,0,10242.0,33071.0,0.0,0.0);
+  native_gl.execute(26,0,10243.0,33071.0,0.0,0.0);
+  native_gl.execute(26,0,34892.0,34894.0,0.0,0.0);
+  native_gl.execute(26,0,34893.0,515.0,0.0,0.0);
+  native_gl.execute(16,1,0.0,0.0,0.0,0.0);
+  native_gl.execute(27,0,36096.0,0.0,0.0,0.0);
+  native_gl.execute(28,0,0.0,0.0,0.0,0.0);
+  native_gl.execute(29,0,0.0,0.0,0.0,0.0);
+  bool complete=native_gl.query(4)==36053.0;
+  native_gl.execute(16,2,0.0,0.0,0.0,0.0);
+  if(complete){1}else{0}
+ }
+};
 unit(i32,i32,i32,i32,i32) scene_shadow_pass=fn(begin,detailed,size,width,height){
  if(begin!=0){
   native_gl.execute(16,0,0.0,0.0,0.0,0.0);

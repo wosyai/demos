@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {nativeWebGLPort,nativeWebGLDispatch,nativeDOMStyle,nativeWasi} from '../web/browser-boundary.mjs';
+import {nativeWebGLPort,nativeWebGLDispatch,nativeDOMStyle,nativeDocument,nativeWasi} from '../web/browser-boundary.mjs';
 
 const wasm=readFileSync(process.argv[2]??new URL('../.wosy/artifacts/generic_browser_demo/dev/main/main',import.meta.url));
 const dispatch=nativeWebGLDispatch(), style=nativeDOMStyle();
-const {instance}=await WebAssembly.instantiate(wasm,{...dispatch.imports,...style.imports,wasi_snapshot_preview1:nativeWasi('generic port fixture')});
+const rootAttrs=new Map(),status={textContent:""};
+const document={title:"",documentElement:{setAttribute:(k,v)=>rootAttrs.set(k,v)},getElementById:id=>id==="plot-status"?status:null};
+const dom=nativeDocument(document);
+const {instance}=await WebAssembly.instantiate(wasm,{...dispatch.imports,...style.imports,...dom.imports,wasi_snapshot_preview1:nativeWasi('generic port fixture')});
 const seen=[];
 const program={};
 const timeLocation={},seriesLocation={};
@@ -14,7 +17,7 @@ const gl={
  uniform2fv:(location,value)=>seen.push(['vector',location,value]),
  uniform1i:(location,value)=>seen.push(['int',location,value]),
 };
-dispatch.attach(instance.exports.memory);style.attach(instance.exports.memory);
+dispatch.attach(instance.exports.memory);style.attach(instance.exports.memory);dom.attach(instance.exports.memory);
 instance.exports._start();
 const port=nativeWebGLPort(gl,program);
 dispatch.withNativePort(port,instance.exports.declare_plot_input);
@@ -26,4 +29,8 @@ assert.deepEqual(seen,[['program',program],['vector',timeLocation,[.125,2.75]],[
 const props=new Map(),layer={style:{getPropertyValue:key=>props.get(key),setProperty:(key,value)=>props.set(key,value)}};
 style.submit(layer,instance.exports.place_plot_label,12.346);
 assert.deepEqual([...props], [['left','12.35px']]);
+instance.exports.show_plot_document();
+assert.equal(document.title,"Scientific sample plot");
+assert.equal(status.textContent,"Samples ready");
+assert.deepEqual([...rootAttrs],[["data-plot-state","ready"]]);
 console.log('PASS independent data plot uses the unmodified WebGL and DOM transport');
