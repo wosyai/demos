@@ -323,7 +323,7 @@ unit(i32,i32,i32) draw_indexed_mesh=fn(slot,count,offset){
  native_gl.execute(14,0,4.0,core.sint_to_float<f64>(count),5123.0,core.sint_to_float<f64>(offset));
 };
 unit(i32,i32,i32,i32,i32,i32) scene_mesh_commands=fn(room_mode,mask,room_count,hull_count,hatch_count,network_count){
- # The shared float shader still reads generic joint slot 3 when its array is disabled.
+ # OWNERSHIP: The shared float shader still reads generic joint slot 3 when its array is disabled.
  native_gl.execute(22,3,0.0,0.0,0.0,1.0);
  native_gl.execute(4,0,0.0,0.0,0.0,-1.0);
  if(room_mode==2){draw_indexed_mesh(0,room_count,0);}else{
