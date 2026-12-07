@@ -1,3 +1,4 @@
+import {isolatedMenuDocument} from "./fixtures/menu-native-document.mjs";
 import './fixtures/browser-shader-fetch.mjs';
 import {createVisorArtTransport} from './fixtures/visor-art-host.mjs';
 import {createControlInkTransport} from '../web/browser-boundary.mjs';
@@ -10,7 +11,7 @@ import {visorLayout} from './fixtures/visor-layout-before.mjs';
 let w;
 const adapter=createHologramLayout(()=>w);
 w=(await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{
- ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:{text(){},has_attribute(){return 1;},erase_attribute(){},set_attribute(){},hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;},stage_text(){},stage_integer(){},present_text(){},select_node(){}},menu_view:{text(){},integer(){}},menu_layout_view:adapter.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}})).instance.exports;
+ ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:isolatedMenuDocument(),menu_view:{text(){},integer(){}},menu_layout_view:adapter.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}})).instance.exports;
 w._start();
 const edges=[{left:0,right:0,top:0,bottom:0},{left:24,right:12,top:38,bottom:34},{left:11,right:43,top:27,bottom:8},{left:4.25,right:13.125,top:8.5,bottom:9.125}];
 let menus=0,views=0;
@@ -36,7 +37,7 @@ if(process.env.ORBITAL_BASE_MENU_WASM){
   let runtime,events=[];
   const decoder=new TextDecoder('utf-8',{fatal:true});
   runtime=(await WebAssembly.instantiate(bytes,{
-   ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:{text(){},has_attribute(){return 1;},erase_attribute(){},set_attribute(){},hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;},stage_text(){},stage_integer(){},present_text(){},select_node(){}},menu_view:{text:(s,p,ptr,len)=>events.push([s,p,decoder.decode(new Uint8Array(runtime.memory.buffer,ptr,len))]),integer:i=>events.push(i)},
+   ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:isolatedMenuDocument(),menu_view:{text:(s,p,ptr,len)=>events.push([s,p,decoder.decode(new Uint8Array(runtime.memory.buffer,ptr,len))]),integer:i=>events.push(i)},
    menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
   })).instance.exports;
   runtime._start();

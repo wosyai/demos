@@ -1,3 +1,4 @@
+import {isolatedMenuDocument} from "./fixtures/menu-native-document.mjs";
 import './fixtures/browser-shader-fetch.mjs';
 import {createControlInkTransport} from '../web/browser-boundary.mjs';
 import assert from 'node:assert/strict';
@@ -14,7 +15,7 @@ async function fixture(useWosy){
  let policy, copy="", consumed=0;
  const decoder=new TextDecoder('utf-8',{fatal:true});
  const imports={
-  ...createControlInkTransport().imports,native_document:{text(){},has_attribute(){return 1;},erase_attribute(){},set_attribute(){},hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;},stage_text(){},stage_integer(){},present_text(){},select_node(){}},menu_view:{text(_i,_j,p,n){copy+=decoder.decode(new Uint8Array(policy.memory.buffer,p,n));},integer(i){copy+=String(i);}},
+  ...createControlInkTransport().imports,native_document:isolatedMenuDocument(),menu_view:{text(_i,_j,p,n){copy+=decoder.decode(new Uint8Array(policy.memory.buffer,p,n));},integer(i){copy+=String(i);}},
   menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
  };
  for(const {module:namespace,name} of WebAssembly.Module.imports(module))(imports[namespace]??={})[name]??=()=>0;
@@ -25,9 +26,14 @@ async function fixture(useWosy){
   load(retry){return new Promise((resolve,reject)=>loads.push({retry,resolve,reject}));},
   sync(state,draw){history.push([useWosy?stateById[state]:state,!!draw]);}
  };
- const io={menuPolicy:policy,worldVersion:0,engine:{relay_render_ready(ready){
+ const reported=[];
+ const io={menuPolicy:policy,worldVersion:0,flightFailed:()=>false,invalidate(){},
+  resource(id){assert.equal(id,32);return new URL("https://example.invalid/selected-resource");},
+  startupDiagnostic(id){assert.equal(id,2);return "fixture diagnostic";},
+  failRequiredAsset(id,error){assert.equal(id,3);reported.push(error);},
+  engine:{relay_render_ready(ready){
   assert.equal(Boolean(ready),state()==='ready');history.push([state(),typeof io.relayDebris==='function']);
- }},gl:{isContextLost:()=>false},program:null,view:null,relayPartsPolicy:{},URL,sceneRender:{},
+ }},gl:{isContextLost:()=>false,NO_ERROR:0,getError:()=>0},program:null,view:null,relayPartsPolicy:{},URL,sceneRender:{},
   nativeEffects:{debris(_u,_decode,cache){return options.load(cache==="reload");},sparks(){}}};
  // Only import.meta.url is replaced, because this native-I/O fixture executes the actual adapter in a VM.
  const browser=vm.runInNewContext(relayCode.replaceAll('import.meta.url',JSON.stringify(import.meta.url))+'\n({requestRelayAsset,relayAssetReady})',io);
@@ -41,7 +47,7 @@ async function fixture(useWosy){
   },prepare:()=>browser.requestRelayAsset(6),retry:visible=>browser.requestRelayAsset(5,visible),
  }:legacy(options);
  const state=()=>useWosy?stateById[policy.relay_asset(0,0)]:value.state();
- const result={state,loads,history,show(active,deck,contact,kit,route){
+ const result={state,loads,history,reported,show(active,deck,contact,kit,route){
   if(useWosy){
    copy="";const state=policy.relay_asset_display(0,active,deck,contact,kit,route);return {panel:!!(state&1),retry:!!(state&2),label:copy};
   }
@@ -71,6 +77,7 @@ async function verify(throughPreload){
  }
  await flush();compare();
  for(const fx of [a,b]){fx.loads[0].reject(Error('asset unavailable'));await flush();assert(!fx.ready());}
+ assert.deepEqual(b.reported.map(error=>error.message),['asset unavailable']);
  compare();
  for(const fx of [a,b]){
   fx.retry(false);await Promise.resolve();assert.equal(fx.loads.length,1);

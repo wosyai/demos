@@ -1,3 +1,4 @@
+import {isolatedMenuDocument} from "./fixtures/menu-native-document.mjs";
 import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -9,7 +10,7 @@ let w;
 const art=createVisorArtTransport(()=>w),layout=createHologramLayout(()=>w);
 const bytes=readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url));
 w=(await WebAssembly.instantiate(bytes,{...art.imports,...createControlInkTransport().imports,menu_layout_view:layout.view,
- native_document:{text(){},has_attribute(){return 1;},erase_attribute(){},set_attribute(){},hidden(){},disabled(){},aria(){},class_toggle(){},focus_matches(){return 0;},stage_text(){},stage_integer(){},present_text(){},select_node(){}},menu_view:{text(){},integer(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
+ native_document:isolatedMenuDocument(),menu_view:{text(){},integer(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
 })).instance.exports;
 w._start();
 const atlas=[[0,0,512,224],[0,224,512,124],[0,352,512,90]];
