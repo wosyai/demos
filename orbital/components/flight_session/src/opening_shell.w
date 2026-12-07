@@ -215,6 +215,8 @@ i32(i32,i32,i32,i32,i32) opening_failure=fn(operation,branded,selector_error,ins
 # OWNERSHIP: Every target, opening transition and message. No browser address is retained.
 opening_doc=extern wasm "native_document" {
  unsafe unit(i32,i32,*?u8,i32,*?u8,i32) listen;
+ unsafe unit(i32,i32,i32,*?u8,i32) listen_media;
+ i32(i32) media_matches;
  unsafe unit(i32,i32,*?u8,i32,*?u8,i32,i32) listen_options;
  unsafe unit(i32,i32,i32,*?u8,i32,i32) listen_global_options;
  unsafe unit(*?u8,i32) title;
@@ -277,6 +279,18 @@ unit(i32) opening_transport_events=fn(index){
   opening_transport_events(index+1);
  };
 };
+# OWNERSHIP: Attach the device preference click at the authorized startup phase.
+unit() opening_sound_events=fn{
+ std.utf8 id="pause-suit-audio";
+ std.utf8 event="click";
+ unsafe{opening_doc.listen(0,0,id.data,core.int_trunc<i32>(id.length),event.data,core.int_trunc<i32>(event.length));};
+};
+# OWNERSHIP: The pointer media constraint is authored by the application.
+unit() opening_desktop_events=fn{
+ std.utf8 query="(any-pointer: fine) and (any-hover: hover)";
+ unsafe{opening_doc.listen_media(0,0,0,query.data,core.int_trunc<i32>(query.length));};
+};
+i32() opening_desktop_matches=fn{opening_doc.media_matches(0)};
 unit(std.utf8) opening_title=fn(value){
  unsafe{opening_doc.title(value.data,core.int_trunc<i32>(value.length));};
 };

@@ -169,13 +169,13 @@ export function bindSwitch({policy,audio,button,storage,invalidate=()=>{}}) {
   if(!policy.switch(0,+!!e?.isTrusted,+!!e?.repeat))return pending??Promise.resolve(!!policy.switch(3,0,0));
   audio.setActive(true);pending=Promise.resolve(audio.unlock(e)).then(ok=>!!policy.switch(1,+(ok===true),0),()=>!!policy.switch(1,0,0)).finally(()=>{pending=null;});return pending;
  };
- button.addEventListener("click",e=>{
+ const toggle=e=>{
   const outcome=policy.switch(2,+!!e.isTrusted,0);if(!(outcome&1))return;
   const muted=!!(outcome&2);apply(muted);
   try{storage?.setItem(key,String.fromCharCode(policy.preference(1,0,0)));}catch{}
   if(outcome&4)activate(e);
- });
- return {activate,ready:()=>!!policy.switch(3,0,0),enabled:()=>!policy.mute(-1)};
+ };
+ return {activate,toggle,ready:()=>!!policy.switch(3,0,0),enabled:()=>!policy.mute(-1)};
 }
 
 // Pointer events are raw browser facts and semantic ownership stays with WOSY.
@@ -2733,6 +2733,7 @@ export function nativeUrlQuery(search){
 export function nativeDocument(document){
  let memory,focusNode=null,staged=null,selection=null,eventBinding=null,currentEvent=null;
  const root=document.documentElement,decoder=new TextDecoder("utf-8",{fatal:true});
+ const media=new Map();
  const read=(offset,length)=>{
   if(!memory||length<0||length>16384)throw new RangeError("Invalid native document span");
   return decoder.decode(new Uint8Array(memory.buffer,offset,length));
@@ -2799,6 +2800,18 @@ export function nativeDocument(document){
   listen(slot,op,p,n,v,w){listenTarget(element(p,n),slot,op,read(v,w));},
   listen_options(slot,op,p,n,v,w,flags){
    listenTarget(element(p,n),slot,op,read(v,w),eventOptions(flags));
+  },
+  listen_media(handle,slot,operation,p,n){
+   if(!Number.isInteger(handle)||handle<0||handle>1023||media.has(handle)||n<1||n>1024)
+    throw new RangeError("Invalid native media handle");
+   const target=document.defaultView.matchMedia(read(p,n));
+   listenTarget(target,slot,operation,"change");
+   media.set(handle,target);
+  },
+  media_matches(handle){
+   const target=media.get(handle);
+   if(!target)throw new ReferenceError("Native media handle is not registered");
+   return Number(target.matches);
   },
   listen_global(scope,slot,op,v,w){
    listenTarget(globalEventTarget(scope),slot,op,read(v,w));

@@ -98,7 +98,7 @@ function reflectPhase(){
 }
 function flightLifecycle(event,slot=0,nativeEvent){
  startup?.flight_lifecycle(event,slot,Number(Boolean(nativeEvent?.isTrusted)),
-  Number(nativeEvent?.pointerType==="touch"),Number(finePointer.matches));
+  Number(nativeEvent?.pointerType==="touch"),finePointer());
 }
 const plaqueGrace=new Map();
 function releasePlaqueEvent(slot){
@@ -859,15 +859,15 @@ function animate(time){
  requestAnimationFrame(animate);
  startup.flight_frame_dispatch(time);
 }
-const finePointer=matchMedia("(any-pointer: fine) and (any-hover: hover)");
+const finePointer=openingBoot.opening_desktop_matches;
 
 const canCaptureDesktop=typeof canvas.requestPointerLock==="function";
 const lockedLook=()=>document.pointerLockElement===canvas;
 const desktopHint=$("desktop-mouse-hint");
 function syncDesktopHint(){
- desktopHint.hidden=!pointerPolicy?.desktop_hint(finePointer.matches,lockedLook(),canCaptureDesktop);
+ desktopHint.hidden=!pointerPolicy?.desktop_hint(finePointer(),lockedLook(),canCaptureDesktop);
 }
-finePointer.addEventListener("change",syncDesktopHint);
+registerNativeBootEvents(document,syncDesktopHint,openingBoot.opening_desktop_events);
 const captureEvent=kind=>pointerPolicy?.desktop_capture(kind,lockedLook(),canCaptureDesktop,active)??0;
 function captureDesktopLook(){
  const effect=captureEvent(0);
@@ -1177,6 +1177,7 @@ try{
  const audioModule=await WebAssembly.compile(await soundResponse.arrayBuffer());
  soundFeed=await bindAudio({module:audioModule,links:nativeBootInterlinks(document,audioModule,4,producers),device:relayAudio,continuousRelay:true,present:s=>{relaySound.textContent=s;}});
  soundSwitch=bindSwitch({policy:soundFeed,audio:relayAudio,button:relaySound,storage:soundStorage,invalidate:()=>{invalidate();}});
+ registerNativeBootEvents(document,(_slot,_operation,event)=>soundSwitch.toggle(event),openingBoot.opening_sound_events);
  const decoder=new TextDecoder();
  if(!warningResponse.ok)throw Error(startupDiagnostic(9));
  const warningDOM=nativeDocument(document);
