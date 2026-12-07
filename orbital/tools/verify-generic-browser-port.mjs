@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {nativeWebGLPort,nativeWebGLDispatch,nativeDOMStyle,nativeDocument,nativeUrlHistory,nativeWasi,nativeResourcePort,prepareNativePresentationResources} from '../web/browser-boundary.mjs';
+import {nativeWasmInterlinks,nativeWebGLPort,nativeWebGLDispatch,nativeDOMStyle,nativeDocument,nativeUrlHistory,nativeWasi,nativeResourcePort,prepareNativePresentationResources} from '../web/browser-boundary.mjs';
 
 const wasm=readFileSync(process.argv[2]??new URL('../.wosy/artifacts/generic_browser_demo/dev/main/main',import.meta.url));
 const dispatch=nativeWebGLDispatch(), style=nativeDOMStyle();
@@ -20,7 +20,17 @@ const history=nativeUrlHistory({
  location:{href:"https://example.invalid/data?x=17"},
  history:{replaceState:(_state,_title,url)=>urls.push(url.href)},
 });
-const {instance}=await WebAssembly.instantiate(wasm,{...dispatch.imports,...style.imports,...dom.imports,...history.imports,...resource.imports,wasi_snapshot_preview1:nativeWasi('generic port fixture')});
+const imports={...dispatch.imports,...style.imports,...dom.imports,...history.imports,...resource.imports,wasi_snapshot_preview1:nativeWasi('generic port fixture')};
+const module=new WebAssembly.Module(wasm);
+const provider=new WebAssembly.Instance(module,{...imports,measurement_source:{sample_profile(){assert.fail("Provider export must not call the unlinked import");}}}).exports;
+const links=[["measurement_source",17]],producers=new Map([[17,provider]]);
+const instance=new WebAssembly.Instance(module,{...imports,...nativeWasmInterlinks(module,links,producers)});
+assert.equal(instance.exports.linked_sample(20.25),41.5);
+assert.equal(instance.exports.linked_sample(-1.125),-1.25);
+assert.throws(()=>nativeWasmInterlinks(module,links,new Map()),ReferenceError);
+assert.throws(()=>nativeWasmInterlinks(module,links,new Map([[17,{}]])),WebAssembly.LinkError);
+assert.throws(()=>nativeWasmInterlinks(module,[...links,...links],producers),RangeError);
+assert.throws(()=>nativeWasmInterlinks(module,[["unused",17]],producers),WebAssembly.LinkError);
 const seen=[];
 const program={};
 const timeLocation={},seriesLocation={};

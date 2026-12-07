@@ -61,6 +61,14 @@ opening_assets=extern wasm "native_boot_resource" { unsafe unit(*?u8,i32) resour
 unit(std.utf8) opening_publish_asset_name=fn(path){
  unsafe{opening_assets.resource_name(path.data,core.int_trunc<i32>(path.length));};
 };
+i32(i32,i32) native_module_link_provider=fn(consumer,index){
+ if(consumer==1||consumer==8){if(index==-1){1}else{if(index==0){0}else{-1}}}
+ else{if(index==-1){0}else{-1}}
+};
+unit(i32,i32) native_module_link_namespace=fn(consumer,index){
+ if(index==0){if(consumer==1){opening_publish_asset_name("mission_scene");};
+ if(consumer==8){opening_publish_asset_name("warning_scene");};};
+};
 i32() opening_asset_count=fn{18};
 i32() opening_shader_count=fn{14};
 i32() opening_resource_count=fn{84};

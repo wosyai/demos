@@ -1,5 +1,8 @@
 %%start
 std=namespace std "bootstrap.w";
+series=extern wasm "measurement_source" {f64(f64) sample_profile;};
+f64(f64) sample_profile=fn(at){at*2.0+1.0};
+f64(f64) linked_sample=fn(at){series.sample_profile(at)};
 native_gl=extern wasm "native_webgl" {
  unit(i32,i32,f64,f64,f64,f64) execute;
  unsafe unit(*?u8,i32,i32) define_uniform;

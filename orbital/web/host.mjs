@@ -1,4 +1,4 @@
-import {nativeBootExports,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
+import {nativeBootExports,nativeBootInterlinks,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
 import {nativeDownload,requireNativeFunctions,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
@@ -1163,6 +1163,7 @@ try{
   wasi_snapshot_preview1:{proc_exit(n){throw Error("Station exited: "+n);}}
  });
  engine=instance.exports;
+ const producers=new Map([[0,engine]]);
  if(!relayPartsResponse.ok)throw Error(startupDiagnostic(6));
  relayPartsPolicy=await bindRelayParts(engine,await relayPartsResponse.arrayBuffer());
  if(!spacecraftResponse.ok||!spacecraftMeshResponse.ok)throw Error(startupDiagnostic(7));
@@ -1173,18 +1174,20 @@ try{
  const decoder=new TextDecoder();
  if(!warningResponse.ok)throw Error(startupDiagnostic(9));
  const warningDOM=nativeDocument(document);
- warningPolicy=(await WebAssembly.instantiate(await warningResponse.arrayBuffer(),{
-  ...warningDOM.imports,warning_scene:engine,warning_view:{
+ const warningModule=await WebAssembly.compile(await warningResponse.arrayBuffer());
+ warningPolicy=(await WebAssembly.instantiate(warningModule,{
+  ...warningDOM.imports,...nativeBootInterlinks(document,warningModule,8,producers),warning_view:{
    text(field,p,n){warningText[field]=(warningText[field]??"")+decoder.decode(new Uint8Array(warningPolicy.memory.buffer,p,n));},
    number(field,n){warningText[field]=(warningText[field]??"")+String(n);},
    pose(...fields){warningPose=fields;}
   }
- })).instance.exports;
+ })).exports;
  warningDOM.attach(warningPolicy.memory);warningDocument=warningDOM;
  warningPolicy._start();
  const missionDOM=nativeDocument(document);
  const missionEffects=[()=>requestRelayAsset(6),updateNetworkHud,updateNetworkVisor,updateNetworkTouch,invalidate,hud];
- const hintModule=await WebAssembly.instantiate(await hints.arrayBuffer(),{...missionDOM.imports,wasi_snapshot_preview1:nativeWasi("Mission HUD"),mission_scene:engine,mission_browser:{effect:op=>missionEffects[op]()},mission_view:{
+ const missionModule=await WebAssembly.compile(await hints.arrayBuffer());
+ const hintModule=await WebAssembly.instantiate(missionModule,{...missionDOM.imports,wasi_snapshot_preview1:nativeWasi("Mission HUD"),...nativeBootInterlinks(document,missionModule,1,producers),mission_browser:{effect:op=>missionEffects[op]()},mission_view:{
   mission_prompt(p,n){
    if(n!==9)throw Error("Unexpected mission prompt");
    missionRows=new Float64Array(missionPolicy.memory.buffer,p,n).slice();
@@ -1193,7 +1196,7 @@ try{
   mission_metric_text:(base,length,offset)=>missionTextSpan(base+offset,length),
   mission_touch_copy:missionTextSpan
  }});
- missionPolicy=hintModule.instance.exports;
+ missionPolicy=hintModule.exports;
  missionDOM.attach(missionPolicy.memory);missionDocument=missionDOM;missionPolicy._start();
  const controlInk=createControlInkTransport(nativeStyle);
  const visorArt=createVisorArtTransport(()=>menuPolicy,controlInk);

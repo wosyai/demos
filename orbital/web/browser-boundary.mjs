@@ -2911,25 +2911,32 @@ export function nativeDocument(document){
 // Wasm declares names, not origins. The packaged document supplies
 // immutable relative resource URLs; this port performs only the lookup.
 export function nativeResourcePort(){
- let memory,observed=null;
+ let memory,observed=null,reading=false;
+ function getName(produce,...args){
+  if(typeof produce!=="function")throw new TypeError("Native name producer unavailable");
+  if(reading)throw new Error("Nested native name production");
+  reading=true;
+  try{
+   produce(...args);
+   if(observed===null)throw new ReferenceError("Native name not supplied");
+   return observed;
+  }finally{observed=null;reading=false;}
+ }
  const decoder=new TextDecoder("utf-8",{fatal:true});
  return {
   attach(value){memory=value;},
   imports:{native_boot_resource:{resource_name(p,n){
-   if(!memory||n<1||n>512||observed!==null)throw new RangeError("Invalid native resource name");
+   if(!reading||!memory||n<1||n>512||observed!==null)throw new RangeError("Invalid native resource name");
    observed=decoder.decode(new Uint8Array(memory.buffer,p,n));
   }}},
   resolve(resources,base,produce,...args){
-   if(typeof produce!=="function")throw new TypeError("Native resource producer unavailable");
-   observed=null;
-   try{
-    produce(...args);
-    if(observed===null||!Object.hasOwn(resources,observed))throw new ReferenceError("Unknown native resource");
-    const path=resources[observed];
-    if(typeof path!=="string"||!/^\.\/[a-z0-9][a-z0-9_.-]*\/?$/i.test(path))throw new TypeError("Invalid native resource path");
-    return new URL(path,base);
-   }finally{observed=null;}
-  }
+   const name=getName(produce,...args);
+   if(!Object.hasOwn(resources,name))throw new ReferenceError("Unknown native resource");
+   const path=resources[name];
+   if(typeof path!=="string"||!/^\.\/[a-z0-9][a-z0-9_.-]*\/?$/i.test(path))throw new TypeError("Invalid native resource path");
+   return new URL(path,base);
+  },
+  name:getName
  };
 }
 export function assignNativeSources(handles,plan,resolve){
@@ -2949,6 +2956,35 @@ export function nativeBootResource(document,slot){
  const version=state.wasm.opening_resource_version(slot);
  if(version!==0)url.searchParams.set("v",String(version));
  return url;
+}
+export function nativeWasmInterlinks(module,links,producers){
+ const native=Object.create(null),requirements=WebAssembly.Module.imports(module);
+ for(const [namespace,provider] of links){
+  if(typeof namespace!=="string"||!/^[a-zA-Z_][a-zA-Z0-9_]{0,127}$/.test(namespace)||Object.hasOwn(native,namespace))
+   throw new RangeError("Invalid native module link namespace");
+  if(!Number.isInteger(provider)||provider<0||!producers.has(provider))throw new ReferenceError("Native module link provider unavailable");
+  const group=requirements.filter(entry=>entry.module===namespace);
+  if(!group.length)throw new WebAssembly.LinkError("Native module link namespace is unused");
+  const exports=producers.get(provider),result=Object.create(null);
+  for(const {name,kind} of group){
+   const value=Object.hasOwn(exports,name)?exports[name]:undefined;
+   if(kind!=="function"||typeof value!=="function")throw new WebAssembly.LinkError("Native linked export unavailable");
+   result[name]=value;
+  }
+  native[namespace]=result;
+ }
+ return native;
+}
+export function nativeBootInterlinks(document,module,consumer,producers){
+ const state=bootResources.get(document);
+ if(!state)throw new Error("Native boot module links unavailable");
+ const count=state.wasm.native_module_link_provider(consumer,-1);
+ if(!Number.isInteger(count)||count<0||count>64)throw new RangeError("Invalid native module link count");
+ const links=Array.from({length:count},(_,index)=>[
+  state.port.name(state.wasm.native_module_link_namespace,consumer,index),
+  state.wasm.native_module_link_provider(consumer,index)
+ ]);
+ return nativeWasmInterlinks(module,links,producers);
 }
 export function renderNativeBootText(document,text,render,...args){
  const boot=bootResources.get(document);
