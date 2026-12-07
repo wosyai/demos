@@ -39,11 +39,12 @@ assert.match(source,/@keyframes orbital-opening-delay/);
 assert.match(source,/id="opening-transport-warning"/);
 const sessionBytes=readFileSync(sessionFile);
 const cases=[
- ['',true],['?entry=orbital',false],['?suit=procedural',false],['?entry=orbital&suit=procedural',false],
+ ['',true],['?v=0a2b73b',true],['?v=arbitrary-cache-key',true],['?entry=orbital',false],['?suit=procedural',false],['?entry=orbital&suit=procedural',false],
  ['?entry=other&suit=stock',true],['?entry=Orbital',true],['?suit=Procedural',true],['?entry=orbital&entry=other',false],
  ['?entry=or%62ital&quality=high&debug=timing',false],
  ['?entryDebug=1&quality=high&sky=legacy&practical=legacy&stationFinish=legacy&debug=timing',true],
 ];
+const receipts=new Map();
 for(const [search,branded] of cases){
  const attrs=new Map([["data-wosy-opening","selecting"]]);
  const root={
@@ -159,6 +160,11 @@ for(const [search,branded] of cases){
  const pack=session.opening_options(1,...keys.map(option));
  assert.equal(session.opening_native_options(),pack,search);
  assert.equal(Boolean(pack&1),branded,search);
+ const [host]=entryTag.match(/data-wosy-host="([^"]+)"/).slice(1);
+ receipts.set(search,{route,pack,host,shaderGroups,sky:nativeBootResource(document,21).href});
+}
+for(const query of ['?v=0a2b73b','?v=arbitrary-cache-key']){
+ assert.deepEqual(receipts.get(query),receipts.get(''),'The page query does not select a different packaged release');
 }
 {
  let loads=0;const status=new Map();
@@ -169,4 +175,4 @@ for(const [search,branded] of cases){
  assert.equal(loads,0);
  assert.deepEqual([...status],[["data-wosy-native-loader","failed"]]);
 }
-console.log('PASS same first-paint and session route in ten packaged URL cases and exact expanded option flags');
+console.log('PASS same first-paint and session route in twelve packaged URL cases and exact expanded option flags; v does not select a host or sky');
