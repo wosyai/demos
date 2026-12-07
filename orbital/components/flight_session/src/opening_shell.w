@@ -264,14 +264,15 @@ unit(i32) opening_finish_events=fn(index){
  };
 };
 # OWNERSHIP: Browser control identities and ordered command mapping belong to the opening plan.
-std.utf8[5] opening_transport_controls=["camera","push-off","coast","reset","quality-toggle"];
-i32[5] opening_transport_commands=[20,1,1,5,1];
-i32[5] opening_transport_channels=[0,1,2,0,3];
+std.utf8[8] opening_transport_controls=["view","render-quality","camera","push-off","coast","reset","quality-toggle","relay-asset-retry"];
+std.utf8[8] opening_transport_triggers=["webglcontextlost","change","click","click","click","click","click","click"];
+i32[8] opening_transport_commands=[0,0,20,1,1,5,1,5];
+i32[8] opening_transport_channels=[4,5,0,1,2,0,3,6];
 unit(i32) opening_transport_events=fn(index){
- if(index>=0&&index<5){
+ if(index>=0&&index<8){
   u64 offset=core.int_extend<u64>(index);
   std.utf8 route_id=opening_transport_controls[offset];
-  std.utf8 event_name="click";
+  std.utf8 event_name=opening_transport_triggers[offset];
   unsafe{opening_doc.listen(opening_transport_channels[offset],opening_transport_commands[offset],route_id.data,core.int_trunc<i32>(route_id.length),event_name.data,core.int_trunc<i32>(event_name.length));};
   opening_transport_events(index+1);
  };

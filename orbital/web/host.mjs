@@ -129,7 +129,6 @@ registerNativeBootEvents(document,plaqueNativeEvent,openingBoot.opening_plaque_e
 const setOpeningFailure=message=>openingHostStatus(2,message);
 const clearOpening=()=>openingHostStatus(4);
 const gl = canvas.getContext("webgl2", {alpha:false, antialias:false, preserveDrawingBuffer:false});
-canvas.addEventListener("webglcontextlost",()=>spacecraftArt?.invalidateRoom());
 const hardDimensions=gl?gl.getParameter(gl.MAX_VIEWPORT_DIMS):[1,1];
 const textureLimit=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):1;
 const framebufferLimit=gl?gl.getParameter(gl.MAX_RENDERBUFFER_SIZE):1;
@@ -996,12 +995,12 @@ function flightKeyboard(e,down){
 }
 const pauseDialog=$("pause"),menuButton=$("menu");
 const quality=$("render-quality"),qualityLabel=quality.parentElement;
-quality.addEventListener("change",()=>{
+function reflectRendererQuality(){
  if(!sceneRender)return;
  nativeQuality=Boolean(sceneRender.updateQuality(quality.selectedIndex));
  if(engine)configureShadow();
  invalidate();
-});
+}
 // Flight Session supplies receipt order and all game parameters. This table
 // only performs the browser operations or forwards the chosen native arguments.
 const lifecycleFacts=[
@@ -1079,7 +1078,9 @@ const openingTransportEffects=[
  command=>{
   quality.selectedIndex=sceneRender.quality(command,nativeQuality);
   quality.dispatchEvent(new Event("change"));invalidate();
- }
+ },
+ ()=>spacecraftArt?.invalidateRoom(),reflectRendererQuality,
+ command=>{requestRelayAsset(command,hudEffects.relay);updateRelayReadiness();}
 ];
 registerNativeBootEvents(document,(slot,command,event)=>openingTransportEffects[slot](command,event),
  openingBoot.opening_transport_events,0);
@@ -1508,7 +1509,6 @@ function secondaryInput(kind,receipt=0,event){
 }
 
 
-const relayLoadPanel=$("relay-asset-panel"),relayLoadRetry=$("relay-asset-retry");
 if(menuPolicy)hudEffects.retryCopy=menuString("relay_asset_document",1,0,0,0,0,0).text;
 function updateRelayReadiness(){
  if(!menuPolicy||!engine)return;
@@ -1516,6 +1516,3 @@ function updateRelayReadiness(){
  hudEffects.relay=!!(next.state&1);hudEffects.retry=!!(next.state&2);
  hudEffects.relayCopy=next.text;
 }
-relayLoadRetry.addEventListener("click",()=>{
- requestRelayAsset(5,hudEffects.relay);updateRelayReadiness();
-});
