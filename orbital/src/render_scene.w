@@ -10,6 +10,7 @@ browser=extern wasm "render_scene_browser" {
 };
 native_gl=extern wasm "native_webgl" {
  unit(i32,i32,f64,f64,f64,f64) execute;
+ f64(i32) query;
 };
 # OWNERSHIP: WOSY emits an ordered program bind and uniforms. Native reads
 # OWNERSHIP: opcodes and location slots; the values are already complete at the ABI.
@@ -59,6 +60,39 @@ i32(i32,i32) scene_fx_step=fn(role,step){
  }else{if(role==2){3}else{if(role==3){8}else{
   if(step==0){1}else{if(step==1){6}else{if(step==2){9}else{if(step==3){10}else{if(step==4){11}else{7}}}}}
  }}}}}
+};
+# OWNERSHIP: The application selects the complete native state/draw sequence.
+unit(f64) effect_triangles=fn(count){native_gl.execute(13,0,4.0,0.0,count,0.0);};
+unit(i32,f64) effect_spark=fn(edge,count){
+ native_gl.execute(1,0,core.sint_to_float<f64>(edge),0.0,0.0,0.0);
+ native_gl.execute(6,1,scene_spark(edge,native_gl.query(2),native_gl.query(3)),0.0,0.0,0.0);
+ effect_triangles(count);
+};
+unit(i32,i32,i32,f64,f64,f64) effect_commands=fn(role,slot,end,count,depth,cull){
+ if(slot<end){
+  i32 command=scene_fx_step(role,slot);
+  f64 old_depth=if(command==1){native_gl.query(0)}else{depth};
+  f64 old_cull=if(command==6){native_gl.query(1)}else{cull};
+  if(command==1){native_gl.execute(10,0,0.0,0.0,0.0,0.0);};
+  if(command==2){
+   native_gl.execute(11,0,3042.0,1.0,0.0,0.0);
+   native_gl.execute(12,0,770.0,1.0,0.0,0.0);
+  };
+  if(command==3){effect_triangles(count);};
+  if(command==4){native_gl.execute(11,0,3042.0,0.0,0.0,0.0);};
+  if(command==5){native_gl.execute(10,0,1.0,0.0,0.0,0.0);};
+  if(command==6&&old_cull!=0.0){native_gl.execute(11,0,2884.0,0.0,0.0,0.0);};
+  if(command==7&&old_cull!=0.0){native_gl.execute(11,0,2884.0,1.0,0.0,0.0);};
+  if(command==8){native_gl.execute(14,0,4.0,count,5123.0,0.0);};
+  if(command==9){effect_spark(1,count);};
+  if(command==10){effect_spark(0,count);};
+  if(command==11){native_gl.execute(10,0,old_depth,0.0,0.0,0.0);};
+  effect_commands(role,slot+1,end,count,old_depth,old_cull);
+ };
+};
+unit(i32,i32) scene_effect_commands=fn(role,count){
+ native_gl.execute(9,0,0.0,0.0,0.0,0.0);
+ effect_commands(role,0,scene_fx_step(role,-1),core.sint_to_float<f64>(count),0.0,0.0);
 };
 f64 previous_shade=-1.0;
 i32(f64) scene_shade=fn(fraction){

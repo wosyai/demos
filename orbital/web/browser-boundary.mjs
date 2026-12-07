@@ -217,22 +217,46 @@ export function nativeUniformPort(gl,program,locations,resources=[]){
   (loc,x)=>gl.uniform1f(loc,x),
   (loc,x,y,z,w)=>gl.uniform4fv(loc,[x,y,z,w]),
   (loc,x,y,z)=>gl.uniform3fv(loc,[x,y,z]),
+  slot=>gl.bindVertexArray(resources[slot]),
+  (_,enabled)=>gl.depthMask(Boolean(enabled)),
+  (_,state,enabled)=>enabled?gl.enable(state):gl.disable(state),
+  (_,src,dst)=>gl.blendFunc(src,dst),
+  (_,mode,first,count)=>gl.drawArrays(mode,first,count),
+  (_,mode,count,type,offset)=>gl.drawElements(mode,count,type,offset),
  ];
- return (opcode,slot,x,y,z,w)=>{
-  const command=operations[opcode];
-  if(!command||(opcode===5?!(slot in resources):(opcode!==0&&!(slot in locations))))
-   throw new RangeError("Invalid native WebGL opcode or slot");
-  return command(opcode===5?slot:(locations[slot]??null),x,y,z,w);
+ const read=[
+  ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
+  ()=>gl.drawingBufferWidth,()=>gl.canvas.clientWidth,
+ ];
+ return {
+  execute(opcode,slot,x,y,z,w){
+   const command=operations[opcode],resource=opcode===5||opcode===9;
+   const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8);
+   if(!command||(resource&&!(slot in resources))||(uniform&&!(slot in locations)))
+    throw new RangeError("Invalid native WebGL opcode or slot");
+   return command(resource?slot:(locations[slot]??null),x,y,z,w);
+  },
+  query(id){
+   const operation=read[id];
+   if(!operation)throw new RangeError("Invalid native WebGL observation");
+   return operation();
+  },
  };
 }
 // A module may use this without knowing any other component or host object.
 export function nativeWebGLDispatch(){
  let receiver;
  return {
-  imports:{native_webgl:{execute(...record){
-   if(!receiver)throw new Error("Native WebGL command outside a submission");
-   receiver(...record);
-  }}},
+  imports:{native_webgl:{
+   execute(...record){
+    if(!receiver)throw new Error("Native WebGL command outside a submission");
+    receiver.execute(...record);
+   },
+   query(id){
+    if(!receiver)throw new Error("Native WebGL observation outside a submission");
+    return receiver.query(id);
+   },
+  }},
   withNativePort(port,produce,...args){
    const previous=receiver;
    receiver=port;
@@ -499,30 +523,10 @@ export function bindBrowserEffects(gl,program,view,policy){
   const [vs,fs]=effectShaders[role];
   const shader=program(composeShader(vs,view),composeShader(fs,interactionSurfaceMix));
   const u=Object.fromEntries(ports.map(name=>[name,gl.getUniformLocation(shader.p,name)]));
+  const bindings=[],port=nativeUniformPort(gl,shader.p,[u.edge,u.width],bindings);
   function draw(vao,count){
-   gl.bindVertexArray(vao);
-   let depth,cull;
-   const drawTriangles=()=>gl.drawArrays(gl.TRIANGLES,0,count);
-   function spark(edge){
-    gl.uniform1i(u.edge,edge);
-    gl.uniform1f(u.width,policy.spark(edge,gl.drawingBufferWidth,gl.canvas.clientWidth));
-    drawTriangles();
-   }
-   const commands=[
-    null,
-    ()=>{depth=gl.getParameter(gl.DEPTH_WRITEMASK);gl.depthMask(false);},
-    ()=>{gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);},
-    drawTriangles,
-    ()=>gl.disable(gl.BLEND),
-    ()=>gl.depthMask(true),
-    ()=>{cull=gl.isEnabled(gl.CULL_FACE);if(cull)gl.disable(gl.CULL_FACE);},
-    ()=>{if(cull)gl.enable(gl.CULL_FACE);},
-    ()=>gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0),
-    ()=>spark(1),
-    ()=>spark(0),
-    ()=>gl.depthMask(depth)
-   ];
-   for(let slot=0,length=policy.fxStep(role,-1);slot<length;slot++)commands[policy.fxStep(role,slot)]();
+   bindings[0]=vao;
+   policy.withNativePort(port,policy.effectCommands,role,count);
   }
   return {shader,u,draw};
  }

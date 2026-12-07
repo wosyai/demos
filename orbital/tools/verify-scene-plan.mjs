@@ -50,6 +50,31 @@ for(const identity of ['scene program','sky program']){
   ['uniform3f',33,.6205,.6205,.6205],['uniform3fv',34,[-1,-2,-3]],['uniform3fv',35,[1,2,3]],
  ]);
 }
+{
+ const observed=[],vao={};
+ const gl={DEPTH_WRITEMASK:2930,CULL_FACE:2884,drawingBufferWidth:800,canvas:{clientWidth:400}};
+ for(const op of ['bindVertexArray','depthMask','enable','disable','blendFunc','drawArrays','drawElements','uniform1i','uniform1f']){
+  gl[op]=(...args)=>observed.push([op,...args]);
+ }
+ gl.getParameter=n=>{assert.equal(n,2930);return false;};
+ gl.isEnabled=n=>{assert.equal(n,2884);return true;};
+ const port=nativeUniformPort(gl,null,[71,72],[vao]);
+ const start=['bindVertexArray',vao],tri=['drawArrays',4,0,24];
+ const off=['depthMask',false],on=['depthMask',true],draw=()=>render.withNativePort(port,render.effectCommands,role,24);
+ let role=0;
+ const expected=[
+  [off,['enable',3042],['blendFunc',770,1],tri,['disable',3042],on],
+  [['disable',2884],tri,['enable',2884]],
+  [tri],
+  [['drawElements',4,24,5123,0]],
+  [off,['disable',2884],['uniform1i',71,1],['uniform1f',72,3.1],tri,
+   ['uniform1i',71,0],['uniform1f',72,1.3],tri,off,['enable',2884]],
+ ];
+ for(;role<5;role++){
+  draw();
+  assert.deepEqual(observed.splice(0),[start,...expected[role]]);
+ }
+}
 let checks=0;
 for(let n=0;n<256;n++){
  const [active,playing,station,visible,intro,eva,sky,earth]=Array.from({length:8},(_,i)=>n>>i&1);

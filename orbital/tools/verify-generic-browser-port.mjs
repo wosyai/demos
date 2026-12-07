@@ -15,8 +15,8 @@ const gl={
 };
 instance.exports._start();
 const port=nativeUniformPort(gl,program,[timeLocation,seriesLocation]);
-assert.throws(()=>port(46,0,0,0,0,0),RangeError);
-assert.throws(()=>port(1,2,0,0,0,0),RangeError);
+assert.throws(()=>port.execute(46,0,0,0,0,0),RangeError);
+assert.throws(()=>port.execute(1,2,0,0,0,0),RangeError);
 assert.throws(()=>instance.exports.show_sample(.125,2.75,4),/outside a submission/);
 dispatch.withNativePort(port,instance.exports.show_sample,.125,2.75,4);
 assert.deepEqual(seen,[['program',program],['vector',timeLocation,[.125,2.75]],['int',seriesLocation,4]]);
