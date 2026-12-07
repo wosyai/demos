@@ -1,38 +1,74 @@
-import fs from "node:fs";
-import assert from "node:assert/strict";
-import vm from "node:vm";
-const s=fs.readFileSync(process.argv[2],"utf8");
-const get=(a,b)=>{const i=s.indexOf(a);assert(i>=0);const j=s.indexOf(b,i+1);assert(j>i);return s.slice(i,j);};
-let actions=[],notices=[];
-const scope={
- performance,active:true,canPlay:()=>true,worldVersion:0,skyDetailEpoch:0,visorZoom:1,
- bounds:{left:0,top:0,width:390,height:840,right:390,bottom:840},
- engine:{world_use_ray(...a){actions.push(a);return 4202;}},
- screenRay(x,y,c){return [x/c.optics[0],y,-1];},
- syncZoomReadout(){},hideZoom(){},clearTimeout(){},setTimeout(){},
- zoomHud:{hidden:true},missionPolicy:{mission_hud_notice(v){notices.push(v);return 0;}},
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {bindPointerIntent,bindSceneRenderPolicy} from '../web/browser-boundary.mjs';
+import {screenRay} from './fixtures/presented-ray-before.mjs';
+
+const source=readFileSync(process.argv[2]??new URL('../web/host.mjs',import.meta.url),'utf8');
+const take=(a,b)=>{
+ const i=source.indexOf(a),j=source.indexOf(b,i+1);
+ assert(i>=0&&j>i,`missing actual host section: ${a}`);
+ return source.slice(i,j);
+};
+const actions=[],notices=[],equipment=[],reported=[];
+const bounds={left:0,top:0,width:390,height:840};
+const surface={width:390,height:840,getBoundingClientRect:()=>({...bounds})};
+const optics=[1,1],eye=[0,0,0],basis=[1,0,1,0],roll=[1,0];
+let worldResult=4202,blocked=0,selected=39;
+const engine={
+ world_use_ray(...args){actions.push(args);return worldResult;},
+ world_pick_blocked:()=>blocked,
+ equipment_activate:id=>equipment.push(id),
+};
+const pickNdc=new Float64Array(2);
+const pointerPolicy=await bindPointerIntent(readFileSync(process.env.ORBITAL_POINTER_WASM??
+ new URL('../components/pointer/.wosy/artifacts/pointer/dev/main/main',import.meta.url)),
+ ()=>0,()=>{},()=>{},engine.world_use_ray,()=>{},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;});
+const sceneRender=await bindSceneRenderPolicy(readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??
+ new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url)));
+const scope={surface,bounds,eye,basis,optics,roll,pickNdc,engine,pointerPolicy,sceneRender,
+ active:true,canPlay:()=>true,gl:{isContextLost:()=>false},performance,
+ invalidate:()=>reported.push('invalidate'),
+ missionPolicy:{mission_fixture_receipt(result){notices.push(result);return 0;}},
+ pickGpu(x,y){reported.push(['gpu',x,y]);return selected;},
 };
 vm.createContext(scope);
 vm.runInContext(`
-const canvas={getBoundingClientRect:()=>bounds};
-let lastPickCamera=null,pickFrame=null,pickEquipment=null;
-${get("function invalidatePresentedPick","const equipmentRow")}
-${get("function receiveFixtureAction","function useNearbyEquipment")}
-${get("function tryEquipment","function suppressMultiContactTap")}
-function show(value){lastPickCamera={bounds:{...bounds},optics:[value],eye:[0,0,0]};pickFrame=[];}
+const canvas=surface;
+let lastPickCamera=null,pickFrame=null,pickEquipment=pickGpu;
+${take('function invalidatePresentedPick','const equipmentRow')}
+${take('function receiveFixtureAction','function useNearbyEquipment')}
+${take('function tryEquipment','function nativeTouchRosterDown')}
+function show(value){
+ lastPickCamera={rect:{...bounds},w:surface.width,h:surface.height,eye,basis,optics:[value,1],roll};
+ pickFrame=Array(9).fill(0);pickFrame[8]=1;
+}
 `,scope);
-const run=(js)=>vm.runInContext(js,scope);
-run("show(1);tryEquipment(300,400)");
-assert.equal(actions.length,1);
-const old=actions[0][3];
-run("invalidatePresentedPick();tryEquipment(300,400)");
-assert.equal(actions.length,1);
-run("show(2);tryEquipment(300,400)");
-assert.equal(actions.length,2);
-assert.equal(actions[1][3],old/2);
-run("bounds={...bounds,width:400,right:400};tryEquipment(300,400)");
-assert.equal(actions.length,2);
-assert.equal(scope.worldVersion,2);
-run("receiveFixtureAction(0)");
-assert.deepEqual(notices,[4202,4202]);
-console.log("PASS exact-host presented camera invalidation, CSS resize and no-op HUD receipts");
+const run=js=>vm.runInContext(js,scope);
+const point=[2*300/390-1,1-2*400/840];
+const expected=zoom=>[...eye,...screenRay(...point,{eye,basis,optics:[zoom,1],roll})].map(Math.fround);
+run('show(1);tryEquipment(300,400)');
+assert.deepEqual(actions,[expected(1)]);
+assert.deepEqual(notices,[4202]);
+assert.deepEqual(equipment,[],'physical fixture takes precedence over GPU hit');
+
+run('invalidatePresentedPick();tryEquipment(300,400)');
+assert.equal(actions.length,1,'an invalidated frame cannot select a fixture');
+run('show(2);tryEquipment(300,400)');
+assert.deepEqual(actions,[expected(1),expected(2)]);
+
+bounds.width=400;
+run('tryEquipment(300,400)');
+bounds.width=390;
+run('tryEquipment(300,400)');
+assert.equal(actions.length,2,'restoring CSS width does not revive an invalidated image');
+
+worldResult=0;blocked=1;
+run('show(1);tryEquipment(300,400)');
+assert.deepEqual(equipment,[],'a blocked world miss does not invoke the GPU selection');
+blocked=0;
+run('tryEquipment(300,400)');
+assert.deepEqual(equipment,[39]);
+assert.equal(reported.filter(x=>Array.isArray(x)&&x[0]==='gpu').length,1);
+assert.deepEqual(notices,[4202,4202],'misses do not send a fixture notice or clear the current one');
+console.log('PASS exact host with real WOSY pick policies: presented zoom, invalidation, resize, and physical/GPU precedence');
