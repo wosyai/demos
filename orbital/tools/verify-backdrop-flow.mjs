@@ -26,3 +26,13 @@ policy.bindBackdrop(port,policy.backdropDraw,bound,0,1);
 assert.equal(observed[1],'bind');
 assert.deepEqual(observed.slice(2,5),[[20,0,1,1,0,0],[21,0,515,0,0,0],[9,1,0,0,0,0]]);
 console.log('PASS backdrop redraw, target resize/rejection, cache reuse and depth-state ordering');
+const nativeFrame=new Float64Array(64);
+nativeFrame.set([1.125,2.25,3.5,.25,4.75],48);
+for(let photos=0;photos<8;photos++)for(const upgraded of [0,1]){
+ observed.length=0;
+ policy.withNativePort(port,policy.orbitCommands,photos&1,(photos>>2)&1,upgraded,...nativeFrame.subarray(48,53));
+ const expected=observed.splice(0);
+ policy.withNumericRecord(nativeFrame,policy.withNativePort,port,policy.orbitRecord,photos,upgraded);
+ assert.deepEqual(observed,expected);
+}
+console.log('PASS WOSY reads exact orbit uniforms from the retained frame across all photo combinations');
