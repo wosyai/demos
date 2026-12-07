@@ -100,32 +100,30 @@ function flightLifecycle(event,slot=0,nativeEvent){
  startup?.flight_lifecycle(event,slot,Number(Boolean(nativeEvent?.isTrusted)),
   Number(nativeEvent?.pointerType==="touch"),Number(finePointer.matches));
 }
-for(const [kind,button] of Object.entries(plaqueActions)){
- for(const type of ["focus","blur","pointerenter","pointerleave"])button.addEventListener(type,()=>invalidate());
- let grace=0;
- const slot=Object.keys(plaqueActions).indexOf(kind);
- const dispatch=(op,event)=>plaquePolicy?.wasm.plaque_dispatch(op,slot,event?.pointerId??0,
-  !!event?.isPrimary,pointerPolicy?.active_touches()??0,event?.pointerType==="touch",
-  active,phase(),event?.detail??0,event?.clientX??0,event?.clientY??0)??0;
- function release(){clearTimeout(grace);grace=0;dispatch(5);}
- button.addEventListener("pointerdown",event=>{
-  if(flightFailed())return;
-  release();dispatch(0,event);
- });
- window.addEventListener("pointermove",event=>{if(dispatch(1,event)===2)release();},true);
- window.addEventListener("pointercancel",event=>{if(dispatch(2,event)===2)release();},true);
- window.addEventListener("pointerup",event=>{
-  const delay=dispatch(3,event);
-  if(delay)grace=setTimeout(release,delay);
- },true);
- button.addEventListener("click",event=>{
-  if(flightFailed()){event.preventDefault();release();return;}
-  const receipt=dispatch(4,event),action=receipt&15;
+const plaqueGrace=new Map();
+function releasePlaqueEvent(slot){
+ clearTimeout(plaqueGrace.get(slot));plaqueGrace.delete(slot);
+ plaquePolicy?.wasm.plaque_dispatch(5,slot,0,0,0,0,active,phase(),0,0,0);
+}
+function plaqueNativeEvent(slot,operation,event){
+ if(operation===7){invalidate();return;}
+ const receive=(op,sample)=>plaquePolicy?.wasm.plaque_dispatch(op,slot,sample?.pointerId??0,
+  !!sample?.isPrimary,pointerPolicy?.active_touches()??0,sample?.pointerType==="touch",
+  active,phase(),sample?.detail??0,sample?.clientX??0,sample?.clientY??0)??0;
+ if(operation===0){
+  if(!flightFailed()){releasePlaqueEvent(slot);receive(0,event);}
+ }else if(operation===1||operation===2){if(receive(operation,event)===2)releasePlaqueEvent(slot);}
+ else if(operation===3){
+  const delay=receive(3,event);
+  if(delay)plaqueGrace.set(slot,setTimeout(()=>releasePlaqueEvent(slot),delay));
+ }else if(operation===4){
+  if(flightFailed()){event.preventDefault();releasePlaqueEvent(slot);return;}
+  const receipt=receive(4,event),action=receipt&15;
   if(!action)event.preventDefault();
   else if(action===2){soundSwitch.activate(event);flightLifecycle(9,receipt,event);}
   else if(action===3){describePlaque?.();invalidate();}
-  release();dispatch(6);
- });
+  releasePlaqueEvent(slot);receive(6);
+ }
 }
 const setOpeningFailure=message=>openingHostStatus(2,message);
 const clearOpening=()=>openingHostStatus(4);
@@ -1220,6 +1218,7 @@ try{
  menuDOM.attach(menuPolicy.memory);
  nativeStyle.attach(menuPolicy.memory);
  menuPolicy._start();
+ menuDOM.registerEvents(plaqueNativeEvent,menuPolicy.plaque_document_bindings);
  menuDOM.registerEvents((slot,command,event)=>flightLifecycle(command,slot,event),menuPolicy.flight_command_document);
  const keyboardActions=[flightKeyboard,(event,down)=>{if(escapeKey(event))sendEscape(Number(!down),event);},missionKeyboard];
  menuDOM.registerEvents((slot,edge,event)=>keyboardActions[slot](event,Boolean(edge)),menuPolicy.keyboard_document_bindings);

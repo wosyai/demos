@@ -571,6 +571,29 @@ unit() canvas_input_bindings=fn{
   flight_document.listen_global_options(0,9,0,moved.data,core.int_trunc<u32>(moved.length),0);
  };
 };
+# OWNERSHIP: The document owns plaque presentation event routing and capture.
+unit(std.utf8,i32,i32,std.utf8) plaque_local_listener=fn(id,slot,operation,event){
+ unsafe{flight_document.listen(slot,operation,id.data,core.int_trunc<u32>(id.length),event.data,core.int_trunc<u32>(event.length));};
+};
+unit(i32,i32,std.utf8) plaque_global_listener=fn(slot,operation,event){
+ unsafe{flight_document.listen_global_options(0,slot,operation,event.data,core.int_trunc<u32>(event.length),1);};
+};
+unit(std.utf8,i32) plaque_document_control=fn(id,slot){
+ plaque_local_listener(id,slot,7,"focus");
+ plaque_local_listener(id,slot,7,"blur");
+ plaque_local_listener(id,slot,7,"pointerenter");
+ plaque_local_listener(id,slot,7,"pointerleave");
+ plaque_local_listener(id,slot,0,"pointerdown");
+ plaque_global_listener(slot,1,"pointermove");
+ plaque_global_listener(slot,2,"pointercancel");
+ plaque_global_listener(slot,3,"pointerup");
+ plaque_local_listener(id,slot,4,"click");
+};
+unit() plaque_document_bindings=fn{
+ plaque_document_control("wosy-plaque-link",0);
+ plaque_document_control("wosy-start-action",1);
+ plaque_document_control("wosy-controls-action",2);
+};
 unit() lifecycle_document_bindings=fn{
  std.utf8 event_blur="blur";
  std.utf8 event_visibility="visibilitychange";
