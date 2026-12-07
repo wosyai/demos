@@ -1,6 +1,6 @@
 // Real WOSY diagnostic entry points used by comparison tools only.
 export function bindApolloDiagnostics(module,links){
- let wasm,wireAddress,wireLanes,armResult,digitRows,handInput,palette,shift,orientation,held;
+ let wasm,wireAddress,wireLanes,armResult,digitRows,handInput,palette,shift,orientation,held,viewBasis;
  const imports={...links};
  const fail=(owner,name)=>()=>{throw new Error("Unexpected fixture import "+owner+"."+name);};
  for(const {module:owner,name} of WebAssembly.Module.imports(module)) {
@@ -11,6 +11,7 @@ export function bindApolloDiagnostics(module,links){
    wire(p,n){if(n!==64)throw Error("Invalid Apollo arm packet");wireAddress=p;wireLanes=n;},
    vector(x,y,z){armResult=[x,y,z];},matrix(...values){armResult=values;},
   },
+  apollo_camera_math:{result(...basis){viewBasis=basis;}},
   apollo_digit_input:{sample(row,index){return digitRows[row][index];}},
   apollo_hand_input:{field(g,i){return handInput[g][i];}},
   apollo_hand_view:{
@@ -33,6 +34,21 @@ export function bindApolloDiagnostics(module,links){
  const v=(id,a,b,p)=>vec(id,a,b,null,null,p);
  const measure=(id,a,b,c)=>{const wire=armWire();wire.set(a,0);wire.set(b,16);if(c)wire.set(c,32);return wasm.arm_measure(id);};
  return {
+  cameraBasis(heading,tilt){wasm.suit_camera_basis(heading,tilt);return viewBasis;},
+  poseBinding:wasm.suit_pose_binding,
+  helmetPaletteBound:wasm.suit_helmet_palette_bound,
+  suitVertexBindings(){
+   const size=wasm.suit_vertex_binding(-1,0);
+   return Array.from({length:size},(_,row)=>Array.from({length:6},(_,lane)=>wasm.suit_vertex_binding(row,lane)));
+  },
+  proceduralDigits(){
+   return Array.from({length:wasm.procedural_digit(-1,0)},(_,i)=>[wasm.procedural_digit(i,0),wasm.procedural_digit(i,1)]);
+  },
+  suitPass:{
+   flags:wasm.suit_frame_flags,plumes:wasm.suit_plume_joints,grip:wasm.suit_active_grip,cull:wasm.suit_cull,
+   mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,baked:wasm.suit_baked_span,
+   bakedBytes:wasm.suit_baked_bytes,unlitEarth:()=>Float32Array.from([0,1,2,3],wasm.suit_unlit_earth),plume:wasm.suit_show_plume,
+  },
   arm:{
    carryTarget(rest,object,debris){
     const wire=armWire();

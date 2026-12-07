@@ -1863,7 +1863,6 @@ export async function bindApolloHandPolicy(module,links){
  let handInput,palette,wireAddress,wireLanes,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls,catalogGroups;
  let posePorts,gloveTags,gloveWords,meshBatch,paletteRead;
  const nameDecoder=new TextDecoder();
- const viewBasis=new Float64Array(4);
  const instance=await WebAssembly.instantiate(module,{...nativeGraphics.imports,...numeric.imports,...links,
  apollo_rig_record:{lanes(count,...values){rigFacts=values.slice(0,count);}},
  apollo_solve_view:{
@@ -1885,7 +1884,7 @@ export async function bindApolloHandPolicy(module,links){
   bind(slot){const m=meshBatch.rows[slot],r=meshBatch.resources;[r[0],r[1],r[3],r[4]]=[m.vao,m.tex,m.nearElements,m.elements];}
  },
  native_suit_palette:{read:lane=>paletteRead[lane]},
- apollo_camera_math:{result(a,b,c,d){viewBasis[0]=a;viewBasis[1]=b;viewBasis[2]=c;viewBasis[3]=d;}},
+ apollo_camera_math:{result:unusedRead},
  apollo_glove_view:{
   tag(i){return gloveTags[i];},
   words(side,a,b,c){gloveWords[side]=new Uint32Array([a,b,c]);},
@@ -1950,8 +1949,6 @@ export async function bindApolloHandPolicy(module,links){
    try{return wasm.suit_solve(stock,contact,wrist,forward,count,observe);}
    finally{posePorts=null;palette=null;}
   },
-  cameraBasis(heading,tilt){wasm.suit_camera_basis(heading,tilt);return viewBasis;},
-  plumeMesh(){wasm.plume_mesh();return plume.span;},
   plumeMeshReceipt(){wasm.plume_mesh();return plume;},
   shellInto(target,joint,center,rx,ry,rz){
    shellTarget=target;
@@ -1964,10 +1961,6 @@ export async function bindApolloHandPolicy(module,links){
   tubeInto(target,points,radii,sides,caps){
    shellTarget=target;tubePoints=points;tubeRadii=radii;
    try{wasm.suit_tube(points.length,sides,caps);}finally{shellTarget=null;tubePoints=null;tubeRadii=null;}
-  },
-  suitVertexBindings(){
-   const size=wasm.suit_vertex_binding(-1,0);
-   return Array.from({length:size},(_,row)=>Array.from({length:6},(_,lane)=>wasm.suit_vertex_binding(row,lane)));
   },
   packSuit(groups){
    batchGroups=groups;
@@ -1985,14 +1978,13 @@ export async function bindApolloHandPolicy(module,links){
    try{numeric.withRecord(record,wasm.suit_rig_frame,kind,variant);return rigFacts;}
    finally{rigFacts=null;}
   },
-  poseBinding:wasm.suit_pose_binding,contactOption:wasm.suit_contact_option,directionPresent:wasm.suit_direction_present,
+  contactOption:wasm.suit_contact_option,directionPresent:wasm.suit_direction_present,
   skeletonSize:wasm.suit_skeleton_size,jointRoute:wasm.suit_joint_route,
   gloveMasks(stock,tags){
    gloveTags=tags;gloveWords=[];
    try{wasm.suit_glove_masks(stock,tags?.length??0);return gloveWords;}
    finally{gloveTags=undefined;gloveWords=undefined;}
   },
-  helmetPaletteBound:wasm.suit_helmet_palette_bound,
   paletteFloats:wasm.suit_palette_floats,
   pressureGrip:(stock,flags)=>[0,1].map(lane=>wasm.suit_grip_lane(stock,flags,lane)),
   nativeView:{withPort:nativeGraphics.withNativePort,locations:wasm.suit_view_locations,submit:wasm.suit_view_submit,lens:wasm.suit_view_lens,palettePrepare:wasm.suit_palette_prepare,paletteUpdate:wasm.suit_palette_update,
@@ -2004,7 +1996,7 @@ export async function bindApolloHandPolicy(module,links){
    glove:wasm.suit_glove_submit,frame:wasm.suit_frame_shader,
    helmetPass(port,mode,values,forward){paletteRead=values;try{nativeGraphics.withNativePort(port,wasm.suit_helmet_pass,mode,...forward);}finally{paletteRead=null;}},
    plume:wasm.suit_plume_pass,meshUpload:wasm.suit_geometry_upload,jetUpload:wasm.suit_jet_upload},
-  suitPass:{defaults:()=>Array.from({length:7},(_,i)=>wasm.suit_draw_defaults(i)),flags:wasm.suit_frame_flags,seatMode:wasm.suit_seat_mode,equip:wasm.suit_add_equipment,plumes:wasm.suit_plume_joints,grip:wasm.suit_active_grip,cull:wasm.suit_cull,mode:wasm.suit_pass_mode,mesh:wasm.suit_pass_mesh,range:wasm.suit_detail_range,baked:wasm.suit_baked_span,bakedBytes:wasm.suit_baked_bytes,unlitEarth:()=>Float32Array.from([0,1,2,3],wasm.suit_unlit_earth),plume:wasm.suit_show_plume},
+  suitPass:{defaults:()=>Array.from({length:7},(_,i)=>wasm.suit_draw_defaults(i)),seatMode:wasm.suit_seat_mode,equip:wasm.suit_add_equipment},
   arm:{
    affine(...values){wasm.arm_affine(...values);return armResult;},
    localTRS(t=[0,0,0],q=[0,0,0,1],s=[1,1,1]){
@@ -2014,10 +2006,6 @@ export async function bindApolloHandPolicy(module,links){
    axis:p=>vec(13,p),
   },
   mmu(flags,side,bends){handInput=[flags];return wasm.mmu_thumb(flags.length,side,bends);},
-  proceduralDigits(){
-   return Array.from({length:wasm.procedural_digit(-1,0)},(_,i)=>[wasm.procedural_digit(i,0),wasm.procedural_digit(i,1)]);
-  },
-  railValid:wasm.rail_valid
  };
 }
 

@@ -42,7 +42,8 @@ for(const [yaw,pitch] of [[undefined,null],[0,-0],[1.25,-.75],[NaN,-Infinity]]){
 assert.deepEqual(hand.rigFrame(input,2),[0,0,-4.5,Infinity,2]);
 for(const eva of [0,1])for(const entry of [0,1])for(const stock of [0,1])for(const stage of [0,1,5])for(const leg of [0,1]){
  [input[15],input[29],input[19],input[16]]=[eva,entry,stage,leg];
- assert.deepEqual(hand.rigFrame(input,0,stock),[...input.slice(0,3),...input.slice(12,15),input[8],stage,hand.railValid(eva,entry,stock,stage,leg)]);
+ const rail=!eva||entry?0:!stock?1:!leg&&!stage?2:leg||stage>=5?3:1;
+ assert.deepEqual(hand.rigFrame(input,0,stock),[...input.slice(0,3),...input.slice(12,15),input[8],stage,rail]);
 }
 
 

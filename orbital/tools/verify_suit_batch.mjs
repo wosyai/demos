@@ -8,7 +8,7 @@ let armWasm,hand;
 const instantiate=WebAssembly.instantiate;
 try{
  WebAssembly.instantiate=async (...args)=>{
-  const value=await instantiate(...args);armWasm=value.instance.exports;return value;
+  const value=await instantiate(...args);armWasm=(value.instance??value).exports;return value;
  };
  hand=await bindApolloHandPolicy(new Proxy({}, {get:()=>()=>{throw Error('Unexpected scene callback');}}),bytes);
 }finally{WebAssembly.instantiate=instantiate;}

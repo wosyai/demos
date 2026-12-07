@@ -21,6 +21,7 @@ export async function bindApolloHandPolicy(engine,bytes) {
   return select(resolve())[key];
  }});
  live.arm=expose(live.arm,diagnostics=>diagnostics.arm);
+ live.suitPass=expose(live.suitPass,diagnostics=>diagnostics.suitPass);
  return expose(live,diagnostics=>diagnostics);
 }
 
