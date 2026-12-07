@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {nativeWebGLPort,nativeWebGLDispatch,nativeDOMStyle,nativeDocument,nativeUrlHistory,nativeWasi,nativeResourcePort} from '../web/browser-boundary.mjs';
+import {nativeWebGLPort,nativeWebGLDispatch,nativeDOMStyle,nativeDocument,nativeUrlHistory,nativeWasi,nativeResourcePort,prepareNativePresentationResources} from '../web/browser-boundary.mjs';
 
 const wasm=readFileSync(process.argv[2]??new URL('../.wosy/artifacts/generic_browser_demo/dev/main/main',import.meta.url));
 const dispatch=nativeWebGLDispatch(), style=nativeDOMStyle();
@@ -57,3 +57,15 @@ assert.throws(()=>resource.resolve({"data/samples.csv":"../samples.csv"},base,da
 assert.throws(()=>resource.resolve({"data/samples.csv":"https://example.invalid/samples.csv"},base,dataset),TypeError);
 assert.throws(()=>resource.resolve({"data/samples.csv":"./samples.csv"},base,()=>{dataset();dataset();}),RangeError);
 console.log('PASS independent data plot uses the unmodified WebGL, document and history transport');
+
+const loadCalls=[];
+const figure={width:320};
+const loadPlan={
+ fonts:[{family:"Plot Serif",url:new URL("https://example.invalid/f.woff2"),weight:400}],
+ image:new URL("https://example.invalid/mark.webp"),timeout:1000,timeoutMessage:"Plot assets timed out",
+ loadFont:async(...v)=>loadCalls.push(["font",...v]),loadImage:async url=>{loadCalls.push(["image",url]);return figure;},
+};
+assert.equal(await prepareNativePresentationResources(loadPlan),figure);
+assert.deepEqual(loadCalls,[["font","Plot Serif",new URL("https://example.invalid/f.woff2"),400],["image",new URL("https://example.invalid/mark.webp")]]);
+await assert.rejects(()=>prepareNativePresentationResources({...loadPlan,timeout:1,loadImage:()=>new Promise(()=>{})}),/Plot assets timed out/);
+console.log('PASS generic visual-resource loading order and timeout text supplied by the caller');

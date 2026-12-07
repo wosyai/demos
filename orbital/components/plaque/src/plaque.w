@@ -49,6 +49,9 @@ unit(i32) plaque_copy=fn(coarse){
   text(17,"Space / Q");text(18,"Use / push off or drop");
   text(19,"Esc");text(20,"Pause");
  };
+ text(21,"Plaque Wosy Sans");
+ text(22,"Plaque Wosy Annotation");
+ text(23,"The Wosy chalkboard art did not finish loading.");
 };
 struct copy Form {f64 width;f64 height;f64 world_w;f64 world_h;f64 x;f64 y;f64 z;}
 struct copy Rect {f64 x;f64 y;f64 w;f64 h;}
@@ -294,6 +297,9 @@ i32(f64,f64) plaque_art_admitted=fn(width,height){if(width<300.0||height<180.0){
 i32(i32,i32) plaque_binding=fn(op,fact){
  if(op==0){2}else{if(op==1){3}else{if(op==2){if(fact==0){600}else{400}}
  else{if(op==3){i32 plaque_page_count=plaque_page_recipe(0,6,0);i32 expected_art_count=plaque_page_count*plaque_page_count;if(fact==expected_art_count){1}else{0}}else{if(fact==0){1}else{0}}}}}
+};
+i32(i32,i32) plaque_native_resource=fn(mode,index){
+ if(mode==0){2}else{if(mode==1){82+index}else{if(mode==2){81}else{if(mode==3){45+index}else{if(mode==4){21+index}else{23}}}}}
 };
 i32(i32,i32,i32) plaque_focus=fn(link_hot,start_hot,controls_hot){if(link_hot!=0){1}else{if(start_hot!=0){2}else{if(controls_hot!=0){3}else{0}}}};
 i32(i32,i32) plaque_face_admitted=fn(clear,compatible){if(clear!=0&&compatible!=0){1}else{0}};

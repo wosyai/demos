@@ -2521,31 +2521,36 @@ export function supportsWosyWall(canvas,gl){
    typeof canvas.requestPaint==='function' &&
    typeof canvas.getElementImageDefaultSize==='function';
 }
-export async function prepareChalkAssets({loadFont,loadImage,timeout,resource}){
+export async function prepareNativePresentationResources({fonts,image,loadFont,loadImage,timeout,timeoutMessage}){
  let timer;
  try {
-  const all=Promise.all([loadFont('Plaque Wosy Sans',resource(82),0),loadFont('Plaque Wosy Annotation',resource(83),1),loadImage(resource(81))]);
-  const [, , woby]=await Promise.race([all,new Promise((_,reject)=>{
-   timer=setTimeout(()=>reject(Error("The Wosy chalkboard art did not finish loading.")),timeout);
+  const all=Promise.all([...fonts.map(({family,url,weight})=>loadFont(family,url,weight)),loadImage(image)]);
+  const resources=await Promise.race([all,new Promise((_,reject)=>{
+   timer=setTimeout(()=>reject(Error(timeoutMessage)),timeout);
   })]);
-  return woby;
+  return resources[fonts.length];
  } finally {clearTimeout(timer);}
 }
 export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focused=()=>[],resource}={}){
  if(!supportsWosyWall(canvas,gl))throw Error(HTML_IN_CANVAS_ERROR);
 [wosy_wall_plaque_wosy_glsl1,wosy_wall_plaque_wosy_glsl2]=await Promise.all([
- readShader(resource(45)),
- readShader(resource(46))
+ readShader(resource(policy.wasm.plaque_native_resource(3,0))),
+ readShader(resource(policy.wasm.plaque_native_resource(3,1)))
 ]);
  // The snapshot uses canvas drawing-buffer pixels, not CSS pixels. A default
  // 300×150 buffer on a wide canvas otherwise compresses a 600×400 sign to ~107×61.
  canvas.width=policy.wasm.plaque_pixels(0,canvas.clientWidth);
  canvas.height=policy.wasm.plaque_pixels(0,canvas.clientHeight);
  canvas.setAttribute('content','drawable');
- const mascot=await prepareChalkAssets({
-  resource,timeout:policy.wasm.plaque_page_recipe(0,0,1),
-  async loadFont(name,src,slot){
-   const font=new FontFace(name,`url("${src.href}") format("woff2")`,{weight:String(policy.wasm.plaque_binding(2,slot))});
+ const nativeResource=policy.wasm.plaque_native_resource;
+ const mascot=await prepareNativePresentationResources({
+  timeout:policy.wasm.plaque_page_recipe(0,0,1),timeoutMessage:policy.words[nativeResource(5,0)],
+  image:resource(nativeResource(2,0)),
+  fonts:Array.from({length:nativeResource(0,0)},(_,slot)=>({
+   family:policy.words[nativeResource(4,slot)],url:resource(nativeResource(1,slot)),weight:policy.wasm.plaque_binding(2,slot)
+  })),
+  async loadFont(name,src,weight){
+   const font=new FontFace(name,`url("${src.href}") format("woff2")`,{weight:String(weight)});
    await font.load();document.fonts.add(font);
   },
   async loadImage(src){
