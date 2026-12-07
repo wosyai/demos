@@ -272,6 +272,7 @@ unit() timing_trace_filename=fn{trace.filename();};
 i32() timing_trace_revoke=fn{1000};
 unit(i32) flight_required_asset_copy=fn(id){trace.required_asset(id);};
 unit(i32) flight_startup_diagnostic=fn(kind){trace.startup_diagnostic(kind);};
+unit() flight_engine_contract=fn{trace.engine_contract();};
 i32(i32) flight_material_asset=fn(slot){trace.material_asset(slot)};
 bool flight_active=false;
 bool asset_failed=false;

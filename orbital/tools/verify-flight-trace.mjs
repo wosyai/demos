@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createFlightTraceTransport} from '../web/browser-boundary.mjs';
+import {createFlightTraceTransport,requireNativeFunctions} from '../web/browser-boundary.mjs';
 let session;
 let frame=new Float32Array(38);
 const transport=createFlightTraceTransport(()=>session,()=>frame);
@@ -80,3 +80,14 @@ for(const [id,expected] of componentFailures){
 }
 assert.equal(transport.text(()=>session.flight_startup_diagnostic(-1)),"");
 assert.equal(transport.text(()=>session.flight_startup_diagnostic(20)),"");
+
+const enginePlan=transport.text(session.flight_engine_contract);
+const engineMethods=["camera_advance","camera_scrub","camera_pause_toggle","camera_gesture_effects","interface_command","interface_actions","context_action","interface_lens","mission_message","mission_target","mission_bearing","visor_alert","visor_alert_value","relay_part_descriptor","relay_part_focus","relay_part_take","cooling_latch_action","cooling_fixture_ready","cargo_cycle","cargo_scene","cargo_guidance","cargo_shell","cargo_cycle_action","cargo_compartment","cargo_event","opening_prop","scan_contacts","scan_value","spare_descriptor","world_use_ray","world_pick_blocked","world_pick_target","field_debris_count","field_debris","field_prop","field_focus","field_ready","field_grip","field_begin","field_event","field_event_strength","secondary_input","interception_guidance","power_part","power_reseat","power_action","avatar_object_pose","avatar_object_motion"];
+assert.deepEqual(enginePlan.split("\n"),["The station engine is missing ",...engineMethods]);
+const exports=Object.fromEntries(engineMethods.map(method=>[method,()=>0]));
+requireNativeFunctions(exports,enginePlan);
+delete exports.camera_scrub;
+delete exports.power_action;
+assert.throws(()=>requireNativeFunctions(exports,enginePlan),/The station engine is missing camera_scrub\./);
+requireNativeFunctions({update_series:()=>0,draw_plot:()=>0},"Plot function \nupdate_series\ndraw_plot");
+assert.throws(()=>requireNativeFunctions({},"Malformed"),TypeError);

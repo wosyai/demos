@@ -125,6 +125,21 @@ unit() asset_emit_12=fn{send_text("The starfield");};
 unit() asset_emit_13=fn{send_text("The Moon texture");};
 unit() asset_emit_14=fn{send_text(" could not load. Reload to try again.");};
 i32(i32) material_asset=fn(slot){if(slot>=0&&slot<5){5+slot}else{-1}};
+unit() engine_contract=fn{
+ send_text("The station engine is missing ");
+ send_text("\ncamera_advance\ncamera_scrub\ncamera_pause_toggle\ncamera_gesture_effects");
+ send_text("\ninterface_command\ninterface_actions\ncontext_action\ninterface_lens");
+ send_text("\nmission_message\nmission_target\nmission_bearing\nvisor_alert");
+ send_text("\nvisor_alert_value\nrelay_part_descriptor\nrelay_part_focus\nrelay_part_take");
+ send_text("\ncooling_latch_action\ncooling_fixture_ready\ncargo_cycle\ncargo_scene");
+ send_text("\ncargo_guidance\ncargo_shell\ncargo_cycle_action\ncargo_compartment");
+ send_text("\ncargo_event\nopening_prop\nscan_contacts\nscan_value");
+ send_text("\nspare_descriptor\nworld_use_ray\nworld_pick_blocked\nworld_pick_target");
+ send_text("\nfield_debris_count\nfield_debris\nfield_prop\nfield_focus");
+ send_text("\nfield_ready\nfield_grip\nfield_begin\nfield_event");
+ send_text("\nfield_event_strength\nsecondary_input\ninterception_guidance\npower_part");
+ send_text("\npower_reseat\npower_action\navatar_object_pose\navatar_object_motion");
+};
 unit(i32) startup_diagnostic=fn(kind){
  if(kind==0){send_text("The EVA suit did not finish loading.");};
  if(kind==1){send_text("The Wosy spacewalk requires HTML-in-Canvas (Chrome 157 or another browser exposing the feature).");};

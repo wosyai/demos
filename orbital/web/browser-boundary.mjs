@@ -199,6 +199,12 @@ export function createPointerContacts(policy,reportFailure) {
 }
 
 // Native WebGL transaction boundary; callers apply their WOSY receipt only after success.
+export function requireNativeFunctions(exports,plan){
+ const [prefix,...keys]=plan.split("\n");
+ if(!prefix||!keys.length||keys.some(name=>!/^[A-Za-z_]\w*$/.test(name)))
+  throw TypeError("Invalid native module contract");
+ for(const name of keys)if(typeof exports[name]!=="function")throw Error(prefix+name+".");
+}
 export function nativeWasi(component){
  return {proc_exit(code){throw Error(component+" exited: "+code);}};
 }
