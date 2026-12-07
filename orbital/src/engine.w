@@ -978,7 +978,6 @@ unit() alignment_console = fn {
     paint(0.14,0.19,0.21,0.66);
     console_ring(0.75,0.0,-4.992,-4.992,0);
     console_guide(1.04);console_guide(1.49);
-    // The fill pad is the selectable metal, not the adjacent indicator or housing.
     paint(0.43,0.49,0.49,1.23);
     box(1.075,-0.320,-4.980,0.380,0.105,0.098);
     paint(0.58,0.65,0.66,0.62);
@@ -1096,8 +1095,6 @@ unit() airlock = fn {
     round_shell(-0.887,bolt,-2.48,-0.866,bolt,-2.48,0.082,0.090,0,0,16);
     paint(0.89,0.62,0.22,1.20);
     round_shell(-0.866,bolt,-2.48,-0.821,bolt,-2.48,0.090,0.090,0,0,16);
-    // Mark the selectable nose as well as the collar; the front face is
-    // what the pilot actually sees when approaching along the handle axis.
     paint(0.57,0.61,0.61,1.21);
     round_shell(-0.821,bolt,-2.48,-0.795,bolt,-2.48,0.090,0.061,0,0,16);
     paint(0.16,0.22,0.25,1.22);
