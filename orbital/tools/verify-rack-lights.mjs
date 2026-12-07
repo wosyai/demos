@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {bindSceneRenderPolicy} from '../web/browser-boundary.mjs';
 
 const wasm=readFileSync(process.argv[2]??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
-const two=await Promise.all([bindSceneRenderPolicy(wasm,()=>{}),bindSceneRenderPolicy(wasm,()=>{})]);
+const two=await Promise.all([bindSceneRenderPolicy(wasm),bindSceneRenderPolicy(wasm)]);
 let previous=0;
 const masks=new Set();
 for(let i=0;i<512;i++){

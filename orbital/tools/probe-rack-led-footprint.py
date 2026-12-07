@@ -46,7 +46,7 @@ const {bindPointerIntent}=await import('../web/browser-boundary.mjs');
 const {bindSceneRenderPolicy}=await import('../web/browser-boundary.mjs');
 const rackProbeNoop=()=>{};let rackProbeLens,rackProbeRanges;
 const rackProbePointer=await bindPointerIntent(readFileSync(process.env.ORBITAL_POINTER_WASM),()=>0,rackProbeNoop,rackProbeNoop,()=>0,(x,y,a,b)=>rackProbeLens=[x,y,b/(a+1)],rackProbeNoop);
-const rackProbePolicy=await bindSceneRenderPolicy(readFileSync(process.env.RENDER_PROFILE),rackProbeNoop);
+const rackProbePolicy=await bindSceneRenderPolicy(readFileSync(process.env.RENDER_PROFILE));
 const rackProbeOld=readFileSync(process.env.RACK_BASE),rackProbeNew=readFileSync(process.env.RACK_CANDIDATE);
 const rackProbeShip=await bindSpacecraftArt(raw,readFileSync(process.env.SPACECRAFT_PROFILE),rackProbeOld.buffer.slice(rackProbeOld.byteOffset,rackProbeOld.byteOffset+rackProbeOld.byteLength));
 assert(rackProbeOld.subarray(0,1848).equals(rackProbeNew.subarray(0,1848))&&rackProbeOld.subarray(1848+212608).equals(rackProbeNew.subarray(1848+212608)));

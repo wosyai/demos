@@ -9,7 +9,23 @@ for(const {module,name} of WebAssembly.Module.imports(relayModule)){
  (imports[module]??={})[name]??=()=>{throw Error('Unexpected host dependency in pure Relay Parts policy: '+module+'.'+name);};
 }
 const relay=new WebAssembly.Instance(relayModule,imports).exports;relay._start();
-const render=await bindSceneRenderPolicy(readFileSync(renderScenePath),()=>{throw Error('Unexpected GPU effect in upload planning');});
+const render=await bindSceneRenderPolicy(readFileSync(renderScenePath));
+{
+ const observed=[],program={},fbo={};
+ const gl={FRAMEBUFFER:36160};
+ for(const op of ['bindFramebuffer','viewport','enable','clear','useProgram','polygonOffset','disable'])
+  gl[op]=(...args)=>observed.push([op,...args]);
+ const port=nativeWebGLPort(gl,program,[],[fbo,null]);
+ for(const [detailed,factor,units] of [[0,1.25,1.8],[1,1.1,1.3]]){
+  render.withNativePort(port,render.shadowPass,1,detailed,512,900,600);
+  render.withNativePort(port,render.shadowPass,0,detailed,512,900,600);
+  assert.deepEqual(observed.splice(0),[
+   ['bindFramebuffer',36160,fbo],['viewport',0,0,512,512],['enable',2929],['clear',256],
+   ['useProgram',program],['enable',32823],['polygonOffset',factor,units],
+   ['disable',32823],['bindFramebuffer',36160,null],['viewport',0,0,900,600],
+  ]);
+ }
+}
 // Exercise the actual WASM producer and the generic WebGL port, not a mock
 // WOSY command stream. A second target must not retain the first program.
 for(const identity of ['scene program','sky program']){

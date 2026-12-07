@@ -624,12 +624,10 @@ function render(alpha) {
  if(hudRow)equipmentRow.set(equipmentSource);
  if(passes&1){
    sceneRender.epoch(5);
-   gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFbo);
-   gl.viewport(0,0,shadowSize,shadowSize);gl.enable(gl.DEPTH_TEST);
-   gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(depth.p);
-   gl.enable(gl.POLYGON_OFFSET_FILL);sceneRender.bias(detailed);
+   const depthPort=nativeWebGLPort(gl,depth.p,[],[shadowFbo,null]);
+   sceneRender.withNativePort(depthPort,sceneRender.shadowPass,1,+detailed,shadowSize,w,h);
    meshes(depth,eva);
-   gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
+   sceneRender.withNativePort(depthPort,sceneRender.shadowPass,0,+detailed,shadowSize,w,h);
  }
  const bind=o=>{
   if(!o.viewPort){
@@ -1346,7 +1344,7 @@ try{
   initializeStationPrograms(),initializeNativePrograms()
  ]);
  if(!sceneRenderResponse.ok)throw Error("Scene render policy could not be downloaded.");
- sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),gl.polygonOffset.bind(gl),rendererLabel);
+ sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),rendererLabel);
  nativeEffects=bindBrowserEffects(gl,program,view,sceneRender);
  const hardware=sceneRender.renderer(rendererLabel.length);rasterSoftware=hardware&1;detailHardware=hardware&2;
  if(!hints.ok)throw Error("Mission HUD could not be downloaded.");

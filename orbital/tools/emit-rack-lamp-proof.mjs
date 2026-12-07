@@ -9,7 +9,7 @@ const [proof,packagePath,cameraPath,candidatePath]=process.argv.slice(2);
 const cameras=JSON.parse(readFileSync(cameraPath));
 const receipt=JSON.parse(readFileSync(join(packagePath,'preview-receipt.json')));
 const wasm=readFileSync(join(packagePath,receipt.files['wasm/render_scene.wasm'].url));
-const renderer=await bindSceneRenderPolicy(wasm,()=>{});
+const renderer=await bindSceneRenderPolicy(wasm);
 const masks={};
 for(let tick=0;tick<512;tick++) {
  renderer.rackLights(0,tick*.25);const mask=renderer.rackLights(1,0);

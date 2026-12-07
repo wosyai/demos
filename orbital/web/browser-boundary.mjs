@@ -224,6 +224,10 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   (_,mode,first,count)=>gl.drawArrays(mode,first,count),
   (_,mode,count,type,offset)=>gl.drawElements(mode,count,type,offset),
   (slot,unit)=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D_ARRAY,resources[slot]);},
+  slot=>gl.bindFramebuffer(gl.FRAMEBUFFER,resources[slot]),
+  (_,x,y,width,height)=>gl.viewport(x,y,width,height),
+  (_,mask)=>gl.clear(mask),
+  (_,factor,units)=>gl.polygonOffset(factor,units),
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
@@ -231,7 +235,7 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
  ];
  return {
   execute(opcode,slot,x,y,z,w){
-   const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15;
+   const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15||opcode===16;
    const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8);
    if(!command||(resource&&!(slot in resources))||(uniform&&!(slot in locations)))
     throw new RangeError("Invalid native WebGL opcode or slot");
@@ -276,14 +280,14 @@ export function nativeWebGLDispatch(){
   },
  };
 }
-export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
+export async function bindSceneRenderPolicy(bytes,label=""){
  let suitAddress,eyeAddress,wasm,packet={},earthCss;
  let colorEffect,overlayEffect;
  const dispatch=nativeWebGLDispatch();
  const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
   color_command:command=>colorEffect(command)??0,
   overlay_command:command=>overlayEffect(command)??0,
-  shadow_bias,renderer_char:i=>label.charCodeAt(i),earth_css_char:i=>earthCss.charCodeAt(i),
+  renderer_char:i=>label.charCodeAt(i),earth_css_char:i=>earthCss.charCodeAt(i),
   suit_wire(p,n,e,m){
    if(n!==38||m!==3)throw Error("Bad suit packet");
    suitAddress=p;eyeAddress=e;
@@ -294,7 +298,7 @@ export async function bindSceneRenderPolicy(bytes,shadow_bias,label=""){
  const api=Object.fromEntries(Object.keys(wasm).filter(k=>k.startsWith("scene_")).map(k=>[
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]
  ]));
- return {...api,bias:api.shadowBias,withNativePort:dispatch.withNativePort,
+ return {...api,withNativePort:dispatch.withNativePort,
   executeColor(passes,apple,body,pick,effect){
    colorEffect=effect;
    try{return wasm.scene_render_color(passes,apple,body,pick);}

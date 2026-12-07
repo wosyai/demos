@@ -59,7 +59,7 @@ const {bindPointerIntent}=await import('../web/browser-boundary.mjs');
 let optics;
 const ptr=await bindPointerIntent(readFileSync(process.env.ORBITAL_POINTER_WASM),()=>0,ghost,ghost,()=>0,(x,y)=>optics=[x,y],ghost);
 const {bindSceneRenderPolicy}=await import('../web/browser-boundary.mjs');
-const scenePolicy=await bindSceneRenderPolicy(readFileSync(process.env.RENDER_WASM),ghost);
+const scenePolicy=await bindSceneRenderPolicy(readFileSync(process.env.RENDER_WASM));
 const inBox=(box,eye)=>eye.every((x,i)=>x>=box.bounds[0][i]&&x<=box.bounds[1][i]);
 function possible(flags,box,cam){
  return (flags&8)!==0&&!inBox(box,cam.eye)&&!ship.visible([box],cam).length;

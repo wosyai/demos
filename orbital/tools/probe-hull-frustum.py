@@ -48,7 +48,7 @@ const {bindPointerIntent}=await import('../web/browser-boundary.mjs');
 let optics;
 const ptr=await bindPointerIntent(readFileSync(process.env.ORBITAL_POINTER_WASM),()=>0,ghost,ghost,()=>0,(x,y)=>optics=[x,y],ghost);
 const {bindSceneRenderPolicy}=await import('../web/browser-boundary.mjs');
-const scenePolicy=await bindSceneRenderPolicy(readFileSync(process.env.RENDER_WASM),ghost);
+const scenePolicy=await bindSceneRenderPolicy(readFileSync(process.env.RENDER_WASM));
 if(process.env.SHIP_CANDIDATE){
  // Exercise the authored GL bridge with a recorder, not a second copy of its mask logic.
  const host=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');

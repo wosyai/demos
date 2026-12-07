@@ -7,7 +7,7 @@ const source=readFileSync(new URL('../web/host.mjs',import.meta.url),'utf8');
 const body=source.slice(source.indexOf('function borrow('),source.indexOf('const pickSlots='));
 const io={Float32Array,Float64Array,drawFallbackArm:()=>{}};
 const {borrow,pickSlot}=vm.runInNewContext(body+'\n({borrow,pickSlot})',io);
-const scene=await bindSceneRenderPolicy(readFileSync(process.argv[3]??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url)),()=>{});
+const scene=await bindSceneRenderPolicy(readFileSync(process.argv[3]??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url)));
 const slots=[null,pickSlot(),pickSlot()];
 
 const wasm=new WebAssembly.Module(readFileSync(process.argv[2])),imports={};

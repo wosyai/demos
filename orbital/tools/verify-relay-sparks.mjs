@@ -5,7 +5,7 @@ import {bindSceneRenderPolicy} from '../web/browser-boundary.mjs';
 import {bindBrowserEffects} from '../web/browser-boundary.mjs';
 
 const wav=readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
-const scene=await bindSceneRenderPolicy(wav,()=>{});
+const scene=await bindSceneRenderPolicy(wav);
 for(const width of [0,1,800,1920])for(const css of [0,.5,1,375,1280,NaN])for(const edge of [0,1]){
  assert.equal(scene.spark(edge,width,css),(edge?1.55:.65)*(width/Math.max(1,css||width)));
 }

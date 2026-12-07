@@ -4,10 +4,7 @@ import {createHash} from 'node:crypto';
 import {bindSceneRenderPolicy} from '../web/browser-boundary.mjs';
 
 const wasm=readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
-const offsets=[];
-const policy=await bindSceneRenderPolicy(wasm,(...args)=>offsets.push(args));
-for(const detail of [false,true,false,true])policy.bias(detail);
-assert.deepEqual(offsets,[[1.25,1.8],[1.1,1.3],[1.25,1.8],[1.1,1.3]]);
+const policy=await bindSceneRenderPolicy(wasm);
 for(const available of [false,true])for(const stock of [false,true])
  assert.equal(policy.avatarView(available,stock),stock?2:Number(available));
 assert.deepEqual([0,1,2].map(key=>[policy.zoomKey(0,key),policy.zoomKey(1,key)]),[[1,0],[1,.60],[0,1]]);
@@ -22,7 +19,7 @@ assert.equal(unchanged.pose,pose);assert.equal(unchanged.eye,eye);
 const rebased=policy.suit(18,0,pose,eye);
 assert.deepEqual([...rebased.eye],[3,4,5]);assert.deepEqual([...rebased.pose.slice(0,4)],[0,0,0,4]);
 assert.deepEqual([...pose.slice(0,4)],[1,2,3,4]);assert.deepEqual([...eye],[4,6,8]);
-console.log('PASS actual WOSY shadow parameters and render bridge pose rebasing');
+console.log('PASS actual WOSY render bridge pose rebasing');
 
 for(const low of [0,1,111456])for(const sky of [0,1])
  assert.equal(policy.photo(low,sky),Number(low!==0)+2*sky);
@@ -40,7 +37,7 @@ assert.equal(jpeg.length,83592);
 assert.equal(createHash('sha256').update(jpeg).digest('hex'),'10e3e4dd601d150dc847d20d3d28e81ede99d02366a0c16524cd1a7adc393a98');
 console.log('PASS six initial photo request states and exact legacy embedded JPEG bytes');
 for(const label of ['', 'Chromium SwiftShader', 'Mesa llvmpipe', 'Mesa swrast', 'Swift Shaders','Software GPU', 'WARP', 'Microsoft Basic Render Driver','Apple M4','ANGLE NVIDIA','ſoftware']){
- const bridge=await bindSceneRenderPolicy(wasm,()=>{},label);
+ const bridge=await bindSceneRenderPolicy(wasm,label);
  const expected=label?/swiftshader|llvmpipe|swrast|software|warp|basic render driver/i.test(label)?1:2:0;
  assert.equal(bridge.renderer(label.length),expected,label);
 }

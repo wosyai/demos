@@ -3,7 +3,6 @@ browser=extern wasm "render_scene_browser" {
  i32(i32) renderer_char;
  i32(i32) earth_css_char;
  unsafe unit(*?u8,i32,*?u8,i32) suit_wire;
- unit(f64,f64) shadow_bias;
  i32(i32) color_command;
  i32(i32) overlay_command;
 };
@@ -90,8 +89,21 @@ unit(i32,i32,i32,f64,f64,f64,f64,f64) scene_orbit_commands=fn(photo,moon,upgrade
  native_gl.execute(6,5,spin,0.0,0.0,0.0);
  native_gl.execute(7,6,cx,cy,cz,radius);
 };
-unit(i32) scene_shadow_bias=fn(detailed){
- if(detailed!=0){browser.shadow_bias(1.1,1.3);}else{browser.shadow_bias(1.25,1.8);};
+unit(i32,i32,i32,i32,i32) scene_shadow_pass=fn(begin,detailed,size,width,height){
+ if(begin!=0){
+  native_gl.execute(16,0,0.0,0.0,0.0,0.0);
+  f64 dimension=core.sint_to_float<f64>(size);
+  native_gl.execute(17,0,0.0,0.0,dimension,dimension);
+  native_gl.execute(11,0,2929.0,1.0,0.0,0.0);
+  native_gl.execute(18,0,256.0,0.0,0.0,0.0);
+  native_gl.execute(0,0,0.0,0.0,0.0,0.0);
+  native_gl.execute(11,0,32823.0,1.0,0.0,0.0);
+  if(detailed!=0){native_gl.execute(19,0,1.1,1.3,0.0,0.0);}else{native_gl.execute(19,0,1.25,1.8,0.0,0.0);};
+ }else{
+  native_gl.execute(11,0,32823.0,0.0,0.0,0.0);
+  native_gl.execute(16,1,0.0,0.0,0.0,0.0);
+  native_gl.execute(17,0,0.0,0.0,core.sint_to_float<f64>(width),core.sint_to_float<f64>(height));
+ };
 };
 i32() scene_spark_count=fn{96};
 f64(i32,f64,f64) scene_spark=fn(edge,pixels,css){
