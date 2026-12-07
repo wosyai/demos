@@ -1,4 +1,4 @@
-import {createFlightTraceTransport,nativeUrlQuery,nativeBoot,nativeBootExports,nativeBootResource,assignNativeSources} from "../web/browser-boundary.mjs";
+import {createFlightTraceTransport,nativeUrlQuery,nativeBoot,nativeBootExports,nativeBootResource,assignNativeSources,renderNativeBootText} from "../web/browser-boundary.mjs";
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 {
@@ -95,6 +95,13 @@ for(const [search,branded] of cases){
  assert.deepEqual(Object.values(entryNodes).map(n=>n.textContent),branded?[
    "KESTREL STATION","Wosy","A language for agents. Explore the station and its flight systems."
  ]:["","",""]);
+ renderNativeBootText(document,"Main cause",wasm.opening_host_status,1);
+ assert.equal(general.textContent,"Main cause");
+ renderNativeBootText(document,"Displayed cause",wasm.opening_host_status,2);
+ assert.equal(brand.textContent,"Displayed cause");
+ assert.equal(attrs.get("data-wosy-opening"),"error");
+ renderNativeBootText(document,"",wasm.opening_host_status,4);
+ assert.equal(attrs.has("data-wosy-opening"),!branded);
  const nativeSessionQuery=nativeUrlQuery(search);
  let session;
  const sessionTrace=createFlightTraceTransport(()=>session,()=>null,{},nativeSessionQuery);

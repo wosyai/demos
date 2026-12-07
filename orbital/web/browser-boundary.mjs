@@ -2808,6 +2808,10 @@ export function nativeDocument(document){
   if(staged)throw new Error("Nested native document text packet");
   staged=new Map();
   try{return draw(...args);}finally{staged=null;}
+ },renderProvidedText(value,draw,...args){
+  if(staged||typeof value!=="string")throw new TypeError("Invalid native text input");
+  staged=new Map([[0,value]]);
+  try{return draw(...args);}finally{staged=null;}
  },imports:{native_document:{
   listen(slot,op,p,n,v,w){
    const target=element(p,n),type=read(v,w),dispatch=eventBinding;
@@ -2935,6 +2939,11 @@ export function nativeBootResource(document,slot){
  if(version!==0)url.searchParams.set("v",String(version));
  return url;
 }
+export function renderNativeBootText(document,text,render,...args){
+ const boot=bootResources.get(document);
+ if(!boot)return;
+ return boot.dom.renderProvidedText(text,render,...args);
+}
 const bootInstances=new WeakMap();
 export const nativeBootExports=document=>bootInstances.get(document);
 export async function nativeBoot(document,page,load,search){
@@ -2949,7 +2958,7 @@ export async function nativeBoot(document,page,load,search){
   if(!resources||typeof resources!=="object"||Array.isArray(resources))throw new TypeError("Native resource table is unavailable");
   if(wasm.main()!==0)throw new Error("Native module initialization failed");
   wasm.browser_boot_ready();
-  bootResources.set(document,{port,wasm,resources});
+  bootResources.set(document,{port,dom,wasm,resources});
   bootInstances.set(document,wasm);
  }catch{
   document.documentElement.setAttribute("data-wosy-native-loader","failed");

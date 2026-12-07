@@ -1,4 +1,4 @@
-import {nativeBootExports,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
+import {nativeBootExports,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
 import {readShader,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
@@ -23,6 +23,8 @@ const openingMode=openingBoot?.opening_native_request();
 const openingResource=openingBoot?.opening_resource(openingMode);
 const openingAssets=openingBoot?.opening_asset_mask(openingMode);
 const embeddedOpeningFailure=openingBoot?.opening_failure;
+const openingHostStatus=(effect,text="")=>
+ renderNativeBootText(document,text,openingBoot?.opening_host_status,effect);
 if(!(openingResource===0||openingResource===1)||!Number.isInteger(openingAssets)||openingAssets<0||
    !(openingMode===0||openingMode===1)||typeof embeddedOpeningFailure!=="function"){
  const error=openingContractError("The WOSY opening selector did not provide a valid route.");
@@ -43,9 +45,7 @@ function openingContractError(message,cause){
 }
 function publishOpeningError(error,reason){
  const message=String(error?.message??error);
- $("error").textContent=message;
- $("wosy-opening-status").textContent=message;
- document.documentElement.dataset.wosyOpening="error";
+ openingHostStatus(3,message);
  publishEntry("error",reason);
 }
 let wallView=null;
@@ -70,8 +70,7 @@ function openingFailureReceipt(operation,error){
 }
 function applyOpeningFailure(effect,error,reason){
  const message=String(error?.message??error);
- if(effect&1)$("error").textContent=message;
- if(effect&2)setOpeningFailure(message);
+ openingHostStatus(effect&3,message);
  if(effect&4)publishEntry("error","opening-selector");
  if(effect&8)publishEntry("error","opening-load");
  if(effect&16)publishEntry("error",reason);
@@ -93,7 +92,7 @@ function failRequiredAsset(asset,cause){
    case 5:pauseDialog.close();break;
    case 6:$("launch-settings").append(qualityLabel);break;
    case 7:$("intro").hidden=false;break;
-   case 8:$("error").textContent=requiredAssetFailure.message;break;
+   case 8:openingHostStatus(1,requiredAssetFailure.message);break;
    case 9:for(const id of ["start","training","reentry"])$(id).disabled=true;break;
    case 10:setOpeningFailure(requiredAssetFailure.message);break;
    case 11:reportOpeningFailure();break;
@@ -152,14 +151,8 @@ for(const [kind,button] of Object.entries(plaqueActions)){
   release();dispatch(6);
  });
 }
-const openingStatus=$("wosy-opening-status");
-function setOpeningFailure(message){
- openingStatus.textContent=message;
- document.documentElement.dataset.wosyOpening="error";
-}
-function clearOpening(){
- if(wosyHome)delete document.documentElement.dataset.wosyOpening;
-}
+const setOpeningFailure=message=>openingHostStatus(2,message);
+const clearOpening=()=>openingHostStatus(4);
 const gl = canvas.getContext("webgl2", {alpha:false, antialias:false, preserveDrawingBuffer:false});
 canvas.addEventListener("webglcontextlost",()=>spacecraftArt?.invalidateRoom());
 const hardDimensions=gl?gl.getParameter(gl.MAX_VIEWPORT_DIMS):[1,1];

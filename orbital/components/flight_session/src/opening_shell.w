@@ -177,6 +177,7 @@ opening_doc=extern wasm "native_document" {
  unsafe unit(*?u8,i32,*?u8,i32) write_root_data;
  unsafe unit(*?u8,i32) erase_root_data;
  unsafe i32(*?u8,i32) has_text;
+ unsafe unit(i32,i32,*?u8,i32) present_text;
  unsafe i32(*?u8,i32,*?u8,i32) root_data_equals;
 };
 unit(std.utf8) opening_title=fn(value){
@@ -199,6 +200,17 @@ i32(std.utf8) opening_has_text=fn(id){
 };
 i32(std.utf8,std.utf8) opening_matches_data=fn(key,value){
  unsafe{opening_doc.root_data_equals(key.data,core.int_trunc<i32>(key.length),value.data,core.int_trunc<i32>(value.length))}
+};
+unit(std.utf8) opening_provided_text=fn(id){
+ unsafe{opening_doc.present_text(0,0,id.data,core.int_trunc<i32>(id.length));};
+};
+unit(i32) opening_host_status=fn(effect){
+ if((effect&1)!=0){opening_provided_text("error");};
+ if((effect&2)!=0){
+  opening_provided_text("wosy-opening-status");
+  opening_data("wosy-opening","error");
+ };
+ if((effect&4)!=0&&opening_native_request()!=0){opening_erase_data("wosy-opening");};
 };
 unit() browser_boot_ready=fn{
  if(opening_native_request()==0){
