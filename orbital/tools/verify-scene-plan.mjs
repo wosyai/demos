@@ -37,6 +37,19 @@ for(const identity of ['scene program','sky program']){
   ['uniform1i',15,1],['uniform1f',16,1.25],['uniform4fv',17,[-1,2,3,.8]],
  ]);
 }
+{
+ const observed=[],gl=Object.fromEntries(['uniform1i','uniform1f','uniform3f','uniform3fv'].map(
+   op=>[op,(...args)=>observed.push([op,...args])]));
+ const port=nativeUniformPort(gl,null,[30,31,32,33,34,35]);
+ const bounds=[-1,-2,-3,1,2,3];
+ assert.equal(render.withNativePort(port,render.equipmentCommands,0,2,...bounds),0);
+ assert.deepEqual(observed.splice(0),[['uniform1i',30,0],['uniform1i',31,0]]);
+ assert.equal(render.withNativePort(port,render.equipmentCommands,1,2,...bounds),2);
+ assert.deepEqual(observed,[
+  ['uniform1i',30,2],['uniform1i',31,1],['uniform1f',32,.0002],
+  ['uniform3f',33,.6205,.6205,.6205],['uniform3fv',34,[-1,-2,-3]],['uniform3fv',35,[1,2,3]],
+ ]);
+}
 let checks=0;
 for(let n=0;n<256;n++){
  const [active,playing,station,visible,intro,eva,sky,earth]=Array.from({length:8},(_,i)=>n>>i&1);

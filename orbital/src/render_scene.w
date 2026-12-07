@@ -436,6 +436,18 @@ f64(i32,i32) scene_equipment_surface=fn(selected,lane){
  else{if(selected==5){if(lane==1){0.62}else{0.61}}
  else{if(lane==1){0.62}else{if(lane==2){0.34}else{0.71}}}}}}}}
 };
+i32(i32,i32,f64,f64,f64,f64,f64,f64) scene_equipment_commands=fn(visible,selected,low_x,low_y,low_z,high_x,high_y,high_z){
+ i32 id=scene_equipment_id(visible,selected);
+ browser.native_command(1,0,core.sint_to_float<f64>(id),0.0,0.0,0.0);
+ browser.native_command(1,1,scene_equipment_surface(id,4),0.0,0.0,0.0);
+ if(id!=0){
+  browser.native_command(6,2,scene_equipment_surface(id,0),0.0,0.0,0.0);
+  browser.native_command(3,3,scene_equipment_surface(id,1),scene_equipment_surface(id,2),scene_equipment_surface(id,3),0.0);
+  browser.native_command(8,4,low_x,low_y,low_z,0.0);
+  browser.native_command(8,5,high_x,high_y,high_z,0.0);
+ };
+ id
+};
 i32(i32,i32) scene_avatar_view=fn(available,stock_view){if(stock_view!=0){2}else{if(available!=0){1}else{0}}};
 f64(i32,i32) scene_zoom_key=fn(lane,key){
  if(lane==0){if(key==2){0.0}else{1.0}}

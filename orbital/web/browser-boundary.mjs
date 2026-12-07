@@ -216,6 +216,7 @@ export function nativeUniformPort(gl,program,locations,resources=[]){
   (slot,unit)=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,resources[slot]);},
   (loc,x)=>gl.uniform1f(loc,x),
   (loc,x,y,z,w)=>gl.uniform4fv(loc,[x,y,z,w]),
+  (loc,x,y,z)=>gl.uniform3fv(loc,[x,y,z]),
  ];
  return (opcode,slot,x,y,z,w)=>operations[opcode](opcode===5?slot:locations[slot],x,y,z,w);
 }
@@ -702,17 +703,11 @@ let equipment_pick_glsl1,equipment_pick_glsl2;
 export let targetSurface;
 export let pickFragment;
 export function bindEquipment(gl,locations,row,visible,scenePolicy){
- const id=scenePolicy.equipmentId(visible,row?.[8]??0);
- gl.uniform1i(locations.equipmentId,id);
- gl.uniform1i(locations.equipmentRailCue,scenePolicy.equipmentSurface(id,4));
- if(id){
-  const tag=scenePolicy.equipmentSurface;
-  gl.uniform1f(locations.equipmentSurfaceEpsilon,tag(id,0));
-  gl.uniform3f(locations.equipmentSurfaceTags,tag(id,1),tag(id,2),tag(id,3));
-  gl.uniform3fv(locations.equipmentLow,row.subarray(9,12));
-  gl.uniform3fv(locations.equipmentHigh,row.subarray(12,15));
- }
- return id;
+ const port=locations.selectionPort??=nativeUniformPort(gl,locations.p,[
+  locations.equipmentId,locations.equipmentRailCue,locations.equipmentSurfaceEpsilon,
+  locations.equipmentSurfaceTags,locations.equipmentLow,locations.equipmentHigh,
+ ]);
+ return scenePolicy.withNativePort(port,scenePolicy.equipmentCommands,visible,row[8],...row.subarray(9,15));
 }
 export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
  const fbo=gl.createFramebuffer(),color=gl.createRenderbuffer(),depth=gl.createRenderbuffer(),sample=new Uint8Array(4);
