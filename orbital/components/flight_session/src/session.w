@@ -293,7 +293,12 @@ i32(i32,i32) flight_fatal_step=fn(slot,branded){
 unit(i32,i32,i32) fatal_effects=fn(slot,count,branded){
  if(slot<count){
   i32 command=flight_fatal_step(slot,branded);
-  if(command!=0){lifecycle_io.effect(42+command,0.0,0.0,0.0,0.0);};
+  if(command!=0){
+   i32 effect=42+command;
+   if(effect==48){lifecycle_io.effect(effect,19.0,0.0,0.0,0.0);}
+   else{if(effect==51){lifecycle_io.effect(effect,25.0,26.0,27.0,0.0);}
+   else{lifecycle_io.effect(effect,0.0,0.0,0.0,0.0);};};
+  };
   fatal_effects(slot+1,count,branded);
  };
 };
@@ -379,7 +384,7 @@ unit(i32,i32) lifecycle_enter=fn(which,preview){
 unit(i32,i32,i32) lifecycle_resume=fn(trusted,touch,fine){
  lifecycle_value(20,2.0);
  lifecycle_effect(21);
- lifecycle_value(22,0.0);
+ lifecycle_value(22,19.0);
  lifecycle_effect(23);
  lifecycle_activity(2);
  lifecycle_value(24,3.0);
@@ -398,10 +403,10 @@ unit() lifecycle_pause=fn{
   lifecycle_effect(28);
   lifecycle_io.effect(29,0.0,2.0,0.0,0.0);
   lifecycle_effect(14);
-  lifecycle_value(22,1.0);
+  lifecycle_value(22,20.0);
   lifecycle_value(20,1.0);
   lifecycle_effect(30);
-  lifecycle_effect(31);
+  lifecycle_value(31,21.0);
  };
 };
 unit(i32,i32) lifecycle_begin=fn(receipt,fine){
@@ -453,7 +458,7 @@ unit(i32,i32,i32,i32,i32) flight_lifecycle=fn(event,slot,trusted,touch,fine){
   };
   if(event==2){lifecycle_value(35,1.0);lifecycle_effect(23);lifecycle_effect(14);};
   if(event==3){
-   lifecycle_effect(36);
+   lifecycle_io.effect(36,25.0,26.0,27.0,0.0);
    i32 which=core.float_to_sint_trunc<i32>(session(16,0.0,0,0));
    if(which!=0){
     session(9,0.0,lifecycle_flag(2),0);
@@ -481,12 +486,12 @@ unit(i32,i32,i32,i32,i32) flight_lifecycle=fn(event,slot,trusted,touch,fine){
   if(event==9){lifecycle_begin(slot,fine);};
   if(event==11){session(4,0.0,0,0);lifecycle_update(lifecycle_io.fact(18));};
   if(event==12){lifecycle_effect(37);lifecycle_effect(38);lifecycle_effect(39);};
-  if(event==16){lifecycle_value(20,4.0);lifecycle_value(31,1.0);};
-  if(event==17){if(lifecycle_io.panel_command(3)==2){lifecycle_value(31,3.0);};};
-  if(event==18){if(lifecycle_io.panel_command(5)==3){lifecycle_value(31,3.0);};};
+  if(event==16){lifecycle_value(20,4.0);lifecycle_value(31,22.0);};
+  if(event==17){if(lifecycle_io.panel_command(3)==2){lifecycle_value(31,24.0);};};
+  if(event==18){if(lifecycle_io.panel_command(5)==3){lifecycle_value(31,24.0);};};
   if(event==19){
    i32 destination=lifecycle_io.panel_back();
-   if(destination!=0){lifecycle_value(31,core.sint_to_float<f64>(destination));};
+   if(destination>0&&destination<=3){lifecycle_value(31,core.sint_to_float<f64>(21+destination));};
   };
   if(event==20&&lifecycle_flag(1)!=0){
    if(lifecycle_io.camera_toggle(lifecycle_flag(19),if(lifecycle_io.fact(5)==1.0){1}else{0},lifecycle_flag(11))!=0){
