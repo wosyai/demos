@@ -513,6 +513,10 @@ i32 shown_slot=0;
 i32 pending_slot=0;
 bool frame_visible=false;
 render_record=extern wasm "native_numeric_record" {f64(i32) float_at;};
+i32() scene_equipment_record_id=fn{core.float_to_sint_trunc<i32>(render_record.float_at(8))};
+i32(i32,i32) scene_pick_record=fn(active,world_target){
+ scene_pick(active,scene_equipment_record_id(),world_target)
+};
 unit(f64,f64,i32) scene_camera_record=fn(ox,oy,eva){
  scene_camera_commands(render_record.float_at(38),render_record.float_at(39),render_record.float_at(40),
   render_record.float_at(54),render_record.float_at(55),render_record.float_at(56),render_record.float_at(57),
@@ -1043,6 +1047,11 @@ i32(i32,i32,f64,f64,f64,f64,f64,f64) scene_equipment_commands=fn(visible,selecte
   native_gl.execute(8,5,high_x,high_y,high_z,0.0);
  };
  id
+};
+i32(i32) scene_equipment_record=fn(visible){
+ scene_equipment_commands(visible,scene_equipment_record_id(),
+  render_record.float_at(9),render_record.float_at(10),render_record.float_at(11),
+  render_record.float_at(12),render_record.float_at(13),render_record.float_at(14))
 };
 unit(i32,i32) station_uniform_int=fn(slot,value){native_gl.execute(1,slot,core.sint_to_float<f64>(value),0.0,0.0,0.0);};
 unit(f64,f64,i32,i32,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,i32,f64,i32,f64,i32,i32,i32) scene_station_commands=fn(lo,hi,practical,sky,cx,cy,cz,r,passes,valid,x,y,z,progress,radius,playing,lens,cargo,reach,detailed,materials,finish){

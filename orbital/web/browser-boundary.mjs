@@ -1071,7 +1071,7 @@ export function bindEquipment(gl,locations,row,visible,scenePolicy){
   locations.selectionPort=nativeWebGLPort(gl,locations.p);
   scenePolicy.withNativePort(locations.selectionPort,scenePolicy.equipmentLocations);
  }
- return scenePolicy.withNativePort(locations.selectionPort,scenePolicy.equipmentCommands,visible,row[8],...row.subarray(9,15));
+ return scenePolicy.withNumericRecord(row,scenePolicy.withNativePort,locations.selectionPort,scenePolicy.equipmentRecord,visible);
 }
 export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
  const fbo=gl.createFramebuffer(),color=gl.createRenderbuffer(),depth=gl.createRenderbuffer(),sample=new Uint8Array(4);

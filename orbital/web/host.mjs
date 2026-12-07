@@ -458,7 +458,7 @@ function render(alpha) {
   ...orbit.center,passes,...rawGrip.slice(0,4),rawGrip[12],rawGrip[4],canPlay(),pose[20],cargo.ready,
   pose[10],detailed,sceneRender.material(4),+stationFinish);
  let suitPose=pose,suitOptions=null,powerPart;
- const pick=sceneRender.pick(active,equipmentRow[8],!!engine.network_shape);
+ const pick=sceneRender.withNumericRecord(equipmentRow,sceneRender.pickRecord,active,!!engine.network_shape);
  sceneRender.executeColor(passes,Number(appleVisible),Number(Boolean(body)),pick,appleElapsed,command=>{
   switch(command){
    case 1:{
