@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {openApolloGLB,ApolloPose,ProceduralPose} from './fixtures/apollo-hand-before.mjs';
 import {bindAvatarRig as bindBaseline} from './fixtures/apollo-rig-before.mjs';
-import {bindAvatarRig,bindApolloHandPolicy} from '../web/browser-boundary.mjs';
+import {bindAvatarRig} from '../web/browser-boundary.mjs';
+import {bindApolloHandPolicy} from './fixtures/component-interlink.mjs';
 import {ApolloPose as Candidate,ProceduralPose as Procedural} from '../web/browser-boundary.mjs';
 const bin=process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url);
 const M=new WebAssembly.Module(fs.readFileSync(bin));let e,S,V,rigRow;
@@ -43,7 +44,7 @@ const buffer=fs.readFileSync(process.env.APOLLO_BODY??new URL('../assets/apollo-
 const asset=openApolloGLB(buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.byteLength));
 const engineRead=p=>{rigRow=null;p();return rigRow;};
 const one=bindBaseline(e,engineRead);
-const {bindRelayParts}=await import('../web/browser-boundary.mjs');
+const {bindRelayParts}=await import('./fixtures/component-interlink.mjs');
 const skinPolicy=await bindRelayParts(e,fs.readFileSync(process.env.RELAY_PARTS_WASM??new URL('../.wosy/artifacts/relay_parts/dev/main/main',import.meta.url)));
 const two=bindAvatarRig(e,engineRead,await bindApolloHandPolicy(e,fs.readFileSync(process.env.ORBITAL_APOLLO_HAND_WASM??new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url))),skinPolicy);
 const poses=[new ApolloPose(asset,one),new Candidate(asset,two,skinPolicy)];

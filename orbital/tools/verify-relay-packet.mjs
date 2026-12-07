@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindRelayParts} from '../web/browser-boundary.mjs';
+import {bindRelayParts} from './fixtures/component-interlink.mjs';
 import {readRelayPart,relayPartInk} from './fixtures/relay-parts-before.mjs';
 const cargoFixture={cargo_cycle:()=>0,cargo_scene:()=>0,cargo_compartment:()=>0,spare_descriptor:()=>0,cargo_guidance:()=>0,opening_prop:()=>0,field_prop:()=>0,debris_pose:()=>0,relay_effects:()=>0,scan_value:()=>0,field_debris_count:()=>0,field_debris:()=>0,field_ready:()=>0};
 export async function makeVerifier(engine){

@@ -2,7 +2,7 @@ import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {bindRelayParts} from '../web/browser-boundary.mjs';
+import {bindRelayParts} from './fixtures/component-interlink.mjs';
 import {openApolloGLB} from '../web/browser-boundary.mjs';
 const bytes=readFileSync(process.argv[2]),authored=readFileSync(process.argv[3]);
 const mod=new WebAssembly.Module(bytes);

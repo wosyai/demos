@@ -3,8 +3,9 @@ import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {ApolloPose,ProceduralPose,openApolloGLB} from '../web/browser-boundary.mjs';
-import {bindAvatarRig,bindApolloHandPolicy} from '../web/browser-boundary.mjs';
-import {bindRelayParts} from '../web/browser-boundary.mjs';
+import {bindAvatarRig} from '../web/browser-boundary.mjs';
+import {bindApolloHandPolicy} from './fixtures/component-interlink.mjs';
+import {bindRelayParts} from './fixtures/component-interlink.mjs';
 
 const [engineFile,handFile,relayFile,bodyFile]=process.argv.slice(2);
 const mod=new WebAssembly.Module(fs.readFileSync(engineFile));

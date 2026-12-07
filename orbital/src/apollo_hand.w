@@ -122,7 +122,7 @@ f64(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) arm_span_error=fn(enabl
 rig = namespace orbital "avatar_kinematics.w";
 math = namespace orbital "presentation.w";
 source = extern wasm "apollo_hand_input" {f64(i32,i32) field;};
-scene = extern wasm "apollo_hand_scene" {f64(i32,i32) field_grip;f64(i32) avatar_object_motion;f64(i32) debris_status;};
+scene = extern wasm "apollo_hand_scene" {f64(i32,i32) field_grip;f64(i32) avatar_object_motion;f64(i32) debris_status;unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) avatar_object_pose;};
 out = extern wasm "apollo_hand_view" {
     unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) joint;
     unit(f64,f64,f64,f64,f64,f64,f64,f64,f64) motion;
@@ -387,7 +387,6 @@ pose_io=extern wasm "apollo_solve_view" {
  i32(i32) select_contact;
  i32(i32) knuckle_count;
  f64(i32,i32,i32) knuckle_row;
- unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) object_pose;
  unit(i32,f64,f64,i32,i32,i32) style;
  unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) equipment;
  unit(i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) write;
@@ -454,7 +453,7 @@ Carry(i32,f64) pose_ambient=fn(side,palm_depth){
  }
 };
 Carry(rig.Vec,rig.Vec,rig.Vec,rig.Vec) pose_object=fn(a,rest,pole,forward){
- pose_io.object_pose(a.x,a.y,a.z,rest.x,rest.y,rest.z,pole.x,pole.y,pole.z,forward.x,forward.y,forward.z);
+ scene.avatar_object_pose(a.x,a.y,a.z,rest.x,rest.y,rest.z,pole.x,pole.y,pole.z,forward.x,forward.y,forward.z);
  f64 weight=scene.avatar_object_motion(7);
  if(weight<=0.002||!(weight==weight)){empty_carry}else{
   Carry m={.shown=true;.wrist=rig.v(scene.avatar_object_motion(0),scene.avatar_object_motion(1),scene.avatar_object_motion(2));

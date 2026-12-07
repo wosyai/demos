@@ -1,5 +1,5 @@
 %%start
-scene=extern wasm "earth_residency_scene" {i32(i32,i32) request;f64(f64) backoff;};
+scene=extern wasm "earth_residency_scene" {i32(i32,i32) globe_request;f64(f64) globe_retry;};
 views=extern wasm "earth_residency_view" {unsafe unit(i32,i32,*?u8,i32) launch;unit(i32,i32) page;};
 i32[9] desired=[-1,-1,-1,-1,-1,-1,-1,-1,-1];
 i32[9] resident=[-1,-1,-1,-1,-1,-1,-1,-1,-1];
@@ -61,7 +61,7 @@ unit(i32,i32,i32,i32) launch_tile=fn(layer,id,col,row){
  unsafe{views.launch(layer,id,core.pointer_cast<*?u8>(&?tile_key[0]),12);};
 };
 i32(f64) next=fn(now){
-    i32 mask=if(device_lost){0}else{candidates(0,0,now)};i32 layer=scene.request(mask,pending);
+    i32 mask=if(device_lost){0}else{candidates(0,0,now)};i32 layer=scene.globe_request(mask,pending);
     if(slot(layer)&&(mask&(1<<layer))!=0){
         i32 id=desired[core.int_extend<u64>(layer)];
         i32 row=id/32;i32 col=id%32;
@@ -92,7 +92,7 @@ i32(i32,i32,i32,f64) finish=fn(layer,id,status,now){
         if(tasks[y][x]==layer+1){
             tasks[y][x]=0;pending=pending-1;
             if(!device_lost){
-                if(status<0){retry[y][x]=scene.backoff(now);};
+                if(status<0){retry[y][x]=scene.globe_retry(now);};
                 if(status== -2){invalidated=retire(layer);};
                 if(status==1&&wants(layer,id)){
                     resident[core.int_extend<u64>(layer)]=id;

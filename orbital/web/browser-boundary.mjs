@@ -1264,7 +1264,7 @@ export function earthDetail(gl,program,invalidate,query,residency,tileMount) {
 
 // Native JSON facts and binary buffer transfer ports.
 
-export async function bindRelayParts(engine, bytes) {
+export async function bindRelayParts(module,links) {
  function named(s,fn,mmu){name=typeof s==="string"?s:"";try{return fn(mmu?-name.length:name.length);}finally{name=null;}}
  let earthPages;
  const poses=[],waypointRow=new Float64Array(4);
@@ -1301,10 +1301,7 @@ export async function bindRelayParts(engine, bytes) {
   return Number(json.materials?.[index]!==undefined);
  };
  const graphText=new TextDecoder();
- const {instance}=await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:nativeWasi("Relay parts"),relay_parts_scene:engine,earth_residency_scene:{
-  request(mask,inFlight){return engine.globe_request(mask,inFlight);},
-  backoff(now){return engine.globe_retry(now);},
- },earth_residency_view:{
+ const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Relay parts"),...links,earth_residency_view:{
   launch(layer,id,address,length){earthRequest=[layer,id,graphText.decode(new Uint8Array(policy.memory.buffer,address,length))];},
   page(layer,id){earthPages[layer]=id;},
  },relay_guide_view:{
@@ -1656,19 +1653,19 @@ export async function bindRelayParts(engine, bytes) {
 
 // Typed browser-facing Apollo ports.
 
-export async function bindApolloHandPolicy(engine,bytes){
+export async function bindApolloHandPolicy(module,links){
  let handInput,palette,shift,orientation,held,wireAddress,wireLanes,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls,catalogGroups;
  let digitRows,posePorts,gloveTags,gloveWords;
  const nameDecoder=new TextDecoder();
  const viewBasis=new Float64Array(4);
- const {instance}=await WebAssembly.instantiate(bytes,{apollo_hand_scene:engine,
+ const instance=await WebAssembly.instantiate(module,{...links,
  apollo_solve_view:{
   read:(...args)=>posePorts.read(...args),pose_fact:(...args)=>posePorts.poseFact(...args),joint_index(prefix,prefixLength,suffix,suffixLength){
    const memory=wasm.memory.buffer;
    return posePorts.jointIndex(nameDecoder.decode(new Uint8Array(memory,prefix,prefixLength))+nameDecoder.decode(new Uint8Array(memory,suffix,suffixLength)));
   },
   select_contact:kind=>posePorts.selectContact(kind),knuckle_count:side=>posePorts.knuckleCount(side),knuckle_row:(...args)=>posePorts.knuckleRow(...args),
-  style:(...args)=>posePorts.style(...args),object_pose:(...args)=>engine.avatar_object_pose(...args),
+  style:(...args)=>posePorts.style(...args),
   equipment:(...m)=>posePorts.equipment(m),
   write:(kind,joint,...m)=>posePorts.write(kind,joint,m),
   report_vector:(side,lane,...v)=>posePorts.reportVector(side,lane,v),

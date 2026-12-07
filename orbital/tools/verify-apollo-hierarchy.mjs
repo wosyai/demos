@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {performance} from 'node:perf_hooks';
 import {openApolloGLB} from '../web/browser-boundary.mjs';
-import {bindRelayParts} from '../web/browser-boundary.mjs';
+import {bindRelayParts} from './fixtures/component-interlink.mjs';
 const b=readFileSync(process.argv[2]);
 const mod=new WebAssembly.Module(b);
 const engine=Object.fromEntries(WebAssembly.Module.imports(mod).filter(x=>x.module==='relay_parts_scene').map(x=>[x.name,()=>0]));

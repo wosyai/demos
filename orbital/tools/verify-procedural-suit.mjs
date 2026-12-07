@@ -1,7 +1,8 @@
 import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindApolloHandPolicy,bindAvatarRig} from '../web/browser-boundary.mjs';
+import {bindAvatarRig} from '../web/browser-boundary.mjs';
+import {bindApolloHandPolicy} from './fixtures/component-interlink.mjs';
 import {loadProceduralSuit} from '../web/browser-boundary.mjs';
 const artifact=process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url);
 const handWasm=process.env.ORBITAL_APOLLO_HAND_WASM??new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url);
@@ -73,7 +74,7 @@ for(const contact of [0,1])for(const side of [0,1])for(const reach of [0,.5,1,Na
  assert.equal(hand.arm.rail(contact,side,reach,stage),+(!!(contact&&reach))+2*(contact&&side===0)+4*(stage===3));cases++;
 }
 console.log(cases+' exact Apollo/procedural contact, carrying, controller and rail routing cases');
-const {bindRelayParts}=await import('../web/browser-boundary.mjs');
+const {bindRelayParts}=await import('./fixtures/component-interlink.mjs');
 const scene=await bindRelayParts(engine,readFileSync(process.env.RELAY_PARTS_WASM??new URL('../.wosy/artifacts/relay_parts/dev/main/main',import.meta.url)));
 const rig=bindAvatarRig(engine,produce=>{packet=null;produce();return packet;},hand,scene);
 assert.deepEqual(hand.proceduralDigits().map(p=>p[0]),[.047,.041,.032,.050,.044,.034,.047,.042,.033,.041,.038,.029]);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindApolloHandPolicy} from '../web/browser-boundary.mjs';
+import {bindApolloHandPolicy} from './fixtures/component-interlink.mjs';
 const bytes=readFileSync(new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url));
 const rig=await bindApolloHandPolicy(new Proxy({}, {get:()=>()=>{throw Error('Unexpected scene callback');}}),bytes);
 function legacy(joint,center,rx,ry,rz){

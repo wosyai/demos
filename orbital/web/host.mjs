@@ -1165,7 +1165,8 @@ try{
  engine=instance.exports;
  const producers=new Map([[0,engine]]);
  if(!relayPartsResponse.ok)throw Error(startupDiagnostic(6));
- relayPartsPolicy=await bindRelayParts(engine,await relayPartsResponse.arrayBuffer());
+ const relayModule=await WebAssembly.compile(await relayPartsResponse.arrayBuffer());
+ relayPartsPolicy=await bindRelayParts(relayModule,nativeBootInterlinks(document,relayModule,11,producers));
  if(!spacecraftResponse.ok||!spacecraftMeshResponse.ok)throw Error(startupDiagnostic(7));
  const spacecraftModule=await WebAssembly.compile(await spacecraftResponse.arrayBuffer());
  spacecraftArt=await bindSpacecraftArt(spacecraftModule,nativeBootInterlinks(document,spacecraftModule,9,producers),await spacecraftMeshResponse.arrayBuffer());
@@ -1251,7 +1252,8 @@ try{
  syncDesktopHint();
  requireNativeFunctions(engine,timingTrace.text(startup.flight_engine_contract));
  if(!apolloHandResponse.ok)throw Error(startupDiagnostic(14));
- const handPolicy=await bindApolloHandPolicy(engine,await apolloHandResponse.arrayBuffer());
+ const handModule=await WebAssembly.compile(await apolloHandResponse.arrayBuffer());
+ const handPolicy=await bindApolloHandPolicy(handModule,nativeBootInterlinks(document,handModule,14,producers));
  avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;},handPolicy,relayPartsPolicy);flightLifecycle(12);
  orbitalSun=skyArt.subarray(0,3);
  const sun=sunShader(skyArt);
