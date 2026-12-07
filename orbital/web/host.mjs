@@ -40,7 +40,7 @@ let wallView=null;
 const plaqueLink=element(1),plaqueSummary=element(2),plaqueStart=element(3);
 const plaqueControls=element(4);
 const plaqueActions={link:plaqueLink,start:plaqueStart,controls:plaqueControls};
-let plaquePolicy=null,describePlaque=null;
+let plaquePolicy=null;
 const bootAnnouncement=element(5);
 let bootRenderer=null,bootFrame=null,bootInk=1;
 let driftPolicy=null;
@@ -93,7 +93,7 @@ function plaqueNativeEvent(slot,operation,event){
  const receive=[
   ()=>invalidate(),
   (receipt)=>{soundSwitch.activate(event);flightLifecycle(9,receipt,event);},
-  ()=>{describePlaque?.();invalidate();}
+  ()=>{plaquePolicy.documentCopy(0);invalidate();}
  ];
  plaquePolicy?.nativeEvent(event,(action,receipt)=>receive[action](receipt),operation,slot,flightFailed(),
   event?.pointerId??0,!!event?.isPrimary,pointerPolicy?.active_touches()??0,event?.pointerType==="touch",
@@ -1198,13 +1198,7 @@ try{
     return composeNativeBootShaderSources(document,shaderInputs,new Map([[0,packet]]),openingBoot.opening_plaque_sources,...roles);
    },()=>invalidate(),{policy:plaquePolicy,resource,missingCapabilityMessage:startupDiagnostic(1),focused:()=>Object.values(plaqueActions).map(node=>document.activeElement===node||node.matches(":hover"))});}
   catch(error){fail(5,error);}
-  const words=plaquePolicy.words;
-  describePlaque=()=>{
-   const page=plaquePolicy.wasm.plaque_state(0,0,0,0,0);
-   const description=plaquePolicy.description(page);
-   plaqueControls.textContent=description.action;plaqueSummary.textContent=description.summary;
-  };
-  describePlaque();plaqueLink.textContent=words[8];plaqueLink.href=words[9];plaqueStart.textContent=words[5];
+  plaquePolicy.documentCopy(1);
   try{
    appleRadius=engine.opening_prop(0,7);
    await loadNativeResources(resource,openingBoot.opening_prop_shader_load,readShader,(id,source)=>shaderInputs.set(id,source));

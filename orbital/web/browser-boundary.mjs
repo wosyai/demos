@@ -2431,7 +2431,7 @@ export async function bindPlaquePolicy(bytes,coarse,port){
  const graphics=nativeWebGLDispatch();
  const decoder=new TextDecoder(),words=[],palette=[];
  let consume=null;
- let wasm,profile,rect,projected,projectedStyles,meshPacket,summary,draw,surface,cssValues,queryFact;
+ let wasm,profile,rect,projected,projectedStyles,meshPacket,draw,surface,cssValues,queryFact;
  const read=(p,n)=>decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));
  wasm=(await WebAssembly.instantiate(bytes,{...port.imports,...graphics.imports,native_receipt:{receive(code,value){
   if(!consume)throw new Error("Native receipt scope unavailable");
@@ -2445,8 +2445,6 @@ export async function bindPlaquePolicy(bytes,coarse,port){
   paint_color(slot){draw.style(palette[slot]);},
   copy(slot,p,n){words[slot]=decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));},
   color(slot,p,n){palette[slot]=decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));},
-  summary_word(slot){summary+=words[slot];},
-  summary_separator(p,n){summary+=decoder.decode(new Uint8Array(wasm.memory.buffer,p,n));},
   profile(...values){profile=values;},
   rect(...values){rect=values;},
   draw_buffer(address,lanes,count,...probeOffsets){
@@ -2486,7 +2484,7 @@ export async function bindPlaquePolicy(bytes,coarse,port){
     if(wasm.plaque_style_observe(1,slot,same)!==1)throw Error("WOSY plaque style observation storage unavailable.");
    }
   }finally{cssValues=null;}
- },art(id,page,sink){draw=sink;try{wasm.plaque_art(id,page);}finally{draw=null;}},description(page){summary="";const id=wasm.plaque_description(page);return {action:words[id],summary};},mesh(form){
+ },art(id,page,sink){draw=sink;try{wasm.plaque_art(id,page);}finally{draw=null;}},documentCopy:initialize=>port.renderText(wasm.plaque_document_copy,initialize),mesh(form){
   meshPacket=null;
   wasm.plaque_mesh(form.id);
   if(!meshPacket)throw Error("The Wosy plaque mesh wire is incomplete.");

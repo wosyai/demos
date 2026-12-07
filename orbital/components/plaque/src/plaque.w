@@ -10,8 +10,6 @@ browser = extern wasm "plaque_view" {
  unit(f64) number;
  unit(i32) paint_color;
  unit(f64,f64,f64,f64,f64,f64,f64,f64,f64) surface;
- unit(i32) summary_word;
- unsafe unit(*?u8,u32) summary_separator;
  unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) profile;
  unit(f64,f64,f64,f64) rect;
  unsafe unit(*?u8,i32,i32,i32,i32,i32) draw_buffer;
@@ -49,31 +47,27 @@ unit() plaque_palette=fn{
  browser.surface(0.11,0.90,0.10,0.009,0.98,0.96,0.86,0.19,0.5);
  tint(0,"#101010");tint(1,"#f2f2eb");tint(2,"#f5d34a");tint(3,"#515151");tint(4,"#c9c8c0");
 };
-unit(i32) plaque_copy=fn(coarse){
- text(0,"is a systems programming language for agents. Its new approach to a simple but powerful integrated proof system, memory safety, and the right abstractions may be the future of software.");
- text(1,"Anyway, while we find out if it is, let’s prepare ourselves for the only job that will remain in the future:");
- text(2,"Maintaining data centers in space with our bare hands.");
- text(3,"Controls");text(4,"Back to Intro");text(5,"Start Mission");
- text(6,"Short burns. Thrust opposite your drift to brake.");
- text(7,"Wosy ↗");text(8,"Wosy on GitHub");text(9,"https://github.com/wosyai/lang");text(10,"Wosy");
- if(coarse!=0){
-  text(11,"Left stick");text(12,"Strafe / rise / fall");
-  text(13,"Right stick");text(14,"Forward / back");
-  text(15,"Drag view");text(16,"Look");
-  text(17,"Tap equipment");text(18,"Use");
-  text(19,"Secondary button");text(20,"Push off or drop");
- }else{
-  text(11,"A / D + ↑ / ↓");text(12,"Move");
-  text(13,"Mouse / ← / →");text(14,"Look");
-  text(15,"W / S");text(16,"Rise / fall");
-  text(17,"Space / Q");text(18,"Use / push off or drop");
-  text(19,"Esc");text(20,"Pause");
- };
- text(21,"Plaque Wosy Sans");
- text(22,"Plaque Wosy Annotation");
- text(23,"The Wosy chalkboard art did not finish loading.");
- text(24,"link");text(25,"start");text(26,"controls");
+std.utf8[27] words=[
+    "is a systems programming language for agents. Its new approach to a simple but powerful integrated proof system, memory safety, and the right abstractions may be the future of software.","Anyway, while we find out if it is, let’s prepare ourselves for the only job that will remain in the future:","Maintaining data centers in space with our bare hands.",
+    "Controls","Back to Intro","Start Mission","Short burns. Thrust opposite your drift to brake.",
+    "Wosy ↗","Wosy on GitHub","https://github.com/wosyai/lang","Wosy",
+    "A / D + ↑ / ↓","Move","Mouse / ← / →","Look","W / S",
+    "Rise / fall","Space / Q","Use / push off or drop","Esc","Pause",
+    "Plaque Wosy Sans","Plaque Wosy Annotation","The Wosy chalkboard art did not finish loading.","link","start","controls"
+];
+std.utf8[10] touch_words=[
+    "Left stick","Strafe / rise / fall","Right stick","Forward / back","Drag view",
+    "Look","Tap equipment","Use","Secondary button","Push off or drop"
+];
+bool coarse_copy=false;
+std.utf8(i32) plaque_word=fn(slot){
+ if(coarse_copy&&slot>=11&&slot<=20){touch_words[core.int_extend<u64>(slot-11)]}
+ else{words[core.int_extend<u64>(slot)]}
 };
+unit(i32) copy_words=fn(slot){
+ if(slot<27){text(slot,plaque_word(slot));copy_words(slot+1);};
+};
+unit(i32) plaque_copy=fn(coarse){coarse_copy=coarse!=0;copy_words(0);};
 struct copy Form {f64 width;f64 height;f64 world_w;f64 world_h;f64 x;f64 y;f64 z;}
 struct copy Rect {f64 x;f64 y;f64 w;f64 h;}
 struct copy UV {f64 l;f64 t;f64 r;f64 b;}
@@ -266,21 +260,36 @@ i32(i32,i32,i32) plaque_page_recipe=fn(page_index,op,lane){
  else{if(op==3){if(page_index==0){0}else{1}}
  else{if(op==4){150}else{if(op==5){11+2*lane}else{if(op==6){2}else{if(op==8){if(lane==0){2}else{1}}else{5}}}}}}}}
 };
-unit(std.utf8) summary_join=fn(s){unsafe{browser.summary_separator(s.data,core.int_trunc<u32>(s.length));};};
+plaque_doc=extern wasm "native_document" {
+ unsafe unit(i32,i32,*?u8,i32) stage_text;
+ unsafe unit(i32,i32,*?u8,i32) present_text;
+};
+unit(i32,i32,std.utf8) plaque_stage=fn(field,op,value){
+ unsafe{plaque_doc.stage_text(field,op,value.data,core.int_trunc<i32>(value.length));};
+};
+unit(i32,std.utf8) plaque_present=fn(field,node){
+ unsafe{plaque_doc.present_text(field,0,node.data,core.int_trunc<i32>(node.length));};
+};
+unit(std.utf8) summary_join=fn(s){plaque_stage(0,1,s);};
 unit(i32) summary_control_row=fn(word){
  if(word<=19){
-  summary_join(" ");browser.summary_word(word);summary_join(": ");browser.summary_word(word+1);
+  summary_join(" ");summary_join(plaque_word(word));summary_join(": ");summary_join(plaque_word(word+1));
   summary_control_row(word+2);
  };
 };
-i32(i32) plaque_description=fn(page_index){
- if(page_index==0){
-  browser.summary_word(10);summary_join(" ");browser.summary_word(0);
-  summary_join(" ");browser.summary_word(1);summary_join(" ");browser.summary_word(2);
+unit(i32) plaque_document_copy=fn(initialize){
+ if(page==0){
+  plaque_stage(0,0,plaque_word(10));summary_join(" ");summary_join(plaque_word(0));
+  summary_join(" ");summary_join(plaque_word(1));summary_join(" ");summary_join(plaque_word(2));
  }else{
-  browser.summary_word(3);summary_control_row(11);summary_join(" ");browser.summary_word(6);
+  plaque_stage(0,0,plaque_word(3));summary_control_row(11);summary_join(" ");summary_join(plaque_word(6));
  };
- plaque_page_recipe(page_index,2,0)
+ plaque_stage(1,0,plaque_word(plaque_page_recipe(page,2,0)));
+ plaque_present(0,"wosy-plaque-summary");plaque_present(1,"wosy-controls-action");
+ if(initialize!=0){
+  plaque_stage(2,0,plaque_word(8));plaque_stage(3,0,plaque_word(5));
+  plaque_present(2,"wosy-plaque-link");plaque_present(3,"wosy-start-action");
+ };
 };
 i32(i32,i32) plaque_art_index=fn(layout,page_index){(if(layout==0){0}else{2})+page_index};
 i32(i32,f64) plaque_pixels=fn(extent_kind,dimension){
