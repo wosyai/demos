@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {bindSceneRenderPolicy,createVisorBoot} from '../web/browser-boundary.mjs';
+import {bindSceneRenderPolicy,createVisorBoot,createHologramControls} from '../web/browser-boundary.mjs';
 
 const wasm=readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
 const policy=await bindSceneRenderPolicy(wasm);
@@ -31,6 +31,43 @@ assert.deepEqual(bootCalls.splice(0),[['bindBuffer',34962,'boot buffer'],['buffe
 assert.equal(boot(1,{width:900,height:500,safe:{}},[]),true);
 assert.deepEqual(bootCalls.splice(0),bootDraw);
 console.log('PASS WOSY boot vertex layout, upload reuse and exact ordered native draw commands');
+const inkCalls=[];
+const inkEnums={TEXTURE0:33984,TEXTURE_2D:3553,DEPTH_TEST:2929,CULL_FACE:2884,BLEND:3042,
+ DEPTH_WRITEMASK:2930,BLEND_SRC_RGB:32969,BLEND_DST_RGB:32968,BLEND_SRC_ALPHA:32971,BLEND_DST_ALPHA:32970};
+const kept=new Set([inkEnums.DEPTH_TEST,inkEnums.CULL_FACE]);
+const params=new Map([[2930,true],[32969,1],[32968,769],[32971,772],[32970,773]]);
+const inkGl=new Proxy(inkEnums,{get(gl,key){
+ if(key in gl)return gl[key];
+ if(key==='createVertexArray')return ()=>'controls vao';
+ if(key==='createTexture')return ()=>'controls ink';
+ return (...args)=>{inkCalls.push([key,...args]);if(key==='getUniformLocation')return args[1];
+  if(key==='isEnabled')return kept.has(args[0]);if(key==='getParameter')return params.get(args[0]);};
+}});
+let wantsInk=0;
+const controlsInk=createHologramControls(inkGl,()=>({p:'controls program'}),[],
+ {menu_ink_receipt:n=>n===4?wantsInk:0},{},policy,{canvasFactory:()=>({getContext:()=>({})})});
+assert.deepEqual(inkCalls.splice(0),[
+ ['getUniformLocation','controls program','ink'],['getUniformLocation','controls program','dusk'],
+ ['getUniformLocation','controls program','layoutSize'],['getUniformLocation','controls program','knobs[0]'],
+ ['activeTexture',33992],['bindTexture',3553,'controls ink'],
+ ['texParameteri',3553,10241,9729],['texParameteri',3553,10240,9729],
+ ['texParameteri',3553,10242,33071],['texParameteri',3553,10243,33071],
+]);
+controlsInk.render();assert.deepEqual(inkCalls,[]);
+wantsInk=1;controlsInk.render();
+assert.deepEqual(inkCalls.splice(0),[['isEnabled',2929],['isEnabled',2884],['isEnabled',3042],
+ ['getParameter',2930],['getParameter',32969],['getParameter',32968],['getParameter',32971],['getParameter',32970],
+ ['disable',2884],['disable',2929],['depthMask',false],['enable',3042],['blendFunc',770,771],
+ ['useProgram','controls program'],['activeTexture',33992],['bindTexture',3553,'controls ink'],
+ ['uniform1i','ink',8],['uniform1f','dusk',0],['uniform2f','layoutSize',0,0],['uniform3fv','knobs[0]',new Float32Array(6)],
+ ['bindVertexArray','controls vao'],['drawArrays',4,0,3],['bindVertexArray',null],
+ ['blendFuncSeparate',1,769,772,773],['depthMask',true],['disable',3042],['enable',2929],['enable',2884],
+]);
+kept.clear();kept.add(3042);params.set(2930,false);
+controlsInk.render();
+assert.deepEqual(inkCalls.slice(-2),[['blendFuncSeparate',1,769,772,773],['depthMask',false]]);
+inkCalls.length=0;
+console.log('PASS WOSY hologram native draw leaves the previous blend, depth, and cull state intact');
 for(const available of [false,true])for(const stock of [false,true])
  assert.equal(policy.avatarView(available,stock),stock?2:Number(available));
 for(const [id,tags] of [[1,[0,.34,.34]],[2,[.6205,.6205,.6205]],[3,[.6205,.6205,.6205]],[4,[.62,.62,.62]],[5,[.62,.61,.61]],[6,[.62,.34,.71]]]) {

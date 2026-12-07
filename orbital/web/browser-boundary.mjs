@@ -413,6 +413,9 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
   ()=>gl.drawingBufferWidth,()=>gl.canvas.clientWidth,()=>gl.checkFramebufferStatus(gl.FRAMEBUFFER),()=>gl.drawingBufferHeight,
+  ()=>Number(gl.isEnabled(gl.DEPTH_TEST)),()=>Number(gl.isEnabled(gl.BLEND)),
+  ()=>gl.getParameter(gl.BLEND_SRC_RGB),()=>gl.getParameter(gl.BLEND_DST_RGB),
+  ()=>gl.getParameter(gl.BLEND_SRC_ALPHA),()=>gl.getParameter(gl.BLEND_DST_ALPHA),
  ];
  return {
   execute(opcode,slot,x,y,z,w){
@@ -1214,19 +1217,13 @@ export function createControlInkTransport(style=nativeDOMStyle()){
  }};
 }
 
-export function createHologramControls(gl,program,sources,policy,transport,{canvasFactory=()=>document.createElement("canvas")}={}){
+export function createHologramControls(gl,program,sources,policy,transport,scene,{canvasFactory=()=>document.createElement("canvas")}={}){
  const sheet=canvasFactory(),ctx=sheet.getContext("2d");
  if(!ctx)throw Error("Hologram controls could not create an ink surface");
- const p=program(...sources);
- const vao=gl.createVertexArray(),texture=gl.createTexture();
- const sampler=gl.getUniformLocation(p.p,"ink"),dusk=gl.getUniformLocation(p.p,"dusk"),layoutSize=gl.getUniformLocation(p.p,"layoutSize"),stickData=gl.getUniformLocation(p.p,"knobs[0]");
- gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,texture);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ const p=program(...sources),thumbs=new Float32Array(6),nextThumbs=new Float32Array(6);
+ const port=nativeWebGLPort(gl,p.p,[],[gl.createVertexArray(),gl.createTexture(),sheet,thumbs,null]);
+ scene.withNativePort(port,scene.inkSetup);
  let fade=0,cssWidth=0,cssHeight=0;
- const thumbs=new Float32Array(6),nextThumbs=new Float32Array(6);
  return {
   prepare({width,height,visible,panel,items,density}){
    const gate=policy.menu_ink_receipt(0,visible,0,width,height);
@@ -1250,23 +1247,13 @@ export function createHologramControls(gl,program,sources,policy,transport,{canv
    ctx.setTransform(sx,0,0,sy,0,0);ctx.clearRect(0,0,width,height);
    if(panel)transport.paintPanel(policy,ctx,panel);
    for(const item of staticItems)transport.paint(policy,ctx,item);
-   gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,texture);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet);
+   scene.withNativePort(port,scene.inkUpload);
    requireCleanGpu(gl);
    policy.menu_observed();fade=nextFade;
    return true;
   },
   render(){
-   if(!policy.menu_ink_receipt(4,0,0,0,0))return;
-   const hadDepth=gl.isEnabled(gl.DEPTH_TEST),hadCull=gl.isEnabled(gl.CULL_FACE),hadBlend=gl.isEnabled(gl.BLEND),depthMask=gl.getParameter(gl.DEPTH_WRITEMASK);
-   const old=[gl.BLEND_SRC_RGB,gl.BLEND_DST_RGB,gl.BLEND_SRC_ALPHA,gl.BLEND_DST_ALPHA].map(k=>gl.getParameter(k));
-   gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
-   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-   gl.useProgram(p.p);gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,texture);
-   gl.uniform1i(sampler,8);gl.uniform1f(dusk,fade);gl.uniform2f(layoutSize,cssWidth,cssHeight);gl.uniform3fv(stickData,thumbs);
-   gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindVertexArray(null);
-   gl.blendFuncSeparate(...old);gl.depthMask(depthMask);
-   if(!hadBlend)gl.disable(gl.BLEND);if(hadDepth)gl.enable(gl.DEPTH_TEST);if(hadCull)gl.enable(gl.CULL_FACE);
+   scene.withNativePort(port,scene.inkDraw,policy.menu_ink_receipt(4,0,0,0,0),fade,cssWidth,cssHeight);
   }
  };
 }

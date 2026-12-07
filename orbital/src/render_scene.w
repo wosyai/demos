@@ -825,6 +825,47 @@ i32(f64,f64,f64,i32) scene_boot_draw=fn(w,h,phase,count){
   1
  }else{0}
 };
+# OWNERSHIP: Hologram drawing keeps the prior native blend, depth and cull state.
+unit() scene_ink_setup=fn{
+ effect_location(0,"ink");effect_location(1,"dusk");
+ effect_location(2,"layoutSize");effect_location(3,"knobs[0]");
+ native_gl.execute(5,1,8.0,0.0,0.0,0.0);
+ native_gl.execute(26,0,10241.0,9729.0,0.0,0.0);
+ native_gl.execute(26,0,10240.0,9729.0,0.0,0.0);
+ native_gl.execute(26,0,10242.0,33071.0,0.0,0.0);
+ native_gl.execute(26,0,10243.0,33071.0,0.0,0.0);
+};
+unit() scene_ink_upload=fn{
+ native_gl.execute(5,1,8.0,0.0,0.0,0.0);
+ native_gl.execute(48,2,6408.0,6408.0,5121.0,0.0);
+};
+unit(i32,f64,f64,f64) scene_ink_draw=fn(enabled,fade,w,h){
+ if(enabled!=0){
+  f64 had_depth=native_gl.query(6);f64 had_cull=native_gl.query(1);
+  f64 had_blend=native_gl.query(7);f64 previous_mask=native_gl.query(0);
+  f64 src_rgb=native_gl.query(8);f64 dst_rgb=native_gl.query(9);
+  f64 src_alpha=native_gl.query(10);f64 dst_alpha=native_gl.query(11);
+  native_gl.execute(11,0,2884.0,0.0,0.0,0.0);
+  native_gl.execute(11,0,2929.0,0.0,0.0,0.0);
+  native_gl.execute(10,0,0.0,0.0,0.0,0.0);
+  native_gl.execute(11,0,3042.0,1.0,0.0,0.0);
+  native_gl.execute(12,0,770.0,771.0,0.0,0.0);
+  native_gl.execute(0,0,0.0,0.0,0.0,0.0);
+  native_gl.execute(5,1,8.0,0.0,0.0,0.0);
+  native_gl.execute(1,0,8.0,0.0,0.0,0.0);
+  native_gl.execute(6,1,fade,0.0,0.0,0.0);
+  native_gl.execute(39,2,w,h,0.0,0.0);
+  native_gl.execute(38,3,3.0,0.0,0.0,0.0);
+  native_gl.execute(9,0,0.0,0.0,0.0,0.0);
+  native_gl.execute(13,0,4.0,0.0,3.0,0.0);
+  native_gl.execute(9,4,0.0,0.0,0.0,0.0);
+  native_gl.execute(53,0,src_rgb,dst_rgb,src_alpha,dst_alpha);
+  native_gl.execute(10,0,previous_mask,0.0,0.0,0.0);
+  if(had_blend==0.0){native_gl.execute(11,0,3042.0,0.0,0.0,0.0);};
+  if(had_depth!=0.0){native_gl.execute(11,0,2929.0,1.0,0.0,0.0);};
+  if(had_cull!=0.0){native_gl.execute(11,0,2884.0,1.0,0.0,0.0);};
+ };
+};
 i32(i32) lowercase=fn(c){if(c>=65&&c<=90){c+32}else{c}};
 struct copy Token { u8[19] data; u64 length; }
 Token basic_render_driver_token={.data=[98,97,115,105,99,32,114,101,110,100,101,114,32,100,114,105,118,101,114];.length=19;};
