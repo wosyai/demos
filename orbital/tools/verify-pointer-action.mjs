@@ -17,9 +17,11 @@ for(let mask=0;mask<128;mask++){
   for(const x of [101,160]){
    test.pointer_reset();reset(previous);test.desktop_capture(1,0,1,1);previous.desktop_capture(3,0,1,1);test.desktop_capture(3,0,1,1);
    const id=19,x0=100,y0=150,at=10;
-   if(touch){previous.contact_event(1,id,0,0,0,0);test.pointer_roster_route(1,1,1,1,0,id,at);
+   if(touch){previous.contact_event(1,id,0,0,0,0);test.observe({pointerType:"touch",pointerId:id,timeStamp:at},test.pointer_observe_roster,1,1,1);
     assert.equal(test.active_touches(),previous.active_touches());}
    clear();
+   const pointerType=touch?"touch":mouse?"mouse":"pen";
+   const dom={pointerType,pointerId:id,button:nonPrimary,clientX:x0,clientY:y0,timeStamp:at,cancelable};
    const room=previous.contact_event(7,0,active,0,0,0)===1;
    const press=previous.pointer_press(active,nonPrimary,touch,mouse,Number(room),playing,locked);
    if(press===1){
@@ -33,22 +35,22 @@ for(let mask=0;mask<128;mask++){
     previous.contact_event(8,id,0,0,x0,y0);
     expected.push([9,id,0,at]);
    }
-   test.pointer_press_route(active,nonPrimary,touch,mouse,playing,locked,id,x0,y0,at,available);
+   test.observe(dom,test.pointer_observe_press,active,playing,locked,available);
    assert.deepEqual(actual,expected,["press",mask]);
    clear();
    if(touch){
     if(previous.contact_event(4,id,0,0,x,y0)===2&&cancelable)expected.push([0,1,0,at+2]);
    }else previous.mouse_input(3,id,0,0,phase,x,y0);
    for(const effect of expected)if(effect[0]==="look")effect[4]=at+2;
-   test.pointer_move_route(touch,cancelable,phase,id,x,y0,at+2);
+   test.observe({...dom,clientX:x,timeStamp:at+2},test.pointer_observe_move,phase);
    assert.deepEqual(actual,expected,["move",mask,x]);
    clear();
-   if(touch){previous.contact_event(2,id,0,0,0,0);test.pointer_roster_route(0,0,0,0,0,id,at+3);
+   if(touch){previous.contact_event(2,id,0,0,0,0);test.observe({pointerType:"touch",pointerId:id,timeStamp:at+3},test.pointer_observe_roster,0,0,0);
     assert.equal(test.active_touches(),previous.active_touches());}
    const route=previous.contact_event(6,id,touch,0,0,0);
    const released=route===1?previous.contact_event(5,id,0,up,x,y0):route===2?previous.mouse_input(up?4:5,id,0,0,0,x,y0):0;
    if(released===1)expected.push([12,0,x,y0]);
-   test.pointer_release_receipt(touch,up,id,x,y0);
+   test.observe({...dom,clientX:x,timeStamp:at+4},test.pointer_observe_release,up);
    assert.deepEqual(actual,expected,["release",mask,up]);
    cases++;
   }

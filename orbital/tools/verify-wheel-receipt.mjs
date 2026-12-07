@@ -5,7 +5,8 @@ const output=[];
 const pointer=await bindPointerIntent(readFileSync(process.argv[2]),()=>0,()=>{},()=>{},()=>0,()=>{},()=>{},(...receipt)=>output.push(receipt));
 const wheel=(overrides,expected)=>{
  const v={active:1,playing:1,meta:0,alt:0,cancelable:1,control:0,delta:-1,camera:0,lens:1.2,event:50,now:51,units:0,height:700,...overrides};
- pointer.wheel_route(...Object.values(v));
+ pointer.observe({metaKey:v.meta,altKey:v.alt,ctrlKey:v.control,cancelable:v.cancelable,deltaY:v.delta,deltaMode:v.units,timeStamp:v.event},
+  pointer.pointer_observe_wheel,v.active,v.playing,v.camera,v.lens,v.now,v.height);
  assert.deepEqual(output.splice(0),expected,JSON.stringify(v));
 };
 wheel({},[[0,1,0,50],[2,2,-1,50]]);

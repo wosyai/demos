@@ -304,11 +304,29 @@ export function nativePointerLock(target,notifyRejected){
  };
 }
 
+const eventNumbers=["pointerId","button","clientX","clientY","timeStamp","cancelable","metaKey","altKey","ctrlKey","deltaY","deltaMode","buttons",null,"movementX","movementY"];
+export function nativeBrowserEvent(){
+ let source;
+ return {imports:{native_browser_event:{
+  number(lane){
+   if(!source||lane<0||lane>=eventNumbers.length)throw new RangeError("Native event observation is unavailable");
+   return Number((lane===12?source.sourceCapabilities?.firesTouchEvents:source[eventNumbers[lane]])??0);
+  },
+  pointer_type(kind){
+   if(!source||kind<0||kind>1)throw new RangeError("Native pointer observation is unavailable");
+   return Number(source.pointerType===(kind===0?"touch":"mouse"));
+  }
+ }},observe(event,produce,...args){
+  const previous=source;source=event;
+  try{return produce(...args);}finally{source=previous;}
+ }};
+}
 // Pointer events are raw browser facts and semantic ownership stays with WOSY.
 export async function bindPointerIntent(bytes,camera,look,stick,useRay,view,pickPoint,eventOutput=()=>{throw new Error("Native input receipt sink unavailable");},requestLock=()=>{throw new Error("Native pointer lock capability unavailable");}){
- const wasm=(await WebAssembly.instantiate(bytes,{pointer_view:{camera,look,stick,use_ray:useRay,view,pick_point:pickPoint??(()=>{}),event_output:eventOutput,request_pointer_lock:requestLock},wasi_snapshot_preview1:nativeWasi("Pointer controls")})).instance.exports;
+ const events=nativeBrowserEvent();
+ const wasm=(await WebAssembly.instantiate(bytes,{...events.imports,pointer_view:{camera,look,stick,use_ray:useRay,view,pick_point:pickPoint??(()=>{}),event_output:eventOutput,request_pointer_lock:requestLock},wasi_snapshot_preview1:nativeWasi("Pointer controls")})).instance.exports;
  wasm._start();
- return wasm;
+ return {...wasm,observe:events.observe};
 }
 
 // Native WebGL transaction boundary; callers apply their WOSY receipt only after success.

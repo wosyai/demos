@@ -1,9 +1,10 @@
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {nativeBrowserEvent} from '../web/browser-boundary.mjs';
 const bytes=readFileSync(process.argv[2]);
 const browser=Object.fromEntries(['look','camera','stick','use_ray','view','event_output','request_pointer_lock'].map(name=>[name,()=>0]));
 let xy;browser.pick_point=(x,y)=>{xy=[x,y]};
-const {instance}=await WebAssembly.instantiate(bytes,{pointer_view:browser,wasi_snapshot_preview1:{proc_exit(code){throw new Error(`Pointer controls exited: ${code}`);}}});instance.exports._start();
+const {instance}=await WebAssembly.instantiate(bytes,{...nativeBrowserEvent().imports,pointer_view:browser,wasi_snapshot_preview1:{proc_exit(code){throw new Error(`Pointer controls exited: ${code}`);}}});instance.exports._start();
 const capture=instance.exports.desktop_capture, look=instance.exports.desktop_look_source;
 for (const [fn,args,expected] of [
  [capture,[2,0,1,1],0],[capture,[0,0,0,1],0],[capture,[0,0,1,1],2],[capture,[0,0,1,1],1],

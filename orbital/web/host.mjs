@@ -777,8 +777,9 @@ function captureDesktopLook(){return pointerPolicy?.desktop_lock_request(lockedL
 function nativeLockEvent(event,kind){
  pointerPolicy?.desktop_capture_route(kind,lockedLook(),canCaptureDesktop,active,event?.timeStamp??performance.now());
 }
+const observePointer=(event,produce,...args)=>pointerPolicy&&menuDOM.observeEvent(event,()=>pointerPolicy.observe(event,produce,...args));
 function nativeDesktopMotion(event){
- pointerPolicy?.desktop_motion_route(active,canPlay(),lockedLook(),event.target===canvas,event.buttons,event.sourceCapabilities?.firesTouchEvents,phase(),event.movementX,event.movementY,event.timeStamp);
+ observePointer(event,pointerPolicy?.pointer_observe_desktop,active,canPlay(),lockedLook(),event.target===canvas,phase());
 }
 function releaseDesktopLook(){
  if(lockedLook())document.exitPointerLock();
@@ -808,13 +809,12 @@ function tryEquipment(clientX,clientY){
 }
 function nativeTouchRosterDown(e){
  const group=menuDOM.observeFocus(e.target?.closest?e.target:null,menuPolicy.touch_event_group);
- pointerPolicy?.pointer_roster_route(1,active,e.pointerType==="touch",group&1,group>>1,e.pointerId,e.timeStamp);
+ observePointer(e,pointerPolicy?.pointer_observe_roster,1,active,group);
 }
-function nativeTouchRosterUp(e){pointerPolicy?.pointer_roster_route(0,0,0,0,0,e.pointerId,e.timeStamp);}
+function nativeTouchRosterUp(e){observePointer(e,pointerPolicy?.pointer_observe_roster,0,0,0);}
 function clear(){engine?.input_clear();clearPointers();}
 function nativeWheel(e){
- if(!pointerPolicy)return;
- menuDOM.observeEvent(e,pointerPolicy.wheel_route,active,canPlay(),e.metaKey,e.altKey,e.cancelable,e.ctrlKey,e.deltaY,engine.camera_mode(0),engine.interface_lens(0,0),e.timeStamp,performance.now(),e.deltaMode,canvas.clientHeight);
+ if(pointerPolicy)observePointer(e,pointerPolicy.pointer_observe_wheel,active,canPlay(),engine.camera_mode(0),engine.interface_lens(0,0),performance.now(),canvas.clientHeight);
 }
 const inputReceipts=[
  command=>menuDOM.imports.native_document.event_effect(command),
@@ -841,20 +841,20 @@ const inputReceipts=[
  ()=>syncDesktopHint(),
 ];
 function nativePointerDown(e){
- if(pointerPolicy)menuDOM.observeEvent(e,pointerPolicy.pointer_press_route,active,e.button,e.pointerType==="touch",e.pointerType==="mouse",canPlay(),lockedLook(),e.pointerId,e.clientX,e.clientY,e.timeStamp,canCaptureDesktop);
+ observePointer(e,pointerPolicy?.pointer_observe_press,active,canPlay(),lockedLook(),canCaptureDesktop);
 }
 function nativePointerMove(e){
- if(pointerPolicy)menuDOM.observeEvent(e,pointerPolicy.pointer_move_route,e.pointerType==="touch",e.cancelable,phase(),e.pointerId,e.clientX,e.clientY,e.timeStamp);
+ observePointer(e,pointerPolicy?.pointer_observe_move,phase());
 }
 function nativePointerRelease(e,up){
- pointerPolicy?.pointer_release_receipt(e.pointerType==="touch",up,e.pointerId,e.clientX,e.clientY);
+ observePointer(e,pointerPolicy?.pointer_observe_release,up);
 }
 function applyThumb(zone,width,x,y,cssX,cssY,at){
  menuPolicy.flight_thumb_style(zone,1,cssX,cssY);
  engine.input_stick_at(zone,width,x,y,at);
 }
 function nativeThumbInput(zone,event,action){
- pointerPolicy?.thumb_route(action,zone,event.pointerId,event.pointerType==="touch",active,canPlay(),innerWidth,event.clientX,event.clientY,event.timeStamp);
+ observePointer(event,pointerPolicy?.pointer_observe_thumb,action,zone,active,canPlay(),innerWidth);
 }
 function keyCode(event){
  return menuDOM.observeEvent(event,menuPolicy.keyboard_native_code);

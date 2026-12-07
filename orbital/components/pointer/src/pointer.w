@@ -425,4 +425,32 @@ unit(i32,i32,i32,f64,f64) pointer_release_receipt=fn(touch,up,native,x,y){
  };
  if(released==1){browser.event_output(12,0,x,y);};
 };
+native_event=extern wasm "native_browser_event" {f64(i32) number;i32(i32) pointer_type;};
+i32(i32) event_integer=fn(lane){core.float_to_sint_trunc<i32>(native_event.number(lane))};
+unit(i32,i32,i32,i32) pointer_observe_press=fn(active,playing,locked,available){
+ pointer_press_route(active,event_integer(1),native_event.pointer_type(0),native_event.pointer_type(1),playing,locked,event_integer(0),
+  native_event.number(2),native_event.number(3),native_event.number(4),available);
+};
+unit(i32) pointer_observe_move=fn(phase){
+ pointer_move_route(native_event.pointer_type(0),event_integer(5),phase,event_integer(0),
+  native_event.number(2),native_event.number(3),native_event.number(4));
+};
+unit(i32) pointer_observe_release=fn(up){
+ pointer_release_receipt(native_event.pointer_type(0),up,event_integer(0),native_event.number(2),native_event.number(3));
+};
+unit(i32,i32,i32) pointer_observe_roster=fn(down,active,group){
+ pointer_roster_route(down,active,native_event.pointer_type(0),group&1,group>>1,event_integer(0),native_event.number(4));
+};
+unit(i32,i32,i32,i32,f64) pointer_observe_thumb=fn(op,zone,active,playing,width){
+ thumb_route(op,zone,event_integer(0),native_event.pointer_type(0),active,playing,width,
+  native_event.number(2),native_event.number(3),native_event.number(4));
+};
+unit(i32,i32,i32,f64,f64,f64) pointer_observe_wheel=fn(active,playing,camera,lens,now,height){
+ wheel_route(active,playing,event_integer(6),event_integer(7),event_integer(5),event_integer(8),native_event.number(9),
+  camera,lens,native_event.number(4),now,event_integer(10),height);
+};
+unit(i32,i32,i32,i32,i32) pointer_observe_desktop=fn(active,playing,locked,target,phase){
+ desktop_motion_route(active,playing,locked,target,event_integer(11),event_integer(12),phase,native_event.number(13),
+  native_event.number(14),native_event.number(4));
+};
 %%end

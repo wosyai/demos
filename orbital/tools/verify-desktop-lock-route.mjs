@@ -31,7 +31,8 @@ for(const available of [0,1])for(const active of [0,1])for(const playing of [0,1
    const source=prior.desktop_motion(...args,x,y);
    if(source)prior.pointer_look(phase,source-1,x,y);
    for(const effect of expected)if(effect[0]==="look")effect[4]=idx+10.25;
-   fresh.desktop_motion_route(...args,phase,x,y,idx+10.25);
+   fresh.observe({buttons,sourceCapabilities:touch?{firesTouchEvents:true}:undefined,movementX:x,movementY:y,timeStamp:idx+10.25},
+    fresh.pointer_observe_desktop,active,playing,locked,target,phase);
    assert.deepEqual(actual,expected,{args,phase,idx});total++;
   }
  }
