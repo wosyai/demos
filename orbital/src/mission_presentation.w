@@ -419,6 +419,8 @@ i32(Query,i32,f64,bool) present=fn(q,packet,now,draw){
  }
 };
 
+unit() hide_display=fn{bridge.mission_display(0,0);};
+
 unit(std.utf8) metric_text=fn(text){unsafe {bridge.mission_metric_text(text.data,core.int_trunc<u32>(text.length),0);};};
 i32(i32,i32,i32) prompt_recipe=fn(lane,first_length,second_length){
  if(lane==0){5}else{if(lane==1){4}else{

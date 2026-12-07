@@ -67,7 +67,9 @@ i32(i32,i32,i32,i32,f64,f64,f64,f64) mission_hud_view=fn(compact,captured,camera
     hud(false,compact,captured,camera,asset,x,y,z,now)
 };
 i32(i32,i32,i32,i32,i32,f64,f64,f64,f64) mission_hud_present=fn(live,compact,captured,camera,asset,x,y,z,now){
-    if(live==0){0}else{hud(true,compact,captured,camera,asset,x,y,z,now)}
+    i32 outcome=if(live==0){0}else{hud(true,compact,captured,camera,asset,x,y,z,now)};
+    if(outcome==0){mission_ui.hide_display();};
+    outcome
 };
 unit(i32,i32,i32,f64,f64) mission_hud_line=fn(field,first,second,n0,n1){mission_ui.render_hud_line(field,first,second,n0,n1);};
 unit(i32) mission_hud_touch_label=fn(packet){touch_ui.touch_copy_line((packet>>8)&255);};

@@ -55,10 +55,11 @@ function compareNativePresentation(live,now){
  let shown;
  try{shown=fields.collect(native,live,1,0,1,1,0,0,0,now);}finally{drawing=false;}
  assert.deepEqual(shown,live?expected:null);
- assert.deepEqual(display,live&&legacy?[legacy[1],legacy[6]]:undefined);
+ assert.deepEqual(display,live&&legacy?[legacy[1],legacy[6]]:[0,0]);
 }
 compareNativePresentation(1,100);
 compareNativePresentation(0,100);
+packet=0;compareNativePresentation(1,100);
 packet=14;intercept=2;const catchRow=data();assert.equal(catchRow[7],30);assert.equal(catchRow[8],.24);assert.equal(catchRow[5],0);
 assert.equal(e.mission_fixture_receipt(-(101*16+2),100),1);
 assert.deepEqual(presentationEffects.splice(0),[4,1]);

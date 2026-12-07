@@ -1259,8 +1259,6 @@ try{
 }
 
 function updateNetworkHud(){
- warningObjective=0;
- markerOverride=0;
  if(!missionPolicy)return;
  const fields=missionCaptions.collect(missionPolicy.mission_hud_present,Number(flightInputLive()&&!!frame),
     Number(coarseShadow),Number(interceptionPointerCaptured()),Number(Boolean(lastPickCamera)),
