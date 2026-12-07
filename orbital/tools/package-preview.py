@@ -71,6 +71,8 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         str(wasm['opening_shell'].resolve(strict=True)),str(wasm['engine'].resolve(strict=True))],cwd=root,check=True)
     subprocess.run([os.environ.get('NODE','node'),str(root/'tools/verify-hud-copy-transport.mjs'),
         str(wasm['menu'].resolve(strict=True))],cwd=root,check=True)
+    subprocess.run([os.environ.get('NODE','node'),str(root/'tools/verify-flight-hud-document.mjs'),
+        str(wasm['flight_hud'].resolve(strict=True))],cwd=root,check=True)
     for verifier in ('verify-display-shader-sources.mjs','verify-plaque-shader-sources.mjs'):
         subprocess.run([os.environ.get('NODE','node'),str(root/'tools'/verifier),
             str(wasm['opening_shell'].resolve(strict=True))],cwd=root,check=True)

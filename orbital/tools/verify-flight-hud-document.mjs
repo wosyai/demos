@@ -40,3 +40,16 @@ for(const lost of [0,1,0])for(const flags of [0,8,167]){
  }
 }
 console.log('PASS flight HUD native document operations across 27 rendering packets');
+let receipts=0;
+for(let message=-1;message<=65;message++)for(const coarse of [0,1])
+for(const intent of [0,1,2,3])for(const lost of [0,1]){
+ const args=[message,0,1,0,0,1,0,0,175,intent,0,coarse,2,1,lost];
+ labels.clear();const status=w.flight_packet(...args),system=nodes.systems.textContent;
+ const expected=[4,0,1,3,6].map(slot=>labels.get(slot)??"");
+ labels.clear();assert.equal(w.flight_visor_packet(...args),status);
+ assert.deepEqual(expected.map((_,slot)=>labels.get(slot)??""),expected);
+ assert.equal(nodes.systems.textContent,system);
+ assert.ok([...labels.keys()].every(slot=>slot>=0&&slot<5));
+ receipts++;
+}
+console.log('PASS canonical visor receipt in',receipts,'message, input, gesture and signal conditions');
