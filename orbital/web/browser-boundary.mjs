@@ -2812,6 +2812,12 @@ export function nativeDocument(document){
    if(previous.length+text.length>16384)throw new RangeError("Native document text stage is too large");
    staged.set(channel,previous+text);
   },
+  stage_integer(channel,value){
+   if(!staged||channel<0||channel>1023)throw new RangeError("Invalid native document integer stage");
+   const previous=staged.get(channel)??"",text=String(value);
+   if(previous.length+text.length>16384)throw new RangeError("Native document text stage is too large");
+   staged.set(channel,previous+text);
+  },
   present_text(channel,op,p,n){
    if(!staged||channel<0||channel>1023||(op!==0&&op!==1))throw new RangeError("Invalid native document text presentation");
    if(!staged.has(channel))return;
@@ -2846,12 +2852,15 @@ export function nativeDocument(document){
   hidden:(p,n,enabled)=>{element(p,n).hidden=Boolean(enabled);},
   disabled:(p,n,enabled)=>{element(p,n).disabled=Boolean(enabled);},
   class_toggle:(p,n,v,w,enabled)=>element(p,n).classList.toggle(read(v,w),Boolean(enabled)),
-  style_rotation(p,n,angle){element(p,n).style.transform="rotate("+String(angle)+"rad)";},
+  style_rotation(p,n,angle,unit){
+   if(unit!==0&&unit!==1)throw new RangeError("Invalid rotation unit");
+   element(p,n).style.transform="rotate("+String(angle)+(unit?"deg)":"rad)");
+  },
   style_number(p,n,v,w,value,unit){
    const style=element(p,n).style,name=read(v,w);
-   if(!/^[a-z][a-z-]*$/.test(name)||!Number.isFinite(value)||(unit!==0&&unit!==1))
+   if(!/^[a-z][a-z-]*$/.test(name)||!Number.isFinite(value)||(unit<0||unit>2))
     throw new RangeError("Invalid native document style number");
-   const css=String(value)+(unit?"%":"");
+   const css=String(value)+["","%","px"][unit];
    if(style.getPropertyValue(name)!==css)style.setProperty(name,css);
   },
   write_root_data:(p,n,v,w)=>root.setAttribute(attribute(p,n),read(v,w)),

@@ -2,6 +2,7 @@ import {nativeBootExports,nativeBootResource,nativeDocument,nativeUrlQuery,nativ
 import {readShader,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
+let warningDocument;
 async function initializeStationPrograms(){
  [view,skinVertex,glsl3,glsl4,glsl5,depthFS,sunCompare,glsl8,glsl9,glsl10,svs,glsl12,skyCopyFS,glslSky]=await Promise.all(
   Array.from({length:openingBoot.opening_resource_count()-openingBoot.opening_asset_count()},(_,index)=>
@@ -1245,13 +1246,15 @@ try{
  soundSwitch=bindSwitch({policy:soundFeed,audio:relayAudio,button:relaySound,storage:soundStorage,invalidate:()=>{invalidate();}});
  const decoder=new TextDecoder();
  if(!warningResponse.ok)throw Error("Network warning policy could not be downloaded.");
+ const warningDOM=nativeDocument(document);
  warningPolicy=(await WebAssembly.instantiate(await warningResponse.arrayBuffer(),{
-  warning_scene:engine,warning_view:{
+  ...warningDOM.imports,warning_scene:engine,warning_view:{
    text(field,p,n){warningText[field]=(warningText[field]??"")+decoder.decode(new Uint8Array(warningPolicy.memory.buffer,p,n));},
    number(field,n){warningText[field]=(warningText[field]??"")+String(n);},
    pose(...fields){warningPose=fields;}
   }
  })).instance.exports;
+ warningDOM.attach(warningPolicy.memory);warningDocument=warningDOM;
  warningPolicy._start();
  const hintModule=await WebAssembly.instantiate(await hints.arrayBuffer(),{wasi_snapshot_preview1:nativeWasi("Mission HUD"),mission_scene:engine,mission_view:{
   mission_prompt(p,n){
@@ -1496,18 +1499,6 @@ try{
  throw e;
 }
 
-const networkCue=document.createElement("div");
-networkCue.setAttribute("role","note");
-networkCue.setAttribute("aria-live","off");
-networkCue.className="network-visor";
-networkCue.hidden=true;
-const networkCueIcon=document.createElement("span"),networkCueLabel=document.createElement("span"),networkCueText=document.createElement("span");
-networkCueIcon.setAttribute("aria-hidden","true");
-networkCueLabel.setAttribute("aria-hidden","true");
-networkCueLabel.className="visor-warning-label";
-networkCueText.className="visor-ax-only";
-networkCue.append(networkCueIcon,networkCueLabel,networkCueText);
-document.body.append(networkCue);
 function updateNetworkHud(){
  warningObjective=0;
  markerOverride=0;
@@ -1526,19 +1517,10 @@ function updateNetworkVisor(){
  const bounds=canvas.getBoundingClientRect();
  const clip=lastPickCamera?.depthClip;
  warningText=[];warningPose=null;
- const proven=warningPolicy?.warning_packet(startup.flight_view_active(active,menuPaused(),1),Number(canPlay()),Number(!document.hidden),
-    Number(Boolean(clip)),clip?.[0]??0,clip?.[1]??0,bounds.height,warningObjective)??0;
- const visible=Boolean(proven);
- inkWarning=visible?{label:warningText[0],x:warningPose[2],y:warningPose[3],angle:warningPose[4]}:null;
- networkCue.hidden=!visible;
- if(!visible){if(!networkCue.hasAttribute("aria-hidden"))networkCue.setAttribute("aria-hidden","true");return;}
- if(networkCue.hasAttribute("aria-hidden"))networkCue.removeAttribute("aria-hidden");
- if(networkCueText.textContent!==warningText[1])networkCueText.textContent=warningText[1];
- if(networkCueIcon.textContent!==warningText[2])networkCueIcon.textContent=warningText[2];
- if(networkCueLabel.textContent!==warningText[0])networkCueLabel.textContent=warningText[0];
- networkCue.style.left=warningPolicy.warning_dom_anchor(bounds.left,bounds.width,warningPose[0])+"px";
- networkCue.style.top=warningPolicy.warning_dom_anchor(bounds.top,bounds.height,warningPose[1])+"px";
- networkCueIcon.style.transform="rotate("+warningPose[4]+"deg)";
+ const proven=warningPolicy?warningDocument.renderText(warningPolicy.warning_document_packet,
+    startup.flight_view_active(active,menuPaused(),1),Number(canPlay()),Number(!document.hidden),
+    Number(Boolean(clip)),clip?.[0]??0,clip?.[1]??0,bounds.height,warningObjective,bounds.left,bounds.top,bounds.width):0;
+ inkWarning=proven?{label:warningText[0],x:warningPose[2],y:warningPose[3],angle:warningPose[4]}:null;
 }
 function forwardMissionShortcut(intent){
  const receipt=missionPolicy?.mission_hud_shortcut(intent,Number(flightInputLive()),relayAssetReady())??0;
