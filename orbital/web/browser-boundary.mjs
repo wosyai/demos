@@ -383,6 +383,7 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   (slot,internal,layout,type)=>gl.texImage2D(gl.TEXTURE_2D,0,internal,layout,type,resources[slot]),
   ()=>gl.generateMipmap(gl.TEXTURE_2D),
   (slot,internal,layout,width,height)=>gl.texImage2D(gl.TEXTURE_2D,0,internal,width,height,0,layout,gl.UNSIGNED_BYTE,resources[slot]),
+  (loc,source)=>gl.uniform1iv(loc,resources[source]),
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
@@ -391,12 +392,13 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
  return {
   execute(opcode,slot,x,y,z,w){
    const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15||opcode===16||opcode===24||opcode===27||opcode===30||opcode===34||opcode===36||(opcode>=40&&opcode<=43)||opcode===48||opcode===50;
-   const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8)||(opcode>=37&&opcode<=39)||opcode===46;
-   const copiedSource=opcode===37||opcode===38||opcode===46,byteSource=opcode===41||opcode===42||opcode===50;
+   const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8)||(opcode>=37&&opcode<=39)||opcode===46||opcode===51;
+   const copiedSource=opcode===37||opcode===38||opcode===46||opcode===51,byteSource=opcode===41||opcode===42||opcode===50;
    if(!command||(resource&&!(slot in resources))||(uniform&&!(slot in locations))||
       (copiedSource&&(!Number.isInteger(x)||!(x in resources)))||
       (byteSource&&!ArrayBuffer.isView(resources[slot]))||(opcode===48&&resources[slot]==null)||
-      (opcode===46&&(!(resources[x] instanceof Uint32Array)||resources[x].length!==3)))
+      (opcode===46&&(!(resources[x] instanceof Uint32Array)||resources[x].length!==3))||
+      (opcode===51&&!(resources[x] instanceof Int32Array)))
     throw new RangeError("Invalid native WebGL opcode or slot");
    return command(resource||opcode===22||opcode===31||opcode===32||opcode===47?slot:(locations[slot]??null),x,y,z,w);
   },
@@ -1428,11 +1430,13 @@ export function createVisorInstrument(gl,program,sources,{fitText,art,canvasFact
 // fine luminance pages live on the GPU; the base photograph owns global color.
 export function earthDetail(gl,program,invalidate,query,residency,tileMount) {
  const raster=fine=>[0,1,2,3].map(lane=>residency.raster(fine,lane));
- const fineRaster=raster(1),[S,slots,levels]=fineRaster,unit=8;
+ const fineRaster=raster(1),[S,slots,levels]=fineRaster;
  const resizeQuality=["pixelated","low","medium","high"][residency.raster(1,4)];
- const [pagesLoc,mapLoc,pixelLoc]=['earthPages[0]','earthFine','earthTexelAngle'].map(k=>gl.getUniformLocation(program,k));
+ const resources=[null,residency.pages],port=nativeWebGLPort(gl,program,[],resources);
+ const issue=(produce,...lanes)=>residency.withPort(port,produce,...lanes);
+ issue(residency.locations);
  let gpu=gl.createTexture(),pixelAngle=1;
- const bind=(texture=gpu)=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D_ARRAY,texture);};
+ const bind=(texture=gpu)=>{resources[0]=texture;issue(residency.bind,0);};
  const allocate=(texture,w,d,n,mipmapped)=>{bind(texture);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,n,gl.R8,w,w,d);
    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,mipmapped?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAX_LEVEL,n-1);
@@ -1526,7 +1530,13 @@ export function earthDetail(gl,program,invalidate,query,residency,tileMount) {
    residency.update(row.subarray(1,1+slots));
    pump();
  }
- return {update,bind(){bind();gl.uniform1i(mapLoc,unit);gl.uniform1f(pixelLoc,pixelAngle);if(residency.uniform(0)){gl.uniform1iv(pagesLoc,residency.pages);residency.uniform(1);}}};
+ return {update,bind(){
+   resources[0]=gpu;
+   if(issue(residency.present,pixelAngle)){
+    requireCleanGpu(gl);
+    residency.uniform(1);
+   }
+ }};
 }
 
 // Native JSON facts and binary buffer transfer ports.
@@ -1747,7 +1757,7 @@ export async function bindRelayParts(module,links) {
  nativeGraphics.attach(policy.memory);jsonFields.attach(policy.memory);policy._start();
  earthPages=new Int32Array(policy.earth_tile_raster(1,1));
  policy.earth_tile_pages();
- const earth={raster:policy.earth_tile_raster,side:policy.earth_tile_mip_side,pages:earthPages,update(ids){for(const [i,id] of ids.entries())policy.earth_tile_wanted(i,id);},
+ const earth={withPort:nativeGraphics.withNativePort,locations:policy.earth_tile_locations,bind:policy.earth_tile_bind,present:policy.earth_tile_present,raster:policy.earth_tile_raster,side:policy.earth_tile_mip_side,pages:earthPages,update(ids){for(const [i,id] of ids.entries())policy.earth_tile_wanted(i,id);},
   current:policy.earth_tile_current,upload:policy.earth_tile_upload,uploadResult:policy.earth_tile_upload_result,uploadCommitted:policy.earth_tile_upload_committed,finish:policy.earth_tile_finish,version:policy.earth_tile_version,uniform:policy.earth_tile_uniform,
   next(now){earthRequest=null;policy.earth_tile_next(now);return earthRequest;}};
  function documentIntegerRows(json,produce){

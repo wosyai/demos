@@ -93,6 +93,7 @@ const fixture=(await bindRelayParts(actualConfig,bytes)).earth;
 const pending=[],uploaded=[],allocated=[],closed=[],filters=[],errors=[];
 let lost=false,faultLevel=-1,faultCode=0;
 let time=0,invalidations=0,stamp=0,strata=[];
+const scalarUniforms=[],textureUnits=[];
 Object.defineProperty(globalThis,'performance',{value:{now:()=>time},configurable:true});
 globalThis.Image=class {
  set src(value){this.uri=value;pending.push(this);}
@@ -111,7 +112,9 @@ const gl=new Proxy({TEXTURE0:33000,NO_ERROR:0,CONTEXT_LOST_WEBGL:0x9242,
    if(x[1]===faultLevel){errors.push(faultCode);lost=faultCode===0x9242;faultLevel=-1;}
   };
   if(name==='texParameteri')return (_,field,value)=>{if(field==='TEXTURE_MIN_FILTER')filters.push(value);};
-  if(name==='uniform1iv')return (loc,values)=>strata.push([...values]);
+  if(name==='uniform1iv')return (loc,values)=>{assert.equal(loc,'earthPages[0]');strata.push([...values]);};
+  if(name==='uniform1i'||name==='uniform1f')return (...fields)=>scalarUniforms.push(fields);
+  if(name==='activeTexture')return slot=>textureUnits.push(slot);
   if(name==='getUniformLocation')return (_,n)=>n;
   if(name in target)return target[name];
   return /^[_A-Z0-9]+$/.test(name)?name:()=>0;
@@ -135,6 +138,8 @@ assert.equal(allocated.length,2,'one lazy upgrade from placeholder to full tile 
 assert.deepEqual(filters,['LINEAR','LINEAR_MIPMAP_LINEAR']);
 texture.bind();texture.bind();
 assert.deepEqual(strata,[[6,4,-1,-1,-1,-1,-1,-1,-1]]);
+assert.deepEqual(scalarUniforms,[["earthFine",8],["earthTexelAngle",0],["earthFine",8],["earthTexelAngle",0]]);
+assert(textureUnits.every(slot=>slot===33008));
 assert.deepEqual(uploaded.map(a=>[a[1],a[4],a[5]]),[[0,1,1024],[1,1,512],[2,1,256],[3,1,128],[0,0,1024],[1,0,512],[2,0,256],[3,0,128]]);
 row[2]=7;time=60;texture.update(844);
 const error=pending.at(-1);assert(error.uri.endsWith('00-07.avif'));

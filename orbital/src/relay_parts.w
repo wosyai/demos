@@ -95,6 +95,21 @@ i32(i32,i32) earth_tile_raster=fn(fine,lane){earth_residency.raster(fine,lane)};
 i32(i32) earth_tile_mip_side=fn(level){earth_residency.mip_side(level)};
 unit() earth_tile_pages=fn{earth_residency.expose_pages(0);};
 i32(i32) earth_tile_uniform=fn(commit){earth_residency.uniform_receipt(commit)};
+f64 earth_texture_unit=8.0;
+unit() earth_tile_locations=fn{
+ apple_draw_location(0,"earthPages[0]");
+ apple_draw_location(1,"earthFine");
+ apple_draw_location(2,"earthTexelAngle");
+};
+unit(i32) earth_tile_bind=fn(resource){native_apple_gpu.execute(15,resource,earth_texture_unit,0.0,0.0,0.0);};
+i32(f64) earth_tile_present=fn(angle){
+ earth_tile_bind(0);
+ native_apple_gpu.execute(1,1,earth_texture_unit,0.0,0.0,0.0);
+ native_apple_gpu.execute(6,2,angle,0.0,0.0,0.0);
+ i32 dirty=earth_tile_uniform(0);
+ if(dirty!=0){native_apple_gpu.execute(51,0,1.0,0.0,0.0,0.0);};
+ dirty
+};
 apple_image_input=extern wasm "apple_image_input" { i32(i32) source; };
 bool(i32,i32,i32) apple_previous_image=fn(at,end,id){
  if(at>=end){false}else{apple_image_input.source(at)==id||apple_previous_image(at+1,end,id)}
