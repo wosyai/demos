@@ -490,14 +490,13 @@ function prepareHologramInterface(){
   if(kind===2)item(node,kind,label,{caption:!!(style&16),motion:[pointerPolicy.thumb_display(slot-15,0),pointerPolicy.thumb_display(slot-15,1)]});
  });
  const shortcuts=[
-  [$("push-off"),!!hudEffects.secondary,hudEffects.secondaryCopy],
-  [$("coast"),hudEffects.coast,hudEffects.coastCopy],
-  ...touchButtons.map((node,i)=>[node,hudEffects.networkVisible[i],hudEffects.networkCopy[i]]),
-  [relayLoadPanel,hudEffects.relay,hudEffects.relayCopy],[relayLoadRetry,hudEffects.retry,hudEffects.retryCopy]
+  [!!hudEffects.secondary,hudEffects.secondaryCopy],[hudEffects.coast,hudEffects.coastCopy],
+  ...hudEffects.networkVisible.map((visible,index)=>[visible,hudEffects.networkCopy[index]]),
+  [hudEffects.relay,hudEffects.relayCopy],[hudEffects.retry,hudEffects.retryCopy]
  ];
- if(show)shortcuts.forEach(([node,visible,label],i)=>{
-  const kind=recipe(18+i);
-  if(kind&&visible)item(node,kind,label);
+ if(show)shortcuts.forEach(([visible,label],index)=>{
+  const slot=menuPolicy.interface_shortcut_slot(index),kind=recipe(slot);
+  if(kind&&visible)item(menuDOM.lookupNode(menuPolicy.interface_document_node,slot),kind,label);
  });
  if(hologramControls.prepare({width,height,density:menuPolicy.visor_canvas_density(canvas.width,width),visible:show,panel,items}))invalidate();
 }

@@ -288,8 +288,17 @@ unit(i32) interface_targets=fn(request){
  interface_target(request,16,"elevation-stick");
  interface_target(request,17,"flight-guide-4");
 };
+i32(i32) interface_shortcut_slot=fn(index){if(index>=0&&index<6){index+18}else{-1}};
 unit(i32) interface_document_node=fn(address){
- if(address>=0){interface_targets(address);};
+ if(address>=0&&address<18){interface_targets(address);}
+ else{
+  interface_target(address,18,"push-off");
+  interface_target(address,19,"coast");
+  interface_target(address,20,"network-touch-primary");
+  interface_target(address,21,"network-touch-secondary");
+  interface_target(address,22,"relay-asset-panel");
+  interface_target(address,23,"relay-asset-retry");
+ };
 };
 i32(i32,i32,i32,i32,i32,i32,i32,i32) interface_document_packet=fn(phase,foreground,playing,coarse,camera,quality,audio,active){
  interface_document_copy=true;

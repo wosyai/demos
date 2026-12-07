@@ -213,3 +213,13 @@ for(const [zoom,label] of [[1,'VISOR 1.0×'],[1.26,'VISOR 1.3×'],[2.08,'VISOR 2
  }
 }
 console.log('PASS zoom target, text, timing and visibility across 16 display combinations');
+
+const shortcutIDs=["push-off","coast","network-touch-primary","network-touch-secondary","relay-asset-panel","relay-asset-retry"];
+for(const [index,id] of shortcutIDs.entries()){
+ const slot=flight.interface_shortcut_slot(index);
+ assert.equal(dom.lookupNode(flight.interface_document_node,slot),nodeFor(id));
+}
+assert.equal(flight.interface_shortcut_slot(-1),-1);
+assert.equal(flight.interface_shortcut_slot(6),-1);
+assert.equal(dom.lookupNode(flight.interface_document_node,-1),null);
+console.log("PASS WOSY-selected shortcut native node identities");
