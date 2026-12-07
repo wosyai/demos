@@ -103,7 +103,8 @@ assert.equal(policy.photoStatus(0),0);
 assert.equal(policy.photoStatus(3),4);
 assert.equal(policy.photoStatus(1),5);
 assert.equal(policy.photoStatus(0),5);
-assert.equal(policy.photoStatus(2),7);
+// Slot 2 was the baked sky; a procedural sky has no image readiness.
+assert.equal(policy.photoStatus(2),5);
 assert.deepEqual([0,1,2,3].map(lane=>policy.photoSeed(3,lane)),[150,128,128,255]);
 
 assert.deepEqual(policy.materialTiles(-1),[
