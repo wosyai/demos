@@ -364,4 +364,59 @@ unit() browser_boot_load_failed=fn{
   };};
  };
 };
+# OWNERSHIP: The opening program, not the native shader bridge, owns composition and ordering.
+# OWNERSHIP: Numeric handles in this recipe are private to the opening program.
+opening_shader=extern wasm "native_shader" {
+ unit(i32) begin;
+ unsafe unit(i32,*?u8,i32) include;
+ unsafe unit(i32,*?u8,i32) packet;
+ unit(i32) append;
+ unit(i32) bind;
+ unit(i32) compose;
+};
+unit(i32,std.utf8) opening_include=fn(source,name){
+ unsafe{opening_shader.include(source,name.data,core.int_trunc<i32>(name.length));};
+};
+unit(i32,std.utf8) opening_packet=fn(source,name){
+ unsafe{opening_shader.packet(source,name.data,core.int_trunc<i32>(name.length));};
+};
+unit() opening_station_sources=fn{
+ # OWNERSHIP: Material-aware geometry.
+ opening_shader.begin(20);
+ opening_packet(0,"material");
+ opening_include(18,"view");
+ opening_include(19,"skinVertex");
+ opening_shader.bind(0);
+ # OWNERSHIP: Light and atmosphere facts inserted independently.
+ opening_shader.begin(21);
+ opening_packet(1,"sky");
+ opening_shader.bind(1);
+ opening_shader.begin(25);
+ opening_packet(0,"material");
+ opening_shader.bind(2);
+ opening_shader.begin(26);
+ opening_packet(0,"material");
+ opening_include(-2,"sun");
+ opening_include(24,"sunCompare");
+ opening_include(-3,"earthLighting");
+ opening_shader.bind(3);
+ opening_shader.begin(27);
+ opening_shader.append(18);
+ opening_shader.append(-4);
+ opening_shader.append(62);
+ opening_shader.append(57);
+ opening_shader.compose(4);
+ opening_shader.begin(31);
+ opening_packet(1,"sky");
+ opening_shader.bind(5);
+ opening_shader.begin(29);
+ opening_shader.append(18);
+ opening_shader.append(-2);
+ opening_shader.append(-6);
+ opening_shader.compose(6);
+ opening_shader.begin(22);
+ opening_shader.append(-2);
+ opening_shader.append(19);
+ opening_shader.compose(7);
+};
 %%end

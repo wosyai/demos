@@ -1,7 +1,6 @@
-import {registerNativeBootEvents,nativeBootExports,nativeBootInterlinks,nativeFetchResourcePhase,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
-import {nativeDownload,requireNativeFunctions,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
-let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
-let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
+import {registerNativeBootEvents,nativeBootExports,nativeBootInterlinks,nativeFetchResourcePhase,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
+import {nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
+let view,depthFS,sunCompare,svs,skyCopyFS;
 let warningDocument,missionDocument;
 
 let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;
@@ -137,16 +136,8 @@ const rendererLabel=rendererInfo?String(gl.getParameter(rendererInfo.UNMASKED_RE
 let rasterSoftware,detailHardware;
 // An infinite far plane preserves the physical station silhouette as it shrinks.
 const viewLanes=new Float64Array(4),viewOptics=viewLanes.subarray(0,2),viewClip=viewLanes.subarray(2);
-const vs = material=>bindShader(glsl3,{material},{view,skinVertex});
 // Wosy's one Sun drives the station, fitted suit, depth pass and sky.
 let orbitalSun, skyArt,materialArt;
-const sunShader = sky=>bindShader(glsl4,{sky});
-const depthVS=sun=>composeShader(glsl5,sun,skinVertex);
-const earthLightingShader=material=>bindShader(glsl8,{material});
-const exteriorMaterial=(sun,material)=>
- bindShader(glsl9,{material},{sun,sunCompare,earthLighting:earthLightingShader(material)});
-const fs = (sun,material)=>composeShader(glsl10,view,exteriorMaterial(sun,material),targetSurface,interactionSurfaceMix);
-const sfs=(sun,sky)=>composeShader(glsl12,view,sun,bindShader(glslSky,{sky}));
 // Reproject the static planet only when the helmet turns or the canvas
 // changes size. Most thrust frames keep the same view direction.
 function program(a,b){return {p:compileWebGLProgram(gl,a,b)};}
@@ -1139,10 +1130,11 @@ try{
  stationFinish=flags>>6&1;
  quality.selectedIndex=Number(nativeQuality);
  flightLifecycle(0);
+ const shaderInputs=new Map();
  const [[response,hints,,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse,sceneRenderResponse],stationPrograms]=await Promise.all([
-  fetchPhase(1),initializeNativePrograms(resource,openingBoot.opening_shader_load)
+  fetchPhase(1),initializeNativePrograms(resource,openingBoot.opening_shader_load,(id,source)=>shaderInputs.set(id,source))
  ]);
- [view,skinVertex,glsl3,glsl4,glsl5,depthFS,sunCompare,glsl8,glsl9,glsl10,svs,glsl12,skyCopyFS,glslSky]=stationPrograms;
+ [view,,,,,depthFS,sunCompare,,,,svs,,skyCopyFS]=stationPrograms;
  if(!sceneRenderResponse.ok)throw Error(startupDiagnostic(3));
  sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),rendererLabel);
  nativeEffects=bindBrowserEffects(gl,program,view,sceneRender);
@@ -1261,8 +1253,9 @@ try{
  const handPolicy=await bindApolloHandPolicy(handModule,nativeBootInterlinks(document,handModule,14,producers));
  avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;},handPolicy,relayPartsPolicy);flightLifecycle(12);
  orbitalSun=skyArt.subarray(0,3);
- const sun=sunShader(skyArt);
- scene=program(vs(materialArt),fs(sun,materialArt));space=program(svs,sfs(sun,skyArt));orbitPort=stationPort=undefined;skyCopy=program(svs,skyCopyFS);depth=program(depthVS(sun),depthFS);room=batch();hull=batch();networkHull=batch();hatchMesh=batch();
+ const shaderSources=composeNativeBootShaderSources(document,shaderInputs,new Map([[0,materialArt],[1,skyArt]]),openingBoot.opening_station_sources);
+ const stationVertex=shaderSources.get(0),sun=shaderSources.get(1);
+ scene=program(stationVertex,shaderSources.get(4));space=program(svs,shaderSources.get(6));orbitPort=stationPort=undefined;skyCopy=program(svs,skyCopyFS);depth=program(shaderSources.get(7),depthFS);room=batch();hull=batch();networkHull=batch();hatchMesh=batch();
  // Standard Canvas2D text into existing WebGL; does not ask Chrome for
  // experimental HTML-in-Canvas. The independent world plaque startup remains exact.
  if(driftResponse!==null){
@@ -1283,7 +1276,7 @@ try{
  if(!visorTextResponse.ok)throw Error(startupDiagnostic(18));
  const fitText=await bindVisorText(await visorTextResponse.arrayBuffer());
  visorInstrument=createVisorInstrument(gl,program,{fitText,art:visorArt});
- pickEquipment=equipmentPicker(gl,program(vs(materialArt),pickFragment),meshes,pointerPolicy,sceneRender);
+ pickEquipment=equipmentPicker(gl,program(stationVertex,pickFragment),meshes,pointerPolicy,sceneRender);
  [skyTexture,skyFbo]=textureTarget(sceneRender.skyTarget);
  surfaceTexture=gl.createTexture();
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,surfaceTexture);
@@ -1398,7 +1391,7 @@ try{
  const mode=suit(0,wosyHome,wantsApollo);
  try{
   const load={
-   1:()=>waitForNativeResource(loadApolloBody(gl,resource(41),avatarRig,sun+sunCompare+earthLightingShader(materialArt),relayPartsPolicy),suit(2,0,0),startupDiagnostic(0)),
+   1:()=>waitForNativeResource(loadApolloBody(gl,resource(41),avatarRig,sun+sunCompare+shaderSources.get(2),relayPartsPolicy),suit(2,0,0),startupDiagnostic(0)),
    2:()=>loadProceduralSuit(gl,avatarRig)
   };
   const route=suit(3,mode,0),operation=load[route];

@@ -33,7 +33,9 @@
       "opening_doc.stage_text",
       "opening_doc.text",
       "opening_doc.title",
-      "opening_doc.write_root_data"
+      "opening_doc.write_root_data",
+      "opening_shader.include",
+      "opening_shader.packet"
     ],
     "transfers": {
       "native_query.value_length(&?query_keys[start],length)": 1,
@@ -54,7 +56,9 @@
       "opening_doc.stage_text(channel,0,value.data,core.int_trunc<i32>(value.length))": 1,
       "opening_doc.text(id.data,core.int_trunc<i32>(id.length),value.data,core.int_trunc<i32>(value.length))": 1,
       "opening_doc.title(value.data,core.int_trunc<i32>(value.length))": 1,
-      "opening_doc.write_root_data(key.data,core.int_trunc<i32>(key.length),value.data,core.int_trunc<i32>(value.length))": 1
+      "opening_doc.write_root_data(key.data,core.int_trunc<i32>(key.length),value.data,core.int_trunc<i32>(value.length))": 1,
+      "opening_shader.include(source,name.data,core.int_trunc<i32>(name.length))": 1,
+      "opening_shader.packet(source,name.data,core.int_trunc<i32>(name.length))": 1
     }
   },
   "components/flight_session/src/opening_trace.w": {

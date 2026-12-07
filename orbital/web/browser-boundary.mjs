@@ -26,6 +26,75 @@ export function bindShader(source,packets,includes={}){
 }
 
 
+// Owns temporary strings and native packet inputs for one synchronous build.
+// Compiled WOSY selects the shader resources, arguments and ordering.
+export function nativeShaderSourcePort(){
+ let memory,active=null;
+ const decoder=new TextDecoder("utf-8",{fatal:true});
+ function read(p,n){
+  if(!memory||!Number.isSafeInteger(n)||n<1||n>128)throw new RangeError("Invalid native shader argument name");
+  const name=decoder.decode(new Uint8Array(memory.buffer,p,n));
+  if(!/^[A-Za-z]+$/.test(name))throw new RangeError("Invalid native shader argument name");
+  return name;
+ }
+ function state(){
+  if(!active)throw new Error("Native shader composition is not running");
+  return active;
+ }
+ function source(scope,id){
+  const value=(id<0?scope.results.get(-1-id):scope.resources.get(id));
+  if(typeof value!=="string")throw new ReferenceError("Native shader source is unavailable");
+  return value;
+ }
+ function transaction(){
+  const scope=state();
+  if(!scope.step)throw new Error("Native shader composition is not open");
+  return scope.step;
+ }
+ function complete(id,render){
+  if(!Number.isInteger(id)||id<0||id>255)throw new RangeError("Invalid native shader result handle");
+  const scope=state(),step=transaction();
+  if(scope.results.has(id))throw new RangeError("Duplicate native shader result handle");
+  scope.results.set(id,render(step));
+  scope.step=null;
+ }
+ return {
+  attach(value){memory=value;},
+  produce(resources,packets,compose){
+   if(active||typeof compose!=="function")throw new TypeError("Invalid native shader producer");
+   const scope={resources,packets,results:new Map(),step:null};
+   active=scope;
+   try{
+    compose();
+    if(scope.step)throw new Error("Native shader composition did not finish");
+    return scope.results;
+   }finally{active=null;}
+  },
+  imports:{native_shader:{
+   begin(id){
+    const scope=state();
+    if(scope.step)throw new Error("Nested native shader composition");
+    scope.step={source:source(scope,id),args:[],includes:Object.create(null),packets:Object.create(null)};
+   },
+   include(id,p,n){
+    const step=transaction(),name=read(p,n);
+    if(Object.hasOwn(step.includes,name))throw new RangeError("Duplicate native shader include name");
+    step.includes[name]=source(state(),id);
+   },
+   packet(id,p,n){
+    const scope=state(),step=transaction(),name=read(p,n);
+    if(Object.hasOwn(step.packets,name))throw new RangeError("Duplicate native shader packet name");
+    const value=scope.packets.get(id);
+    if(!ArrayBuffer.isView(value)||typeof value.subarray!=="function")throw new ReferenceError("Native shader packet is unavailable");
+    step.packets[name]=value;
+   },
+   append(id){transaction().args.push(source(state(),id));},
+   bind(id){complete(id,op=>bindShader(op.source,op.packets,op.includes));},
+   compose(id){complete(id,op=>composeShader(op.source,...op.args));},
+  }},
+ };
+}
+
 // Abortable native wait. A WOSY receipt supplies both timeout and next action.
 export function nativeDownload(document,bytes,name,type,hold){
  if(!name||!type||!Number.isInteger(hold)||hold<0)throw new RangeError("Invalid native download declaration");
@@ -2682,7 +2751,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
 
 // Run a checked native resource plan. Dependencies may point only to an
 // earlier group. WOSY chooses resources and ordering; native code only loads.
-export async function loadNativeResources(resolve,describe,read=readShader){
+export async function loadNativeResources(resolve,describe,read=readShader,onSource=()=>{}){
  const count=describe(-1,-1);
  if(!Number.isInteger(count)||count<1||count>64)throw RangeError("Invalid native resource group count");
  const groups=Array.from({length:count},(_,index)=>{
@@ -2695,13 +2764,15 @@ export async function loadNativeResources(resolve,describe,read=readShader){
  });
  const pending=[];
  for(const {slots,after} of groups){
-  const submit=()=>Promise.all(slots.map(slot=>read(resolve(slot))));
+  const submit=()=>Promise.all(slots.map(async slot=>{
+   const value=await read(resolve(slot));onSource(slot,value);return value;
+  }));
   pending.push(after<0?submit():pending[after].then(submit));
  }
  return Promise.all(pending);
 }
-export async function initializeNativePrograms(resource,describe){
- const [effects,mix,contact,drift,pick,layout,boot,visor,avatar,station]=await loadNativeResources(resource,describe);
+export async function initializeNativePrograms(resource,describe,onSource){
+ const [effects,mix,contact,drift,pick,layout,boot,visor,avatar,station]=await loadNativeResources(resource,describe,readShader,onSource);
  effectShaders=Array.from({length:effects.length/2},(_,i)=>effects.slice(i*2,i*2+2));
  [interactionSurfaceMix]=mix;
  [contact_ink_cargo_cycle_glsl1,contact_ink_cargo_cycle_glsl2]=contact;
@@ -3015,21 +3086,26 @@ export function registerNativeBootEvents(document,consume,produce,...args){
  if(!boot)throw new Error("Native boot event port unavailable");
  return boot.dom.registerEvents(consume,produce,...args);
 }
+export function composeNativeBootShaderSources(document,resources,packets,produce){
+ const state=bootResources.get(document);
+ if(!state)throw new Error("Native boot shader sources unavailable");
+ return state.shader.produce(resources,packets,produce);
+}
 const bootInstances=new WeakMap();
 export const nativeBootExports=document=>bootInstances.get(document);
 export async function nativeBoot(document,page,load,search){
- const query=nativeUrlQuery(search),dom=nativeDocument(document),port=nativeResourcePort();
+ const query=nativeUrlQuery(search),dom=nativeDocument(document),port=nativeResourcePort(),shader=nativeShaderSourcePort();
  let wasm;
  try{
   const bytes=Uint8Array.from(atob(page.dataset.wosyShell),c=>c.charCodeAt(0));
-  const {instance}=await WebAssembly.instantiate(bytes,{...query.imports,...dom.imports,...port.imports});
+  const {instance}=await WebAssembly.instantiate(bytes,{...query.imports,...dom.imports,...port.imports,...shader.imports});
   wasm=instance.exports;
-  query.attach(wasm.memory);dom.attach(wasm.memory);port.attach(wasm.memory);
+  query.attach(wasm.memory);dom.attach(wasm.memory);port.attach(wasm.memory);shader.attach(wasm.memory);
   const resources=JSON.parse(page.dataset.wosyAssets??"null");
   if(!resources||typeof resources!=="object"||Array.isArray(resources))throw new TypeError("Native resource table is unavailable");
   if(wasm.main()!==0)throw new Error("Native module initialization failed");
   wasm.browser_boot_ready();
-  bootResources.set(document,{port,dom,wasm,resources});
+  bootResources.set(document,{port,dom,wasm,resources,shader});
   bootInstances.set(document,wasm);
  }catch{
   document.documentElement.setAttribute("data-wosy-native-loader","failed");
