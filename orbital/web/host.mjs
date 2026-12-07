@@ -1218,7 +1218,7 @@ try{
  menuDOM.attach(menuPolicy.memory);
  nativeStyle.attach(menuPolicy.memory);
  menuPolicy._start();
- menuDOM.registerEvents(plaqueNativeEvent,menuPolicy.plaque_document_bindings);
+ menuDOM.registerEvents(plaqueNativeEvent,menuPolicy.plaque_document_bindings,0);
  menuDOM.registerEvents((slot,command,event)=>flightLifecycle(command,slot,event),menuPolicy.flight_command_document);
  const keyboardActions=[flightKeyboard,(event,down)=>{if(escapeKey(event))sendEscape(Number(!down),event);},missionKeyboard];
  menuDOM.registerEvents((slot,edge,event)=>keyboardActions[slot](event,Boolean(edge)),menuPolicy.keyboard_document_bindings);
