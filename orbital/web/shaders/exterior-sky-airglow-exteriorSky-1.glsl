@@ -58,6 +58,23 @@ vec3 restoredCore(vec2 uv,vec2 gx,vec2 gy,out vec3 opticalDelta){
  return color*(sharp*core+(1.-sharp)*halo);
 }
 
+// Continuous noise on the unit sphere: no UV seam or parallel phase bands.
+float dustSeed(vec3 p){
+ p=fract(p*vec3(.1031,.11369,.13787));
+ p+=dot(p,p.yzx+19.19);
+ return fract((p.x+p.y)*p.z);
+}
+float dustCloud(vec3 p){
+ vec3 i=floor(p), f=fract(p);
+ vec3 u=f*f*(3.-2.*f);
+ vec2 e=vec2(0.,1.);
+ return mix(
+   mix(mix(dustSeed(i),dustSeed(i+e.yxx),u.x),
+       mix(dustSeed(i+e.xyx),dustSeed(i+e.yyx),u.x),u.y),
+   mix(mix(dustSeed(i+e.xxy),dustSeed(i+e.yxy),u.x),
+       mix(dustSeed(i+e.xyy),dustSeed(i+e.yyy),u.x),u.y),u.z);
+}
+
 vec3 orbitalStars(vec3 ray) {
   // Atlas-locked dust; dark void and bright stellar cores stay ungraded.
   const mat3 galaxy=mat3({{sky:20:9:7}});
@@ -70,12 +87,18 @@ vec3 orbitalStars(vec3 ray) {
   float density=dot(plate,vec3(.2126,.7152,.0722));
   float dust=smoothstep(.013,.115,density);
   float exposure=mix(.70,1.38,dust)*(1.-.28*smoothstep(.32,.77,density));
-  // Fixed angular filaments share the dust density of the catalog plate. Both
-  // pigments occur within each cloud, not on opposite hemispheres of the sky.
+  // Broad pockets of colour overlap. Smaller clouds break their borders,
+  // and the catalogue dust still controls where the colours can be seen.
   vec3 blueDust=vec3({{sky:37:3:3}}),violetDust=vec3({{sky:40:3:3}});
-  float filament=sin(dot(q,vec3(11.,-6.,5.))+1.7*sin(dot(q,vec3(4.,8.,-3.))));
-  float wisps=sin(dot(q,vec3(-19.,13.,7.))+.8*filament);
-  float pigment=smoothstep(-.8,.8,.72*filament+.28*wisps);
+  vec3 cell=q*5.8;
+  vec3 curl=vec3(dustCloud(cell+vec3(8.2,1.3,3.1)),
+                 dustCloud(cell+vec3(2.7,10.4,6.0)),
+                 dustCloud(cell+vec3(5.9,2.2,12.7)))-.5;
+  vec3 cloud=cell+1.85*curl;
+  float broad=dustCloud(cloud+vec3(8.1,4.7,2.4));
+  float folds=dustCloud(cloud.yzx*2.08+vec3(13.7,9.3,2.9));
+  float wisps=dustCloud(cloud.zxy*4.31+vec3(2.6,12.0,7.1));
+  float pigment=smoothstep(.27,.73,.56*broad+.29*folds+.15*wisps);
   vec3 tint=mix(blueDust,violetDust,pigment);
   // Keep the previous local sky luminance; only chromaticity is redistributed.
   const vec3 luminance=vec3(.2126,.7152,.0722);
