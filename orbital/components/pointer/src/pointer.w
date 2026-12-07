@@ -9,6 +9,7 @@ browser = extern wasm "pointer_view" {
  unit(f64,f64,f64,f64) view;
  unit(f64,f64) pick_point;
  unit(i32,i32,f64,f64) event_output;
+ i32() request_pointer_lock;
 };
 i32 free_mode=0;
 bool free_moved=false;
@@ -356,5 +357,31 @@ i32(i32,i32,i32,i32,f64,f64) contact_event=fn(op,native,active,up,x,y){
  }else{if(op==6){pointer_release_route(active,roster.contains(native,2))}
  else{if(op==7){mouse_input(1,0,roster.free_count(),active,0,0.0,0.0)}
  else{if(op==8){mouse_input(2,native,roster.touch_count(),0,0,x,y)}else{0}}}}}}}}
+};
+unit(i32,i32,i32,i32,i32,i32,i32,f64,f64,f64) pointer_press_route=fn(active,button,touch,mouse,playing,locked,native,x,y,at){
+ i32 room=contact_event(7,0,active,0,0.0,0.0);
+ i32 action=pointer_press(active,button,touch,mouse,room,playing,locked);
+ if(action==1){
+  i32 started=contact_event(3,native,active,0,x,y);
+  if(started<0){browser.event_output(11,0,0.0,at);};
+  if(started==1){browser.event_output(9,native,0.0,at);};
+ };
+ if(action==3){browser.event_output(10,0,0.0,at);};
+ if(action==2||(action==4&&browser.request_pointer_lock()==0)){
+  contact_event(8,native,0,0,x,y);
+  browser.event_output(9,native,0.0,at);
+ };
+};
+unit(i32,i32,i32,i32,f64,f64,f64) pointer_move_route=fn(touch,cancelable,phase,native,x,y,at){
+ if(touch!=0){
+  if(contact_event(4,native,0,0,x,y)==2&&cancelable!=0){browser.event_output(0,1,0.0,at);};
+ }else{mouse_input(3,native,0,0,phase,x,y);};
+};
+unit(i32,i32,i32,f64,f64) pointer_release_receipt=fn(touch,up,native,x,y){
+ i32 route=contact_event(6,native,touch,0,0.0,0.0);
+ i32 released=if(route==1){contact_event(5,native,0,up,x,y)}else{
+  if(route==2){mouse_input(if(up!=0){4}else{5},native,0,0,0,x,y)}else{0}
+ };
+ if(released==1){browser.event_output(12,0,x,y);};
 };
 %%end

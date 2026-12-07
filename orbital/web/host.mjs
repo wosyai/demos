@@ -959,27 +959,22 @@ const inputReceipts=[
  ()=>engine.network_release(),
  ()=>updateNetworkHud(),
  ()=>updateNetworkTouch(),
+ id=>canvas.setPointerCapture(id),
+ ()=>{
+  const rect=canvas.getBoundingClientRect();
+  tryEquipment(pointerPolicy.pointer_center(rect.left,rect.width),pointerPolicy.pointer_center(rect.top,rect.height));
+ },
+ ()=>failRequiredAsset(2,Error("Cannot register the current native pointer.")),
+ (_operation,x,y)=>tryEquipment(x,y),
 ];
 function nativePointerDown(e){
- const press=pointerPolicy?.pointer_press(active,e.button,e.pointerType==="touch",e.pointerType==="mouse",pointerContacts.canMouse(active),canPlay(),lockedLook());
- if(!press)return;
- if(press===1){if(pointerContacts.beginFree(e,active))canvas.setPointerCapture(e.pointerId);return;}
- if(press===3){const r=canvas.getBoundingClientRect();tryEquipment(pointerPolicy.pointer_center(r.left,r.width),pointerPolicy.pointer_center(r.top,r.height));return;}
- if(press===4&&captureDesktopLook())return;
- pointerContacts.beginMouse(e);
- canvas.setPointerCapture(e.pointerId);
+ if(pointerPolicy)menuDOM.observeEvent(e,pointerPolicy.pointer_press_route,active,e.button,e.pointerType==="touch",e.pointerType==="mouse",canPlay(),lockedLook(),e.pointerId,e.clientX,e.clientY,e.timeStamp);
 }
 function nativePointerMove(e){
- if(e.pointerType==="touch"){
-  if(atNativeTime(e,()=>pointerContacts.moveFree(e))===2&&e.cancelable)e.preventDefault();
-  return;
- }
- atNativeTime(e,()=>pointerContacts.moveMouse(e,phase()));
+ if(pointerPolicy)atNativeTime(e,()=>menuDOM.observeEvent(e,pointerPolicy.pointer_move_route,e.pointerType==="touch",e.cancelable,phase(),e.pointerId,e.clientX,e.clientY,e.timeStamp));
 }
 function nativePointerRelease(e,up){
- const route=pointerContacts.releaseRoute(e.pointerType==="touch",e.pointerId);
- const release=[null,pointerContacts.endFree,pointerContacts.endMouse][route];
- if(release?.(e,up))tryEquipment(e.clientX,e.clientY);
+ pointerPolicy?.pointer_release_receipt(e.pointerType==="touch",up,e.pointerId,e.clientX,e.clientY);
 }
 function resetStickVisual(node){
  node.style.removeProperty("--stick-x");node.style.removeProperty("--stick-y");
@@ -1260,7 +1255,7 @@ try{
   if(kind===2){engine.tick(0,0,dx,dy);invalidate();}
   else if(kind===1)engine.input_pointer_at(dx,dy,1,dispatchTime);
   else engine.input_pointer_at(dx,dy,0,dispatchTime);
- },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;},(effect,...facts)=>inputReceipts[effect](...facts));
+ },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;},(effect,...facts)=>inputReceipts[effect](...facts),captureDesktopLook);
  syncDesktopHint();
  requireNativeFunctions(engine,timingTrace.text(startup.flight_engine_contract));
  if(!apolloHandResponse.ok)throw Error(startupDiagnostic(14));
