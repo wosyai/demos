@@ -938,6 +938,9 @@ i32(i32) observe_layers=fn(group){
   }
  }
 };
+unit() visor_observation_paths=fn{
+ art.say("layout.route.2,layout.route.3,layout.low,layout.portrait,report.section,report.objective,report.help,report.compact,report.prompt,report.contact,layout.status.2,layout.status.3,report.telemetry,report.zoom,report.burn,layout.alertW,layout.alertH,report.alert,layout,report.target,report.marker,report.warning,detached");
+};
 i32(f64,f64,i32) visor_observe=fn(density,hardware,alert){
  i32 changed=observe_layers(0);
  if(changed<0||observe.begin_observation(observed_capacity(3,0))==0){-1}else{

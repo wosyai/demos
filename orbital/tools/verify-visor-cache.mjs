@@ -13,8 +13,7 @@ const bytes=readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/m
 async function fresh(){
  let w;
  const controller=createControlInkTransport();
- const art=createVisorArtTransport(()=>w),layout=createHologramLayout(()=>w);
- art.observe=(fields,density,hardware,alert)=>controller.observe(fields,()=>w.visor_observe(density,hardware,alert));
+ const art=createVisorArtTransport(()=>w,controller),layout=createHologramLayout(()=>w);
  w=(await WebAssembly.instantiate(bytes,{...art.imports,...controller.imports,menu_layout_view:layout.view,
   native_document:isolatedMenuDocument(),menu_view:{text(){},integer(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
  })).instance.exports;

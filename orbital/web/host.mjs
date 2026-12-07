@@ -583,7 +583,7 @@ function render(alpha) {
  return Boolean(backing&2);
 }
 function createVisorArtTransport(getPolicy,controlInk){
- let vertices,numeric,readLabel,drawPacket;const decoder=new TextDecoder();
+ let vertices,numeric,readLabel,drawPacket,projection;const decoder=new TextDecoder();
  const imports={visor_art_view:{
   label(pointer,length){readLabel=decoder.decode(new Uint8Array(getPolicy().memory.buffer,pointer,length));},
   draw_packet(zoneAddress,zoneCount,uvAddress,uvCount,motionAddress,motionCount){
@@ -610,7 +610,10 @@ function createVisorArtTransport(getPolicy,controlInk){
   return s.slice(w(2),w(3));
  }
  return {imports,label,text,
-  observe:(fields,density,hardware,alert)=>controlInk.observe(fields,()=>getPolicy().visor_observe(density,hardware,alert)),
+  observe(source,density,hardware,alert){
+   if(!projection){readLabel="";getPolicy().visor_observation_paths();projection=readLabel.split(",").map(path=>path.split("."));}
+   return controlInk.observe(projection.map(path=>path.reduce((value,key)=>value?.[key],source)),()=>getPolicy().visor_observe(density,hardware,alert));
+  },
   atlas:i=>row("visor_atlas_size",i).slice(0,4),
   raster:(i,density)=>row("visor_atlas_raster",i,density),
   tile(i,{route,status,alertW,alertH}){

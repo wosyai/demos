@@ -1360,12 +1360,7 @@ export function createVisorInstrument(gl,program,sources,{fitText,art,scene,canv
  function prepare({layout,report,detached=false,density=1}){
   if(!layout)return Boolean(art.cache(0)&8);
   const r=report;
-  const snapshot=[
-   layout.route[2],layout.route[3],layout.low,layout.portrait,r.section,r.objective,r.help,r.compact,r.prompt,r.contact,
-   layout.status[2],layout.status[3],r.telemetry,r.zoom,r.burn,
-   layout.alertW,layout.alertH,r.alert,layout,r.target,r.marker,r.warning,detached,
-  ];
-  const plan=art.observe(snapshot,density,hardware,!!r.alert),raster=plan>>>8;
+  const plan=art.observe({layout,report,detached},density,hardware,!!r.alert),raster=plan>>>8;
   for(const [i,l] of layers.entries()){
    if(plan&16){
     const [,,width,height,scale]=art.raster(i,raster);
