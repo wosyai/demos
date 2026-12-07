@@ -206,7 +206,17 @@ vec3 orbitalStars(vec3 ray) {
    vec3(.42,.28,.60)*shoulderMass*(.24+.76*billowEdges)
    +vec3(.65,.37,.34)*flareMass*(.45+.55*filamentEdges)
    +vec3(.70,.44,.37)*emberMass*(.35+.65*billowEdges));
+ // Finer gas cells warp independently in direction-space. Their peaks
+ // gather on the existing lobes rather than making continuous ridges
+ // from one edge of the front to the other.
+ vec3 shellDomain=q+axis*(.032*surge+.016*sweep)+tangent*(.044*billows+.017*ripple);
+ float gasCells=resolvedDust(shellDomain*90.+vec3(14.4,11.5,2.5),angularPixel,90.);
+ float gasLace=resolvedDust(shellDomain.yzx*198.+vec3(7.2,2.6,23.4),angularPixel,198.);
+ float gastips=smoothstep(.43,.80,.66*gasCells+.34*gasLace);
+ float pinkLobes=visibleSide*(.90*flareMass+.66*emberMass);
+ float purpleLobes=visibleSide*.72*shoulderMass;
  float taperBridge=.65+.27*gasShape+.13*billowEdges;
+
  // Emissive billows carry the same flow from large coherent structures to
  // narrow corrugations. Leave a floor so gas never becomes a cutout.
  vec3 backLight=mix(vec3(.28,.17,.34),vec3(.10,.26,.52),smoothstep(-.025,.115,warp+.05*roll));
@@ -214,6 +224,7 @@ vec3 orbitalStars(vec3 ray) {
               +vec3(.72,.47,.38)*.086*glowBridge
               +.30*gasComplex
               +visibleSide*vec3(.71,.40,.46)*(.31*plume)
+              +gastips*(pinkLobes*vec3(.195,.121,.074)+purpleLobes*vec3(.080,.071,.176))
               +satGas*mix(vec3(.58,.30,.45),vec3(.16,.31,.67),hueSide)*.145
               +visibleSide*foreReach*band*(1.-microCluster)*vec3(.58,.36,.47)*.114
               +backLight*ringGas*(.38+.50*bodyFlow+.30*highlight);

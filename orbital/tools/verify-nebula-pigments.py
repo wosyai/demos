@@ -163,3 +163,16 @@ hue=lambda rays: (rays[rays@weights>4,0]-rays[rays@weights>4,2]).mean()
 assert hue(warm)>4 and hue(cool)<-1
 assert np.max(np.abs(gas_light((4.1,.605,1.45))))<=1, 'front gas must not stamp copies on the rear band'
 print('Independent broad gas structures and warm/cool dominance pass without a sky image')
+
+# Resolve the fine gas cells independently from the angular spine and stars.
+fine_lobes='+gastips*(pinkLobes*vec3(.195,.121,.074)+purpleLobes*vec3(.080,.071,.176))'
+assert fine_lobes in frag
+without_fine_lobes=link(frag.replace(fine_lobes,''))
+local=(render((1.18,.605,.24)).astype(float)-
+       render((1.18,.605,.24),without_fine_lobes).astype(float))@weights
+rear_local=(render(sky_camera(np.pi,0.,.31)).astype(float)-
+            render(sky_camera(np.pi,0.,.31),without_fine_lobes).astype(float))@weights
+assert np.count_nonzero(local>3)>.10*local.size and np.max(np.abs(rear_local))<=1
+edges=local-gaussian_filter(local,5)
+assert np.count_nonzero(edges>2)>.03*local.size and np.count_nonzero(edges< -2)>.018*local.size
+print('Zoom resolves clumped gas cells with irregular edges; rear sky is unchanged')
