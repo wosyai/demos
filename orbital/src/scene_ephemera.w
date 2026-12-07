@@ -3,15 +3,15 @@ scene = extern wasm "relay_parts_scene" {f64(i32) debris_pose;f64(i32) relay_eff
     i32() field_debris_count;f64(i32,i32) field_debris;i32(i32) field_ready;};
 out = extern wasm "ephemera_view" {
     unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) rock;
-    unit(f64) spark;
-    unit(i32,f32) knot;
+    unsafe unit(f64,*?u8,i32) spark_packet;
     unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,i32) field;
 };
 bool had_pose=false;
 bool had_sparks=false;
+f32[60] spark_points=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
 unit(i32) knots=fn(i){
     if(i<60){
-        out.knot(i,core.float_trunc<f32>(scene.relay_effects(14+i)));
+        spark_points[core.int_extend<u64>(i)]=core.float_trunc<f32>(scene.relay_effects(14+i));
         knots(i+1);
     };
 };
@@ -27,8 +27,9 @@ i32(i32,i32,f64,f64) produce=fn(active,playing,deck,kit){
             ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx,scene.debris_pose(10));
     };
     if(sparks){
-        out.spark(scene.relay_effects(13));
         knots(0);
+        f64 strength=scene.relay_effects(13);
+        unsafe{out.spark_packet(strength,core.pointer_cast<*?u8>(&?spark_points[0]),60);};
     };
     bool changed=pose||sparks||had_pose||had_sparks;
     had_pose=pose;had_sparks=sparks;

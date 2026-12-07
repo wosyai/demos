@@ -1565,8 +1565,10 @@ export async function bindRelayParts(module,links) {
    rock.axes[0]=ax;rock.axes[1]=ay;rock.axes[2]=az;rock.axes[3]=bx;rock.axes[4]=by;rock.axes[5]=bz;
    rock.axes[6]=cx;rock.axes[7]=cy;rock.axes[8]=cz;
   },
-  spark(strength){sparks.strength=strength;},
-  knot(index,value){sparks.points[index]=value;},
+  spark_packet(strength,address,count){
+   if(count!==sparks.points.length)throw new RangeError("Native geometry row extent changed");
+   sparks.strength=strength;sparks.points.set(new Float32Array(policy.memory.buffer,address,count));
+  },
   field(slot,id,px,py,pz,ax,ay,az,bx,by,bz,cx,cy,cz,radius,reachable){
    const row=fieldPool[slot]??={center:new Float64Array(3),axes:new Float32Array(9)};
    row.id=id;row.radius=radius;row.reachable=reachable;
