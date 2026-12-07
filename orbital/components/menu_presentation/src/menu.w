@@ -134,8 +134,8 @@ i32 interface_rows=0;
 unit(std.utf8) emit=fn(s){
  if(record_interface_rows&&slot>0){interface_rows=interface_rows|(1<<slot);};
  unsafe {view.text(slot,part,s.data,core.int_trunc<u32>(s.length));};
- if(interface_document_copy){interface_stage(slot,part,s);};
  if(zoom_document_copy){unsafe{flight_document.stage_text(0,1,s.data,core.int_trunc<u32>(s.length));};};
+ if(interface_document_copy){interface_stage(slot,part,s);};
 
 };
 unit(i32,i32) timing_copy=fn(line,flag){
