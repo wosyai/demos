@@ -3,6 +3,7 @@ std=namespace std "bootstrap.w";
 browser=extern wasm "render_scene_browser" {
  i32(i32) renderer_char;
  i32(i32) earth_css_char;
+ unsafe i32(*?u8,i32) css_property;
  i32(i32) color_command;
  i32(i32) overlay_command;
  i32(i32,i32,i32) pick_command;
@@ -715,6 +716,15 @@ f64(i32) scene_css_inset=fn(n){
    if(scaled>0.0&&scaled<=max_finite){if(sign==45){0.0-scaled}else{scaled}}else{0.0}
   }
  }
+};
+i32(std.utf8) scene_css_property_length=fn(name){
+ unsafe{browser.css_property(name.data,core.int_trunc<i32>(name.length))}
+};
+f64(i32) scene_css_inset_field=fn(lane){
+ if(lane>=0&&lane<4){
+  std.utf8 name=if(lane==0){"--ink-top"}else{if(lane==1){"--ink-right"}else{if(lane==2){"--ink-bottom"}else{"--ink-left"}}};
+  scene_css_inset(scene_css_property_length(name))
+ }else{0.0}
 };
 i32(i32,i32) scene_photo_seed=fn(asset,lane){
  if(asset!=3){0}else{if(lane==0){150}else{if(lane==3){255}else{128}}}

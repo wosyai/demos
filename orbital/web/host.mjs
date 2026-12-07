@@ -302,8 +302,7 @@ function presentVisorCopy(section,objective,help,compact,prompt){
 function visorCanvasBounds(){
  const width=canvas.clientWidth,height=canvas.clientHeight;
  if(menuPolicy.visor_bounds(0,width,height)){
-  const css=getComputedStyle(main);
-  const safe=Object.fromEntries(["top","right","bottom","left"].map(k=>[k,sceneRender.cssInset(css.getPropertyValue("--ink-"+k))]));
+  const safe=sceneRender.cssInsets(getComputedStyle(main));
   inkBounds={width,height,safe};menuPolicy.visor_bounds(1,width,height);
  }
  return inkBounds;

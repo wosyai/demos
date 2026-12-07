@@ -411,7 +411,7 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   (slot,x,y,format,type)=>gl.texSubImage2D(gl.TEXTURE_2D,0,x,y,format,type,resources[slot]),
   target=>gl.generateMipmap(target),
  ];
- const sample=new Uint8Array(4);
+ let sample;
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
   ()=>gl.drawingBufferWidth,()=>gl.canvas.clientWidth,()=>gl.checkFramebufferStatus(gl.FRAMEBUFFER),()=>gl.drawingBufferHeight,
@@ -457,8 +457,8 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
    locations[slot]=gl.getUniformLocation(program,name);
   },
   pixelByte(x,y,format,type,lane){
-   if(format!==gl.RGBA||type!==gl.UNSIGNED_BYTE||!(lane in sample))throw new RangeError("Invalid native pixel byte read");
-   gl.readPixels(x,y,1,1,format,type,sample);return sample[lane];
+   if(format!==gl.RGBA||type!==gl.UNSIGNED_BYTE||!Number.isInteger(lane)||lane<0||lane>=4)throw new RangeError("Invalid native pixel byte read");
+   sample??=new Uint8Array(4);gl.readPixels(x,y,1,1,format,type,sample);return sample[lane];
   },
   query(id){
    const operation=read[id];
@@ -662,12 +662,18 @@ function nativeReceiptScope(names){
  }};
 }
 export async function bindSceneRenderPolicy(bytes,label="",environment=globalThis){
- let wasm,packet={},earthCss;
+ let wasm,packet={},earthCss,style;
+ const decoder=new TextDecoder("utf-8",{fatal:true});
  const receipts=nativeReceiptScope(["color_command","overlay_command","pick_command","replace_target","backdrop_binding"]);
  const dispatch=nativeWebGLDispatch(),history=nativeUrlHistory(environment),numeric=nativeNumericRecord(),exchange=nativeBufferExchange();
  const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,...history.imports,...numeric.imports,...exchange.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
   ...receipts.ports,
   renderer_char:i=>label.charCodeAt(i),earth_css_char:i=>earthCss.charCodeAt(i),
+  css_property(address,length){
+   if(!style||length<1||length>64)throw new RangeError("Invalid native CSS property observation");
+   earthCss=style.getPropertyValue(decoder.decode(new Uint8Array(wasm.memory.buffer,address,length)));
+   return earthCss.length;
+  },
  }});
  wasm=instance.exports;dispatch.attach(wasm.memory);history.attach(wasm.memory);exchange.attach(wasm.memory);
  wasm._start();
@@ -683,6 +689,11 @@ export async function bindSceneRenderPolicy(bytes,label="",environment=globalThi
   executeColor:(passes,apple,body,pick,age,effect)=>receipts.within("color_command",effect,wasm.scene_render_color,passes,apple,body,pick,age),
   replaceShadow:(profile,replace)=>receipts.within("replace_target",replace,wasm.scene_shadow_replace,profile),
   executeOverlays:effect=>receipts.within("overlay_command",effect,wasm.scene_render_overlays),
+  cssInsets(computed){
+   style=computed;
+   try{return Object.fromEntries(["top","right","bottom","left"].map((key,index)=>[key,wasm.scene_css_inset_field(index)]));}
+   finally{style=earthCss=undefined;}
+  },
   cssInset(raw){
    earthCss=raw;
    try{return wasm.scene_css_inset(raw.length);}

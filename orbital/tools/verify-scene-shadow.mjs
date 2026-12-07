@@ -196,3 +196,10 @@ for(const [str,expected] of [['',0],['bad',0],['Infinity',0],['-0',0],['  12px',
 const largeInset=policy.cssInset('1e308px');
 assert(Number.isFinite(largeInset)&&largeInset>1e307);
 assert.equal(policy.cssInset('-1e308px'),-largeInset);
+const requested=[];
+const insets=policy.cssInsets({getPropertyValue(name){
+ requested.push(name);return {"--ink-top":" 12.5px","--ink-right":"1.125px","--ink-bottom":"18px","--ink-left":"-2px"}[name];
+}});
+assert.deepEqual(requested,["--ink-top","--ink-right","--ink-bottom","--ink-left"]);
+assert.deepEqual(insets,{top:12.5,right:1.125,bottom:18,left:0});
+console.log('PASS viewport safe-inset property selection and numeric interpretation belong to WOSY');
