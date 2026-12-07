@@ -995,8 +995,6 @@ function applyThumb(zone,width,x,y,cssX,cssY){
 function nativeThumbInput(zone,event,action){
  atNativeTime(event,()=>pointerPolicy?.thumb_route(action,zone,event.pointerId,event.pointerType==="touch",active,canPlay(),innerWidth,event.clientX,event.clientY,event.timeStamp));
 }
-window.addEventListener("blur",e=>atNativeTime(e,()=>flightLifecycle(14,0,e)));
-document.addEventListener("visibilitychange",e=>atNativeTime(e,()=>flightLifecycle(13,Number(document.hidden),e)));
 function keyCode(event){
  return menuDOM.observeEvent(event,menuPolicy.keyboard_native_code);
 }
@@ -1089,17 +1087,10 @@ function syncPausePanel(preferred){
 }
 function sendEscape(kind,e){
  if(flightFailed())return;
- const packet=menuPolicy?.keyboard_escape(kind,e?keyMods(e):0,Number(Boolean(e?.repeat)),
-   Number(canPlay()),phase(),Number(active),Number(menuPaused()),engine?.interface_command(0)??0,performance.now())??0;
- if(packet&256)e?.preventDefault();
- const action=packet&255;
- if(action===1)flightLifecycle(11);
- else if(action===2)flightLifecycle(7);
- else if(action===3)flightLifecycle(8);
- else if(action===4)flightLifecycle(16);
+ const route=menuPolicy?menuDOM.observeEvent(e,menuPolicy.keyboard_escape_lifecycle,kind,e?keyMods(e):0,Number(Boolean(e?.repeat)),
+   Number(canPlay()),phase(),Number(active),Number(menuPaused()),engine?.interface_command(0)??0,performance.now()):0;
+ if(route)flightLifecycle(route);
 }
-window.addEventListener("blur",()=>sendEscape(2));
-pauseDialog.addEventListener("cancel",e=>sendEscape(4,e));
 $("quality-toggle").onclick=()=>{
  quality.selectedIndex=sceneRender.quality(1,nativeQuality);
  quality.dispatchEvent(new Event("change"));invalidate();
@@ -1233,6 +1224,12 @@ try{
  menuDOM.registerEvents((slot,edge,event)=>keyboardActions[slot](event,Boolean(edge)),menuPolicy.keyboard_document_bindings);
  const canvasActions=[nativeWheel,nativePointerDown,nativePointerMove,(event,edge)=>nativePointerRelease(event,Boolean(edge)),nativeTouchRosterDown,nativeTouchRosterUp,nativeThumbInput.bind(null,0),nativeThumbInput.bind(null,1),nativeLockEvent,nativeDesktopMotion];
  menuDOM.registerEvents((slot,edge,event)=>canvasActions[slot](event,edge),menuPolicy.canvas_input_bindings);
+ const lifecycleInputs=[
+  (command,event)=>atNativeTime(event,()=>flightLifecycle(command,0,event)),
+  (command,event)=>atNativeTime(event,()=>flightLifecycle(command,Number(document.hidden),event)),
+  (command,event)=>sendEscape(command,event)
+ ];
+ menuDOM.registerEvents((slot,command,event)=>lifecycleInputs[slot](command,event),menuPolicy.lifecycle_document_bindings);
  hudEffects.coastCopy=menuString("coast_copy").text;
  $("coast").textContent=hudEffects.coastCopy;
  if(flags&128)timing=setupTiming();
