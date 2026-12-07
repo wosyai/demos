@@ -10,6 +10,9 @@ browser=extern wasm "render_scene_browser" {
  i32(i32,i32,i32) pick_command;
  unit() backdrop_binding;
  i32(i32,i32) replace_target;
+ f64(i32) indexed_motion;
+ i32(i32) indexed_ready;
+ unit(i32,i32,i32,i32,i32) indexed_plan;
 };
 native_gl=extern wasm "native_webgl" {
  unit(i32,i32,f64,f64,f64,f64) execute;
@@ -1134,6 +1137,25 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32,f64,f64,f64) scene_upload_receipt=fn(words,i
    if(lane==5){if(slot==3){1}else{0}}else{0}
   }
  }}}}
+};
+i32(i32,i32,i32,i32,i32) scene_indexed_plan=fn(words,indices,kind,base,start){
+ i32 header=scene_upload_header(words,indices,kind,base,start);
+ if(header<=0){header}else{
+  i32 slot=scene_upload_batch(kind);
+  i32 actuator=scene_upload_actuator(kind);
+  i32 ready=browser.indexed_ready(slot);
+  i32 mode=if(actuator<0){scene_upload_receipt(words,indices,kind,base,start,ready,0,0,0.0,0.0,0.0)}else{
+   scene_upload_receipt(words,indices,kind,base,start,ready,0,1,
+    browser.indexed_motion(scene_upload_motion(kind,0)),
+    browser.indexed_motion(scene_upload_motion(kind,1)),
+    browser.indexed_motion(scene_upload_motion(kind,2)))
+  };
+  if(mode==0){-2}else{
+   i32 capture=if(actuator>=0){3}else{if(slot==0){1}else{if(slot==1){2}else{0}}};
+   browser.indexed_plan(slot,mode,actuator,capture,if(slot==3){1}else{0});
+   1
+  }
+ }
 };
 f64(i32,i32) scene_upload_offset=fn(lane,entry){core.sint_to_float<f64>(entry)*(if(lane==0){32.0}else{2.0})};
 # OWNERSHIP: The domain producer chooses full storage versus actuator ranges;

@@ -661,7 +661,7 @@ function nativeReceiptScope(names){
 export async function bindSceneRenderPolicy(bytes,label="",environment=globalThis){
  let wasm,packet={},earthCss,style,cssAsset;
  const decoder=new TextDecoder("utf-8",{fatal:true});
- const receipts=nativeReceiptScope(["color_command","overlay_command","pick_command","replace_target","backdrop_binding"]);
+ const receipts=nativeReceiptScope(["color_command","overlay_command","pick_command","replace_target","backdrop_binding","indexed_motion","indexed_ready","indexed_plan"]);
  const dispatch=nativeWebGLDispatch(),history=nativeUrlHistory(environment),numeric=nativeNumericRecord(),exchange=nativeBufferExchange();
  const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,...history.imports,...numeric.imports,...exchange.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
   ...receipts.ports,
@@ -687,6 +687,13 @@ export async function bindSceneRenderPolicy(bytes,label="",environment=globalThi
   executeColor:(passes,apple,body,pick,age,effect)=>receipts.within("color_command",effect,wasm.scene_render_color,passes,apple,body,pick,age),
   replaceShadow:(profile,replace)=>receipts.within("replace_target",replace,wasm.scene_shadow_replace,profile),
   executeOverlays:effect=>receipts.within("overlay_command",effect,wasm.scene_render_overlays),
+  indexedTransfer(args,motion,ready){
+   let plan;
+   const run=()=>receipts.within("indexed_plan",(...values)=>{plan=values;},wasm.scene_indexed_plan,...args);
+   const result=receipts.within("indexed_motion",motion,()=>receipts.within("indexed_ready",ready,run));
+   if(result!==1)throw Error(["Unmatched Wosy actuator slice","Invalid full indexed batch","Invalid Wosy indexed mesh"][result+2]);
+   return plan;
+  },
   cssInsets(computed){
    style=computed;
    try{return Array.from({length:4},(_,index)=>wasm.scene_css_inset_field(index));}

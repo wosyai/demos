@@ -168,19 +168,12 @@ function uploadIndexed(...args){
  uploadRequiredAsset(0,()=>uploadIndexedBatch(...args));
 }
 function uploadIndexedBatch(p,n,e,ne,kind,base,start){
- const header=sceneRender.uploadHeader(n,ne,kind,base,start);
- if(!header)throw Error("Invalid Wosy indexed mesh");
- if(header<0)throw Error("Invalid full indexed batch");
+ const batches=[room,hull,hatchMesh,networkHull];
+ const [slot,transfer,id,capture,augment]=sceneRender.indexedTransfer([n,ne,kind,base,start],
+  engine.scenery_motion,slot=>+Boolean(batches[slot].indices));
+ const batch=batches[slot];
  let vertices=new Float32Array(engine.memory.buffer,p,n),elements=new Uint16Array(engine.memory.buffer,e,ne);
- const motionFields=[0,1,2].map(lane=>sceneRender.uploadMotion(kind,lane));
- const motionPresent=+motionFields.every(field=>field>=0);
- const nativeMotion=motionFields.map(field=>field<0?0:engine.scenery_motion(field));
- const receipt=(lane,bufferReady=0)=>sceneRender.uploadReceipt(n,ne,kind,base,start,bufferReady,lane,motionPresent,...nativeMotion);
- const slot=receipt(1),id=receipt(2);
- const batch=[room,hull,hatchMesh,networkHull][slot];
- const transfer=receipt(0,+Boolean(batch.indices));
- if(!transfer)throw Error("Unmatched Wosy actuator slice");
- if(receipt(5)){
+ if(augment){
   const art=spacecraftArt.assemble(vertices,elements);
   vertices=art.vertices;elements=art.elements;n=vertices.length;ne=elements.length;
  }
@@ -193,11 +186,11 @@ function uploadIndexedBatch(p,n,e,ne,kind,base,start){
  try{sceneRender.withNativePort(batch.port,sceneRender.bufferTransfer,transfer,base,start);}
  finally{batch.resources[3]=null;batch.resources[4]=null;}
  return ()=>{
-  captures[receipt(4)]();
+  captures[capture]();
   if(transfer===1){
    sceneRender.uploadCommit(kind,n,ne);
-   batch.num=receipt(3);
-   if(receipt(5))batch.art=true;
+   batch.num=ne;
+   if(augment)batch.art=true;
   }
   invalidate(4);
  };
