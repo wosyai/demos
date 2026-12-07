@@ -253,14 +253,15 @@ i32(i32,i32) scene_overlay_step=fn(slot,ink){
  if(slot==5){command=6;};
  command
 };
-i32(i32,i32,i32,i32,i32,i32) render_color=fn(slot,passes,apple,body,power,pick){
+i32(i32,i32,i32,i32,i32,i32,f64) render_color=fn(slot,passes,apple,body,power,pick,age){
  if(slot>=scene_color_step(-1,passes,apple,body,0,pick)){0}else{
   i32 cmd=scene_color_step(slot,passes,apple,body,power,pick);
-  i32 fact=if(cmd!=0){browser.color_command(cmd)}else{0};
-  render_color(slot+1,passes,apple,body,if(cmd==8){fact}else{power},pick)
+  if(cmd==4){scene_apple_drawn(apple,age);};
+  i32 fact=if(cmd!=0&&cmd!=4){browser.color_command(cmd)}else{0};
+  render_color(slot+1,passes,apple,body,if(cmd==8){fact}else{power},pick,age)
  }
 };
-i32(i32,i32,i32,i32) scene_render_color=fn(passes,apple,body,pick){render_color(0,passes,apple,body,0,pick)};
+i32(i32,i32,i32,i32,f64) scene_render_color=fn(passes,apple,body,pick,age){render_color(0,passes,apple,body,0,pick,age)};
 i32(i32,i32) render_overlays=fn(slot,ink){
  if(slot>=scene_overlay_step(-1,0)){0}else{
   i32 cmd=scene_overlay_step(slot,ink);

@@ -261,14 +261,15 @@ assert.equal(render.stationDraw(1,0,1,1,0),0);
 // which is not available until the power module or overlay has been prepared.
 for(let passes=0;passes<512;passes++)for(const apple of [0,1])for(const body of [0,1])for(const power of [0,1])for(const pick of [0,1]){
  const actual=[];
- render.executeColor(passes,apple,body,pick,cmd=>{
+ render.executeColor(passes,apple,body,pick,32,cmd=>{
   actual.push(cmd);
   return cmd===8?power:0;
  });
  const expected=[1];
  if(passes&8)expected.push(2);
  if(apple)expected.push(3);
- expected.push(4);
+ assert.equal(render.appleDirty(apple,32),0);
+ if(apple)assert.equal(render.appleDirty(apple,33),1);
  if(passes&16)expected.push(5);
  expected.push(6);
  if(passes&64)expected.push(7);

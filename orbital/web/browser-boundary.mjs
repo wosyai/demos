@@ -322,9 +322,9 @@ export async function bindSceneRenderPolicy(bytes,label=""){
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]
  ]));
  return {...api,withNativePort:dispatch.withNativePort,
-  executeColor(passes,apple,body,pick,effect){
+  executeColor(passes,apple,body,pick,age,effect){
    colorEffect=effect;
-   try{return wasm.scene_render_color(passes,apple,body,pick);}
+   try{return wasm.scene_render_color(passes,apple,body,pick,age);}
    finally{colorEffect=null;}
   },
   executeOverlays(effect){

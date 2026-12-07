@@ -632,7 +632,7 @@ function render(alpha) {
   pose[10],detailed,sceneRender.material(4),+stationFinish);
  let suitPose=pose,suitOptions=null,powerPart;
  const pick=sceneRender.pick(active,equipmentRow[8],!!engine.network_shape);
- sceneRender.executeColor(passes,Number(appleVisible),Number(Boolean(body)),pick,command=>{
+ sceneRender.executeColor(passes,Number(appleVisible),Number(Boolean(body)),pick,appleElapsed,command=>{
   switch(command){
    case 1:{
     meshes(scene,eva,hullView,stationView);
@@ -648,10 +648,6 @@ function render(alpha) {
    }
    case 3:{
     apple(bind,depthClip,orbitalSun,applePose);
-    break;
-   }
-   case 4:{
-    sceneRender.appleDrawn(appleVisible,appleElapsed);
     break;
    }
    case 5:{
