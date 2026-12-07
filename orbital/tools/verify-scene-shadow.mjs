@@ -7,7 +7,6 @@ const wasm=readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy
 const policy=await bindSceneRenderPolicy(wasm);
 for(const available of [false,true])for(const stock of [false,true])
  assert.equal(policy.avatarView(available,stock),stock?2:Number(available));
-assert.deepEqual([0,1,2].map(key=>[policy.zoomKey(0,key),policy.zoomKey(1,key)]),[[1,0],[1,.60],[0,1]]);
 for(const [id,tags] of [[1,[0,.34,.34]],[2,[.6205,.6205,.6205]],[3,[.6205,.6205,.6205]],[4,[.62,.62,.62]],[5,[.62,.61,.61]],[6,[.62,.34,.71]]]) {
  assert.equal(policy.equipmentSurface(id,0),.0002);
  assert.deepEqual([1,2,3].map(lane=>policy.equipmentSurface(id,lane)),tags);

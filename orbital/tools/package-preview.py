@@ -83,6 +83,12 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     # Test the actual compiled HUD and the first ordinary Cooling berth; a second
     # specially chosen docking point can hide a broken highlighted socket.
     check_cooling(root,wasm)
+    node=os.environ.get('NODE','node')
+    subprocess.run([node,str(root/'tools/verify-native-timer-animation.mjs'),
+        str(wasm['menu'].resolve(strict=True))],cwd=root,check=True)
+    subprocess.run([node,str(root/'tools/verify-native-glb-byte-span.mjs'),
+        str(wasm['relay_parts'].resolve(strict=True)),str(assets/'apollo-body.glb'),
+        str(assets/'art/kenney-apple.glb')],cwd=root,check=True)
     catalog=json.loads(manifest.read_text())
     if catalog['schema']!='orbital-binary-asset-catalog-v1':
         raise ValueError('Expected the canonical binary asset catalog')

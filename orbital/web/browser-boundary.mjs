@@ -2803,7 +2803,12 @@ export function nativeUrlQuery(search){
 export function nativeDocument(document){
  let memory,focusNode=null,staged=null,selection=null,eventBinding=null,currentEvent=null;
  const root=document.documentElement,decoder=new TextDecoder("utf-8",{fatal:true});
- const media=new Map();
+ const media=new Map(),timers=new Map();
+ let consumeTimer=null,animation=null;
+ function cancelTimer(slot){
+  if(!Number.isInteger(slot)||slot<0||slot>1023)throw new RangeError("Invalid native timeout slot");
+  if(timers.has(slot)){document.defaultView.clearTimeout(timers.get(slot));timers.delete(slot);}
+ }
  const read=(offset,length)=>{
   if(!memory||length<0||length>16384)throw new RangeError("Invalid native document span");
   return decoder.decode(new Uint8Array(memory.buffer,offset,length));
@@ -2849,7 +2854,10 @@ export function nativeDocument(document){
   if(which!==0&&which!==1)throw new RangeError("Invalid native keyboard field");
   return (which?currentEvent?.key:currentEvent?.code)??"";
  };
- return {attach(buffer){memory=buffer;},observeEvent(event,observe,...args){
+ return {attach(buffer){memory=buffer;},bindTimers(consume){
+  if(consumeTimer||typeof consume!=="function")throw new TypeError("Invalid native timer dispatcher");
+  consumeTimer=consume;
+ },observeEvent(event,observe,...args){
   const preceding=currentEvent;currentEvent=event;
   try{return observe(...args);}finally{currentEvent=preceding;}
  },observeFocus(node,observe,...args){
@@ -2882,6 +2890,33 @@ export function nativeDocument(document){
   staged=new Map([[0,value]]);
   try{return draw(...args);}finally{staged=null;}
  },imports:{native_document:{
+  timer_cancel:cancelTimer,
+  timer_start(slot,delay){
+   if(!consumeTimer||!Number.isFinite(delay)||delay<0||delay>2147483647)throw new RangeError("Invalid native timeout");
+   cancelTimer(slot);
+   const handle=document.defaultView.setTimeout(()=>{
+    if(timers.get(slot)!==handle)return;
+    timers.delete(slot);consumeTimer(slot);
+   },delay);
+   timers.set(slot,handle);
+  },
+  animation_available(p,n){return Number(typeof element(p,n).animate==="function");},
+  animation_begin(p,n){
+   if(animation)throw new Error("Native opacity animation already open");
+   const node=element(p,n);for(const anim of node.getAnimations())anim.cancel();
+   animation={node,frames:[]};
+  },
+  animation_opacity(offset,opacity){
+   if(!animation||animation.frames.length>=1024||!Number.isFinite(offset)||offset<0||offset>1||
+      !Number.isFinite(opacity)||opacity<0||opacity>1)throw new RangeError("Invalid native opacity keyframe");
+   animation.frames.push({offset,opacity});
+  },
+  animation_play(duration){
+   if(!animation)throw new ReferenceError("Native opacity animation is not open");
+   const {node,frames}=animation;animation=null;
+   if(!Number.isFinite(duration)||duration<0||!frames.length)throw new RangeError("Invalid native animation duration");
+   node.animate(frames,duration);
+  },
   listen(slot,op,p,n,v,w){listenTarget(element(p,n),slot,op,read(v,w));},
   listen_options(slot,op,p,n,v,w,flags){
    listenTarget(element(p,n),slot,op,read(v,w),eventOptions(flags));

@@ -107,6 +107,8 @@
   },
   "components/menu_presentation/src/menu.w": {
     "declared": [
+      "flight_document.animation_available",
+      "flight_document.animation_begin",
       "flight_document.aria",
       "flight_document.class_toggle",
       "flight_document.disabled",
@@ -130,6 +132,8 @@
       "view.text"
     ],
     "transfers": {
+      "flight_document.animation_available(id.data,core.int_trunc<u32>(id.length))": 1,
+      "flight_document.animation_begin(id.data,core.int_trunc<u32>(id.length))": 1,
       "flight_document.aria(id.data,core.int_trunc<u32>(id.length),key.data,core.int_trunc<u32>(key.length),value.data,core.int_trunc<u32>(value.length))": 1,
       "flight_document.class_toggle(instrument.data,core.int_trunc<u32>(instrument.length),burn.data,core.int_trunc<u32>(burn.length),flags&64)": 1,
       "flight_document.class_toggle(instrument.data,core.int_trunc<u32>(instrument.length),contact.data,core.int_trunc<u32>(contact.length),display&2)": 1,

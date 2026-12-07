@@ -260,20 +260,11 @@ function bakeBackdrop(bind,w,h,orbit,photos){
  bind(space);bindOrbit(orbit,photos);
  return Boolean(sceneRender.withNativePort(port,sceneRender.skyCommands,1,plan,w,h));
 }
-let zoomTimer,zoomCopy="";
-function hideZoom(){clearTimeout(zoomTimer);zoomCopy="";menuPolicy?.zoom_document_hide();}
+function hideZoom(){menuPolicy?.zoom_document_hide();}
 function applyLens(next,notify=true){
  if(!sceneRender.lensApply(next))return;
  invalidate(3);invalidatePresentedPick();
- const badge=menuDOM.renderText(menuString,"zoom_document_packet",Number(notify),next,Number(flightInputLive()),Number(engine.camera_mode(0)===0));
- if(badge.state){
-  zoomCopy=badge.text;const zoomHud=menuDOM.lookupNode(menuPolicy.zoom_document_node);
-  if(menuPolicy.zoom_motion(!!zoomHud.animate,Boolean(reducedCameraMotion()))){
-   zoomHud.getAnimations().forEach(animation=>animation.cancel());
-   zoomHud.animate([0,1,2].map(key=>({opacity:sceneRender.zoomKey(0,key),offset:sceneRender.zoomKey(1,key)})),badge.state);
-  }
-  clearTimeout(zoomTimer);zoomTimer=setTimeout(hideZoom,badge.state);
- }
+ menuDOM.renderText(menuString,"zoom_document_flash",Number(notify),next,Number(flightInputLive()),Number(engine.camera_mode(0)===0),Number(reducedCameraMotion()));
 }
 function gesture(command,value=0,now=performance.now()){
  return startup?.flight_gesture(command,value,now)??0;
@@ -363,11 +354,11 @@ function prepareVisorInk(show,detached){
  const placement=statusSlot?layout?.status:null;
  menuPolicy.flight_telemetry_position(Number(!!placement),placement?.[0]??0,placement?.[1]??0,placement?.[2]??0);
  if(!visorInstrument)return;
- const warning=inkWarning;
+ const warning=inkWarning,zoomNode=menuDOM.lookupNode(menuPolicy.zoom_document_node);
  const report={
    leaveWindow,statusSlot,
    ...visorCopy,telemetry:visualTelemetry,burn:visorBurn,
-   zoom:zoomCopy,alert:warning?.label,
+   zoom:zoomNode.hidden?"":zoomNode.textContent,alert:warning?.label,
    target:markerTarget,marker:markerForward,
    warning:warning&&{x:warning.x,y:warning.y,angle:warning.angle},
  };
@@ -1183,6 +1174,7 @@ try{
   integer(slot,n){visualTelemetrySlots[slot]+=String(n);},
   fuel_ratio(value){visualFuelRatio=value;}
  }},exports=>{menuPolicy=exports;menuDOM.attach(exports.memory);nativeStyle.attach(exports.memory);});
+ menuDOM.bindTimers(menuPolicy.zoom_document_timer);
  menuDOM.registerEvents((slot,command,event)=>flightLifecycle(command,slot,event),menuPolicy.flight_command_document);
  const keyboardActions=[flightKeyboard,(event,down)=>{if(escapeKey(event))sendEscape(Number(!down),event);},missionKeyboard];
  menuDOM.registerEvents((slot,edge,event)=>keyboardActions[slot](event,Boolean(edge)),menuPolicy.keyboard_document_bindings);

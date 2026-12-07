@@ -356,7 +356,26 @@ i32(i32,f64,i32,i32) zoom_document_packet=fn(event,zoom,active,first){
  };
  duration
 };
-unit() zoom_document_hide=fn{flight_hide("visor-zoom",1);};
+unit() zoom_document_hide=fn{
+ flight_document.timer_cancel(0);
+ flight_hide("visor-zoom",1);
+};
+unit(i32) zoom_document_timer=fn(slot){if(slot==0){zoom_document_hide();};};
+unit(i32,f64,i32,i32,i32) zoom_document_flash=fn(event,zoom,active,first,reduced){
+ i32 duration=zoom_document_packet(event,zoom,active,first);
+ if(duration>0){
+  std.utf8 id="visor-zoom";
+  i32 available=unsafe{flight_document.animation_available(id.data,core.int_trunc<u32>(id.length))};
+  if(zoom_motion(available,reduced)!=0){
+   unsafe{flight_document.animation_begin(id.data,core.int_trunc<u32>(id.length));};
+   flight_document.animation_opacity(0.0,1.0);
+   flight_document.animation_opacity(0.60,1.0);
+   flight_document.animation_opacity(1.0,0.0);
+   flight_document.animation_play(core.sint_to_float<f64>(duration));
+  };
+  flight_document.timer_start(0,duration);
+ };
+};
 unit() zoom_document_node=fn{
  std.utf8 id="visor-zoom";
  unsafe{flight_document.select_node(id.data,core.int_trunc<u32>(id.length));};
@@ -483,6 +502,12 @@ i32(i32,i32,i32,i32,i32,i32,i32) coast_command=fn(request,active,playing,cues,ki
  else{if(request==0&&active==1&&playing==1&&!allowed&&(input&2)!=0){2}else{0}}
 };
 flight_document=extern wasm "native_document" {
+ unit(i32) timer_cancel;
+ unit(i32,i32) timer_start;
+ unsafe i32(*?u8,u32) animation_available;
+ unsafe unit(*?u8,u32) animation_begin;
+ unit(f64,f64) animation_opacity;
+ unit(f64) animation_play;
  unsafe unit(i32,i32,*?u8,u32,*?u8,u32) listen;
  unsafe unit(i32,i32,*?u8,u32,*?u8,u32,i32) listen_options;
  unsafe unit(i32,i32,i32,*?u8,u32) listen_global;
