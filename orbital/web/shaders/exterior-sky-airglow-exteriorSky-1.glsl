@@ -216,6 +216,22 @@ vec3 orbitalStars(vec3 ray) {
   float gasLace=resolvedDust(shellDomain.yzx*198.+vec3(7.2,2.6,23.4),angularPixel,198.);
   gastips=smoothstep(.43,.80,.66*gasCells+.34*gasLace);
  }
+ // Wind around the cloud fronts lifts nested knots outside the densest
+ // ridges. The three scale bands share a curved domain, so a close view
+ // reveals correlated tendrils instead of disconnected noise or holes.
+ float knotCloud=0.;
+ float knotLight=0.;
+ if(visibleSide*gasShape>.004){
+  vec3 gust=normalize(q+axis*(.095*surge+.051*billows)+tangent*(.087*trunk-.037));
+  float strata=resolvedDust(gust*25.+vec3(13.7,4.9,23.1),angularPixel,25.);
+  vec3 wick=gust+axis*(.023*(strata-.5)+.022*sweep)
+                 +tangent*(.026*surge-.031*(tumbling-.5));
+  float veins=resolvedDust(wick.yzx*64.+vec3(17.5,2.8,9.1),angularPixel,64.);
+  float sparks=resolvedDust(wick.zxy*147.+vec3(11.3,6.2,14.7),angularPixel,147.);
+  float diffuseShoulder=smoothstep(.10,.31,gasShape)*(1.-smoothstep(.32,.67,gasShape))*(1.-smoothstep(.26,.62,band));
+  knotCloud=diffuseShoulder*smoothstep(.39,.72,.74*strata+.26*veins);
+  knotLight=knotCloud*smoothstep(.39,.755,.64*veins+.36*sparks);
+ }
  float pinkLobes=visibleSide*(.90*flareMass+.66*emberMass);
  float purpleLobes=visibleSide*.72*shoulderMass;
  float taperBridge=.65+.27*gasShape+.13*billowEdges;
@@ -226,6 +242,7 @@ vec3 orbitalStars(vec3 ray) {
  vec3 emission=.85*baseLight*taperBridge*(.77+.49*details+.37*highlight*band+.36*bodyFlow+.33*turbulence)
               +vec3(.72,.47,.38)*.086*glowBridge
               +.30*gasComplex
+              +.49*knotLight*gasComplex
               +visibleSide*vec3(.71,.40,.46)*(.31*plume)
               +gastips*(pinkLobes*vec3(.195,.121,.074)+purpleLobes*vec3(.080,.071,.176))
               +satGas*mix(vec3(.58,.30,.45),vec3(.16,.31,.67),hueSide)*.145
@@ -249,7 +266,7 @@ vec3 orbitalStars(vec3 ray) {
  float rearVein=ringGas*exp(-pow(abs(warp-.018-.077*billows+.021*ripple)/(.012+.012*secondary),1.42));
  float transmission=exp(-1.21*visibleSide*(mainDepth+.79*forkDepth)-.51*rearVein);
  vec3 dusk=vec3(.009,.020,.046);
- float galacticDensity=clamp(population*(.50+.50*microCluster)+.085*visibleSide*plume+.25*satGas+.11*visibleSide*gasShape,0.,1.);
+ float galacticDensity=clamp(population*(.50+.50*microCluster)+.085*visibleSide*plume+.25*satGas+(.11+.23*knotCloud)*visibleSide*gasShape,0.,1.);
  vec3 integratedTint=mix(vec3(.24,.29,.47),vec3(.48,.37,.30),clamp(.92*hotShape,0.,1.));
  vec3 distant=starPopulation(uv,gx,gy,vec2(1536.,768.),71.3,mix(.018,.64,galacticDensity),.46,integratedTint*.23)
             +starPopulation(uv,gx,gy,vec2(3072.,1536.),91.6,mix(.015,.85,galacticDensity),.31,integratedTint*.34)

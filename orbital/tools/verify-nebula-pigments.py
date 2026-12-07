@@ -176,3 +176,22 @@ assert np.count_nonzero(local>3)>.10*local.size and np.max(np.abs(rear_local))<=
 edges=local-gaussian_filter(local,5)
 assert np.count_nonzero(edges>2)>.03*local.size and np.count_nonzero(edges< -2)>.018*local.size
 print('Zoom resolves clumped gas cells with irregular edges; rear sky is unchanged')
+
+# Attribute the outer forms to this term rather than the existing bright
+# ridge: the new contribution must separate into multiple localized bodies
+# both wide and zoomed, including on the cool shoulder, but not repeat aft.
+star_term='.23*knotCloud'
+cloud_term='+.49*knotLight*gasComplex'
+assert star_term in frag and cloud_term in frag
+without_shoulders=link(frag.replace(star_term,'0.').replace(cloud_term,''))
+for label,view in [('portrait',(1.18,.605,.82)),('zoom',(1.18,.605,.29)),
+                   ('cool shoulder',(2.1,.605,.65)),('rear',sky_camera(np.pi,0.,.31))]:
+ shoulder=(render(view).astype(float)-render(view,without_shoulders).astype(float))@weights
+ diffuse=gaussian_filter(shoulder,3)
+ regions,_=components(diffuse>1.0)
+ areas=np.bincount(regions.ravel())[1:]
+ if label=='rear':
+  assert np.max(np.abs(shoulder))<=1
+ else:
+  assert np.max(diffuse)>8 and np.count_nonzero(areas>20)>=3, (label,areas)
+ print('Distinct gas shoulder knots',label,int(np.count_nonzero(areas>20)))
