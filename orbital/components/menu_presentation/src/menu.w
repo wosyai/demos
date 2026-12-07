@@ -676,7 +676,8 @@ unit(std.utf8,std.utf8) telemetry_style_keyword=fn(property,value){
  std.utf8 id="flight-instrument";
  unsafe{flight_document.style_keyword(id.data,core.int_trunc<u32>(id.length),property.data,core.int_trunc<u32>(property.length),value.data,core.int_trunc<u32>(value.length));};
 };
-unit(std.utf8,std.utf8,i32,f64) thumb_style=fn(id,property,enabled,value){
+unit(i32,std.utf8,i32,f64) thumb_style=fn(zone,property,enabled,value){
+ std.utf8 id=if(zone==0){"move-stick"}else{"elevation-stick"};
  if(enabled!=0){
   unsafe{flight_document.style_number(id.data,core.int_trunc<u32>(id.length),property.data,core.int_trunc<u32>(property.length),value,2);};
  }else{
@@ -687,8 +688,7 @@ unit(std.utf8,std.utf8,i32,f64) thumb_style=fn(id,property,enabled,value){
 unit(i32,i32,f64,f64) flight_thumb_style=fn(zone,enabled,x,y){
  if(zone<0&&enabled==0){flight_thumb_style(0,0,0.0,0.0);flight_thumb_style(1,0,0.0,0.0);}
  else{if(zone==0||zone==1){
-  std.utf8 id=if(zone==0){"move-stick"}else{"elevation-stick"};
-  thumb_style(id,"--stick-x",enabled,x);thumb_style(id,"--stick-y",enabled,y);
+  thumb_style(zone,"--stick-x",enabled,x);thumb_style(zone,"--stick-y",enabled,y);
  };};
 };
 unit(i32,f64,f64,f64) flight_telemetry_position=fn(enabled,x,y,w){
