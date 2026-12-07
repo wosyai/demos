@@ -7,7 +7,7 @@ import {createHologramLayout} from '../web/browser-boundary.mjs';
 let policy;
 const hud=createHologramLayout(()=>policy);
 policy=(await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{
- ...createControlInkTransport().imports,...createVisorArtTransport(()=>policy).imports,menu_view:{text(){},integer(){}},menu_layout_view:hud.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}
+ ...createControlInkTransport().imports,...createVisorArtTransport(()=>policy).imports,native_document:{hidden(){},disabled(){},aria(){},class_toggle(){}},menu_view:{text(){},integer(){}},menu_layout_view:hud.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}
 })).instance.exports;
 policy._start();
 const sizes=[[260,250],[320,420],[390,844],[430,932],[718,390],[1366,768],[1920,1080]];

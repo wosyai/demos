@@ -75,11 +75,20 @@
   },
   "components/menu_presentation/src/menu.w": {
     "declared": [
+      "flight_document.aria",
+      "flight_document.class_toggle",
+      "flight_document.disabled",
+      "flight_document.hidden",
       "native_dom.style_pixel",
       "telemetry.text",
       "view.text"
     ],
     "transfers": {
+      "flight_document.aria(id.data,core.int_trunc<u32>(id.length),key.data,core.int_trunc<u32>(key.length),value.data,core.int_trunc<u32>(value.length))": 1,
+      "flight_document.class_toggle(instrument.data,core.int_trunc<u32>(instrument.length),burn.data,core.int_trunc<u32>(burn.length),flags&64)": 1,
+      "flight_document.class_toggle(instrument.data,core.int_trunc<u32>(instrument.length),contact.data,core.int_trunc<u32>(contact.length),display&2)": 1,
+      "flight_document.disabled(camera_node.data,core.int_trunc<u32>(camera_node.length),buttons&16)": 1,
+      "flight_document.hidden(id.data,core.int_trunc<u32>(id.length),hidden)": 1,
       "native_dom.style_pixel(&?menu_dimensions[0],4,page_x,precision)": 1,
       "native_dom.style_pixel(&?menu_dimensions[12],6,h,precision)": 1,
       "native_dom.style_pixel(&?menu_dimensions[4],3,page_y,precision)": 1,

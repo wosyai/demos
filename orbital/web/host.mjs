@@ -838,11 +838,9 @@ function hud(){
  const display=w.flight_display(r[8],active,flightStatus,lost);
  if(display&1)invalidate();
 
- const controls=menuString("flight_controls_packet",+active,play,isEntry,frame[29],
-   +eva,+Boolean(apolloBody),engine.camera_mode(0),r[22],kit,engine.input_status());
- const buttons=controls.state;
- hudEffects.touch=!!(buttons&2);$("touch-controls").hidden=!hudEffects.touch;
- const coastButton=$("coast");
+ const buttons=menuPolicy.flight_document_update(+active,play,isEntry,frame[29],
+   +eva,+Boolean(apolloBody),engine.camera_mode(0),r[22],kit,engine.input_status(),display,flags);
+ hudEffects.touch=!!(buttons&2);
  const queriedSecondary=secondaryInput(0);
  const secondaryView=menuString("secondary_packet",queriedSecondary,Number(interceptionPointerCaptured()),+active);
  const nextSecondary=hudEffects.secondary=secondaryView.state;
@@ -853,14 +851,8 @@ function hud(){
   secondButton.setAttribute("aria-keyshortcuts",menuString("flight_dom_copy",0).text);}
 
  hudEffects.coast=!!(buttons&64);
- coastButton.hidden=!hudEffects.coast;
  const coastReset=menuPolicy.coast_command(0,+active,play,r[22],kit,engine.input_status(),0);
  if(coastReset)engine.input_action(coastReset);
- coastButton.setAttribute("aria-pressed",String(Boolean(buttons&128)));
- const cameraButton=$("camera");
- cameraButton.disabled=Boolean(buttons&16);
- cameraButton.setAttribute("aria-label",controls.text);
- cameraButton.setAttribute("aria-pressed",String(Boolean(buttons&32)));
  const instrument=$("flight-instrument");
  if(!instrument.hasAttribute("role")){
    instrument.removeAttribute("aria-hidden");
@@ -869,14 +861,7 @@ function hud(){
    instrument.setAttribute("aria-live","off");
  }
 
- const visor=!!(buttons&1);
- $("visor-instructions").hidden=!visor;
- $("controls").hidden=!visor;
- instrument.hidden=!visor;
- visorBurn=!!(flags&64);instrument.classList.toggle("burn",visorBurn);
- instrument.classList.toggle("contact",!!(display&2));
-
- $("flight-keys").hidden=!(buttons&8);$("entry-keys").hidden=!(buttons&4);
+ visorBurn=!!(flags&64);
  text("systems",labels[7]);
  main.classList.toggle("signal-lost",!!(display&4));
  const facts=[+active,+(isEntry===1),+eva,flags>>5&1,
@@ -1333,7 +1318,8 @@ try{
  const controlInk=createControlInkTransport(nativeStyle);
  const visorArt=createVisorArtTransport(()=>menuPolicy,controlInk);
  if(!menuResponse.ok)throw Error("Menu presentation could not be downloaded.");
- menuPolicy=(await WebAssembly.instantiate(await menuResponse.arrayBuffer(),{...controlInk.imports,...visorArt.imports,menu_view:{
+ const menuDOM=nativeDocument(document);
+ menuPolicy=(await WebAssembly.instantiate(await menuResponse.arrayBuffer(),{...menuDOM.imports,...controlInk.imports,...visorArt.imports,menu_view:{
   text(slot,part,p,n){
    const text=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));
    if(menuRows){
@@ -1348,6 +1334,7 @@ try{
   integer(slot,n){visualTelemetrySlots[slot]+=String(n);},
   fuel_ratio(value){visualFuelRatio=value;}
  }})).instance.exports;
+ menuDOM.attach(menuPolicy.memory);
  nativeStyle.attach(menuPolicy.memory);
  menuPolicy._start();
  hudEffects.coastCopy=menuString("coast_copy").text;

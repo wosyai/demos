@@ -391,14 +391,54 @@ i32(i32,i32,i32,i32,i32,i32,i32) coast_command=fn(request,active,playing,cues,ki
  if(request==1){if(allowed&&repeated==0){1}else{0}}
  else{if(request==0&&active==1&&playing==1&&!allowed&&(input&2)!=0){2}else{0}}
 };
-i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) flight_controls_packet=fn(active,playing,entry,entry_lock,eva,has_suit,camera,cues,kit,input){
+flight_document=extern wasm "native_document" {
+ unsafe unit(*?u8,u32,i32) hidden;
+ unsafe unit(*?u8,u32,i32) disabled;
+ unsafe unit(*?u8,u32,*?u8,u32,*?u8,u32) aria;
+ unsafe unit(*?u8,u32,*?u8,u32,i32) class_toggle;
+};
+unit(std.utf8,i32) flight_hide=fn(id,hidden){
+ unsafe{flight_document.hidden(id.data,core.int_trunc<u32>(id.length),hidden);};
+};
+unit(std.utf8,std.utf8,std.utf8) flight_aria=fn(id,key,value){
+ unsafe{flight_document.aria(id.data,core.int_trunc<u32>(id.length),key.data,core.int_trunc<u32>(key.length),value.data,core.int_trunc<u32>(value.length));};
+};
+std.utf8(i32) flight_boolean=fn(flag){if(flag!=0){"true"}else{"false"}};
+std.utf8(i32) flight_camera_copy=fn(camera){
+ if(camera==1){"Switch to first-person camera"}else{"Switch to third-person camera"}
+};
+i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) flight_control_flags=fn(active,playing,entry,entry_lock,eva,has_suit,camera,cues,kit,input){
  bool shown=active==1&&playing==1;
  bool allowed=coast_permitted(active,playing,cues,kit);
- slot=0;part=0;
- if(camera==1){emit("Switch to first-person camera");}else{emit("Switch to third-person camera");};
  (if(shown){1}else{0})|(if(shown&&entry_lock!=1){2}else{0})|(if(shown&&entry==1){4}else{0})|
  (if(shown&&entry!=1){8}else{0})|(if(eva!=1||has_suit!=1){16}else{0})|(if(camera==1){32}else{0})|
  (if(allowed){64}else{0})|(if(allowed&&(input&2)!=0){128}else{0})
+};
+i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) flight_controls_packet=fn(active,playing,entry,entry_lock,eva,has_suit,camera,cues,kit,input){
+ slot=0;part=0;emit(flight_camera_copy(camera));
+ flight_control_flags(active,playing,entry,entry_lock,eva,has_suit,camera,cues,kit,input)
+};
+i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) flight_document_update=fn(active,playing,entry,entry_lock,eva,has_suit,camera,cues,kit,input,display,flags){
+ i32 buttons=flight_control_flags(active,playing,entry,entry_lock,eva,has_suit,camera,cues,kit,input);
+ flight_hide("touch-controls",1-(buttons>>1&1));
+ flight_hide("coast",1-(buttons>>6&1));
+ flight_aria("coast","pressed",flight_boolean(buttons&128));
+ std.utf8 camera_node="camera";
+ std.utf8 instrument="flight-instrument";
+ std.utf8 burn="burn";std.utf8 contact="contact";
+ unsafe{
+  flight_document.disabled(camera_node.data,core.int_trunc<u32>(camera_node.length),buttons&16);
+  flight_document.class_toggle(instrument.data,core.int_trunc<u32>(instrument.length),burn.data,core.int_trunc<u32>(burn.length),flags&64);
+  flight_document.class_toggle(instrument.data,core.int_trunc<u32>(instrument.length),contact.data,core.int_trunc<u32>(contact.length),display&2);
+ };
+ flight_aria(camera_node,"label",flight_camera_copy(camera));
+ flight_aria(camera_node,"pressed",flight_boolean(buttons&32));
+ flight_hide("visor-instructions",1-(buttons&1));
+ flight_hide("controls",1-(buttons&1));
+ flight_hide(instrument,1-(buttons&1));
+ flight_hide("entry-keys",1-(buttons>>2&1));
+ flight_hide("flight-keys",1-(buttons>>3&1));
+ buttons
 };
 i32 relay_load_state=0;
 i32(bool) relay_load_begin=fn(retry){

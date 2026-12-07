@@ -2801,6 +2801,7 @@ export function nativeDocument(document){
    element(p,n).setAttribute("aria-"+key,read(v,w));
   },
   hidden:(p,n,enabled)=>{element(p,n).hidden=Boolean(enabled);},
+  disabled:(p,n,enabled)=>{element(p,n).disabled=Boolean(enabled);},
   class_toggle:(p,n,v,w,enabled)=>element(p,n).classList.toggle(read(v,w),Boolean(enabled)),
   style_number(p,n,v,w,value,unit){
    const style=element(p,n).style,name=read(v,w);

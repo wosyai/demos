@@ -10,7 +10,7 @@ import {visorLayout} from './fixtures/visor-layout-before.mjs';
 let w;
 const adapter=createHologramLayout(()=>w);
 w=(await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{
- ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,menu_view:{text(){},integer(){}},menu_layout_view:adapter.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}})).instance.exports;
+ ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:{hidden(){},disabled(){},aria(){},class_toggle(){}},menu_view:{text(){},integer(){}},menu_layout_view:adapter.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}})).instance.exports;
 w._start();
 const edges=[{left:0,right:0,top:0,bottom:0},{left:24,right:12,top:38,bottom:34},{left:11,right:43,top:27,bottom:8},{left:4.25,right:13.125,top:8.5,bottom:9.125}];
 let menus=0,views=0;
@@ -36,7 +36,7 @@ if(process.env.ORBITAL_BASE_MENU_WASM){
   let runtime,events=[];
   const decoder=new TextDecoder('utf-8',{fatal:true});
   runtime=(await WebAssembly.instantiate(bytes,{
-   ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,menu_view:{text:(s,p,ptr,len)=>events.push([s,p,decoder.decode(new Uint8Array(runtime.memory.buffer,ptr,len))]),integer:i=>events.push(i)},
+   ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:{hidden(){},disabled(){},aria(){},class_toggle(){}},menu_view:{text:(s,p,ptr,len)=>events.push([s,p,decoder.decode(new Uint8Array(runtime.memory.buffer,ptr,len))]),integer:i=>events.push(i)},
    menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
   })).instance.exports;
   runtime._start();
@@ -101,3 +101,40 @@ for(const width of [0,.9,1,259,390,768,1920])for(const height of [0,.9,1,249,844
  }
 }
 console.log('PASS',recipes,'hologram control recipes and',rasterCases,'exact backing-raster pairs');
+
+const {nativeDocument}=await import('../web/browser-boundary.mjs');
+const nodes=new Map();
+const nodeFor=id=>{
+ if(!nodes.has(id))nodes.set(id,{
+  attrs:new Map(),classes:new Map(),classList:{toggle:(name,value)=>nodeFor(id).classes.set(name,value)},
+  setAttribute:(name,value)=>nodeFor(id).attrs.set(name,value)
+ });
+ return nodes.get(id);
+};
+let flight;
+const dom=nativeDocument({documentElement:{},getElementById:nodeFor});
+flight=(await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{
+ ...dom.imports,...createControlInkTransport().imports,...createVisorArtTransport(()=>flight).imports,
+ menu_view:{text(){},integer(){}},menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
+})).instance.exports;
+dom.attach(flight.memory);
+flight._start();
+let scenes=0;
+for(const active of [0,1])for(const playing of [0,1])for(const entry of [0,1])for(const lock of [0,1])
+for(const eva of [0,1])for(const suit of [0,1])for(const camera of [0,1])
+for(const cue of [0,16])for(const kit of [0,2])for(const input of [0,2]){
+ const args=[active,playing,entry,lock,eva,suit,camera,cue,kit,input];
+ const flags=flight.flight_controls_packet(...args);
+ const contact=entry*2,burn=eva*64;
+ assert.equal(flight.flight_document_update(...args,contact,burn),flags);
+ for(const [key,bit] of [['touch-controls',2],['coast',64],['flight-instrument',1],['controls',1],['visor-instructions',1],['entry-keys',4],['flight-keys',8]])
+  assert.equal(nodeFor(key).hidden,!(flags&bit));
+ assert.equal(nodeFor('camera').disabled,!!(flags&16));
+ assert.equal(nodeFor('camera').attrs.get('aria-label'),camera?'Switch to first-person camera':'Switch to third-person camera');
+ assert.equal(nodeFor('camera').attrs.get('aria-pressed'),String(!!(flags&32)));
+ assert.equal(nodeFor('coast').attrs.get('aria-pressed'),String(!!(flags&128)));
+ assert.equal(nodeFor('flight-instrument').classes.get('burn'),!!burn);
+ assert.equal(nodeFor('flight-instrument').classes.get('contact'),!!contact);
+ scenes++;
+}
+console.log('PASS flight DOM packet through the generic native document bridge',scenes);
