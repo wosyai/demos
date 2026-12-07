@@ -16,6 +16,18 @@ unit() declare_plot_input=fn{
   native_gl.define_uniform(&?inputs[6],8,1);
  };
 };
+unit() declare_plot_geometry=fn{
+ std.utf8 transform="matrix";
+ std.utf8 samples="values";
+ unsafe{
+  native_gl.define_uniform(transform.data,core.int_trunc<i32>(transform.length),0);
+  native_gl.define_uniform(samples.data,core.int_trunc<i32>(samples.length),1);
+ };
+};
+unit() show_plot_geometry=fn{
+ native_gl.execute(37,0,0.0,0.0,0.0,0.0);
+ native_gl.execute(38,1,1.0,0.0,0.0,0.0);
+};
 # OWNERSHIP: Independent data-plot sample. Only API operation and location IDs cross the boundary.
 unit(f64,f64,i32) show_sample=fn(time,value,series){
  native_gl.execute(0,0,0.0,0.0,0.0,0.0);

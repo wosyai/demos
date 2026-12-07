@@ -30,6 +30,16 @@ assert.throws(()=>port.execute(1,2,0,0,0,0),RangeError);
 assert.throws(()=>instance.exports.show_sample(.125,2.75,4),/outside a submission/);
 dispatch.withNativePort(port,instance.exports.show_sample,.125,2.75,4);
 assert.deepEqual(seen,[['program',program],['vector',timeLocation,[.125,2.75]],['int',seriesLocation,4]]);
+const transform=Float32Array.of(1,0,0,0,1,0,2,3,1), plotPoints=Float32Array.of(1,3,5,2,7,8);
+const rendered=[];
+const dataPort=nativeWebGLPort({
+ getUniformLocation:(_p,name)=>name,
+ uniformMatrix3fv:(loc,transpose,value)=>rendered.push([loc,transpose,[...value]]),
+ uniform3fv:(loc,value)=>rendered.push([loc,[...value]]),
+},program,[],[transform,plotPoints]);
+dispatch.withNativePort(dataPort,instance.exports.declare_plot_geometry);
+dispatch.withNativePort(dataPort,instance.exports.show_plot_geometry);
+assert.deepEqual(rendered,[['matrix',false,[...transform]],['values',[...plotPoints]]]);
 const props=new Map(),layer={style:{getPropertyValue:key=>props.get(key),setProperty:(key,value)=>props.set(key,value)}};
 style.submit(layer,instance.exports.place_plot_label,12.346);
 assert.deepEqual([...props], [['left','12.35px']]);

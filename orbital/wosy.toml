@@ -626,6 +626,8 @@ run_runner = "render_scene_test"
 
 [targets.generic_browser_demo.artifacts.main.profiles.dev.exports]
 declare_plot_input = "declare_plot_input"
+declare_plot_geometry = "declare_plot_geometry"
+show_plot_geometry = "show_plot_geometry"
 show_sample = "show_sample"
 place_plot_label = "place_plot_label"
 show_plot_document = "show_plot_document"
