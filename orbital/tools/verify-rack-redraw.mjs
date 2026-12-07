@@ -18,8 +18,14 @@ const art=await bindSpacecraftArt(module,links,asset);
 const camera=(eye,sign=1,optics=[1.2,1])=>({eye,basis:[sign,0,1,0],optics,roll:[1,0]});
 const cooling=camera([44,18,-30]), relay=camera([-35.6,-20.6,-37.5]), power=camera([-10,39,37]);
 assert.equal(art.rackRedraw(1,1,cooling),false,'no authored assembly yet');
-const mesh=art.assemble(verts,indices);
-assert.equal(mesh.ranges.length,3);
+const before=[];
+art.drawRanges(cooling,(...r)=>before.push(r));
+assert.deepEqual(before,[],"no geometry range exists before assembly");
+art.assemble(verts,indices);
+const coolingRange=[art.inspectRangeValue(0,1),art.inspectRangeValue(0,0)];
+assert(coolingRange[0]>0);
+assert.equal(art.inspectRangeValue(-1,1),0);
+assert.equal(art.inspectRangeValue(3,1),0);
 for(const view of [cooling,relay,power]){
  assert.equal(art.rackRedraw(1,1,view),true);
  assert.equal(art.rackRedraw(0,1,view),false,'inside station');
@@ -28,6 +34,11 @@ for(const view of [cooling,relay,power]){
 }
 // A narrow camera sees Cooling's upper panel, but no authored rack face.
 const radiatorOnly=camera([43.14,22.2,-32],1,[12,12]);
-assert(art.visible(mesh.ranges,radiatorOnly).some(x=>x===mesh.ranges[0]));
+const draws=[];art.drawRanges(radiatorOnly,(count,start)=>draws.push([count,start]));
+assert(draws.some(([count,start])=>count===coolingRange[0]&&start===coolingRange[1]));
+assert.throws(()=>art.assemble(verts,new Uint16Array(0)),/assembly receipt/);
+const after=[];
+art.drawRanges(radiatorOnly,(...r)=>after.push(r));
+assert.deepEqual(after,draws,"a failed assembly must not replace submitted range metadata");
 assert.equal(art.rackRedraw(1,1,radiatorOnly),false,'visible ordinary hull does not redraw a hidden rack');
 console.log('PASS WOSY rack-only redraw with real asset assembly: 3 on-screen racks, inactive/exterior vetoes, reversed views, and radiator-only framing');

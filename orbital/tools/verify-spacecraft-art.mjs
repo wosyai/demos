@@ -34,12 +34,17 @@ for(const state of ['normal','shifted','relay-damaged','power-gripped']){
  const buf=z=>Buffer.from(z.buffer,z.byteOffset,z.byteLength);
  assert.equal(Buffer.compare(buf(res.vertices),buf(old.vertices)),0);
  assert.equal(Buffer.compare(buf(res.elements),buf(old.elements)),0);
- assert.deepEqual(res.ranges,old.ranges);tests++;
+ const read=(site,...lanes)=>lanes.map(lane=>renderer.inspectRangeValue(site,lane));
+ assert.deepEqual(old.ranges.map((_,i)=>{
+  const [start,count]=read(i,0,1);return {start,count,bounds:[read(i,2,3,4),read(i,5,6,7)]};
+ }),old.ranges);tests++;
  for(const a of old.ranges)for(const side of [-1,1])for(const w of [320,390,430,1280])for(let k=0;k<128;k++){
   const x=(a.bounds[0][0]+a.bounds[1][0])/2,y=(a.bounds[0][1]+a.bounds[1][1])/2,z=(a.bounds[0][2]+a.bounds[1][2])/2;
   const theta=k*Math.PI/64,p=.5*Math.sin(theta),r=.3*Math.cos(theta);const eye=[x+7*Math.sin(theta),y+2*Math.cos(theta),z+side*7];
   const cam={eye,basis:[Math.cos(theta),Math.sin(theta),Math.cos(p),Math.sin(p)],optics:[844/w,1],roll:[Math.cos(r),Math.sin(r)]};
-  assert.deepEqual(renderer.visible(res.ranges,cam),visibleSpacecraft(old.ranges,cam));rays++;
+  const draws=[];
+  renderer.drawRanges(cam,(count,start)=>draws.push([count,start]));
+  assert.deepEqual(draws,visibleSpacecraft(old.ranges,cam).filter(r=>r.count>0).map(r=>[r.count,r.start]));rays++;
  }
 }
 console.log('PASS canonical engine base plus three rebuilt descriptor states:',tests,'mesh/bounds byte matches and',rays,'cull results');

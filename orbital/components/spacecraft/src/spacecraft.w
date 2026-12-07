@@ -4,9 +4,7 @@ io=extern wasm "ship_io" {
  unsafe unit(i32,*?u8,i32) asset_section;
  unsafe unit(i32,*?u8,i32) assembly_section;
  unsafe unit(*?u8,i32,*?u8,i32) mesh;
- unit(i32,i32,i32,f64,f64,f64,f64,f64,f64) range;
- unit(i32) select_range;
- f64(i32,i32) range_bound;
+ unit(i32,i32) select_range;
  i32(i32) static_index;
  f64(i32) static_word;
 };
@@ -143,11 +141,18 @@ unit(i32,i32,i32) rows=fn(site,row,total){
   rows(site,row+1,total);
  };
 };
+struct copy MeshRange {i32 start;i32 count;f64 lx;f64 ly;f64 lz;f64 hx;f64 hy;f64 hz;}
+MeshRange no_range={.start=0;.count=0;.lx=0.0;.ly=0.0;.lz=0.0;.hx=0.0;.hy=0.0;.hz=0.0;};
+MeshRange[3] pending_ranges=[no_range,no_range,no_range];
+MeshRange[3] ready_ranges=[no_range,no_range,no_range];
+bool ranges_valid=false;
 unit(i32) sites=fn(site){
  if(site<=3&&valid){
   lo_x=100000.0;lo_y=100000.0;lo_z=100000.0;hi_x= -100000.0;hi_y= -100000.0;hi_z= -100000.0;
   i32 first=cursor_i;rows(site,0,counter(scene.network_shape(site,-1,0),256.0));
-  io.range(site,first,cursor_i-first,lo_x,lo_y,lo_z,hi_x,hi_y,hi_z);
+  u64 lane=core.int_extend<u64>(site-1);
+  pending_ranges[lane]={.start=first;.count=cursor_i-first;
+   .lx=lo_x;.ly=lo_y;.lz=lo_z;.hx=hi_x;.hy=hi_y;.hz=hi_z;};
   sites(site+1);
  };
 };
@@ -155,6 +160,7 @@ i32(i32,i32) assemble=fn(vwords,icount){
  if(vwords<0||vwords>16384||icount<0||icount>4096||vwords%8!=0||icount%3!=0){0}else{
   cursor_v=0;cursor_i=0;base_at=0;base_words=vwords;base_indices=icount;valid=true;sites(1);
   if(!valid||base_at!=icount){0}else{
+   ready_ranges=pending_ranges;ranges_valid=true;
    unsafe{io.mesh(core.pointer_cast<*?u8>(&?outvd373[0][0][0][0]),cursor_v*8,core.pointer_cast<*?u8>(&?outid341[0][0][0][0]),cursor_i);};
    1
   }
@@ -302,16 +308,28 @@ i32(i32,i32,i32,i32,i32) capture_room_slice=fn(slot,base,start,words,indices){
  }
 };
 unit() invalidate_room=fn{room_ready=false;};
-unit(i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) choose_range=
-fn(at,total,x,y,z,a,b,c,d,ox,oy,r,s){
- if(at<total){
-  i32 shown=visible(x,y,z,a,b,c,d,ox,oy,r,s,io.range_bound(at,0),io.range_bound(at,1),io.range_bound(at,2),io.range_bound(at,3),io.range_bound(at,4),io.range_bound(at,5));
-  if(shown!=0){io.select_range(at);};
-  choose_range(at+1,total,x,y,z,a,b,c,d,ox,oy,r,s);
+f64(i32,i32) mesh_range_value=fn(site,lane){
+ if(!ranges_valid||site<0||site>=3){0.0}else{
+  MeshRange row=ready_ranges[core.int_extend<u64>(site)];
+  if(lane==0){core.sint_to_float<f64>(row.start)}
+  else{if(lane==1){core.sint_to_float<f64>(row.count)}
+  else{if(lane==2){row.lx}else{if(lane==3){row.ly}else{if(lane==4){row.lz}else{
+   if(lane==5){row.hx}else{if(lane==6){row.hy}else{if(lane==7){row.hz}else{0.0}}}
+  }}}}}
+ }
+};
+unit(View,i32) choose_range=fn(v,at){
+ if(at<3){
+  MeshRange row=ready_ranges[core.int_extend<u64>(at)];
+  Bounds b={.lx=row.lx;.ly=row.ly;.lz=row.lz;.hx=row.hx;.hy=row.hy;.hz=row.hz;};
+  if(row.count>0&&clip(v,b,0,31)!=0){io.select_range(row.count,row.start);};
+  choose_range(v,at+1);
  };
 };
-unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) collect_visible_ranges=
-fn(total,x,y,z,a,b,c,d,ox,oy,r,s){choose_range(0,total,x,y,z,a,b,c,d,ox,oy,r,s);};
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) collect_visible_ranges=
+fn(x,y,z,a,b,c,d,ox,oy,r,s){
+ if(ranges_valid){choose_range({.x=x;.y=y;.z=z;.a=a;.b=b;.c=c;.d=d;.ox=ox;.oy=oy;.r=r;.s=s;},0);};
+};
 i32(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) hull_visible=fn(x,y,z,a,b,c,d,ox,oy,r,s){
  if(!hull_ready){0}else{
   clip({.x=x;.y=y;.z=z;.a=a;.b=b;.c=c;.d=d;.ox=ox;.oy=oy;.r=r;.s=s;},hull,0,31)

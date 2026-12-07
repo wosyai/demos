@@ -102,6 +102,9 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         subprocess.run([node,str(root/'tools'/verifier),str(wasm[role].resolve(strict=True))],cwd=root,check=True)
     subprocess.run([node,str(root/'tools/verify-native-material-transfer.mjs'),
         str(root/'web/browser-boundary.mjs'),str(wasm['render_scene'].resolve(strict=True))],cwd=root,check=True)
+    subprocess.run([node,str(root/'tools/verify-rack-redraw.mjs'),
+        str(wasm['engine'].resolve(strict=True)),str(wasm['spacecraft'].resolve(strict=True)),
+        str((assets/'spacecraft-art.mesh').resolve(strict=True))],cwd=root,check=True)
     catalog=json.loads(manifest.read_text())
     if catalog['schema']!='orbital-binary-asset-catalog-v1':
         raise ValueError('Expected the canonical binary asset catalog')

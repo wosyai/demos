@@ -180,11 +180,9 @@ function uploadIndexedBatch(p,n,e,ne,kind,base,start){
  const batch=[room,hull,hatchMesh,networkHull][slot];
  const transfer=receipt(0,+Boolean(batch.indices));
  if(!transfer)throw Error("Unmatched Wosy actuator slice");
- let artRanges;
  if(receipt(5)){
   const art=spacecraftArt.assemble(vertices,elements);
   vertices=art.vertices;elements=art.elements;n=vertices.length;ne=elements.length;
-  artRanges=art.ranges;
  }
  const captures=[
   ()=>{},()=>spacecraftArt.captureRoom(vertices,elements),
@@ -199,7 +197,7 @@ function uploadIndexedBatch(p,n,e,ne,kind,base,start){
   if(transfer===1){
    sceneRender.uploadCommit(kind,n,ne);
    batch.num=receipt(3);
-   if(receipt(5))batch.art=artRanges;
+   if(receipt(5))batch.art=true;
   }
   invalidate(4);
  };
@@ -216,8 +214,7 @@ function meshes(program,eva,hullCamera=null,stationView=false){
   cameraPresent?spacecraftArt.hullVisible(hullCamera):0);
  const mask=sceneRender.mesh(eva,hasHull,!!hatchMesh.num,!!networkHull.num,Boolean(hullCamera&&networkHull.art),1,0);
  sceneRender.withNativePort(port,sceneRender.meshCommands,roomDraw,mask,room.num,hull.num,hatchMesh.num,networkHull.num);
- if(mask&4)for(const part of spacecraftArt.visible(networkHull.art,hullCamera))
-  sceneRender.withNativePort(port,sceneRender.meshRange,part.count,part.start);
+ if(mask&4)sceneRender.withNativePort(port,()=>spacecraftArt.drawRanges(hullCamera,sceneRender.meshRange));
 }
 let skyFbo,skyTexture,sceneRender,nativeEffects;
 let fineEarth;
