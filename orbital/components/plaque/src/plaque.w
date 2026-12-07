@@ -267,8 +267,8 @@ plaque_doc=extern wasm "native_document" {
 unit(i32,i32,std.utf8) plaque_stage=fn(field,op,value){
  unsafe{plaque_doc.stage_text(field,op,value.data,core.int_trunc<i32>(value.length));};
 };
-unit(i32,std.utf8) plaque_present=fn(field,node){
- unsafe{plaque_doc.present_text(field,0,node.data,core.int_trunc<i32>(node.length));};
+unit(i32,std.utf8) plaque_present=fn(field,node_id){
+ unsafe{plaque_doc.present_text(field,0,node_id.data,core.int_trunc<i32>(node_id.length));};
 };
 unit(std.utf8) summary_join=fn(s){plaque_stage(0,1,s);};
 unit(i32) summary_control_row=fn(word){
