@@ -20,19 +20,21 @@ native_query=extern wasm "native_url_query" {
  unsafe i32(*?u8,i32,i32) value_unit;
 };
 u8[56] query_keys=[101,110,116,114,121,115,117,105,116,101,110,116,114,121,68,101,98,117,103,113,117,97,108,105,116,121,115,107,121,112,114,97,99,116,105,99,97,108,115,116,97,116,105,111,110,70,105,110,105,115,104,100,101,98,117,103];
-i32[8] query_begin=[0,5,9,19,26,29,38,51];
+u64[8] query_begin=[0,5,9,19,26,29,38,51];
 i32[8] query_length=[5,4,10,7,3,9,13,5];
 i32(i32) opening_value_length=fn(field){
  if(field<0||field>=8){0}else{
-  i32 start=query_begin[field];
-  i32 length=query_length[field];
+  u64 slot=core.int_extend<u64>(field);
+  u64 start=query_begin[slot];
+  i32 length=query_length[slot];
   unsafe{native_query.value_length(&?query_keys[start],length)}
  }
 };
 i32(i32,i32) opening_value_unit=fn(field,index){
  if(field<0||field>=8){0}else{
-  i32 start=query_begin[field];
-  i32 length=query_length[field];
+  u64 slot=core.int_extend<u64>(field);
+  u64 start=query_begin[slot];
+  i32 length=query_length[slot];
   unsafe{native_query.value_unit(&?query_keys[start],length,index)}
  }
 };
