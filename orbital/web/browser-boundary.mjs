@@ -1405,7 +1405,7 @@ export function createVisorInstrument(gl,program,sources,{fitText,art,scene,canv
 // Ground truth is the same VIIRS acquisition at two scales. Only the visible
 // fine luminance pages live on the GPU; the base photograph owns global color.
 export function earthDetail(gl,program,invalidate,query,residency,tileMount) {
- const slots=residency.raster(1,1),levels=residency.raster(1,2);
+ const levels=residency.raster(1,2);
  const resizeQuality=["pixelated","low","medium","high"][residency.raster(1,4)];
  const resources=[null,residency.pages,null],port=nativeWebGLPort(gl,program,[],resources);
  const issue=(produce,...lanes)=>residency.withPort(port,produce,...lanes);
@@ -1496,10 +1496,8 @@ export function earthDetail(gl,program,invalidate,query,residency,tileMount) {
  }
  function update(height){
    const {row,scanned}=query(performance.now(),height);
-   pixelAngle=row[0];
-   if(!scanned)return;
-   residency.update(row.subarray(1,1+slots));
-   pump();
+   pixelAngle=residency.update(row,scanned);
+   if(scanned)pump();
  }
  return {update,bind(){
    resources[0]=gpu;
@@ -1561,7 +1559,7 @@ export function nativeJsonFields(){
 }
 
 export async function bindRelayParts(module,links) {
- const nativeGraphics=nativeWebGLDispatch();
+ const nativeGraphics=nativeWebGLDispatch(),numeric=nativeNumericRecord();
  function named(s,fn,mmu){name=typeof s==="string"?s:"";try{return fn(mmu?-name.length:name.length);}finally{name=null;}}
  let earthPages;
  const poses=[],waypointRow=new Float64Array(4);
@@ -1585,7 +1583,7 @@ export async function bindRelayParts(module,links) {
  const index=value=>policy.glb_index(Number.isFinite(value)?value:-1);
  const jsonFields=nativeJsonFields();
  const graphText=new TextDecoder();
- const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Relay parts"),...nativeGraphics.imports,...jsonFields.imports,...links,earth_residency_view:{
+ const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Relay parts"),...nativeGraphics.imports,...jsonFields.imports,...numeric.imports,...links,earth_residency_view:{
   launch(layer,id,address,length){earthRequest=[layer,id,graphText.decode(new Uint8Array(policy.memory.buffer,address,length))];},
   page(layer,id){earthPages[layer]=id;},
  },relay_guide_view:{
@@ -1728,7 +1726,7 @@ export async function bindRelayParts(module,links) {
  nativeGraphics.attach(policy.memory);jsonFields.attach(policy.memory);policy._start();
  earthPages=new Int32Array(policy.earth_tile_raster(1,1));
  policy.earth_tile_pages();
- const earth={withPort:nativeGraphics.withNativePort,locations:policy.earth_tile_locations,bind:policy.earth_tile_bind,allocate:policy.earth_tile_allocate,texels:policy.earth_tile_texels,present:policy.earth_tile_present,raster:policy.earth_tile_raster,side:policy.earth_tile_mip_side,pages:earthPages,update(ids){for(const [i,id] of ids.entries())policy.earth_tile_wanted(i,id);},
+ const earth={withPort:nativeGraphics.withNativePort,locations:policy.earth_tile_locations,bind:policy.earth_tile_bind,allocate:policy.earth_tile_allocate,texels:policy.earth_tile_texels,present:policy.earth_tile_present,raster:policy.earth_tile_raster,side:policy.earth_tile_mip_side,pages:earthPages,update:(record,scanned)=>numeric.withRecord(record,policy.earth_tile_accept,scanned),
   current:policy.earth_tile_current,upload:policy.earth_tile_upload,uploadResult:policy.earth_tile_upload_result,uploadCommitted:policy.earth_tile_upload_committed,finish:policy.earth_tile_finish,version:policy.earth_tile_version,uniform:policy.earth_tile_uniform,
   next(now){earthRequest=null;policy.earth_tile_next(now);return earthRequest;}};
  function documentIntegerRows(json,produce){

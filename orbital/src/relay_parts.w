@@ -86,7 +86,17 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) relay_wayp
  relay_guide.waypoint(ex,ey,ez,a,b,c,d,r,s,ox,oy,z,route,x,y,edge);
 };
 earth_residency=namespace orbital "earth_residency.w";
-unit(i32,i32) earth_tile_wanted=fn(layer,id){earth_residency.set(layer,id);};
+earth_observation=extern wasm "native_numeric_record" {f64(i32) float_at;};
+unit(i32) earth_tile_accept_slots=fn(layer){
+ if(layer<earth_residency.raster(1,1)){
+  earth_residency.set(layer,core.float_to_sint_trunc<i32>(earth_observation.float_at(layer+1)));
+  earth_tile_accept_slots(layer+1);
+ };
+};
+f64(i32) earth_tile_accept=fn(scanned){
+ if(scanned!=0){earth_tile_accept_slots(0);};
+ earth_observation.float_at(0)
+};
 i32(i32,i32,i32) earth_tile_current=fn(layer,id,phase){earth_residency.transfer(layer,id,phase)};
 i32(i32,i32) earth_tile_upload=fn(layer,id){earth_residency.upload_plan(layer,id)};
 i32(i32,i32,i32) earth_tile_upload_result=fn(stage,lost,wrote){earth_residency.upload_result(stage,lost,wrote)};

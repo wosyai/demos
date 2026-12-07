@@ -24,7 +24,9 @@ async function compare(config,chooser,retry,nextDesired){
  const p=(await bindRelayParts(config,bytes)).earth;
  const loaded=new Int32Array(9).fill(-1),waiting=new Map(),cooldown=new Map(),desired=new Int32Array(9).fill(-1);
  let tick=0,ready=0,moves=0,changes=0,failed=0,obsolete=0,setCount=0;
- const set=list=>{desired.set(list);p.update(list);setCount++;};
+ assert.equal(p.update(new Float64Array([0.375]),false),0.375);
+ assert.equal(p.next(0),null,'a retained angle alone must not request residency');
+ const set=list=>{desired.set(list);assert.equal(p.update(Float64Array.from([0.625,...list]),true),0.625);setCount++;};
  const expected=()=>{
   let mask=0;for(const [i,id] of desired.entries())if(id>=0&&id!==loaded[i]&&!waiting.has(id)&&(cooldown.get(id)||0)<=tick)mask|=1<<i;
   const slot=chooser(mask,waiting.size);
