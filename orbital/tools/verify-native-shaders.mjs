@@ -45,7 +45,17 @@ if(openingPath){
   composeShader(resources.get(60),resources.get(18)),resources.get(61),
   composeShader(resources.get(63),resources.get(62))]);
  console.log('5 contact, drift and selection shader sources remain byte-equivalent');
+ assert.equal(wasm.opening_prop_shader_load(-1,-1),1);
+ assert.deepEqual([-2,-1,0,1,2].map(i=>wasm.opening_prop_shader_load(0,i)),[-1,2,43,44,-1]);
+ assert.equal(wasm.opening_prop_asset(),80);
+ resources.set(43,load('apple-physical-vertex-1'));
+ resources.set(44,load('apple-physical-fragment-2'));
+ const prop=composeNativeBootShaderSources(document,resources,new Map(),wasm.opening_prop_shader_sources);
+ assert.deepEqual([...prop.values()],[composeShader(resources.get(43),resources.get(18)),composeShader(resources.get(44),resources.get(57))]);
  const raw=id=>resources.get(id), view=raw(18),skinVertex=raw(19),sunCompare=raw(24);
+ resources.set(70,load("apollo-woven-suit-vertex-1"));
+ resources.set(78,load("apollo-woven-suit-fragment-2"));
+ for(let variant=3;variant<=9;variant++)resources.set(68+variant,load("apollo-woven-suit-fragment-variant-"+variant));
  for(const scale of [1,3.5]){
   const material=Float64Array.from({length:132},(_,i)=>(i+.25)*scale),
         sky=Float64Array.from({length:37},(_,i)=>(i+.75)*scale);
@@ -59,10 +69,18 @@ if(openingPath){
         depth=composeShader(raw(22),sun,skinVertex);
   const got=composeNativeBootShaderSources(document,resources,new Map([[0,material],[1,sky]]),wasm.opening_station_sources);
   assert.deepEqual([...got.values()],[vertex,sun,earthLighting,exterior,color,air,space,depth]);
+  const full=composeNativeBootShaderSources(document,resources,new Map([[0,material],[1,sky]]),wasm.opening_render_sources,1);
+  const lighting=sun+sunCompare+earthLighting,bodyPreamble=composeShader(raw(71),lighting);
+  assert.equal(full.get(10),composeShader(raw(78),bodyPreamble,raw(72),raw(73),raw(74),raw(76),raw(77)));
+  assert.equal(full.has(11),false);
+  const procedural=composeNativeBootShaderSources(document,resources,new Map(),wasm.opening_avatar_sources,2);
+  assert.equal(procedural.get(11),composeShader(raw(78),"","","",raw(75),"",""));
+  assert.equal(procedural.has(10),false);
+  assert.equal(full.get(12),raw(70));
   const incomplete=new Map(resources);incomplete.delete(62);
   assert.throws(()=>composeNativeBootShaderSources(document,incomplete,new Map([[0,material],[1,sky]]),wasm.opening_station_sources),ReferenceError);
  }
- console.log('8 shader outputs byte-equivalent for two inputs; missing dependency rejected');
+ console.log('8 station, selected EVA variants and 2 lazily fetched prop sources byte-equivalent; unselected sources absent; missing dependency rejected');
 }
 console.log('Unchanged native shader binding accepts an unrelated chart and rejects missing facts');
 if(chartPath){

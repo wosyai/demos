@@ -46,6 +46,15 @@ export function nativeShaderSourcePort(){
   if(typeof value!=="string")throw new ReferenceError("Native shader source is unavailable");
   return value;
  }
+ function begin(source){
+  const scope=state();
+  if(scope.step)throw new Error("Nested native shader composition");
+  scope.step={source,args:[],includes:Object.create(null),packets:Object.create(null)};
+ }
+ function template(step){
+  if(typeof step.source!=="string")throw new TypeError("Native shader template is required");
+  return step.source;
+ }
  function transaction(){
   const scope=state();
   if(!scope.step)throw new Error("Native shader composition is not open");
@@ -60,22 +69,19 @@ export function nativeShaderSourcePort(){
  }
  return {
   attach(value){memory=value;},
-  produce(resources,packets,compose){
+  produce(resources,packets,compose,...args){
    if(active||typeof compose!=="function")throw new TypeError("Invalid native shader producer");
    const scope={resources,packets,results:new Map(),step:null};
    active=scope;
    try{
-    compose();
+    compose(...args);
     if(scope.step)throw new Error("Native shader composition did not finish");
     return scope.results;
    }finally{active=null;}
   },
   imports:{native_shader:{
-   begin(id){
-    const scope=state();
-    if(scope.step)throw new Error("Nested native shader composition");
-    scope.step={source:source(scope,id),args:[],includes:Object.create(null),packets:Object.create(null)};
-   },
+   begin:id=>begin(source(state(),id)),
+   begin_concat:()=>begin(null),
    include(id,p,n){
     const step=transaction(),name=read(p,n);
     if(Object.hasOwn(step.includes,name))throw new RangeError("Duplicate native shader include name");
@@ -89,8 +95,13 @@ export function nativeShaderSourcePort(){
     step.packets[name]=value;
    },
    append(id){transaction().args.push(source(state(),id));},
-   bind(id){complete(id,op=>bindShader(op.source,op.packets,op.includes));},
-   compose(id){complete(id,op=>composeShader(op.source,...op.args));},
+   append_empty(){transaction().args.push("");},
+   bind(id){complete(id,op=>bindShader(template(op),op.packets,op.includes));},
+   compose(id){complete(id,op=>composeShader(template(op),...op.args));},
+   concatenate(id){complete(id,op=>{
+    if(op.source!==null)throw new TypeError("Native shader concatenation must not have a template");
+    return op.args.join("");
+   });},
   }},
  };
 }
@@ -2022,7 +2033,6 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
 }
 
 // Apollo glTF facts, mesh bindings and native draw handles.
-let apollo_woven_suit_glsl1,apollo_woven_suit_glsl3,apollo_woven_suit_glsl4,apollo_woven_suit_glsl5,apollo_woven_suit_glsl6,apollo_woven_suit_glsl7,apollo_woven_suit_glsl8,apollo_woven_suit_glsl9,apollo_woven_suit_glsl2;
 // GLB semantic names and lane layouts for the typed WOSY pose receipt.
 const sideName=["Left","Right"];
 const armDiagnostic=["shoulder","elbow","wrist","palm","requested"];
@@ -2181,15 +2191,12 @@ export function openApolloGLB(bytes,assets){
  return {json,bind,image,accessor};
 }
 
-const apolloVertex=()=>apollo_woven_suit_glsl1;
-const fragment=sunVisibility=>composeShader(apollo_woven_suit_glsl2,(sunVisibility?composeShader(apollo_woven_suit_glsl3,sunVisibility):""),(sunVisibility?apollo_woven_suit_glsl4:""),(sunVisibility?apollo_woven_suit_glsl5:""),(sunVisibility?apollo_woven_suit_glsl6:apollo_woven_suit_glsl7),(sunVisibility?apollo_woven_suit_glsl8:""),(sunVisibility?apollo_woven_suit_glsl9:""));
-const program=(gl,sunVisibility)=>compileWebGLProgram(gl,apolloVertex(),fragment(sunVisibility));
 function requireApolloGraphics(gl,body){
  const code=gl.getError();
  if(gl.isContextLost()||code!==gl.NO_ERROR)throw Error("Apollo WebGL initialization failed ("+code+").");
  return body;
 }
-export async function loadApolloBody(gl,url,rig,sunVisibility,assets){
+export async function loadApolloBody(gl,url,rig,vertex,fragment,assets){
  const response=await fetch(url);
  if(!response.ok)throw Error('Apollo mesh: '+response.status);
  const raw=await response.arrayBuffer();
@@ -2232,13 +2239,13 @@ export async function loadApolloBody(gl,url,rig,sunVisibility,assets){
    kind:part.format,tex:textures.get(part.image),color:part.color});
  }
  if(!meshes.length)throw Error("Missing Apollo suit meshes.");
- return requireApolloGraphics(gl,renderAvatar(gl,pose,meshes,false,sunVisibility,true));
+ return requireApolloGraphics(gl,renderAvatar(gl,pose,meshes,false,vertex,fragment,true));
 }
 
-function renderAvatar(gl,pose,meshes,hasEquipment=false,sunVisibility,stock=false){
- const p=program(gl,sunVisibility);
+function renderAvatar(gl,pose,meshes,hasEquipment,vertex,fragment,stock=false){
+ const p=compileWebGLProgram(gl,vertex,fragment);
  const U=Object.fromEntries(['eye','basis','optics','roll','depthClip','sunDirection','firstPerson','stockEyeSeat','plume','interiorOptic','helmetInteriorPart','helmetForward','stockVisorCenter','baseColor','baked','mapped','albedo','pressureFabric','activeGrip','leftPressureGlove','rightPressureGlove'].map(n=>[n,gl.getUniformLocation(p,n)]));
- const S=sunVisibility?Object.fromEntries(['stationSun','sunMap','detailedShadow','earthLighting'].map(n=>[n,gl.getUniformLocation(p,n)])):null;
+ const S=stock?Object.fromEntries(['stationSun','sunMap','detailedShadow','earthLighting'].map(n=>[n,gl.getUniformLocation(p,n)])):null;
  const gloveMasks=pose.gloveMasks;
  gl.useProgram(p);
  gl.uniform3uiv(U.leftPressureGlove,gloveMasks[0]);gl.uniform3uiv(U.rightPressureGlove,gloveMasks[1]);
@@ -2378,9 +2385,9 @@ function createPlume(gl,{span,count}){
 }
 
 // Original low-poly EVA suit. No download, imported topology, texture, or bone store.
-export function loadProceduralSuit(gl,rig){
+export function loadProceduralSuit(gl,rig,vertex,fragment){
  const hand=rig.handPolicy,groups=meshCatalog(hand,hand.bodyCatalog);
- return requireApolloGraphics(gl,renderAvatar(gl,new ProceduralPose(rig),rigidMesh(gl,rig.handPolicy,[...groups,...createEquipment(rig.neutralControls(),rig.handPolicy)]),true));
+ return requireApolloGraphics(gl,renderAvatar(gl,new ProceduralPose(rig),rigidMesh(gl,rig.handPolicy,[...groups,...createEquipment(rig.neutralControls(),rig.handPolicy)]),true,vertex,fragment));
 }
 
 export class ProceduralPose{
@@ -2389,7 +2396,6 @@ export class ProceduralPose{
 }
 
 // Apple browser JSON and decoded image bindings.
-let apple_physical_glsl1,apple_physical_glsl2;
 // One rigid prop in station coordinates, independent of the active camera.
 // Preserve the exact opening position and velocity; visibility never owns its lifetime.
 export function openApple(bytes,radius,policy) {
@@ -2420,26 +2426,22 @@ export function openApple(bytes,radius,policy) {
  return {parts,radius,images:plan.images,image:i=>{const a=j.images[i];return new Blob([raw(j.bufferViews[a.bufferView])],{type:a.mimeType})}};
 }
 
-export async function initApple(gl,program,view,radius,policy,resource) {
-[apple_physical_glsl1,apple_physical_glsl2]=await Promise.all([
- readShader(resource(43)),
- readShader(resource(44))
-]);
+export async function initApple(gl,program,vertex,fragment,radius,policy,url) {
  let renderer;
  const pending=new Map();
  try {
-  const response=await fetch(resource(80),{signal:AbortSignal.timeout(policy.applePolicy(0,0))});
+  const response=await fetch(url,{signal:AbortSignal.timeout(policy.applePolicy(0,0))});
   if(!response.ok)throw Error('Apple asset was not available.');
   const model=openApple(await response.arrayBuffer(),radius,policy);
   for(const image of model.images)pending.set(image,await createImageBitmap(model.image(image),{colorSpaceConversion:'none'}));
-  renderer=uploadApple(gl,program,view,model,pending,policy.whitePixel(),policy.appleLayout());
+  renderer=uploadApple(gl,program,vertex,fragment,model,pending,policy.whitePixel(),policy.appleLayout());
  }finally{
   for(const bitmap of pending.values())bitmap.close();
  }
  return renderer;
 }
 
-function uploadApple(gl,program,view,model,bitmaps,whitePixel,attributes) {
+function uploadApple(gl,program,vertex,fragment,model,bitmaps,whitePixel,attributes) {
  const images=new Map(), resources=[];
  const allocate=kind=>{
    const handle=gl['create'+kind]();
@@ -2447,8 +2449,7 @@ function uploadApple(gl,program,view,model,bitmaps,whitePixel,attributes) {
    resources.push([kind,handle]);return handle;
  };
  try {
- const p=program(composeShader(apple_physical_glsl1,view),
- composeShader(apple_physical_glsl2,interactionSurfaceMix));
+ const p=program(vertex,fragment);
  resources.push(['Program',p.p]);
  const uniform=name=>gl.getUniformLocation(p.p,name);
  const center=uniform('center'),spin=uniform('spin'),sun=uniform('sun'),shade=uniform('shade'),map=uniform('map'),painted=uniform('painted');
@@ -2768,14 +2769,13 @@ export async function loadNativeResources(resolve,describe,read=readShader,onSou
  return Promise.all(pending);
 }
 export async function initializeNativePrograms(resource,describe,onSource){
- const [effects,mix,,,pick,layout,boot,visor,avatar,station]=await loadNativeResources(resource,describe,readShader,onSource);
+ const [effects,mix,,,pick,layout,boot,visor,,station]=await loadNativeResources(resource,describe,readShader,onSource);
  effectShaders=Array.from({length:effects.length/2},(_,i)=>effects.slice(i*2,i*2+2));
  [interactionSurfaceMix]=mix;
  [targetSurface]=pick;
  [hologram_controls_held_glsl1,hologram_controls_held_glsl2]=layout;
  [visor_boot_lidar_wosy_glsl1,visor_boot_lidar_wosy_glsl2]=boot;
  [visor_holograph_thin_glsl1,visor_holograph_thin_glsl2]=visor;
- [apollo_woven_suit_glsl1,apollo_woven_suit_glsl3,apollo_woven_suit_glsl4,apollo_woven_suit_glsl5,apollo_woven_suit_glsl6,apollo_woven_suit_glsl7,apollo_woven_suit_glsl8,apollo_woven_suit_glsl9,apollo_woven_suit_glsl2]=avatar;
  return station;
 }
 
@@ -3083,10 +3083,10 @@ export function registerNativeBootEvents(document,consume,produce,...args){
  if(!boot)throw new Error("Native boot event port unavailable");
  return boot.dom.registerEvents(consume,produce,...args);
 }
-export function composeNativeBootShaderSources(document,resources,packets,produce){
+export function composeNativeBootShaderSources(document,resources,packets,produce,...args){
  const state=bootResources.get(document);
  if(!state)throw new Error("Native boot shader sources unavailable");
- return state.shader.produce(resources,packets,produce);
+ return state.shader.produce(resources,packets,produce,...args);
 }
 const bootInstances=new WeakMap();
 export const nativeBootExports=document=>bootInstances.get(document);

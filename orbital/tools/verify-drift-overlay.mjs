@@ -1,24 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createDriftProjection as baseRenderer} from './fixtures/drift-overlay-before.mjs';
-import {bindDriftPolicy,nativeWasmInterlinks,nativeResourcePort,nativeShaderSourcePort,loadNativeResources} from '../web/browser-boundary.mjs';
-const root=new URL(process.env.ORBITAL_SOURCE_ROOT??'../',import.meta.url);
+import {preparedOpeningShaders} from './fixtures/opening-shader-fixture.mjs';
+import {bindDriftPolicy,nativeWasmInterlinks} from '../web/browser-boundary.mjs';
 async function projectionShaders(view){
- const bytes=readFileSync(process.env.ORBITAL_OPENING_WASM??new URL('../components/flight_session/.wosy/artifacts/shell/dev/main/main',import.meta.url));
- const compiled=new WebAssembly.Module(bytes),imports=Object.create(null);
- for(const {module,name,kind} of WebAssembly.Module.imports(compiled)){
-  if(kind!=="function")throw new Error("Unexpected imported resource");
-  (imports[module]??=Object.create(null))[name]=()=>{throw new Error("Unrelated projection shader proof import");};
- }
- const port=nativeResourcePort(),shaders=nativeShaderSourcePort();
- Object.assign(imports,port.imports,shaders.imports);
- const wasm=new WebAssembly.Instance(compiled,imports).exports,memory=wasm.memory;
- port.attach(memory);shaders.attach(memory);assert.equal(wasm.main(),0);
- const resources=new Map();
- await loadNativeResources(slot=>port.name(wasm.opening_asset_name,slot),wasm.opening_shader_load,
-  name=>readFileSync(new URL(name,root),"utf8"),(slot,source)=>resources.set(slot,source));
- resources.set(18,view);
- const produced=shaders.produce(resources,new Map(),wasm.opening_projection_sources);
+ const recipe=await preparedOpeningShaders({overrides:new Map([[18,view]])});
+ const produced=recipe('opening_projection_sources',new Map());
  return [produced.get(2),produced.get(3)];
 }
 const bytes=readFileSync(process.env.ORBITAL_DRIFT_WASM??new URL('../.wosy/artifacts/drift/dev/main/main',import.meta.url));

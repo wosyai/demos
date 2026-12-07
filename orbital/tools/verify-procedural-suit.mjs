@@ -1,4 +1,4 @@
-import './fixtures/browser-shader-fetch.mjs';
+import {preparedOpeningShaders} from './fixtures/opening-shader-fixture.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {bindAvatarRig} from '../web/browser-boundary.mjs';
@@ -94,7 +94,9 @@ const gl=new Proxy({},{
   return ()=>0;
  }
 });
-const body=loadProceduralSuit(gl,rig);
+const shaderRecipe=await preparedOpeningShaders();
+const sources=shaderRecipe('opening_avatar_sources',new Map(),2);
+const body=loadProceduralSuit(gl,rig,sources.get(12),sources.get(11));
 assert.equal(body.stockEyeSeat,false);
 assert(uploads.some(a=>a instanceof Uint8Array&&Array.from({length:12},(_,i)=>i+12).every(j=>a.includes(j))),'all articulated Wosy digits are uploaded');
 assert(uploads.some(a=>a instanceof Uint16Array&&a.length>1000));

@@ -1,6 +1,6 @@
-import {registerNativeBootEvents,nativeBootExports,nativeBootInterlinks,nativeFetchResourcePhase,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
+import {registerNativeBootEvents,nativeBootExports,nativeBootInterlinks,nativeFetchResourcePhase,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms,loadNativeResources,readShader} from "./browser-boundary.mjs";
 import {nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
-let view,depthFS,sunCompare,svs,skyCopyFS;
+let view,depthFS,svs,skyCopyFS;
 let warningDocument,missionDocument;
 
 let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;
@@ -1135,7 +1135,7 @@ try{
  const [[response,hints,,menuResponse,soundResponse,markerResponse,flightHudResponse,pointerResponse,warningResponse,spacecraftResponse,spacecraftMeshResponse,relayPartsResponse,contactResponse,driftResponse,apolloHandResponse,meshResponse,visorTextResponse,sceneRenderResponse],stationPrograms]=await Promise.all([
   fetchPhase(1),initializeNativePrograms(resource,openingBoot.opening_shader_load,(id,source)=>shaderInputs.set(id,source))
  ]);
- [view,,,,,depthFS,sunCompare,,,,svs,,skyCopyFS]=stationPrograms;
+ [view,,,,,depthFS,,,,,svs,,skyCopyFS]=stationPrograms;
  if(!sceneRenderResponse.ok)throw Error(startupDiagnostic(3));
  sceneRender=await bindSceneRenderPolicy(await sceneRenderResponse.arrayBuffer(),rendererLabel);
  nativeEffects=bindBrowserEffects(gl,program,view,sceneRender);
@@ -1254,8 +1254,10 @@ try{
  const handPolicy=await bindApolloHandPolicy(handModule,nativeBootInterlinks(document,handModule,14,producers));
  avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;},handPolicy,relayPartsPolicy);flightLifecycle(12);
  orbitalSun=skyArt.subarray(0,3);
- const shaderSources=composeNativeBootShaderSources(document,shaderInputs,new Map([[0,materialArt],[1,skyArt]]),openingBoot.opening_station_sources);
- const stationVertex=shaderSources.get(0),sun=shaderSources.get(1);
+ const suit=sessionExports.opening_suit;
+ const mode=suit(0,wosyHome,wantsApollo),route=suit(3,mode,0);
+ const shaderSources=composeNativeBootShaderSources(document,shaderInputs,new Map([[0,materialArt],[1,skyArt]]),openingBoot.opening_render_sources,route);
+ const stationVertex=shaderSources.get(0);
  const projectionSources=composeNativeBootShaderSources(document,shaderInputs,new Map(),openingBoot.opening_projection_sources);
  scene=program(stationVertex,shaderSources.get(4));space=program(svs,shaderSources.get(6));orbitPort=stationPort=undefined;skyCopy=program(svs,skyCopyFS);depth=program(shaderSources.get(7),depthFS);room=batch();hull=batch();networkHull=batch();hatchMesh=batch();
  // Standard Canvas2D text into existing WebGL; does not ask Chrome for
@@ -1389,14 +1391,12 @@ try{
   moon.src=resource(40).href;
  }
  flightLifecycle(1);
- const suit=sessionExports.opening_suit;
- const mode=suit(0,wosyHome,wantsApollo);
  try{
   const load={
-   1:()=>waitForNativeResource(loadApolloBody(gl,resource(41),avatarRig,sun+sunCompare+shaderSources.get(2),relayPartsPolicy),suit(2,0,0),startupDiagnostic(0)),
-   2:()=>loadProceduralSuit(gl,avatarRig)
+   1:()=>waitForNativeResource(loadApolloBody(gl,resource(41),avatarRig,shaderSources.get(12),shaderSources.get(10),relayPartsPolicy),suit(2,0,0),startupDiagnostic(0)),
+   2:()=>loadProceduralSuit(gl,avatarRig,shaderSources.get(12),shaderSources.get(11))
   };
-  const route=suit(3,mode,0),operation=load[route];
+  const operation=load[route];
   if(!operation)throw Error("Invalid Wosy suit load receipt.");
   const body=await operation();
   const bodyReceipt=Number(Boolean(body))+Number(Boolean(body?.stockEyeSeat));
@@ -1427,7 +1427,9 @@ try{
   describePlaque();plaqueLink.textContent=words[8];plaqueLink.href=words[9];plaqueStart.textContent=words[5];
   try{
    appleRadius=engine.opening_prop(0,7);
-   apple=await initApple(gl,program,view,appleRadius,relayPartsPolicy,resource);
+   await loadNativeResources(resource,openingBoot.opening_prop_shader_load,readShader,(id,source)=>shaderInputs.set(id,source));
+   const propShaders=composeNativeBootShaderSources(document,shaderInputs,new Map(),openingBoot.opening_prop_shader_sources);
+   apple=await initApple(gl,program,propShaders.get(0),propShaders.get(1),appleRadius,relayPartsPolicy,resource(openingBoot.opening_prop_asset()));
   }catch(cause){throw Error("The opening apple could not load. Reload to try again.",{cause});}
  }
  if(flightFailed())throw requiredAssetFailure;

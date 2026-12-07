@@ -379,11 +379,14 @@ unit() browser_boot_load_failed=fn{
 # OWNERSHIP: Numeric handles in this recipe are private to the opening program.
 opening_shader=extern wasm "native_shader" {
  unit(i32) begin;
+ unit() begin_concat;
  unsafe unit(i32,*?u8,i32) include;
  unsafe unit(i32,*?u8,i32) packet;
  unit(i32) append;
+ unit() append_empty;
  unit(i32) bind;
  unit(i32) compose;
+ unit(i32) concatenate;
 };
 unit(i32,std.utf8) opening_include=fn(source,name){
  unsafe{opening_shader.include(source,name.data,core.int_trunc<i32>(name.length));};
@@ -444,5 +447,56 @@ unit() opening_projection_sources=fn{
  opening_shader.begin(63);
  opening_shader.append(62);
  opening_shader.compose(4);
+};
+# OWNERSHIP: A stock hull samples station light; the procedural suit uses a shader without station shadow resources.
+unit(i32) opening_avatar_sources=fn(route){
+ if(route==1){
+  opening_shader.begin_concat();
+  opening_shader.append(-2);
+  opening_shader.append(24);
+  opening_shader.append(-3);
+  opening_shader.concatenate(8);
+  opening_shader.begin(71);
+  opening_shader.append(-9);
+  opening_shader.compose(9);
+  opening_shader.begin(78);
+  opening_shader.append(-10);
+  opening_shader.append(72);
+  opening_shader.append(73);
+  opening_shader.append(74);
+  opening_shader.append(76);
+  opening_shader.append(77);
+  opening_shader.compose(10);
+ }else{if(route==2){
+  opening_shader.begin(78);
+  opening_shader.append_empty();
+  opening_shader.append_empty();
+  opening_shader.append_empty();
+  opening_shader.append(75);
+  opening_shader.append_empty();
+  opening_shader.append_empty();
+  opening_shader.compose(11);
+ };};
+ opening_shader.begin(70);
+ opening_shader.compose(12);
+};
+unit(i32) opening_render_sources=fn(route){
+ opening_station_sources();
+ opening_avatar_sources(route);
+};
+# OWNERSHIP: The opening prop fetches its shader pair only when selected by the opening route.
+i32(i32,i32) opening_prop_shader_load=fn(group,field){
+ if(group==-1){1}else{if(group==0){
+  if(field==-2){-1}else{if(field==-1){2}else{if(field>=0&&field<2){43+field}else{-1}}}
+ }else{-1}}
+};
+i32() opening_prop_asset=fn{80};
+unit() opening_prop_shader_sources=fn{
+ opening_shader.begin(43);
+ opening_shader.append(18);
+ opening_shader.compose(0);
+ opening_shader.begin(44);
+ opening_shader.append(57);
+ opening_shader.compose(1);
 };
 %%end
