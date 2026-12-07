@@ -253,6 +253,9 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   (index,r,g,b,a)=>gl.clearBufferfv(gl.COLOR,index,[r,g,b,a]),
   (index,value)=>gl.clearBufferfv(gl.DEPTH,index,[value]),
   (_,r,g,b,a)=>gl.colorMask(Boolean(r),Boolean(g),Boolean(b),Boolean(a)),
+  slot=>gl.bindRenderbuffer(gl.RENDERBUFFER,resources[slot]),
+  (_,format,width,height)=>gl.renderbufferStorage(gl.RENDERBUFFER,format,width,height),
+  (slot,attachment)=>gl.framebufferRenderbuffer(gl.FRAMEBUFFER,attachment,gl.RENDERBUFFER,resources[slot]),
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
@@ -260,7 +263,7 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
  ];
  return {
   execute(opcode,slot,x,y,z,w){
-   const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15||opcode===16||opcode===24||opcode===27||opcode===30;
+   const command=operations[opcode],resource=opcode===5||opcode===9||opcode===15||opcode===16||opcode===24||opcode===27||opcode===30||opcode===34||opcode===36;
    const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8);
    if(!command||(resource&&!(slot in resources))||(uniform&&!(slot in locations)))
     throw new RangeError("Invalid native WebGL opcode or slot");
@@ -772,20 +775,20 @@ export function bindEquipment(gl,locations,row,visible,scenePolicy){
 }
 export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
  const fbo=gl.createFramebuffer(),color=gl.createRenderbuffer(),depth=gl.createRenderbuffer(),sample=new Uint8Array(4);
- const port=nativeWebGLPort(gl,program.p,[],[fbo,null]);
- scenePolicy.withNativePort(port,scenePolicy.pickLocations);
- gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
- gl.bindRenderbuffer(gl.RENDERBUFFER,color);
- gl.renderbufferStorage(gl.RENDERBUFFER,gl.RGBA8,1,1);
- gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,color);
- gl.bindRenderbuffer(gl.RENDERBUFFER,depth);
- gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,1,1);
- gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
- if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error("Equipment selection buffer is unavailable");
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ const port=nativeWebGLPort(gl,program.p,[],[fbo,null,color,depth]);
+ const submit=(...args)=>scenePolicy.withNativePort(port,...args);
+ try{
+  if(!fbo||!color||!depth||!submit(scenePolicy.pickTarget))
+   throw Error("Equipment selection buffer is unavailable");
+  submit(scenePolicy.pickLocations);
+ }catch(error){
+  if(color)gl.deleteRenderbuffer(color);
+  if(depth)gl.deleteRenderbuffer(depth);
+  if(fbo)gl.deleteFramebuffer(fbo);
+  throw error;
+ }
  return (x,y,camera,row)=>{
   const {w,h,eye,basis,optics,roll,depthClip,eva,drawOccluder}=camera;
-  const submit=(...args)=>scenePolicy.withNativePort(port,...args);
   try{
    submit(scenePolicy.pickPass,0,-pick.equipment_pixel(x,w),-pick.equipment_pixel(y,h),w,h);
    submit(scenePolicy.pickCamera,...eye,...basis,...optics,...roll,...depthClip);

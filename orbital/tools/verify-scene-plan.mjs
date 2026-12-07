@@ -11,6 +11,25 @@ for(const {module,name} of WebAssembly.Module.imports(relayModule)){
 const relay=new WebAssembly.Instance(relayModule,imports).exports;relay._start();
 const render=await bindSceneRenderPolicy(readFileSync(renderScenePath));
 {
+ const observed=[],fbo={},color={},depth={};
+ const gl={FRAMEBUFFER:36160,RENDERBUFFER:36161};
+ for(const op of ['bindFramebuffer','bindRenderbuffer','renderbufferStorage','framebufferRenderbuffer'])
+  gl[op]=(...args)=>observed.push([op,...args]);
+ let complete=true;
+ gl.checkFramebufferStatus=target=>{assert.equal(target,36160);return complete?36053:36055;};
+ const port=nativeWebGLPort(gl,null,[],[fbo,null,color,depth]);
+ for(const status of [1,0]){
+  assert.equal(render.withNativePort(port,render.pickTarget),status);
+  assert.deepEqual(observed.splice(0),[
+   ['bindFramebuffer',36160,fbo],['bindRenderbuffer',36161,color],
+   ['renderbufferStorage',36161,32856,1,1],['framebufferRenderbuffer',36160,36064,36161,color],
+   ['bindRenderbuffer',36161,depth],['renderbufferStorage',36161,33190,1,1],
+   ['framebufferRenderbuffer',36160,36096,36161,depth],['bindFramebuffer',36160,null],
+  ]);
+  complete=false;
+ }
+}
+{
  const observed=[],program={},fbo={};
  const gl={FRAMEBUFFER:36160,COLOR:6144,DEPTH:6145};
  for(const op of ['bindFramebuffer','viewport','depthMask','enable','clearBufferfv','useProgram','colorMask','uniform3f','uniform4f','uniform2fv'])

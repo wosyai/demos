@@ -34,6 +34,18 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_pick_camera=fn(x
  native_gl.execute(2,4,rx,ry,0.0,0.0);
  native_gl.execute(2,5,near,far,0.0,0.0);
 };
+i32() scene_pick_target=fn{
+ native_gl.execute(16,0,0.0,0.0,0.0,0.0);
+ native_gl.execute(34,2,0.0,0.0,0.0,0.0);
+ native_gl.execute(35,0,32856.0,1.0,1.0,0.0);
+ native_gl.execute(36,2,36064.0,0.0,0.0,0.0);
+ native_gl.execute(34,3,0.0,0.0,0.0,0.0);
+ native_gl.execute(35,0,33190.0,1.0,1.0,0.0);
+ native_gl.execute(36,3,36096.0,0.0,0.0,0.0);
+ bool complete=native_gl.query(4)==36053.0;
+ native_gl.execute(16,1,0.0,0.0,0.0,0.0);
+ if(complete){1}else{0}
+};
 unit(i32,i32,i32,i32,i32) scene_pick_pass=fn(stage,x,y,w,h){
  f64 width=core.sint_to_float<f64>(w);
  f64 height=core.sint_to_float<f64>(h);
