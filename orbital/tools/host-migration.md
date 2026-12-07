@@ -1,4 +1,11 @@
 # Orbital host migration
+
+## Current boundary status
+
+The inventory below is historical. The two authored runtime files are now `web/host.mjs` and `web/browser-boundary.mjs`, but this is not closure: both still contain Orbital-specific binding or orchestration. For example, the Apollo adapter maps contact and joint layouts before invoking the WOSY pose solver, and the host assembles the flight-scene frame and HUD. These are not browser API requirements. Browser imports are required for DOM, WebGL, audio, asynchronous fetch and input; those imports should carry explicit WOSY-issued operations rather than encode Orbital policy.
+
+The old compiler-dependent growable contact roster mentioned below is no longer a hold. Typed growth and release now live in `components/pointer/src/contact_roster.w` (see `wosy-boundary-audit.md`). Neither this change nor a two-file inventory certifies a generic, minimal bridge or a validated full preview.
+
 Baseline for the next ports: runtime `web/*.mjs` contains 28 files, both at e080782 and at this candidate. Each appears once below. These are working classifications, not exemptions. The historical `host-inventory.json` has 30 entries including the HTML entry and two component verifiers; it omits the existing `suit-loading.mjs` adapter and was not expanded by this pass.
 
 | Count | Next ownership question | Modules (suffix .mjs) |
