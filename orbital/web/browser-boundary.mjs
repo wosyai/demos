@@ -2990,6 +2990,9 @@ export function nativeDocument(document){
   if(staged)throw new Error("Nested native document text packet");
   staged=new Map();
   try{return draw(...args);}finally{staged=null;}
+ },stagedText(slot){
+  if(!staged||!staged.has(slot))throw new RangeError("Native document text slot unavailable");
+  return staged.get(slot);
  },renderProvidedTexts(values,draw,...args){
   if(staged||typeof draw!=="function")throw new TypeError("Invalid native text input");
   if(values.length>1024||values.includes(undefined)||values.some(value=>typeof value!=="string"||value.length>16384))

@@ -6,9 +6,7 @@ scene=extern wasm "warning_scene" {
  f64(i32) visor_alert_value;
 };
 view=extern wasm "warning_view" {
- unsafe unit(i32,*?u8,u32) text;
- unit(i32,i32) number;
- unit(f64,f64,f64,f64,f64) pose;
+ unit(i32,f64,f64,f64) ink;
 };
 native=extern wasm "native_document" {
  unsafe unit(i32,i32,*?u8,u32) stage_text;
@@ -22,20 +20,12 @@ native=extern wasm "native_document" {
  unsafe unit(*?u8,u32,f64,i32) style_rotation;
 };
 i32 channel=0;
-bool document_mode=false;
 f64 document_left=0.0;f64 document_top=0.0;f64 document_width=0.0;f64 document_height=0.0;
-unit(std.utf8) emit=fn(s){
- unsafe{view.text(channel,s.data,core.int_trunc<u32>(s.length));};
- if(document_mode){unsafe{native.stage_text(channel,1,s.data,core.int_trunc<u32>(s.length));};};
-};
-unit(i32,i32) warning_number=fn(field,value){
- view.number(field,value);
- if(document_mode){native.stage_integer(field,value);};
-};
+unit(std.utf8) emit=fn(s){unsafe{native.stage_text(channel,1,s.data,core.int_trunc<u32>(s.length));};};
+unit(i32,i32) warning_number=fn(field,value){native.stage_integer(field,value);};
 f64(f64,f64,f64) warning_dom_anchor=fn(origin,size,point){origin+size*point};
 unit(f64,f64,f64,f64,f64) warning_pose=fn(x,y,ink_x,ink_y,angle){
- view.pose(x,y,ink_x,ink_y,angle);
- if(document_mode){
+ view.ink(0,ink_x,ink_y,angle);
   std.utf8 panel="network-visor";
   std.utf8 left="left";std.utf8 top="top";
   std.utf8 icon="network-visor-icon";
@@ -44,7 +34,6 @@ unit(f64,f64,f64,f64,f64) warning_pose=fn(x,y,ink_x,ink_y,angle){
    native.style_number(panel.data,core.int_trunc<u32>(panel.length),top.data,core.int_trunc<u32>(top.length),warning_dom_anchor(document_top,document_height,y),2);
    native.style_rotation(icon.data,core.int_trunc<u32>(icon.length),angle,1);
   };
- };
 };
 unit(i32,std.utf8) warning_text=fn(address,id){
  unsafe{native.present_text(address,0,id.data,core.int_trunc<u32>(id.length));};
@@ -104,10 +93,8 @@ i32(i32,i32,i32,i32,f64,f64,f64,i32) warning_packet=fn(active,playing,visible,ca
  }}
 };
 i32(i32,i32,i32,i32,f64,f64,f64,i32,f64,f64,f64) warning_document_packet=fn(active,playing,visible,camera,depth_a,depth_b,height,objective,left,top,width){
- document_mode=true;
  document_left=left;document_top=top;document_width=width;document_height=height;
  i32 kind=warning_packet(active,playing,visible,camera,depth_a,depth_b,height,objective);
- document_mode=false;
  warning_visibility(kind);
  kind
 };

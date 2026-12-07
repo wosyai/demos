@@ -242,7 +242,6 @@ builder = "visor_warning_web"
 run_runner = "visor_warning_test"
 
 [targets.visor_warning.artifacts.main.profiles.dev.exports]
-warning_packet = "warning_packet"
 warning_document_packet = "warning_document_packet"
 warning_dom_anchor = "warning_dom_anchor"
 

@@ -104,6 +104,7 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         ('verify-desktop-lock-route.mjs','pointer'),
         ('verify-native-plaque-lifetime.mjs','plaque'),
         ('verify-plaque-render.mjs','plaque'),
+        ('verify-warning-document.mjs','warning'),
         ('verify-fx-uniforms.mjs','render_scene'),
         ('verify-backdrop-flow.mjs','render_scene'),
     ):

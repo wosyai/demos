@@ -612,8 +612,7 @@
       "native.set_attribute",
       "native.stage_text",
       "native.style_number",
-      "native.style_rotation",
-      "view.text"
+      "native.style_rotation"
     ],
     "transfers": {
       "native.erase_attribute(panel.data,core.int_trunc<u32>(panel.length),hidden.data,core.int_trunc<u32>(hidden.length))": 1,
@@ -624,8 +623,7 @@
       "native.stage_text(channel,1,s.data,core.int_trunc<u32>(s.length))": 1,
       "native.style_number(panel.data,core.int_trunc<u32>(panel.length),left.data,core.int_trunc<u32>(left.length),warning_dom_anchor(document_left,document_width,x),2)": 1,
       "native.style_number(panel.data,core.int_trunc<u32>(panel.length),top.data,core.int_trunc<u32>(top.length),warning_dom_anchor(document_top,document_height,y),2)": 1,
-      "native.style_rotation(icon.data,core.int_trunc<u32>(icon.length),angle,1)": 1,
-      "view.text(channel,s.data,core.int_trunc<u32>(s.length))": 1
+      "native.style_rotation(icon.data,core.int_trunc<u32>(icon.length),angle,1)": 1
     }
   }
 }

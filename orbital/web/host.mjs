@@ -282,7 +282,7 @@ const visualTelemetrySlots=new Array(7).fill("");
 let visualFuelRatio=null;
 let visualTelemetry={state:"",speed:null,altitude:null,fuel:null,capacity:null,oxygen:null,other:"",fuelRatio:null};
 const hologramLayout=createHologramLayout(()=>menuPolicy);
-let warningPolicy=null,warningObjective=0,warningText=[],warningPose=null;
+let warningPolicy=null,warningObjective=0,warningPose=null;
 let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,missionPolicy=null;
 const missionCaptions=nativeTextFields(5);
 let inkBounds;
@@ -1059,11 +1059,7 @@ try{
  const warningDOM=nativeDocument(document);
  const warningModule=await modules.module(8);
  await nativeBootModule(document,warningModule,8,producers,{
-  ...warningDOM.imports,warning_view:{
-   text(field,p,n){warningText[field]=(warningText[field]??"")+decoder.decode(new Uint8Array(warningPolicy.memory.buffer,p,n));},
-   number(field,n){warningText[field]=(warningText[field]??"")+String(n);},
-   pose(...fields){warningPose=fields;}
-  }
+  ...warningDOM.imports,warning_view:{ink:(...values)=>{warningPose=values;}}
  },exports=>{warningPolicy=exports;warningDOM.attach(exports.memory);warningDocument=warningDOM;});
  const missionDOM=nativeDocument(document);
  const missionEffects=[()=>requestRelayAsset(6),updateNetworkHud,updateNetworkVisor,updateNetworkTouch,invalidate,hud];
@@ -1245,11 +1241,13 @@ function updateNetworkHud(){
 function updateNetworkVisor(){
  const bounds=canvas.getBoundingClientRect();
  const clip=lastPickCamera?.depthClip;
- warningText=[];warningPose=null;
- const proven=warningPolicy?warningDocument.renderText(warningPolicy.warning_document_packet,
-    startup.flight_view_active(active,menuPaused(),1),Number(canPlay()),Number(!document.hidden),
-    Number(Boolean(clip)),clip?.[0]??0,clip?.[1]??0,bounds.height,warningObjective,bounds.left,bounds.top,bounds.width):0;
- inkWarning=proven?{label:warningText[0],x:warningPose[2],y:warningPose[3],angle:warningPose[4]}:null;
+ inkWarning=warningPolicy?warningDocument.renderText(()=>{
+  warningPose=null;
+  const shown=warningPolicy.warning_document_packet(startup.flight_view_active(active,menuPaused(),1),Number(canPlay()),Number(!document.hidden),
+   Number(Boolean(clip)),clip?.[0]??0,clip?.[1]??0,bounds.height,warningObjective,bounds.left,bounds.top,bounds.width);
+  if(!shown)return null;
+  const [text,x,y,angle]=warningPose;return {label:warningDocument.stagedText(text),x,y,angle};
+ }):null;
 }
 function missionKeyboard(e,down){
  const node=e.target instanceof HTMLElement?e.target:null;
