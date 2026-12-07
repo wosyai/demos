@@ -84,17 +84,18 @@ float dustCloud(vec3 p){
 // A sparse layer of faint, unresolved stars, fixed in angular space. The
 // support fits within its cell, so a draw never drops half a star at an edge.
 float faintStars(vec2 uv,vec2 gx,vec2 gy,float density){
- const vec2 bins=vec2(3072.,1536.);
+ const vec2 bins=vec2(2048.,1024.);
  vec2 point=vec2(fract(uv.x),clamp(uv.y,0.,.999999))*bins;
  vec2 cell=floor(point);
  vec2 width=max(vec2(.001),(abs(gx)+abs(gy))*bins);
  float footprint=max(width.x,width.y);
  float seed=dustSeed(vec3(cell,29.4));
  float appear=1.-smoothstep(.34,.73,footprint);
- if(appear<=0.||seed>mix(.080,.31,smoothstep(.014,.17,density)))return 0.;
+ if(appear<=0.||seed>mix(.115,.42,smoothstep(.014,.17,density)))return 0.;
  vec2 offset=(vec2(dustSeed(vec3(cell,13.8)),dustSeed(vec3(cell,41.2)))-.5)*.32;
- float r=.065+seed*.14;
- return (.028+.15*dustSeed(vec3(cell,54.3)))*appear*
+ float r=.090+seed*.18;
+ float energy=dustSeed(vec3(cell,54.3));
+ return (.11+.50*energy*energy)*appear*
         pixelTent(fract(point)-.5-offset,width,r);
 }
 
