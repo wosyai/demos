@@ -12,10 +12,12 @@ assert(payload.length>0);
 assert.match(source,/<html[^>]+data-wosy-opening="selecting"/);
 assert.match(source,/@keyframes orbital-opening-delay/);
 assert.match(source,/id="opening-transport-warning"/);
-const session=(await WebAssembly.instantiate(readFileSync(sessionFile),createFlightTraceTransport(()=>null,()=>null).imports)).instance.exports;
+const sessionBytes=readFileSync(sessionFile);
 const cases=[
  ['',true],['?entry=orbital',false],['?suit=procedural',false],['?entry=orbital&suit=procedural',false],
  ['?entry=other&suit=stock',true],['?entry=Orbital',true],['?suit=Procedural',true],['?entry=orbital&entry=other',false],
+ ['?entry=or%62ital&quality=high&debug=timing',false],
+ ['?entryDebug=1&quality=high&sky=legacy&practical=legacy&stationFinish=legacy&debug=timing',true],
 ];
 for(const [search,branded] of cases){
  const root={dataset:{wosyOpening:"selecting"}},general={textContent:""},brand={textContent:""};
@@ -40,6 +42,9 @@ for(const [search,branded] of cases){
  assert.equal(Boolean(general.textContent),!branded);
  assert.equal(Boolean(brand.textContent),branded);
  assert.equal(document.title,branded?'Wosy — A language for agents':'Orbital / Kestrel Station');
+ const nativeSessionQuery=nativeUrlQuery(search);
+ const session=(await WebAssembly.instantiate(sessionBytes,createFlightTraceTransport(()=>null,()=>null,{},nativeSessionQuery).imports)).instance.exports;
+ nativeSessionQuery.attach(session.memory);
  const q=new URLSearchParams(search);
  const option=(key,slot)=>{
   const v=q.get(key)??"";
@@ -47,7 +52,9 @@ for(const [search,branded] of cases){
  };
  assert.equal(option("entry",0),Number(q.get("entry")==="orbital"),search);
  assert.equal(option("suit",1),Number(q.get("suit")==="procedural"),search);
- const pack=session.opening_options(1,option('entry',0),option('suit',1),0,0,0,0,0,0);
+ const keys=['entry','suit','entryDebug','quality','sky','practical','stationFinish','debug'];
+ const pack=session.opening_options(1,...keys.map(option));
+ assert.equal(session.opening_native_options(),pack,search);
  assert.equal(Boolean(pack&1),branded,search);
 }
-console.log('PASS same first-paint and session route in eight packaged URL cases');
+console.log('PASS same first-paint and session route in ten packaged URL cases and exact expanded option flags');

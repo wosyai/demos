@@ -19,22 +19,33 @@ native_query=extern wasm "native_url_query" {
  unsafe i32(*?u8,i32) value_length;
  unsafe i32(*?u8,i32,i32) value_unit;
 };
-u8[5] entry_query_key=[101,110,116,114,121];
-u8[4] suit_query_key=[115,117,105,116];
+u8[56] query_keys=[101,110,116,114,121,115,117,105,116,101,110,116,114,121,68,101,98,117,103,113,117,97,108,105,116,121,115,107,121,112,114,97,99,116,105,99,97,108,115,116,97,116,105,111,110,70,105,110,105,115,104,100,101,98,117,103];
+i32[8] query_begin=[0,5,9,19,26,29,38,51];
+i32[8] query_length=[5,4,10,7,3,9,13,5];
 i32(i32) opening_value_length=fn(field){
- if(field==0){unsafe{native_query.value_length(&?entry_query_key[0],5)}}else{unsafe{native_query.value_length(&?suit_query_key[0],4)}}
+ if(field<0||field>=8){0}else{
+  i32 start=query_begin[field];
+  i32 length=query_length[field];
+  unsafe{native_query.value_length(&?query_keys[start],length)}
+ }
 };
 i32(i32,i32) opening_value_unit=fn(field,index){
- if(field==0){unsafe{native_query.value_unit(&?entry_query_key[0],5,index)}}else{unsafe{native_query.value_unit(&?suit_query_key[0],4,index)}}
+ if(field<0||field>=8){0}else{
+  i32 start=query_begin[field];
+  i32 length=query_length[field];
+  unsafe{native_query.value_unit(&?query_keys[start],length,index)}
+ }
 };
 f64(i32,i32) opening_word=fn(field,index){
  core.sint_to_float<f64>(opening_value_unit(field,index))+
   65536.0*core.sint_to_float<f64>(opening_value_unit(field,index+1))+
   4294967296.0*core.sint_to_float<f64>(opening_value_unit(field,index+2))
 };
+i32(i32) opening_read_option=fn(field){
+ opening_value(field,opening_value_length(field),opening_word(field,0),opening_word(field,3),opening_word(field,6),opening_word(field,9))
+};
 i32() opening_native_request=fn{
- opening_request(opening_value_length(0),opening_word(0,0),opening_word(0,3),opening_word(0,6),opening_word(0,9),
-  opening_value_length(1),opening_word(1,0),opening_word(1,3),opening_word(1,6),opening_word(1,9))
+ opening_shell(opening_read_option(0),opening_read_option(1))
 };
 i32(i32) opening_resource=fn(route){if(route==1){1}else{if(route==0){0}else{-1}}};
 # OWNERSHIP: Slot order is engine, mission, session, menu, audio, marker, HUD, pointer, warning, spacecraft program and art, parts, contact, drift, hand, turned mesh, visor and render.

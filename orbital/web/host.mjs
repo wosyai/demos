@@ -1,4 +1,4 @@
-import {nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,createDriftProjection,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
+import {nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,createDriftProjection,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,HTML_IN_CANVAS_ERROR,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
 import {readShader,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForSuit,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
@@ -27,7 +27,6 @@ let avatarRig,rigRow;
 const $ = id => document.getElementById(id);
 const canvas = $("view");
 const main = canvas.parentElement;
-const options=new URLSearchParams(location.search);
 const openingReceipt=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningReceipt");
 const openingMode=openingReceipt?.value;
 const openingResourceReceipt=Object.getOwnPropertyDescriptor(globalThis,"orbitalOpeningResource");
@@ -920,6 +919,7 @@ function hud(){
 }
 function text(id,value){const node=$(id);if(node.textContent!==value)node.textContent=value;}
 let timing;
+const startupQuery=nativeUrlQuery(location.search);
 const timingTrace=createFlightTraceTransport(()=>startup,()=>frame,{
  fact:index=>frameFacts[index](),
  effect:(op,a,b)=>frameEffects[op](a,b)??0,
@@ -930,7 +930,7 @@ const timingTrace=createFlightTraceTransport(()=>startup,()=>frame,{
  panelBack:()=>engine.interface_pause_back(),
  cameraToggle:(...facts)=>engine.camera_pause_toggle(...facts),
  cameraGesture:(...facts)=>engine.camera_gesture_effects(...facts)
-});
+},startupQuery);
 function setupTiming(){
  const copy=(line,flag=0)=>menuString("timing_copy",line,flag).text;
  const panel=document.createElement("aside");
@@ -1289,12 +1289,8 @@ try{
  try{
   if(!sessionResponse.ok)throw Error("Flight session could not be downloaded.");
   sessionExports=(await WebAssembly.instantiate(await sessionResponse.arrayBuffer(),timingTrace.imports)).instance.exports;
-  const queryKeys=["entry","suit","entryDebug","quality","sky","practical","stationFinish","debug"];
-  const optionFacts=queryKeys.map((name,slot)=>{
-   const value=options.get(name)??"";
-   return sessionExports.session_option_value(slot,value.length,...[0,3,6,9].map(i=>keyboardWord(value,i)));
-  });
-  flags=sessionExports.opening_options(1,...optionFacts);
+  startupQuery.attach(sessionExports.memory);
+  flags=sessionExports.opening_native_options();
   if(!Number.isInteger(flags)||flags<0||flags>255||(flags&1)!==openingMode||
      typeof sessionExports.session_opening_failure!=="function")throw Error("Invalid opening route receipt.");
  }catch(cause){

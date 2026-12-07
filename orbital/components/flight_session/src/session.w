@@ -155,6 +155,10 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32,i32) opening_options=fn(shell,orbital,proced
  (if(quality!=0){4}else{0})+(if(procedural==0){8}else{0})+
  (if(sky==0){16}else{0})+(if(practical==0){32}else{0})+(if(finish==0){64}else{0})+(if(timing!=0){128}else{0})
 };
+i32() opening_native_options=fn{
+ opening_options(1,opening.opening_read_option(0),opening.opening_read_option(1),opening.opening_read_option(2),opening.opening_read_option(3),
+  opening.opening_read_option(4),opening.opening_read_option(5),opening.opening_read_option(6),opening.opening_read_option(7))
+};
 i32(i32,i32,f64) opening_diagnostic=fn(enabled,frames,age){
  if(enabled==0){0}else{
   if(frames<6||(age>=1.0&&age<1.05)||
