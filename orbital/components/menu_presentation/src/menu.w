@@ -839,6 +839,9 @@ fn(mode,select_target,input_target,text_target,editable_target,plaque_link,plaqu
 i32(i32,std.utf8) keyboard_focus_fact=fn(source,selector){
  unsafe{flight_document.focus_matches(source,selector.data,core.int_trunc<u32>(selector.length))}
 };
+i32() touch_event_group=fn{
+ keyboard_focus_fact(2,"view")+(keyboard_focus_fact(1,".thumb-zone")<<1)
+};
 i32(i32,i32) keyboard_document_focus=fn(mode,shift){
  keyboard_focus(mode,
   keyboard_focus_fact(0,"select"),keyboard_focus_fact(0,"input"),

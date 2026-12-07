@@ -823,7 +823,8 @@ function tryEquipment(clientX,clientY){
  }
 }
 function nativeTouchRosterDown(e){
- pointerPolicy?.pointer_roster_route(1,active,e.pointerType==="touch",e.target===canvas,!!e.target?.closest?.(".thumb-zone"),e.pointerId,e.timeStamp);
+ const group=menuDOM.observeFocus(e.target?.closest?e.target:null,menuPolicy.touch_event_group);
+ pointerPolicy?.pointer_roster_route(1,active,e.pointerType==="touch",group&1,group>>1,e.pointerId,e.timeStamp);
 }
 function nativeTouchRosterUp(e){pointerPolicy?.pointer_roster_route(0,0,0,0,0,e.pointerId,e.timeStamp);}
 function clear(){engine?.input_clear();clearPointers();}

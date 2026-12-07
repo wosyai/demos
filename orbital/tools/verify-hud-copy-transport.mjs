@@ -9,7 +9,8 @@ const nodes=Object.fromEntries(keys.map(key=>{
   get hidden(){return hidden;},set hidden(value){edits.push([key,"hidden",value]);hidden=value;},
  }];
 }));
-const dom=nativeDocument({documentElement:{},getElementById:key=>nodes[key]});
+const view={closest:()=>null};
+const dom=nativeDocument({documentElement:{},getElementById:key=>key==="view"?view:nodes[key]});
 const compiled=new WebAssembly.Module(readFileSync(process.argv[2])),imports=Object.create(null);
 for(const {module,name,kind} of WebAssembly.Module.imports(compiled)){
  assert.equal(kind,"function");
@@ -17,6 +18,10 @@ for(const {module,name,kind} of WebAssembly.Module.imports(compiled)){
 }
 const menu=new WebAssembly.Instance(compiled,{...imports,...dom.imports}).exports;
 dom.attach(menu.memory);menu._start();
+assert.equal(dom.observeFocus(null,menu.touch_event_group),0);
+assert.equal(dom.observeFocus(view,menu.touch_event_group),1);
+assert.equal(dom.observeFocus({closest:selector=>selector===".thumb-zone"?{}:null},menu.touch_event_group),2);
+assert.equal(dom.observeFocus({closest:()=>null},menu.touch_event_group),0);
 for(const [run,[compact,prompt]] of [["",""],["Short",""],["","Grip"],["Short","Grip"]].entries()){
  const objective="Objective "+run,tip="Tip "+run,section="Section "+run;
  const saved=Object.fromEntries(keys.map(key=>[key,nodes[key].textContent]));
