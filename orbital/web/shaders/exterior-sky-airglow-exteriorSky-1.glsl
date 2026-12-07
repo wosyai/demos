@@ -165,6 +165,21 @@ vec3 orbitalStars(vec3 ray) {
  float plume=smoothstep(.33,.71,.62*tumbling+.38*flecks)*
              exp(-skySquared(gasFace/(.071+.087*fanOpen)))*
              (.27+.73*cloudShoulder)*( .32+.68*fanOpen);
+ // Broad gas fronts peel from the busy hemisphere and feather into the
+ // diffuse shoulders. Each is a different oblique family; the same
+ // mottled ramp that textures its light also groups the distant stars.
+ float foreReach=exp(-skySquared((t+.38)*2.45));
+ float oblique=warp-.163-.133*sin(2.8*t+.6)-.103*(trunk-.5)
+                         -.049*(tumbling-.5)-.026*(flecks-.5);
+ float lee=warp+.119+.087*sin(3.9*t-1.)+.105*(secondary-.5)
+                     -.038*(folds-.5)+.016*(grain-.5);
+ float fingerPatches=smoothstep(.26,.79,.39*cloudShoulder+.33*folds+.18*curls+.10*grain);
+ float wakePatches=smoothstep(.30,.75,.37*trunk+.26*knots+.22*flecks+.15*lace);
+ float frontSpurs=foreReach*visibleSide*(
+   .61*exp(-1.28*skySquared(oblique/(.063+.073*cloudShoulder)))*fingerPatches
+   +.39*exp(-1.52*skySquared(lee/(.048+.084*fringe)))*wakePatches);
+ float canopy=exp(-skySquared((latitude-.154-.29*(trunk-.5))/.37));
+ float satGas=canopy*frontSpurs;
  float glowBridge=visibleSide*exp(-skySquared((latitude-center-.035)/(.10+.10*fanOpen)))*
                   (.78+.22*smoothstep(.18,.71,fringe));
  // Emissive billows carry the same flow from large coherent structures to
@@ -173,6 +188,8 @@ vec3 orbitalStars(vec3 ray) {
  vec3 emission=.88*baseLight*(.77+.49*details+.37*highlight*band+.36*bodyFlow+.33*turbulence)
               +vec3(.72,.47,.38)*.093*glowBridge
               +visibleSide*vec3(.71,.40,.46)*(.31*plume)
+              +satGas*mix(vec3(.58,.30,.45),vec3(.16,.31,.67),hueSide)*.145
+              +visibleSide*foreReach*band*(1.-microCluster)*vec3(.58,.36,.47)*.114
               +backLight*ringGas*(.38+.50*bodyFlow+.30*highlight);
 
  // Staggered dust streams are continuous curves with variable widths.
@@ -192,7 +209,7 @@ vec3 orbitalStars(vec3 ray) {
  float rearVein=ringGas*exp(-pow(abs(warp-.018-.077*billows+.021*ripple)/(.012+.012*secondary),1.42));
  float transmission=exp(-1.21*visibleSide*(mainDepth+.79*forkDepth)-.51*rearVein);
  vec3 dusk=vec3(.009,.020,.046);
- float galacticDensity=clamp(population*(.50+.50*microCluster)+.085*visibleSide*plume,0.,1.);
+ float galacticDensity=clamp(population*(.50+.50*microCluster)+.085*visibleSide*plume+.25*satGas,0.,1.);
  vec3 integratedTint=mix(vec3(.24,.29,.47),vec3(.48,.37,.30),clamp(.92*hotShape,0.,1.));
  vec3 distant=starPopulation(uv,gx,gy,vec2(1536.,768.),71.3,mix(.018,.64,galacticDensity),.46,integratedTint*.23)
             +starPopulation(uv,gx,gy,vec2(3072.,1536.),91.6,mix(.015,.85,galacticDensity),.31,integratedTint*.34)
