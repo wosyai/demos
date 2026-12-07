@@ -1124,7 +1124,7 @@ unit(f64,f64,i32,i32,f64,f64,f64,f64,i32,i32,i32,i32,i32) scene_station_record=f
  scene_station_commands(lo,hi,practical,sky,cx,cy,cz,r,passes,
   station_contact.float_at(0),station_contact.float_at(1),station_contact.float_at(2),station_contact.float_at(3),
   station_contact.float_at(12),station_contact.float_at(4),playing,render_record.float_at(20),cargo,
-  render_record.float_at(10),detailed,scene_material(4),finish);
+  render_record.float_at(10),detailed,scene_material(4,0),finish);
 };
 i32(i32,i32) scene_avatar_view=fn(available,stock_view){if(stock_view!=0){2}else{if(available!=0){1}else{0}}};
 i32(i32) scene_upload_batch=fn(mesh_kind){
