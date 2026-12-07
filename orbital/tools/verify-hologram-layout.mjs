@@ -262,11 +262,12 @@ assert.equal(dom.lookupNode(flight.interface_document_node,-1),null);
 console.log("PASS WOSY-selected shortcut native node identities");
 let controlRoutes=0;
 for(const state of [0,1,2])
- for(const network of [0,1])
+ for(const network of [0,1])for(const active of [0,1])
   for(const held of [0,2,4,6])for(const visible of [0,1]){
    // The real presentation policy owns menu and shortcut scope; this
    // comparator derives native routing from the former browser semantics.
    w.interface_network_controls(network);
+   w.flight_document_update(active,1,0,0,1,1,0,1,0,0,0,0);
    for(let slot=1;slot<24;slot++){
     const legacy=w.interface_live_ink(state,slot,held),kind=legacy&7;
     const expected=slot>=18?
