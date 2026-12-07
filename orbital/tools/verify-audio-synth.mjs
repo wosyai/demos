@@ -13,7 +13,8 @@ for(const rate of [44100,48000]){
  const originalSet=device.setSynthesis;device.setSynthesis=value=>{synthesis=value;originalSet(value)};
  let cargo=0,mount=0,live=1;
  const scene={network_route:()=>mount,cargo_event:i=>i===8?cargo:0,field_event:()=>0,suit_event:()=>0,field_event_strength:()=>0,power_part:()=>0,relay_effects:i=>({3:1,4:live,5:0,12:.12}[i]??0)};
- const p=await bindAudio({module:wasm,engine:()=>scene,device,continuousRelay:true});p.sample();
+ const p=await bindAudio({module:wasm,engine:()=>scene,device,continuousRelay:true});
+ assert.equal(p.key,"wosy.orbital.soundMuted");p.sample();
  assert.equal(await device.unlock({type:'pointerdown',isTrusted:false}),false);assert.equal(contexts,0);
  userActivation.isActive=false;
  assert.equal(await device.unlock({type:'pointerdown',isTrusted:true}),false);

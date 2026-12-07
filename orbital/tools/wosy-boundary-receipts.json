@@ -141,10 +141,12 @@
   },
   "components/suit_audio/src/audio.w": {
     "declared": [
-      "device.caption"
+      "device.caption",
+      "device.preference_key"
     ],
     "transfers": {
-      "device.caption(text.data,core.int_trunc<u32>(text.length))": 1
+      "device.caption(text.data,core.int_trunc<u32>(text.length))": 1,
+      "device.preference_key(key.data,core.int_trunc<u32>(key.length))": 1
     }
   },
   "components/suit_audio/src/synth.w": {

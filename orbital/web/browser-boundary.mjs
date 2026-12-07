@@ -120,17 +120,19 @@ export function createSuitAudio(options = {}) {
 }
 
 export async function bindAudio({module,engine,device,continuousRelay=false,present=()=>{}}) {
- const names=["network_route","cargo_event","field_event","field_event_strength","suit_event","power_part","relay_effects"];
- let policy, target, nativeEventType;
- const scene=Object.fromEntries(names.map(name=>[name,(n)=>engine()[name](n)]));
+ let policy,target,nativeEventType,key;
+ const decoder=new TextDecoder("utf-8",{fatal:true}),span=(p,n)=>decoder.decode(new Uint8Array(policy.memory.buffer,p,n));
+ const scene=engine();
  const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Suit audio"),scene,audio_event:{unit_at:index=>nativeEventType.charCodeAt(index)},sound:{
-   caption:(p,n)=>present(new TextDecoder().decode(new Uint8Array(policy.memory.buffer,p,n))),voices:device.voices,clock:device.clock,continuous:v=>device.setArc(v),
+   caption:(p,n)=>present(span(p,n)),preference_key:(p,n)=>{key=span(p,n);},voices:device.voices,clock:device.clock,continuous:v=>device.setArc(v),
    pcm:(offset,p,count)=>{
     target.set(new Float32Array(policy.memory.buffer,p,count),offset);
    },
    cue:(k,p,s,id,h)=>Number(device.emit(k,p,s,id,h))
  }});
  policy=(instance.instance??instance).exports;policy.__original_main();
+ policy.audio_read_preference_key();
+ if(!key)throw Error("Missing native storage key");
  device.setSynthesis?.({
   renderPlan(kind,rate,looping){
    const length=policy.audio_buffer_length(kind,rate,Number(looping));
@@ -146,10 +148,10 @@ export async function bindAudio({module,engine,device,continuousRelay=false,pres
   output:policy.audio_output,gain:policy.audio_gain,playback:policy.audio_playback,arcGain:policy.audio_arc_gain,masterGain:policy.audio_master_gain
  });
  return {sample:()=>policy.audio_sample(Number(continuousRelay)),reset:()=>{policy.audio_reset();device.reset();},
-   switch:policy.audio_switch,preference:policy.audio_preference,mute:op=>Boolean(policy.audio_mute(op))};
+   switch:policy.audio_switch,preference:policy.audio_preference,key,mute:op=>Boolean(policy.audio_mute(op))};
 }
 export function bindSwitch({policy,audio,button,storage,invalidate=()=>{}}) {
- const key="wosy.orbital.soundMuted";let saved,pending=null;
+ const {key}=policy;let saved,pending=null;
  try{saved=storage?.getItem(key);}catch{}
  const apply=muted=>{audio.setMuted(muted);button.setAttribute?.("aria-pressed",String(Boolean(policy.preference(2,0,0))));invalidate();};
  apply(Boolean(policy.preference(0,saved?.length??0,saved?.charCodeAt(0)??0)));

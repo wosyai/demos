@@ -5,7 +5,7 @@ world=extern wasm "scene" {
  i32(i32) network_route; i32(i32) cargo_event; i32(i32) field_event; f64(i32) field_event_strength;
  i32(i32) suit_event; f64(i32) power_part; f64(i32) relay_effects;
 };
-device=extern wasm "sound" {i32(i32,f64,f64,f64,i32) cue; f64() clock; i32() voices; unsafe unit(*?u8,u32) caption; unit(f64) continuous;};
+device=extern wasm "sound" {i32(i32,f64,f64,f64,i32) cue; f64() clock; i32() voices; unsafe unit(*?u8,u32) caption; unsafe unit(*?u8,u32) preference_key; unit(f64) continuous;};
 i32[22] kind=[1,2,2,3,3,1,3,4,4,1,3,1,3,1,2,5,1,2,4,0,4,6];
 i32[22] path=[1,2,2,1,2,1,1,3,3,1,1,1,1,2,2,1,1,2,3,1,1,2];
 f64[22] weight=[0.72,0.63,0.45,0.78,0.52,0.53,0.39,0.68,0.68,0.57,0.37,0.48,0.62,0.68,0.70,0.64,0.57,0.32,0.52,0.68,0.0,0.0];
@@ -19,6 +19,10 @@ f64[7] last=[-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0];
 unit(i32) clear_last=fn(i){if(i<7){last[core.int_extend<u64>(i)]=-1.0;clear_last(i+1);};};
 unit(std.utf8) label=fn(text){unsafe{device.caption(text.data,core.int_trunc<u32>(text.length));};};
 i32(i32) audio_mute=fn(op){if(op==0||op==1){muted=op==1;};if(op==2){muted=!muted;};if(op>=0&&op<=2){if(muted){label("Enable suit sound");}else{label("Mute suit sound");};};if(muted){1}else{0}};
+unit() audio_read_preference_key=fn{
+ std.utf8 key="wosy.orbital.soundMuted";
+ unsafe{device.preference_key(key.data,core.int_trunc<u32>(key.length));};
+};
 i32(i32,i32,i32) audio_preference=fn(op,length,first){
     if(op==0){audio_mute(if(length==1&&first==49){1}else{0})}
     else{if(op==1){if(muted){49}else{48}}else{if(muted){0}else{1}}}
