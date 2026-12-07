@@ -12,6 +12,7 @@
       "native_document.style_number(vector.data,core.int_trunc<u32>(vector.length),opacity.data,core.int_trunc<u32>(opacity.length),drift,0)": 1,
       "native_document.style_rotation(vector.data,core.int_trunc<u32>(vector.length),angle)": 1,
       "native_document.text(id.data,core.int_trunc<u32>(id.length),value.data,core.int_trunc<u32>(value.length))": 1,
+      "sink.text(7,value.data,core.int_trunc<u32>(value.length))": 1,
       "sink.text(slot,text.data,core.int_trunc<u32>(text.length))": 1
     }
   },
@@ -117,12 +118,13 @@
       "flight_document.stage_text(address,0,value.data,core.int_trunc<u32>(value.length))": 2,
       "flight_document.stage_text(address,1,separator.data,core.int_trunc<u32>(separator.length))": 1,
       "flight_document.stage_text(address,1,value.data,core.int_trunc<u32>(value.length))": 1,
-      "flight_document.text(id.data,core.int_trunc<u32>(id.length),value.data,core.int_trunc<u32>(value.length))": 1,
+      "flight_document.text(button.data,core.int_trunc<u32>(button.length),value.data,core.int_trunc<u32>(value.length))": 1,
       "native_dom.style_pixel(&?menu_dimensions[0],4,page_x,precision)": 1,
       "native_dom.style_pixel(&?menu_dimensions[12],6,h,precision)": 1,
       "native_dom.style_pixel(&?menu_dimensions[4],3,page_y,precision)": 1,
       "native_dom.style_pixel(&?menu_dimensions[7],5,w,precision)": 1,
       "telemetry.text(destination,txt.data,core.int_trunc<u32>(txt.length))": 1,
+      "view.text(0,0,value.data,core.int_trunc<u32>(value.length))": 1,
       "view.text(slot,part,s.data,core.int_trunc<u32>(s.length))": 1
     }
   },

@@ -399,8 +399,12 @@ unit(i32,i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64) visor_telemetry=fn(active,
  };
 };
 unit(std.utf8,bool) secondary_label=fn(value,document_packet){
- slot=0;part=0;emit(value);
- if(document_packet){flight_text("push-off",value);};
+ slot=0;part=0;
+ std.utf8 button="push-off";
+ unsafe{view.text(0,0,value.data,core.int_trunc<u32>(value.length));};
+ if(document_packet){
+  unsafe{flight_document.text(button.data,core.int_trunc<u32>(button.length),value.data,core.int_trunc<u32>(value.length));};
+ };
 };
 i32(i32,i32,i32,bool) secondary_update=fn(code,held,active,document_packet){
  bool visible=active!=0&&!(code==4&&held==1)&&code>=1&&code<=6;
@@ -463,9 +467,6 @@ flight_document=extern wasm "native_document" {
 unit(std.utf8,i32) flight_hide=fn(id,hidden){
  unsafe{flight_document.hidden(id.data,core.int_trunc<u32>(id.length),hidden);};
 };
-unit(std.utf8,std.utf8) flight_text=fn(id,value){
- unsafe{flight_document.text(id.data,core.int_trunc<u32>(id.length),value.data,core.int_trunc<u32>(value.length));};
-};
 unit(std.utf8,std.utf8,std.utf8) flight_aria=fn(id,key,value){
  unsafe{flight_document.aria(id.data,core.int_trunc<u32>(id.length),key.data,core.int_trunc<u32>(key.length),value.data,core.int_trunc<u32>(value.length));};
 };
@@ -478,12 +479,12 @@ unit(std.utf8,std.utf8) flight_remove_attribute=fn(id,key){
 unit(std.utf8,std.utf8,std.utf8) flight_attribute=fn(id,key,value){
  unsafe{flight_document.set_attribute(id.data,core.int_trunc<u32>(id.length),key.data,core.int_trunc<u32>(key.length),value.data,core.int_trunc<u32>(value.length));};
 };
-unit(std.utf8) flight_instrument_accessibility=fn(id){
- if(flight_has_attribute(id,"role")==0){
-  flight_remove_attribute(id,"aria-hidden");
-  flight_attribute(id,"role","region");
-  flight_aria(id,"label","Flight telemetry");
-  flight_aria(id,"live","off");
+unit() flight_instrument_accessibility=fn{
+ if(flight_has_attribute("flight-instrument","role")==0){
+  flight_remove_attribute("flight-instrument","aria-hidden");
+  flight_attribute("flight-instrument","role","region");
+  flight_aria("flight-instrument","label","Flight telemetry");
+  flight_aria("flight-instrument","live","off");
  };
 };
 std.utf8(i32) flight_boolean=fn(flag){if(flag!=0){"true"}else{"false"}};
@@ -519,7 +520,7 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) flight_document_update=fn(a
  flight_hide("visor-instructions",1-(buttons&1));
  flight_hide("controls",1-(buttons&1));
  flight_hide(instrument,1-(buttons&1));
- flight_instrument_accessibility(instrument);
+ flight_instrument_accessibility();
  flight_hide("entry-keys",1-(buttons>>2&1));
  flight_hide("flight-keys",1-(buttons>>3&1));
  buttons
