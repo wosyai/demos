@@ -799,7 +799,7 @@ function useNearbyEquipment(){
  receiveFixtureAction(engine.context_action());
 }
 syncDesktopHint();
-function clearPointers(){pointerPolicy?.pointer_reset();stickNodes.forEach(resetStickVisual);invalidatePresentedPick();}
+function clearPointers(){pointerPolicy?.pointer_reset();menuPolicy?.flight_thumb_style(-1,0,0,0);invalidatePresentedPick();}
 function tryEquipment(clientX,clientY){
  if(!sceneRender.selection(0,active,canPlay(),!!lastPickCamera))return;
  const bounds=canvas.getBoundingClientRect(),shown=lastPickCamera.rect;
@@ -845,7 +845,7 @@ const inputReceipts=[
  ()=>failRequiredAsset(2,Error("Cannot register the current native pointer.")),
  (_operation,x,y)=>tryEquipment(x,y),
  (zone,id)=>stickNodes[zone].setPointerCapture(id),
- (zone,_value,at)=>{resetStickVisual(stickNodes[zone]);engine.input_release_at(zone,at);},
+ (zone,_value,at)=>{menuPolicy.flight_thumb_style(zone,0,0,0);engine.input_release_at(zone,at);},
  ()=>document.exitPointerLock(),
  ()=>clear(),
  ()=>sendEscape(3),
@@ -860,13 +860,8 @@ function nativePointerMove(e){
 function nativePointerRelease(e,up){
  pointerPolicy?.pointer_release_receipt(e.pointerType==="touch",up,e.pointerId,e.clientX,e.clientY);
 }
-function resetStickVisual(node){
- node.style.removeProperty("--stick-x");node.style.removeProperty("--stick-y");
-}
 function applyThumb(zone,width,x,y,cssX,cssY,at){
- const node=stickNodes[zone];
- node.style.setProperty("--stick-x",`${cssX}px`);
- node.style.setProperty("--stick-y",`${cssY}px`);
+ menuPolicy.flight_thumb_style(zone,1,cssX,cssY);
  engine.input_stick_at(zone,width,x,y,at);
 }
 function nativeThumbInput(zone,event,action){

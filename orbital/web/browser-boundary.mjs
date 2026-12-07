@@ -3148,7 +3148,7 @@ export function nativeDocument(document){
   },
   style_keyword(p,n,v,w,k,m){
    const style=element(p,n).style,name=read(v,w),value=read(k,m);
-   if(!/^[a-z][a-z-]*$/.test(name)||!/^(?:auto|none|normal|inherit|initial|unset)?$/.test(value))
+   if(!/^(?:--)?[a-z][a-z-]*$/.test(name)||!/^(?:auto|none|normal|inherit|initial|unset)?$/.test(value))
     throw new RangeError("Invalid native document style keyword");
    if(style.getPropertyValue(name)!==value){
     if(value)style.setProperty(name,value);else style.removeProperty(name);
@@ -3156,7 +3156,7 @@ export function nativeDocument(document){
   },
   style_number(p,n,v,w,value,unit){
    const style=element(p,n).style,name=read(v,w);
-   if(!/^[a-z][a-z-]*$/.test(name)||!Number.isFinite(value)||(unit!==0&&unit!==1&&unit!==2))
+   if(!/^(?:--)?[a-z][a-z-]*$/.test(name)||!Number.isFinite(value)||(unit!==0&&unit!==1&&unit!==2))
     throw new RangeError("Invalid native document style number");
    const css=String(value)+["","%","px"][unit];
    if(style.getPropertyValue(name)!==css)style.setProperty(name,css);

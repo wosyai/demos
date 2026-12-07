@@ -278,3 +278,30 @@ for(const state of [0,1,2])
    }
   }
 console.log('PASS WOSY hologram route has identical style, placement, motion and shortcut rules',controlRoutes);
+{
+const {nativeDocument}=await import('../web/browser-boundary.mjs');
+const styleRows=new Map();
+for(const id of ['move-stick','elevation-stick']){
+ const values=new Map(),styles={values,getPropertyValue:key=>values.get(key)??'',
+  setProperty:(key,value)=>values.set(key,value),removeProperty:key=>values.delete(key)};
+ styleRows.set(id,{style:styles});
+}
+const surface=nativeDocument({documentElement:{},getElementById:id=>styleRows.get(id)});
+const styleModule=await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM??
+ new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{
+ ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:surface.imports.native_document,
+ menu_view:{text(){},integer(){}},menu_layout_view:adapter.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}
+});
+const sticks=styleModule.instance.exports;
+surface.attach(sticks.memory);sticks._start();
+sticks.flight_thumb_style(0,1,12.125,-8.0625);
+sticks.flight_thumb_style(1,1,0,38.75);
+assert.deepEqual([...styleRows.get('move-stick').style.values],[['--stick-x','12.125px'],['--stick-y','-8.0625px']]);
+assert.deepEqual([...styleRows.get('elevation-stick').style.values],[['--stick-x','0px'],['--stick-y','38.75px']]);
+sticks.flight_thumb_style(0,0,0,0);
+assert.equal(styleRows.get('move-stick').style.values.size,0);
+assert.equal(styleRows.get('elevation-stick').style.values.size,2);
+sticks.flight_thumb_style(-1,0,0,0);
+assert.equal(styleRows.get('elevation-stick').style.values.size,0);
+console.log('PASS WOSY owns exact thumb CSS property routing and one-or-both reset');
+}
