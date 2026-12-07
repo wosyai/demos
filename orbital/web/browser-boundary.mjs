@@ -230,6 +230,7 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   (_,factor,units)=>gl.polygonOffset(factor,units),
   (_,near,far)=>gl.depthRange(near,far),
   (_,compare)=>gl.depthFunc(compare),
+  (index,x,y,z,w)=>gl.vertexAttrib4f(index,x,y,z,w),
  ];
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
@@ -241,7 +242,7 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
    const uniform=(opcode>=1&&opcode<=4)||(opcode>=6&&opcode<=8);
    if(!command||(resource&&!(slot in resources))||(uniform&&!(slot in locations)))
     throw new RangeError("Invalid native WebGL opcode or slot");
-   return command(resource?slot:(locations[slot]??null),x,y,z,w);
+   return command(resource||opcode===22?slot:(locations[slot]??null),x,y,z,w);
   },
   defineUniform(slot,name){
    if(slot<0||slot>=256||slot in locations)throw new RangeError("Invalid native WebGL location declaration");

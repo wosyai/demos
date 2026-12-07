@@ -208,7 +208,7 @@ function program(a,b) {
  }
  gl.linkProgram(p);
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
- return {p, depthClip:gl.getUniformLocation(p,"depthClip"), eye:gl.getUniformLocation(p,"eye"), basis:gl.getUniformLocation(p,"basis"), optics:gl.getUniformLocation(p,"optics"), roll:gl.getUniformLocation(p,"roll"), eva:gl.getUniformLocation(p,"eva"), armPose:gl.getUniformLocation(p,"armPose")};
+ return {p, depthClip:gl.getUniformLocation(p,"depthClip"), eye:gl.getUniformLocation(p,"eye"), basis:gl.getUniformLocation(p,"basis"), optics:gl.getUniformLocation(p,"optics"), roll:gl.getUniformLocation(p,"roll"), eva:gl.getUniformLocation(p,"eva")};
 }
 const coarseShadow=matchMedia("(pointer:coarse)").matches;
 const maxShadow=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):1024;
@@ -307,28 +307,19 @@ function uploadIndexedBatch(p,n,e,ne,kind,base,start){
  return transferNative[transfer]();
 }
 function meshes(program,eva,hullCamera=null,stationView=false){
- // The body uses an integer joint default in generic slot 3. Station
- // VAOs disable that slot, but their shared float shader still reads it.
- gl.vertexAttrib4f(3,0,0,0,1);
- gl.uniform4f(program.armPose,0,0,0,-1);
- gl.bindVertexArray(room.vao);
+ const port=program.meshPort??=nativeWebGLPort(gl,program.p,[],program.meshResources=[]);
+ const resources=program.meshResources;
+ if(resources.length===0)sceneRender.withNativePort(port,sceneRender.meshLocations);
+ resources[0]=room.vao;resources[1]=hull.vao;resources[2]=hatchMesh.vao;resources[3]=networkHull.vao;
  const cameraPresent=Boolean(hullCamera);
  const roomDraw=sceneRender.stationDraw(0,Boolean(room.indices),0,cameraPresent,
   cameraPresent?spacecraftArt.roomVisible(stationView,hullCamera):0);
- if(roomDraw===2)gl.drawElements(gl.TRIANGLES,room.num,gl.UNSIGNED_SHORT,0);
- if(roomDraw===1)gl.drawArrays(gl.TRIANGLES,0,room.num);
  const hasHull=sceneRender.stationDraw(1,0,Boolean(hull.num),cameraPresent,
   cameraPresent?spacecraftArt.hullVisible(hullCamera):0);
  const mask=sceneRender.mesh(eva,hasHull,!!hatchMesh.num,!!networkHull.num,Boolean(hullCamera&&networkHull.art),1,0);
- if(mask&1){gl.bindVertexArray(hull.vao);gl.drawElements(gl.TRIANGLES,hull.num,gl.UNSIGNED_SHORT,0);}
- if(mask&2){gl.bindVertexArray(hatchMesh.vao);gl.drawElements(gl.TRIANGLES,hatchMesh.num,gl.UNSIGNED_SHORT,0);}
- if(mask&12){
-  gl.bindVertexArray(networkHull.vao);
-  if(mask&4){
-   for(const p of spacecraftArt.visible(networkHull.art,hullCamera))
-    gl.drawElements(gl.TRIANGLES,p.count,gl.UNSIGNED_SHORT,sceneRender.uploadOffset(1,p.start));
-  }else gl.drawElements(gl.TRIANGLES,networkHull.num,gl.UNSIGNED_SHORT,0);
- }
+ sceneRender.withNativePort(port,sceneRender.meshCommands,roomDraw,mask,room.num,hull.num,hatchMesh.num,networkHull.num);
+ if(mask&4)for(const part of spacecraftArt.visible(networkHull.art,hullCamera))
+  sceneRender.withNativePort(port,sceneRender.meshRange,part.count,part.start);
 }
 let skyFbo,skyTexture,sceneRender,nativeEffects;
 let fineEarth;

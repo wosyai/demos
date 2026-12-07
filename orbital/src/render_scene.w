@@ -314,6 +314,27 @@ i32(i32,i32,i32,i32,i32,i32,i32) scene_mesh=fn(eva,hull,hatch,network,view,stati
  (if(eva!=0&&network!=0){if(view!=0){4}else{8}}else{0})+
  (if(static_only==0){if(eva!=0&&imported_arm!=0){16}else{32}}else{0})
 };
+u8[7] mesh_uniform_name=[97,114,109,80,111,115,101];
+unit() scene_mesh_locations=fn{
+ unsafe{native_gl.define_uniform(&?mesh_uniform_name[0],7,0);};
+};
+unit(i32,i32,i32) draw_indexed_mesh=fn(slot,count,offset){
+ native_gl.execute(9,slot,0.0,0.0,0.0,0.0);
+ native_gl.execute(14,0,4.0,core.sint_to_float<f64>(count),5123.0,core.sint_to_float<f64>(offset));
+};
+unit(i32,i32,i32,i32,i32,i32) scene_mesh_commands=fn(room_mode,mask,room_count,hull_count,hatch_count,network_count){
+ # The shared float shader still reads generic joint slot 3 when its array is disabled.
+ native_gl.execute(22,3,0.0,0.0,0.0,1.0);
+ native_gl.execute(4,0,0.0,0.0,0.0,-1.0);
+ if(room_mode==2){draw_indexed_mesh(0,room_count,0);}else{
+  native_gl.execute(9,0,0.0,0.0,0.0,0.0);
+  if(room_mode==1){native_gl.execute(13,0,4.0,0.0,core.sint_to_float<f64>(room_count),0.0);};
+ };
+ if((mask&1)!=0){draw_indexed_mesh(1,hull_count,0);};
+ if((mask&2)!=0){draw_indexed_mesh(2,hatch_count,0);};
+ if((mask&4)!=0){native_gl.execute(9,3,0.0,0.0,0.0,0.0);}
+ else{if((mask&8)!=0){draw_indexed_mesh(3,network_count,0);};};
+};
 i32 rack_mask=0;
 bool(i64,i64,i64,i64) rack_bank=fn(tick,period,offset,on){
  i64 shifted=tick%period+offset;
@@ -645,6 +666,9 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32,f64,f64,f64) scene_upload_receipt=fn(words,i
  }}}}
 };
 f64(i32,i32) scene_upload_offset=fn(lane,entry){core.sint_to_float<f64>(entry)*(if(lane==0){32.0}else{2.0})};
+unit(i32,i32) scene_mesh_range=fn(count,start){
+ native_gl.execute(14,0,4.0,core.sint_to_float<f64>(count),5123.0,scene_upload_offset(1,start));
+};
 unit(i32,i32,i32) scene_upload_commit=fn(kind,words,indices){
  if(scene_upload_actuator(kind)<0&&scene_upload_batch(kind)==0){
   room_upload_vertices=words/8;room_upload_indices=indices;

@@ -47,6 +47,27 @@ const render=await bindSceneRenderPolicy(readFileSync(renderScenePath));
   ]);
  }
 }
+{
+ const observed=[],program={},resources=[{},{},{},{}];
+ const gl=Object.fromEntries(['vertexAttrib4f','uniform4f','bindVertexArray','drawArrays','drawElements'].map(
+  op=>[op,(...args)=>observed.push([op,...args])]));
+ gl.getUniformLocation=(owner,name)=>{assert.equal(owner,program);assert.equal(name,'armPose');return 61;};
+ const port=nativeWebGLPort(gl,program,[],resources);
+ render.withNativePort(port,render.meshLocations);
+ const reset=[['vertexAttrib4f',3,0,0,0,1],['uniform4f',61,0,0,0,-1]];
+ const bind=slot=>['bindVertexArray',resources[slot]];
+ const indices=(n,offset=0)=>['drawElements',4,n,5123,offset];
+ for(const roomMode of [0,1,2])for(const mask of [0,1,2,3,4,7,8,11]){
+  render.withNativePort(port,render.meshCommands,roomMode,mask,9,12,15,18);
+  assert.deepEqual(observed.splice(0),[
+   ...reset,bind(0),...(roomMode===2?[indices(9)]:roomMode===1?[['drawArrays',4,0,9]]:[]),
+   ...(mask&1?[bind(1),indices(12)]:[]),...(mask&2?[bind(2),indices(15)]:[]),
+   ...(mask&4?[bind(3)]:mask&8?[bind(3),indices(18)]:[]),
+  ]);
+ }
+ render.withNativePort(port,render.meshRange,18,17);
+ assert.deepEqual(observed,[indices(18,34)]);
+}
 // Exercise the actual WASM producer and the generic WebGL port, not a mock
 // WOSY command stream. A second target must not retain the first program.
 for(const identity of ['scene program','sky program']){
