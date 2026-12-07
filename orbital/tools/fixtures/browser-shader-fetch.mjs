@@ -11,7 +11,7 @@ globalThis.fetch=function(input,init){
 };
 
 const source=await readFile(new URL("../../components/flight_session/src/opening_shell.w",import.meta.url),"utf8");
-const declared=new Map(Array.from(source.matchAll(/slot==(\d+)\)\{opening_publish_asset_name\("(web\/shaders\/[^"]+)"\)/g),
+const declared=new Map(Array.from(source.matchAll(/slot==(\d+)\)\{opening_publish_asset_name\("((?:web|assets)\/[^"]+)"\)/g),
  ([,slot,path])=>[Number(slot),path]));
 export const shaderResource=slot=>{
  const path=declared.get(slot);

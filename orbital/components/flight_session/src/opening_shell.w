@@ -63,7 +63,7 @@ unit(std.utf8) opening_publish_asset_name=fn(path){
 };
 i32() opening_asset_count=fn{18};
 i32() opening_shader_count=fn{14};
-i32() opening_resource_count=fn{79};
+i32() opening_resource_count=fn{84};
 unit(i32) opening_asset_name=fn(slot){
  if(slot==0){opening_publish_asset_name("wasm/engine.wasm");};
  if(slot==1){opening_publish_asset_name("wasm/mission.wasm");};
@@ -144,6 +144,11 @@ unit(i32) opening_asset_name=fn(slot){
  if(slot==76){opening_publish_asset_name("web/shaders/apollo-woven-suit-fragment-variant-8.glsl");};
  if(slot==77){opening_publish_asset_name("web/shaders/apollo-woven-suit-fragment-variant-9.glsl");};
  if(slot==78){opening_publish_asset_name("web/shaders/apollo-woven-suit-fragment-2.glsl");};
+ if(slot==79){opening_publish_asset_name("assets/earth-detail/");};
+ if(slot==80){opening_publish_asset_name("assets/art/kenney-apple.glb");};
+ if(slot==81){opening_publish_asset_name("assets/woby-original-chalk.webp");};
+ if(slot==82){opening_publish_asset_name("assets/wosy-original-semibold.woff2");};
+ if(slot==83){opening_publish_asset_name("assets/wosy-original-annotation.woff2");};
 };
 i32(i32) opening_resource_version=fn(slot){
  if(slot==34){2}else{if(slot==36){2}else{if(slot==38){1}else{if(slot==39){2}else{if(slot==40){1}else{if(slot==41){1}else{0}}}}}}

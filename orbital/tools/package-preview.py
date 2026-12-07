@@ -115,7 +115,7 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     ],cwd=root,text=True))
     if len(set(resource_names))!=len(resource_names):
         raise ValueError('Duplicate resource names in the opening selector')
-    if any(not re.fullmatch(r'(?:(?:assets|wasm)/[a-z0-9_.-]+|web/shaders/[A-Za-z0-9_.-]+\.glsl)',name) for name in resource_names):
+    if any(not re.fullmatch(r'(?:assets/(?:[a-z0-9_][a-z0-9_.-]*/)*[a-z0-9_][a-z0-9_.-]*/?|wasm/[a-z0-9_.-]+|web/shaders/[A-Za-z0-9_.-]+\.glsl)',name) for name in resource_names):
         raise ValueError('Invalid resource names in the opening selector')
     def emit(logical):
         if logical in done:return done[logical]['url']
@@ -148,7 +148,12 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
             source=TOKEN.sub(rewrite,source)
             if logical==entry:
                 if source.count('data-wosy-assets=""')!=1:raise ValueError('Expected exactly one native resource table slot')
-                table=json.dumps({name:'./'+emit(name) for name in resource_names},separators=(',',':'))
+                def resource_url(name):
+                    if name=='assets/'+TILES:
+                        for tile in tiles:emit('assets/'+tile)
+                        return './'+tile_prefix
+                    return './'+emit(name)
+                table=json.dumps({name:resource_url(name) for name in resource_names},separators=(',',':'))
                 source=source.replace('data-wosy-assets=""','data-wosy-assets="'+escape(table,quote=True)+'"')
                 if source.count('data-wosy-shell=""')!=1:raise ValueError('Expected exactly one opening selector slot')
                 source=source.replace('data-wosy-shell=""','data-wosy-shell="'+base64.b64encode(shell).decode('ascii')+'"')

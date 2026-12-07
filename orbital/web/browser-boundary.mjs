@@ -1164,7 +1164,7 @@ export function createVisorInstrument(gl,program,{fitText,art,canvasFactory=()=>
 
 // Ground truth is the same VIIRS acquisition at two scales. Only the visible
 // fine luminance pages live on the GPU; the base photograph owns global color.
-export function earthDetail(gl,program,invalidate,query,residency) {
+export function earthDetail(gl,program,invalidate,query,residency,tileMount) {
  const raster=fine=>[0,1,2,3].map(lane=>residency.raster(fine,lane));
  const fineRaster=raster(1),[S,slots,levels]=fineRaster,unit=8;
  const resizeQuality=["pixelated","low","medium","high"][residency.raster(1,4)];
@@ -1231,7 +1231,6 @@ export function earthDetail(gl,program,invalidate,query,residency) {
      if(candidate)gl.deleteTexture(candidate);
    }
  }
- const tileMount=new URL("../assets/earth-detail/",import.meta.url);
  function load(layer,id,key) {
    const image=new Image();
    const finish=(status)=>{
@@ -2373,7 +2372,7 @@ export async function initApple(gl,program,view,radius,policy,resource) {
  let renderer;
  const pending=new Map();
  try {
-  const response=await fetch(new URL('../assets/art/kenney-apple.glb',import.meta.url),{signal:AbortSignal.timeout(policy.applePolicy(0,0))});
+  const response=await fetch(resource(80),{signal:AbortSignal.timeout(policy.applePolicy(0,0))});
   if(!response.ok)throw Error('Apple asset was not available.');
   const model=openApple(await response.arrayBuffer(),radius,policy);
   for(const image of model.images)pending.set(image,await createImageBitmap(model.image(image),{colorSpaceConversion:'none'}));
@@ -2522,15 +2521,10 @@ export function supportsWosyWall(canvas,gl){
    typeof canvas.requestPaint==='function' &&
    typeof canvas.getElementImageDefaultSize==='function';
 }
-const chalkAssets=Object.freeze({
-  woby:new URL("../assets/woby-original-chalk.webp",import.meta.url),
-  sans:new URL("../assets/wosy-original-semibold.woff2",import.meta.url),
-  annotation:new URL("../assets/wosy-original-annotation.woff2",import.meta.url)
-});
-export async function prepareChalkAssets({loadFont,loadImage,timeout}){
+export async function prepareChalkAssets({loadFont,loadImage,timeout,resource}){
  let timer;
  try {
-  const all=Promise.all([loadFont('Plaque Wosy Sans',chalkAssets.sans,0),loadFont('Plaque Wosy Annotation',chalkAssets.annotation,1),loadImage(chalkAssets.woby)]);
+  const all=Promise.all([loadFont('Plaque Wosy Sans',resource(82),0),loadFont('Plaque Wosy Annotation',resource(83),1),loadImage(resource(81))]);
   const [, , woby]=await Promise.race([all,new Promise((_,reject)=>{
    timer=setTimeout(()=>reject(Error("The Wosy chalkboard art did not finish loading.")),timeout);
   })]);
@@ -2549,7 +2543,7 @@ export async function initWosyWall(canvas,gl,program,view,refresh,{policy,focuse
  canvas.height=policy.wasm.plaque_pixels(0,canvas.clientHeight);
  canvas.setAttribute('content','drawable');
  const mascot=await prepareChalkAssets({
-  timeout:policy.wasm.plaque_page_recipe(0,0,1),
+  resource,timeout:policy.wasm.plaque_page_recipe(0,0,1),
   async loadFont(name,src,slot){
    const font=new FontFace(name,`url("${src.href}") format("woff2")`,{weight:String(policy.wasm.plaque_binding(2,slot))});
    await font.load();document.fonts.add(font);
@@ -2892,7 +2886,7 @@ export function nativeResourcePort(){
     produce(...args);
     if(observed===null||!Object.hasOwn(resources,observed))throw new ReferenceError("Unknown native resource");
     const path=resources[observed];
-    if(typeof path!=="string"||!/^\.\/[a-z0-9][a-z0-9_.-]*$/i.test(path))throw new TypeError("Invalid native resource path");
+    if(typeof path!=="string"||!/^\.\/[a-z0-9][a-z0-9_.-]*\/?$/i.test(path))throw new TypeError("Invalid native resource path");
     return new URL(path,base);
    }finally{observed=null;}
   }

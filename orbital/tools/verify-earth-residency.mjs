@@ -119,7 +119,7 @@ const gl=new Proxy({TEXTURE0:33000,NO_ERROR:0,CONTEXT_LOST_WEBGL:0x9242,
 });
 const row=new Float64Array(19);
 row.fill(-1,1,10);
-const texture=earthDetail(gl,{},()=>{invalidations++;},()=>({row,scanned:true}),fixture);
+const texture=earthDetail(gl,{},()=>{invalidations++;},()=>({row,scanned:true}),fixture,new URL("../assets/earth-detail/",import.meta.url));
 row[1]=3;row[2]=4;texture.update(844);
 assert.equal(pending.length,2);
 assert(pending[0].uri.endsWith('/earth-detail/00-03.avif'));

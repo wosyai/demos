@@ -18,9 +18,10 @@ for name in sorted(js):
         raise SystemExit(f"GPU program embedded in native JavaScript: {name}")
     if re.search(r"\beval\s*\(|\bnew\s+Function\s*\(",source):
         raise SystemExit(f"Executable text in native JavaScript: {name}")
-refs={ref for name in js for ref in re.findall(r'["\']\./shaders/([^"\']+\.glsl)["\']',(ROOT/name).read_text())}
+    if re.search(r"["'](?:\.{1,2}/)+(?:assets|wasm|shaders)/",source):
+        raise SystemExit(f"Application resource path embedded in native JavaScript: {name}")
 opening=(ROOT/"components/flight_session/src/opening_shell.w").read_text(encoding="utf-8")
-refs.update(re.findall(r'"web/shaders/([A-Za-z0-9_.-]+\.glsl)"',opening))
+refs=set(re.findall(r'"web/shaders/([A-Za-z0-9_.-]+\.glsl)"',opening))
 actual={p.name for p in (ROOT/"web/shaders").glob("*.glsl")}
 if refs!=actual:
     raise SystemExit(f"Orphaned or missing authored shader: {sorted(refs^actual)}")

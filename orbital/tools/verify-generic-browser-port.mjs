@@ -50,6 +50,8 @@ assert.deepEqual(urls,["https://example.invalid/data?x=17&series=profiles"]);
 const base="https://example.invalid/data/";
 const dataset=instance.exports.plot_dataset;
 assert.equal(resource.resolve({"data/samples.csv":"./samples.74f1.csv"},base,dataset).href,"https://example.invalid/data/samples.74f1.csv");
+const directory=resource.resolve({"data/samples.csv":"./series.f601/"},base,dataset);
+assert.equal(new URL("part-1.csv",directory).href,"https://example.invalid/data/series.f601/part-1.csv");
 assert.throws(()=>resource.resolve({},base,dataset),ReferenceError);
 assert.throws(()=>resource.resolve({"data/samples.csv":"../samples.csv"},base,dataset),TypeError);
 assert.throws(()=>resource.resolve({"data/samples.csv":"https://example.invalid/samples.csv"},base,dataset),TypeError);
