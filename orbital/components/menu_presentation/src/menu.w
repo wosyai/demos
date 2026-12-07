@@ -552,20 +552,21 @@ unit() flight_instrument_accessibility=fn{
   flight_aria("flight-instrument","live","off");
  };
 };
-unit(std.utf8,std.utf8,f64) flight_style_pixel=fn(id,property,value){
+unit(std.utf8,f64) telemetry_style_pixel=fn(property,value){
+ std.utf8 id="flight-instrument";
  unsafe{flight_document.style_number(id.data,core.int_trunc<u32>(id.length),property.data,core.int_trunc<u32>(property.length),value,2);};
 };
-unit(std.utf8,std.utf8,std.utf8) flight_style_keyword=fn(id,property,value){
+unit(std.utf8,std.utf8) telemetry_style_keyword=fn(property,value){
+ std.utf8 id="flight-instrument";
  unsafe{flight_document.style_keyword(id.data,core.int_trunc<u32>(id.length),property.data,core.int_trunc<u32>(property.length),value.data,core.int_trunc<u32>(value.length));};
 };
 unit(i32,f64,f64,f64) flight_telemetry_position=fn(enabled,x,y,w){
- std.utf8 node_id="flight-instrument";
  if(enabled!=0){
-  flight_style_pixel(node_id,"left",x);flight_style_pixel(node_id,"top",y);flight_style_pixel(node_id,"width",w);
-  flight_style_keyword(node_id,"right","auto");flight_style_keyword(node_id,"bottom","auto");flight_style_keyword(node_id,"max-width","none");
+  telemetry_style_pixel("left",x);telemetry_style_pixel("top",y);telemetry_style_pixel("width",w);
+  telemetry_style_keyword("right","auto");telemetry_style_keyword("bottom","auto");telemetry_style_keyword("max-width","none");
  }else{
-  flight_style_keyword(node_id,"left","");flight_style_keyword(node_id,"top","");flight_style_keyword(node_id,"width","");
-  flight_style_keyword(node_id,"right","");flight_style_keyword(node_id,"bottom","");flight_style_keyword(node_id,"max-width","");
+  telemetry_style_keyword("left","");telemetry_style_keyword("top","");telemetry_style_keyword("width","");
+  telemetry_style_keyword("right","");telemetry_style_keyword("bottom","");telemetry_style_keyword("max-width","");
  };
 };
 std.utf8(i32) flight_boolean=fn(flag){if(flag!=0){"true"}else{"false"}};
