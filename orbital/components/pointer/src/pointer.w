@@ -358,6 +358,15 @@ i32(i32,i32,i32,i32,f64,f64) contact_event=fn(op,native,active,up,x,y){
  else{if(op==7){mouse_input(1,0,roster.free_count(),active,0,0.0,0.0)}
  else{if(op==8){mouse_input(2,native,roster.touch_count(),0,0,x,y)}else{0}}}}}}}}
 };
+unit(i32,i32,i32,i32,i32,i32,f64) pointer_roster_route=fn(down,active,touch,surface,thumb,native,at){
+ if(down==0){contact_event(2,native,0,0,0.0,0.0);}
+ else{if(touch_roster_admit(active,touch,surface,thumb)!=0){
+  if(contact_event(1,native,0,0,0.0,0.0)<0){browser.event_output(11,0,0.0,at);};
+ };};
+};
+unit() pointer_reset=fn{
+ wheel_cancel();pointer_event(0,0,0,0.0,0.0,0.0,0.0);
+};
 unit(i32,i32,i32,i32,i32,i32,i32,f64,f64,f64) pointer_press_route=fn(active,button,touch,mouse,playing,locked,native,x,y,at){
  i32 room=contact_event(7,0,active,0,0.0,0.0);
  i32 action=pointer_press(active,button,touch,mouse,room,playing,locked);

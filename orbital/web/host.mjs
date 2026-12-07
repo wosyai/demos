@@ -1,5 +1,5 @@
 import {nativeBootExports,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
-import {nativeDownload,requireNativeFunctions,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,createPointerContacts,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
+import {nativeDownload,requireNativeFunctions,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
 let warningDocument,missionDocument;
@@ -121,7 +121,7 @@ for(const [kind,button] of Object.entries(plaqueActions)){
  let grace=0;
  const slot=Object.keys(plaqueActions).indexOf(kind);
  const dispatch=(op,event)=>plaquePolicy?.wasm.plaque_dispatch(op,slot,event?.pointerId??0,
-  !!event?.isPrimary,pointerContacts.touchCount(),event?.pointerType==="touch",
+  !!event?.isPrimary,pointerPolicy?.active_touches()??0,event?.pointerType==="touch",
   active,phase(),event?.detail??0,event?.clientX??0,event?.clientY??0)??0;
  function release(){clearTimeout(grace);grace=0;dispatch(5);}
  button.addEventListener("pointerdown",event=>{
@@ -321,7 +321,6 @@ function gesture(command,value=0,now=performance.now()){
  return startup?.flight_gesture(command,value,now)??0;
 }
 let pointerPolicy=null;
-const pointerContacts=createPointerContacts(()=>pointerPolicy,()=>failRequiredAsset(2,Error("Cannot register the current native pointer.")));
 const reducedCameraMotion=matchMedia("(prefers-reduced-motion: reduce)");
 
 let markerPolicy=null, markerOverride=0;
@@ -922,7 +921,7 @@ function useNearbyEquipment(){
  receiveFixtureAction(engine.context_action());
 }
 syncDesktopHint();
-function clearPointers(){pointerPolicy?.wheel_cancel();pointerContacts.clear();stickNodes.forEach(resetStickVisual);invalidatePresentedPick();}
+function clearPointers(){pointerPolicy?.pointer_reset();stickNodes.forEach(resetStickVisual);invalidatePresentedPick();}
 function tryEquipment(clientX,clientY){
  if(!sceneRender.selection(0,active,canPlay(),!!lastPickCamera))return;
  const bounds=canvas.getBoundingClientRect(),shown=lastPickCamera.rect;
@@ -941,9 +940,9 @@ function tryEquipment(clientX,clientY){
  }
 }
 function nativeTouchRosterDown(e){
- if(pointerPolicy?.touch_roster_admit(active,e.pointerType==="touch",e.target===canvas,!!e.target?.closest?.(".thumb-zone")))pointerContacts.touchDown(e.pointerId);
+ pointerPolicy?.pointer_roster_route(1,active,e.pointerType==="touch",e.target===canvas,!!e.target?.closest?.(".thumb-zone"),e.pointerId,e.timeStamp);
 }
-function nativeTouchRosterUp(e){pointerContacts.touchUp(e.pointerId);}
+function nativeTouchRosterUp(e){pointerPolicy?.pointer_roster_route(0,0,0,0,0,e.pointerId,e.timeStamp);}
 function clear(){engine?.input_clear();clearPointers();}
 function nativeWheel(e){
  if(!pointerPolicy)return;

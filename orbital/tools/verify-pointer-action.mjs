@@ -15,9 +15,10 @@ for(let mask=0;mask<128;mask++){
  lockedResult=lockAccepted;
  for(const phase of [0,2,3])for(const cancelable of [0,1])for(const up of [0,1]){
   for(const x of [101,160]){
-   reset(test);reset(previous);previous.desktop_capture(3,0,1,1);test.desktop_capture(3,0,1,1);
+   test.pointer_reset();reset(previous);previous.desktop_capture(3,0,1,1);test.desktop_capture(3,0,1,1);
    const id=19,x0=100,y0=150,at=10;
-   if(touch){previous.contact_event(1,id,0,0,0,0);test.contact_event(1,id,0,0,0,0);}
+   if(touch){previous.contact_event(1,id,0,0,0,0);test.pointer_roster_route(1,1,1,1,0,id,at);
+    assert.equal(test.active_touches(),previous.active_touches());}
    clear();
    const room=previous.contact_event(7,0,active,0,0,0)===1;
    const press=previous.pointer_press(active,nonPrimary,touch,mouse,Number(room),playing,locked);
@@ -41,7 +42,8 @@ for(let mask=0;mask<128;mask++){
    test.pointer_move_route(touch,cancelable,phase,id,x,y0,at+2);
    assert.deepEqual(actual,expected,["move",mask,x]);
    clear();
-   if(touch){previous.contact_event(2,id,0,0,0,0);test.contact_event(2,id,0,0,0,0);}
+   if(touch){previous.contact_event(2,id,0,0,0,0);test.pointer_roster_route(0,0,0,0,0,id,at+3);
+    assert.equal(test.active_touches(),previous.active_touches());}
    const route=previous.contact_event(6,id,touch,0,0,0);
    const released=route===1?previous.contact_event(5,id,0,up,x,y0):route===2?previous.mouse_input(up?4:5,id,0,0,0,x,y0):0;
    if(released===1)expected.push([12,0,x,y0]);
