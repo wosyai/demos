@@ -214,6 +214,8 @@ i32(i32,i32,i32,i32,i32) opening_failure=fn(operation,branded,selector_error,ins
 # OWNERSHIP: Browser effects consume literal UTF-8 synchronously; WOSY owns
 # OWNERSHIP: Every target, opening transition and message. No browser address is retained.
 opening_doc=extern wasm "native_document" {
+ unsafe unit(i32,i32,*?u8,i32,*?u8,i32) listen;
+ unsafe unit(i32,i32,i32,*?u8,i32,i32) listen_global_options;
  unsafe unit(*?u8,i32) title;
  unsafe unit(*?u8,i32,*?u8,i32) text;
  unsafe unit(*?u8,i32,*?u8,i32,*?u8,i32) aria;
@@ -224,6 +226,25 @@ opening_doc=extern wasm "native_document" {
  unsafe unit(i32,i32,*?u8,i32) stage_text;
  unit(i32,i32,i32,i32) broadcast_pairs;
  unsafe i32(*?u8,i32,*?u8,i32) root_data_equals;
+};
+# OWNERSHIP: Opening owns the exact plaque listener topology before flight assets can load.
+std.utf8[3] opening_plaque_ids=["wosy-plaque-link","wosy-start-action","wosy-controls-action"];
+std.utf8[9] opening_plaque_edges=["focus","blur","pointerenter","pointerleave","pointerdown","pointermove","pointercancel","pointerup","click"];
+i32[9] opening_plaque_operations=[7,7,7,7,0,1,2,3,4];
+unit(i32) opening_plaque_events=fn(index){
+ if(index>=0&&index<27){
+  i32 slot=index/9; i32 column=index%9;
+  u64 lane=core.int_extend<u64>(column);
+  i32 operation=opening_plaque_operations[lane];
+  std.utf8 event=opening_plaque_edges[lane];
+  if(column>=5&&column<=7){
+   unsafe{opening_doc.listen_global_options(0,slot,operation,event.data,core.int_trunc<i32>(event.length),1);};
+  }else{
+   std.utf8 id=opening_plaque_ids[core.int_extend<u64>(slot)];
+   unsafe{opening_doc.listen(slot,operation,id.data,core.int_trunc<i32>(id.length),event.data,core.int_trunc<i32>(event.length));};
+  };
+  opening_plaque_events(index+1);
+ };
 };
 unit(std.utf8) opening_title=fn(value){
  unsafe{opening_doc.title(value.data,core.int_trunc<i32>(value.length));};

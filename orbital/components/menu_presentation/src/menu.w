@@ -506,19 +506,20 @@ flight_document=extern wasm "native_document" {
  unsafe unit(*?u8,u32,*?u8,u32,*?u8,u32) style_keyword;
  unsafe unit(*?u8,u32,*?u8,u32,f64,i32) style_number;
 };
-unit(std.utf8,i32,i32,std.utf8) flight_register_event=fn(id,event_slot,operation,event){
+unit(std.utf8,i32,i32) flight_register_click=fn(id,event_slot,operation){
+ std.utf8 event="click";
  unsafe{flight_document.listen(event_slot,operation,id.data,core.int_trunc<u32>(id.length),event.data,core.int_trunc<u32>(event.length));};
 };
 unit() flight_command_document=fn{
- flight_register_event("menu",0,7,"click");
- flight_register_event("resume",0,8,"click");
- flight_register_event("pause-options",0,17,"click");
- flight_register_event("pause-controls",0,18,"click");
- flight_register_event("pause-back",0,19,"click");
- flight_register_event("pause-restart",0,6,"click");
- flight_register_event("start",0,4,"click");
- flight_register_event("training",1,4,"click");
- flight_register_event("reentry",2,4,"click");
+ flight_register_click("menu",0,7);
+ flight_register_click("resume",0,8);
+ flight_register_click("pause-options",0,17);
+ flight_register_click("pause-controls",0,18);
+ flight_register_click("pause-back",0,19);
+ flight_register_click("pause-restart",0,6);
+ flight_register_click("start",0,4);
+ flight_register_click("training",1,4);
+ flight_register_click("reentry",2,4);
 };
 unit(i32,i32,std.utf8) keyboard_register_global=fn(action,edge,event){
  unsafe{flight_document.listen_global(0,action,edge,event.data,core.int_trunc<u32>(event.length));};
@@ -535,16 +536,16 @@ unit(i32,i32,std.utf8,i32) canvas_input_listener=fn(action,edge,event,options){
  std.utf8 surface_id=if(action==6){"move-stick"}else{if(action==7){"elevation-stick"}else{"view"}};
  unsafe{flight_document.listen_options(action,edge,surface_id.data,core.int_trunc<u32>(surface_id.length),event.data,core.int_trunc<u32>(event.length),options);};
 };
-unit(i32,i32,std.utf8) flight_register_capture=fn(slot,operation,event){
- unsafe{flight_document.listen_global_options(0,slot,operation,event.data,core.int_trunc<u32>(event.length),1);};
+unit(std.utf8) canvas_roster_release=fn(event){
+ unsafe{flight_document.listen_global_options(0,5,0,event.data,core.int_trunc<u32>(event.length),1);};
 };
 unit() canvas_input_bindings=fn{
  std.utf8 container="wosy-application";
  std.utf8 press="pointerdown";
  unsafe{flight_document.listen_options(4,0,container.data,core.int_trunc<u32>(container.length),press.data,core.int_trunc<u32>(press.length),1);};
- flight_register_capture(5,0,"pointerup");
- flight_register_capture(5,0,"pointercancel");
- flight_register_capture(5,0,"lostpointercapture");
+ canvas_roster_release("pointerup");
+ canvas_roster_release("pointercancel");
+ canvas_roster_release("lostpointercapture");
  canvas_input_listener(0,0,"wheel",2);
  canvas_input_listener(1,0,"pointerdown",0);
  canvas_input_listener(2,0,"pointermove",0);
@@ -568,22 +569,6 @@ unit() canvas_input_bindings=fn{
   flight_document.listen_global_options(1,8,1,failed.data,core.int_trunc<u32>(failed.length),0);
   flight_document.listen_global_options(1,8,2,changed.data,core.int_trunc<u32>(changed.length),0);
   flight_document.listen_global_options(0,9,0,moved.data,core.int_trunc<u32>(moved.length),0);
- };
-};
-# OWNERSHIP: The document owns plaque presentation event routing and capture.
-unit(i32) plaque_document_bindings=fn(slot){
- if(slot>=0&&slot<3){
-  std.utf8 id=if(slot==0){"wosy-plaque-link"}else{if(slot==1){"wosy-start-action"}else{"wosy-controls-action"}};
-  flight_register_event(id,slot,7,"focus");
-  flight_register_event(id,slot,7,"blur");
-  flight_register_event(id,slot,7,"pointerenter");
-  flight_register_event(id,slot,7,"pointerleave");
-  flight_register_event(id,slot,0,"pointerdown");
-  flight_register_capture(slot,1,"pointermove");
-  flight_register_capture(slot,2,"pointercancel");
-  flight_register_capture(slot,3,"pointerup");
-  flight_register_event(id,slot,4,"click");
-  plaque_document_bindings(slot+1);
  };
 };
 unit() lifecycle_document_bindings=fn{
@@ -708,8 +693,8 @@ unit() timing_document_mount=fn{
  flight_aria("timing-panel","label",timing_document_copy(0,0));
  timing_label("timing-save",timing_document_copy(2,0));
  timing_document_state(0);
- flight_register_event("timing-start",0,0,"click");
- flight_register_event("timing-save",1,0,"click");
+ flight_register_click("timing-start",0,0);
+ flight_register_click("timing-save",1,0);
  flight_hide("timing-panel",0);
 };
 unit() timing_document_start=fn{

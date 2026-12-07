@@ -2997,6 +2997,11 @@ export function renderNativeBootText(document,text,render,...args){
  if(!boot)return;
  return boot.dom.renderProvidedText(text,render,...args);
 }
+export function registerNativeBootEvents(document,consume,produce,...args){
+ const boot=bootResources.get(document);
+ if(!boot)throw new Error("Native boot event port unavailable");
+ return boot.dom.registerEvents(consume,produce,...args);
+}
 const bootInstances=new WeakMap();
 export const nativeBootExports=document=>bootInstances.get(document);
 export async function nativeBoot(document,page,load,search){

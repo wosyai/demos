@@ -1,4 +1,4 @@
-import {nativeBootExports,nativeBootInterlinks,nativeFetchResourcePhase,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
+import {registerNativeBootEvents,nativeBootExports,nativeBootInterlinks,nativeFetchResourcePhase,renderNativeBootText,nativeBootResource,assignNativeSources,nativeDocument,nativeUrlQuery,nativeDOMStyle,bindBrowserEffects,createContactInk,bindDriftPolicy,targetSurface,pickFragment,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,initializeNativePrograms} from "./browser-boundary.mjs";
 import {nativeDownload,requireNativeFunctions,composeShader,interactionSurfaceMix,bindShader,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let glsl3,glsl4,glsl5,glsl8,glsl9,glsl10,glsl12,glslSky;
 let view,skinVertex,depthFS,sunCompare,svs,skyCopyFS;
@@ -19,7 +19,7 @@ const openingDownload=openingBoot?.opening_download_slot;
 const embeddedOpeningFailure=openingBoot?.opening_failure;
 const openingHostStatus=(effect,text="")=>
  renderNativeBootText(document,text,openingBoot?.opening_host_status,effect);
-if(!(openingResource===0||openingResource===1)||typeof openingDownload!=="function"||
+if(!(openingResource===0||openingResource===1)||typeof openingDownload!=="function"||typeof openingBoot?.opening_plaque_events!=="function"||
    !(openingMode===0||openingMode===1)||typeof embeddedOpeningFailure!=="function"){
  const error=openingContractError("The WOSY opening selector did not provide a valid route.");
  publishOpeningError(error,1);
@@ -125,6 +125,7 @@ function plaqueNativeEvent(slot,operation,event){
   releasePlaqueEvent(slot);receive(6);
  }
 }
+registerNativeBootEvents(document,plaqueNativeEvent,openingBoot.opening_plaque_events,0);
 const setOpeningFailure=message=>openingHostStatus(2,message);
 const clearOpening=()=>openingHostStatus(4);
 const gl = canvas.getContext("webgl2", {alpha:false, antialias:false, preserveDrawingBuffer:false});
@@ -1218,7 +1219,6 @@ try{
  menuDOM.attach(menuPolicy.memory);
  nativeStyle.attach(menuPolicy.memory);
  menuPolicy._start();
- menuDOM.registerEvents(plaqueNativeEvent,menuPolicy.plaque_document_bindings,0);
  menuDOM.registerEvents((slot,command,event)=>flightLifecycle(command,slot,event),menuPolicy.flight_command_document);
  const keyboardActions=[flightKeyboard,(event,down)=>{if(escapeKey(event))sendEscape(Number(!down),event);},missionKeyboard];
  menuDOM.registerEvents((slot,edge,event)=>keyboardActions[slot](event,Boolean(edge)),menuPolicy.keyboard_document_bindings);
