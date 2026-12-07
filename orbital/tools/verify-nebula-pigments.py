@@ -3,7 +3,7 @@ from pathlib import Path
 import re,sys
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter, maximum_filter, label as components
+from scipy.ndimage import gaussian_filter, maximum_filter, binary_fill_holes, label as components
 root=Path(__file__).resolve().parent.parent
 h=(root/'tools/render-rack-material-proof.py').read_text().split('root,atlas=map',1)[0].replace('W=H=32','W,H=384,720')
 exec(h)
@@ -37,7 +37,7 @@ def link(fragment):
 program=link(frag)
 assert 'return sky+(1.-sky)*foreground;' in frag
 without_foreground=link(frag.replace('return sky+(1.-sky)*foreground;','return sky;'))
-shadow='float transmission=exp(-1.65*nearer*(mainDepth+.79*forkDepth));'
+shadow='float transmission=exp(-1.65*visibleSide*(mainDepth+.79*forkDepth));'
 assert shadow in frag
 without_dust=link(frag.replace(shadow,'float transmission=1.;'))
 integration='vec3 unresolved=unresolvedTint*(1.-fade)*skyDensity*peak;'
@@ -83,6 +83,17 @@ for label,view,range_ in (
  assert count and sizes.max()>.0015*g.size, (label,count,sizes.max(initial=0))
  assert np.count_nonzero(occlusion>10)<.20*g.size, label
  assert occlusion.min()>=-1., label
+ # Look for false holes *without* the dust. Threshold at several local
+ # levels after discarding pixel-scale stars; enclosed pockets should
+ # not be large enough to alter the underlying silhouette.
+ smooth_light=gaussian_filter(unobscured,4)
+ upper=np.quantile(smooth_light,.96)
+ for level in (.45,.55,.65):
+  bright=smooth_light>level*upper
+  hollow=binary_fill_holes(bright)&~bright
+  pocket_labels,nh=components(hollow)
+  parts=np.bincount(pocket_labels.ravel())[1:]
+  assert parts.max(initial=0)<.0020*g.size, (label,level,nh,parts.max(initial=0))
  print(label,'largest connected dust vein',int(sizes.max()),'pixels')
  print(label,'visible foreground peaks over bright dust',front)
  # Isolate subpixel stars. They must add a locally concentrated field,
