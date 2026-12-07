@@ -411,6 +411,7 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   (slot,x,y,format,type)=>gl.texSubImage2D(gl.TEXTURE_2D,0,x,y,format,type,resources[slot]),
   target=>gl.generateMipmap(target),
  ];
+ const sample=new Uint8Array(4);
  const read=[
   ()=>Number(gl.getParameter(gl.DEPTH_WRITEMASK)),()=>Number(gl.isEnabled(gl.CULL_FACE)),
   ()=>gl.drawingBufferWidth,()=>gl.canvas.clientWidth,()=>gl.checkFramebufferStatus(gl.FRAMEBUFFER),()=>gl.drawingBufferHeight,
@@ -454,6 +455,10 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
   defineUniform(slot,name){
    if(slot<0||slot>=256||slot in locations)throw new RangeError("Invalid native WebGL location declaration");
    locations[slot]=gl.getUniformLocation(program,name);
+  },
+  pixelByte(x,y,format,type,lane){
+   if(format!==gl.RGBA||type!==gl.UNSIGNED_BYTE||!(lane in sample))throw new RangeError("Invalid native pixel byte read");
+   gl.readPixels(x,y,1,1,format,type,sample);return sample[lane];
   },
   query(id){
    const operation=read[id];
@@ -500,6 +505,10 @@ export function nativeWebGLDispatch(){
    block_binding(pointer,length,slot){
     if(!receiver||!memory||length<1||length>4096)throw new Error("Invalid native WebGL block name");
     receiver.bindBlock(slot,utf8.decode(new Uint8Array(memory.buffer,pointer,length)));
+   },
+   pixel_byte(...fields){
+    if(!receiver)throw new Error("Native WebGL read outside a submission");
+    return receiver.pixelByte(...fields);
    },
    query(id){
     if(!receiver)throw new Error("Native WebGL observation outside a submission");
@@ -1074,7 +1083,7 @@ export function bindEquipment(gl,locations,row,visible,scenePolicy){
  return scenePolicy.withNumericRecord(row,scenePolicy.withNativePort,locations.selectionPort,scenePolicy.equipmentRecord,visible);
 }
 export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
- const fbo=gl.createFramebuffer(),color=gl.createRenderbuffer(),depth=gl.createRenderbuffer(),sample=new Uint8Array(4);
+ const fbo=gl.createFramebuffer(),color=gl.createRenderbuffer(),depth=gl.createRenderbuffer();
  const port=nativeWebGLPort(gl,program.p,[],[fbo,null,color,depth]);
  const submit=(...args)=>scenePolicy.withNativePort(port,...args);
  try{
@@ -1089,15 +1098,13 @@ export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
  }
  return (x,y,camera,row)=>{
   const {w,h,eye,basis,optics,roll,depthClip,eva,drawOccluder}=camera;
-  const draws=[()=>drawOccluder(program),()=>drawWorld(program,eva)];
-  return scenePolicy.executePick(port,command=>{
-   const id=bindEquipment(gl,program,row,command,scenePolicy);
-   draws[command]();
-   if(command){
-    gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,sample);
-    return pick.equipment_hit(sample[0],id);
-   }
-  },[2,0,0,w,h],[pick.equipment_pixel(x,w),pick.equipment_pixel(y,h),w,h,...eye,...basis,...optics,...roll,...depthClip]);
+  const consume=[
+   ()=>{bindEquipment(gl,program,row,false,scenePolicy);drawOccluder(program);},
+   ()=>{const id=bindEquipment(gl,program,row,true,scenePolicy);drawWorld(program,eva);return id;},
+   pick.equipment_hit,
+  ];
+  return scenePolicy.executePick(port,(command,...fields)=>consume[command](...fields),[2,0,0,w,h],
+   [pick.equipment_pixel(x,w),pick.equipment_pixel(y,h),w,h,...eye,...basis,...optics,...roll,...depthClip]);
  };
 }
 

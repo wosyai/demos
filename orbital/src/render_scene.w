@@ -5,7 +5,7 @@ browser=extern wasm "render_scene_browser" {
  i32(i32) earth_css_char;
  i32(i32) color_command;
  i32(i32) overlay_command;
- i32(i32) pick_command;
+ i32(i32,i32,i32) pick_command;
  unit() backdrop_binding;
  i32(i32,i32) replace_target;
 };
@@ -13,6 +13,7 @@ native_gl=extern wasm "native_webgl" {
  unit(i32,i32,f64,f64,f64,f64) execute;
  unit(i32,i32,i32,i32,i32,i32) attribute;
  f64(i32) query;
+ i32(i32,i32,i32,i32,i32) pixel_byte;
  unit(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) volume_define;
  unsafe unit(*?u8,i32,i32) define_uniform;
 };
@@ -78,9 +79,10 @@ unit(i32,i32,i32,i32,i32) scene_pick_pass=fn(stage,x,y,w,h){
 i32(i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_pick_draw=fn(dx,dy,w,h,x,y,z,a,b,c,d,ox,oy,rx,ry,near,far){
  scene_pick_pass(0,-dx,-dy,w,h);
  scene_pick_camera(x,y,z,a,b,c,d,ox,oy,rx,ry,near,far);
- browser.pick_command(0);
+ browser.pick_command(0,0,0);
  scene_pick_pass(1,0,0,w,h);
- browser.pick_command(1)
+ i32 id=browser.pick_command(1,0,0);
+ browser.pick_command(2,native_gl.pixel_byte(0,0,6408,5121,0),id)
 };
 u8[61] orbit_uniform_names=[101,97,114,116,104,77,97,112,112,104,111,116,111,109,111,111,110,77,97,112,109,111,111,110,82,101,97,100,121,117,112,103,114,97,100,101,100,83,107,121,101,97,114,116,104,65,110,103,108,101,111,114,98,105,116,67,101,110,116,101,114];
 unit() scene_orbit_locations=fn{
