@@ -2309,7 +2309,7 @@ function resolvePose(suit,frame,options,stock){
  const option=rig.handPolicy.contactOption(options.contact!==undefined,options.contact!==null);
  const flags=rig.handPolicy.solvePose(ports,palette,stock,option,options.wrist!=null,options.gripForward!=null,frame.length);
  const pressureGrip=rig.handPolicy.pressureGrip(stock,flags);
- if(!stock)return {palette,joints:{Left:arms[0],Right:arms[1]},detailedHand:Boolean(flags&1),pressureGrip,plume};
+ if(!stock)return {palette,joints:{Left:arms[0],Right:arms[1]},detailedHand:Boolean(flags&1),pressureGrip,helmetForward,plume};
  suit.skin(suit.globals,suit.joints,palette);
  return {palette,activeGrip:pressureGrip,pressureGrip,
   joints:{LeftLeg:legs[0],RightLeg:legs[1],Left:arms[0],Right:arms[1]},helmetForward,plume};
