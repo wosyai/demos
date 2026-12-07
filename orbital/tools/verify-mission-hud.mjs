@@ -27,7 +27,7 @@ for(const {module,name} of WebAssembly.Module.imports(mod)){
  methods[name]=fake[name];
 }
 let current,copy="",metric="";const decoder=new TextDecoder();
-const e=new WebAssembly.Instance(mod,{...touchDOM.imports,wasi_snapshot_preview1:nativeWasi('Mission HUD'),mission_scene:methods,mission_view:{mission_prompt(p,n){
+const e=new WebAssembly.Instance(mod,{...touchDOM.imports,wasi_snapshot_preview1:nativeWasi('Mission HUD'),mission_scene:{...methods,secondary_input(){throw new Error("Unexpected secondary input");}},mission_keyboard_browser:{effect(){throw new Error("Unexpected keyboard effect");}},mission_view:{mission_prompt(p,n){
  current=Array.from(new Float64Array(e.memory.buffer,p,n));
 }, mission_copy(p,n){copy+=decoder.decode(new Uint8Array(e.memory.buffer,p,n),{stream:true});},
 mission_touch_copy(){},mission_metric_text(p,n,offset){metric+=new TextDecoder().decode(new Uint8Array(e.memory.buffer,p+offset,n));},

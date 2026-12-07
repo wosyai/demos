@@ -9,6 +9,7 @@ scene = extern wasm "mission_scene" {
  i32() kit_status;
  unit() kit_take;
  unit() network_release;
+ i32(i32,i32,i32,i32,i32) secondary_input;
  unit(i32) debris_control;
  f64(i32) debris_pose;
  i32(i32) relay_part_take;
@@ -133,6 +134,25 @@ touch_dom=extern wasm "native_document" {
  unsafe unit(*?u8,u32,i32) hidden;
  unsafe unit(i32,i32,*?u8,u32,*?u8,u32) listen;
  unit(i32) event_effect;
+};
+keyboard_browser=extern wasm "mission_keyboard_browser" {unit(i32) effect;};
+unit(i32,i32,i32,i32,i32,i32,i32) mission_keyboard_dispatch=fn(intent,down,input_live,asset_ready,active,playing,paused){
+ if(intent==6){
+  i32 action=scene.secondary_input(2,active,playing,paused,0);
+  if((action&8)!=0){touch_dom.event_effect(1);};
+  if((action&7)!=0){
+   keyboard_browser.effect(4);keyboard_browser.effect(5);keyboard_browser.effect(1);keyboard_browser.effect(3);
+  };
+ }else{
+  if(intent!=0){
+   i32 result=mission_hud_shortcut(intent,input_live,asset_ready);
+   if(result==2){keyboard_browser.effect(0);};
+   if(result!=0){
+    keyboard_browser.effect(1);keyboard_browser.effect(2);keyboard_browser.effect(3);
+    if(down!=0){touch_dom.event_effect(1);};
+   };
+  };
+ };
 };
 i32(i32,i32,i32,i32,i32,i32,i32) mission_touch_dispatch=fn(op,button,native,active,deck,shown,asset){
  i32 flags=mission_hud_capture(op,button,native,active,deck,shown,asset);

@@ -1208,7 +1208,8 @@ try{
  warningDOM.attach(warningPolicy.memory);warningDocument=warningDOM;
  warningPolicy._start();
  const missionDOM=nativeDocument(document);
- const hintModule=await WebAssembly.instantiate(await hints.arrayBuffer(),{...missionDOM.imports,wasi_snapshot_preview1:nativeWasi("Mission HUD"),mission_scene:engine,mission_view:{
+ const missionEffects=[()=>requestRelayAsset(6),updateNetworkHud,updateNetworkVisor,updateNetworkTouch,invalidate,hud];
+ const hintModule=await WebAssembly.instantiate(await hints.arrayBuffer(),{...missionDOM.imports,wasi_snapshot_preview1:nativeWasi("Mission HUD"),mission_scene:engine,mission_keyboard_browser:{effect:op=>missionEffects[op]()},mission_view:{
   mission_prompt(p,n){
    if(n!==9)throw Error("Unexpected mission prompt");
    missionRows=new Float64Array(missionPolicy.memory.buffer,p,n).slice();
@@ -1483,9 +1484,7 @@ function missionKeyboard(e,down){
  const blocked=menuPolicy?keyboardFocus(1,node,e.shiftKey):0;
  const intent=menuPolicy?.keyboard_mission(keyCode(e),Number(down),keyMods(e),
     blocked,Number(e.repeat),Number(flightInputLive()))??0;
- if(intent===6){
-   secondaryInput(2,0,e);
- }else if(intent&&forwardMissionShortcut(intent)&&down)e.preventDefault();
+ if(intent)missionDocument.observeEvent(e,missionPolicy.mission_keyboard_dispatch,intent,down,flightInputLive(),relayAssetReady(),active,canPlay(),menuPaused());
 }
 window.addEventListener("blur",()=>forwardMissionShortcut(2));
 const touchReceipts=new Int32Array(missionPolicy.mission_touch_count());
