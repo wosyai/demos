@@ -2,7 +2,6 @@ import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {bindApolloHandPolicy} from './fixtures/component-interlink.mjs';
-import {loadProceduralSuit} from '../web/browser-boundary.mjs';
 const bytes=readFileSync(new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url));
 let armWasm,hand;
 const instantiate=WebAssembly.instantiate;
@@ -44,14 +43,19 @@ const legacy=numericGroups=>{
  for(const [start,count,dest] of copies)elements.set(original.subarray(start,start+count),dest);
  return {vertices:new Float32Array(vertices),indices,joints:new Uint8Array(joints),elements,ranges,nearCount,closeCount,len:indices.length,packed};
 };
-let groups;
-const stop=Symbol();
-const gl={createVertexArray:()=>({}),bindVertexArray(){}};
-try{
- loadProceduralSuit(gl,{handPolicy:{...hand,uploadPacked(_gl,rows){groups=rows;throw stop;}},neutralControls:()=>[
-  {stem:[-.33,-.48,.27],handle:[-.381,-.48,.29]},{stem:[.33,-.48,.27],handle:[.381,-.48,.29]}
- ]});
-}catch(e){if(e!==stop)throw e;}
+function referenceGroups(emit,controls){
+ const groups=[];
+ emit({
+  group(i,joint,first,detail,color){groups[i]={joint,color,first,detail,buf:[]};},
+  box(j,c,h,k,first,r,group){hand.boxInto(groups[group].buf,c,h,r);},
+  tube(j,points,radii,k,first,sides,caps,group){hand.tubeInto(groups[group].buf,points,radii,sides,caps);},
+  shell(j,center,rx,ry,rz,k,first,detail,group){hand.shellInto(groups[group].buf,j,center,rx,ry,rz);}
+ },controls);
+ return groups;
+}
+const realControls=[-1,1].map(side=>({stem:[side*.285*.90,-.255+.040,-.425-.095],handle:[side*.285*.90,-.307+.040,-.50-.095]}));
+const equipment=referenceGroups(hand.equipmentCatalog,realControls);
+const groups=[...referenceGroups(hand.bodyCatalog),...equipment];
 assert.ok(groups.length>40);
 let result=hand.packSuit(groups);
 assert.deepEqual(result,legacy(groups));
@@ -97,13 +101,13 @@ assert.deepEqual(hand.arm.transform(identity,[1.25,-2.5,3.75]),before);
 assert.deepEqual(hand.suitVertexBindings(),[[0,3,5126,40,0,0],[1,3,5126,40,12,0],[5,4,5126,40,24,0],[3,1,5121,1,0,1]]);
 
 const bytesOf=arr=>new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength);
-const sent=[];
+const sent=[];let receivingMemory=hand.diagnosticMemory();
 const uploadGl={
  createVertexArray:()=>1,createBuffer:()=>2,
  bindVertexArray(){},bindBuffer(){},enableVertexAttribArray(){},vertexAttribPointer(){},vertexAttribIPointer(){},
  bufferData(target,data,usage){
   assert.equal(usage,35044);
-  assert(data instanceof Uint8Array&&data.buffer===armWasm.memory.buffer,"upload must borrow the actual WOSY memory, never a copied JS buffer");
+  assert(data instanceof Uint8Array&&data.buffer===receivingMemory.buffer,"upload must borrow the actual WOSY memory, never a copied JS buffer");
   sent.push([target,data.slice()]);
  }
 };
@@ -115,3 +119,13 @@ for(const source of [groups,groups.map(row=>({...row,detail:0})),groups.slice(0,
  assert.deepEqual(sent.splice(0),[[34963,bytesOf(expected.elements)],[34962,bytesOf(expected.vertices)],[34962,expected.joints]]);
 }
 console.log("PASS exact authored suit indices, vertex colors, joints and detail ranges upload directly from WOSY’s live buffers");
+
+receivingMemory=armWasm.memory;
+for(const kind of [0,1,0,1]){
+ const expected=legacy(kind?groups:equipment);
+ const {len,nearCount,closeCount,ranges}=hand.uploadCatalog(uploadGl,kind);
+ assert.deepEqual({len,nearCount,closeCount,ranges},
+  {len:expected.len,nearCount:expected.nearCount,closeCount:expected.closeCount,ranges:expected.ranges});
+ assert.deepEqual(sent.splice(0),[[34963,bytesOf(expected.elements)],[34962,bytesOf(expected.vertices)],[34962,expected.joints]]);
+}
+console.log("PASS stock equipment and full procedural body are built repeatedly from exact native recipes without crossing the browser for geometry data");

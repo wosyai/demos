@@ -1,4 +1,5 @@
 %%start
+mesh_source=namespace orbital "visor/suit_mesh_source.w";
 camera_trig=namespace orbital "visor/camera_trig.w";
 std=namespace std "bootstrap.w";
 native_suit_gpu=extern wasm "native_webgl" {
@@ -239,15 +240,15 @@ i32(i32,i32) suit_vertex_binding=fn(row,lane){
   }
  }
 };
-i32(i32) suit_batch=fn(n){batch.pack(n,0)};
+i32(i32) suit_batch=fn(n){batch.pack(null,n,0)};
 i32(i32) suit_batch_upload=fn(n){
- i32 status=batch.pack(n,1);
+ i32 status=batch.pack(null,n,1);
  if(status!=0){suit_geometry_binding(0);};
  status
 };
 shell=namespace orbital "visor/suit_shell.w";
-unit(i32,i32,i32) suit_tube=fn(c,s,p){shell.tube_surface(c,s,p);};
-unit(f64,f64,f64,f64,f64,f64,f64) suit_box=fn(x,y,z,a,b,c,r){shell.box_surface(x,y,z,a,b,c,r);};
+unit(i32,i32,i32) suit_tube=fn(c,s,p){shell.tube_surface(null,0,c,s,p);};
+unit(f64,f64,f64,f64,f64,f64,f64) suit_box=fn(x,y,z,a,b,c,r){shell.box_surface(null,x,y,z,a,b,c,r);};
 # OWNERSHIP: Exact draw inputs belong to the GPU palette submitted for the accepted frame.
 f64[20] snap_initial_view=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
 f64[20][4] snap_views=[snap_initial_view,snap_initial_view,snap_initial_view,snap_initial_view];
@@ -306,7 +307,7 @@ i32(i32,i32) suit_snap_mesh=fn(slot,count){
 unit(i32,i32) suit_snap_plume=fn(slot,count){
  if(suit_snap_check(slot)!=0){suit_plume_pass(snap_pose[core.int_extend<u64>(slot)][6],count);};
 };
-unit(i32,f64,f64,f64,f64,f64,f64) suit_shell=fn(j,x,y,z,a,b,c){shell.surface(j,x,y,z,a,b,c);};
+unit(i32,f64,f64,f64,f64,f64,f64) suit_shell=fn(j,x,y,z,a,b,c){shell.surface(null,j,x,y,z,a,b,c);};
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) avatar_local_trs=fn(tx,ty,tz,x,y,z,w,a,b,c){arm.local_trs(tx,ty,tz,x,y,z,w,a,b,c);};
 suit=namespace orbital "visor/suit_pass.w";
 # OWNERSHIP: Draw setup follows the WOSY pose; non-stock poses have no pressure grips.
@@ -482,12 +483,100 @@ f64(i32,i32) procedural_digit=fn(segment,field){
     }
 };
 catalog=namespace orbital "visor/suit_catalog.w";
-unit(i32) catalog_digits=fn(i){
- if(i<12){catalog.digit_surface(i,procedural_digit(i,0),procedural_digit(i,1));catalog_digits(i+1);};
+unit(*!mesh_source.Tape,i32) catalog_digits=fn(t,i){
+ if(i<12){
+  catalog.digit_surface(if(t==null){null}else{&!(*t)},i,procedural_digit(i,0),procedural_digit(i,1));
+  catalog_digits(if(t==null){null}else{&!(*t)},i+1);
+ };
 };
-unit() suit_equipment_catalog=fn{catalog.catalog_start();catalog.equipment();};
-unit() suit_body_catalog=fn{
- catalog.catalog_start();catalog.body_front();catalog.digit_material();catalog_digits(0);catalog.body_tail();
+unit(*!mesh_source.Tape) catalog_body=fn(t){
+ catalog.catalog_begin(if(t==null){null}else{&!(*t)});
+ catalog.body_front(if(t==null){null}else{&!(*t)});
+ catalog.digit_material(if(t==null){null}else{&!(*t)});
+ catalog_digits(if(t==null){null}else{&!(*t)},0);
+ catalog.body_tail(if(t==null){null}else{&!(*t)});
+};
+unit(*!mesh_source.Tape) catalog_equipment=fn(t){
+ catalog.catalog_begin(if(t==null){null}else{&!(*t)});
+ catalog.equipment(if(t==null){null}else{&!(*t)});
+};
+unit() suit_equipment_catalog=fn{catalog_equipment(null);};
+unit() suit_body_catalog=fn{catalog_body(null);};
+unit(*!mesh_source.Tape,i32) catalog_append=fn(t,body){
+ if(body!=0){catalog_body(&!(*t));};
+ catalog_equipment(&!(*t));
+};
+f64[4] blank_pigment=[0.0,0.0,0.0,0.0];
+f64[4][11] blank_pigments=[blank_pigment,blank_pigment,blank_pigment,blank_pigment,blank_pigment,blank_pigment,
+ blank_pigment,blank_pigment,blank_pigment,blank_pigment,blank_pigment];
+i32(*mesh_source.Tape,mesh_source.Shape,i32) extent_shape=fn(t,v,bone){
+ if(v.kind==0){
+  if(bone==1){1584}else{if(bone==0){504}else{if(v.bounds[3]>=0.07){960}else{360}}}
+ }else{if(v.kind==1){180}else{
+  i32 n=v.point_count; i32 k=v.sides;
+  if(n<=0||k<3){0}else{
+   i32 cap0=if(v.caps!=0&&(*t).points[mesh_source.at(v.point_begin)*4+3]>0.0){(k-2)*3}else{0};
+   i32 cap1=if(v.caps!=0&&(*t).points[mesh_source.at(v.point_begin+n-1)*4+3]>0.0){(k-2)*3}else{0};
+   (n-1)*k*6+cap0+cap1
+  }
+ }}
+};
+unit(*!mesh_source.Tape,i32) geometry_extent=fn(t,i){
+ if(i<(*t).shape_count){
+  mesh_source.Shape v=mesh_source.shape_at(&(*t),i);
+  u64 g=mesh_source.group_fields(v.group);
+  (*t).groups[g+4]=(*t).groups[g+4]+extent_shape(&(*t),v,(*t).groups[g]);
+  geometry_extent(&!(*t),i+1);
+ };
+};
+i32(*!mesh_source.Tape,i32,i32) geometry_offsets=fn(t,i,offset){
+ if(i>=(*t).group_count){offset}else{
+  u64 g=mesh_source.group_fields(i);(*t).groups[g+5]=offset;
+  geometry_offsets(&!(*t),i+1,offset+(*t).groups[g+4])
+ }
+};
+unit(*!mesh_source.Product,i32,i32) geometry_write=fn(p,i,shape_count){
+ if(i<shape_count){
+  mesh_source.Shape v=mesh_source.product_shape_at(&(*p),i);u64 g=mesh_source.group_fields(v.group);
+  i32 start=(*p).groups[g+5]+(*p).groups[g+6];
+  (*p).vertex=start;
+  if(v.kind==0){shell.surface(&!(*p),(*p).groups[g],v.bounds[0],v.bounds[1],v.bounds[2],v.bounds[3],v.bounds[4],v.bounds[5]);}
+  else{if(v.kind==1){shell.box_surface(&!(*p),v.bounds[0],v.bounds[1],v.bounds[2],v.bounds[3],v.bounds[4],v.bounds[5],v.bounds[6]);}
+  else{shell.tube_surface(&!(*p),v.point_begin,v.point_count,v.sides,v.caps);};};
+  (*p).groups[g+6]=(*p).groups[g+6]+(*p).vertex-start;
+  geometry_write(&!(*p),i+1,shape_count);
+ };
+};
+bool(*mesh_source.Product,i32,i32) geometry_complete=fn(p,i,group_count){
+ if(i>=group_count){true}else{
+  u64 g=mesh_source.group_fields(i);
+  (*p).groups[g+6]==(*p).groups[g+4]&&geometry_complete(p,i+1,group_count)
+ }
+};
+i32(i32) suit_catalog_upload=fn(body){
+ i32[1] empty_groups;i32[1] empty_headers;f64[1] empty_colors;f64[1] empty_bounds;f64[1] empty_points;
+ mesh_source.Tape scan={.phase=0;.shape_count=0;.group_count=0;.group_base=0;.point_count=0;.open_shape=0;
+  .groups=empty_groups;.colors=empty_colors;.headers=empty_headers;.bounds=empty_bounds;.points=empty_points;.palette=blank_pigments;};
+ catalog_append(&!scan,body);
+ u64 commands=mesh_source.at(scan.shape_count);
+ u64 group_lanes=commands*7;u64 color_lanes=commands*4;
+ u64 header_lanes=commands*6;u64 bound_lanes=commands*7;
+ u64 point_lanes=mesh_source.at(scan.point_count)*4;
+ i32[group_lanes] groups;f64[color_lanes] colors;i32[header_lanes] headers;f64[bound_lanes] bounds;f64[point_lanes] points;
+ mesh_source.Tape tape={.phase=1;.shape_count=0;.group_count=0;.group_base=0;.point_count=0;.open_shape=0;
+  .groups=groups;.colors=colors;.headers=headers;.bounds=bounds;.points=points;.palette=blank_pigments;};
+ catalog_append(&!tape,body);
+ geometry_extent(&!tape,0);
+ u64 vertex_lanes=mesh_source.at(geometry_offsets(&!tape,0,0))*6;
+ f64[vertex_lanes] rows;
+ i32 groups_used=tape.group_count; i32 shapes_used=tape.shape_count;
+ mesh_source.Product product={.groups=tape.groups;.colors=tape.colors;.headers=tape.headers;.bounds=tape.bounds;.rows=rows;.points=tape.points;.vertex=0;};
+ geometry_write(&!product,0,shapes_used);
+ if(!geometry_complete(&product,0,groups_used)){0}else{
+  i32 status=batch.pack(&product,groups_used,1);
+  if(status!=0){suit_geometry_binding(0);};
+  status
+ }
 };
 unit(i32,i32,Matrix,Contact,rig.Vec,f64,f64) finger=fn(d,j,m,c,local,angle,t){
     if(j<3){

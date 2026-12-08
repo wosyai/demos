@@ -1,4 +1,5 @@
 %%start
+mesh_source=namespace orbital "visor/suit_mesh_source.w";
 out=extern wasm "apollo_batch_view" {
  i32(i32,i32) info;
  f64(i32,i32) lane;
@@ -14,7 +15,16 @@ gpu=extern wasm "native_webgl" {
  unsafe unit(i32,*?u8,i32,i32) buffer_bytes_span;
 };
 bool report_indices=true;
-i32(i32) group_vertices=fn(group){out.info(group,2)/6};
+i32(*mesh_source.Product,i32,i32) source_info=fn(input,group,lane){
+ if(input==null){out.info(group,lane)}else{mesh_source.info(&(*input),group,lane)}
+};
+f64(*mesh_source.Product,i32,i32) source_lane=fn(input,group,lane){
+ if(input==null){out.lane(group,lane)}else{mesh_source.row_lane(&(*input),group,lane)}
+};
+f64(*mesh_source.Product,i32,i32) source_material=fn(input,group,lane){
+ if(input==null){out.material(group,lane)}else{mesh_source.palette_lane(&(*input),group,lane)}
+};
+i32(*mesh_source.Product,i32) group_vertices=fn(input,group){source_info(if(input==null){null}else{&(*input)},group,2)/6};
 struct copy Key {i32 a;i32 b;i32 c;i32 d;i32 e;i32 f;}
 i32[16] z=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
 i32[16][16] part=[z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z];
@@ -35,13 +45,13 @@ struct Variants { u16[] elements; }
 unit(*!SuitMesh,i32,f64) store_vertex_lane=fn(mesh,ordinal,lane_value){
  (*mesh).vertices[core.int_extend<u64>(ordinal)]=core.float_trunc<f32>(lane_value);
 };
-unit(*!SuitMesh,i32,i32,Key) store_vertex=fn(mesh,g,index,k){
+unit(*mesh_source.Product,*!SuitMesh,i32,i32,Key) store_vertex=fn(input,mesh,g,index,k){
  i32 j=index*10;
  store_vertex_lane(&!(*mesh),j,value(k.a));store_vertex_lane(&!(*mesh),j+1,value(k.b));store_vertex_lane(&!(*mesh),j+2,value(k.c));
  store_vertex_lane(&!(*mesh),j+3,value(k.d));store_vertex_lane(&!(*mesh),j+4,value(k.e));store_vertex_lane(&!(*mesh),j+5,value(k.f));
- store_vertex_lane(&!(*mesh),j+6,out.material(g,0));store_vertex_lane(&!(*mesh),j+7,out.material(g,1));
- store_vertex_lane(&!(*mesh),j+8,out.material(g,2));store_vertex_lane(&!(*mesh),j+9,out.material(g,3));
- (*mesh).joints[core.int_extend<u64>(index)]=core.int_trunc<u8>(out.info(g,3));
+ store_vertex_lane(&!(*mesh),j+6,source_material(if(input==null){null}else{&(*input)},g,0));store_vertex_lane(&!(*mesh),j+7,source_material(if(input==null){null}else{&(*input)},g,1));
+ store_vertex_lane(&!(*mesh),j+8,source_material(if(input==null){null}else{&(*input)},g,2));store_vertex_lane(&!(*mesh),j+9,source_material(if(input==null){null}else{&(*input)},g,3));
+ (*mesh).joints[core.int_extend<u64>(index)]=core.int_trunc<u8>(source_info(if(input==null){null}else{&(*input)},g,3));
 };
 unit(*SuitMesh,*!Variants,i32,i32,i32) copy_elements=fn(mesh,packed,source,destination,count){
  if(count>1){
@@ -58,13 +68,13 @@ i32(f64) quantize=fn(x){
  if(fraction>=0.5){base+1}else{if(fraction< -0.5){base-1}else{base}}
 };
 f64(i32) value=fn(q){core.sint_to_float<f64>(q)/100000.0};
-Key(i32,i32) key=fn(g,i){
- Key k={.a=quantize(out.lane(g,i*6+0));.b=quantize(out.lane(g,i*6+1));.c=quantize(out.lane(g,i*6+2));.d=quantize(out.lane(g,i*6+3));.e=quantize(out.lane(g,i*6+4));.f=quantize(out.lane(g,i*6+5));};k
+Key(*mesh_source.Product,i32,i32) key=fn(input,g,i){
+ Key k={.a=quantize(source_lane(if(input==null){null}else{&(*input)},g,i*6+0));.b=quantize(source_lane(if(input==null){null}else{&(*input)},g,i*6+1));.c=quantize(source_lane(if(input==null){null}else{&(*input)},g,i*6+2));.d=quantize(source_lane(if(input==null){null}else{&(*input)},g,i*6+3));.e=quantize(source_lane(if(input==null){null}else{&(*input)},g,i*6+4));.f=quantize(source_lane(if(input==null){null}else{&(*input)},g,i*6+5));};k
 };
 bool(Key,Key) same=fn(a,b){a.a==b.a&&a.b==b.b&&a.c==b.c&&a.d==b.d&&a.e==b.e&&a.f==b.f};
 i64(i32,i64) hash_word=fn(x,h){((h^(core.int_extend<i64>(x)&4294967295))*16777619)&4294967295};
 i32(Key) bin=fn(k){core.int_trunc<i32>(hash_word(k.f,hash_word(k.e,hash_word(k.d,hash_word(k.c,hash_word(k.b,hash_word(k.a,2166136261))))))&131071)};
-i32(*!SuitMesh,i32,i32,i32,Key) find=fn(mesh,g,row,at,k){
+i32(*mesh_source.Product,*!SuitMesh,i32,i32,i32,Key) find=fn(input,mesh,g,row,at,k){
  u64 p=core.int_extend<u64>(at/4096);
  u64 q=core.int_extend<u64>(at/256%16);
  u64 r=core.int_extend<u64>(at/16%16);
@@ -73,59 +83,59 @@ i32(*!SuitMesh,i32,i32,i32,Key) find=fn(mesh,g,row,at,k){
   if(vertex_count>65535){-1}else{
    i32 index=vertex_count;vertex_count=vertex_count+1;
    epoch[p][q][r][s]=generation;occupy[p][q][r][s]=row;lookup[p][q][r][s]=index;
-   store_vertex(&!(*mesh),g,index,k);
+   store_vertex(if(input==null){null}else{&(*input)},&!(*mesh),g,index,k);
    index
   }
- }else{if(same(key(g,occupy[p][q][r][s]),k)){lookup[p][q][r][s]}else{find(&!(*mesh),g,row,(at+1)&131071,k)}}
+ }else{if(same(key(if(input==null){null}else{&(*input)},g,occupy[p][q][r][s]),k)){lookup[p][q][r][s]}else{find(if(input==null){null}else{&(*input)},&!(*mesh),g,row,(at+1)&131071,k)}}
 };
-unit(*!SuitMesh,i32,i32,i32) rows=fn(mesh,g,i,n){
+unit(*mesh_source.Product,*!SuitMesh,i32,i32,i32) rows=fn(input,mesh,g,i,n){
  if(i<n&&!failed){
-  Key k=key(g,i);i32 index=find(&!(*mesh),g,i,bin(k),k);
-  if(index<0){failed=true;}else{if(report_indices){out.index(index);};(*mesh).original[core.int_extend<u64>(element_count)]=core.int_trunc<u16>(index);element_count=element_count+1;rows(&!(*mesh),g,i+1,n);};
+  Key k=key(if(input==null){null}else{&(*input)},g,i);i32 index=find(if(input==null){null}else{&(*input)},&!(*mesh),g,i,bin(k),k);
+  if(index<0){failed=true;}else{if(report_indices){out.index(index);};(*mesh).original[core.int_extend<u64>(element_count)]=core.int_trunc<u16>(index);element_count=element_count+1;rows(if(input==null){null}else{&(*input)},&!(*mesh),g,i+1,n);};
  };
 };
 bool(i32,i32,i32) includes=fn(first,detail,variant){
  i32 want=if(variant>=2){2}else{1};
  (detail==0||detail==want)&&(if(variant%2==1){first!=0}else{first!=2})
 };
-i32(*SuitMesh,*!Variants,i32,i32,i32,i32,i32) variant_groups=fn(mesh,packed,g,total,first,variant,source){
+i32(*mesh_source.Product,*SuitMesh,*!Variants,i32,i32,i32,i32,i32) variant_groups=fn(input,mesh,packed,g,total,first,variant,source){
  if(g>=total){source}else{
-  if(out.info(g,0)!=first){variant_groups(mesh,packed,g+1,total,first,variant,source)}else{
-   i32 count=group_vertices(g);
-   if(includes(first,out.info(g,1),variant)){
+  if(source_info(if(input==null){null}else{&(*input)},g,0)!=first){variant_groups(if(input==null){null}else{&(*input)},mesh,packed,g+1,total,first,variant,source)}else{
+   i32 count=group_vertices(if(input==null){null}else{&(*input)},g);
+   if(includes(first,source_info(if(input==null){null}else{&(*input)},g,1),variant)){
     if(packed!=null){copy_elements(mesh,&!(*packed),source,packed_offset,count);};
     packed_offset=packed_offset+count;
    };
-   variant_groups(mesh,packed,g+1,total,first,variant,source+count)
+   variant_groups(if(input==null){null}else{&(*input)},mesh,packed,g+1,total,first,variant,source+count)
   }
  }
 };
-unit(*SuitMesh,*!Variants,i32,i32) variants=fn(mesh,packed,variant,total){
+unit(*mesh_source.Product,*SuitMesh,*!Variants,i32,i32) variants=fn(input,mesh,packed,variant,total){
  if(variant<4){
   i32 begin=packed_offset;
-  i32 a=variant_groups(mesh,if(packed==null){null}else{&!(*packed)},0,total,0,variant,0);
-  i32 b=variant_groups(mesh,if(packed==null){null}else{&!(*packed)},0,total,1,variant,a);
-  variant_groups(mesh,if(packed==null){null}else{&!(*packed)},0,total,2,variant,b);
+  i32 a=variant_groups(if(input==null){null}else{&(*input)},mesh,if(packed==null){null}else{&!(*packed)},0,total,0,variant,0);
+  i32 b=variant_groups(if(input==null){null}else{&(*input)},mesh,if(packed==null){null}else{&!(*packed)},0,total,1,variant,a);
+  variant_groups(if(input==null){null}else{&(*input)},mesh,if(packed==null){null}else{&!(*packed)},0,total,2,variant,b);
   if(packed!=null){out.range_span(begin,packed_offset-begin,0);};
-  variants(mesh,packed,variant+1,total);
+  variants(if(input==null){null}else{&(*input)},mesh,packed,variant+1,total);
  };
 };
-unit(*!SuitMesh,i32,i32,i32) groups=fn(mesh,g,total,first){
+unit(*mesh_source.Product,*!SuitMesh,i32,i32,i32) groups=fn(input,mesh,g,total,first){
  if(g<total&&!failed){
-  if(out.info(g,0)==first){
+  if(source_info(if(input==null){null}else{&(*input)},g,0)==first){
    if(generation==2147483647){failed=true;}else{
     generation=generation+1;
-    rows(&!(*mesh),g,0,group_vertices(g));
-    variant_required=variant_required||out.info(g,1)!=0;
+    rows(if(input==null){null}else{&(*input)},&!(*mesh),g,0,group_vertices(if(input==null){null}else{&(*input)},g));
+    variant_required=variant_required||source_info(if(input==null){null}else{&(*input)},g,1)!=0;
     if(first!=2){near_count=element_count;};
     if(first==0){close_count=element_count;};
    };
   };
-  groups(&!(*mesh),g+1,total,first);
+  groups(if(input==null){null}else{&(*input)},&!(*mesh),g+1,total,first);
  };
 };
-i64(i32,i32) input_size=fn(group,total){
- if(group>=total){0}else{core.int_extend<i64>(group_vertices(group))+input_size(group+1,total)}
+i64(*mesh_source.Product,i32,i32) input_size=fn(input,group,total){
+ if(group>=total){0}else{core.int_extend<i64>(group_vertices(if(input==null){null}else{&(*input)},group))+input_size(if(input==null){null}else{&(*input)},group+1,total)}
 };
 # OWNERSHIP: GPU transport consumes only the exact typed owner extents while they are still live.
 unit() gpu_elements=fn{
@@ -138,17 +148,17 @@ unit(*SuitMesh) gpu_transfer=fn(mesh){
  gpu.execute(24,3,34962.0,0.0,0.0,0.0);
  unsafe{gpu.buffer_bytes_span(34962,core.pointer_cast<*?u8>(&?(*mesh).joints[0]),vertex_count,35044);};
 };
-i32(*!SuitMesh,i32,i32) pack_rows=fn(mesh,total,upload){
+i32(*mesh_source.Product,*!SuitMesh,i32,i32) pack_rows=fn(input,mesh,total,upload){
  report_indices=upload==0;
  vertex_count=0;element_count=0;near_count=0;close_count=0;failed=false;variant_required=false;packed_offset=0;
- groups(&!(*mesh),0,total,0);groups(&!(*mesh),0,total,1);groups(&!(*mesh),0,total,2);
+ groups(if(input==null){null}else{&(*input)},&!(*mesh),0,total,0);groups(if(input==null){null}else{&(*input)},&!(*mesh),0,total,1);groups(if(input==null){null}else{&(*input)},&!(*mesh),0,total,2);
  if(failed){0}else{if(variant_required){
-  variants(&(*mesh),null,0,total);
+  variants(if(input==null){null}else{&(*input)},&(*mesh),null,0,total);
   u64 extent=core.int_extend<u64>(if(packed_offset==0){1}else{packed_offset});
   u16[extent] elements;
   Variants packed={.elements=elements;};
   packed_offset=0;
-  variants(&(*mesh),&!packed,0,total);
+  variants(if(input==null){null}else{&(*input)},&(*mesh),&!packed,0,total);
   if(upload!=0){gpu_elements();unsafe{gpu.buffer_bytes_span(34963,core.pointer_cast<*?u8>(&?packed.elements[0]),packed_offset*2,35044);};gpu_transfer(&(*mesh));}
   else{unsafe{out.packed_elements(core.pointer_cast<*?u8>(&?packed.elements[0]),packed_offset);};};
   out.counts(element_count,near_count,close_count,packed_offset);
@@ -160,8 +170,8 @@ i32(*!SuitMesh,i32,i32) pack_rows=fn(mesh,total,upload){
   1
  }}
 };
-i32(i32,i32) pack=fn(total,upload){
- i64 count=input_size(0,total);
+i32(*mesh_source.Product,i32,i32) pack=fn(input,total,upload){
+ i64 count=input_size(if(input==null){null}else{&(*input)},0,total);
  # OWNERSHIP: Every packed variant is a subset of these input elements. Four variants share a single signed offset ABI.
  if(count<0||count>536870911){0}else{
   i64 source_count=if(count==0){1}else{count};
@@ -173,7 +183,7 @@ i32(i32,i32) pack=fn(total,upload){
   f32[vertex_extent] vertices;
   u8[capacity] joints;
   SuitMesh scratch={.original=original;.vertices=vertices;.joints=joints;};
-  i32 status=pack_rows(&!scratch,total,upload);
+  i32 status=pack_rows(if(input==null){null}else{&(*input)},&!scratch,total,upload);
   if(status!=0&&upload==0){
    unsafe{out.vertices(core.pointer_cast<*?u8>(&?scratch.vertices[0]),vertex_count*10,core.pointer_cast<*?u8>(&?scratch.joints[0]),vertex_count);};
   };

@@ -1,12 +1,51 @@
+import {nativeWebGLDispatch,nativeMeshStorage} from "../../web/browser-boundary.mjs";
 // Real WOSY diagnostic entry points used by comparison tools only.
 export function bindApolloDiagnostics(module,links){
  let wasm,wireAddress,wireLanes,armResult,digitRows,handInput,palette,shift,orientation,held,viewBasis;
+ let shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls,catalogGroups;
+ const nativeGraphics=nativeWebGLDispatch();
  const imports={...links};
  const fail=(owner,name)=>()=>{throw new Error("Unexpected fixture import "+owner+"."+name);};
  for(const {module:owner,name} of WebAssembly.Module.imports(module)) {
   (imports[owner]??={})[name]??=fail(owner,name);
  }
- Object.assign(imports,{
+ Object.assign(imports,nativeGraphics.imports,{
+  apollo_body_catalog:{
+  control(side,part,lane){const {stem,handle}=catalogControls[side];return [stem,handle][part][lane];},
+  material(i,a,b,c,d){catalogMaterials[i]=[a,b,c,d];},
+  group_field(i,lane){return catalogGroups[i][lane];},
+  group_create(i,j,m,f,d){catalogGroups[i]=[j,m,f,d,catalogMaterials[m]];},
+  ellipsoid(j,m,f,d,x,y,z,a,b,c,group){catalogRows.push(["shell",j,[x,y,z],a,b,c,catalogMaterials[m],f,d,group]);},
+  bevel(j,m,f,x,y,z,a,b,c,r,group){catalogRows.push(["box",j,[x,y,z],[a,b,c],catalogMaterials[m],f,r,group]);},
+  tube_begin(j,m,f,s,c,group){catalogTube=["tube",j,[],[],catalogMaterials[m],f,s,Boolean(c),group];},
+  tube_point(x,y,z,r){catalogTube[2].push([x,y,z]);catalogTube[3].push(r);},
+  tube_end(){catalogRows.push(catalogTube);catalogTube=null;},
+ },
+  apollo_batch_view:{
+  info(i,field){
+   const g=batchGroups[i];
+   if(field===0)return g.first;
+   if(field===1)return g.detail;
+   if(field===2)return g.buf.length;
+   return g.joint;
+  },
+  lane(g,address){return batchGroups[g].buf[address];},
+  material(g,lane){return batchGroups[g].color[lane];},
+  vertices(vertexAddress,vertexLanes,jointAddress,jointLanes){
+   const memory=wasm.memory.buffer;
+   batchResult.vertices=new Float32Array(memory,vertexAddress,vertexLanes).slice();
+   batchResult.joints=new Uint8Array(memory,jointAddress,jointLanes).slice();
+  },
+  index(i){batchResult.indices.push(i);},
+  packed_elements(pointer,count){batchResult.elements=new Uint16Array(wasm.memory.buffer,pointer,count).slice();},
+  range_span(...r){batchResult.ranges.push(r);},
+  counts(len,nearCount,closeCount,packed){Object.assign(batchResult,{len,nearCount,closeCount,packed});},
+ },
+  apollo_shell_view:{
+  vertex(x,y,z,a,b,c){shellTarget.push(x,y,z,a,b,c);},
+  tube_input(i,lane){return lane===3?tubeRadii[i]:tubePoints[i][lane];},
+ },
+
   apollo_arm_view:{
    wire(p,n){if(n!==64)throw Error("Invalid Apollo arm packet");wireAddress=p;wireLanes=n;},
    vector(x,y,z){armResult=[x,y,z];},matrix(...values){armResult=values;},
@@ -22,7 +61,7 @@ export function bindApolloDiagnostics(module,links){
    grip(hx,hy,hz,x,y,z,px,py,pz,weight,closure,phase){held={handle:[hx,hy,hz],wrist:[x,y,z],palm:[px,py,pz],weight,closure,phase};},
   },
  });
- wasm=new WebAssembly.Instance(module,imports).exports;wasm._start();wasm.arm_wire();
+ wasm=new WebAssembly.Instance(module,imports).exports;nativeGraphics.attach(wasm.memory);wasm._start();wasm.arm_wire();
  const armWire=()=>new Float64Array(wasm.memory.buffer,wireAddress,wireLanes);
  function call(fn,id,a,b,c,d,p=0,q=0,r=0){
   const wire=armWire();
@@ -33,7 +72,45 @@ export function bindApolloDiagnostics(module,links){
  const vec=(...args)=>call(wasm.arm_vector,...args),mat=(...args)=>call(wasm.arm_matrix,...args);
  const v=(id,a,b,p)=>vec(id,a,b,null,null,p);
  const measure=(id,a,b,c)=>{const wire=armWire();wire.set(a,0);wire.set(b,16);if(c)wire.set(c,32);return wasm.arm_measure(id);};
+ function receiveCatalog(emit,sink,controls){
+  const rows=catalogRows=[],groups=catalogGroups=[];catalogMaterials=[];catalogControls=controls;
+  try{emit();}finally{catalogRows=null;catalogMaterials=null;catalogTube=null;catalogControls=null;catalogGroups=null;}
+  for(const [i,[joint,,first,detail,color]] of groups.entries())sink.group?.(i,joint,first,detail,color);
+  for(const [kind,...args] of rows)sink[kind](...args);
+ }
  return {
+  diagnosticMemory:()=>wasm.memory,
+  shellInto(target,joint,center,rx,ry,rz){
+   shellTarget=target;
+   try{wasm.suit_shell(joint,...center,rx,ry,rz);}finally{shellTarget=null;}
+  },
+  boxInto(target,center,half,r){
+   shellTarget=target;
+   try{wasm.suit_box(...center,...half,r);}finally{shellTarget=null;}
+  },
+  tubeInto(target,points,radii,sides,caps){
+   shellTarget=target;tubePoints=points;tubeRadii=radii;
+   try{wasm.suit_tube(points.length,sides,caps);}finally{shellTarget=null;tubePoints=null;tubeRadii=null;}
+  },
+  packSuit(groups){
+   batchGroups=groups;
+   batchResult={vertices:[],joints:[],indices:[],ranges:[]};
+   try{
+    if(!wasm.suit_batch(groups.length))throw Error("Suit mesh index budget exceeded");
+    return batchResult;
+   }finally{batchGroups=null;batchResult=null;}
+  },
+  uploadPacked(gl,groups){
+   batchGroups=groups;batchResult={ranges:[]};
+   try{
+    const vao=nativeMeshStorage(gl,[null,null,null],nativeGraphics.withNativePort,()=>{
+     if(!wasm.suit_batch_upload(groups.length))throw Error("Suit mesh exceeds the indexed format");
+    });
+    return {vao,...batchResult};
+   }finally{batchGroups=null;batchResult=null;}
+  },
+  bodyCatalog:sink=>receiveCatalog(wasm.suit_body_catalog,sink),
+  equipmentCatalog:(sink,controls)=>receiveCatalog(wasm.suit_equipment_catalog,sink,controls),
   cameraBasis(heading,tilt){wasm.suit_camera_basis(heading,tilt);return viewBasis;},
   poseBinding:wasm.suit_pose_binding,
   helmetPaletteBound:wasm.suit_helmet_palette_bound,

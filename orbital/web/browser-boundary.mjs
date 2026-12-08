@@ -1845,11 +1845,18 @@ export async function bindRelayParts(module,links,scope) {
 
 // Typed browser-facing Apollo ports.
 
+function nativeUnavailableImports(module,namespaces){
+ const bindings=Object.create(null);
+ for(const {module:owner,name} of WebAssembly.Module.imports(module))if(namespaces.includes(owner)){
+  (bindings[owner]??=Object.create(null))[name]=()=>{throw new Error("Unavailable native diagnostic: "+owner+"."+name);};
+ }
+ return bindings;
+}
 export async function bindApolloHandPolicy(module,links){
  const nativeGraphics=nativeWebGLDispatch(),numeric=nativeNumericRecord();
  let rigFacts;
  const unusedRead=()=>{throw Error("Unexpected diagnostic-only native read");};
- let handInput,palette,wireAddress,wireLanes,armResult,plume,shellTarget,tubePoints,tubeRadii,batchGroups,batchResult,catalogRows,catalogMaterials,catalogTube,catalogControls,catalogGroups;
+ let handInput,palette,wireAddress,wireLanes,armResult,plume,batchResult;
  let posePorts,gloveTags,gloveWords,meshBatch,paletteRead;
  const nameDecoder=new TextDecoder();
  const instance=await WebAssembly.instantiate(module,{...nativeGraphics.imports,...numeric.imports,...links,
@@ -1879,39 +1886,13 @@ export async function bindApolloHandPolicy(module,links){
   words(side,a,b,c){gloveWords[side]=new Uint32Array([a,b,c]);},
  },
  apollo_digit_input:{sample(){throw Error("Unexpected native digit test import");}},
- apollo_body_catalog:{
-  control(side,part,lane){const {stem,handle}=catalogControls[side];return [stem,handle][part][lane];},
-  material(i,a,b,c,d){catalogMaterials[i]=[a,b,c,d];},
-  group_field(i,lane){return catalogGroups[i][lane];},
-  group_create(i,j,m,f,d){catalogGroups[i]=[j,m,f,d,catalogMaterials[m]];},
-  ellipsoid(j,m,f,d,x,y,z,a,b,c,group){catalogRows.push(["shell",j,[x,y,z],a,b,c,catalogMaterials[m],f,d,group]);},
-  bevel(j,m,f,x,y,z,a,b,c,r,group){catalogRows.push(["box",j,[x,y,z],[a,b,c],catalogMaterials[m],f,r,group]);},
-  tube_begin(j,m,f,s,c,group){catalogTube=["tube",j,[],[],catalogMaterials[m],f,s,Boolean(c),group];},
-  tube_point(x,y,z,r){catalogTube[2].push([x,y,z]);catalogTube[3].push(r);},
-  tube_end(){catalogRows.push(catalogTube);catalogTube=null;},
- },apollo_batch_view:{
-  info(i,field){
-   const g=batchGroups[i];
-   if(field===0)return g.first;
-   if(field===1)return g.detail;
-   if(field===2)return g.buf.length;
-   return g.joint;
-  },
-  lane(g,address){return batchGroups[g].buf[address];},
-  material(g,lane){return batchGroups[g].color[lane];},
-  vertices(vertexAddress,vertexLanes,jointAddress,jointLanes){
-   const memory=wasm.memory.buffer;
-   batchResult.vertices=new Float32Array(memory,vertexAddress,vertexLanes).slice();
-   batchResult.joints=new Uint8Array(memory,jointAddress,jointLanes).slice();
-  },
-  index(i){batchResult.indices.push(i);},
-  packed_elements(pointer,count){batchResult.elements=new Uint16Array(wasm.memory.buffer,pointer,count).slice();},
+ ...nativeUnavailableImports(module,["apollo_body_catalog","apollo_shell_view"]),
+ apollo_batch_view:{
+  ...nativeUnavailableImports(module,["apollo_batch_view"]).apollo_batch_view,
   range_span(...r){batchResult.ranges.push(r);},
   counts(len,nearCount,closeCount,packed){Object.assign(batchResult,{len,nearCount,closeCount,packed});},
- },apollo_shell_view:{
-  vertex(x,y,z,a,b,c){shellTarget.push(x,y,z,a,b,c);},
-  tube_input(i,lane){return lane===3?tubeRadii[i]:tubePoints[i][lane];},
- },apollo_plume_view:{
+ },
+ apollo_plume_view:{
   mesh(p,n,count){plume={span:new Float32Array(wasm.memory.buffer,p,n).slice(),count};},
  },apollo_arm_view:{
   wire(p,n){if(n!==64)throw Error("Invalid Apollo arm packet");wireAddress=p;wireLanes=n;},
@@ -1925,12 +1906,6 @@ export async function bindApolloHandPolicy(module,links){
  }});
  const wasm=instance.exports;nativeGraphics.attach(wasm.memory);wasm._start();wasm.arm_wire();
  const armWire=()=>new Float64Array(wasm.memory.buffer,wireAddress,wireLanes);
- function receiveCatalog(emit,sink,controls){
-  const rows=catalogRows=[],groups=catalogGroups=[];catalogMaterials=[];catalogControls=controls;
-  try{emit();}finally{catalogRows=null;catalogMaterials=null;catalogTube=null;catalogControls=null;catalogGroups=null;}
-  for(const [i,[joint,,first,detail,color]] of groups.entries())sink.group?.(i,joint,first,detail,color);
-  for(const [kind,...args] of rows)sink[kind](...args);
- }
  const vec=(id,v)=>{armWire().set(v,0);wasm.arm_vector(id,0,0,0);return armResult;};
  return {
   solvePose(ports,target,stock,contact,wrist,forward,count,observe){
@@ -1939,37 +1914,15 @@ export async function bindApolloHandPolicy(module,links){
    finally{posePorts=null;palette=null;}
   },
   plumeMeshReceipt(){wasm.plume_mesh();return plume;},
-  shellInto(target,joint,center,rx,ry,rz){
-   shellTarget=target;
-   try{wasm.suit_shell(joint,...center,rx,ry,rz);}finally{shellTarget=null;}
-  },
-  boxInto(target,center,half,r){
-   shellTarget=target;
-   try{wasm.suit_box(...center,...half,r);}finally{shellTarget=null;}
-  },
-  tubeInto(target,points,radii,sides,caps){
-   shellTarget=target;tubePoints=points;tubeRadii=radii;
-   try{wasm.suit_tube(points.length,sides,caps);}finally{shellTarget=null;tubePoints=null;tubeRadii=null;}
-  },
-  packSuit(groups){
-   batchGroups=groups;
-   batchResult={vertices:[],joints:[],indices:[],ranges:[]};
-   try{
-    if(!wasm.suit_batch(groups.length))throw Error("Suit mesh index budget exceeded");
-    return batchResult;
-   }finally{batchGroups=null;batchResult=null;}
-  },
-  uploadPacked(gl,groups){
-   batchGroups=groups;batchResult={ranges:[]};
+  uploadCatalog(gl,kind){
+   batchResult={ranges:[]};
    try{
     const vao=nativeMeshStorage(gl,[null,null,null],nativeGraphics.withNativePort,()=>{
-     if(!wasm.suit_batch_upload(groups.length))throw Error("Suit mesh exceeds the indexed format");
+     if(!wasm.suit_catalog_upload(kind))throw Error("Invalid WOSY geometry recipe");
     });
     return {vao,...batchResult};
-   }finally{batchGroups=null;batchResult=null;}
+   }finally{batchResult=null;}
   },
-  bodyCatalog:sink=>receiveCatalog(wasm.suit_body_catalog,sink),
-  equipmentCatalog:(sink,controls)=>receiveCatalog(wasm.suit_equipment_catalog,sink,controls),
   rigControl:wasm.suit_rig_control,
   rigFrame(record,kind,variant=0){
    rigFacts=null;
@@ -1993,7 +1946,7 @@ export async function bindApolloHandPolicy(module,links){
     try{return nativeGraphics.withNativePort(port,wasm.suit_snap_mesh,slot,batch.rows.length);}
     finally{[r[0],r[1],r[3],r[4]]=[null,null,null,null];meshBatch=previous;}
    },
-   glove:wasm.suit_glove_submit,meshUpload:wasm.suit_geometry_upload,jetUpload:wasm.suit_jet_upload},
+   glove:wasm.suit_glove_submit,jetUpload:wasm.suit_jet_upload},
   suitPass:{defaults:()=>Array.from({length:7},(_,i)=>wasm.suit_draw_defaults(i)),seatMode:wasm.suit_seat_mode,equip:wasm.suit_add_equipment},
   arm:{
    affine(...values){wasm.arm_affine(...values);return armResult;},
@@ -2020,7 +1973,7 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
   const at=(i,fit)=>({fit,stem:vec(p,i),handle:vec(p,i+3),pivot:handPolicy.arm.affine(...p.slice(i+6,i+18))});
   return [at(0,p[36]),at(18,rigControl(4,0))];
  };
- let neutral,grasps;
+ let grasps;
  const openArticulation=[];
  const {rigControl}=handPolicy;
  return {
@@ -2030,7 +1983,6 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
   handPolicy,
   legPosePacket(side){return Array.from({length:13},(_,field)=>instance.eva_leg_sample(side,field));},
   apolloHandRoute(reach,phase){return rigControl(0,reach)?checked("avatar_grasp_style",2,reach,0,0,2,phase,0):[0,0];},
-  neutralControls(){return neutral??=controlRow(0,0,0,0,0);},
   mmuGrasps(){
    return grasps??=(()=>{
     const p=checked("avatar_mmu_grasps",44);
@@ -2246,7 +2198,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment,vertex,fragment,stock=false){
   viewResources[5]=buffer;
   native.withPort(viewPort,native.palettePrepare,pose.palette.byteLength);
  }
- if(pass.equip(hasEquipment))meshes.push(...rigidMesh(gl,pose.rig.handPolicy,createEquipment(pose.rig.neutralControls(),pose.rig.handPolicy)));
+ if(pass.equip(hasEquipment))meshes.push(bakedMesh(gl,pose.rig.handPolicy,0));
  const plume=createPlume(gl,pose.rig.handPolicy.plumeMeshReceipt(),native);
  const defaults=pass.defaults(),sun=defaults.slice(0,3),rollBasis=defaults.slice(3,5),clip=defaults.slice(5);
  gl.bindVertexArray(null);
@@ -2299,22 +2251,8 @@ export function nativeMeshStorage(gl,data,withPort,write){
  withPort(nativeWebGLPort(gl,null,[],resources),write);
  return vao;
 }
-function rigidMesh(gl,hand,groups){
- const {vao,len,ranges,nearCount,closeCount}=hand.uploadPacked(gl,groups);
- return [{vao,len,nearCount,closeCount,first:true,baked:true,ranges}];
-}
-function meshCatalog(hand,emit,controls){
- const groups=[];
- emit({
-  group(i,joint,first,detail,color){groups[i]={joint,color,first,detail,buf:[]};},
-  box(j,c,h,k,first,r,group){hand.boxInto(groups[group].buf,c,h,r);},
-  tube(j,points,radii,k,first,sides,caps,group){hand.tubeInto(groups[group].buf,points,radii,sides,caps);},
-  shell(j,center,rx,ry,rz,k,first,detail,group){hand.shellInto(groups[group].buf,j,center,rx,ry,rz);}
- },controls);
- return groups;
-}
-function createEquipment(neutralControls,hand){
- return meshCatalog(hand,hand.equipmentCatalog,neutralControls);
+function bakedMesh(gl,hand,kind){
+ return {...hand.uploadCatalog(gl,kind),first:true,baked:true};
 }
 function createPlume(gl,{span,count},native){
  return {vao:nativeMeshStorage(gl,[span],native.withPort,native.jetUpload),len:count};
@@ -2322,8 +2260,7 @@ function createPlume(gl,{span,count},native){
 
 // Original low-poly EVA suit. No download, imported topology, texture, or bone store.
 export function loadProceduralSuit(gl,rig,vertex,fragment){
- const hand=rig.handPolicy,groups=meshCatalog(hand,hand.bodyCatalog);
- return renderAvatar(gl,new ProceduralPose(rig),rigidMesh(gl,rig.handPolicy,[...groups,...createEquipment(rig.neutralControls(),rig.handPolicy)]),true,vertex,fragment);
+ return renderAvatar(gl,new ProceduralPose(rig),[bakedMesh(gl,rig.handPolicy,1)],true,vertex,fragment);
 }
 
 export class ProceduralPose{

@@ -85,7 +85,7 @@ const gl=new Proxy({},{
   if(k==="NO_ERROR")return 0;
   if(k==="isContextLost")return ()=>false;
   if(/^[_A-Z]+$/.test(k)){if(!constants.has(k))constants.set(k,constants.size+1);return constants.get(k);}
-  if(k==='bufferData')return (_,payload)=>{if(ArrayBuffer.isView(payload))uploads.push(payload);};
+  if(k==='bufferData')return (target,payload)=>{if(ArrayBuffer.isView(payload))uploads.push([target,payload.slice()]);};
   if(k==='bufferSubData')return (_,__,data)=>{poses.push(data);};
   if(k==='drawArrays'||k==='drawElements')return (...args)=>{draws.push(args);};
   if(k==='getShaderParameter'||k==='getProgramParameter')return ()=>true;
@@ -98,8 +98,12 @@ const shaderRecipe=await preparedOpeningShaders();
 const sources=shaderRecipe('opening_avatar_sources',new Map(),2);
 const body=loadProceduralSuit(gl,rig,sources.get(12),sources.get(11));
 assert.equal(body.stockEyeSeat,false);
-assert(uploads.some(a=>a instanceof Uint8Array&&Array.from({length:12},(_,i)=>i+12).every(j=>a.includes(j))),'all articulated Wosy digits are uploaded');
-assert(uploads.some(a=>a instanceof Uint16Array&&a.length>1000));
+const [[elementTarget,elementBytes],[vertexTarget,vertexBytes],[jointTarget,joints]]=uploads;
+assert.deepEqual([elementTarget,vertexTarget,jointTarget],[34963,34962,34962]);
+assert.equal(vertexBytes.byteLength,joints.length*40);
+const indices=new Uint16Array(elementBytes.buffer,elementBytes.byteOffset,elementBytes.byteLength/2);
+assert(indices.length>1000&&indices.every(i=>i<joints.length),'native byte upload preserves valid 16-bit vertex references');
+assert(joints instanceof Uint8Array&&Array.from({length:12},(_,i)=>i+12).every(j=>joints.includes(j)),'all articulated Wosy digits are uploaded');
 engine.project_visual(1,1,1);
 body.draw(frame,{camera:{eye:view.subarray(38,41),yaw:view[41],pitch:view[42]},optics:[1,1],thirdPerson:true});
 assert(draws.length>0,'procedural body rendered rather than backing off to a baked arm');

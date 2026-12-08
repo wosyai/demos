@@ -5,8 +5,8 @@ import {emitLegacyBody,emitLegacyEquipment} from './fixtures/suit-catalog-before
 const bytes=readFileSync(new URL('../.wosy/artifacts/apollo_hand/dev/main/main',import.meta.url));
 const hand=await bindApolloHandPolicy(new Proxy({}, {get:()=>()=>{throw Error('Unexpected scene callback');}}),bytes);
 function capture(emit,controls){
- const rows=[], first=f=>f==='close'?'close':Boolean(f), sink={
-  shell:(j,c,a,b,d,m,f=j>=4,l='all')=>rows.push(['shell',j,c,a,b,d,m,first(f),l]),
+ const rows=[], first=f=>typeof f==='number'?['close',true,false][f]:f==='close'?'close':Boolean(f), sink={
+  shell:(j,c,a,b,d,m,f=j>=4,l='all')=>rows.push(['shell',j,c,a,b,d,m,first(f),typeof l==='number'?['all','rest','grip'][l]:l]),
   box:(j,c,h,m,f=true,r=.007)=>rows.push(['box',j,c,h,m,first(f),r]),
   tube:(j,p,r,m,f=true,n=12,c=false)=>rows.push(['tube',j,p,Array.isArray(r)?r:p.map(()=>r),m,first(f),n,Boolean(c)])
  };

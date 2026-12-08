@@ -1,4 +1,5 @@
 %%start
+mesh_source=namespace orbital "visor/suit_mesh_source.w";
 rig=namespace orbital "avatar_kinematics.w";
 math=namespace orbital "presentation.w";
 out=extern wasm "apollo_shell_view" {unit(f64,f64,f64,f64,f64,f64) vertex; f64(i32,i32) tube_input;};
@@ -103,31 +104,31 @@ f64(u64,u64) lat_cos=fn(steps,i){if(steps==6){lat_cos_6[i]}else{if(steps==7){lat
 f64(u64,u64) lon_sin=fn(steps,i){if(steps==12){lon_sin_12[i]}else{if(steps==14){lon_sin_14[i]}else{if(steps==20){lon_sin_20[i]}else{lon_sin_24[i]}}}};
 f64(u64,u64) lon_cos=fn(steps,i){if(steps==12){lon_cos_12[i]}else{if(steps==14){lon_cos_14[i]}else{if(steps==20){lon_cos_20[i]}else{lon_cos_24[i]}}}};
 struct copy Spec {u64 longitude;u64 latitude;f64 cx;f64 cy;f64 cz;f64 rx;f64 ry;f64 rz;}
-unit(Spec,u64,u64) point=fn(g,i,j){
+unit(*!mesh_source.Product,Spec,u64,u64) point=fn(t,g,i,j){
  f64 lat=lat_cos(g.latitude,i);
  f64 x=lat*lon_cos(g.longitude,j);
  f64 y=lat*lon_sin(g.longitude,j);
  f64 z=lat_sin(g.latitude,i);
  f64 a=x/g.rx;f64 b=y/g.ry;f64 c=z/g.rz;
  f64 scale=1.0/math.root_scaled(a*a+b*b+c*c,1.0);
- out.vertex(g.cx+x*g.rx,g.cy+y*g.ry,g.cz+z*g.rz,a*scale,b*scale,c*scale);
+ emit(if(t==null){null}else{&!(*t)},g.cx+x*g.rx,g.cy+y*g.ry,g.cz+z*g.rz,a*scale,b*scale,c*scale);
 };
-unit(Spec,u64,u64) cell=fn(g,i,j){
+unit(*!mesh_source.Product,Spec,u64,u64) cell=fn(t,g,i,j){
  if(j<g.longitude){
-  if(i!=0){point(g,i,j);point(g,i,j+1);point(g,i+1,j);};
+  if(i!=0){point(if(t==null){null}else{&!(*t)},g,i,j);point(if(t==null){null}else{&!(*t)},g,i,j+1);point(if(t==null){null}else{&!(*t)},g,i+1,j);};
   u64 next=i+1;
-  if(next<g.latitude){point(g,i,j+1);point(g,i+1,j+1);point(g,i+1,j);};
-  cell(g,i,j+1);
+  if(next<g.latitude){point(if(t==null){null}else{&!(*t)},g,i,j+1);point(if(t==null){null}else{&!(*t)},g,i+1,j+1);point(if(t==null){null}else{&!(*t)},g,i+1,j);};
+  cell(if(t==null){null}else{&!(*t)},g,i,j+1);
  };
 };
-unit(Spec,u64) row=fn(g,i){
- if(i<g.latitude){cell(g,i,0);row(g,i+1);};
+unit(*!mesh_source.Product,Spec,u64) row=fn(t,g,i){
+ if(i<g.latitude){cell(if(t==null){null}else{&!(*t)},g,i,0);row(if(t==null){null}else{&!(*t)},g,i+1);};
 };
-unit(i32,f64,f64,f64,f64,f64,f64) surface=fn(j,cx,cy,cz,rx,ry,rz){
+unit(*!mesh_source.Product,i32,f64,f64,f64,f64,f64,f64) surface=fn(t,j,cx,cy,cz,rx,ry,rz){
  u64 l=if(j==1){24}else{if(j==0){14}else{if(rx>=0.07){20}else{12}}};
  u64 s=if(j==1){12}else{if(j==0){7}else{if(rx>=0.07){9}else{6}}};
  Spec shape={.longitude=l;.latitude=s;.cx=cx;.cy=cy;.cz=cz;.rx=rx;.ry=ry;.rz=rz;};
- row(shape,0);
+ row(if(t==null){null}else{&!(*t)},shape,0);
 };
 f64(f64,f64) small=fn(a,b){if(a<b){a}else{b}};
 rig.Vec(i32,f64,f64,f64,f64) corner=fn(i,v,u,z,b){
@@ -144,40 +145,48 @@ rig.Vec(Box,i32,i32) edge=fn(g,z,i){
  f64 height=if(z==0){-g.h.z}else{if(z==1){-g.h.z+g.b}else{if(z==2){g.h.z-g.b}else{g.h.z}}};
  rig.add(g.c,corner(i,g.h.x-shrink,g.h.y-shrink,height,g.b))
 };
-unit(rig.Vec,rig.Vec) pv=fn(v,n){out.vertex(v.x,v.y,v.z,n.x,n.y,n.z);};
+unit(*!mesh_source.Product,f64,f64,f64,f64,f64,f64) emit=fn(t,x,y,z,a,b,c){
+ if(t==null){out.vertex(x,y,z,a,b,c);}else{mesh_source.vertex(&!(*t),x,y,z,a,b,c);};
+};
+unit(*!mesh_source.Product,rig.Vec,rig.Vec) pv=fn(t,v,n){emit(if(t==null){null}else{&!(*t)},v.x,v.y,v.z,n.x,n.y,n.z);};
 rig.Vec(rig.Vec,rig.Vec,rig.Vec) normal=fn(a,b,c){rig.normalized(rig.cross(rig.sub(b,a),rig.sub(c,a)))};
-unit(rig.Vec,rig.Vec,rig.Vec,rig.Vec) tri=fn(n,a,b,c){pv(a,n);pv(b,n);pv(c,n);};
+unit(*!mesh_source.Product,rig.Vec,rig.Vec,rig.Vec,rig.Vec) tri=fn(t,n,a,b,c){pv(if(t==null){null}else{&!(*t)},a,n);pv(if(t==null){null}else{&!(*t)},b,n);pv(if(t==null){null}else{&!(*t)},c,n);};
 rig.Vec(Box,i32,i32) cap_point=fn(g,z,i){edge(g,z,if(z==0){7-i}else{i})};
-unit(Box,i32,i32,rig.Vec,rig.Vec) cap_faces=fn(g,z,i,a,n){
- if(i<7){tri(n,a,cap_point(g,z,i),cap_point(g,z,i+1));cap_faces(g,z,i+1,a,n);};
+unit(*!mesh_source.Product,Box,i32,i32,rig.Vec,rig.Vec) cap_faces=fn(t,g,z,i,a,n){
+ if(i<7){tri(if(t==null){null}else{&!(*t)},n,a,cap_point(g,z,i),cap_point(g,z,i+1));cap_faces(if(t==null){null}else{&!(*t)},g,z,i+1,a,n);};
 };
-unit(Box,i32) end=fn(g,z){
+unit(*!mesh_source.Product,Box,i32) end=fn(t,g,z){
  rig.Vec a=cap_point(g,z,0);
- cap_faces(g,z,1,a,normal(a,cap_point(g,z,1),cap_point(g,z,2)));
+ cap_faces(if(t==null){null}else{&!(*t)},g,z,1,a,normal(a,cap_point(g,z,1),cap_point(g,z,2)));
 };
-unit(Box,i32,i32) walls=fn(g,z,i){
+unit(*!mesh_source.Product,Box,i32,i32) walls=fn(t,g,z,i){
  if(z<3){
   if(i<8){
    i32 k=(i+1)%8;
    rig.Vec a=edge(g,z,i);rig.Vec b=edge(g,z,k);rig.Vec c=edge(g,z+1,k);rig.Vec d=edge(g,z+1,i);
-   rig.Vec n=normal(a,b,c);tri(n,a,b,c);tri(n,a,c,d);walls(g,z,i+1);
-  }else{walls(g,z+1,0);};
+   rig.Vec n=normal(a,b,c);tri(if(t==null){null}else{&!(*t)},n,a,b,c);tri(if(t==null){null}else{&!(*t)},n,a,c,d);walls(if(t==null){null}else{&!(*t)},g,z,i+1);
+  }else{walls(if(t==null){null}else{&!(*t)},g,z+1,0);};
  };
 };
-unit(f64,f64,f64,f64,f64,f64,f64) box_surface=fn(x,y,z,w,t,d,r){
- Box shape={.c=rig.v(x,y,z);.h=rig.v(w,t,d);.b=small(small(r,w*0.8),small(t*0.8,d*0.8));};
- end(shape,0);end(shape,3);walls(shape,0,0);
+unit(*!mesh_source.Product,f64,f64,f64,f64,f64,f64,f64) box_surface=fn(t,x,y,z,w,h,d,r){
+ Box shape={.c=rig.v(x,y,z);.h=rig.v(w,h,d);.b=small(small(r,w*0.8),small(h*0.8,d*0.8));};
+ end(if(t==null){null}else{&!(*t)},shape,0);end(if(t==null){null}else{&!(*t)},shape,3);walls(if(t==null){null}else{&!(*t)},shape,0,0);
 };
 struct copy TubeRing {rig.Vec p;rig.Vec u;rig.Vec v;f64 radius;}
 struct copy TubeVertex {rig.Vec p;rig.Vec n;}
-rig.Vec(i32) tube_point=fn(i){rig.v(out.tube_input(i,0),out.tube_input(i,1),out.tube_input(i,2))};
-TubeRing(i32,i32) tube_ring=fn(i,last){
- rig.Vec a=tube_point(if(i>0){i-1}else{0});
- rig.Vec b=tube_point(if(i<last){i+1}else{last});
+f64(*mesh_source.Product,i32,i32,i32) tube_value=fn(t,first_point,i,lane){
+ if(t==null){out.tube_input(i,lane)}else{mesh_source.tube_lane(&(*t),first_point,i,lane)}
+};
+rig.Vec(*mesh_source.Product,i32,i32) tube_point=fn(t,first_point,i){
+ rig.v(tube_value(if(t==null){null}else{&(*t)},first_point,i,0),tube_value(if(t==null){null}else{&(*t)},first_point,i,1),tube_value(if(t==null){null}else{&(*t)},first_point,i,2))
+};
+TubeRing(*mesh_source.Product,i32,i32,i32) tube_ring=fn(t,first_point,i,last){
+ rig.Vec a=tube_point(if(t==null){null}else{&(*t)},first_point,if(i>0){i-1}else{0});
+ rig.Vec b=tube_point(if(t==null){null}else{&(*t)},first_point,if(i<last){i+1}else{last});
  rig.Vec axis=rig.normalized(rig.sub(b,a));
  rig.Vec guide=if(math.abs(axis.y)>0.92){rig.v(1.0,0.0,0.0)}else{rig.v(0.0,1.0,0.0)};
  rig.Vec u=rig.normalized(rig.cross(guide,axis));
- TubeRing r={.p=tube_point(i);.u=u;.v=rig.cross(axis,u);.radius=out.tube_input(i,3);};
+ TubeRing r={.p=tube_point(if(t==null){null}else{&(*t)},first_point,i);.u=u;.v=rig.cross(axis,u);.radius=tube_value(if(t==null){null}else{&(*t)},first_point,i,3);};
  r
 };
 TubeVertex(TubeRing,i32,i32) tube_vertex=fn(r,k,n){
@@ -186,42 +195,42 @@ TubeVertex(TubeRing,i32,i32) tube_vertex=fn(r,k,n){
  TubeVertex o={.p=rig.add(r.p,rig.mul(direction,r.radius));.n=direction;};
  o
 };
-unit(TubeVertex) tube_emit=fn(v){pv(v.p,v.n);};
-unit(TubeRing,TubeRing,i32,i32) tube_wall=fn(a,b,k,n){
+unit(*!mesh_source.Product,TubeVertex) tube_emit=fn(t,v){pv(if(t==null){null}else{&!(*t)},v.p,v.n);};
+unit(*!mesh_source.Product,TubeRing,TubeRing,i32,i32) tube_wall=fn(t,a,b,k,n){
  if(k<n){
   i32 l=(k+1)%n;
   TubeVertex p=tube_vertex(a,k,n);TubeVertex q=tube_vertex(a,l,n);
   TubeVertex x=tube_vertex(b,k,n);TubeVertex y=tube_vertex(b,l,n);
-  tube_emit(p);tube_emit(q);tube_emit(x);tube_emit(x);tube_emit(q);tube_emit(y);
-  tube_wall(a,b,k+1,n);
+  tube_emit(if(t==null){null}else{&!(*t)},p);tube_emit(if(t==null){null}else{&!(*t)},q);tube_emit(if(t==null){null}else{&!(*t)},x);tube_emit(if(t==null){null}else{&!(*t)},x);tube_emit(if(t==null){null}else{&!(*t)},q);tube_emit(if(t==null){null}else{&!(*t)},y);
+  tube_wall(if(t==null){null}else{&!(*t)},a,b,k+1,n);
  };
 };
-unit(TubeRing,i32,i32,i32) tube_length=fn(a,i,last,n){
- if(i<=last){TubeRing b=tube_ring(i,last);tube_wall(a,b,0,n);tube_length(b,i+1,last,n);};
+unit(*!mesh_source.Product,i32,TubeRing,i32,i32,i32) tube_length=fn(t,first_point,a,i,last,n){
+ if(i<=last){TubeRing b=tube_ring(if(t==null){null}else{&(*t)},first_point,i,last);tube_wall(if(t==null){null}else{&!(*t)},a,b,0,n);tube_length(if(t==null){null}else{&!(*t)},first_point,b,i+1,last,n);};
 };
 rig.Vec(TubeRing,i32,i32,bool) tube_cap_point=fn(r,j,n,reverse){
  TubeVertex tip=tube_vertex(r,if(reverse){n-1-j}else{j},n);tip.p
 };
-unit(TubeRing,i32,i32,bool,rig.Vec,rig.Vec) tube_cap_tri=fn(r,i,n,reverse,a,dir){
+unit(*!mesh_source.Product,TubeRing,i32,i32,bool,rig.Vec,rig.Vec) tube_cap_tri=fn(t,r,i,n,reverse,a,dir){
  i32 end_i=n-1;
  if(i<end_i){
-  tri(dir,a,tube_cap_point(r,i,n,reverse),tube_cap_point(r,i+1,n,reverse));
-  tube_cap_tri(r,i+1,n,reverse,a,dir);
+  tri(if(t==null){null}else{&!(*t)},dir,a,tube_cap_point(r,i,n,reverse),tube_cap_point(r,i+1,n,reverse));
+  tube_cap_tri(if(t==null){null}else{&!(*t)},r,i+1,n,reverse,a,dir);
  };
 };
-unit(TubeRing,i32,bool) tube_cap=fn(r,n,reverse){
+unit(*!mesh_source.Product,TubeRing,i32,bool) tube_cap=fn(t,r,n,reverse){
  if(r.radius>0.0){
   rig.Vec a=tube_cap_point(r,0,n,reverse);
   rig.Vec dir=normal(a,tube_cap_point(r,1,n,reverse),tube_cap_point(r,2,n,reverse));
-  tube_cap_tri(r,1,n,reverse,a,dir);
+  tube_cap_tri(if(t==null){null}else{&!(*t)},r,1,n,reverse,a,dir);
  };
 };
-unit(i32,i32,i32) tube_surface=fn(count,sides,caps){
+unit(*!mesh_source.Product,i32,i32,i32,i32) tube_surface=fn(t,first_point,count,sides,caps){
  if(count>0&&sides>=3){
   i32 last=count-1;
-  TubeRing a=tube_ring(0,last);
-  tube_length(a,1,last,sides);
-  if(caps!=0){tube_cap(a,sides,true);tube_cap(tube_ring(last,last),sides,false);};
+  TubeRing a=tube_ring(if(t==null){null}else{&(*t)},first_point,0,last);
+  tube_length(if(t==null){null}else{&!(*t)},first_point,a,1,last,sides);
+  if(caps!=0){tube_cap(if(t==null){null}else{&!(*t)},a,sides,true);tube_cap(if(t==null){null}else{&!(*t)},tube_ring(if(t==null){null}else{&(*t)},first_point,last,last),sides,false);};
  };
 };
 %%end
