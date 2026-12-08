@@ -417,3 +417,55 @@ for(let ink=0;ink<4;ink++){
  render.executeOverlays(cmd=>{actual.push(cmd);return cmd===2?ink:0;});
  assert.deepEqual(actual,[1,2,...(ink&1?[3]:[]),...(ink&2?[4]:[]),5,6]);
 }
+
+// Same stateful render model with independently instantiated controllers: compare
+// production prelude with the former explicit browser orchestration.
+const frameOrder=[[],[]],flags=[{},{}];
+const frameModule=new WebAssembly.Module(readFileSync(renderScenePath));
+const frameControl=await Promise.all([0,1].map(i=>bindFixture(frameModule,"",environment,{
+ render_scene_engine:{
+  scan_contacts:(age,kind,zoom)=>{frameOrder[i].push(["scan",age,kind,zoom]);return flags[i].tracked;},
+  camera_mode:()=>flags[i].camera,
+  visual_record_value:lane=>lane===58?flags[i].heat:0,
+  quality_raster_value:lane=>lane===1?844:0,
+ },
+ render_scene_cargo:{
+  apple_render_observed:(asset,age,radius,zoom)=>{frameOrder[i].push(["apple",asset,age,radius,zoom]);return flags[i].apple;},
+  cargo_render_observed:(station,asset,playing)=>{frameOrder[i].push(["cargo",station,asset,playing]);return flags[i].cargo;},
+  scene_visibility:(a,p,s,v,o,e,k,h,c)=>relay.scene_visibility(a,p,s,v,o,e,k,h,c),
+  scene_contact_observed:(a,d)=>a+2*d,
+  relay_rock_visible:()=>flags[i].rock,
+  relay_spark_state:()=>flags[i].spark,
+  cargo_render_value:lane=>lane===9?flags[i].cargo:0,
+ }
+})));
+let prepared=0;
+for(const viewport of [0,1,8,9,16,24,25,27])
+for(const display of [0,1,3,7])
+for(const assets of [0,1,3,7,15,31,63]){
+ const active=display&1,playing=(display>>1)&1,visible=(display>>2)&1,intro=(assets>>2)&1;
+ const practical=(assets>>1)&1,sky=(assets>>3)&1,wall=assets&1,d=(assets>>2)&1,s=(assets>>4)&1,p=(assets>>5)&1,c=assets&1;
+ const asset=(assets>>3)&1,live=(assets>>5)&1,model=(assets>>2)&1,age=prepared*.125,radius=.08;
+ const station=(viewport>>3)&1,eva=viewport&1;
+ const facts={apple:asset,cargo:c,tracked:prepared%25,camera:display&1,heat:practical*.2,rock:d,spark:s};
+ flags[0]=flags[1]=facts;
+ const earlier=frameControl[0],newer=frameControl[1];
+ const effect=i=>[(height)=>frameOrder[i].push(["earth",height]),(surface,detached)=>frameOrder[i].push(["visor",surface,detached]),()=>frameOrder[i].push(["hologram"])];
+ frameOrder[0].push(["apple",asset,age,radius,earlier.lensValue()]);
+ if(earlier.appleDirty(facts.apple,age))earlier.epoch(1);
+ const photos=earlier.photoStatus(0);
+ const show=earlier.visibilityObserved(active,playing,station,visible,intro,eva,sky,photos&1);
+ if(show&4)effect(0)[0](844);
+ effect(0)[1]((show>>1)&1,(show>>3)&1);
+ effect(0)[2]();
+ frameOrder[0].push(["cargo",station,c,live]);
+ if(facts.cargo)earlier.epoch(1);
+ const passes=earlier.planObserved(viewport,earlier.epoch(6),model,practical,sky,wall,d,s,p,c);
+ const tracked=earlier.scannerObserved(show&1,age,facts.apple,d);
+ assert.deepEqual(newer.prepareFrame(effect(1),viewport,active,playing,visible,intro,practical,sky,wall,d,s,p,c,asset,live,model,age,radius),
+  [passes,facts.apple,show,tracked,photos]);
+ assert.deepEqual(frameOrder[1].splice(0),frameOrder[0].splice(0));
+ assert.equal(newer.epoch(0),earlier.epoch(0));
+ prepared++;
+}
+console.log(`PASS ${prepared} exact native pre-frame decisions with Earth, visor, hologram, cargo and scanner receipts in the same order`);

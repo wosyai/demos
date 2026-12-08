@@ -8,6 +8,8 @@ browser=extern wasm "render_scene_browser" {
  i32(i32) color_command;
  i32(i32) overlay_command;
  unit(i32,i32) replace_surface;
+ unit(i32,i32,i32) frame_prepare_effect;
+ unit(i32,i32,i32,i32,i32) frame_prepare_result;
  i32(i32,i32,i32) pick_command;
  unit() backdrop_binding;
  i32(i32,i32) replace_target;
@@ -614,6 +616,24 @@ effect_cargo=extern wasm "render_scene_cargo" {
  f64(i32) relay_spark_state;
  i32() relay_rock_visible;
  unit(i32) relay_spark_render;
+ i32(i32,f64,f64,f64) apple_render_observed;
+ i32(i32,i32,i32) cargo_render_observed;
+};
+# OWNERSHIP: WOSY chooses the effects and their order; each host operation only touches its native surface.
+unit(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,f64,f64) scene_prepare_frame=
+ fn(viewport,active,playing,visible,intro,practical,sky,wall,relay,sparks,power,cartridge,apple_asset,flight_live,stock,age,radius){
+ i32 station=(viewport>>3)&1; i32 eva=viewport&1;
+ i32 apple_live=effect_cargo.apple_render_observed(apple_asset,age,radius,scene_lens_value());
+ if(scene_apple_dirty(apple_live,age)!=0){scene_epoch(1);};
+ i32 photos=scene_photo_status(0);
+ i32 show=scene_visibility_observed(active,playing,station,visible,intro,eva,sky,photos&1);
+ if((show&4)!=0){browser.frame_prepare_effect(0,scene_raster_value(1),0);};
+ browser.frame_prepare_effect(1,(show>>1)&1,(show>>3)&1);
+ browser.frame_prepare_effect(2,0,0);
+ if(effect_cargo.cargo_render_observed(station,cartridge,flight_live)!=0){scene_epoch(1);};
+ i32 passes=scene_plan_observed(viewport,scene_epoch(6),stock,practical,sky,wall,relay,sparks,power,cartridge);
+ i32 tracked=scene_scanner_observed(show&1,age,apple_live,relay);
+ browser.frame_prepare_result(passes,apple_live,show,tracked,photos);
 };
 unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_debris_observed=
  fn(count,sx,sy,sz,near,far,x,y,z,reach,radius,a,b,c,d,e,f,g,h,i){

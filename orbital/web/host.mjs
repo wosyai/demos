@@ -380,6 +380,7 @@ function prepareHologramInterface(){
  const show=!!(plan&1);
  if(hologramControls.prepare({width,height,density:menuPolicy.visor_canvas_density(canvas.width,width),visible:show,panel,items}))invalidate();
 }
+const frameHooks=[h=>fineEarth.update(h),(show,detached)=>prepareVisorInk(!!show,!!detached),prepareHologramInterface];
 function render(alpha) {
  if(!frame)return;
  const cssWidth=canvas.clientWidth,cssHeight=canvas.clientHeight;
@@ -395,19 +396,11 @@ function render(alpha) {
  const optics=viewOptics,depthClip=viewClip,roll=renderRoll;
  const eva=!!(viewport&1);
  const stationView=!!(viewport&8),body=(viewport&16)?apolloBody:false,stockDepth=!!(viewport&32);
- const appleVisible=!!relayPartsPolicy.appleFrame(!!apple,appleElapsed,appleRadius,zoom);
- if(sceneRender.appleDirty(appleVisible,appleElapsed))invalidate();
  const introHeld=startup.opening_intro(0);
- const photos=sceneRender.photoStatus(0);
- const show=sceneRender.visibilityObserved(active,canPlay(),stationView,!document.hidden,introHeld,eva,upgradedSky,photos&1);
+ const [passes,appleVisible,show,tracked,photos]=sceneRender.prepareFrame(frameHooks,viewport,active,canPlay(),!document.hidden,
+  introHeld,upgradedPractical,upgradedSky,!!wosyWall,!!relayDebris,!!relaySparks,!!powerArt,!!cartridgeArt,
+  !!apple,flightInputLive(),apolloModelActive,appleElapsed,appleRadius);
  const scan=!!(show&1),thirdPerson=!!(show&8);
- if(show&4)fineEarth.update(h);
- prepareVisorInk(!!(show&2),thirdPerson);
- prepareHologramInterface();
- if(relayPartsPolicy.prepareCargo(stationView,!!cartridgeArt,flightInputLive()))invalidate();
- const passes=sceneRender.planObserved(viewport,sceneRender.epoch(6),apolloModelActive,upgradedPractical,upgradedSky,!!wosyWall,
-   !!relayDebris,!!relaySparks,!!powerArt,!!cartridgeArt);
- const tracked=sceneRender.scannerObserved(scan,appleElapsed,appleVisible,!!relayDebris);
  contactRows.length=0;
  if(relayPartsPolicy.packet(!!(passes&32),scan,zoom,contactRows))invalidate();
  if(contactInk?.prepare(contactRows,canvas.clientWidth,canvas.clientHeight,scan))invalidate();
