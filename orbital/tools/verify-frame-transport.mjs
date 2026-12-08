@@ -8,7 +8,7 @@ const a=source.indexOf("function pickSlot()"),b=source.indexOf("const pickSlots=
 assert(a>=0&&b>a);
 const pickSlot=vm.runInNewContext(source.slice(a,b)+"\npickSlot",{Float32Array,Float64Array});
 const slots=[null,pickSlot(),pickSlot()];
-assert(!("pose" in slots[1]),"presented rig retains only the pose actually used by the occluder");
+assert(!("pose" in slots[1])&&!("suitPose" in slots[1]),"presented selection retains the submitted native resource, never copies the pose");
 const renderer=readFileSync(process.argv[3]??new URL("../.wosy/artifacts/render_scene/dev/main/main",import.meta.url));
 const scene=await bindSceneFixture(bindSceneRenderPolicy,renderer,"",globalThis,{
  render_scene_engine:{hud_record_value:lane=>lane===8?2:0}
@@ -41,9 +41,12 @@ for(const [w,h] of [[390,844],[844,390],[1920,1080],[1,1],[0,844],[390,0],[0,0]]
 }
 projected(1,390,844,2);
 assert.equal(scene.frame(1,390,844,0),0);
-const staged=slots[scene.frame(0)];
-staged.suitPose.set(view.subarray(0,38));
-const shown=slots[scene.frame(1,390,844,0)],before=shown.suitPose.slice();
+const submitted=[];
+const stagedSlot=scene.nextSlot(),staged=slots[scene.frame(0)];
+assert.equal(staged,slots[stagedSlot]);
+staged.slot=stagedSlot;staged.body={drawPresented:n=>submitted.push(["accepted resource",n])};
+const shown=slots[scene.frame(1,390,844,0)];
+assert.equal(shown,staged);
 const original=engineFrame;
 engine.memory.grow(1);
 assert.equal(original.byteLength,0);
@@ -51,12 +54,17 @@ engine.tick(.01,0,0,0);projected(0.82,410,828,2);
 assert.equal(frame,retained.retained(0));
 assert.equal(view,retained.retained(1));
 assert.notEqual(engineFrame,original);
-assert.deepEqual(shown.suitPose,before);
-const next=slots[scene.frame(0)];
-next.suitPose.fill(42);
-assert.deepEqual(shown.suitPose,before);
+shown.drawOccluder();
+assert.deepEqual(submitted,[["accepted resource",stagedSlot]]);
+const pending=scene.nextSlot(),next=slots[scene.frame(0)];
+assert.equal(next,slots[pending]);assert.notEqual(next,shown);
+next.slot=pending;next.body={drawPresented:n=>submitted.push(["pending resource",n])};
+shown.drawOccluder();
+assert.deepEqual(submitted,[["accepted resource",stagedSlot],["accepted resource",stagedSlot]]);
 assert.equal(scene.equipmentPresentedId(),2);
 assert.equal(scene.frame(1,390,844,1),0);
+shown.drawOccluder();
+assert.deepEqual(submitted.at(-1),["accepted resource",stagedSlot]);
 assert.equal(scene.frame(1,390,844,0),0);
 assert.equal(slots[scene.frame(0)],next);
 assert.equal(scene.frame(1,0,844,0),0);
@@ -69,6 +77,8 @@ assert.equal(scene.backing(390,844,400,845),3);
 assert.equal(scene.backing(390,0,390,844),1);
 assert.equal(scene.backing(0,0,0,0),0);
 assert.equal(slots[scene.frame(1,390,844,0)],next);
+next.drawOccluder();
+assert.deepEqual(submitted.at(-1),["pending resource",pending]);
 assert.equal(scene.frame(1,390,844,0),0);
 assert.equal(scene.frame(2),1);
 assert.equal(scene.frame(2),0);
