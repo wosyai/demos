@@ -1,4 +1,4 @@
-import {nativeNumericRecord,nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeArrayTexture,nativeImageTextures,nativeDocument,nativeTextFields,nativeUrlQuery,nativeDOMStyle,nativeEffectGraphics,fetchNativeBytes,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
+import {nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeArrayTexture,nativeImageTextures,nativeDocument,nativeTextFields,nativeUrlQuery,nativeDOMStyle,nativeEffectGraphics,fetchNativeBytes,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
 import {nativeDeferredExports,nativeBootMemoryRecords,nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeGraphicsScope,nativeWebGLDispatch,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let warningDocument,missionDocument;
 
@@ -130,7 +130,7 @@ function configureShadow(){
   return 1;
  });
 }
-let visual=null,tileRow=null,entryMesh=null,hudRow=null;
+let viewWords=0,tileRow=null,entryMesh=null,hudRow=null;
 const invalidate=(event=1)=>sceneRender?.epoch(event);
 let scene,space,skyCopy,depth,shadowFbo,shadowTexture,earthTexture,moonTexture,surfaceTexture,engine,initializeEngine,active=false, frame=null;
 let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
@@ -227,7 +227,7 @@ function bakeBackdrop(bind,w,h,photos){
 function hideZoom(){menuPolicy?.zoom_document_hide();}
 function applyLens(next,notify=true){
  if(!sceneRender.lensApply(next))return;
- invalidate(3);invalidatePresentedPick();
+ invalidatePresentedPick();
  menuDOM.renderText(menuString,"zoom_document_flash",Number(notify),next,Number(flightInputLive()),Number(engine.camera_mode(0)===0),Number(reducedCameraMotion()));
 }
 function gesture(command,value=0,now=performance.now()){
@@ -237,7 +237,6 @@ let pointerPolicy=null;
 const reducedCameraMotion=openingBoot.opening_reduced_motion;
 
 let markerPolicy=null;
-const markerRecord=nativeNumericRecord();
 const markerTarget={on:false,x:0,y:0,edge:0};
 const markerForward={on:false,x:0,y:0,aim:false};
 function syncMarkerFrame(target,x,y,edge,marker,fx,fy,alpha,ink,aim,route,aimOrRoute){
@@ -246,8 +245,7 @@ function syncMarkerFrame(target,x,y,edge,marker,fx,fy,alpha,ink,aim,route,aimOrR
 }
 function updateFlightMarkers(){
  if(!markerPolicy)return;
- markerRecord.withRecord(visual,markerPolicy.marker_observe_view,startup.flight_view_active(active,menuPaused(),1),
-   canPlay(),!document.hidden,sceneRender.lensValue(),hudRow?.[17]??0,hudRow?.[22]??0);
+ markerPolicy.marker_observe_view(startup.flight_view_active(active,menuPaused(),1),canPlay(),!document.hidden,sceneRender.lensValue());
 }
 
 let powerArt=null;
@@ -283,7 +281,7 @@ let visualTelemetry={state:"",speed:null,altitude:null,fuel:null,capacity:null,o
 const hologramLayout=createHologramLayout(()=>menuPolicy);
 let warningPolicy=null,warningPose=null;
 let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,missionPolicy=null;
-const missionCaptions=nativeTextFields(5),missionRecord=nativeNumericRecord();
+const missionCaptions=nativeTextFields(5);
 let inkBounds;
 let visorCopy={section:"",objective:"",help:"",compact:"",prompt:""},visorBurn=false;
 function presentVisorCopy(section,objective,help,compact,prompt){
@@ -820,7 +818,7 @@ const lifecycleFacts=[
  ()=>Number(canPlay()),()=>frame?.[32]??0,()=>frame?.[15]??0,
  ()=>canvas.clientWidth,()=>canvas.clientHeight,()=>Number(Boolean(bootRenderer)),
  ()=>Number(Boolean(reducedCameraMotion())),()=>Number(document.hidden),()=>Number(menuPaused()),
- ()=>Number(Boolean(apolloBody?.stockEyeSeat)),()=>visual?.length??0,()=>visual?.[42]??0,
+ ()=>Number(Boolean(apolloBody?.stockEyeSeat)),()=>viewWords,()=>viewWords?sceneRender.cameraOrientation(1):0,
  ()=>hudRow?.length??0,()=>hudRow?.[15]??0,()=>bootInk,()=>performance.now(),()=>Number(Boolean(apolloBody))
 ];
 const lifecycleEffects=[
@@ -964,7 +962,7 @@ try{
  const receiveRecord=[
   row=>{rigRow=row;},row=>{materialArt=row;},row=>{skyArt=row;},row=>{hudRow=row;},
   row=>{tileRow=row;},row=>{entryMesh=row;},
-  row=>{visual=row;},row=>{frame=row;}
+  row=>{viewWords=row.length;},row=>{frame=row;}
  ];
  const recordPort=nativeBootMemoryRecords(document,(id,row)=>receiveRecord[id](row));
  [renderPose,renderEye,renderRoll,renderCenter,renderBasis]=[0,1,3,4,5].map(index=>recordPort.view(6,index));
@@ -989,7 +987,7 @@ try{
  const missionDOM=nativeDocument(document);
  const missionEffects=[()=>requestRelayAsset(6),updateNetworkHud,updateNetworkVisor,updateNetworkTouch,invalidate,hud];
  const missionModule=await modules.module(1);
- await nativeBootModule(document,missionModule,1,producers,{...missionDOM.imports,...missionRecord.imports,wasi_snapshot_preview1:nativeWasi("Mission HUD"),mission_browser:{effect:op=>missionEffects[op]()},mission_view:{
+ await nativeBootModule(document,missionModule,1,producers,{...missionDOM.imports,wasi_snapshot_preview1:nativeWasi("Mission HUD"),mission_browser:{effect:op=>missionEffects[op]()},mission_view:{
   mission_prompt(){throw Error("Expected native text fields");},
   mission_text_slot:missionCaptions.select,
   mission_copy:missionCaptions.append,
@@ -1034,7 +1032,7 @@ try{
  modules.checked(5);
  const markerDOM=nativeDocument(document);
  await nativeBootModule(document,await modules.module(5),5,producers,{
-  ...markerDOM.imports,...markerRecord.imports,marker_out:{frame:syncMarkerFrame}
+  ...markerDOM.imports,marker_out:{frame:syncMarkerFrame}
  },exports=>{markerPolicy=exports;markerDOM.attach(exports.memory);});
  flightHud=await createFlightHud(await modules.bytes(6),producers);
  const pointerModule=await modules.module(7);
@@ -1155,8 +1153,8 @@ try{
 
 function updateNetworkHud(){
  if(!missionPolicy)return;
- const fields=missionCaptions.collect(()=>missionRecord.withRecord(visual??[],missionPolicy.mission_hud_record,
-    flightInputLive()&&!!frame,coarseShadow,interceptionPointerCaptured(),!!lastPickCamera,!!cartridgeArt,performance.now()));
+ const fields=missionCaptions.collect(missionPolicy.mission_hud_record,
+    flightInputLive()&&!!frame,coarseShadow,interceptionPointerCaptured(),!!lastPickCamera,!!cartridgeArt,performance.now());
  if(fields)presentVisorCopy(...fields);
 }
 
@@ -1176,13 +1174,13 @@ function missionKeyboard(e,down){
  if(intent)missionDocument.observeEvent(e,missionPolicy.mission_keyboard_dispatch,intent,down,flightInputLive(),relayAssetReady(),active,canPlay(),menuPaused());
 }
 function networkInput(i,op,e){
- if(missionPolicy)missionRecord.withRecord(frame??[],missionPolicy.mission_touch_event_record,op,i,e?.pointerId,flightInputLive(),relayAssetReady());
+ if(missionPolicy)missionPolicy.mission_touch_event_record(op,i,e?.pointerId,flightInputLive(),relayAssetReady());
 }
 missionDocument.registerEvents(networkInput,missionPolicy.mission_touch_register);
-missionDocument.registerEvents(()=>missionRecord.withRecord(frame??[],missionPolicy.mission_touch_blur_record,flightInputLive(),relayAssetReady()),missionPolicy.mission_blur_binding);
+missionDocument.registerEvents(()=>missionPolicy.mission_touch_blur_record(flightInputLive(),relayAssetReady()),missionPolicy.mission_blur_binding);
 function interceptionPointerCaptured(){return missionPolicy?.mission_hud_capture(5)??0;}
 function updateNetworkTouch(){
- if(missionPolicy)menuPolicy.interface_network_controls(missionRecord.withRecord(frame??[],missionPolicy.mission_touch_update_record,active,flightInputLive(),relayAssetReady()));
+ if(missionPolicy)menuPolicy.interface_network_controls(missionPolicy.mission_touch_update_record(active,flightInputLive(),relayAssetReady()));
 }
 
 

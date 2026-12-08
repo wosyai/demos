@@ -64,18 +64,23 @@ unit(i32,i32,i32,i32,f64,f64,i32,f64,f64,f64,f64,i32,i32,i32) marker_packet=fn(a
  if(target==1){waypoint_text(edge);};
  if(marker==1){reticle_text(if(override==0){reticle}else{0});};
 };
-scene=extern wasm "marker_engine" {f64(i32) forward_marker;};
+scene=extern wasm "marker_engine" {
+ f64(i32) forward_marker;
+ f64(i32) visual_record_value;
+ f64(i32) hud_record_value;
+};
 guide=extern wasm "marker_guide" {
  unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) relay_waypoint;
  f64(i32) relay_waypoint_value;
 };
 mission=extern wasm "marker_mission" {i32(i32) mission_display_value;};
-observe=extern wasm "native_numeric_record" {f64(i32) float_at;};
-unit(i32,i32,i32,f64,i32,i32) marker_observe_view=fn(active,playing,foreground,zoom,reticle,flags){
- guide.relay_waypoint(observe.float_at(38),observe.float_at(39),observe.float_at(40),
-  observe.float_at(54),observe.float_at(55),observe.float_at(56),observe.float_at(57),
-  observe.float_at(46),observe.float_at(47),observe.float_at(44),observe.float_at(45),zoom,
-  observe.float_at(60),observe.float_at(61),observe.float_at(62),observe.float_at(63));
+unit(i32,i32,i32,f64) marker_observe_view=fn(active,playing,foreground,zoom){
+ i32 reticle=core.float_to_sint_trunc<i32>(scene.hud_record_value(17));
+ i32 flags=core.float_to_sint_trunc<i32>(scene.hud_record_value(22));
+ guide.relay_waypoint(scene.visual_record_value(38),scene.visual_record_value(39),scene.visual_record_value(40),
+  scene.visual_record_value(54),scene.visual_record_value(55),scene.visual_record_value(56),scene.visual_record_value(57),
+  scene.visual_record_value(46),scene.visual_record_value(47),scene.visual_record_value(44),scene.visual_record_value(45),zoom,
+  scene.visual_record_value(60),scene.visual_record_value(61),scene.visual_record_value(62),scene.visual_record_value(63));
  marker_packet(active,playing,foreground,core.float_to_sint_trunc<i32>(guide.relay_waypoint_value(0)),
   guide.relay_waypoint_value(1),guide.relay_waypoint_value(2),core.float_to_sint_trunc<i32>(guide.relay_waypoint_value(3)),
   scene.forward_marker(0),scene.forward_marker(1),scene.forward_marker(2),zoom,reticle,flags,mission.mission_display_value(1));

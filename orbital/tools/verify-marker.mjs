@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {nativeBoot,nativeBootInterlinks,nativeDocument,nativeNumericRecord} from '../web/browser-boundary.mjs';
+import {nativeBoot,nativeBootInterlinks,nativeDocument} from '../web/browser-boundary.mjs';
 import {bindRelayParts} from './fixtures/component-interlink.mjs';
 const artifact=key=>new URL(key,import.meta.url);
 const moduleAt=path=>new WebAssembly.Module(fs.readFileSync(path));
 const [enginePath,markerPath,relayPath,shellPath,missionPath]=process.argv.slice(2);
 const markerModule=moduleAt(markerPath??process.env.ORBITAL_MARKER_WASM??artifact('../components/marker/.wosy/artifacts/menu/dev/main/main'));
-const liveInputs=nativeNumericRecord();
 let e,V,H;
 let receipt;
 const state=()=>{
@@ -43,7 +42,7 @@ assert.equal(links.marker_guide.relay_waypoint,guide.exports.relay_waypoint);
 assert.equal(links.marker_guide.relay_waypoint_value,guide.exports.relay_waypoint_value);
 assert.equal(links.marker_mission.mission_display_value,mission.mission_display_value);
 const m=new WebAssembly.Instance(markerModule,{
- ...port.imports,...liveInputs.imports,...links,marker_out:{frame(...row){receipt=row;}}
+ ...port.imports,...links,marker_out:{frame(...row){receipt=row;}}
 }).exports;
 port.attach(m.memory);m._start();
 const glyph=['◇','▸','◂','▴','▾'],ret=['+','+','+','+','→','←','↑','↓','❯','❮'];
@@ -86,7 +85,7 @@ for(const [w,h] of [[320,690],[390,844],[430,932],[1280,720]])for(const cam of [
   for(const live of [1,0]){
    mission.mission_hud_present(live,0,0,1,1,...V.slice(38,41),10);
    parity([1,1,1,...linked,e.forward_marker(0),e.forward_marker(1),e.forward_marker(2),zoom,H[17],H[22],mission.mission_display_value(1)],
-     ()=>liveInputs.withRecord(V,m.marker_observe_view,1,1,1,zoom,H[17],H[22]));
+     ()=>m.marker_observe_view(1,1,1,zoom));
   }
  }
  if(cam===0)assert(seen.has(0)&&seen.has(1)&&seen.has(2));else assert(seen.has(0));

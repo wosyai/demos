@@ -1178,7 +1178,7 @@ f64(i32,f64) scene_lens=fn(playing,lens){if(playing!=0){lens}else{0.0}};
 i32(f64,f64) scene_lens_update=fn(previous_zoom,next_zoom){if(previous_zoom==next_zoom){0}else{1}};
 f64 lens_presented=1.0;
 i32(f64) scene_lens_apply=fn(next){
- i32 changed=scene_lens_update(lens_presented,next);if(changed!=0){lens_presented=next;};changed
+ i32 changed=scene_lens_update(lens_presented,next);if(changed!=0){lens_presented=next;scene_epoch(3);};changed
 };
 f64() scene_lens_value=fn{lens_presented};
 i32(i32,i32) scene_equipment_id=fn(visible,selected){if(visible!=0){selected}else{0}};

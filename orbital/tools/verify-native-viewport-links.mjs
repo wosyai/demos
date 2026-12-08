@@ -58,6 +58,27 @@ const fxPort=[1,2].map(i=>nativeWebGLPort(gl,"fx"+i,[],["vao"+i]));
 fxPort.forEach((port,i)=>render.withNativePort(port,render.effectLocations,i+1));
 events.length=0;
 const light=[.48,.35,.8],clip=[1.002,.10];
+// An actual lens change wakes both the scene and the procedural sky.
+// The scene must not scale an old sky texture at the new magnification.
+observed.wasm.project_viewport(0,629,347,1);
+render.lensApply(1);
+const planSky=()=>observed.wasm.sky_plan(629,347,1,1,1,render.epoch(2));
+function readySky(){
+ assert.equal(planSky(),-1);
+ assert.equal(planSky(),1);
+ assert.equal(planSky(),0);
+}
+readySky();
+for(const zoom of [1.7,2.6,4,1]){
+ const skyBefore=render.epoch(2),worldBefore=render.epoch(0);
+ assert.equal(render.lensApply(zoom),1);
+ assert.equal(render.epoch(2),skyBefore+1);
+ assert.equal(render.epoch(0),worldBefore+1);
+ readySky();
+ assert.equal(render.lensApply(zoom),0);
+ assert.equal(planSky(),0);
+}
+console.log("PASS four native lens changes rebake the true sky at the new magnification; unchanged requests reuse");
 function compareEffect(role,record,observe){
  const send=(fn,...args)=>render.withNativePort(fxPort[role-1],fn,...args);
  render.withNumericRecord(Float64Array.from(record),send,render.effectFrame,role,36,record.length);
