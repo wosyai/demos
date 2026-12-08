@@ -2,7 +2,7 @@ import './fixtures/browser-shader-fetch.mjs';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
-import {ApolloPose,ProceduralPose} from './fixtures/pose-observer.mjs';
+import {ApolloPose,ProceduralPose,observeRigBasis} from './fixtures/pose-observer.mjs';
 import {openApolloGLB} from '../web/browser-boundary.mjs';
 import {bindAvatarRig} from '../web/browser-boundary.mjs';
 import {bindApolloHandPolicy} from './fixtures/component-interlink.mjs';
@@ -40,7 +40,7 @@ function sample(alpha){
  const frame=visual.slice(0,38);
  const controls=rig.controls(frame);
  const solved=pose.solve(frame,{contact:rig.stationGripContact(rig.stationGripPacket(frame))});
- const gear=hand.arm.worldBasis(false,frame.slice(0,3),rig.axes(frame).body);
+ const gear=hand.arm.worldBasis(false,frame.slice(0,3),observeRigBasis(engine,read=>{packet=null;read();return packet},hand,frame).body);
  const expected=controls.map((c,i)=>{
   const p=rig.mmuGrasps()[i];
   return hand.arm.multiply(hand.arm.multiply(gear,c.pivot),trs(p.translation,p.orientation)).slice(12,15);

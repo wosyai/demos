@@ -19,3 +19,13 @@ function withObserver(Base, count){
 }
 export const ApolloPose=withObserver(Stock,5);
 export const ProceduralPose=withObserver(Generated,2);
+
+
+// Numerical world-basis comparisons borrow the real native rig receipt. The
+// normal browser path submits the computed suit pose and never asks for this.
+export function observeRigBasis(instance,read,handPolicy,frame){
+ const p=read(()=>instance.avatar_facing(...handPolicy.rigFrame(frame,1)));
+ if(!p||p.length!==18)throw Error("Invalid WOSY avatar basis fixture");
+ const at=i=>({forward:[...p.slice(i,i+3)],up:[...p.slice(i+3,i+6)],right:[...p.slice(i+6,i+9)]});
+ return {body:at(0),head:at(9)};
+}

@@ -2,7 +2,7 @@ import './fixtures/browser-shader-fetch.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {ApolloPose,ProceduralPose} from './fixtures/pose-observer.mjs';
+import {ApolloPose,ProceduralPose,observeRigBasis} from './fixtures/pose-observer.mjs';
 import {openApolloGLB} from '../web/browser-boundary.mjs';
 import {bindAvatarRig} from '../web/browser-boundary.mjs';
 import {bindApolloHandPolicy} from './fixtures/component-interlink.mjs';
@@ -42,7 +42,7 @@ for(const suit of ['stock','procedural'])for(const hz of [60,120,240])for(const 
   const alpha=advanceFrame(step,1);
   const consumed=Boolean(engine.input_status()&8);
   engine.project_visual(alpha,16/9,2);
-  const frame=visual.slice(0,38),gear=hand.arm.worldBasis(false,frame.slice(0,3),rig.axes(frame).body);
+  const frame=visual.slice(0,38),gear=hand.arm.worldBasis(false,frame.slice(0,3),observeRigBasis(engine,read=>{rigPacket=null;read();return rigPacket},hand,frame).body);
   const {joints}=body.solve(frame);
   return {consumed,axes:frame.slice(33,37),head:frame.slice(3,5),physical:physics.slice(33,37),physicsState:physics,
    mounts:Object.values(joints).filter(r=>r.wrist).map(r=>local(r.wrist,gear))};

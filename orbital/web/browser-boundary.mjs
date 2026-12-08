@@ -2047,11 +2047,6 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
   stationGrip(frame,apolloFirstRail=false){
    return this.stationGripContact(this.stationGripPacket(frame,apolloFirstRail));
   },
-  axes(frame){
-   const p=checked("avatar_facing",18,...handPolicy.rigFrame(frame,1));
-   const at=i=>({forward:vec(p,i),up:vec(p,i+3),right:vec(p,i+6)});
-   return {body:at(0),head:at(9)};
-  },
   controls(frame){
    return controlRow(...handPolicy.rigFrame(frame,2));
   },
@@ -2066,17 +2061,12 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
 }
 
 // Apollo glTF facts, mesh bindings and native draw handles.
-// GLB semantic names and lane layouts for the typed WOSY pose receipt.
-const sideName=["Left","Right"];
-
 function resolvePose(suit,frame,options,stock){
  const {rig,palette}=suit;
  const legPackets=[],stylePackets=[];
  const report=options.observePose;
  let contact,controls,routeStyle,plume,helmetForward;
- const names=side=>sideName[side];
- const profile=side=>suit.mmuGrip[names(side)];
- const knuckles=side=>suit.knuckles[names(side)];
+ const profile=side=>suit.mmuGrip[side],knuckles=side=>suit.knuckles[side];
  const readers=[
   (_side,n)=>frame[n],(_side,n)=>options.wrist[n],(_side,n)=>options.gripForward[n],
   null,(side,n)=>(legPackets[side]??=rig.legPosePacket(side))[n],null,
@@ -2166,21 +2156,21 @@ export class ApolloPose {
   this.palette=new Float32Array(rig.handPolicy.paletteFloats());
   const mmuProfiles=rig.mmuGrasps();
   const flags=this.joints.map(node=>assets.apolloGloveJoint(this.nodes[node].name,true));
-  this.mmuGrip=Object.fromEntries(['Left','Right'].map((side,i)=>{
-   const g=mmuProfiles[i],skin=rig.handPolicy.mmu(flags,i,g.bends.length),inverse=asset.bind[skin];
-   if(!inverse)throw Error("Apollo MMU thumb joint missing: "+side);
+  this.mmuGrip=mmuProfiles.map((g,i)=>{
+   const skin=rig.handPolicy.mmu(flags,i,g.bends.length),inverse=asset.bind[skin];
+   if(!inverse)throw Error("Native actuator joint unavailable: "+i);
    const jointAxis=axis(inverse.slice(4,7));
-   if(!rig.handPolicy.directionPresent(...jointAxis))throw Error("Apollo MMU thumb axis missing: "+side);
-   return [side,{...g,local:localTRS(g.translation,g.orientation),thumb:[this.joints[skin],jointAxis]}];
-  }));
+   if(!rig.handPolicy.directionPresent(...jointAxis))throw Error("Native actuator axis unavailable: "+i);
+   return {...g,local:localTRS(g.translation,g.orientation),thumb:[this.joints[skin],jointAxis]};
+  });
   this.gloveMasks=rig.handPolicy.gloveMasks(1,flags);
-  this.knuckles={Left:[],Right:[]};
+  this.knuckles=[[],[]];
   this.joints.forEach((node,ib)=>{
    const tag=flags[ib],route=rig.handPolicy.jointRoute,side=route(0,tag,ib);
    if(side<0)return;
    if(!route(1,tag,ib))return;
    const inv=asset.bind[ib];
-   this.knuckles[side?'Right':'Left'].push([node,tag,...axis(inv.slice(0,3))]);
+   this.knuckles[side].push([node,tag,...axis(inv.slice(0,3))]);
   });
  }
  solve(frame,options={}){return resolvePose(this,frame,options,true);}
