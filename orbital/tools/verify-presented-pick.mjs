@@ -28,7 +28,9 @@ const pointerPolicy=await bindPointerIntent(readFileSync(process.env.ORBITAL_POI
  new URL('../components/pointer/.wosy/artifacts/pointer/dev/main/main',import.meta.url)),
  ()=>0,()=>{},()=>{},engine.world_use_ray,()=>{},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;});
 const sceneRender=await bindFixture(readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??
- new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url)));
+ new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url)),"",globalThis,{
+ render_scene_engine:{hud_record_value:lane=>lane===8?1:0}
+ });
 const scope={surface,bounds,eye,basis,optics,roll,pickNdc,engine,pointerPolicy,sceneRender,
  active:true,canPlay:()=>true,gl:{isContextLost:()=>false},performance,
  invalidate:()=>reported.push('invalidate'),
@@ -38,13 +40,13 @@ const scope={surface,bounds,eye,basis,optics,roll,pickNdc,engine,pointerPolicy,s
 vm.createContext(scope);
 vm.runInContext(`
 const canvas=surface;
-let lastPickCamera=null,pickFrame=null,pickEquipment=pickGpu;
-${take('function invalidatePresentedPick','const equipmentRow')}
+let lastPickCamera=null,pickEquipment=pickGpu;
+${take('function invalidatePresentedPick','function pickSlot')}
 ${take('function receiveFixtureAction','function useNearbyEquipment')}
 ${take('function tryEquipment','function nativeTouchRosterDown')}
 function show(value){
  lastPickCamera={rect:{...bounds},w:surface.width,h:surface.height,eye,basis,optics:[value,1],roll};
- pickFrame=Array(9).fill(0);pickFrame[8]=1;
+ sceneRender.frame(0);sceneRender.frame(1,surface.width,surface.height,0);
 }
 `,scope);
 const run=js=>vm.runInContext(js,scope);

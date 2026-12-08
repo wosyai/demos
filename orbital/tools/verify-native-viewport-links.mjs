@@ -58,6 +58,61 @@ const fxPort=[1,2].map(i=>nativeWebGLPort(gl,"fx"+i,[],["vao"+i]));
 fxPort.forEach((port,i)=>render.withNativePort(port,render.effectLocations,i+1));
 events.length=0;
 const light=[.48,.35,.8],clip=[1.002,.10];
+// A controlled input presents distinct equipment across adjacent render and
+// physics ticks, including a failed context submission and explicit invalidation.
+const snapshotHud=(id,offset)=>[id,-1.128311+offset,-2.1831251,2.37,9.343337,3.55,5.63+offset];
+let currentEquipment=snapshotHud(2,0);
+const mountedPickProvider=new Map(provider);
+mountedPickProvider.set(0,{...observed.wasm,hud_record_value:i=>currentEquipment[i-8]??0});
+const pickRender=await bindSceneRenderPolicy(rendererSource,"",globalThis,nativeWasmInterlinks(rendererSource,
+ [["render_scene_engine",0],["render_scene_cargo",11],["render_scene_parts",15],["render_scene_pointer",7],["render_scene_menu",3]],mountedPickProvider));
+const pickPort=nativeWebGLPort(gl,"pick"),emitPick=(produce,...args)=>pickRender.withNativePort(pickPort,produce,...args);
+emitPick(pickRender.equipmentLocations);events.length=0;
+function matchShown(row){
+ const expected=Float32Array.from([...Array(8).fill(0),...row]);
+ pickRender.withNumericRecord(expected,emitPick,pickRender.equipmentRecord,1);
+ const baseline=events.splice(0);
+ assert.equal(emitPick(pickRender.equipmentPresented,1),row[0]);
+ assert.deepEqual(events.splice(0),baseline);
+}
+assert.equal(pickRender.equipmentPresentedId(),0);
+const first=currentEquipment,s1=pickRender.frame(0);
+assert.equal(pickRender.frame(1,390,844,0),s1);
+currentEquipment=snapshotHud(4,.471);
+matchShown(first);
+const next=currentEquipment,s2=pickRender.frame(0);
+assert.notEqual(s1,s2);
+matchShown(first);
+assert.equal(pickRender.frame(1,390,844,1),0);
+matchShown(first);
+assert.equal(pickRender.frame(0),s2);
+currentEquipment=snapshotHud(1,.923);
+assert.equal(pickRender.frame(1,390,844,0),s2);
+matchShown(next);
+assert.equal(pickRender.frame(2),1);
+assert.equal(pickRender.equipmentPresentedId(),0);
+console.log("PASS current simulation cannot retarget rendered equipment; staging/loss/publish match exact GPU bounds");
+let observedEquipment=0;
+for(const deck of [0,1,2])for(const alpha of [0,.15,.85,1]){
+ observed.wasm.select_deck(deck);
+ observed.wasm.project_viewport(alpha,629,347,1);
+ observed.wasm.hud_view();
+ const hud=Float32Array.from({length:15},(_,lane)=>observed.wasm.hud_record_value(lane));
+ for(const visible of [0,1]){
+  const old=render.withNumericRecord(hud,emit,render.equipmentRecord,visible);
+  const baseline=events.splice(0);
+  assert.equal(emit(render.equipmentObserved,visible),old);
+  assert.deepEqual(events.splice(0),baseline);
+  for(const world of [0,1]){
+   const established=render.withNumericRecord(hud,render.pickRecord,visible,world);
+   assert.equal(render.pickObserved(visible,world),established);
+  }
+  observedEquipment++;
+ }
+}
+observed.wasm.select_deck(1);
+console.log(`PASS ${observedEquipment} exact current equipment, GPU highlight and input admission states from native HUD`);
+
 // An actual lens change wakes both the scene and the procedural sky.
 // The scene must not scale an old sky texture at the new magnification.
 observed.wasm.project_viewport(0,629,347,1);

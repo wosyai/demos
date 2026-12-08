@@ -6,7 +6,8 @@ import {bindSceneRenderPolicy,equipmentPicker} from "../web/browser-boundary.mjs
 import {bindSceneFixture} from "./fixtures/scene-binding.mjs";
 const bindFixture=(...args)=>bindSceneFixture(bindSceneRenderPolicy,...args);
 const wasm=readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
-const policy=await bindFixture(wasm);
+const stagedRows=new Float64Array(15);
+const policy=await bindFixture(wasm,"",globalThis,{render_scene_engine:{hud_record_value:lane=>stagedRows[lane]}});
 const seen=[];
 const port={execute(...args){seen.push(args);},pixelByte(...args){seen.push(args);return 255;}};
 const viewport=[3,5,960,540];
@@ -35,15 +36,17 @@ const gl=new Proxy({
  getUniformLocation:(_program,name)=>name,uniform1i:(name,value)=>uniform.set(name,value),
  readPixels(x,y,w,h,format,type,array){glLog.push(['read',x,y,w,h,format,type]);array[0]=red;}
 },{get(base,method){return base[method]??((...args)=>glLog.push([method,...args]));}});
-const draws=[],stagedRows=new Float32Array(15);
+const draws=[];
 stagedRows.set([37,1,2,3,4,5,6],8);
 const device=equipmentPicker(gl,{p:'pick program'},(_program,mode)=>draws.push([mode,uniform.get('equipmentId')]),pointer,policy);
 const cam={w:960,h:540,eva:true,eye:[1,2,3],basis:[0,0,0,1],optics:[1.5,2],roll:[1,0],depthClip:[1.0003,.08],
  drawOccluder:()=>draws.push(['occluder',uniform.get('equipmentId')])};
-assert.equal(device(-.25,.1,cam,stagedRows),37);
+policy.frame(0);assert.notEqual(policy.frame(1,cam.w,cam.h,0),0);
+stagedRows[8]=43;
+assert.equal(device(-.25,.1,cam),37);
 assert.deepEqual(draws.splice(0),[['occluder',0],[true,37]]);
 assert.deepEqual(glLog.findLast(row=>row[0]==='read'),['read',0,0,1,1,6408,5121]);
 assert.deepEqual(glLog.slice(-2),[['bindFramebuffer',36160,null],['viewport',0,0,960,540]]);
 red=0;
-assert.equal(device(0,0,cam,stagedRows),0);
+assert.equal(device(0,0,cam),0);
 console.log('PASS actual scene and pointer WASM select only an unoccluded readback');

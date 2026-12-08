@@ -139,18 +139,17 @@ let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
 // [27] pre-grip speed², [28..32] altitude/entry/time/fuel/scenario,
 // [33..36] translational and rotational controller commands, [37] simulated orbital seconds.
 const stickNodes=[element(6),element(7)];
-let lastPickCamera=null,pickEquipment=null,pickFrame=null;
-function invalidatePresentedPick(){if(sceneRender?.frame(2))invalidate();lastPickCamera=null;pickFrame=null;}
-const equipmentRow=new Float32Array(15);
+let lastPickCamera=null,pickEquipment=null;
+function invalidatePresentedPick(){if(sceneRender?.frame(2))invalidate();lastPickCamera=null;}
 function pickSlot(){
  const f=n=>new Float32Array(n),d=n=>new Float64Array(n);
- const q={eye:f(3),basis:f(4),optics:f(2),roll:f(2),pose:d(38),suitPose:d(38),depthClip:d(2),equipment:f(15),earth:d(4),
+ const q={eye:f(3),basis:f(4),optics:f(2),roll:f(2),pose:d(38),suitPose:d(38),depthClip:d(2),earth:d(4),
   camera:{eye:d(3)},rect:{},options:{}};
  q.drawOccluder=p=>q.body.draw(q.suitPose,q.options);
  return q;
 }
 const pickSlots=[null,pickSlot(),pickSlot()],pickNdc=new Float64Array(2);
-let renderPose,renderEye,renderRoll,renderCenter,renderBasis,equipmentSource;
+let renderPose,renderEye,renderRoll,renderCenter,renderBasis;
 function batch() {
  const vao=gl.createVertexArray(),resources=[vao,gl.createBuffer(),null,null,null];
  const port=nativeWebGLPort(gl,null,[],resources);
@@ -406,7 +405,6 @@ function render(alpha) {
  if(spacecraftArt.rackRedraw(eva,sceneRender.rackLights(0,frame[37]),hullView))invalidate();
  const draw=engine.draw_plan(sceneRender.epoch(0),w,h,Number(Boolean(apolloBody)),Number(upgradedSky));
  if(draw===0)return;
- if(hudRow)equipmentRow.set(equipmentSource);
  if(passes&1){
    sceneRender.epoch(5);
    const depthResources=depth.resources??=[null,null];
@@ -426,7 +424,7 @@ function render(alpha) {
  const cachedBackdrop=bakeBackdrop(bind,w,h,photos);
  if(cachedBackdrop===null)return false;
  sceneRender.withNativePort(mainSurfacePort,sceneRender.mainDepth);bind(scene);
- bindEquipment(gl,scene,equipmentRow,flightInputLive(),sceneRender);
+ bindEquipment(gl,scene,flightInputLive(),sceneRender);
  const rawGrip=avatarRig.stationGripPacket(pose),grip=avatarRig.stationGripContact(rawGrip);
  stationTextures[0]=shadowTexture;stationTextures[1]=surfaceTexture;
  if(!stationPort){
@@ -436,7 +434,7 @@ function render(alpha) {
  sceneRender.withContact(stationPort,rawGrip,sceneRender.stationObserved,...depthClip,+upgradedPractical,+upgradedSky,
   passes,canPlay(),detailed,+stationFinish);
  let suitPose=pose,suitOptions=null;
- const pick=sceneRender.withNumericRecord(equipmentRow,sceneRender.pickRecord,active,!!engine.network_shape);
+ const pick=sceneRender.pickObserved(active,!!engine.network_shape);
  sceneRender.executeColor(passes,Number(appleVisible),Number(Boolean(body)),pick,appleElapsed,command=>{
   switch(command){
    case 1:{
@@ -508,7 +506,7 @@ function render(alpha) {
    case 15:{
     const q=pickSlots[sceneRender.frame(0)];
     q.w=w;q.h=h;q.eva=eva;q.body=body;
-    q.pose.set(pose);q.depthClip.set(depthClip);q.eye.set(camera.eye);q.optics.set(optics);q.roll.set(roll);q.equipment.set(equipmentRow);q.basis.set(renderBasis);
+    q.pose.set(pose);q.depthClip.set(depthClip);q.eye.set(camera.eye);q.optics.set(optics);q.roll.set(roll);q.basis.set(renderBasis);
     if(body){
      const {camera:c,earthLighting}=suitOptions;
      q.suitPose.set(suitPose);q.camera.eye.set(c.eye);q.camera.yaw=c.yaw;q.camera.pitch=c.pitch;
@@ -560,7 +558,7 @@ function render(alpha) {
  const shown=pickSlots[sceneRender.frame(1,w,h,gl.isContextLost())];
  if(shown){
   shown.rect=canvas.getBoundingClientRect();
-  lastPickCamera=shown;pickFrame=shown.equipment;
+  lastPickCamera=shown;
  }else invalidatePresentedPick();
  return Boolean(backing&2);
 }
@@ -743,9 +741,9 @@ function tryEquipment(clientX,clientY){
   },
   invalidatePresentedPick,
   ()=>pointerPolicy.presented_ray(...pickNdc,...q.eye,...q.basis,...q.optics,...q.roll),
-  engine.world_pick_blocked,receiveFixtureAction,()=>pickEquipment(...pickNdc,q,pickFrame),
+  engine.world_pick_blocked,receiveFixtureAction,()=>pickEquipment(...pickNdc,q),
   engine.equipment_activate,
- ],active,canPlay(),!!q,pickFrame?.[8]??0,!!pickEquipment,clientX,clientY);
+ ],active,canPlay(),!!q,sceneRender.equipmentPresentedId(),!!pickEquipment,clientX,clientY);
 }
 function nativeTouchRosterDown(e){
  const group=menuDOM.observeFocus(e.target?.closest?e.target:null,menuPolicy.touch_event_group);
@@ -966,7 +964,6 @@ try{
  ];
  const recordPort=nativeBootMemoryRecords(document,(id,row)=>receiveRecord[id](row));
  [renderPose,renderEye,renderRoll,renderCenter,renderBasis]=[0,1,3,4,5].map(index=>recordPort.view(6,index));
- equipmentSource=recordPort.view(3,0);
  const transport=await nativeBootModule(document,await modules.module(0),0,new Map(),{
   orbital:{indexed:uploadIndexed,hands:()=>{},...recordPort.imports},
   wasi_snapshot_preview1:{proc_exit(n){throw Error("Station exited: "+n);}}

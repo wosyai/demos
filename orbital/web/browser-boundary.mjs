@@ -1069,12 +1069,15 @@ export async function bindDriftPolicy(module,links,gl,program,vertex,fragment){
 // WebGL depth and pixel-readback sink.
 // Bind pick and highlight to the same authored station surfaces; bounds and
 // actionability are supplied by the current Wosy mission state.
-export function bindEquipment(gl,locations,row,visible,scenePolicy){
+function nativeEquipmentPort(gl,locations,scenePolicy){
  if(!locations.selectionPort){
   locations.selectionPort=nativeWebGLPort(gl,locations.p);
   scenePolicy.withNativePort(locations.selectionPort,scenePolicy.equipmentLocations);
  }
- return scenePolicy.withNumericRecord(row,scenePolicy.withNativePort,locations.selectionPort,scenePolicy.equipmentRecord,visible);
+ return locations.selectionPort;
+}
+export function bindEquipment(gl,locations,visible,scenePolicy){
+ return scenePolicy.withNativePort(nativeEquipmentPort(gl,locations,scenePolicy),scenePolicy.equipmentObserved,visible);
 }
 export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
  const fbo=gl.createFramebuffer(),color=gl.createRenderbuffer(),depth=gl.createRenderbuffer();
@@ -1090,11 +1093,13 @@ export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
   if(fbo)gl.deleteFramebuffer(fbo);
   throw error;
  }
- return (x,y,camera,row)=>{
+ return (x,y,camera)=>{
   const {w,h,eye,basis,optics,roll,depthClip,eva,drawOccluder}=camera;
+  const selection=nativeEquipmentPort(gl,program,scenePolicy);
+  const equipment=visible=>scenePolicy.withNativePort(selection,scenePolicy.equipmentPresented,visible);
   const consume=[
-   ()=>{bindEquipment(gl,program,row,false,scenePolicy);drawOccluder(program);},
-   ()=>{const id=bindEquipment(gl,program,row,true,scenePolicy);drawWorld(program,eva);return id;},
+   ()=>{equipment(false);drawOccluder(program);},
+   ()=>{const id=equipment(true);drawWorld(program,eva);return id;},
    pick.equipment_hit,
   ];
   return scenePolicy.executePick(port,(command,...fields)=>consume[command](...fields),[2,0,0,w,h],

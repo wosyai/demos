@@ -538,6 +538,7 @@ i32 pending_slot=0;
 bool frame_visible=false;
 scene_runtime=extern wasm "render_scene_engine" {
  f64(i32) visual_record_value;
+ f64(i32) hud_record_value;
  unit(f64,f64,f64,i32) quality_plan;
  f64(i32) quality_raster_value;
  i32(i32) camera_mode;
@@ -639,6 +640,8 @@ i32() scene_equipment_record_id=fn{core.float_to_sint_trunc<i32>(render_record.f
 i32(i32,i32) scene_pick_record=fn(active,world_target){
  scene_pick(active,scene_equipment_record_id(),world_target)
 };
+i32() observed_equipment=fn{core.float_to_sint_trunc<i32>(scene_runtime.hud_record_value(8))};
+i32(i32,i32) scene_pick_observed=fn(active,world_target){scene_pick(active,observed_equipment(),world_target)};
 unit(i32,i32) scene_orbit_record=fn(photos,upgraded){
  scene_orbit_commands(photos&1,(photos>>2)&1,upgraded,render_record.float_at(48),render_record.float_at(49),
   render_record.float_at(50),render_record.float_at(51),render_record.float_at(52));
@@ -664,7 +667,7 @@ i32(i32,i32,i32,i32) scene_backing=fn(width,height,bound_width,bound_height){
  (if(width>0&&height>0){2}else{0})
 };
 i32(i32,i32,i32,i32) scene_frame=fn(op,w,h,lost){
- if(op==0){pending_slot=if(shown_slot==2){1}else{2};pending_slot}
+ if(op==0){pending_slot=if(shown_slot==2){1}else{2};capture_pick_equipment(pending_slot,0);pending_slot}
  else{if(op==1){
   if(pending_slot!=0&&w>0&&h>0&&lost==0){shown_slot=pending_slot;pending_slot=0;frame_visible=true;shown_slot}
   else{pending_slot=0;0}
@@ -1207,6 +1210,32 @@ i32(i32) scene_equipment_record=fn(visible){
  scene_equipment_commands(visible,scene_equipment_record_id(),
   render_record.float_at(9),render_record.float_at(10),render_record.float_at(11),
   render_record.float_at(12),render_record.float_at(13),render_record.float_at(14))
+};
+# OWNERSHIP: Preserve the shader bound precision of the compatible HUD record without
+# OWNERSHIP: materializing that record in JS before drawing the live highlight.
+f64(i32) equipment_gpu_lane=fn(lane){core.float_extend<f64>(core.float_trunc<f32>(scene_runtime.hud_record_value(lane)))};
+i32(i32) scene_equipment_observed=fn(visible){
+ scene_equipment_commands(visible,observed_equipment(),equipment_gpu_lane(9),equipment_gpu_lane(10),
+  equipment_gpu_lane(11),equipment_gpu_lane(12),equipment_gpu_lane(13),equipment_gpu_lane(14))
+};
+# OWNERSHIP: The capture belongs to the frame which supplied the pixels, not the
+# OWNERSHIP: latest simulation row: clicks can arrive after another physics tick.
+f32[7][2] pick_equipment_rows=[[0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0]];
+unit(i32,i32) capture_pick_equipment=fn(slot,lane){
+ if(lane<7){
+  pick_equipment_rows[core.int_extend<u64>(slot-1)][core.int_extend<u64>(lane)]=core.float_trunc<f32>(scene_runtime.hud_record_value(lane+8));
+  capture_pick_equipment(slot,lane+1);
+ };
+};
+f64(i32) shown_equipment_lane=fn(lane){
+ if(!frame_visible||shown_slot==0){0.0}else{
+  core.float_extend<f64>(pick_equipment_rows[core.int_extend<u64>(shown_slot-1)][core.int_extend<u64>(lane)])
+ }
+};
+i32() scene_equipment_presented_id=fn{core.float_to_sint_trunc<i32>(shown_equipment_lane(0))};
+i32(i32) scene_equipment_presented=fn(visible){
+ scene_equipment_commands(visible,scene_equipment_presented_id(),shown_equipment_lane(1),shown_equipment_lane(2),
+  shown_equipment_lane(3),shown_equipment_lane(4),shown_equipment_lane(5),shown_equipment_lane(6))
 };
 unit(i32,i32) station_uniform_int=fn(slot,value){native_gl.execute(1,slot,core.sint_to_float<f64>(value),0.0,0.0,0.0);};
 unit(f64,f64,i32,i32,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,i32,f64,i32,f64,i32,i32,i32) scene_station_commands=fn(lo,hi,practical,sky,cx,cy,cz,r,passes,valid,x,y,z,progress,radius,playing,lens,cargo,reach,detailed,materials,finish){
