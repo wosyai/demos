@@ -557,6 +557,7 @@ i32(f64,f64,f64,f64,f64,f64,f64,i32,i32,i32) scene_prepare_surface=fn(css_w,css_
 };
 i32(i32) scene_raster_value=fn(lane){core.float_to_sint_trunc<i32>(scene_runtime.quality_raster_value(lane))};
 presentation_ui=extern wasm "render_scene_menu" {
+ unit() visor_gpu_spans;
  i32(i32,i32,i32,i32,i32,i32,i32,i32) interface_document_packet;
  i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,f64,f64) visor_display;
 };
@@ -1112,21 +1113,19 @@ unit() scene_visor_setup=fn{
 unit() scene_visor_bind=fn{native_gl.execute(5,1,6.0,0.0,0.0,0.0);};
 unit(f64,f64) scene_visor_allocate=fn(w,h){native_gl.execute(23,0,w,h,32856.0,6408.0);};
 unit(f64,f64) scene_visor_upload=fn(x,y){native_gl.execute(56,2,x,y,6408.0,5121.0);};
-unit(f64,f64,f64,i32,i32) scene_visor_draw=fn(w,h,reveal,detached,count){
+unit(f64,f64,f64,i32) scene_visor_draw=fn(w,h,reveal,detached){
  native_gl.execute(0,0,0.0,0.0,0.0,0.0);
  native_gl.execute(1,4,6.0,0.0,0.0,0.0);
  native_gl.execute(6,6,reveal,0.0,0.0,0.0);
  native_gl.execute(1,5,core.sint_to_float<f64>(detached),0.0,0.0,0.0);
  native_gl.execute(39,0,w,h,0.0,0.0);
- native_gl.execute(54,1,2.0,0.0,0.0,0.0);
- native_gl.execute(54,2,3.0,0.0,0.0,0.0);
- native_gl.execute(55,3,4.0,0.0,0.0,0.0);
+ presentation_ui.visor_gpu_spans();
  native_gl.execute(9,0,0.0,0.0,0.0,0.0);
  native_gl.execute(11,0,2929.0,0.0,0.0,0.0);
  native_gl.execute(10,0,0.0,0.0,0.0,0.0);
  native_gl.execute(11,0,3042.0,1.0,0.0,0.0);
  native_gl.execute(53,0,770.0,771.0,1.0,771.0);
- native_gl.execute(13,0,4.0,0.0,core.sint_to_float<f64>(count),0.0);
+ native_gl.execute(13,0,4.0,0.0,216.0,0.0);
  native_gl.execute(11,0,3042.0,0.0,0.0,0.0);
  native_gl.execute(10,0,1.0,0.0,0.0,0.0);
  native_gl.execute(11,0,2929.0,1.0,0.0,0.0);

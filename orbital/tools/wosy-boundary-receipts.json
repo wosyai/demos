@@ -184,13 +184,15 @@
   "components/menu_presentation/src/visor_art.w": {
     "declared": [
       "copy.label",
-      "out.boot_buffer",
-      "out.draw_packet"
+      "graphics.uniform_float_span",
+      "out.boot_buffer"
     ],
     "transfers": {
       "copy.label(s.data,core.int_trunc<u32>(s.length))": 1,
-      "out.boot_buffer(core.pointer_cast<*?u8>(&?buffer.lanes[0]),core.int_trunc<i32>(buffer.used))": 1,
-      "out.draw_packet(core.pointer_cast<*?u8>(&?draw_zone[0]),24,core.pointer_cast<*?u8>(&?draw_uv[0]),24,core.pointer_cast<*?u8>(&?draw_motion[0]),6)": 1
+      "graphics.uniform_float_span(1,core.pointer_cast<*?u8>(&?draw_zone[0]),24,4)": 1,
+      "graphics.uniform_float_span(2,core.pointer_cast<*?u8>(&?draw_uv[0]),24,4)": 1,
+      "graphics.uniform_float_span(3,core.pointer_cast<*?u8>(&?draw_motion[0]),6,1)": 1,
+      "out.boot_buffer(core.pointer_cast<*?u8>(&?buffer.lanes[0]),core.int_trunc<i32>(buffer.used))": 1
     }
   },
   "components/plaque/src/plaque.w": {

@@ -9,17 +9,17 @@ import {readFileSync} from 'node:fs';
 import {createControlInkTransport} from '../web/browser-boundary.mjs';
 import {createHologramLayout} from '../web/browser-boundary.mjs';
 import {createVisorArtTransport} from './fixtures/visor-art-host.mjs';
-import {bindVisorText,bindSceneRenderPolicy,createVisorInstrument} from '../web/browser-boundary.mjs';
+import {bindVisorText,bindSceneRenderPolicy,createVisorInstrument,nativeGraphicsScope} from '../web/browser-boundary.mjs';
 
 const bytes=readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url));
-async function fresh(){
+async function fresh(scope=nativeGraphicsScope()){
  let w;
  const controller=createControlInkTransport();
- const art=createVisorArtTransport(()=>w,controller),layout=createHologramLayout(()=>w);
+ const art=createVisorArtTransport(()=>w,controller,scope),layout=createHologramLayout(()=>w);
  w=(await WebAssembly.instantiate(bytes,{...art.imports,...controller.imports,menu_layout_view:layout.view,
   native_document:isolatedMenuDocument(),menu_view:{text(){},integer(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
  })).instance.exports;
- w._start();return {art,layout};
+ w._start();art.attach(w.memory);return {art,layout,wasm:w,scope};
 }
 const {art}=await fresh();
 const paintLayout={route:[3,4,321.25,71.5],status:[5,7,331,94.125],alertW:152.75,alertH:46.5};
@@ -28,7 +28,6 @@ for(const [tile,logicalW,logicalH,atlasH,offsetY] of [[0,321.25,71.5,224,0],[1,3
  assert.deepEqual(art.raster(tile,3),[0,3*offsetY,1536,3*atlasH,3]);
 }
 assert.deepEqual(art.raster(3,2),[1024,896,0,0,2]);
-assert.equal(art.drawRecords(),216);
 for(const ratio of [0,.125,.3,1]){
  const ops=[];art.segments(9,12,94,ratio,10,0,5,1,3,0,(...v)=>ops.push(v));
  const expected=[];
@@ -84,14 +83,17 @@ for(let mask=0;mask<16;mask++)for(const id of [0,1,2,3,4]){
  const [section,other,alert,ratio]=Array.from({length:4},(_,i)=>mask>>i&1);
  assert.equal(live.art.blocks(section,other,alert,id,ratio),section+2*other+4*alert+8*(id===2&&ratio));
 }
-const glCalls=[],sheetCalls=[];
+const glCalls=[],sheetCalls=[],gpuRows=[],vertices=[];
 const ctx=new Proxy({setTransform(...v){sheetCalls.push(v);},measureText(text){return {width:[...text].length*8};}}, {get:(o,k)=>o[k]??(()=>{})});
 const gl=new Proxy({NO_ERROR:0,getError:()=>0,isContextLost:()=>false,getParameter(){return 2048;},texImage2D(...a){glCalls.push(['allocate',a[3],a[4]]);},
- texSubImage2D(...a){glCalls.push(['upload',a[2],a[3]]);}},{get:(o,k)=>o[k]??(()=>0)});
+ texSubImage2D(...a){glCalls.push(['upload',a[2],a[3]]);},
+ getUniformLocation(_program,name){return name;},drawArrays(...args){vertices.push(args);},
+ uniform4fv(name,span){gpuRows.push([name,span.buffer,[...span]]);},
+ uniform1fv(name,span){gpuRows.push([name,span.buffer,[...span]]);}},{get:(o,k)=>o[k]??(()=>0)});
 const d=live.layout.visor(390,844,true,[0,0,0,0],false,0);
 const textBytes=readFileSync(process.env.ORBITAL_VISOR_TEXT_WASM??new URL('../.wosy/artifacts/visor_text/dev/main/main',import.meta.url));
 const fitText=await bindVisorText(textBytes);
-const renderScene=await bindFixture(readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url)));
+const renderScene=await bindFixture(readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url)),"",globalThis,{render_scene_menu:live.wasm},live.scope);
 for(const [a,b] of [
  ['coolING','Cooling'],['Σ','σ'],['ΟΣ','ος'],['ΣΣ','σσ'],['ΣΣ','σς'],
  ['AΣ\u0301 ','aς\u0301'],['AΣ\u0301B','aσ\u0301b'],
@@ -108,8 +110,15 @@ const report={objective:'Cooling',telemetry:{speed:null,altitude:null,fuel:null,
 assert.equal(instrument.prepare({layout:d,report,density:1}),true);
 assert.equal(instrument.render(),true);
 assert.deepEqual(glCalls,[['allocate',512,448],['upload',0,0],['upload',0,224]]);
+assert.deepEqual(gpuRows.map(([name,buffer,fields])=>[name,buffer===live.wasm.memory.buffer,fields.length]),
+ [['zones[0]',true,24],['texCoords[0]',true,24],['motion[0]',true,6]]);
+assert.equal(vertices[0][2],216);
+const initial=gpuRows.map(([name,,fields])=>[name,fields]);
+live.wasm.memory.grow(1);
+assert.throws(()=>live.wasm.visor_gpu_spans(),/outside a submission/);
 assert.equal(instrument.prepare({layout:d,report,density:1}),false);
 instrument.render();assert.equal(glCalls.length,3);
+assert.deepEqual(gpuRows.slice(-3).map(([name,buffer,fields])=>{assert.equal(buffer,live.wasm.memory.buffer);return [name,fields];}),initial);
 assert.equal(instrument.prepare({layout:d,report:{...report,alert:'Warning',warning:{x:0,y:0,angle:0}},density:1}),true);
 instrument.render();assert.deepEqual(glCalls.at(-1),['upload',0,352]);
 assert.equal(instrument.prepare({layout:null}),true);assert.equal(instrument.render(),false);

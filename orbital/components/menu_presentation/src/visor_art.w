@@ -1,5 +1,5 @@
 %%start
-out=extern wasm "visor_art_view" {unsafe unit(*?u8,i32) boot_buffer; unit(i32,f64,f64,f64,f64,f64) number; unsafe unit(*?u8,i32,*?u8,i32,*?u8,i32) draw_packet;};
+out=extern wasm "visor_art_view" {unsafe unit(*?u8,i32) boot_buffer; unit(i32,f64,f64,f64,f64,f64) number;};
 f64(f64,f64) min=fn(a,b){if(a<b){a}else{b}};
 f64(f64,f64) max=fn(a,b){if(a>b){a}else{b}};
 f64(f64,f64,f64) clamp=fn(x,a,b){max(a,min(b,x))};
@@ -235,7 +235,6 @@ fn(w,h,aw,ah,ax,ay,awidth,aheight,bx,by,bwidth,bheight,marker,mx,my,aim,target,t
  compose(w,h,aw,ah,ax,ay,awidth,aheight,bx,by,bwidth,bheight,marker,mx,my,aim,target,tx,ty,edge,warning,wx,wy,angle);
  gpu_packet=false;
  draw_uv_rows(0);
- unsafe{out.draw_packet(core.pointer_cast<*?u8>(&?draw_zone[0]),24,core.pointer_cast<*?u8>(&?draw_uv[0]),24,core.pointer_cast<*?u8>(&?draw_motion[0]),6);};
 };
 unit(i32,f64,f64) path_point=fn(i,x,y){
  out.number(i,x,y,if(i==0){0.0}else{1.0},0.0,0.0);
@@ -251,6 +250,12 @@ unit(i32,f64,f64) path=fn(kind,w,h){
  if(kind==4){path_point(0,2.0,25.0);path_point(1,2.0,14.0);path_point(2,7.0,8.0);};
 };
 std=namespace std "bootstrap.w";
+graphics=extern wasm "native_webgl" {unsafe unit(i32,*?u8,i32,i32) uniform_float_span;};
+unit() gpu_spans=fn{
+ unsafe{graphics.uniform_float_span(1,core.pointer_cast<*?u8>(&?draw_zone[0]),24,4);
+ graphics.uniform_float_span(2,core.pointer_cast<*?u8>(&?draw_uv[0]),24,4);
+ graphics.uniform_float_span(3,core.pointer_cast<*?u8>(&?draw_motion[0]),6,1);};
+};
 copy=extern wasm "visor_art_view" {unsafe unit(*?u8,u32) label;};
 unit(std.utf8) say=fn(s){unsafe{copy.label(s.data,core.int_trunc<u32>(s.length));};};
 std.utf8 bright_ink="#d9fff7";

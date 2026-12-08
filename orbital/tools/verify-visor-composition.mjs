@@ -38,7 +38,7 @@ for(const [width,height] of [[260,250],[390,844],[430,932],[718,390],[768,1024],
       r.target.on?[...layout.waypoint(d,r.target),phases[edge]??8]:hide,
       r.warning?[px(27),py(27),27,27,angle*Math.PI/180]:hide];
      assert.deepEqual(rows,expected);
-     const packed=art.packedCompose(d,r);
+     const packed=art.capturePacked(d,r);
      assert.deepEqual(packed.zones,Float32Array.from(expected.flatMap(row=>row.slice(0,4))));
      assert.deepEqual(packed.motion,Float32Array.from(expected.map(row=>row[4])));
      assert.deepEqual(packed.coords,Float32Array.from([...atlas.flatMap((_,i)=>art.uv(i)),...Array(12).fill(0)]));

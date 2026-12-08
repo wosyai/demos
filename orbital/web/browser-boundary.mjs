@@ -1357,12 +1357,12 @@ export function createVisorInstrument(gl,program,sources,{fitText,art,scene,canv
  });
  const pipeline=program(...sources);
  const prog=pipeline.p??pipeline;
- const atlas=gl.createTexture(),vao=gl.createVertexArray(),resources=[vao,atlas,null,null,null];
+ const atlas=gl.createTexture(),vao=gl.createVertexArray(),resources=[vao,atlas,null];
  const port=nativeWebGLPort(gl,prog,[],resources),emit=(produce,...args)=>scene.withNativePort(port,produce,...args);
  emit(scene.visorSetup);
  const hardware=gl.getParameter(gl.MAX_TEXTURE_SIZE);
  if(!Number.isInteger(hardware)||hardware<1)throw Error("Visor texture limit is unavailable");
- let drawLayout=null,wire=null;
+ let drawLayout=null;
  function prepare({layout,report,detached=false,density=1}){
   if(!layout)return Boolean(art.cache(0)&8);
   const r=report;
@@ -1375,7 +1375,7 @@ export function createVisorInstrument(gl,program,sources,{fitText,art,scene,canv
    }
    if(plan&(1<<i))contents(l.ctx,fitText,layout,r,i,art);
   }
-  if(plan&8){drawLayout={...layout,detached};wire=art.packedCompose(drawLayout,r);}
+  if(plan&8){drawLayout=[layout.width,layout.height,detached];art.packedCompose(layout,r);}
   return Boolean(plan&8);
  }
  function render(reveal=1){
@@ -1398,9 +1398,7 @@ export function createVisorInstrument(gl,program,sources,{fitText,art,scene,canv
    requireCleanGpu(gl);
    art.cache(2,0,0,0,1<<i);
   }
-  [resources[2],resources[3],resources[4]]=[wire.zones,wire.coords,wire.motion];
-  try{emit(scene.visorDraw,d.width,d.height,reveal,Number(d.detached),art.drawRecords());}
-  finally{resources[2]=resources[3]=resources[4]=null;}
+  emit(scene.visorDraw,d[0],d[1],reveal,Number(d[2]));
   return true;
  }
  return {prepare,render};

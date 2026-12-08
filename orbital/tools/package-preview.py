@@ -69,6 +69,8 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         ORBITAL_OPENING_WASM=str(wasm['opening_shell'].resolve(strict=True)))
     subprocess.run([os.environ.get('NODE','node'),str(root/'tools/verify-visor-cache.mjs')],
         cwd=root,env=visor_env,check=True)
+    subprocess.run([os.environ.get('NODE','node'),str(root/'tools/verify-visor-composition.mjs')],
+        cwd=root,env=visor_env,check=True)
     subprocess.run([os.environ.get('NODE','node'),str(root/'tools/verify-native-records.mjs'),
         str(wasm['opening_shell'].resolve(strict=True)),str(wasm['engine'].resolve(strict=True))],cwd=root,check=True)
     subprocess.run([os.environ.get('NODE','node'),str(root/'tools/verify-hud-copy-transport.mjs'),

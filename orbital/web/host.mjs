@@ -1,5 +1,5 @@
 import {nativeNumericRecord,nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeArrayTexture,nativeImageTextures,nativeDocument,nativeTextFields,nativeUrlQuery,nativeDOMStyle,nativeEffectGraphics,fetchNativeBytes,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
-import {nativeDeferredExports,nativeBootMemoryRecords,nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeGraphicsScope,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
+import {nativeDeferredExports,nativeBootMemoryRecords,nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeGraphicsScope,nativeWebGLDispatch,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let warningDocument,missionDocument;
 
 let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;
@@ -568,17 +568,9 @@ function render(alpha) {
  return Boolean(backing&2);
 }
 function createVisorArtTransport(getPolicy,controlInk){
- let vertices,numeric,readLabel,drawPacket,projection;const decoder=new TextDecoder();
+ let vertices,numeric,readLabel,projection;const decoder=new TextDecoder();
  const imports={visor_art_view:{
   label(pointer,length){readLabel=decoder.decode(new Uint8Array(getPolicy().memory.buffer,pointer,length));},
-  draw_packet(zoneAddress,zoneCount,uvAddress,uvCount,motionAddress,motionCount){
-   const memory=getPolicy().memory.buffer;
-   drawPacket={
-    zones:new Float32Array(memory,zoneAddress,zoneCount).slice(),
-    coords:new Float32Array(memory,uvAddress,uvCount).slice(),
-    motion:new Float32Array(memory,motionAddress,motionCount).slice()
-   };
-  },
   boot_buffer(address,length){vertices=new Float32Array(getPolicy().memory.buffer,address,length).slice();},
   number(i,a,b,c,d,e){numeric(a,b,c,d,e,i);}
  }};
@@ -601,7 +593,6 @@ function createVisorArtTransport(getPolicy,controlInk){
    const [sx,sy]=row("visor_paint_tile",...args,1);
    return {width,height,clearWidth,clearHeight,sx,sy};
   },
-  drawRecords:()=>getPolicy().visor_draw_records(),
   type:(i,w,n,k,low)=>row("visor_art_typography",i,w,n,k,low),
   boot(w,h,safe,panels=[]){
    vertices=null;
@@ -618,11 +609,7 @@ function createVisorArtTransport(getPolicy,controlInk){
   layoutRule:(id,flag=false,width=0)=>getPolicy().hud_layout(id,flag,width),
   cache:(...a)=>getPolicy().visor_cache(...a),
   path(k,w,h){const out=[];receive("visor_art_path",[k,w,h],(x,y,op)=>out.push([x,y,op]));return out;},
-  packedCompose(d,report){
-   drawPacket=null;getPolicy().visor_packed_compose(...poseArgs(d,report));
-   if(!drawPacket)throw Error("WOSY visor draw packet missing.");
-   return drawPacket;
-  },
+  packedCompose:(d,report)=>getPolicy().visor_packed_compose(...poseArgs(d,report)),
   segments(...facts){const sink=facts.pop();receive("visor_paint_bar",facts,sink);}
  };
 }
@@ -1027,8 +1014,8 @@ try{
   ...warningDOM.imports,warning_view:{ink:(...values)=>{warningPose=values;}}
  },exports=>{warningPolicy=exports;warningDOM.attach(exports.memory);warningDocument=warningDOM;});
  const controlInk=createControlInkTransport(nativeStyle);
- const visorArt=createVisorArtTransport(()=>menuPolicy,controlInk);
- await nativeBootModule(document,await modules.module(3),3,producers,{...menuDOM.imports,...controlInk.imports,...visorArt.imports,menu_view:{
+ const visorArt=createVisorArtTransport(()=>menuPolicy,controlInk),menuGraphics=nativeWebGLDispatch(scope);
+ await nativeBootModule(document,await modules.module(3),3,producers,{...menuDOM.imports,...controlInk.imports,...visorArt.imports,...menuGraphics.imports,menu_view:{
   text(slot,part,p,n){
    const text=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));
    if(menuRows){
@@ -1041,7 +1028,7 @@ try{
   text(slot,p,n){visualTelemetrySlots[slot]+=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));},
   integer(slot,n){visualTelemetrySlots[slot]+=String(n);},
   fuel_ratio(value){visualFuelRatio=value;}
- }},exports=>{menuProvider.attach(exports);producers.set(3,exports);menuPolicy=exports;menuDOM.attach(exports.memory);nativeStyle.attach(exports.memory);});
+ }},exports=>{menuProvider.attach(exports);producers.set(3,exports);menuPolicy=exports;menuDOM.attach(exports.memory);nativeStyle.attach(exports.memory);menuGraphics.attach(exports.memory);});
  menuDOM.bindTimers(menuPolicy.zoom_document_timer);
  menuDOM.registerEvents((slot,command,event)=>flightLifecycle(command,slot,event),menuPolicy.flight_command_document);
  const keyboardActions=[flightKeyboard,(event,down)=>sendEscape(Number(!down),event),missionKeyboard];

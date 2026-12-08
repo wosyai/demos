@@ -1,9 +1,11 @@
+import {nativeWebGLDispatch} from "../../web/browser-boundary.mjs";
 import {readFileSync} from 'node:fs';
 const host=readFileSync(new URL('../../web/host.mjs',import.meta.url),'utf8');
 const binding=host.slice(host.indexOf('function createVisorArtTransport('),host.indexOf('async function createFlightHud('));
 const production=Function(binding+'\nreturn createVisorArtTransport')();
 
-export function createVisorArtTransport(getPolicy,controlInk){
+export function createVisorArtTransport(getPolicy,controlInk,scope){
+ const graphics=nativeWebGLDispatch(scope);
  const art=production(getPolicy,controlInk),port=art.imports.visor_art_view;
  const number=port.number;let probe;
  port.number=(id,a,b,c,d,e)=>probe?probe(a,b,c,d,e,id):number(id,a,b,c,d,e);
@@ -13,7 +15,18 @@ export function createVisorArtTransport(getPolicy,controlInk){
  function four(method,i){
   let values;receive(method,[i],(a,b,c,d)=>{values=[a,b,c,d];});return values;
  }
+ const packed=art.packedCompose;
+ art.imports.native_webgl=graphics.imports.native_webgl;
  return Object.assign(art,{
+  attach:graphics.attach,
+  capturePacked(d,r){
+   const out={};packed(d,r);graphics.attach(getPolicy().memory);
+   graphics.withNativePort({uniformFloatSpan(slot,span,width){
+    if(span.buffer!==getPolicy().memory.buffer||width!==(slot===3?1:4))throw Error("Expected direct native visor span");
+    out[["","zones","coords","motion"][slot]]=span.slice();
+   }},getPolicy().visor_gpu_spans);
+   return out;
+  },
   atlas:i=>four("visor_atlas_size",i),uv:i=>four("visor_atlas_uv",i),
   compose(d,{marker:m,target:t,warning:a},emit){
    receive("visor_art_compose",[d.width,d.height,d.alertW,d.alertH,...d.route,...d.status,
