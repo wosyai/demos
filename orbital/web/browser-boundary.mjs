@@ -2189,11 +2189,6 @@ export function openApolloGLB(bytes,assets){
  return {json,bind,image,accessor,joints,roots};
 }
 
-function requireApolloGraphics(gl,body){
- const code=gl.getError();
- if(gl.isContextLost()||code!==gl.NO_ERROR)throw Error("Apollo WebGL initialization failed ("+code+").");
- return body;
-}
 export function nativeResourceTransfer(gl,withPort,texture,data,produce,...args){
  return withPort(nativeWebGLPort(gl,null,[],[texture,data]),produce,...args);
 }
@@ -2237,7 +2232,7 @@ export async function loadApolloBody(gl,url,rig,vertex,fragment,assets){
    kind:part.format,tex:textures.get(part.image),color:part.color});
  }
  if(!meshes.length)throw Error("Missing Apollo suit meshes.");
- return requireApolloGraphics(gl,renderAvatar(gl,pose,meshes,false,vertex,fragment,true));
+ return renderAvatar(gl,pose,meshes,false,vertex,fragment,true);
 }
 
 function renderAvatar(gl,pose,meshes,hasEquipment,vertex,fragment,stock=false){
@@ -2258,6 +2253,7 @@ function renderAvatar(gl,pose,meshes,hasEquipment,vertex,fragment,stock=false){
  const batch={rows:meshes,resources:viewResources,integer:meshes.map(m=>[+!!m.first,m.flags,+!!m.nearElements,
   +!!m.baked,+!!m.tex,m.len,m.nearCount??0,m.closeCount??0,m.kind??0])};
  let last=null,visor=null;
+ requireCleanGpu(gl);
  return {
   stockEyeSeat:stock,
   draw(frame,{camera, optics, thirdPerson=false, sunDirection=sun, roll=rollBasis,stationSun=false,earthLighting,shadowDetail=false,depthClip=clip,...opts}){
@@ -2317,7 +2313,7 @@ function createPlume(gl,{span,count},native){
 // Original low-poly EVA suit. No download, imported topology, texture, or bone store.
 export function loadProceduralSuit(gl,rig,vertex,fragment){
  const hand=rig.handPolicy,groups=meshCatalog(hand,hand.bodyCatalog);
- return requireApolloGraphics(gl,renderAvatar(gl,new ProceduralPose(rig),rigidMesh(gl,rig.handPolicy,[...groups,...createEquipment(rig.neutralControls(),rig.handPolicy)]),true,vertex,fragment));
+ return renderAvatar(gl,new ProceduralPose(rig),rigidMesh(gl,rig.handPolicy,[...groups,...createEquipment(rig.neutralControls(),rig.handPolicy)]),true,vertex,fragment);
 }
 
 export class ProceduralPose{
