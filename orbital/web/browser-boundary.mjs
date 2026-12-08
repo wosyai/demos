@@ -1752,7 +1752,7 @@ export async function bindRelayParts(module,links) {
  appleUploadPlan:json=>plannedUpload(json,policy.apple_upload_plan),
  appleLayout(){
   const count=policy.apple_vertex_layout(-1,0);
-  return Array.from({length:count},(_,slot)=>({slot:policy.apple_vertex_layout(slot,0),width:policy.apple_vertex_layout(slot,1),type:policy.apple_vertex_layout(slot,2)}));
+  return Array.from({length:count},(_,slot)=>({slot:policy.apple_vertex_layout(slot,0),width:policy.apple_vertex_layout(slot,1),format:policy.apple_vertex_layout(slot,2)}));
  },
  whitePixel(){
   whitePixel=null;policy.apple_white_pixel();
@@ -2187,6 +2187,13 @@ export function openApolloGLB(bytes,assets){
 export function nativeResourceTransfer(gl,withPort,texture,data,produce,...args){
  return withPort(nativeWebGLPort(gl,null,[],[texture,data]),produce,...args);
 }
+function uploadIndexedNative(gl,policy,layout,read,readIndices,allocate=kind=>gl["create"+kind]()){
+ const transfer=(handle,data,produce,...args)=>nativeResourceTransfer(gl,policy.withNativeGraphics,handle,data,produce,...args);
+ const vao=allocate("VertexArray");transfer(vao,null,policy.assetMeshBegin);
+ for(const lane of layout){const data=read(lane);transfer(allocate("Buffer"),data,policy.assetMeshAttribute,lane.slot,lane.width,lane.format,+!!lane.integer);}
+ const indices=readIndices(),elements=allocate("Buffer");transfer(elements,indices,policy.assetMeshElements);
+ return {vao,elements,indices};
+}
 export async function loadApolloBody(gl,url,rig,vertex,fragment,assets){
  const response=await fetch(url);
  if(!response.ok)throw Error('Apollo mesh: '+response.status);
@@ -2207,14 +2214,8 @@ export async function loadApolloBody(gl,url,rig,vertex,fragment,assets){
  }
  const meshes=[];
  for(const part of plan.primitives){
-  const vao=gl.createVertexArray();nativeResourceTransfer(gl,assets.withNativeGraphics,vao,null,assets.assetMeshBegin);
-  for(const {slot,accessor,width,format,integer} of part.attributes){
-   const data=asset.accessor(accessor);
-   nativeResourceTransfer(gl,assets.withNativeGraphics,gl.createBuffer(),data,assets.assetMeshAttribute,slot,width,format,+integer);
-  }
-  const indices=asset.accessor(part.accessor);
-  const elements=gl.createBuffer();
-  nativeResourceTransfer(gl,assets.withNativeGraphics,elements,indices,assets.assetMeshElements);
+  const {vao,elements,indices}=uploadIndexedNative(gl,assets,part.attributes,
+   lane=>asset.accessor(lane.accessor),()=>asset.accessor(part.accessor));
   let nearElements=null,nearCount=0;
   if(part.sleeveJoints>=0){
    const names=asset.joints.map(i=>asset.json.nodes[i].name);
@@ -2371,12 +2372,8 @@ function uploadApple(gl,program,vertex,fragment,model,bitmaps,whitePixel,attribu
   images.set(image,tex);
  }
  const meshes=model.parts.map(({pos,normal,uv,indices,kind,shade,texture:materialTexture,painted})=>{
-  const vao=allocate("VertexArray");nativeResourceTransfer(gl,policy.withNativeGraphics,vao,null,policy.assetMeshBegin);
   const values=[pos,normal,uv];
-  for(const {slot:i,width:n,type} of attributes) {
-   const buf=allocate("Buffer");nativeResourceTransfer(gl,policy.withNativeGraphics,buf,values[i],policy.assetMeshAttribute,i,n,type,0);
-  }
-  const index=allocate("Buffer");nativeResourceTransfer(gl,policy.withNativeGraphics,index,indices,policy.assetMeshElements);
+  const {vao}=uploadIndexedNative(gl,policy,attributes,lane=>values[lane.slot],()=>indices,allocate);
   const texture=images.get(materialTexture);
   if(!texture)throw Error("A required Apple material texture was not uploaded.");
   return {vao,num:indices.length,type:kind,shade,texture,painted};
