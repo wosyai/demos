@@ -96,6 +96,10 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     node=os.environ.get('NODE','node')
     menu_env={**os.environ,'ORBITAL_MENU_WASM':str(wasm['menu'].resolve(strict=True))}
     subprocess.run([node,str(root/'tools/verify-hologram-layout.mjs')],cwd=root,env=menu_env,check=True)
+    subprocess.run([node,str(root/'tools/verify-apple-frame.mjs')],cwd=root,env={**os.environ,
+        'RELAY_PARTS_WASM':str(wasm['relay_parts'].resolve(strict=True)),
+        'ORBITAL_TEST_WASM':str(wasm['engine'].resolve(strict=True))},check=True)
+    subprocess.run([node,str(root/'tools/verify-scene-shadow.mjs')],cwd=root,env=visor_env,check=True)
     subprocess.run([node,str(root/'tools/verify-native-timer-animation.mjs'),
         str(wasm['menu'].resolve(strict=True))],cwd=root,check=True)
     subprocess.run([node,str(root/'tools/verify-native-glb-byte-span.mjs'),

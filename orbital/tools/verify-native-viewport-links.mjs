@@ -134,7 +134,7 @@ for(const size of [[390,820],[1280,720],[2560,1440]])for(const zoom of [1,1.5,2.
   }
   for(const age of [0,.4,1.4]){
    assert.equal(!!receiver.appleFrame(1,age,.04,zoom),oracle.appleFrame(1,age,.04,camera));
-   assert.deepEqual(receiver.apple,oracle.apple);
+   assert.deepEqual([0,1,2].map(receiver.appleCenter),[0,1,2].map(oracle.appleCenter));
   }
   for(const station of [0,1])for(const playing of [0,1]){
    assert.equal(receiver.prepareCargo(station,1,playing),oracle.prepareCargo(station,1,playing,camera.eye));

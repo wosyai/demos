@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {bindRelayParts} from './fixtures/component-interlink.mjs';
+import {nativeWebGLPort} from '../web/browser-boundary.mjs';
 
 const artifact=process.env.RELAY_PARTS_WASM??new URL('../.wosy/artifacts/relay_parts/dev/main/main',import.meta.url);
 const tests={};
@@ -17,6 +18,16 @@ const engine={
  field_ready:(id)=>{reads++;assert.equal(id,8013);return ready;},
 };
 const policy=await bindRelayParts(engine,readFileSync(artifact));
+const uniforms=new Map();
+const graphics=new Proxy({getUniformLocation(_p,name){return name;},
+ uniformMatrix3fv(name,transpose,span){
+  assert.equal(transpose,false);assert.equal(span.buffer,policy.exports.memory.buffer);
+  uniforms.set(name,[...span]);
+ },
+ uniform1i(name,v){uniforms.set(name,v);},uniform2fv(name,v){uniforms.set(name,v);},uniform3fv(name,v){uniforms.set(name,v);}
+},{get:(obj,key)=>obj[key]??(()=>{})});
+const applePort=nativeWebGLPort(graphics,"Apple");
+policy.withNativeGraphics(applePort,policy.appleDrawLocations);
 function oldVisible(center,{eye,basis:[c,s,cp,sp],roll:[rc,rs],optics:[ox,oy]},r){
  if(!(ox>0&&oy>0))return false;
  const [x,y,z]=center.map((v,i)=>v-eye[i]),qx=c*x+s*z,qz=-s*x+c*z;
@@ -28,21 +39,23 @@ function compare(age,cam){
  const center=field?position:[0,1,2].map(i=>engine.opening_prop(age,i));
  const visible=oldVisible(center,cam,r);
  assert.equal(policy.appleFrame(true,age,r,cam),visible,JSON.stringify({age,cam,center}));
- assert.deepEqual([...policy.apple.center],center);
- assert.equal(policy.apple.rigid,Number(field));
- assert.equal(policy.apple.reachable,field?ready:0);
+ uniforms.clear();
+ policy.withNativeGraphics(applePort,policy.appleDrawFrame,.06,100,1,0,0);
+ assert.deepEqual([0,1,2].map(policy.appleCenter),center);
+ assert.deepEqual(uniforms.get("center"),center);
+ assert.equal(uniforms.get("rigid"),Number(field));
+ assert.equal(uniforms.get("reachable"),field?ready:0);
  if(field){
-  assert.deepEqual([...policy.apple.axes],[...x,...y,x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]].map(Math.fround));
+  assert.deepEqual(uniforms.get("worldBasis"),[...x,...y,x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]].map(Math.fround));
   tests.rigid=(tests.rigid??0)+1;
  }else{
   const a=engine.opening_prop(age,3);
-  for(const [i,value] of [Math.cos(a),Math.sin(a)].entries())assert(Math.abs(value-policy.apple.spin[i])<7e-8);
+  for(const [i,value] of [Math.cos(a),Math.sin(a)].entries())assert(Math.abs(value-uniforms.get("spin")[i])<7e-8);
   tests.opening=(tests.opening??0)+1;
  }
  tests[visible?'visible':'hidden']=(tests[visible?'visible':'hidden']??0)+1;
 }
 const camera={eye:[0,0,0],basis:[1,0,1,0],optics:[1,1],roll:[1,0]};
-const cache=policy.apple;
 assert.equal(policy.appleFrame(false,0,.04,camera),false);assert.equal(reads,0);
 for(let i=0;i<8192;i++){
  const a=i*.17,b=i*.07,c=i*.09,d=i*.51,e=i*.113,theCam={eye:[2*Math.cos(c),Math.sin(d),Math.cos(d)],
@@ -50,7 +63,7 @@ for(let i=0;i<8192;i++){
   optics:i%83?[.31+Math.abs(Math.sin(e))*3,.7+Math.abs(Math.cos(e))*3]:[0,2]};
  state=i%3===2?0:8013;ready=i%2;position=[Math.sin(b)*6,Math.cos(c)*3,Math.cos(d)*18];
  x=[Math.cos(d),0,Math.sin(d)];y=[Math.sin(d)*Math.sin(e),Math.cos(e),-Math.cos(d)*Math.sin(e)];
- compare(i/480,theCam);assert.equal(policy.apple,cache);
+ compare(i/480,theCam);
 }
 state=8013;
 for(const scale of [.31,1,1.22,4])for(const z of [-13,-.051,-.04,0,.01,.04,.041])for(const delta of [-.000001,.000001]){
@@ -60,4 +73,4 @@ for(const scale of [.31,1,1.22,4])for(const z of [-13,-.051,-.04,0,.01,.04,.041]
   compare(0,{...camera,optics:[scale,scale]});
  }
 }
-console.log('PASS Apple Wosy render packet: authored opening, rigid held and free pose, offscreen/frustum sweeps, unchanged persistent row',tests);
+console.log('PASS Apple Wosy render packet: authored opening, rigid held and free pose, offscreen/frustum sweeps and original backed shader data',tests);

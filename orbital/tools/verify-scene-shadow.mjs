@@ -16,7 +16,7 @@ const bootGl=new Proxy({}, {get(_target,key){
 let bootSeen=false;
 const bootData=new Float32Array(21);
 const boot=createVisorBoot(bootGl,()=>({p:'boot program'}),[],
- {bootObserve:()=>bootSeen,boot:()=>bootData,bootObserved:()=>{bootSeen=true;},progress:n=>n/2},policy);
+ {bootObserve:()=>bootSeen,boot:()=>{bootGl.bindBuffer(34962,"boot buffer");bootGl.bufferData(34962,bootData,35044);return bootData.length/7;},bootObserved:()=>{bootSeen=true;},progress:n=>n/2},policy);
 assert.deepEqual(bootCalls.splice(0),[
  ['getUniformLocation','boot program','viewport'],['getUniformLocation','boot program','progress'],
  ['bindVertexArray','boot vao'],['bindBuffer',34962,'boot buffer'],

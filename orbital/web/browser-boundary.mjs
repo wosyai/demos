@@ -467,6 +467,7 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
    if(!Number.isInteger(binding)||binding<0)throw new RangeError("Invalid native WebGL block binding");
    gl.uniformBlockBinding(program,gl.getUniformBlockIndex(program,name),binding);
   },
+  bufferFloatSpan(target,span,usage){gl.bufferData(target,span,usage);},
   uniformFloatSpan(slot,span,width){
    if(!(slot in locations)||!Number.isInteger(width)||span.length%width)
     throw new RangeError("Invalid native WebGL uniform span");
@@ -505,6 +506,11 @@ export function nativeWebGLDispatch(scope=nativeGraphicsScope()){
   if(!receiver)throw new Error("Native WebGL "+name+" outside a submission");
   return receiver;
  };
+ const spanAt=(address,length)=>{
+  if(!memory||address<0||address%4||length<0||length>65536||address+4*length>memory.buffer.byteLength)
+   throw new RangeError("Invalid native WebGL float span");
+  return new Float32Array(memory.buffer,address,length);
+ };
  const names=["execute","attribute","volume_storage","volume_define","volume_upload","integer_attribute","pixel_byte","query"];
  const native_webgl=Object.fromEntries(names.map(name=>{
   const method=name.replace(/_(.)/g,(_,letter)=>letter.toUpperCase());
@@ -517,9 +523,11 @@ export function nativeWebGLDispatch(scope=nativeGraphicsScope()){
   };
  }
  native_webgl.uniform_float_span=(slot,address,length,width)=>{
-  if(!memory||address<0||address%4||length<1||length>65536||address+4*length>memory.buffer.byteLength)
-   throw new RangeError("Invalid native WebGL float span");
-  required("uniform_float_span").uniformFloatSpan(slot,new Float32Array(memory.buffer,address,length),width);
+  if(length<1)throw new RangeError("Invalid native WebGL uniform span");
+  required("uniform_float_span").uniformFloatSpan(slot,spanAt(address,length),width);
+ };
+ native_webgl.buffer_f32_span=(target,address,length,usage)=>{
+  required("buffer_f32_span").bufferFloatSpan(target,spanAt(address,length),usage);
  };
  return {attach(wasmMemory){memory=wasmMemory;},imports:{native_webgl},withNativePort:scope.withNativePort};
 }
@@ -1246,10 +1254,7 @@ export function createVisorBoot(gl,program,sources,art,scene){
  let count=0;
  return (phase,{width,height,safe},panels)=>{
   if(!art.bootObserve(width,height,safe,panels)){
-   const data=art.boot(width,height,safe,panels);
-   resources[2]=data;
-   try{count=scene.withNativePort(port,scene.bootUpload,data.length);}
-   finally{resources[2]=null;}
+   count=scene.withNativePort(port,art.boot,width,height,safe,panels);
    art.bootObserved();
   }
   return Boolean(scene.withNativePort(port,scene.bootDraw,width,height,art.progress(phase),count));

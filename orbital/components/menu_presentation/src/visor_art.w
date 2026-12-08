@@ -1,5 +1,5 @@
 %%start
-out=extern wasm "visor_art_view" {unsafe unit(*?u8,i32) boot_buffer; unit(i32,f64,f64,f64,f64,f64) number;};
+out=extern wasm "visor_art_view" {unit(i32,f64,f64,f64,f64,f64) number;};
 f64(f64,f64) min=fn(a,b){if(a<b){a}else{b}};
 f64(f64,f64) max=fn(a,b){if(a>b){a}else{b}};
 f64(f64,f64,f64) clamp=fn(x,a,b){max(a,min(b,x))};
@@ -76,13 +76,16 @@ unit(*!BootMesh,f64,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64) wri
   cross(&!(*mesh),0,m,w,t,h);
  };
 };
-unit(f64,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64) boot=fn(width,height,sl,sr,st,sb,count,x1,y1,w1,h1,x2,y2,w2,h2){
+i32(f64,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64) boot=fn(width,height,sl,sr,st,sb,count,x1,y1,w1,h1,x2,y2,w2,h2){
  # OWNERSHIP: Two wings with 1+12+8 segments, up to two panels with 2+4+5, four two-segment crosses.
  u64 capacity=(2*(1+12+8)+2*(2+4+5)+4*2)*6*7;
  f32[capacity] lanes;
  BootMesh buffer={.lanes=lanes;.used=0;};
  write_boot(&!buffer,width,height,sl,sr,st,sb,count,x1,y1,w1,h1,x2,y2,w2,h2);
- unsafe{out.boot_buffer(core.pointer_cast<*?u8>(&?buffer.lanes[0]),core.int_trunc<i32>(buffer.used));};
+ i32 words=core.int_trunc<i32>(buffer.used);
+ graphics.execute(24,1,34962.0,0.0,0.0,0.0);
+ unsafe{graphics.buffer_f32_span(34962,core.pointer_cast<*?u8>(&?buffer.lanes[0]),words,35044);};
+ if(words%7==0){words/7}else{0}
 };
 f64(f64) unit_phase=fn(x){clamp(x,0.0,1.0)};
 i32(f64,f64) density=fn(d,maxtex){
@@ -250,7 +253,11 @@ unit(i32,f64,f64) path=fn(kind,w,h){
  if(kind==4){path_point(0,2.0,25.0);path_point(1,2.0,14.0);path_point(2,7.0,8.0);};
 };
 std=namespace std "bootstrap.w";
-graphics=extern wasm "native_webgl" {unsafe unit(i32,*?u8,i32,i32) uniform_float_span;};
+graphics=extern wasm "native_webgl" {
+ unit(i32,i32,f64,f64,f64,f64) execute;
+ unsafe unit(i32,*?u8,i32,i32) buffer_f32_span;
+ unsafe unit(i32,*?u8,i32,i32) uniform_float_span;
+};
 unit() gpu_spans=fn{
  unsafe{graphics.uniform_float_span(1,core.pointer_cast<*?u8>(&?draw_zone[0]),24,4);
  graphics.uniform_float_span(2,core.pointer_cast<*?u8>(&?draw_uv[0]),24,4);

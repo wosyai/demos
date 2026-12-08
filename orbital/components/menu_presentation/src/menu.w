@@ -926,7 +926,7 @@ i32(i32,i32,i32,i32,i32,i32,f64) keyboard_observe_escape=fn(kind,playing,phase,a
  }
 };
 art=namespace menu_presentation "visor_art.w";
-unit(f64,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64) visor_boot_mesh=fn(w,h,a,b,c,d,count,x1,y1,w1,h1,x2,y2,w2,h2){art.boot(w,h,a,b,c,d,count,x1,y1,w1,h1,x2,y2,w2,h2);};
+i32(f64,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64) visor_boot_mesh=fn(w,h,a,b,c,d,count,x1,y1,w1,h1,x2,y2,w2,h2){art.boot(w,h,a,b,c,d,count,x1,y1,w1,h1,x2,y2,w2,h2)};
 i32() visor_boot_observe=fn{observe.prepare_boot()};
 unit() visor_boot_observed=fn{observe.publish_boot();};
 i32(i32,i32) visor_boot_reuse=fn(same_geometry,has_mesh){if(same_geometry!=0&&has_mesh!=0){1}else{0}};

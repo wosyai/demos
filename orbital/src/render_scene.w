@@ -1036,11 +1036,6 @@ unit() scene_boot_setup=fn{
  native_gl.attribute(2,3,5126,0,28,16);
  native_gl.execute(9,2,0.0,0.0,0.0,0.0);
 };
-i32(i32) scene_boot_upload=fn(words){
- native_gl.execute(24,1,34962.0,0.0,0.0,0.0);
- native_gl.execute(41,2,34962.0,35044.0,0.0,0.0);
- scene_draw_records(1,words)
-};
 i32(f64,f64,f64,i32) scene_boot_draw=fn(w,h,phase,count){
  if(count>0){
   native_gl.execute(0,0,0.0,0.0,0.0,0.0);

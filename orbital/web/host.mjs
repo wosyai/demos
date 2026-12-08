@@ -567,10 +567,9 @@ function render(alpha) {
  return Boolean(backing&2);
 }
 function createVisorArtTransport(getPolicy,controlInk){
- let vertices,numeric,readLabel,projection;const decoder=new TextDecoder();
+ let numeric,readLabel,projection;const decoder=new TextDecoder();
  const imports={visor_art_view:{
   label(pointer,length){readLabel=decoder.decode(new Uint8Array(getPolicy().memory.buffer,pointer,length));},
-  boot_buffer(address,length){vertices=new Float32Array(getPolicy().memory.buffer,address,length).slice();},
   number(i,a,b,c,d,e){numeric(a,b,c,d,e,i);}
  }};
  function label(i){readLabel="";getPolicy().visor_art_chapter(i);return readLabel;}
@@ -593,12 +592,7 @@ function createVisorArtTransport(getPolicy,controlInk){
    return {width,height,clearWidth,clearHeight,sx,sy};
   },
   type:(i,w,n,k,low)=>row("visor_art_typography",i,w,n,k,low),
-  boot(w,h,safe,panels=[]){
-   vertices=null;
-   getPolicy().visor_boot_mesh(w,h,...safe,panels.length,...(panels[0]??[0,0,0,0]),...(panels[1]??[0,0,0,0]));
-   if(!vertices)throw Error("WOSY visor mesh did not publish a buffer.");
-   const out=vertices;vertices=null;return out;
-  },
+  boot:(w,h,safe,panels=[])=>getPolicy().visor_boot_mesh(w,h,...safe,panels.length,...(panels[0]??[0,0,0,0]),...(panels[1]??[0,0,0,0])),
   progress:v=>getPolicy().visor_boot_progress(v),
   bootObserve:(...facts)=>controlInk.observe([facts],getPolicy().visor_boot_observe),
   bootObserved:()=>getPolicy().visor_boot_observed(),

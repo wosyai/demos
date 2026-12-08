@@ -5,11 +5,12 @@ const bindFixture=(...args)=>bindSceneFixture(bindSceneRenderPolicy,...args);
 const showSources=await preparedOpeningShaders();
 const displaySources=showSources('opening_display_sources',new Map());
 import assert from 'node:assert/strict';
+import {createHash} from "node:crypto";
 import {readFileSync} from 'node:fs';
 import {createControlInkTransport} from '../web/browser-boundary.mjs';
 import {createHologramLayout} from '../web/browser-boundary.mjs';
 import {createVisorArtTransport} from './fixtures/visor-art-host.mjs';
-import {bindVisorText,bindSceneRenderPolicy,createVisorInstrument,nativeGraphicsScope} from '../web/browser-boundary.mjs';
+import {bindVisorText,bindSceneRenderPolicy,createVisorInstrument,createVisorBoot,nativeGraphicsScope} from '../web/browser-boundary.mjs';
 
 const bytes=readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url));
 async function fresh(scope=nativeGraphicsScope()){
@@ -172,3 +173,44 @@ for(const [tile,report,styles] of [[0,route,[0,1,2]],[1,{telemetry:raw},[0,3]],[
  for(const {points} of profileCalls)assert.deepEqual(points.map(v=>v[2]),[0,...points.slice(1).map(()=>1)]);
 }
 console.log('PASS 8192 cache operations and exact Canvas/WebGL command simulation',{plans,uploads,retirements,reallocs,dropped});
+
+// Byte hashes from the earlier qualified WOSY boot wire. The production
+// renderer must consume exactly those bytes straight from the menu memory.
+const bootCases=[
+ [196,208,0,0,"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"],
+ [320,568,0,300,"bf9225fbe81471de0f11f6b3802455b194439adfe61e2f3d25551a879532ec80"],
+ [320,568,1,366,"b44e687c5a88a846da8ab19f666b2eeaceb254ffbcefd00732e9e202c63645e5"],
+ [320,568,2,432,"eaa00f875df3a8928e567da8dba52f29bdca02ae33d0002dc38f34b16d9eacd1"],
+ [390,844,0,300,"900bf159256c2480a600b319709805288aa9f65e301d4818e21a8f0679047bd5"],
+ [390,844,1,366,"ebccc220c1f50219c6c8f1171012ef678ba765adaf9c12f7b5029e7c1840cdda"],
+ [390,844,2,432,"3b7d367c2a2558beba2c51131ec91d4d6d7378fbfc2a6b3163b7c34a4438725c"],
+ [1366,768,0,300,"d8051cd01eebdc616602a6c86e07a89c715927ecb2803682e0fb67a2f282c36f"],
+ [1366,768,1,366,"38150b5ce137667196763ff3d1dfa056395aa21e0cba036d80f9cbde427d5a1d"],
+ [1366,768,2,432,"c294d38589267b736e35add7365bfdae41ffaf493a61c0944c1db6258009481c"]
+];
+const bootUploads=[],bootDraws=[];
+const bootGL=new Proxy({getUniformLocation(_p,name){return name;},
+ bufferData(target,span,usage){
+  assert(span instanceof Float32Array);
+  assert.equal(span.buffer,live.wasm.memory.buffer,"the original WOSY allocation must reach WebGL");
+  bootUploads.push([target,span.length,usage,createHash("sha256").update(new Uint8Array(span.buffer,span.byteOffset,span.byteLength)).digest("hex")]);
+ },
+ drawArrays(...args){bootDraws.push(args);}
+},{get:(o,k)=>o[k]??(()=>0)});
+const boot=createVisorBoot(bootGL,()=>({p:0}),[],live.art,renderScene);
+for(const [width,height,n,count,sha] of bootCases){
+ const safe=width===390?[6,1,32,27]:width===1366?[14,0,20,28]:[0,0,0,0];
+ const boxes=live.layout.visor(width,height,width<650,safe,false,1);
+ const panels=boxes?[boxes.route,boxes.status].slice(0,n):[];
+ const dimensions={width,height,safe};
+ if(width===390&&n===1)live.wasm.memory.grow(1);
+ const uploads=bootUploads.length,draws=bootDraws.length;
+ assert.equal(boot(.35,dimensions,panels),count>0);
+ assert.equal(bootUploads.length,uploads+1);
+ assert.deepEqual(bootUploads.at(-1),[34962,count*7,35044,sha]);
+ assert.equal(boot(.85,dimensions,panels),count>0);
+ assert.equal(bootUploads.length,uploads+1,"only a changed geometric shape uploads");
+ assert.equal(bootDraws.length,draws+(count>0?2:0));
+ if(count>0)assert.deepEqual(bootDraws.slice(-2),[[4,0,count],[4,0,count]]);
+}
+console.log("PASS exact boot VBO bytes, borrowed Wasm memory, reuse, memory growth, and undersized viewport retirement",bootCases.length);
