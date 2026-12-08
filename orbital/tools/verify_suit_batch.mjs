@@ -48,7 +48,7 @@ let groups;
 const stop=Symbol();
 const gl={createVertexArray:()=>({}),bindVertexArray(){}};
 try{
- loadProceduralSuit(gl,{handPolicy:{...hand,packSuit(rows){groups=rows;throw stop;}},neutralControls:()=>[
+ loadProceduralSuit(gl,{handPolicy:{...hand,uploadPacked(_gl,rows){groups=rows;throw stop;}},neutralControls:()=>[
   {stem:[-.33,-.48,.27],handle:[-.381,-.48,.29]},{stem:[.33,-.48,.27],handle:[.381,-.48,.29]}
  ]});
 }catch(e){if(e!==stop)throw e;}
@@ -95,3 +95,23 @@ armWasm.memory.grow(1);
 assert.notEqual(armWasm.memory.buffer,oldBuffer);
 assert.deepEqual(hand.arm.transform(identity,[1.25,-2.5,3.75]),before);
 assert.deepEqual(hand.suitVertexBindings(),[[0,3,5126,40,0,0],[1,3,5126,40,12,0],[5,4,5126,40,24,0],[3,1,5121,1,0,1]]);
+
+const bytesOf=arr=>new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength);
+const sent=[];
+const uploadGl={
+ createVertexArray:()=>1,createBuffer:()=>2,
+ bindVertexArray(){},bindBuffer(){},enableVertexAttribArray(){},vertexAttribPointer(){},vertexAttribIPointer(){},
+ bufferData(target,data,usage){
+  assert.equal(usage,35044);
+  assert(data instanceof Uint8Array&&data.buffer===armWasm.memory.buffer,"upload must borrow the actual WOSY memory, never a copied JS buffer");
+  sent.push([target,data.slice()]);
+ }
+};
+for(const source of [groups,groups.map(row=>({...row,detail:0})),groups.slice(0,1),[]]){
+ const expected=legacy(source);
+ const {len,nearCount,closeCount,ranges}=hand.uploadPacked(uploadGl,source);
+ assert.deepEqual({len,nearCount,closeCount,ranges},
+  {len:expected.len,nearCount:expected.nearCount,closeCount:expected.closeCount,ranges:expected.ranges});
+ assert.deepEqual(sent.splice(0),[[34963,bytesOf(expected.elements)],[34962,bytesOf(expected.vertices)],[34962,expected.joints]]);
+}
+console.log("PASS exact authored suit indices, vertex colors, joints and detail ranges upload directly from WOSY’s live buffers");

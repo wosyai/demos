@@ -585,10 +585,15 @@
   },
   "src/visor/suit_batch.w": {
     "declared": [
+      "gpu.buffer_bytes_span",
       "out.packed_elements",
       "out.vertices"
     ],
     "transfers": {
+      "gpu.buffer_bytes_span(34962,core.pointer_cast<*?u8>(&?(*mesh).joints[0]),vertex_count,35044)": 1,
+      "gpu.buffer_bytes_span(34962,core.pointer_cast<*?u8>(&?(*mesh).vertices[0]),vertex_count*40,35044)": 1,
+      "gpu.buffer_bytes_span(34963,core.pointer_cast<*?u8>(&?(*mesh).original[0]),element_count*2,35044)": 1,
+      "gpu.buffer_bytes_span(34963,core.pointer_cast<*?u8>(&?packed.elements[0]),packed_offset*2,35044)": 1,
       "out.packed_elements(core.pointer_cast<*?u8>(&?(*mesh).original[0]),element_count)": 1,
       "out.packed_elements(core.pointer_cast<*?u8>(&?packed.elements[0]),packed_offset)": 1,
       "out.vertices(core.pointer_cast<*?u8>(&?scratch.vertices[0]),vertex_count*10,core.pointer_cast<*?u8>(&?scratch.joints[0]),vertex_count)": 1

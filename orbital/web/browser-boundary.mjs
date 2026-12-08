@@ -526,6 +526,11 @@ export function nativeWebGLDispatch(scope=nativeGraphicsScope()){
   if(length<1)throw new RangeError("Invalid native WebGL uniform span");
   required("uniform_float_span").uniformFloatSpan(slot,spanAt(address,length),width);
  };
+ native_webgl.buffer_bytes_span=(target,address,length,usage)=>{
+  if(!memory||!Number.isSafeInteger(address)||!Number.isSafeInteger(length)||address<0||length<0||address+length>memory.buffer.byteLength)
+   throw new RangeError("Invalid native WebGL byte span");
+  required("buffer_bytes_span").bufferFloatSpan(target,new Uint8Array(memory.buffer,address,length),usage);
+ };
  native_webgl.buffer_f32_span=(target,address,length,usage)=>{
   required("buffer_f32_span").bufferFloatSpan(target,spanAt(address,length),usage);
  };
@@ -1954,6 +1959,15 @@ export async function bindApolloHandPolicy(module,links){
     return batchResult;
    }finally{batchGroups=null;batchResult=null;}
   },
+  uploadPacked(gl,groups){
+   batchGroups=groups;batchResult={ranges:[]};
+   try{
+    const vao=nativeMeshStorage(gl,[null,null,null],nativeGraphics.withNativePort,()=>{
+     if(!wasm.suit_batch_upload(groups.length))throw Error("Suit mesh exceeds the indexed format");
+    });
+    return {vao,...batchResult};
+   }finally{batchGroups=null;batchResult=null;}
+  },
   bodyCatalog:sink=>receiveCatalog(wasm.suit_body_catalog,sink),
   equipmentCatalog:(sink,controls)=>receiveCatalog(wasm.suit_equipment_catalog,sink,controls),
   rigControl:wasm.suit_rig_control,
@@ -2286,10 +2300,8 @@ export function nativeMeshStorage(gl,data,withPort,write){
  return vao;
 }
 function rigidMesh(gl,hand,groups){
- const {vertices,indices,joints,elements,ranges,nearCount,closeCount}=hand.packSuit(groups);
- const native=hand.nativeView;
- const vao=nativeMeshStorage(gl,[elements,vertices,joints],native.withPort,native.meshUpload);
- return [{vao,len:indices.length,nearCount,closeCount,first:true,baked:true,ranges}];
+ const {vao,len,ranges,nearCount,closeCount}=hand.uploadPacked(gl,groups);
+ return [{vao,len,nearCount,closeCount,first:true,baked:true,ranges}];
 }
 function meshCatalog(hand,emit,controls){
  const groups=[];

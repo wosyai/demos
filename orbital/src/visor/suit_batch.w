@@ -9,6 +9,11 @@ out=extern wasm "apollo_batch_view" {
  unit(i32,i32,i32) range_span;
  unit(i32,i32,i32,i32) counts;
 };
+gpu=extern wasm "native_webgl" {
+ unit(i32,i32,f64,f64,f64,f64) execute;
+ unsafe unit(i32,*?u8,i32,i32) buffer_bytes_span;
+};
+bool report_indices=true;
 i32(i32) group_vertices=fn(group){out.info(group,2)/6};
 struct copy Key {i32 a;i32 b;i32 c;i32 d;i32 e;i32 f;}
 i32[16] z=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
@@ -76,7 +81,7 @@ i32(*!SuitMesh,i32,i32,i32,Key) find=fn(mesh,g,row,at,k){
 unit(*!SuitMesh,i32,i32,i32) rows=fn(mesh,g,i,n){
  if(i<n&&!failed){
   Key k=key(g,i);i32 index=find(&!(*mesh),g,i,bin(k),k);
-  if(index<0){failed=true;}else{out.index(index);(*mesh).original[core.int_extend<u64>(element_count)]=core.int_trunc<u16>(index);element_count=element_count+1;rows(&!(*mesh),g,i+1,n);};
+  if(index<0){failed=true;}else{if(report_indices){out.index(index);};(*mesh).original[core.int_extend<u64>(element_count)]=core.int_trunc<u16>(index);element_count=element_count+1;rows(&!(*mesh),g,i+1,n);};
  };
 };
 bool(i32,i32,i32) includes=fn(first,detail,variant){
@@ -122,7 +127,19 @@ unit(*!SuitMesh,i32,i32,i32) groups=fn(mesh,g,total,first){
 i64(i32,i32) input_size=fn(group,total){
  if(group>=total){0}else{core.int_extend<i64>(group_vertices(group))+input_size(group+1,total)}
 };
-i32(*!SuitMesh,i32) pack_rows=fn(mesh,total){
+# OWNERSHIP: GPU transport consumes only the exact typed owner extents while they are still live.
+unit() gpu_elements=fn{
+ gpu.execute(9,0,0.0,0.0,0.0,0.0);
+ gpu.execute(24,1,34963.0,0.0,0.0,0.0);
+};
+unit(*SuitMesh) gpu_transfer=fn(mesh){
+ gpu.execute(24,2,34962.0,0.0,0.0,0.0);
+ unsafe{gpu.buffer_bytes_span(34962,core.pointer_cast<*?u8>(&?(*mesh).vertices[0]),vertex_count*40,35044);};
+ gpu.execute(24,3,34962.0,0.0,0.0,0.0);
+ unsafe{gpu.buffer_bytes_span(34962,core.pointer_cast<*?u8>(&?(*mesh).joints[0]),vertex_count,35044);};
+};
+i32(*!SuitMesh,i32,i32) pack_rows=fn(mesh,total,upload){
+ report_indices=upload==0;
  vertex_count=0;element_count=0;near_count=0;close_count=0;failed=false;variant_required=false;packed_offset=0;
  groups(&!(*mesh),0,total,0);groups(&!(*mesh),0,total,1);groups(&!(*mesh),0,total,2);
  if(failed){0}else{if(variant_required){
@@ -132,16 +149,18 @@ i32(*!SuitMesh,i32) pack_rows=fn(mesh,total){
   Variants packed={.elements=elements;};
   packed_offset=0;
   variants(&(*mesh),&!packed,0,total);
-  unsafe{out.packed_elements(core.pointer_cast<*?u8>(&?packed.elements[0]),packed_offset);};
+  if(upload!=0){gpu_elements();unsafe{gpu.buffer_bytes_span(34963,core.pointer_cast<*?u8>(&?packed.elements[0]),packed_offset*2,35044);};gpu_transfer(&(*mesh));}
+  else{unsafe{out.packed_elements(core.pointer_cast<*?u8>(&?packed.elements[0]),packed_offset);};};
   out.counts(element_count,near_count,close_count,packed_offset);
   1
  }else{
-  unsafe{out.packed_elements(core.pointer_cast<*?u8>(&?(*mesh).original[0]),element_count);};
+  if(upload!=0){gpu_elements();unsafe{gpu.buffer_bytes_span(34963,core.pointer_cast<*?u8>(&?(*mesh).original[0]),element_count*2,35044);};gpu_transfer(&(*mesh));}
+  else{unsafe{out.packed_elements(core.pointer_cast<*?u8>(&?(*mesh).original[0]),element_count);};};
   out.counts(element_count,near_count,close_count,-1);
   1
  }}
 };
-i32(i32) pack=fn(total){
+i32(i32,i32) pack=fn(total,upload){
  i64 count=input_size(0,total);
  # OWNERSHIP: Every packed variant is a subset of these input elements. Four variants share a single signed offset ABI.
  if(count<0||count>536870911){0}else{
@@ -154,8 +173,8 @@ i32(i32) pack=fn(total){
   f32[vertex_extent] vertices;
   u8[capacity] joints;
   SuitMesh scratch={.original=original;.vertices=vertices;.joints=joints;};
-  i32 status=pack_rows(&!scratch,total);
-  if(status!=0){
+  i32 status=pack_rows(&!scratch,total,upload);
+  if(status!=0&&upload==0){
    unsafe{out.vertices(core.pointer_cast<*?u8>(&?scratch.vertices[0]),vertex_count*10,core.pointer_cast<*?u8>(&?scratch.joints[0]),vertex_count);};
   };
   status
