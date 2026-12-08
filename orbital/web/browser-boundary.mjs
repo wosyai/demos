@@ -1549,7 +1549,6 @@ export async function bindRelayParts(module,links,scope) {
  function named(s,fn,mmu){name=typeof s==="string"?s:"";try{return fn(mmu?-name.length:name.length);}finally{name=null;}}
  const indexed=nativeReceiptScope(["submit"]);
  let earthPages,earthRequest;
- const apple={center:new Float64Array(3),axes:new Float32Array(9),spin:new Float32Array(2)};
  let packedInput,packedOutput,whitePixel,skinPorts,stockUpload,activePrimitive,borrowedAsset,assetResult,integerRows;
  let ink,appleParts,assetData,assetMeshes,appleIndices;
  let name,arms,joints,weights,triangles,covered,kept,keptLength,paletteBases,bodyHash,hierarchy,equipment;
@@ -1660,17 +1659,6 @@ export async function bindRelayParts(module,links,scope) {
   triangle_index(i){return triangles[i];},
   covered(i){return covered[i]??0;},
   keep(a,b,c){kept[keptLength++]=a;kept[keptLength++]=b;kept[keptLength++]=c;},
- },apple_frame_view:{
-  opening(x,y,z,c,s){
-   apple.center[0]=x;apple.center[1]=y;apple.center[2]=z;
-   apple.rigid=0;apple.reachable=0;apple.spin[0]=c;apple.spin[1]=s;
-  },
-  rigid(x,y,z,ax,ay,az,bx,by,bz,cx,cy,cz,ready){
-   apple.center[0]=x;apple.center[1]=y;apple.center[2]=z;
-   apple.rigid=1;apple.reachable=ready;
-   apple.axes[0]=ax;apple.axes[1]=ay;apple.axes[2]=az;apple.axes[3]=bx;apple.axes[4]=by;apple.axes[5]=bz;
-   apple.axes[6]=cx;apple.axes[7]=cy;apple.axes[8]=cz;
-  },
  }});
  const policy=instance.exports;
  nativeGraphics.attach(policy.memory);jsonFields.attach(policy.memory);policy._start();
@@ -1704,7 +1692,7 @@ export async function bindRelayParts(module,links,scope) {
    return result;
   }finally{[borrowedAsset,assetResult,packedInput,packedOutput]=previous;}
  }
- return {apple,earth,exports:policy,
+ return {appleCenter:policy.apple_center,earth,exports:policy,
  withNativeGraphics:nativeGraphics.withNativePort,
  assetTextureBegin:policy.asset_texture_begin,assetTextureImage:policy.asset_texture_image,assetUntexturedTexel:policy.asset_untextured_texel,
  assetMeshBegin:policy.asset_mesh_begin,assetMeshAttribute:policy.asset_mesh_attribute,assetMeshElements:policy.asset_mesh_elements,
@@ -2341,7 +2329,7 @@ function uploadApple(gl,program,vertex,fragment,model,bitmaps,whitePixel,attribu
  try {
  const p=program(vertex,fragment);
  resources.push(['Program',p.p]);
- const submitted=[null,null,null],port=nativeWebGLPort(gl,p.p,[],submitted);
+ const submitted=[null,null],port=nativeWebGLPort(gl,p.p,[],submitted);
  policy.withNativeGraphics(port,policy.appleDrawLocations);
  nativeResourceTransfer(gl,policy.withNativeGraphics,null,null,policy.assetTextureBegin,1);
  const white=allocate("Texture");
@@ -2362,17 +2350,13 @@ function uploadApple(gl,program,vertex,fragment,model,bitmaps,whitePixel,attribu
  gl.bindVertexArray(null);
  const error=gl.getError();
  if(error!==gl.NO_ERROR)throw Error('Apple GL upload failed ('+error+').');
- return (bind,clip,direction,pose)=>{
-   if(!pose)return;
-   bind(p);
-   submitted[2]=pose.axes;
-   try{
-    policy.withNativeGraphics(port,policy.appleDrawFrame,+pose.rigid,+pose.reachable,...clip,...pose.center,...direction,...pose.spin);
-    for(const mesh of meshes){
-     submitted[0]=mesh.vao;submitted[1]=mesh.texture;
-     policy.withNativeGraphics(port,policy.appleDrawPart,+mesh.painted,mesh.num,mesh.type,...mesh.shade);
-    }
-   }finally{submitted[2]=null;}
+ return (bind,clip,direction)=>{
+  bind(p);
+  policy.withNativeGraphics(port,policy.appleDrawFrame,...clip,...direction);
+  for(const mesh of meshes){
+   submitted[0]=mesh.vao;submitted[1]=mesh.texture;
+   policy.withNativeGraphics(port,policy.appleDrawPart,+mesh.painted,mesh.num,mesh.type,...mesh.shade);
+  }
  };
  }catch(error){
    gl.bindVertexArray(null);

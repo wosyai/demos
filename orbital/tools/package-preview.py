@@ -103,6 +103,7 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         str(assets/'art/kenney-apple.glb')],cwd=root,check=True)
     for verifier,role in (
         ('verify-pointer-action.mjs','pointer'),
+        ('verify-apple-native-spans.mjs','relay_parts'),
         ('verify-thumb-route.mjs','pointer'),
         ('verify-desktop-lock-route.mjs','pointer'),
         ('verify-native-plaque-lifetime.mjs','plaque'),

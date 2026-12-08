@@ -18,13 +18,16 @@ unit() apple_draw_locations=fn{
  apple_draw_location(6,"sun");apple_draw_location(7,"map");
  apple_draw_location(8,"shade");apple_draw_location(9,"painted");
 };
-unit(i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) apple_draw_frame=fn(rigid,reachable,near,far,px,py,pz,sx,sy,sz,c,s){
+apple_frame=namespace orbital "apple_frame.w";
+f64(i32) apple_center=fn(i){apple_frame.center_value(i)};
+unit(f64,f64,f64,f64,f64) apple_draw_frame=fn(near,far,sx,sy,sz){
+ i32 rigid=apple_frame.is_rigid();i32 reachable=apple_frame.is_reachable();
  native_apple_gpu.execute(2,0,near,far,0.0,0.0);
- native_apple_gpu.execute(8,1,px,py,pz,0.0);
+ native_apple_gpu.execute(8,1,apple_frame.center_value(0),apple_frame.center_value(1),apple_frame.center_value(2),0.0);
  native_apple_gpu.execute(1,2,core.sint_to_float<f64>(rigid),0.0,0.0,0.0);
  native_apple_gpu.execute(1,3,core.sint_to_float<f64>(reachable),0.0,0.0,0.0);
- if(rigid!=0){native_apple_gpu.execute(37,4,2.0,0.0,0.0,0.0);}
- else{native_apple_gpu.execute(2,5,c,s,0.0,0.0);};
+ if(rigid!=0){apple_frame.submit_basis();}
+ else{native_apple_gpu.execute(2,5,apple_frame.spin_value(0),apple_frame.spin_value(1),0.0,0.0);};
  native_apple_gpu.execute(8,6,sx,sy,sz,0.0);
  native_apple_gpu.execute(1,7,5.0,0.0,0.0,0.0);
 };
@@ -528,7 +531,6 @@ i32(i32,i32) apple_asset_policy=fn(op,flag){
  else{if(op==2){if(flag!=0){1}else{0}}else{4}}}
 };
 i32(i32,f64) apple_normalize=fn(count,radius){apple_asset.normalize(count,radius)};
-apple_frame=namespace orbital "apple_frame.w";
 i32(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) apple_render_frame=fn(asset,age,radius,ex,ey,ez,c,s,cp,sp,rc,rs,ox,oy){
     apple_frame.frame(asset,age,radius,ex,ey,ez,c,s,cp,sp,rc,rs,ox,oy)
 };

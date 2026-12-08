@@ -389,7 +389,6 @@ function render(alpha) {
  const eva=!!(viewport&1);
  const stationView=!!(viewport&8),body=(viewport&16)?apolloBody:false,stockDepth=!!(viewport&32);
  const appleVisible=!!relayPartsPolicy.appleFrame(!!apple,appleElapsed,appleRadius,zoom);
- const applePose=apple?relayPartsPolicy.apple:null;
  if(sceneRender.appleDirty(appleVisible,appleElapsed))invalidate();
  const introHeld=startup.opening_intro(0);
  const photos=sceneRender.photoStatus(0);
@@ -455,7 +454,7 @@ function render(alpha) {
     break;
    }
    case 3:{
-    apple(bind,depthClip,orbitalSun,applePose);
+    apple(bind,depthClip,orbitalSun);
     break;
    }
    case 5:{
@@ -484,7 +483,7 @@ function render(alpha) {
    case 11:{
     if(openingDebug){
      const texture=wosyWall?.textureSize;
-     timingTrace.opening([[performance.now(),appleElapsed,appleVisible,stockDepth],applePose?.center,
+     timingTrace.opening([[performance.now(),appleElapsed,appleVisible,stockDepth],apple?[0,1,2].map(relayPartsPolicy.appleCenter):undefined,
       [canvas.clientWidth,canvas.clientHeight,w,h],texture,camera.eye,renderBasis,optics,roll,pose,
       [startup.opening_intro(0),phase(),engine.network_status(0),engine.network_status(1)]],
       ()=>startup.opening_observation(openingDebug,appleElapsed),row=>{
