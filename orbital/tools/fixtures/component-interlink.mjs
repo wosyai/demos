@@ -25,8 +25,12 @@ export async function bindApolloHandPolicy(engine,bytes) {
  return expose(live,diagnostics=>diagnostics);
 }
 
-export function bindRelayParts(engine,bytes) {
- return bindRelay(...scenarioLinks(bytes,engine,['relay_parts_scene','earth_residency_scene']));
+export async function bindRelayParts(engine,bytes) {
+ const port=await bindRelay(...scenarioLinks(bytes,engine,['relay_parts_scene','earth_residency_scene']));
+ return Object.assign(port,{waypoint(...args){
+  port.exports.relay_waypoint(...args);
+  return Array.from({length:4},(_,lane)=>port.exports.relay_waypoint_value(lane));
+ }});
 }
 
 export function bindAudio({module,engine,...configuration}) {

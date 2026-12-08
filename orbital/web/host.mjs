@@ -237,6 +237,7 @@ let pointerPolicy=null;
 const reducedCameraMotion=openingBoot.opening_reduced_motion;
 
 let markerPolicy=null, markerOverride=0;
+const markerRecord=nativeNumericRecord();
 const markerTarget={on:false,x:0,y:0,edge:0};
 const markerForward={on:false,x:0,y:0,aim:false};
 function syncMarkerFrame(target,x,y,edge,marker,fx,fy,alpha,ink,aim,route,aimOrRoute){
@@ -245,11 +246,8 @@ function syncMarkerFrame(target,x,y,edge,marker,fx,fy,alpha,ink,aim,route,aimOrR
 }
 function updateFlightMarkers(){
  if(!markerPolicy)return;
- const waypointData=relayPartsPolicy.waypoint(...renderEye,...renderBasis,...renderRoll,...renderOptics,sceneRender.lensValue(),
-   visual[60],visual[61],visual[62],visual[63]);
- markerPolicy.marker_packet(startup.flight_view_active(active,menuPaused(),1),Number(canPlay()),Number(!document.hidden),
-   ...waypointData,engine.forward_marker(0),engine.forward_marker(1),
-   engine.forward_marker(2),sceneRender.lensValue(),hudRow?.[17]??0,hudRow?.[22]??0,markerOverride);
+ markerRecord.withRecord(visual,markerPolicy.marker_observe_view,startup.flight_view_active(active,menuPaused(),1),
+   canPlay(),!document.hidden,sceneRender.lensValue(),hudRow?.[17]??0,hudRow?.[22]??0,markerOverride);
 }
 
 let powerArt=null;
@@ -1019,6 +1017,7 @@ try{
  initializeEngine=transport.initialize;producers.set(0,engine);
  const relayModule=await modules.module(11);
  relayPartsPolicy=await bindRelayParts(relayModule,nativeBootInterlinks(document,relayModule,11,producers));
+ producers.set(11,relayPartsPolicy.exports);
  modules.checked(9);modules.checked(10);
  const spacecraftModule=await modules.module(9);
  spacecraftArt=await bindSpacecraftArt(spacecraftModule,nativeBootInterlinks(document,spacecraftModule,9,producers),await modules.bytes(10));
@@ -1077,7 +1076,7 @@ try{
  modules.checked(5);
  const markerDOM=nativeDocument(document);
  await nativeBootModule(document,await modules.module(5),5,producers,{
-  ...markerDOM.imports,marker_out:{frame:syncMarkerFrame}
+  ...markerDOM.imports,...markerRecord.imports,marker_out:{frame:syncMarkerFrame}
  },exports=>{markerPolicy=exports;markerDOM.attach(exports.memory);});
  flightHud=await createFlightHud(await modules.bytes(6));
  pointerPolicy=await bindPointerIntent(await modules.bytes(7),gesture,(dx,dy,kind,at)=>{

@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {nativeDocument} from '../web/browser-boundary.mjs';
+import {nativeBoot,nativeBootInterlinks,nativeDocument,nativeNumericRecord} from '../web/browser-boundary.mjs';
+import {bindRelayParts} from './fixtures/component-interlink.mjs';
+const artifact=key=>new URL(key,import.meta.url);
+const moduleAt=path=>new WebAssembly.Module(fs.readFileSync(path));
+const [enginePath,markerPath,relayPath,shellPath]=process.argv.slice(2);
+const markerModule=moduleAt(markerPath??process.env.ORBITAL_MARKER_WASM??artifact('../components/marker/.wosy/artifacts/menu/dev/main/main'));
+const liveInputs=nativeNumericRecord();
+let e,V,H;
 let receipt;
 const state=()=>{
  const properties=new Map(),classes=new Map();
@@ -9,16 +16,35 @@ const state=()=>{
 };
 let nodes;
 const port=nativeDocument({documentElement:{},getElementById:id=>nodes[id]});
-const m=(await WebAssembly.instantiate(fs.readFileSync(process.env.ORBITAL_MARKER_WASM??new URL('../components/marker/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{
- ...port.imports,marker_out:{frame(...row){receipt=row;}}
-})).instance.exports;
+const attrs=new Map();
+const browser={baseURI:"https://example.invalid/",title:"Fixture",
+ documentElement:{setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),getAttribute:k=>attrs.get(k)??null},
+ getElementById:()=>({setAttribute(){},textContent:""})
+};
+const game=moduleAt(enginePath??artifact('../.wosy/artifacts/app/dev/main/main'));
+const i={};
+for(const {module,name} of WebAssembly.Module.imports(game))(i[module]??={})[name]=name==='visual'?(p,n)=>V=[...new Float64Array(e.memory.buffer,p,n)]:name==='hud_view'?(p,n)=>H=[...new Float64Array(e.memory.buffer,p,n)]:()=>0;
+e=new WebAssembly.Instance(game,i).exports;e._start();
+const guide=await bindRelayParts(e,fs.readFileSync(relayPath??artifact('../.wosy/artifacts/relay_parts/dev/main/main')));
+const shellBytes=fs.readFileSync(shellPath??artifact('../components/flight_session/.wosy/artifacts/shell/dev/main/main'));
+await nativeBoot(browser,{dataset:{wosyShell:shellBytes.toString("base64"),wosyAssets:"{}"}},()=>{},"?entry=orbital");
+const producers=new Map([[0,e],[11,guide.exports]]);
+assert.throws(()=>nativeBootInterlinks(browser,markerModule,5,new Map([[0,e]])),ReferenceError);
+const links=nativeBootInterlinks(browser,markerModule,5,producers);
+assert.deepEqual(Object.keys(links),["marker_engine","marker_guide"]);
+assert.equal(links.marker_engine.forward_marker,e.forward_marker);
+assert.equal(links.marker_guide.relay_waypoint,guide.exports.relay_waypoint);
+assert.equal(links.marker_guide.relay_waypoint_value,guide.exports.relay_waypoint_value);
+const m=new WebAssembly.Instance(markerModule,{
+ ...port.imports,...liveInputs.imports,...links,marker_out:{frame(...row){receipt=row;}}
+}).exports;
 port.attach(m.memory);m._start();
 const glyph=['◇','▸','◂','▴','▾'],ret=['+','+','+','+','→','←','↑','↓','❯','❮'];
-function parity(a){
+function parity(a,run=()=>m.marker_packet(...a)){
  const [active,playing,shown,route,x,y,edge,fx,fy,alpha,zoom,k,flags,override]=a;
  const present=Boolean(active&&playing&&shown);
  const oldFx=fx*zoom,oldFy=fy*zoom,oldAlpha=zoom!==1&&Math.max(Math.abs(oldFx),Math.abs(oldFy))>1?0:alpha;
- nodes={waypoint:state(),reticle:state()};receipt=null;m.marker_packet(...a);
+ nodes={waypoint:state(),reticle:state()};receipt=null;run();
  assert.deepEqual(receipt,[Number(present&&route>0),x,y,edge,Number(present),oldFx,oldFy,oldAlpha,Number(present&&oldAlpha>.2),override?0:flags&1,override?0:flags>>1&1,Number(!override&&!!(flags&3)),50+50*x,50-50*y,50+50*oldFx,50-50*oldFy]);
  const {waypoint,reticle}=nodes;
  assert.equal(waypoint.textContent,present&&route>0?glyph[edge]:undefined);
@@ -35,11 +61,6 @@ for(let edge=0;edge<=4;edge++)for(let k=0;k<=9;k++)for(const flag of [0,1,2,3])f
 for(const right of [-1,1])for(const proximity of [.5,.5000001,0]){
  parity([1,1,1,8,.86*right,0,right>0?1:2,proximity*right,0,proximity===0?0:1,2,8,1,0]);
 }
-let e,V,H;
-const game=new WebAssembly.Module(fs.readFileSync(process.argv[2]??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url)));
-const i={};
-for(const {module,name} of WebAssembly.Module.imports(game))(i[module]??={})[name]=name==='visual'?(p,n)=>V=[...new Float64Array(e.memory.buffer,p,n)]:name==='hud_view'?(p,n)=>H=[...new Float64Array(e.memory.buffer,p,n)]:()=>0;
-e=new WebAssembly.Instance(game,i).exports;e._start();
 const observed=new Map();
 for(const [w,h] of [[320,690],[390,844],[430,932],[1280,720]])for(const cam of [0,1]){
  const seen=new Set();
@@ -54,9 +75,11 @@ for(const [w,h] of [[320,690],[390,844],[430,932],[1280,720]])for(const cam of [
   const [x,y,edge]=V.slice(61,64);
   seen.add(edge);assert(Math.max(Math.abs(x),Math.abs(y))<=1);
   if(edge)assert(Math.abs(Math.max(Math.abs(x),Math.abs(y))-.86)<1e-7);
-  parity([1,1,1,...V.slice(60,64),e.forward_marker(0),e.forward_marker(1),e.forward_marker(2),zoom,H[17],H[22],0]);
+  const linked=guide.waypoint(...V.slice(38,41),...V.slice(54,58),...V.slice(46,48),...V.slice(44,46),zoom,...V.slice(60,64));
+  parity([1,1,1,...linked,e.forward_marker(0),e.forward_marker(1),e.forward_marker(2),zoom,H[17],H[22],0],
+    ()=>liveInputs.withRecord(V,m.marker_observe_view,1,1,1,zoom,H[17],H[22],0));
  }
  if(cam===0)assert(seen.has(0)&&seen.has(1)&&seen.has(2));else assert(seen.has(0));
  observed.set(w+'×'+h+' / '+(cam?'third':'first'),[...seen].sort());
 }
-console.log('PASS synthetic glyph, viewport/home/paused, zoom and current app camera projections',JSON.stringify(Object.fromEntries(observed)));
+console.log('PASS synthetic glyph, viewport/home/paused, zoom and linked current app camera/waypoint projections',JSON.stringify(Object.fromEntries(observed)));

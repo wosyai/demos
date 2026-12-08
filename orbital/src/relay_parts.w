@@ -86,6 +86,7 @@ relay_guide=namespace orbital "relay_guide.w";
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) relay_waypoint=fn(ex,ey,ez,a,b,c,d,r,s,ox,oy,z,route,x,y,edge){
  relay_guide.waypoint(ex,ey,ez,a,b,c,d,r,s,ox,oy,z,route,x,y,edge);
 };
+f64(i32) relay_waypoint_value=fn(lane){relay_guide.read(lane)};
 earth_residency=namespace orbital "earth_residency.w";
 relay_observation=extern wasm "native_numeric_record" {f64(i32) float_at;};
 unit(i32) earth_tile_accept_slots=fn(layer){

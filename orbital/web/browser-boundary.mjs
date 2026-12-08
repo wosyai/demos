@@ -1528,7 +1528,7 @@ export async function bindRelayParts(module,links) {
  const nativeGraphics=nativeWebGLDispatch(),numeric=nativeNumericRecord(),texture=nativeReceiptScope(["stage"]);
  function named(s,fn,mmu){name=typeof s==="string"?s:"";try{return fn(mmu?-name.length:name.length);}finally{name=null;}}
  let earthPages;
- const poses=[],waypointRow=new Float64Array(4);
+ const poses=[];
  let earthRequest;
  const rock={id:0,center:new Float64Array(3),axes:new Float32Array(9),radius:0};
  const sparks={visible:true,strength:0,points:new Float32Array(60)};
@@ -1552,8 +1552,6 @@ export async function bindRelayParts(module,links) {
  const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Relay parts"),...nativeGraphics.imports,...jsonFields.imports,...numeric.imports,...links,native_texture_transaction:texture.ports,earth_residency_view:{
   launch(layer,id,address,length){earthRequest=[layer,id,graphText.decode(new Uint8Array(policy.memory.buffer,address,length))];},
   page(layer,id){earthPages[layer]=id;},
- },relay_guide_view:{
-  waypoint(route,x,y,edge){waypointRow[0]=route;waypointRow[1]=x;waypointRow[2]=y;waypointRow[3]=edge;}
  },relay_parts_view:{
   clear(){poses.length=0;},
   pose(slot,phase,id,x,y,z,reach,radius,...axes){poses.push({slot,phase,id,center:[x,y,z],radius,axes:new Float32Array(axes),reachable:!!reach});},
@@ -1719,14 +1717,13 @@ export async function bindRelayParts(module,links) {
    return result;
   }finally{[borrowedAsset,assetResult,packedInput,packedOutput]=previous;}
  }
- return {poses,cargo,ephemera,apple,earth,
+ return {poses,cargo,ephemera,apple,earth,exports:policy,
  withNativeGraphics:nativeGraphics.withNativePort,
  assetTextureBegin:policy.asset_texture_begin,assetTextureImage:policy.asset_texture_image,assetUntexturedTexel:policy.asset_untextured_texel,
  assetMeshBegin:policy.asset_mesh_begin,assetMeshAttribute:policy.asset_mesh_attribute,assetMeshElements:policy.asset_mesh_elements,
  appleDrawLocations:policy.apple_draw_locations,appleDrawFrame:policy.apple_draw_frame,appleDrawPart:policy.apple_draw_part,
  sceneVisibility:policy.scene_visibility,sceneContactMask:policy.scene_contact_mask,
  plaqueDismissal:policy.scene_plaque_dismissal,
- waypoint(...fields){policy.relay_waypoint(...fields);return waypointRow;},
  decodeDebris(bytes){
   assetData=new DataView(bytes);assetMeshes=new Map();
   try{

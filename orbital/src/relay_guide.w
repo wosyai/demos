@@ -5,7 +5,9 @@ scene=extern wasm "relay_parts_scene" {
  f32(i32,i32,i32) network_shape;
  f32(f32,f32,f32,f32,f32,f32) camera_clip;
 };
-out=extern wasm "relay_guide_view" {unit(f64,f64,f64,f64) waypoint;};
+f64[4] result=[0.0,0.0,0.0,0.0];
+unit(f64,f64,f64,f64) publish=fn(route,x,y,edge){result[0]=route;result[1]=x;result[2]=y;result[3]=edge;};
+f64(i32) read=fn(lane){if(lane>=0&&lane<4){result[core.int_extend<u64>(lane)]}else{0.0}};
 f64(i32,i32,i32) shape=fn(site,row,lane){core.float_extend<f64>(scene.network_shape(site,row,lane))};
 i32(i32,i32,i32,i32) fixture_row=fn(site,id,at,end){
  if(at>=end){-1}else{
@@ -25,7 +27,7 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) waypoint=f
  i32 site=if(approach){target}else{2};
  i32 id=if(approach){site*100+1}else{next_fixture(packet)};
  i32 row=if(id==0){-1}else{fixture_row(site,id,0,core.float_to_sint_trunc<i32>(shape(site,-1,0)))};
- if(row<0){out.waypoint(old_route,old_x,old_y,old_edge);}
+ if(row<0){publish(old_route,old_x,old_y,old_edge);}
  else{
   f64 x=shape(site,row,1);f64 y=shape(site,row,2);
   f64 fixture_z=shape(site,row,3);
@@ -41,12 +43,12 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) waypoint=f
   bool clear=front&&(in_view||approach)&&scene.camera_clip(core.float_trunc<f32>(ex),core.float_trunc<f32>(ey),core.float_trunc<f32>(ez),
     core.float_trunc<f32>(x),core.float_trunc<f32>(y),core.float_trunc<f32>(z))>=0.97;
   f64 route=core.sint_to_float<f64>(if(approach&&code==15){1000+site}else{id});
-  if(in_view&&clear){out.waypoint(route,px/depth,py/depth,0.0);}
-  else{if(approach&&!clear){out.waypoint(old_route,old_x,old_y,old_edge);}
+  if(in_view&&clear){publish(route,px/depth,py/depth,0.0);}
+  else{if(approach&&!clear){publish(old_route,old_x,old_y,old_edge);}
   else{
    f64 edge=if(horizontal){if(px>=0.0){1.0}else{2.0}}else{if(py>=0.0){3.0}else{4.0}};
-   if(extent>0.00000001){out.waypoint(route,0.86*px/extent,0.86*py/extent,edge);}
-   else{out.waypoint(route,0.86,0.0,edge);};
+   if(extent>0.00000001){publish(route,0.86*px/extent,0.86*py/extent,edge);}
+   else{publish(route,0.86,0.0,edge);};
   };};
  };
 };

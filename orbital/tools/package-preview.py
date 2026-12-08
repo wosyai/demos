@@ -111,6 +111,8 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         ('verify-backdrop-flow.mjs','render_scene'),
     ):
         subprocess.run([node,str(root/'tools'/verifier),str(wasm[role].resolve(strict=True))],cwd=root,check=True)
+    subprocess.run([node,str(root/'tools/verify-marker.mjs'),*[str(wasm[role].resolve(strict=True))
+        for role in ('engine','marker','relay_parts','opening_shell')]],cwd=root,check=True)
     subprocess.run([node,str(root/'tools/verify-native-opening-sound.mjs'),
         str(root/'web/browser-boundary.mjs'),str(wasm['opening_shell'].resolve(strict=True)),
         str(wasm['audio'].resolve(strict=True))],cwd=root,check=True)

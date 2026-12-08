@@ -22,6 +22,7 @@ builder = "web"
 run_runner = "test"
 [targets.menu.artifacts.main.profiles.dev.exports]
 marker_packet = "marker_packet"
+marker_observe_view = "marker_observe_view"
 [targets.menu.profiles.dev]
 main_artifact = "main"
 [dependencies]
