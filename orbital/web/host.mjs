@@ -406,14 +406,13 @@ function render(alpha) {
  prepareVisorInk(!!(show&2),thirdPerson);
  prepareHologramInterface();
  if(relayPartsPolicy.prepareCargo(stationView,!!cartridgeArt,flightInputLive()))invalidate();
- const cargo=relayPartsPolicy.cargo;
- const passes=sceneRender.plan(viewport,sceneRender.epoch(6),visual[58],apolloModelActive,upgradedPractical,upgradedSky,!!wosyWall,
-   !!relayDebris,!!relayPose,!!relaySparks,!!relayFx?.visible,!!powerArt,!!cartridgeArt,!!cargo.located);
+ const passes=sceneRender.planObserved(viewport,sceneRender.epoch(6),visual[58],apolloModelActive,upgradedPractical,upgradedSky,!!wosyWall,
+   !!relayDebris,!!relayPose,!!relaySparks,!!relayFx?.visible,!!powerArt,!!cartridgeArt);
  const tracked=scan?engine.scan_contacts(appleElapsed,relayPartsPolicy.sceneContactMask(appleVisible,!!relayDebris,!!relayPose),sceneRender.lensValue()):0;
  contactRows.length=0;
  if(relayPartsPolicy.packet(!!(passes&32),scan,zoom,contactRows))invalidate();
  const relayParts=relayPartsPolicy.poses;
- if(contactInk?.prepare(contactRows,canvas.clientWidth,canvas.clientHeight,scan,cargo.scan))invalidate();
+ if(contactInk?.prepare(contactRows,canvas.clientWidth,canvas.clientHeight,scan))invalidate();
  const hullView={eye:camera.eye,basis:renderBasis,roll,optics};
  if(spacecraftArt.rackRedraw(eva,sceneRender.rackLights(0,frame[37]),hullView))invalidate();
  const draw=engine.draw_plan(sceneRender.epoch(0),w,h,Number(Boolean(apolloBody)),Number(upgradedSky));
@@ -445,8 +444,8 @@ function render(alpha) {
   stationPort=nativeWebGLPort(gl,scene.p,[],stationTextures);
   sceneRender.withNativePort(stationPort,sceneRender.stationLocations);
  }
- sceneRender.withStation(stationPort,pose,rawGrip,...depthClip,+upgradedPractical,+upgradedSky,
-  ...renderCenter,passes,canPlay(),cargo.ready,detailed,+stationFinish);
+ sceneRender.withStation(stationPort,pose,rawGrip,sceneRender.stationObserved,...depthClip,+upgradedPractical,+upgradedSky,
+  ...renderCenter,passes,canPlay(),detailed,+stationFinish);
  let suitPose=pose,suitOptions=null;
  const pick=sceneRender.withNumericRecord(equipmentRow,sceneRender.pickRecord,active,!!engine.network_shape);
  sceneRender.executeColor(passes,Number(appleVisible),Number(Boolean(body)),pick,appleElapsed,command=>{

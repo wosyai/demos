@@ -5,7 +5,8 @@ import {createContactInk as oldInk,contactPlacements} from './fixtures/contact-l
 import {createContactInk as newInk,bindContactLayout,nativeWasmInterlinks} from '../web/browser-boundary.mjs';
 const bytes=readFileSync(process.env.ORBITAL_CONTACT_WASM??new URL('../.wosy/artifacts/contact_layout/dev/main/main',import.meta.url));
 const module=new WebAssembly.Module(bytes);
-const links=engine=>nativeWasmInterlinks(module,[["contact_engine",17]],new Map([[17,engine]]));
+const links=(engine,visible=()=>0)=>nativeWasmInterlinks(module,[["contact_engine",17],["contact_cargo",18]],
+ new Map([[17,engine],[18,{cargo_render_value:lane=>{assert.equal(lane,11);return visible();}}]]));
 function fixture(){
  const ids={DEPTH_TEST:2929,CULL_FACE:2884,BLEND:3042,DEPTH_WRITEMASK:2930,BLEND_SRC_RGB:32969,BLEND_DST_RGB:32968,BLEND_SRC_ALPHA:32971,BLEND_DST_ALPHA:32970,TRIANGLES:4,ARRAY_BUFFER:34962,DYNAMIC_DRAW:35048,FLOAT:5126,TEXTURE0:33984,TEXTURE10:33994,TEXTURE_2D:3553,TEXTURE_MIN_FILTER:10241,TEXTURE_MAG_FILTER:10240,TEXTURE_WRAP_S:10242,TEXTURE_WRAP_T:10243,LINEAR:9729,CLAMP_TO_EDGE:33071,RGBA:6408,UNSIGNED_BYTE:5121,SRC_ALPHA:770,ONE_MINUS_SRC_ALPHA:771};
  const enabled=new Set([ids.DEPTH_TEST,ids.CULL_FACE]);
@@ -39,9 +40,11 @@ export function collect(engine,relay,scan,cargo){
  return rows;
 }
 export async function makeComparator(engine=noEngine){
- const a=fixture(),b=fixture(), old=oldInk(a.gl,a.program,{canvasFactory:a.canvasFactory}), cand=await newInk(b.gl,b.program,module,links(engine),"","",{canvasFactory:b.canvasFactory});
+ let display=0;
+ const a=fixture(),b=fixture(), old=oldInk(a.gl,a.program,{canvasFactory:a.canvasFactory}), cand=await newInk(b.gl,b.program,module,links(engine,()=>display),"","",{canvasFactory:b.canvasFactory});
  return (rows,w,h,scan=false,cargo=false)=>{
-  const oldDirty=old.prepare(collect(engine,rows,scan,cargo),w,h),newDirty=cand.prepare(rows,w,h,scan,cargo);
+  display=+cargo;
+  const oldDirty=old.prepare(collect(engine,rows,scan,cargo),w,h),newDirty=cand.prepare(rows,w,h,scan);
   assert.equal(newDirty,oldDirty,'position dirty');
   a.info.lastCount=0;b.info.lastCount=0;old.render();cand.render();
   assert.equal(b.info.lastCount,a.info.lastCount);
@@ -58,6 +61,14 @@ export async function makeComparator(engine=noEngine){
 }
 if(process.argv[1]===new URL(import.meta.url).pathname){
  const compare=await makeComparator();
+ const nativeScan=await makeComparator({
+  field_debris_count:()=>0,
+  scan_value(i,lane){if(i>1)return 0;return [25,.25,-.1,80.5,2,0,0,0,0,0,0,0,0,0][lane];}
+ });
+ for(const scan of [false,true])for(const cargo of [false,true]){
+  const proof=nativeScan([],390,844,scan,cargo);
+  assert.equal(proof.vertices>0,scan&&cargo,"the native cargo provider gates supplemental scan rows");
+ }
  for(const [w,h] of [[320,700],[390,844],[430,932],[450,700],[1920,1080]]){
   const rows=[[1,-1,1,420.5,2,1,70,1],[2,1,-1,550.49999,2,2,0,0],[3,-.01,0,2399,2,3,71,9],[4,.01,0,18000,2,4,0,0],[12,.7,0,1130,2,6,0,0],[11,-.4,0,1150,2,7],[107,0,-.4,1300,2,8],[101,0,.5,1400,2,9],[111,1,1,1550,1,70],[111,1,1,1550,1,71]];
   compare(rows,w,h);assert.equal(compare(rows,w,h).dirty,false);

@@ -251,6 +251,10 @@ unit(i32,i32) send=fn(i,count){
         send(i+1,count);
     };
 };
+cargo = extern wasm "contact_cargo" {f64(i32) cargo_render_value;};
+i32(i32,i32,f64,f64) contact_layout_observed=fn(relays,scan_visible,width,height){
+ contact_layout(relays,scan_visible,if(cargo.cargo_render_value(11)!=0.0){1}else{0},width,height)
+};
 i32(i32,i32,i32,f64,f64) contact_layout=fn(relays,scan_visible,cargo_visible,width,height){
     relay_count=relays;
     i32 n=if(scan_visible!=0&&cargo_visible!=0){relays+7+engine.field_debris_count()}else{relays};

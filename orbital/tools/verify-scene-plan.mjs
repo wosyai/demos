@@ -16,7 +16,10 @@ const environment={
  location:{href:"https://test.invalid/space?quality=auto&quality=old&other=17#brief"},
  history:{replaceState:(state,title,url)=>observations.push([state,title,url.href])},
 };
-const render=await bindFixture(readFileSync(renderScenePath),"",environment);
+let cargoReady=0;
+const render=await bindFixture(readFileSync(renderScenePath),"",environment,{
+ render_scene_cargo:{cargo_render_value(lane){assert.equal(lane,10);return cargoReady;}}
+});
 assert.equal(render.updateQuality(1),1);
 assert.equal(render.updateQuality(0),0);
 assert.deepEqual(observations,[
@@ -296,7 +299,10 @@ for(const identity of ['scene program','sky program']){
   observed.length=0;
   render.withNativePort(port,render.stationCommands,.06,100,1,0,2,3,5,.35,passes,1,-1,1,2,.6,.2,playing,3,ready,2,1,render.material(4),1);
   const expected=observed.splice(0);
-  render.withStation(port,frame,grip,.06,100,1,0,2,3,5,.35,passes,playing,ready,1,1);
+  render.withStation(port,frame,grip,render.stationRecord,.06,100,1,0,2,3,5,.35,passes,playing,ready,1,1);
+  assert.deepEqual(observed.splice(0),expected);
+  cargoReady=ready;
+  render.withStation(port,frame,grip,render.stationObserved,.06,100,1,0,2,3,5,.35,passes,playing,1,1);
   assert.deepEqual(observed,expected);
  }
 }

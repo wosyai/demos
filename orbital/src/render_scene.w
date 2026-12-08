@@ -1179,6 +1179,13 @@ unit(f64,f64,i32,i32,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,i32,f64,i32,f64
  station_uniform_int(18,finish);
 };
 station_contact=extern wasm "native_contact_record" {f64(i32) float_at;};
+i32(i32,i32,f64,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) scene_plan_observed=fn(viewport,shadow,heat,model,practical,sky,wall,relay,relay_pose,sparks,fx,power,cargo_art){
+ scene_plan(viewport,shadow,heat,model,practical,sky,wall,relay,relay_pose,sparks,fx,power,cargo_art,
+  if(effect_cargo.cargo_render_value(9)!=0.0){1}else{0})
+};
+unit(f64,f64,i32,i32,f64,f64,f64,f64,i32,i32,i32,i32) scene_station_observed=fn(lo,hi,practical,sky,cx,cy,cz,r,passes,playing,detailed,finish){
+ scene_station_record(lo,hi,practical,sky,cx,cy,cz,r,passes,playing,core.float_to_sint_trunc<i32>(effect_cargo.cargo_render_value(10)),detailed,finish)
+};
 unit(f64,f64,i32,i32,f64,f64,f64,f64,i32,i32,i32,i32,i32) scene_station_record=fn(lo,hi,practical,sky,cx,cy,cz,r,passes,playing,cargo,detailed,finish){
  scene_station_commands(lo,hi,practical,sky,cx,cy,cz,r,passes,
   station_contact.float_at(0),station_contact.float_at(1),station_contact.float_at(2),station_contact.float_at(3),

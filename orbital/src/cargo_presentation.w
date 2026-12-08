@@ -11,9 +11,6 @@ f64(i32) cargo_cycle=fn(lane){core.float_extend<f64>(scene.cargo_cycle(lane))};
 f64(i32) cargo_scene=fn(lane){core.float_extend<f64>(scene.cargo_scene(lane))};
 f64(i32) cargo_compartment=fn(lane){core.float_extend<f64>(scene.cargo_compartment(lane))};
 f64(i32) spare_descriptor=fn(lane){core.float_extend<f64>(scene.spare_descriptor(lane))};
-out = extern wasm "cargo_presentation_view" {
-    unit(i32,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64,i32,f64,i32) view;
-};
 struct copy Cue {
     i32 near; f64 phase; f64 door; f64 fill; f64 spare; i32 located;
     f64 x; f64 y; f64 z; f64 nx; f64 ny; f64 nz; f64 spin;
@@ -50,13 +47,16 @@ i32(i32,i32,i32,f64,f64,f64) prepare=fn(station,asset,playing,ex,ey,ez){
         .glow=if(glow){1}else{0};.ready=ready;.scan=if(phase>0.0&&spare<3.0){0}else{1};};
     if(!seen||!same(prev,next)){
         seen=true;prev=next;
-        out.view(next.near,next.phase,next.fill,next.located,next.x,next.y,next.z,next.nx,next.ny,next.nz,next.spin,next.door,next.glow,next.ready,next.scan);1
+        1
     }else{0}
 };
 f64(i32) observed_value=fn(lane){
  if(lane==0){prev.x}else{if(lane==1){prev.y}else{if(lane==2){prev.z}else{
  if(lane==3){prev.nx}else{if(lane==4){prev.ny}else{if(lane==5){prev.nz}else{
- if(lane==6){prev.spin}else{if(lane==7){core.sint_to_float<f64>(prev.glow)}else{prev.fill}}
+ if(lane==6){prev.spin}else{if(lane==7){core.sint_to_float<f64>(prev.glow)}else{if(lane==8){prev.fill}else{
+ if(lane==9){core.sint_to_float<f64>(prev.located)}else{if(lane==10){prev.ready}else{if(lane==11){core.sint_to_float<f64>(prev.scan)}else{
+ if(lane==12){core.sint_to_float<f64>(prev.near)}else{if(lane==13){prev.phase}else{if(lane==14){prev.door}else{prev.spare}}}
+ }}}}}}
  }}}}}}
 };
 %%end

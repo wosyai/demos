@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {bindRelayParts as bindLive,bindSceneRenderPolicy,bindTurnedMesh,nativeWebGLPort,nativeWasmInterlinks} from "../web/browser-boundary.mjs";
-import {bindRelayParts as bindExplicit} from "./fixtures/component-interlink.mjs";
+import {bindRelayParts as bindExplicit,cargoFixture} from "./fixtures/component-interlink.mjs";
 
 const [engineFile,relayFile,pointerFile,renderFile,meshFile]=process.argv.slice(2);
 const game=new WebAssembly.Module(readFileSync(engineFile)), parts=new WebAssembly.Module(readFileSync(relayFile));
@@ -89,7 +89,9 @@ for(const size of [[390,820],[1280,720],[2560,1440]])for(const zoom of [1,1.5,2.
   }
   for(const station of [0,1])for(const playing of [0,1]){
    assert.equal(receiver.prepareCargo(station,1,playing),oracle.prepareCargo(station,1,playing,camera.eye));
-   assert.deepEqual(receiver.cargo,oracle.cargo);
+   assert.deepEqual(cargoFixture(receiver),oracle.cargo);
+   const facts=[8,4,0,1,1,1,0,1,0,1,0,1,1];
+   assert.equal(render.planObserved(...facts),render.plan(...facts,oracle.cargo.located));
    const old=oracle.cargo;
    const [c,s]=[0,1].map(i=>mesh.exports.cartridge_turn_value(old.spin,i));
    compareEffect(2,[...old.position,...old.axis,c,s,...light,old.glow,old.fill,...clip],render.cartridgeObserved);

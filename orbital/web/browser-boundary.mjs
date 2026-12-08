@@ -700,8 +700,8 @@ export async function bindSceneRenderPolicy(module,label="",environment=globalTh
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]
  ]));
  return {...api,withNativePort:dispatch.withNativePort,withNumericRecord:numeric.withRecord,
-  withStation(port,frame,grip,...args){
-   return numeric.withRecord(frame,()=>contact.withRecord(grip,dispatch.withNativePort,port,wasm.scene_station_record,...args));
+  withStation(port,frame,grip,produce,...args){
+   return numeric.withRecord(frame,()=>contact.withRecord(grip,dispatch.withNativePort,port,produce,...args));
   },
   bindBackdrop:(port,draw,prepare,...args)=>receipts.within("backdrop_binding",prepare,dispatch.withNativePort,port,draw,...args),
   executePick(port,draw,restore,args){
@@ -948,9 +948,9 @@ export async function bindContactLayout(module,links,sink){
   theme(i,key,p,n){sink.theme?.(i,key,decode.decode(new Uint8Array(policy.memory.buffer,p,n)));},
  }});
  policy=instance.exports;graphics.attach(policy.memory);policy._start();policy.contact_theme();
- const packet=(source,w,h,scan,cargoScan)=>{
+ const packet=(source,w,h,scan)=>{
   rows=source;
-  return policy.contact_layout(rows.length,scan,cargoScan,w,h);
+  return policy.contact_layout_observed(rows.length,scan,w,h);
  };
  packet.paint=policy.contact_ink;packet.atlas=policy.contact_atlas;
  packet.submit=(port,method,...args)=>graphics.withNativePort(port,policy[method],...args);
@@ -990,9 +990,9 @@ export async function createContactInk(gl,program,module,links,vertex,fragment,{
  sheet.width=width;sheet.height=height;
  emit("contact_surface_setup");emit("contact_surface_allocate");
  return {
-  prepare(rows,w,h,scan,cargoScan){
+  prepare(rows,w,h,scan){
    pending=undefined;
-   const dirty=contactPacket(rows,w,h,scan,cargoScan);
+   const dirty=contactPacket(rows,w,h,scan);
    if(!dirty)return false;
    requireCleanGpu(gl);
    if(dirty&2)upload();
@@ -1531,7 +1531,6 @@ export async function bindRelayParts(module,links) {
  const ephemera={rock:null,sparks:null};
  const fieldPool=[],fieldRows=[];
  const apple={center:new Float64Array(3),axes:new Float32Array(9),spin:new Float32Array(2)};
- const cargo={position:new Float64Array(3),axis:new Float64Array(3)};
  let packedInput,packedOutput,whitePixel,skinPorts,stockUpload,activePrimitive,borrowedAsset,assetResult,integerRows;
  let ink,appleParts,assetData,assetMeshes,appleIndices;
  let name,arms,joints,weights,triangles,covered,kept,keptLength,paletteBases,bodyHash,hierarchy,equipment;
@@ -1674,12 +1673,6 @@ export async function bindRelayParts(module,links) {
    apple.axes[0]=ax;apple.axes[1]=ay;apple.axes[2]=az;apple.axes[3]=bx;apple.axes[4]=by;apple.axes[5]=bz;
    apple.axes[6]=cx;apple.axes[7]=cy;apple.axes[8]=cz;
   },
- },cargo_presentation_view:{
-  view(near,phase,fill,located,x,y,z,nx,ny,nz,spin,door,glow,ready,scan){
-   cargo.position[0]=x;cargo.position[1]=y;cargo.position[2]=z;
-   cargo.axis[0]=nx;cargo.axis[1]=ny;cargo.axis[2]=nz;
-   cargo.near=near;cargo.phase=phase;cargo.fill=fill;cargo.located=located;cargo.spin=spin;cargo.door=door;cargo.glow=glow;cargo.ready=ready;cargo.scan=scan;
-  }
  }});
  const policy=instance.exports;
  nativeGraphics.attach(policy.memory);jsonFields.attach(policy.memory);policy._start();
@@ -1713,7 +1706,7 @@ export async function bindRelayParts(module,links) {
    return result;
   }finally{[borrowedAsset,assetResult,packedInput,packedOutput]=previous;}
  }
- return {poses,cargo,ephemera,apple,earth,exports:policy,
+ return {poses,ephemera,apple,earth,exports:policy,
  withNativeGraphics:nativeGraphics.withNativePort,
  assetTextureBegin:policy.asset_texture_begin,assetTextureImage:policy.asset_texture_image,assetUntexturedTexel:policy.asset_untextured_texel,
  assetMeshBegin:policy.asset_mesh_begin,assetMeshAttribute:policy.asset_mesh_attribute,assetMeshElements:policy.asset_mesh_elements,

@@ -25,6 +25,12 @@ export async function bindApolloHandPolicy(engine,bytes) {
  return expose(live,diagnostics=>diagnostics);
 }
 
+export function cargoFixture(port){
+ const lane=port.exports.cargo_render_value;
+ return {position:Float64Array.from([0,1,2],lane),axis:Float64Array.from([3,4,5],lane),
+  spin:lane(6),glow:lane(7),fill:lane(8),located:lane(9),ready:lane(10),
+  scan:lane(11),near:lane(12),phase:lane(13),door:lane(14)};
+}
 export async function bindRelayParts(engine,bytes) {
  let viewport;
  const record=new Proxy(Object.create(null),{get(_target,key){
@@ -41,6 +47,7 @@ export async function bindRelayParts(engine,bytes) {
   if(camera.basis)viewport.set(camera.basis,54);
   try{return produce(...args);}finally{viewport=previous;}
  };
+ Object.defineProperty(port,"cargo",{get(){return cargoFixture(port);}});
  return Object.assign(port,{
   appleFrame(asset,age,radius,camera){return !!withView(camera,appleFrame,asset,age,radius,1);},
   prepareCargo(station,asset,playing,eye){return withView({eye},prepareCargo,station,asset,playing);},
