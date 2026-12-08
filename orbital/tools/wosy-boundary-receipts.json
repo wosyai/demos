@@ -473,14 +473,6 @@
       "native_apple_gpu.define_uniform(name.data,core.int_trunc<i32>(name.length),slot)": 1
     }
   },
-  "src/render_budget.w": {
-    "declared": [
-      "bridge.render_budget"
-    ],
-    "transfers": {
-      "bridge.render_budget(core.pointer_cast<*?u8>(&?raster[0]),3)": 1
-    }
-  },
   "src/render_scene.w": {
     "declared": [
       "browser.css_property",

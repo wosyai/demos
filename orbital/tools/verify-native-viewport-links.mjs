@@ -27,9 +27,9 @@ const rendererSource=new WebAssembly.Module(readFileSync(renderFile));
 let powerRow=[2,1.234567,-2.345678,3.456789,.031237,.063472,.099856,304];
 const meshSource=new WebAssembly.Module(readFileSync(meshFile));
 const mesh=await bindTurnedMesh(meshSource,nativeWasmInterlinks(meshSource,[["scene",0]],new Map([[0,{power_part:i=>powerRow[i]}]])));
-provider.set(11,receiver.exports);provider.set(15,mesh.exports);
+provider.set(11,receiver.exports);provider.set(15,mesh.exports);provider.set(7,pointer);
 const render=await bindSceneRenderPolicy(rendererSource,"",globalThis,nativeWasmInterlinks(rendererSource,
- [["render_scene_engine",0],["render_scene_cargo",11],["render_scene_parts",15]],provider));
+ [["render_scene_engine",0],["render_scene_cargo",11],["render_scene_parts",15],["render_scene_pointer",7]],provider));
 const events=[];
 const gl=new Proxy({TEXTURE0:33984,TEXTURE_2D:3553,CULL_FACE:2884,DEPTH_WRITEMASK:2930}, {get(target,name){return name in target?target[name]: (...args)=>{events.push([name,...args]);if(name==="getUniformLocation")return args[1];if(name==="isEnabled"||name==="getParameter")return 1;};}});
 const cameraPort=nativeWebGLPort(gl,"p"),orbitPort=nativeWebGLPort(gl,"p",[],["earth","moon"]);
@@ -55,6 +55,22 @@ for(const phase of [0,1,2,3,4])for(const reachable of [false,true]){
   compareEffect(1,[...powerRow.slice(1,7).map(Math.fround),...light,Number(reachable),...clip],render.powerObserved);repairs++;
  }
 }
+let surfaces=0,previousFraction=-1;
+for(const frame of [10,16.7,44,92])for(const full of [0,1])for(const software of [0,1]){
+ observed.wasm.quality_adapt(frame,1,full,software);
+ explicit.wasm.quality_adapt(frame,1,full,software);
+ for(const dimensions of [[0,0],[390,844],[1920,1080],[6400,2400]])for(const ratio of [1,2,4]){
+  const input=[...dimensions,ratio,4096,2048,8192,4096],bounds=[900,500];
+  explicit.wasm.quality_plan(...dimensions,pointer.viewport_density(...input),full);
+  const [w,h,shade]=[0,1,2].map(explicit.wasm.quality_raster_value);
+  const old=render.backing(w,h,...bounds)+4*Number(previousFraction!==shade);
+  previousFraction=shade;
+  assert.equal(render.prepareSurface(...input,full,...bounds),old);
+  assert.deepEqual([render.rasterValue(0),render.rasterValue(1)],[w,h]);
+  surfaces++;
+ }
+}
+console.log("PASS "+surfaces+" native screen-density/cap/adaptive transitions with no JS quality record");
 let compared=0;
 for(const size of [[390,820],[1280,720],[2560,1440]])for(const zoom of [1,1.5,2.75]){
  for(const look of [[0,0],[.3,-.08],[-.53,.23],[1.44,-.32]]){

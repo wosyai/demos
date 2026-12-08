@@ -537,9 +537,18 @@ i32 pending_slot=0;
 bool frame_visible=false;
 scene_runtime=extern wasm "render_scene_engine" {
  f64(i32) visual_record_value;
+ unit(f64,f64,f64,i32) quality_plan;
+ f64(i32) quality_raster_value;
  i32() reentry_visual;
  f64(i32) reentry_record_value;
 };
+surface_input=extern wasm "render_scene_pointer" {f64(f64,f64,f64,f64,f64,f64,f64) viewport_density;};
+i32(f64,f64,f64,f64,f64,f64,f64,i32,i32,i32) scene_prepare_surface=fn(css_w,css_h,dpr,max_w,max_h,texture,fbo,full,bound_w,bound_h){
+ scene_runtime.quality_plan(css_w,css_h,surface_input.viewport_density(css_w,css_h,dpr,max_w,max_h,texture,fbo),full);
+ i32 w=scene_raster_value(0);i32 h=scene_raster_value(1);
+ scene_backing(w,h,bound_w,bound_h)+4*scene_shade(scene_runtime.quality_raster_value(2))
+};
+i32(i32) scene_raster_value=fn(lane){core.float_to_sint_trunc<i32>(scene_runtime.quality_raster_value(lane))};
 effect_cargo=extern wasm "render_scene_cargo" {
  f64(i32) cargo_render_value;
  f64(i32) relay_spark_state;

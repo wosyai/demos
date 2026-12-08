@@ -3590,6 +3590,7 @@ unit(f64,i32,i32,i32) quality_adapt=fn(period,live,full,software){
     };
 };
 unit(f64,f64,f64,i32) quality_plan=fn(w,h,dpr,full){render_policy.plan(w,h,dpr,full==1);};
+f64(i32) quality_raster_value=fn(lane){render_policy.raster_value(lane)};
 i32(i32,i32,i32,i32) quality_shadow=fn(full,hardware,coarse,maximum){render_policy.shadow(full==1,hardware==1,coarse==1,maximum)};
 f64[23] hud_view_row=[
     0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,

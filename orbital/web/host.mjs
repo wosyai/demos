@@ -130,7 +130,7 @@ function configureShadow(){
   return 1;
  });
 }
-let visual=null,tileRow=null,entryMesh=null,renderPlan=null,hudRow=null;
+let visual=null,tileRow=null,entryMesh=null,hudRow=null;
 const invalidate=(event=1)=>sceneRender?.epoch(event);
 let scene,space,skyCopy,depth,shadowFbo,shadowTexture,earthTexture,moonTexture,surfaceTexture,engine,initializeEngine,active=false, frame=null;
 let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
@@ -377,11 +377,9 @@ function prepareHologramInterface(){
 function render(alpha) {
  if(!frame)return;
  const cssWidth=canvas.clientWidth,cssHeight=canvas.clientHeight;
- const density=pointerPolicy.viewport_density(cssWidth,cssHeight,devicePixelRatio,...hardDimensions,textureLimit,framebufferLimit);
- engine.quality_plan(cssWidth,cssHeight,density,Number(nativeQuality));
- const [w,h,fraction]=renderPlan;
- if(sceneRender.shade(fraction))invalidate();
- const backing=sceneRender.backing(w,h,canvas.width,canvas.height);
+ const backing=sceneRender.prepareSurface(cssWidth,cssHeight,devicePixelRatio,...hardDimensions,textureLimit,framebufferLimit,+nativeQuality,canvas.width,canvas.height);
+ const w=sceneRender.rasterValue(0),h=sceneRender.rasterValue(1);
+ if(backing&4)invalidate();
  if(backing&1){canvas.width=w;canvas.height=h;invalidatePresentedPick();}
  sceneRender.withNativePort(mainSurfacePort??=nativeWebGLPort(gl,null),sceneRender.mainViewport,w,h);
  // One owned presentation row; Wasm can grow or republish independently of WebGL.
@@ -955,8 +953,8 @@ let soundSwitch,soundFeed,relayPartsPolicy;
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
  const engineProvider=nativeDeferredExports(),menuProvider=nativeDeferredExports();
- const relayProvider=nativeDeferredExports(),meshProvider=nativeDeferredExports();
- const producers=new Map([[0,engineProvider],[3,menuProvider],[11,relayProvider],[15,meshProvider]]);
+ const relayProvider=nativeDeferredExports(),meshProvider=nativeDeferredExports(),pointerProvider=nativeDeferredExports();
+ const producers=new Map([[0,engineProvider],[3,menuProvider],[7,pointerProvider],[11,relayProvider],[15,meshProvider]]);
  const sessionModule=openingDownload(openingMode,0,0);
  const sessionBytes=await nativeBootFetchResources(document,openingMode,0,()=> "Flight session could not be downloaded.")
   .then(resources=>resources.bytes(sessionModule)).catch(cause=>{
@@ -994,11 +992,11 @@ try{
  modules.checked(1);modules.checked(0);
  const receiveRecord=[
   row=>{rigRow=row;},row=>{materialArt=row;},row=>{skyArt=row;},row=>{hudRow=row;},
-  row=>{renderPlan=row;},row=>{tileRow=row;},row=>{entryMesh=row;},
+  row=>{tileRow=row;},row=>{entryMesh=row;},
   row=>{visual=row;},row=>{frame=row;}
  ];
  const recordPort=nativeBootMemoryRecords(document,(id,row)=>receiveRecord[id](row));
- [renderPose,renderEye,renderRoll,renderCenter,renderBasis]=[0,1,3,4,5].map(index=>recordPort.view(7,index));
+ [renderPose,renderEye,renderRoll,renderCenter,renderBasis]=[0,1,3,4,5].map(index=>recordPort.view(6,index));
  equipmentSource=recordPort.view(3,0);
  const transport=await nativeBootModule(document,await modules.module(0),0,new Map(),{
   orbital:{indexed:uploadIndexed,hands:()=>{},...recordPort.imports},
@@ -1072,6 +1070,7 @@ try{
  pointerPolicy=await bindPointerIntent(pointerModule,gesture,applyThumb,nativeBootInterlinks(document,pointerModule,7,producers),(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;},(effect,...facts)=>inputReceipts[effect](...facts),requestDesktopLock);
  syncDesktopHint();
  requireNativeFunctions(engine,timingTrace.text(startup.flight_engine_contract));
+ pointerProvider.attach(pointerPolicy);
  const handModule=await modules.module(14);
  const handPolicy=await bindApolloHandPolicy(handModule,nativeBootInterlinks(document,handModule,14,producers));
  avatarRig=bindAvatarRig(engine,produce=>{rigRow=null;produce();return rigRow;},handPolicy,relayPartsPolicy);flightLifecycle(12);

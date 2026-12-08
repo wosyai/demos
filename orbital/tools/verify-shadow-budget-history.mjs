@@ -1,15 +1,14 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-// Bridge records the exact output of the shipped WOSY budget.
+// Read the exact native output without a browser transport.
 const binary=new WebAssembly.Module(readFileSync(process.argv[2])), imports={};
-let engine, budget;
+let engine;
 for(const {module,name} of WebAssembly.Module.imports(binary)) (imports[module]??={})[name]=()=>0;
-imports.orbital.render_budget=(p,n)=>budget=Array.from(new Float64Array(engine.memory.buffer,p,n));
 engine=new WebAssembly.Instance(binary,imports).exports;
 engine._start();engine.select_deck(1);engine.tick(0,0,0,0);
 const sample=(ms,software=1)=>{
  engine.quality_adapt(ms,1,0,software);engine.quality_plan(1280,720,1,0);
- return budget[2];
+ return engine.quality_raster_value(2);
 };
 const limit=.69;
 const first=sample(45);

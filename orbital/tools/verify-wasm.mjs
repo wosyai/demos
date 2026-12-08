@@ -58,12 +58,12 @@ console.log(displayCases+' HUD invalidation/contact/signal cases');
 const STATUS={"FREE FLOAT":0,"DRIFT":1,"ANCHORED":2,"TAKING HOLD":3,"RELEASING":4,"THRUST":5,"HULL CONTACT":6};
 const imports=WebAssembly.Module.imports(wasm);
 const actual=imports.map(({module,name,kind})=>`${module}.${name}:${kind}`).sort();
-const orbitalImports=['orbital.avatar_rig:function','orbital.earth_tiles:function','orbital.entry_shell:function','orbital.frame:function','orbital.hands:function','orbital.hud_view:function','orbital.indexed:function','orbital.material_art:function','orbital.render_budget:function','orbital.sky_art:function','orbital.visual:function'];
+const orbitalImports=['orbital.avatar_rig:function','orbital.earth_tiles:function','orbital.entry_shell:function','orbital.frame:function','orbital.hands:function','orbital.hud_view:function','orbital.indexed:function','orbital.material_art:function','orbital.sky_art:function','orbital.visual:function'];
 const procExit='wasi_snapshot_preview1.proc_exit:function';
 assert.deepEqual(actual,actual.includes(procExit)?[...orbitalImports,procExit]:orbitalImports,
  'expected the exact browser import contract (Orbital callbacks and optional WASI proc_exit)');
 let hatchMesh=[],hatchLoads=0;
-let materialArt,roomVertices,roomElements,skyArt,hudView,rendererPlan,entryMesh,entrySample,earthTiles,visual,hull,hullLoads=0,room,hand,state,engine,roomLoads=0,handLoads=0,roomSpan,stagedRoom;
+let materialArt,roomVertices,roomElements,skyArt,hudView,entryMesh,entrySample,earthTiles,visual,hull,hullLoads=0,room,hand,state,engine,roomLoads=0,handLoads=0,roomSpan,stagedRoom;
 let rigRow;
 const roomPatches=[];
 function read(p,n){assert.equal(p%4,0);return new Float32Array(engine.memory.buffer,p,n).slice();}
@@ -115,7 +115,6 @@ engine=new WebAssembly.Instance(wasm,{orbital:{
  material_art(p,n){assert.equal(n,materialLanes);assert.equal(p%8,0);materialArt=new Float64Array(engine.memory.buffer,p,n).slice();},
  sky_art(p,n){assert.equal(n,37);assert.equal(p%8,0);skyArt=new Float64Array(engine.memory.buffer,p,n).slice();},
  hud_view(p,n){assert.equal(n,23);assert.equal(p%8,0);hudView=new Float64Array(engine.memory.buffer,p,n).slice();},
- render_budget(p,n){assert.equal(n,3);assert.equal(p%8,0);rendererPlan=new Float64Array(engine.memory.buffer,p,n).slice();},
  earth_tiles(p,n){assert.equal(n,19);assert.equal(p%8,0);earthTiles=new Float64Array(engine.memory.buffer,p,n).slice();},
  entry_shell(p,n){assert.equal(n,6144);entryMesh=read(p,n);},
  visual(p,n){assert.equal(n,64);assert.equal(p%8,0);visual=new Float64Array(engine.memory.buffer,p,n).slice();},
@@ -560,6 +559,7 @@ const renderModule=new WebAssembly.Module(readFileSync(process.env.ORBITAL_RENDE
  new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url)));
 const render=await bindSceneRenderPolicy(renderModule,"",globalThis,nativeBootInterlinks(document,renderModule,17,new Map([[0,engine],
  [11,{cargo_render_value(){throw Error("unexpected cold cargo import");},relay_rock_visible(){return 0;},relay_spark_state(){return 0;},relay_spark_render(){throw Error("unexpected cold spark import");}}],
+ [7,{viewport_density(){throw Error("unexpected raster input during entry effect test");}}],
  [15,{power_value(){throw Error("unexpected cold power import");},cartridge_turn_value(){throw Error("unexpected cold rotation import");}}]])));
 const submitted=[];
 const renderContext=new Proxy({DEPTH_WRITEMASK:2930,CULL_FACE:2884}, {get(target,name){
@@ -945,12 +945,12 @@ assert.equal(engine.quality_shadow(1,1,1,1536),1536*2+1);
 assert.equal(engine.quality_shadow(1,0,1,4096),1024*2);
 engine.input_key(4,1);engine.input_advance(100,1);
 engine.quality_adapt(16.7,1,0,1);engine.quality_plan(1280,720,1,0,1);
-assert.deepEqual([...rendererPlan],[1280,720,.65]);
+assert.deepEqual([0,1,2].map(engine.quality_raster_value),[1280,720,.65]);
 engine.quality_adapt(120,1,0,1);engine.quality_adapt(120,1,0,1);
 engine.quality_plan(1280,720,1,0,1);
-assert.deepEqual([...rendererPlan],[1280,720,.65*.79]);
+assert.deepEqual([0,1,2].map(engine.quality_raster_value),[1280,720,.65*.79]);
 engine.quality_plan(1280,720,1,1,1);
-assert.deepEqual([...rendererPlan],[1280,720,1],'Full masks adaptive scaling without modifying the motion policy');
+assert.deepEqual([0,1,2].map(engine.quality_raster_value),[1280,720,1],'Full masks adaptive scaling without modifying the motion policy');
 console.log('Wosy rendering budget: capability-clamped shadows, software seed, motion degradation and Full mode passed.');
 
 const instrumentCode=engine.hud_view();

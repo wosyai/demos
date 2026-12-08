@@ -1,5 +1,4 @@
 %%start
-bridge = extern wasm "orbital" { unsafe unit(*?u8,i32) render_budget; };
 math = namespace orbital "presentation.w";
 f64 fraction=1.0;
 i32 slow=0;
@@ -30,7 +29,10 @@ unit(f64,f64,f64,bool) plan=fn(w,h,dpr,full){
     f64 rh=core.sint_to_float<f64>(core.float_to_sint_trunc<i32>(h*scale+0.5));
     raster[0]=if(rw<1.0){1.0}else{rw};raster[1]=if(rh<1.0){1.0}else{rh};
     raster[2]=current;
-    unsafe {bridge.render_budget(core.pointer_cast<*?u8>(&?raster[0]),3);};
+
+};
+f64(i32) raster_value=fn(lane){
+    if(lane>=0&&lane<3){raster[core.int_extend<u64>(lane)]}else{0.0}
 };
 i32(bool,bool,bool,i32) shadow=fn(full,hardware,coarse,maximum){
     bool rich=full&&hardware;
