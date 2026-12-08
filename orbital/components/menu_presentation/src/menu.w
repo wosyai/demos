@@ -617,6 +617,8 @@ menu_flight_engine=extern wasm "menu_flight_engine" {
  i32(i32) camera_mode;
  i32() kit_status;
  i32() input_status;
+ f64(i32) debris_pose;
+ i32(i32) network_route;
 };
 i32(i32) menu_hud_integer=fn(i){core.float_to_sint_trunc<i32>(menu_flight_engine.hud_record_value(i))};
 i32(i32) menu_flight_integer=fn(i){core.float_to_sint_trunc<i32>(menu_flight_engine.flight_record_value(i))};
@@ -937,6 +939,11 @@ i32(i32,i32,f64,i32,i32,i32) relay_asset_document=fn(command,active,deck,contact
  bits
 };
 
+i32(i32) relay_asset_observed=fn(active){
+ relay_asset_document(0,active,menu_flight_engine.flight_record_value(15),
+  core.float_to_sint_trunc<i32>(menu_flight_engine.debris_pose(22)),
+  menu_flight_engine.kit_status(),menu_flight_engine.network_route(2))
+};
 keyboard=namespace menu_presentation "keyboard_policy.w";
 f64(f64) key_distance=fn(x){x*x};
 i32(i32,f64,f64,f64,f64) keyboard_code=fn(n,a,b,c,d){

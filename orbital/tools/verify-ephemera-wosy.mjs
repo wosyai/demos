@@ -14,7 +14,7 @@ export async function observeEphemera(engine){
  const test=(active,playing,deck,kit)=>{
   const live=active&&playing&&deck===1&&kit>0;
   const id=live?engine.debris_pose(0):0,r=live&&engine.relay_effects(11)===1;
-  const real=policy.updateEphemera(active,playing,deck,kit);
+  const real=Boolean(policy.exports.relay_live_frame(active,playing,deck,kit)&4);
   assert.equal(real,Boolean(id||r||had));
   let body=null;
   policy.drawDebris((...args)=>{const {reachable,...row}=receipt(...args);assert.equal(reachable,0);body=row;},0,0,0);

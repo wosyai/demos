@@ -8,7 +8,7 @@ assert(!WebAssembly.Module.imports(Relay).some(entry=>entry.name==="spark_packet
 const fakeProducer=module=>Object.fromEntries(WebAssembly.Module.imports(module).map(entry=>[entry.name,()=>0]));
 let visible=false,frame=0;
 const expectLane=n=>Math.sin(frame*971+n*0.37)*0.731+Math.cos(frame*5.4+n);
-const engine={...fakeProducer(Relay),...fakeProducer(Render),
+const engine={...fakeProducer(Relay),...fakeProducer(Render),flight_record_value:i=>i===15?1:0,kit_status:()=>2,
  debris_pose(i){return [51,1,2,3,1,0,0,0,1,0,.21][i]??0;},
  relay_part_descriptor(slot,i){return (slot===1?[1,52,4,5,6,.4,.13,1]:[2,53,7,8,9,.7,-3.02,0])[i];},
  field_debris_count(){return 2;},
@@ -43,7 +43,7 @@ let drawn=0,hidden=0;
 for(frame=0;frame<360;frame++){
  visible=frame%4!==0;
  if(frame%70===69)receiver.exports.memory.grow(1);
- receiver.updateEphemera(true,true,1,2);
+ receiver.updateEphemera(true,true);
  if(!visible){
   render.withNativePort(nativePort,render.sparksObserved,render.sparkCount(),...depth);
   assert.deepEqual(events,[]);hidden++;

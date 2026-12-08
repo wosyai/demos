@@ -1818,8 +1818,8 @@ export async function bindRelayParts(module,links,scope) {
   appleParts=parts;
   try{return !!policy.apple_normalize(parts.length,radius);}
   finally{appleParts=null;}
- },appleFrame:policy.apple_render_observed,updateEphemera(active,playing,deck,kit){
-  return !!(policy.relay_live_frame(active,playing,deck,kit)&4);
+ },appleFrame:policy.apple_render_observed,updateEphemera(active,playing){
+  return !!(policy.relay_live_observed(active,playing)&4);
  },drawDebris:(submit,...args)=>indexed.within("submit",submit,policy.relay_draw_debris,...args),
  withMeshRows:(method,submit,...args)=>indexed.within("submit",submit,method,...args),
  prepareCargo:policy.cargo_render_observed,packet(visible,scan,zoom,rows){

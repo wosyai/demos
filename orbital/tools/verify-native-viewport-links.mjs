@@ -322,3 +322,21 @@ for(const yaw of [-.8,-.2,.35,.63])for(const pitch of [-.31,0,.37])for(const sto
  exactCameras++;
 }
 console.log(`PASS ${exactCameras} exact frozen camera snapshots preserve the last drawn view through resize, zoom and a discarded pending frame`);
+
+let linkedRelay=0;
+for(const deck of [0,1,2])for(const active of [0,1])for(const playing of [0,1]){
+ const {wasm:a}=observed,{wasm:b}=explicit;
+ a.select_deck(deck);b.select_deck(deck);
+ for(let i=0;i<6;i++){
+  const flags=i%2?64:0;
+  a.tick(1/60,flags,0,0);b.tick(1/60,flags,0,0);
+  const legacy=oracle.exports.relay_live_frame(active,playing,b.flight_record_value(15),b.kit_status());
+  assert.equal(receiver.updateEphemera(active,playing),Boolean(legacy&4));
+  assert.equal(receiver.exports.relay_spark_state(-2),oracle.exports.relay_spark_state(-2));
+  assert.equal(uiNative.wasm.relay_asset_observed(active),
+   uiPrior.wasm.relay_asset_document(0,active,b.flight_record_value(15),b.debris_pose(22)|0,b.kit_status(),b.network_route(2)));
+  assert.deepEqual(uiNative.sent.splice(0),uiPrior.sent.splice(0));
+  linkedRelay++;
+ }
+}
+console.log(`PASS ${linkedRelay} direct native relay activity, availability and DOM display states`);

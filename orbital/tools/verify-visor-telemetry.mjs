@@ -13,7 +13,7 @@ const witness={
  flight_record_value:i=>i===15?facts[2]:i===28?facts[9]:i===30?facts[11]:i===31?facts[6]:0,
  network_status:i=>Math.fround(i===4?facts[7]:facts[8]),
  entry_flow:i=>{assert.equal(i,5);return Math.fround(facts[10]);},
- camera_mode:()=>0,kit_status:()=>0,input_status:()=>0
+ camera_mode:()=>0,kit_status:()=>0,input_status:()=>0,debris_pose:()=>0,network_route:()=>0
 };
 const read=(p,n)=>decoder.decode(new Uint8Array(w.memory.buffer,p,n));
 w=(await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{

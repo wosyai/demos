@@ -697,7 +697,7 @@ const frameEffects=[
  (gate,period)=>{cameraMoving=engine.frame_camera_step(gate,period,Boolean(reducedCameraMotion()));},
  ()=>{
   if(engine.input_status()&8)hud();
-  const changed=relayPartsPolicy.updateEphemera(active,canPlay(),frame?.[15]??0,engine.kit_status());
+  const changed=relayPartsPolicy.updateEphemera(active,canPlay());
   soundFeed.sample();wosyWall?.poll();
   sceneRender.motion(cameraMoving,changed,active,!!wosyWall?.needsProbe());
  },
@@ -1194,5 +1194,5 @@ function secondaryInput(kind,receipt=0){
 if(menuPolicy)menuPolicy.relay_asset_document(1,0,0,0,0,0);
 function updateRelayReadiness(){
  if(!menuPolicy||!engine)return;
- menuPolicy.relay_asset_document(0,Number(active),frame?.[15]??0,engine.debris_pose(22),engine.kit_status(),engine.network_route(2));
+ menuPolicy.relay_asset_observed(active);
 }

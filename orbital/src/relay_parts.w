@@ -537,6 +537,9 @@ i32(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) apple_render_frame=
 ephemera=namespace orbital "scene_ephemera.w";
 unit(i32,i32) field_render_frame=fn(visible,playing){ephemera.fields(visible,playing);};
 i32(i32,i32,f64,f64) relay_live_frame=fn(active,playing,deck,kit){ephemera.produce(active,playing,deck,kit)};
+i32(i32,i32) relay_live_observed=fn(active,playing){
+ relay_live_frame(active,playing,scene.flight_record_value(15),core.sint_to_float<f64>(scene.kit_status()))
+};
 f64(i32) relay_spark_state=fn(lane){ephemera.spark_state(lane)};
 unit(i32) relay_spark_render=fn(slot){ephemera.spark_render(slot);};
 cargo_draw = namespace orbital "cargo_presentation.w";
@@ -544,6 +547,8 @@ i32(i32,i32,i32,f64,f64,f64) cargo_render_packet=fn(station,asset,playing,x,y,z)
 projection = namespace orbital "presentation.w";
 scene = extern wasm "relay_parts_scene" {
     f64(i32) visual_record_value;
+    f64(i32) flight_record_value;
+    i32() kit_status;
     f64(i32,i32) relay_part_descriptor;
     f32(f32,f32,f32,f32,f32,f32) camera_clip;
 };
