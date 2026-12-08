@@ -20,11 +20,13 @@ const engine=new WebAssembly.Instance(engineModule,makeImports(engineModule)).ex
 const nativeMission=wasm(consumerFiles[0]);
 const mission=new WebAssembly.Instance(nativeMission,{...makeImports(nativeMission),
  ...nativeBootInterlinks(document,nativeMission,1,new Map([[0,engine]]))}).exports;
-const providers=new Map([[0,engine],[1,mission]]);
+const menuModule=consumerFiles[12]?wasm(consumerFiles[12]):null;
+const menu=menuModule?new WebAssembly.Instance(menuModule,makeImports(menuModule)).exports:{coast_command(){return 0;}};
+const providers=new Map([[0,engine],[1,mission],[3,menu]]);
 const expectedPlan=[
  [1,["mission_scene"]],[4,["scene"]],[8,["warning_scene","warning_mission"]],[9,["ship_scene"]],[11,["relay_parts_scene","earth_residency_scene"]],
  [12,["contact_engine"]],[13,["drift_scene"]],[14,["apollo_hand_scene"]],[15,["scene"]],
- ...(consumerFiles[9]?[[2,["flight_runtime"]]]:[]),
+ ...(consumerFiles[9]?[[2,["flight_runtime","flight_menu"]]]:[]),
  ...(consumerFiles[10]?[[6,["flight_hud_engine"]]]:[]),
  ...(consumerFiles[11]?[[7,["pointer_runtime"]]]:[])
 ];
@@ -36,7 +38,7 @@ for(const [[slot,names],file] of expectedPlan.map((pair,i)=>[pair,consumerFiles[
   const expected=WebAssembly.Module.imports(consumer).filter(x=>x.module===ns).map(x=>x.name);
   assert(expected.length>0,`Missing expected imports ${ns}`);
   assert.deepEqual(Object.keys(imports[ns]),expected);
-  for(const key of expected)assert.equal(imports[ns][key],(ns==="warning_mission"?mission:engine)[key]);
+  for(const key of expected)assert.equal(imports[ns][key],(ns==="warning_mission"?mission:ns==="flight_menu"?menu:engine)[key]);
  }
  assert(new WebAssembly.Instance(consumer,{...makeImports(consumer),...imports}));
  assert.throws(()=>nativeBootInterlinks(document,consumer,slot,new Map),ReferenceError);

@@ -6,6 +6,7 @@ export function createFlightTraceTransport(session,frame,hooks={},query){
   if(typeof hooks[name]!=="function")throw Error("Unexpected engine call in flight fixture: "+name);
   return hooks[name](...args);
  };
+ trace.imports.flight_menu={coast_command:(...fields)=>require("coastCommand",fields)};
  const receipt=(kind,...data)=>hooks.lifecycleEffect?.(kind,...Array.from({length:4},(_,i)=>data[i]??0));
  trace.imports.flight_runtime={
   frame_input_alpha:(...fields)=>require("inputFrame",fields),
@@ -19,6 +20,11 @@ export function createFlightTraceTransport(session,frame,hooks={},query){
   opening_attitude:portrait=>receipt(18,portrait),
   input_advance:(...fields)=>{receipt(29,...fields);return 0;},
   hud_view:()=>{receipt(33);return 0;},
+  hud_record_value:(...fields)=>require("hudValue",fields),
+  kit_status:()=>require("kitStatus",[]),
+  input_status:()=>require("inputStatus",[]),
+  input_coast_at:(...fields)=>require("coastAt",fields),
+  input_action:(...fields)=>require("inputAction",fields),
   select_arm:arm=>receipt(35,arm),
   celestial_profile:()=>receipt(38),
   material_profile:()=>receipt(39),

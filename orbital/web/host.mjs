@@ -655,10 +655,7 @@ async function createFlightHud(bytes,producers){
 }
 function dispatchCoast(request,repeated,time){
  if(!menuPolicy||!engine)return;
- engine.hud_view();
- const command=menuPolicy.coast_command(request,+active,+(canPlay()&&!menuPaused()),
-   hudRow[22],engine.kit_status(),engine.input_status(),+repeated);
- if(command)engine.input_coast_at(time);
+ startup.flight_coast_dispatch(request,active,canPlay()&&!menuPaused(),repeated,time);
 }
 function hud(){
  if(!canPlay())return;
@@ -673,8 +670,7 @@ function hud(){
  menuPolicy.flight_document_update(+active,play,isEntry,frame[29],
    +eva,+Boolean(apolloBody),engine.camera_mode(0),r[22],kit,engine.input_status(),display,flags);
  menuPolicy.secondary_document_packet(secondaryInput(0),Number(interceptionPointerCaptured()),+active);
- const coastReset=menuPolicy.coast_command(0,+active,play,r[22],kit,engine.input_status(),0);
- if(coastReset)engine.input_action(coastReset);
+ startup.flight_coast_reconcile(active,play);
 
 
  visorBurn=!!burn;
@@ -967,7 +963,8 @@ const relaySound=element(28);
 let soundSwitch,soundFeed,relayPartsPolicy;
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
- const engineProvider=nativeDeferredExports(),producers=new Map([[0,engineProvider]]);
+ const engineProvider=nativeDeferredExports(),menuProvider=nativeDeferredExports();
+ const producers=new Map([[0,engineProvider],[3,menuProvider]]);
  const sessionModule=openingDownload(openingMode,0,0);
  const sessionBytes=await nativeBootFetchResources(document,openingMode,0,()=> "Flight session could not be downloaded.")
   .then(resources=>resources.bytes(sessionModule)).catch(cause=>{
@@ -1057,7 +1054,7 @@ try{
   text(slot,p,n){visualTelemetrySlots[slot]+=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));},
   integer(slot,n){visualTelemetrySlots[slot]+=String(n);},
   fuel_ratio(value){visualFuelRatio=value;}
- }},exports=>{menuPolicy=exports;menuDOM.attach(exports.memory);nativeStyle.attach(exports.memory);});
+ }},exports=>{menuProvider.attach(exports);producers.set(3,exports);menuPolicy=exports;menuDOM.attach(exports.memory);nativeStyle.attach(exports.memory);});
  menuDOM.bindTimers(menuPolicy.zoom_document_timer);
  menuDOM.registerEvents((slot,command,event)=>flightLifecycle(command,slot,event),menuPolicy.flight_command_document);
  const keyboardActions=[flightKeyboard,(event,down)=>sendEscape(Number(!down),event),missionKeyboard];

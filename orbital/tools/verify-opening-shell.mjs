@@ -170,7 +170,7 @@ for(const [search,branded] of cases){
  let session;
  const sessionTrace=createFlightTraceTransport(()=>session,()=>null,{fact:()=>0,effect:()=>0,lifecycleFact:()=>0,lifecycleEffect:()=>{}},nativeSessionQuery);
  const engine=nativeDeferredExports();
- const booted=await nativeBootModule(document,sessionBytes,2,new Map([[0,engine]]),sessionTrace.imports,exports=>{
+ const booted=await nativeBootModule(document,sessionBytes,2,new Map([[0,engine],[3,{coast_command(){return 0;}}]]),sessionTrace.imports,exports=>{
   session=exports;nativeSessionQuery.attach(exports.memory);
  });
  assert.equal(booted.exports,session);

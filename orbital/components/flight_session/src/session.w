@@ -131,6 +131,24 @@ runtime=extern wasm "flight_runtime" {
  unit(i32) select_arm;
  unit() celestial_profile;
  unit() material_profile;
+ f64(i32) hud_record_value;
+ i32() kit_status;
+ i32() input_status;
+ unit(i32) input_action;
+ unit(f64) input_coast_at;
+};
+flight_menu=extern wasm "flight_menu" {i32(i32,i32,i32,i32,i32,i32,i32) coast_command;};
+i32(i32,i32,i32,i32) coast_receipt=fn(request,active,playing,repeated){
+ flight_menu.coast_command(request,active,playing,core.float_to_sint_trunc<i32>(runtime.hud_record_value(22)),
+  runtime.kit_status(),runtime.input_status(),repeated)
+};
+unit(i32,i32,i32,i32,f64) flight_coast_dispatch=fn(request,active,playing,repeated,at){
+ runtime.hud_view();
+ if(coast_receipt(request,active,playing,repeated)!=0){runtime.input_coast_at(at);};
+};
+unit(i32,i32) flight_coast_reconcile=fn(active,playing){
+ i32 command=coast_receipt(0,active,playing,0);
+ if(command!=0){runtime.input_action(command);};
 };
 unit(f64) flight_frame_dispatch=fn(time){
  f64 period=frame_clock(0,time);
