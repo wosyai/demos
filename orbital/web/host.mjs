@@ -1,5 +1,5 @@
 import {nativeNumericRecord,nativeBootModule,nativeProgramRecipes,registerNativeBootEvents,nativePointerLock,nativeBootExports,nativeBootInterlinks,nativeBootNode,nativeBootGraphicsSurface,nativeBootFetchResources,renderNativeBootText,nativeBootResource,assignNativeSources,nativeArrayTexture,nativeImageTextures,nativeDocument,nativeTextFields,nativeUrlQuery,nativeDOMStyle,nativeEffectGraphics,fetchNativeBytes,createContactInk,bindDriftPolicy,bindEquipment,equipmentPicker,createControlInkTransport,createHologramControls,createVisorBoot,bindVisorText,createVisorInstrument,earthDetail,bindRelayParts,bindApolloHandPolicy,bindAvatarRig,loadApolloBody,loadProceduralSuit,initApple,initWosyWall,supportsWosyWall,bindPlaquePolicy,loadNativeResources,readShader} from "./browser-boundary.mjs";
-import {nativeDeferredExports,nativeBootMemoryRecords,nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
+import {nativeDeferredExports,nativeBootMemoryRecords,nativeDownload,requireNativeFunctions,composeNativeBootShaderSources,compileWebGLProgram,nativeGraphicsScope,nativeWebGLPort,bindAudio,bindSwitch,createSuitAudio,bindPointerIntent,waitForNativeResource,bindSceneRenderPolicy,createFlightTraceTransport,requireCleanGpu,nativeWasi,createHologramLayout,bindSpacecraftArt,bindTurnedMesh} from "./browser-boundary.mjs";
 let warningDocument,missionDocument;
 
 let wosyWall=null,apple=null,appleElapsed=0,appleRadius=0;
@@ -251,7 +251,7 @@ function updateFlightMarkers(){
 }
 
 let powerArt=null;
-let glow=null,relayDebris=null,relayPose=null,relaySparks=null,relayFx=null;
+let glow=null,relayDebris=null,relayPose=null,relaySparks=null;
 function relayAssetReady(){return menuPolicy?.relay_asset_ready()??0;}
 function submitEffectMesh(role,vertices,count=sceneRender.drawRecords(role,vertices.length),observe){
  const data=nativeEffects.mesh(role,vertices);
@@ -271,7 +271,7 @@ function requestRelayAsset(event=1,fact=0){
   const buffers=new Map(Array.from(meshes,([id,{verts,indices}])=>[id,nativeEffects.mesh(3,verts,indices)]));
   const debris=nativeEffects.bind(3);
   const draw=(bind,clip,sun,pose)=>pose&&debris(bind,[pose.center,pose.reachable,pose.radius,sun,clip],pose.axes,buffers.get(pose.id));
-  relaySparks=nativeEffects.bind(4,nativeEffects.mesh(4));
+  relaySparks=submitEffectMesh(4,null,sceneRender.sparkCount(),sceneRender.sparksObserved);
   if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Relay WebGL initialization failed.");
   relayDebris=draw;invalidate();
   engine?.relay_render_ready(menuPolicy.relay_asset_native_receipt(1));
@@ -407,7 +407,7 @@ function render(alpha) {
  prepareHologramInterface();
  if(relayPartsPolicy.prepareCargo(stationView,!!cartridgeArt,flightInputLive()))invalidate();
  const passes=sceneRender.planObserved(viewport,sceneRender.epoch(6),visual[58],apolloModelActive,upgradedPractical,upgradedSky,!!wosyWall,
-   !!relayDebris,!!relayPose,!!relaySparks,!!relayFx?.visible,!!powerArt,!!cartridgeArt);
+   !!relayDebris,!!relayPose,!!relaySparks,!!powerArt,!!cartridgeArt);
  const tracked=scan?engine.scan_contacts(appleElapsed,relayPartsPolicy.sceneContactMask(appleVisible,!!relayDebris,!!relayPose),sceneRender.lensValue()):0;
  contactRows.length=0;
  if(relayPartsPolicy.packet(!!(passes&32),scan,zoom,contactRows))invalidate();
@@ -478,7 +478,7 @@ function render(alpha) {
     break;
    }
    case 7:{
-    relaySparks(bind,[relayFx.strength,depthClip],relayFx.points);
+    relaySparks(bind,...depthClip);
     break;
    }
    case 8:{
@@ -727,7 +727,7 @@ const frameEffects=[
  ()=>{
   if(engine.input_status()&8)hud();
   const changed=relayPartsPolicy.updateEphemera(active,canPlay(),frame?.[15]??0,engine.kit_status());
-  const {rock,sparks}=relayPartsPolicy.ephemera;relayPose=rock;relayFx=sparks;
+  relayPose=relayPartsPolicy.ephemera.rock;
   soundFeed.sample();wosyWall?.poll();
   sceneRender.motion(cameraMoving,changed,active,!!wosyWall?.needsProbe());
  },
@@ -992,8 +992,8 @@ try{
   nativeBootFetchResources(document,openingMode,1,startupDiagnostic),loadNativeResources(resource,openingBoot.opening_shader_load,readShader,(id,source)=>shaderInputs.set(id,source))
  ]);
  const displaySources=composeNativeBootShaderSources(document,shaderInputs,new Map(),openingBoot.opening_display_sources);
- const renderModule=await modules.module(17);
- sceneRender=await bindSceneRenderPolicy(renderModule,rendererLabel,globalThis,nativeBootInterlinks(document,renderModule,17,producers));
+ const scope=nativeGraphicsScope(),renderModule=await modules.module(17);
+ sceneRender=await bindSceneRenderPolicy(renderModule,rendererLabel,globalThis,nativeBootInterlinks(document,renderModule,17,producers),scope);
  const displays=nativeProgramRecipes(new Map([[0,displaySources]]),openingBoot.opening_display_pipeline);
  nativeEffects=nativeEffectGraphics(gl,program,displays,sceneRender);
  const hardware=sceneRender.renderer(rendererLabel.length);rasterSoftware=hardware&1;detailHardware=hardware&2;
@@ -1012,7 +1012,7 @@ try{
  },exports=>{engineProvider.attach(exports);engine=exports;recordPort.attach(exports.memory);});
  initializeEngine=transport.initialize;producers.set(0,engine);
  const relayModule=await modules.module(11);
- relayPartsPolicy=await bindRelayParts(relayModule,nativeBootInterlinks(document,relayModule,11,producers));
+ relayPartsPolicy=await bindRelayParts(relayModule,nativeBootInterlinks(document,relayModule,11,producers),scope);
  relayProvider.attach(relayPartsPolicy.exports);
  modules.checked(9);modules.checked(10);
  const spacecraftModule=await modules.module(9);

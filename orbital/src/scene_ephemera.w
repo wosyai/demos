@@ -3,10 +3,11 @@ scene = extern wasm "relay_parts_scene" {f64(i32) debris_pose;f64(i32) relay_eff
     i32() field_debris_count;f64(i32,i32) field_debris;i32(i32) field_ready;};
 out = extern wasm "ephemera_view" {
     unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) rock;
-    unsafe unit(f64,*?u8,i32) spark_packet;
     unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,i32) field;
 };
+gpu=extern wasm "native_webgl" {unsafe unit(i32,*?u8,i32,i32) uniform_float_span;};
 bool had_pose=false;
+f64 spark_strength=0.0;
 bool had_sparks=false;
 f32[60] spark_points=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
 unit(i32) knots=fn(i){
@@ -28,12 +29,19 @@ i32(i32,i32,f64,f64) produce=fn(active,playing,deck,kit){
     };
     if(sparks){
         knots(0);
-        f64 strength=scene.relay_effects(13);
-        unsafe{out.spark_packet(strength,core.pointer_cast<*?u8>(&?spark_points[0]),60);};
+        spark_strength=scene.relay_effects(13);
     };
     bool changed=pose||sparks||had_pose||had_sparks;
     had_pose=pose;had_sparks=sparks;
     (if(pose){1}else{0})+(if(sparks){2}else{0})+(if(changed){4}else{0})
+};
+f64(i32) spark_state=fn(lane){
+    if(lane<0){if(lane==-2&&had_sparks){1.0}else{if(lane==-1&&had_sparks){spark_strength}else{0.0}}}else{
+        if(had_sparks&&lane<60){core.float_extend<f64>(spark_points[core.int_extend<u64>(lane)])}else{0.0}
+    }
+};
+unit(i32) spark_render=fn(slot){
+    if(had_sparks){unsafe{gpu.uniform_float_span(slot,core.pointer_cast<*?u8>(&?spark_points[0]),60,3);};};
 };
 unit(i32,i32,bool) field_rows=fn(idx,count,playing){
     if(idx<count){

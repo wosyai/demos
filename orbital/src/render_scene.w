@@ -539,7 +539,20 @@ scene_runtime=extern wasm "render_scene_engine" {
  i32() reentry_visual;
  f64(i32) reentry_record_value;
 };
-effect_cargo=extern wasm "render_scene_cargo" {f64(i32) cargo_render_value;};
+effect_cargo=extern wasm "render_scene_cargo" {
+ f64(i32) cargo_render_value;
+ f64(i32) relay_spark_state;
+ unit(i32) relay_spark_render;
+};
+unit(i32,f64,f64) scene_sparks_observed=fn(count,clip_scale,clip_offset){
+ if(effect_cargo.relay_spark_state(-2)==1.0){
+  native_gl.execute(2,9,clip_scale,clip_offset,0.0,0.0);
+  effect_cargo.relay_spark_render(2);
+  native_gl.execute(39,3,native_gl.query(2),native_gl.query(5),0.0,0.0);
+  native_gl.execute(6,4,effect_cargo.relay_spark_state(-1),0.0,0.0,0.0);
+  scene_effect_commands(4,count);
+ };
+};
 effect_parts=extern wasm "render_scene_parts" {f64(i32) power_value; f64(f64,i32) cartridge_turn_value;};
 unit(i32,f64,f64,f64,f64,f64) scene_power_observed=fn(count,sx,sy,sz,clip_scale,clip_offset){
  scene_fx_power(effect_parts.power_value(0),effect_parts.power_value(1),effect_parts.power_value(2),
@@ -1179,8 +1192,8 @@ unit(f64,f64,i32,i32,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,i32,f64,i32,f64
  station_uniform_int(18,finish);
 };
 station_contact=extern wasm "native_contact_record" {f64(i32) float_at;};
-i32(i32,i32,f64,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) scene_plan_observed=fn(viewport,shadow,heat,model,practical,sky,wall,relay,relay_pose,sparks,fx,power,cargo_art){
- scene_plan(viewport,shadow,heat,model,practical,sky,wall,relay,relay_pose,sparks,fx,power,cargo_art,
+i32(i32,i32,f64,i32,i32,i32,i32,i32,i32,i32,i32,i32) scene_plan_observed=fn(viewport,shadow,heat,model,practical,sky,wall,relay,relay_pose,sparks,power,cargo_art){
+ scene_plan(viewport,shadow,heat,model,practical,sky,wall,relay,relay_pose,sparks,if(effect_cargo.relay_spark_state(-2)==1.0){1}else{0},power,cargo_art,
   if(effect_cargo.cargo_render_value(9)!=0.0){1}else{0})
 };
 unit(f64,f64,i32,i32,f64,f64,f64,f64,i32,i32,i32,i32) scene_station_observed=fn(lo,hi,practical,sky,cx,cy,cz,r,passes,playing,detailed,finish){

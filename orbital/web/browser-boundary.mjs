@@ -467,6 +467,11 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
    if(!Number.isInteger(binding)||binding<0)throw new RangeError("Invalid native WebGL block binding");
    gl.uniformBlockBinding(program,gl.getUniformBlockIndex(program,name),binding);
   },
+  uniformFloatSpan(slot,span,width){
+   if(!(slot in locations)||!Number.isInteger(width)||width<1||width>4||span.length%width)
+    throw new RangeError("Invalid native WebGL uniform span");
+   gl[["","uniform1fv","uniform2fv","uniform3fv","uniform4fv"][width]](locations[slot],span);
+  },
   defineUniform(slot,name){
    if(slot<0||slot>=256||slot in locations)throw new RangeError("Invalid native WebGL location declaration");
    locations[slot]=gl.getUniformLocation(program,name);
@@ -483,10 +488,18 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
  };
 }
 // A module may use this without knowing any other component or host object.
-export function nativeWebGLDispatch(){
- let receiver,memory;
+export function nativeGraphicsScope(){
+ let receiver;
+ return {get:()=>receiver,withNativePort(port,produce,...args){
+  const previous=receiver;receiver=port;
+  try{return produce(...args);}finally{receiver=previous;}
+ }};
+}
+export function nativeWebGLDispatch(scope=nativeGraphicsScope()){
+ let memory;
  const utf8=new TextDecoder("utf-8",{fatal:true});
  const required=name=>{
+  const receiver=scope.get();
   if(!receiver)throw new Error("Native WebGL "+name+" outside a submission");
   return receiver;
  };
@@ -501,14 +514,12 @@ export function nativeWebGLDispatch(){
    required(name)[method](slot,utf8.decode(new Uint8Array(memory.buffer,address,length)));
   };
  }
- return {
-  attach(wasmMemory){memory=wasmMemory;},
-  imports:{native_webgl},
-  withNativePort(port,produce,...args){
-   const previous=receiver;receiver=port;
-   try{return produce(...args);}finally{receiver=previous;}
-  },
+ native_webgl.uniform_float_span=(slot,address,length,width)=>{
+  if(!memory||address<0||address%4||length<1||length>65536||address+4*length>memory.buffer.byteLength)
+   throw new RangeError("Invalid native WebGL float span");
+  required("uniform_float_span").uniformFloatSpan(slot,new Float32Array(memory.buffer,address,length),width);
  };
+ return {attach(wasmMemory){memory=wasmMemory;},imports:{native_webgl},withNativePort:scope.withNativePort};
 }
 // Apply one query update to the current URL. The producer owns keys,
 // values, and whether a field is removed.
@@ -678,11 +689,11 @@ function nativeReceiptScope(names){
   try{return produce(...args);}finally{slots[name]=previous;}
  }};
 }
-export async function bindSceneRenderPolicy(module,label="",environment=globalThis,links={}){
+export async function bindSceneRenderPolicy(module,label="",environment=globalThis,links={},scope){
  let wasm,packet={},earthCss,style,cssAsset;
  const decoder=new TextDecoder("utf-8",{fatal:true});
  const receipts=nativeReceiptScope(["color_command","overlay_command","pick_command","replace_target","backdrop_binding","indexed_motion","indexed_ready","indexed_plan","selection_event"]);
- const dispatch=nativeWebGLDispatch(),history=nativeUrlHistory(environment),numeric=nativeNumericRecord(),exchange=nativeBufferExchange();
+ const dispatch=nativeWebGLDispatch(scope),history=nativeUrlHistory(environment),numeric=nativeNumericRecord(),exchange=nativeBufferExchange();
  const contact=nativeNumericRecord("native_contact_record");
  const {exports}=await WebAssembly.instantiate(module,{...links,...dispatch.imports,...history.imports,...numeric.imports,...contact.imports,...exchange.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
   ...receipts.ports,
@@ -1520,15 +1531,14 @@ export function nativeJsonFields(){
  };
 }
 
-export async function bindRelayParts(module,links) {
- const nativeGraphics=nativeWebGLDispatch(),numeric=nativeNumericRecord(),texture=nativeReceiptScope(["stage"]);
+export async function bindRelayParts(module,links,scope) {
+ const nativeGraphics=nativeWebGLDispatch(scope),numeric=nativeNumericRecord(),texture=nativeReceiptScope(["stage"]);
  function named(s,fn,mmu){name=typeof s==="string"?s:"";try{return fn(mmu?-name.length:name.length);}finally{name=null;}}
  let earthPages;
  const poses=[];
  let earthRequest;
  const rock={id:0,center:new Float64Array(3),axes:new Float32Array(9),radius:0};
- const sparks={visible:true,strength:0,points:new Float32Array(60)};
- const ephemera={rock:null,sparks:null};
+ const ephemera={rock:null};
  const fieldPool=[],fieldRows=[];
  const apple={center:new Float64Array(3),axes:new Float32Array(9),spin:new Float32Array(2)};
  let packedInput,packedOutput,whitePixel,skinPorts,stockUpload,activePrimitive,borrowedAsset,assetResult,integerRows;
@@ -1557,10 +1567,6 @@ export async function bindRelayParts(module,links) {
    rock.center[0]=x;rock.center[1]=y;rock.center[2]=z;
    rock.axes[0]=ax;rock.axes[1]=ay;rock.axes[2]=az;rock.axes[3]=bx;rock.axes[4]=by;rock.axes[5]=bz;
    rock.axes[6]=cx;rock.axes[7]=cy;rock.axes[8]=cz;
-  },
-  spark_packet(strength,address,count){
-   if(count!==sparks.points.length)throw new RangeError("Native geometry row extent changed");
-   sparks.strength=strength;sparks.points.set(new Float32Array(policy.memory.buffer,address,count));
   },
   field(slot,id,px,py,pz,ax,ay,az,bx,by,bz,cx,cy,cz,radius,reachable){
    const row=fieldPool[slot]??={center:new Float64Array(3),axes:new Float32Array(9)};
@@ -1826,7 +1832,7 @@ export async function bindRelayParts(module,links) {
   finally{appleParts=null;}
  },appleFrame:policy.apple_render_observed,updateEphemera(active,playing,deck,kit){
   const flags=policy.relay_live_frame(active,playing,deck,kit);
-  ephemera.rock=flags&1?rock:null;ephemera.sparks=flags&2?sparks:null;
+  ephemera.rock=flags&1?rock:null;
   return !!(flags&4);
  },fieldFrame(visible,playing){
   fieldRows.length=0;policy.field_render_frame(visible,playing);return fieldRows;

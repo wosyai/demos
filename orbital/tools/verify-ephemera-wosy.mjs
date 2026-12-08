@@ -19,10 +19,10 @@ export async function observeEphemera(engine){
   assert.deepEqual(plain(policy.ephemera.rock),id?model(engine.debris_pose,id):null);
   if(id)rock++;
   if(r){
-   const arc=policy.ephemera.sparks;
-   assert(arc?.visible);assert.equal(arc.strength,engine.relay_effects(13));
-   assert.deepEqual([...arc.points],Array.from({length:60},(_,i)=>Math.fround(engine.relay_effects(14+i))));sparks++;
-  }else assert.equal(policy.ephemera.sparks,null);
+   const state=policy.exports.relay_spark_state;
+   assert.equal(state(-2),1);assert.equal(state(-1),engine.relay_effects(13));
+   assert.deepEqual(Array.from({length:60},(_,i)=>state(i)),Array.from({length:60},(_,i)=>Math.fround(engine.relay_effects(14+i))));sparks++;
+  }else assert.equal(policy.exports.relay_spark_state(-2),0);
   if(had&&!id&&!r)removals++;
   had=Boolean(id||r);
   for(const render of [false,true]){

@@ -541,10 +541,10 @@
   },
   "src/scene_ephemera.w": {
     "declared": [
-      "out.spark_packet"
+      "gpu.uniform_float_span"
     ],
     "transfers": {
-      "out.spark_packet(strength,core.pointer_cast<*?u8>(&?spark_points[0]),60)": 1
+      "gpu.uniform_float_span(slot,core.pointer_cast<*?u8>(&?spark_points[0]),60,3)": 1
     }
   },
   "src/sky_art.w": {
