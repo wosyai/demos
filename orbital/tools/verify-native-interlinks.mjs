@@ -25,7 +25,8 @@ const expectedPlan=[
  [1,["mission_scene"]],[4,["scene"]],[8,["warning_scene","warning_mission"]],[9,["ship_scene"]],[11,["relay_parts_scene","earth_residency_scene"]],
  [12,["contact_engine"]],[13,["drift_scene"]],[14,["apollo_hand_scene"]],[15,["scene"]],
  ...(consumerFiles[9]?[[2,["flight_runtime"]]]:[]),
- ...(consumerFiles[10]?[[6,["flight_hud_engine"]]]:[])
+ ...(consumerFiles[10]?[[6,["flight_hud_engine"]]]:[]),
+ ...(consumerFiles[11]?[[7,["pointer_runtime"]]]:[])
 ];
 for(const [[slot,names],file] of expectedPlan.map((pair,i)=>[pair,consumerFiles[i]])){
  const consumer=wasm(file);
@@ -40,6 +41,19 @@ for(const [[slot,names],file] of expectedPlan.map((pair,i)=>[pair,consumerFiles[
  assert(new WebAssembly.Instance(consumer,{...makeImports(consumer),...imports}));
  assert.throws(()=>nativeBootInterlinks(document,consumer,slot,new Map),ReferenceError);
  assert.throws(()=>nativeBootInterlinks(document,consumer,slot,new Map([[0,Object.create(null)]])),WebAssembly.LinkError);
+}
+if(consumerFiles[11]){
+ const input=wasm(consumerFiles[11]), sink=makeImports(input),platform=[];
+ sink.pointer_view.event_output=(...args)=>platform.push(args);
+ const pointer=new WebAssembly.Instance(input,{...sink,...nativeBootInterlinks(document,input,7,providers)}).exports;
+ engine._start();engine.select_deck(1);engine.input_clear();engine.input_action(1);pointer._start();
+ assert.equal(engine.input_status()&2,2);
+ pointer.keyboard_route(257,1,2,0,10);
+ assert.deepEqual(platform,[[0,1,0,10]],"keyboard delivery must not return a simulation command to JS");
+ engine.frame_input_alpha(20,1,20);
+ assert.equal(engine.input_status()&2,2,"now is still earlier than the native key's effective tick");
+ engine.frame_input_alpha(20,1,40);
+ assert.equal(engine.input_status()&2,0,"the direct WOSY key export reached the real engine");
 }
 for(const slot of [-1,0,3,100])assert.deepEqual(Object.keys(nativeBootInterlinks(document,wasm(consumerFiles[0]),slot,new Map)),[]);
 console.log(`PASS ${expectedPlan.length} components, ${expectedPlan.reduce((n,[,names])=>n+names.length,0)} exact WOSY-authored namespaces, missing provider/export rejected`);

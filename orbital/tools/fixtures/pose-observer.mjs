@@ -8,10 +8,18 @@ function withObserver(Base, count){
  return class extends Base {
   solve(frame,options={}){
    const joints=Object.fromEntries(sides.slice(0,count).filter(Boolean).map(key=>[key,{}]));
-   const pose=super.solve(frame,{...options,observePose(side,lane,value){
+   const rig=this.rig, native=rig.handPolicy;
+   const report=(side,lane,value)=>{
     const row=joints[sides[side]], names=side<2?arm:leg;
     row[Array.isArray(value)?names[lane]:side<2?'error':'mode']=value;
-   }});
+   };
+   let pose;
+   this.rig={...rig,handPolicy:{...native,solvePose(ports,...args){
+    return native.solvePose({...ports,reportScalar:report,reportVector(side,lane,value){
+     if(side===2)ports.reportVector(side,lane,value);else report(side,lane,value);
+    }},...args.slice(0,-1),true);
+   }}};
+   try{pose=super.solve(frame,options);}finally{this.rig=rig;}
    const {detailedHand,...receipt}=pose;
    return count===5?{...receipt,joints,activeGrip:pose.pressureGrip}:{...receipt,joints,detailedHand};
   }

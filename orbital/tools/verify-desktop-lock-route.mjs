@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {bindPointerIntent} from "../web/browser-boundary.mjs";
+import {bindPointerIntent} from "./fixtures/pointer-fixture.mjs";
 const source=readFileSync(process.argv[2]);
 let actual=[],expected=[];
 const fresh=await bindPointerIntent(source,()=>0,(...f)=>actual.push(["look",...f]),()=>{},()=>0,()=>{},()=>{},(...f)=>actual.push(f));

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindPointerIntent} from '../web/browser-boundary.mjs';
+import {bindPointerIntent} from "./fixtures/pointer-fixture.mjs";
 
 // Raw native event transport. WOSY owns both registrations and counts.
 function createPointerContacts(policy,reportFailure) {

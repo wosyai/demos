@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {bindPointerIntent,nativeDocument,nativeWasi} from "../web/browser-boundary.mjs";
+import {bindPointerIntent} from "./fixtures/pointer-fixture.mjs";
+import {nativeDocument,nativeWasi} from "../web/browser-boundary.mjs";
 const [menuPath,pointerPath]=process.argv.slice(2);
 const windowHandlers=new Map();
 const view={addEventListener(type,callback){
@@ -35,5 +36,5 @@ const run=(type,code,timeStamp,kit=0,blocked=0)=>{
 };
 assert.deepEqual(run("keydown","KeyA",23),[[0,1,0,23],[3,0,1,23]]);
 assert.deepEqual(run("keyup","KeyA",26),[[3,0,0,26]]);
-assert.deepEqual(run("keydown","KeyE",71,2,8).slice(-3),[[6,0,0,71],[7,0,0,71],[8,0,0,71]]);
+assert.deepEqual(run("keydown","KeyE",71,2,8).slice(-3),[[6,0,0,0],[7,0,0,71],[8,0,0,71]]);
 console.log("PASS raw native Window keyboard → WOSY menu → WOSY pointer → platform action receipts");

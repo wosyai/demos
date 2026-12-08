@@ -5,11 +5,15 @@ browser = extern wasm "pointer_view" {
  i32(i32,f64) camera;
  unit(f64,f64,i32,f64) look;
  unit(i32,f64,f64,f64,f64,f64,f64) stick;
- i32(f32,f32,f32,f32,f32,f32) use_ray;
  unit(f64,f64,f64,f64) view;
  unit(f64,f64) pick_point;
  unit(i32,i32,f64,f64) event_output;
  i32() request_pointer_lock;
+};
+runtime=extern wasm "pointer_runtime" {
+ unit(i32,i32,f64) input_key_at;
+ unit() network_release;
+ i32(f32,f32,f32,f32,f32,f32) world_use_ray;
 };
 i32 free_mode=0;
 bool free_moved=false;
@@ -180,7 +184,7 @@ i32(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) presented_ray=fn(x,y,ex
  f64 px=x/ox; f64 py=y/oy;
  f64 xx=r*px-s*py; f64 yy=s*px+r*py;
  f64 qy=c*yy+d; f64 qz=d*yy-c;
- browser.use_ray(core.float_trunc<f32>(ex),core.float_trunc<f32>(ey),core.float_trunc<f32>(ez),
+ runtime.world_use_ray(core.float_trunc<f32>(ex),core.float_trunc<f32>(ey),core.float_trunc<f32>(ez),
   core.float_trunc<f32>(a*xx-b*qz),core.float_trunc<f32>(qy),core.float_trunc<f32>(b*xx+a*qz))
 };
 bool(f64) finite=fn(value){value-value==0.0};
@@ -320,12 +324,12 @@ unit(i32,i32,i32,i32,f64) keyboard_route=fn(packet,down,phase,repeated,event_at)
  i32 result=keyboard_dispatch(packet,down);
  i32 key=result&15;
  i32 action=result>>4;
- if(action==1){browser.event_output(3,key,1.0,event_at);};
- if(action==2){browser.event_output(3,key,0.0,event_at);};
+ if(action==1){runtime.input_key_at(key,1,event_at);};
+ if(action==2){runtime.input_key_at(key,0,event_at);};
  if(action==3&&pointer_opener(key,phase)!=0){browser.event_output(0,1,0.0,event_at);};
  if(action==4){browser.event_output(4,1,core.sint_to_float<f64>(repeated),event_at);};
  if(action==5){browser.event_output(5,0,0.0,event_at);};
- if(action==6){browser.event_output(6,0,0.0,event_at);browser.event_output(7,0,0.0,event_at);browser.event_output(8,0,0.0,event_at);};
+ if(action==6){runtime.network_release();browser.event_output(7,0,0.0,event_at);browser.event_output(8,0,0.0,event_at);};
 };
 i32(i32,i32) fixture_effect=fn(active,playing){if(active!=0&&playing!=0){1}else{0}};
 i32(i32,i32,i32) free_admit=fn(active,duplicate,mouse){

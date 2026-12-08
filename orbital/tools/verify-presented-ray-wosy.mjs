@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindPointerIntent} from '../web/browser-boundary.mjs';
+import {bindPointerIntent} from "./fixtures/pointer-fixture.mjs";
 import {screenRay} from './fixtures/presented-ray-before.mjs';
 const bytes=readFileSync(process.env.ORBITAL_POINTER_WASM??new URL('../components/pointer/.wosy/artifacts/pointer/dev/main/main',import.meta.url));
 export async function bindPresentedRay(engine){

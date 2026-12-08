@@ -1,7 +1,8 @@
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {bindPointerIntent,bindSceneRenderPolicy} from '../web/browser-boundary.mjs';
+import {bindPointerIntent} from "./fixtures/pointer-fixture.mjs";
+import {bindSceneRenderPolicy} from "../web/browser-boundary.mjs";
 import {screenRay} from './fixtures/presented-ray-before.mjs';
 
 const source=readFileSync(process.argv[2]??new URL('../web/host.mjs',import.meta.url),'utf8');

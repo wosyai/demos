@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {bindPointerIntent} from "../web/browser-boundary.mjs";
+import {bindPointerIntent} from "./fixtures/pointer-fixture.mjs";
 const output=[];
 const pointer=await bindPointerIntent(readFileSync(process.argv[2]),()=>0,()=>{},()=>{},()=>0,()=>{},()=>{},(...receipt)=>output.push(receipt));
 const wheel=(overrides,expected)=>{

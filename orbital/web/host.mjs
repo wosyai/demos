@@ -806,10 +806,10 @@ const inputReceipts=[
  command=>menuDOM.imports.native_document.event_effect(command),
  (command,value,time)=>gesture(command,value,time),
  (command,value)=>applyLens(engine.interface_lens(command,value)),
- (command,value,time)=>engine.input_key_at(command,value,time),
+ ,
  (command,value,time)=>dispatchCoast(command,Boolean(value),time),
  ()=>useNearbyEquipment(),
- ()=>engine.network_release(),
+ ,
  ()=>updateNetworkHud(),
  ()=>updateNetworkTouch(),
  id=>canvas.setPointerCapture(id),
@@ -1077,11 +1077,12 @@ try{
   ...markerDOM.imports,...markerRecord.imports,marker_out:{frame:syncMarkerFrame}
  },exports=>{markerPolicy=exports;markerDOM.attach(exports.memory);});
  flightHud=await createFlightHud(await modules.bytes(6),producers);
- pointerPolicy=await bindPointerIntent(await modules.bytes(7),gesture,(dx,dy,kind,at)=>{
+ const pointerModule=await modules.module(7);
+ pointerPolicy=await bindPointerIntent(pointerModule,gesture,(dx,dy,kind,at)=>{
   if(kind===2){engine.tick(0,0,dx,dy);invalidate();}
   else if(kind===1)engine.input_pointer_at(dx,dy,1,at);
   else engine.input_pointer_at(dx,dy,0,at);
- },applyThumb,engine.world_use_ray,(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;},(effect,...facts)=>inputReceipts[effect](...facts),requestDesktopLock);
+ },applyThumb,nativeBootInterlinks(document,pointerModule,7,producers),(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;},(effect,...facts)=>inputReceipts[effect](...facts),requestDesktopLock);
  syncDesktopHint();
  requireNativeFunctions(engine,timingTrace.text(startup.flight_engine_contract));
  const handModule=await modules.module(14);

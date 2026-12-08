@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bindPointerIntent,bindSceneRenderPolicy,equipmentPicker} from '../web/browser-boundary.mjs';
+import {bindPointerIntent} from "./fixtures/pointer-fixture.mjs";
+import {bindSceneRenderPolicy,equipmentPicker} from "../web/browser-boundary.mjs";
 
 const wasm=readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
 const policy=await bindSceneRenderPolicy(wasm);

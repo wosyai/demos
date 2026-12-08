@@ -322,9 +322,9 @@ export function nativeBrowserEvent(){
  }};
 }
 // Pointer events are raw browser facts and semantic ownership stays with WOSY.
-export async function bindPointerIntent(bytes,camera,look,stick,useRay,view,pickPoint,eventOutput=()=>{throw new Error("Native input receipt sink unavailable");},requestLock=()=>{throw new Error("Native pointer lock capability unavailable");}){
+export async function bindPointerIntent(module,camera,look,stick,links,view,pickPoint,eventOutput,requestLock){
  const events=nativeBrowserEvent();
- const wasm=(await WebAssembly.instantiate(bytes,{...events.imports,pointer_view:{camera,look,stick,use_ray:useRay,view,pick_point:pickPoint??(()=>{}),event_output:eventOutput,request_pointer_lock:requestLock},wasi_snapshot_preview1:nativeWasi("Pointer controls")})).instance.exports;
+ const wasm=(await WebAssembly.instantiate(module,{...links,...events.imports,pointer_view:{camera,look,stick,view,pick_point:pickPoint,event_output:eventOutput,request_pointer_lock:requestLock},wasi_snapshot_preview1:nativeWasi("Pointer controls")})).exports;
  wasm._start();
  return {...wasm,observe:events.observe};
 }
@@ -2064,7 +2064,6 @@ export function bindAvatarRig(instance, read, handPolicy, scenePolicy){
 function resolvePose(suit,frame,options,stock){
  const {rig,palette}=suit;
  const legPackets=[],stylePackets=[];
- const report=options.observePose;
  let contact,controls,routeStyle,plume,helmetForward;
  const profile=side=>suit.mmuGrip[side],knuckles=side=>suit.knuckles[side];
  const readers=[
@@ -2124,14 +2123,10 @@ function resolvePose(suit,frame,options,stock){
    ];
    operations[kind]();
   },
-  reportVector(side,lane,row){
-   if(side===2){helmetForward=row;return;}
-   report?.(side,lane,row);
-  },
-  reportScalar:report
+  reportVector(side,_lane,row){if(side===2)helmetForward=row;}
  };
  const option=rig.handPolicy.contactOption(options.contact!==undefined,options.contact!==null);
- const flags=rig.handPolicy.solvePose(ports,palette,stock,option,options.wrist!=null,options.gripForward!=null,frame.length,typeof report==="function");
+ const flags=rig.handPolicy.solvePose(ports,palette,stock,option,options.wrist!=null,options.gripForward!=null,frame.length,false);
  const pressureGrip=rig.handPolicy.pressureGrip(stock,flags);
  if(stock)suit.skin(suit.globals,suit.joints,palette);
  return {palette,detailedHand:!stock&&Boolean(flags&1),pressureGrip,helmetForward,plume};
