@@ -519,6 +519,23 @@ unit(i32,i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64) telemetry_world=fn(active,
  telemetry_packet(active,entry,eva,far,status,speed,propellant,capacity,oxygen,altitude,rate,warp);
  visor_telemetry(active,entry,eva,far,status,speed,propellant,capacity,oxygen,altitude,rate,warp);
 };
+menu_flight_engine=extern wasm "menu_flight_engine" {
+ f64(i32) flight_record_value;
+ f64(i32) hud_record_value;
+ f32(i32) network_status;
+ f32(i32) entry_flow;
+ i32(i32) camera_mode;
+ i32() kit_status;
+ i32() input_status;
+};
+i32(i32) menu_hud_integer=fn(i){core.float_to_sint_trunc<i32>(menu_flight_engine.hud_record_value(i))};
+i32(i32) menu_flight_integer=fn(i){core.float_to_sint_trunc<i32>(menu_flight_engine.flight_record_value(i))};
+unit(i32,i32) telemetry_observed=fn(active,far){
+ telemetry_world(active,if(menu_hud_integer(3)==1){1}else{0},if(menu_flight_integer(15)==1){1}else{0},far,
+  menu_hud_integer(7),menu_flight_engine.hud_record_value(0),menu_flight_engine.flight_record_value(31),
+  core.float_extend<f64>(menu_flight_engine.network_status(4)),core.float_extend<f64>(menu_flight_engine.network_status(0)),
+  menu_flight_engine.flight_record_value(28),core.float_extend<f64>(menu_flight_engine.entry_flow(5)),menu_flight_engine.flight_record_value(30));
+};
 i32(i32,i32,i32,i32,i32,i32,i32,i32,f64,f64) held_telemetry_packet=fn(coarse,first,active,held,left,right,width,height,phase,model){
  i32 existing=held_hud_packet(coarse,first,active,held,left,right,width,height);
  if(coarse==1&&first==1&&active==1&&width>=260&&width<650&&height>=550&&width<height&&phase==7.0&&(model==1.0||model==6.0)){
@@ -739,6 +756,11 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) flight_document_update=fn(a
  flight_hide("entry-keys",1-(buttons>>2&1));
  flight_hide("flight-keys",1-(buttons>>3&1));
  buttons
+};
+i32(i32,i32,i32,i32,i32) flight_document_observed=fn(active,playing,has_suit,display,flags){
+ flight_document_update(active,playing,menu_hud_integer(3),menu_flight_integer(29),
+  if(menu_flight_integer(15)==1){1}else{0},has_suit,menu_flight_engine.camera_mode(0),menu_hud_integer(22),
+  menu_flight_engine.kit_status(),menu_flight_engine.input_status(),display,flags)
 };
 i32 relay_load_state=0;
 i32(bool) relay_load_begin=fn(retry){

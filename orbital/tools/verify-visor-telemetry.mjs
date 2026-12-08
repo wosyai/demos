@@ -7,10 +7,18 @@ import {readFileSync} from 'node:fs';
 import {visorNumbers} from './fixtures/visor-telemetry-before.mjs';
 const decoder=new TextDecoder('utf-8',{fatal:true});
 let w,text="",slots=[],ratio=null;
+let facts=[];
+const witness={
+ hud_record_value:i=>i===0?facts[5]:i===3?facts[1]:i===7?facts[4]:0,
+ flight_record_value:i=>i===15?facts[2]:i===28?facts[9]:i===30?facts[11]:i===31?facts[6]:0,
+ network_status:i=>Math.fround(i===4?facts[7]:facts[8]),
+ entry_flow:i=>{assert.equal(i,5);return Math.fround(facts[10]);},
+ camera_mode:()=>0,kit_status:()=>0,input_status:()=>0
+};
 const read=(p,n)=>decoder.decode(new Uint8Array(w.memory.buffer,p,n));
 w=(await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{
  ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:isolatedMenuDocument(),menu_view:{text(_i,_k,p,n){text+=read(p,n);},integer(i){text+=String(i);}},
- menu_layout_view:{rect(){}},
+ menu_flight_engine:witness,menu_layout_view:{rect(){}},
  telemetry_view:{text(i,p,n){slots[i]+=read(p,n);},integer(i,n){slots[i]+=String(n);},fuel_ratio(n){ratio=n;}}
 })).instance.exports;
 w._start();
@@ -43,3 +51,18 @@ for(const [field,label] of [[4,"Helmet systems starting."],[5,"Flight systems on
  text="";w.opening_copy(0,field);assert.equal(text,"");
  w.opening_copy(1,field);assert.equal(text,label);
 }
+
+let observedWorld=0;
+function telemetryCapture(fn){
+ text="";slots=Array(7).fill("");ratio=null;
+ fn();
+ return [text,[...slots],ratio];
+}
+for(const active of [0,1])for(const entry of [0,1])for(const eva of [0,1])for(const far of [0,1])
+ for(const status of [0,1,6,7,11,14,19,22])for(const speed of [0,2.19,54.05,1059.82])
+ for(const warp of [0,1,120]){
+  facts=[active,entry,eva,far,status,speed,44.125,Math.fround(50.11),Math.fround(187.29),428000,Math.fround(-350.5),warp];
+  assert.deepEqual(telemetryCapture(()=>w.telemetry_observed(active,far)),telemetryCapture(()=>w.telemetry_world(...facts)));
+  observedWorld++;
+ }
+console.log("PASS native engine-derived telemetry displays exactly the same text and fuel ratio",observedWorld);

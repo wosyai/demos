@@ -21,7 +21,7 @@ const nativeMission=wasm(consumerFiles[0]);
 const mission=new WebAssembly.Instance(nativeMission,{...makeImports(nativeMission),
  ...nativeBootInterlinks(document,nativeMission,1,new Map([[0,engine]]))}).exports;
 const menuModule=consumerFiles[12]?wasm(consumerFiles[12]):null;
-const menu=menuModule?new WebAssembly.Instance(menuModule,makeImports(menuModule)).exports:{coast_command(){return 0;}};
+const menu=menuModule?new WebAssembly.Instance(menuModule,{...makeImports(menuModule),...nativeBootInterlinks(document,menuModule,3,new Map([[0,engine]]))}).exports:{coast_command(){return 0;}};
 const providers=new Map([[0,engine],[1,mission],[3,menu]]);
 const expectedPlan=[
  [1,["mission_scene"]],[4,["scene"]],[8,["warning_scene","warning_mission"]],[9,["ship_scene"]],[11,["relay_parts_scene","earth_residency_scene"]],
@@ -29,9 +29,10 @@ const expectedPlan=[
  ...(consumerFiles[9]?[[2,["flight_runtime","flight_menu"]]]:[]),
  ...(consumerFiles[10]?[[6,["flight_hud_engine"]]]:[]),
  ...(consumerFiles[11]?[[7,["pointer_runtime"]]]:[]),
- ...(consumerFiles[13]?[[17,["render_scene_engine","render_scene_cargo","render_scene_parts","render_scene_pointer","render_scene_menu"]]]:[])
+ ...(consumerFiles[13]?[[17,["render_scene_engine","render_scene_cargo","render_scene_parts","render_scene_pointer","render_scene_menu"]]]:[]),
+ ...(consumerFiles[12]?[[3,["menu_flight_engine"]]]:[])
 ];
-for(const [[slot,names],file] of expectedPlan.map((pair,i)=>[pair,consumerFiles[pair[0]===17?13:i]])){
+for(const [[slot,names],file] of expectedPlan.map((pair,i)=>[pair,consumerFiles[pair[0]===17?13:pair[0]===3?12:i]])){
  const consumer=wasm(file);
  const imports=nativeBootInterlinks(document,consumer,slot,providers);
  assert.deepEqual(Object.keys(imports),names);
@@ -60,5 +61,5 @@ if(consumerFiles[11]){
  engine.frame_input_alpha(20,1,40);
  assert.equal(engine.input_status()&2,0,"the direct WOSY key export reached the real engine");
 }
-for(const slot of [-1,0,3,100])assert.deepEqual(Object.keys(nativeBootInterlinks(document,wasm(consumerFiles[0]),slot,new Map)),[]);
+for(const slot of [-1,0,100])assert.deepEqual(Object.keys(nativeBootInterlinks(document,wasm(consumerFiles[0]),slot,new Map)),[]);
 console.log(`PASS ${expectedPlan.length} components, ${expectedPlan.reduce((n,[,names])=>n+names.length,0)} exact WOSY-authored namespaces, missing provider/export rejected`);

@@ -626,25 +626,20 @@ function dispatchCoast(request,repeated,time){
 function hud(){
  if(!canPlay())return;
 
- const eva=frame[15]===1;
  engine.hud_view();
- const [speed,,,isEntry,,,,flightStatus]=hudRow;
- const {w,observe}=flightHud, r=hudRow, kit=engine.kit_status(), play=+!menuPaused();
+ const {w,observe}=flightHud,play=+!menuPaused();
  const [copy,flags,display,redraw,burn,telemetry,drift,driftAngle]=observe(active,coarseShadow);
  if(redraw)invalidate();
 
- menuPolicy.flight_document_update(+active,play,isEntry,frame[29],
-   +eva,+Boolean(apolloBody),engine.camera_mode(0),r[22],kit,engine.input_status(),display,flags);
+ menuPolicy.flight_document_observed(active,play,!!apolloBody,display,flags);
  menuPolicy.secondary_document_packet(secondaryInput(0),Number(interceptionPointerCaptured()),+active);
  startup.flight_coast_reconcile(active,play);
 
 
  visorBurn=!!burn;
  w.flight_document_display(display,flags,drift,driftAngle);
- const facts=[+active,+(isEntry===1),+eva,telemetry,
-    flightStatus,speed,frame[31],engine.network_status(4),engine.network_status(0),frame[28],engine.entry_flow(5),frame[30]];
  visualTelemetrySlots.fill("");visualFuelRatio=null;
- menuDOM.renderProvidedText(menuString("telemetry_world",...facts).text,menuPolicy.flight_readout_document);
+ menuDOM.renderProvidedText(menuString("telemetry_observed",active,telemetry).text,menuPolicy.flight_readout_document);
  const [state,speedLabel,altitude,fuel,capacity,oxygen,other]=visualTelemetrySlots;
  visualTelemetry={state,speed:speedLabel||null,altitude:altitude||null,fuel:fuel||null,capacity:capacity||null,
    oxygen:oxygen||null,other,fuelRatio:visualFuelRatio};

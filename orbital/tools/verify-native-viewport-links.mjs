@@ -17,7 +17,7 @@ const make=()=>{
 const observed=make(),explicit=make();
 const provider=new Map([[0,observed.wasm]]);
 const menuSource=new WebAssembly.Module(readFileSync(menuFile));
-const makeMenu=()=>{
+const makeMenu=engine=>{
  const globals={};const sent=[];let wasm;
  for(const {module,name} of WebAssembly.Module.imports(menuSource)){
   (globals[module]??={})[name]=(...args)=>{
@@ -28,10 +28,11 @@ const makeMenu=()=>{
    return 0;
   };
  }
+ Object.assign(globals,nativeWasmInterlinks(menuSource,[["menu_flight_engine",0]],new Map([[0,engine]])));
  wasm=new WebAssembly.Instance(menuSource,globals).exports;
  wasm._start();return {wasm,sent};
 };
-const uiNative=makeMenu(),uiPrior=makeMenu();
+const uiNative=makeMenu(observed.wasm),uiPrior=makeMenu(explicit.wasm);
 provider.set(3,uiNative.wasm);
 const receiver=await bindLive(parts,nativeWasmInterlinks(parts,[["relay_parts_scene",0],["earth_residency_scene",0]],provider));
 const oracle=await bindExplicit(explicit.wasm,parts);
@@ -120,6 +121,16 @@ for(const size of [[390,820],[1280,720],[2560,1440]])for(const zoom of [1,1.5,2.
    assert.equal(render.visorObserved(active,playing,1,coarse,...size),visor);
    assert.equal(render.visibilityObserved(active,playing,1,foreground,0,1,1,1),
     receiver.sceneVisibility(active,playing,1,foreground,0,1,1,1,oldEngine.camera_mode(0)));
+  }
+  for(const [active,playing,body,display,flags,far] of [[0,0,0,0,0,0],[1,1,1,1,64,0],[1,0,0,2,32,1]]){
+   const f=i=>oldEngine.flight_record_value(i),h=i=>oldEngine.hud_record_value(i);
+   assert.equal(uiNative.wasm.flight_document_observed(active,playing,body,display,flags),
+    uiPrior.wasm.flight_document_update(active,playing,h(3),f(29),Number(f(15)===1),body,oldEngine.camera_mode(0),h(22),oldEngine.kit_status(),oldEngine.input_status(),display,flags));
+   assert.deepEqual(uiNative.sent.splice(0),uiPrior.sent.splice(0));
+   uiNative.wasm.telemetry_observed(active,far);
+   uiPrior.wasm.telemetry_world(active,Number(h(3)===1),Number(f(15)===1),far,h(7),h(0),f(31),
+    oldEngine.network_status(4),oldEngine.network_status(0),f(28),oldEngine.entry_flow(5),f(30));
+   assert.deepEqual(uiNative.sent.splice(0),uiPrior.sent.splice(0));
   }
   assert.equal(render.scannerObserved(0,1,1,1),0);
   render.lensApply(zoom);
