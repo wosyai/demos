@@ -539,6 +539,8 @@ bool frame_visible=false;
 scene_runtime=extern wasm "render_scene_engine" {
  f64(i32) visual_record_value;
  f64(i32) hud_record_value;
+ unit(i32) avatar_station_grip;
+ f64(i32) avatar_station_value;
  f64(i32) flight_record_value;
  i32(i32,i32,i32,i32,i32) draw_plan;
  unit(f64,f64,f64,i32) project_viewport;
@@ -1338,11 +1340,12 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) scene_plan_observed=fn(viewport,sha
  scene_plan(viewport,shadow,scene_runtime.visual_record_value(58),model,practical,sky,wall,relay,effect_cargo.relay_rock_visible(),sparks,if(effect_cargo.relay_spark_state(-2)==1.0){1}else{0},power,cargo_art,
   if(effect_cargo.cargo_render_value(9)!=0.0){1}else{0})
 };
-unit(f64,f64,i32,i32,i32,i32,i32,i32) scene_station_observed=fn(lo,hi,practical,sky,passes,playing,detailed,finish){
+unit(f64,f64,i32,i32,i32,i32,i32,i32,i32) scene_station_observed=fn(lo,hi,practical,sky,passes,playing,detailed,finish,emit_grip){
+ scene_runtime.avatar_station_grip(emit_grip);
  scene_station_commands(lo,hi,practical,sky,scene_runtime.visual_record_value(49),scene_runtime.visual_record_value(50),
   scene_runtime.visual_record_value(51),scene_runtime.visual_record_value(52),passes,
-  station_contact.float_at(0),station_contact.float_at(1),station_contact.float_at(2),station_contact.float_at(3),
-  station_contact.float_at(12),station_contact.float_at(4),playing,scene_runtime.visual_record_value(20),
+  scene_runtime.avatar_station_value(0),scene_runtime.avatar_station_value(1),scene_runtime.avatar_station_value(2),scene_runtime.avatar_station_value(3),
+  scene_runtime.avatar_station_value(12),scene_runtime.avatar_station_value(4),playing,scene_runtime.visual_record_value(20),
   core.float_to_sint_trunc<i32>(effect_cargo.cargo_render_value(10)),scene_runtime.visual_record_value(10),
   detailed,scene_material(4,0),finish);
 };

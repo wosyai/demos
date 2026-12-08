@@ -498,11 +498,7 @@ unit(i32,i32,i32,f64,f64,f64,f64) rail_hand=fn(known,rail,refit,reach,theta,radi
     HandFit result=fit_hand(matrix,c,vector(5,0),known!=0,rail,refit!=0,reach);
     if(result.shifted){out.shift(result.delta.x,result.delta.y,result.delta.z);};
 };
-i32(f64,f64,i32,f64,f64) rail_valid=fn(eva,entry,apollo,stage,leg){
-    if(eva==1.0&&entry!=1.0){if(apollo==0){1}else{
-        if(leg==0.0&&stage==0.0){2}else{if(leg!=0.0||stage>=5.0){3}else{1}}
-    }}else{0}
-};
+i32(f64,f64,i32,f64,f64) rail_valid=fn(eva,entry,apollo,stage,leg){rig.rail_valid(eva,entry,apollo,stage,leg)};
 rig_frame=extern wasm "native_numeric_record" {f64(i32) number_at;i32(i32) present;};
 rig_result=extern wasm "apollo_rig_record" {unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64) lanes;};
 f64(i32) rig_number=fn(i){rig_frame.number_at(i)};

@@ -436,14 +436,14 @@ function render(alpha) {
  if(cachedBackdrop===null)return false;
  sceneRender.withNativePort(mainSurfacePort,sceneRender.mainDepth);bind(scene);
  bindEquipment(gl,scene,flightInputLive(),sceneRender);
- const rawGrip=avatarRig.stationGripPacket(pose),grip=avatarRig.stationGripContact(rawGrip);
  stationTextures[0]=shadowTexture;stationTextures[1]=surfaceTexture;
  if(!stationPort){
   stationPort=nativeWebGLPort(gl,scene.p,[],stationTextures);
   sceneRender.withNativePort(stationPort,sceneRender.stationLocations);
  }
- sceneRender.withContact(stationPort,rawGrip,sceneRender.stationObserved,...depthClip,+upgradedPractical,+upgradedSky,
-  passes,canPlay(),detailed,+stationFinish);
+ sceneRender.withNativePort(stationPort,sceneRender.stationObserved,...depthClip,+upgradedPractical,+upgradedSky,
+  passes,canPlay(),detailed,+stationFinish,+Boolean(body));
+ const grip=body?avatarRig.stationGripContact(rigRow):null;
  let suitPose=pose,suitOptions=null;
  const pick=sceneRender.pickObserved(active,!!engine.network_shape);
  sceneRender.executeColor(passes,Number(appleVisible),Number(Boolean(body)),pick,appleElapsed,command=>{

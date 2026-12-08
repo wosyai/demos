@@ -110,11 +110,20 @@ unit(i32) send=fn(n){unsafe {bridge.avatar_rig(core.pointer_cast<*?u8>(&?packet[
 unit(u64,Vec) write_vec=fn(i,value){
     packet[i]=value.x;packet[i+1]=value.y;packet[i+2]=value.z;
 };
-unit(f64,f64,f64,f64,f64,f64,f64,f64,i32) publish_grip=fn(ex,ey,ez,ax,ay,az,weight,stage,valid){
+i32(f64,f64,i32,f64,f64) rail_valid=fn(eva,entry,apollo,stage,leg){
+    if(eva==1.0&&entry!=1.0){if(apollo==0){1}else{
+        if(leg==0.0&&stage==0.0){2}else{if(leg!=0.0||stage>=5.0){3}else{1}}
+    }}else{0}
+};
+f64[16] grip_record=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
+unit(u64,Vec) write_grip_vec=fn(i,value){
+    grip_record[i]=value.x;grip_record[i+1]=value.y;grip_record[i+2]=value.z;
+};
+unit(f64,f64,f64,f64,f64,f64,f64,f64,i32) compute_grip=fn(ex,ey,ez,ax,ay,az,weight,stage,valid){
     Grip contact=grip(v(ex,ey,ez),v(ax,ay,az),weight,stage,valid>=1&&valid<=3,valid==2);
-    packet[0]=if(contact.active){1.0}else{0.0};
+    grip_record[0]=if(contact.active){1.0}else{0.0};
     if(contact.active){
-        write_vec(1,contact.center);packet[4]=contact.radius;packet[5]=contact.theta;
+        write_grip_vec(1,contact.center);grip_record[4]=contact.radius;grip_record[5]=contact.theta;
         Vec at=if(valid==3){
             Vec delta=sub(contact.wrist,contact.center);
             Vec outward=normalized(v(0.0,delta.y,delta.z));
@@ -122,10 +131,15 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,i32) publish_grip=fn(ex,ey,ez,ax,ay,az,weig
             f64 along=if(stage>=5.0){0.0}else{-0.112};
             add(contact.wrist,add(mul(outward,skin_gap),v(along,0.0,0.0)))
         }else{contact.wrist};
-        write_vec(6,at);write_vec(9,contact.inward);packet[12]=contact.progress;
-        write_vec(13,cross(contact.inward,v(-1.0,0.0,0.0)));
+        write_grip_vec(6,at);write_grip_vec(9,contact.inward);grip_record[12]=contact.progress;
+        write_grip_vec(13,cross(contact.inward,v(-1.0,0.0,0.0)));
     };
-    send(16);
+};
+f64(i32) grip_value=fn(lane){if(lane>=0&&lane<16){grip_record[core.int_extend<u64>(lane)]}else{0.0}};
+unit() send_grip=fn{unsafe{bridge.avatar_rig(core.pointer_cast<*?u8>(&?grip_record[0]),16);};};
+unit(f64,f64,f64,f64,f64,f64,f64,f64,i32) publish_grip=fn(ex,ey,ez,ax,ay,az,weight,stage,valid){
+ compute_grip(ex,ey,ez,ax,ay,az,weight,stage,valid);
+ send_grip();
 };
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,i32) publish_approach=fn(rx,ry,rz,cx,cy,cz,wx,wy,wz,progress,weight,radius,releasing){
     Grip contact={.active=true;.center=v(cx,cy,cz);.radius=radius;.theta=0.0;.wrist=v(wx,wy,wz);.inward=v(0.0,0.0,0.0);.progress=progress;};

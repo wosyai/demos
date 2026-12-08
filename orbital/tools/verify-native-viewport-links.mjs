@@ -6,13 +6,15 @@ import {bindRelayParts as bindExplicit,cargoFixture,namedDebrisFixture} from "./
 const [engineFile,relayFile,pointerFile,renderFile,meshFile,menuFile]=process.argv.slice(2);
 const game=new WebAssembly.Module(readFileSync(engineFile)), parts=new WebAssembly.Module(readFileSync(relayFile));
 const make=()=>{
- const imports={};let visual,wasm;
+ const imports={};let state,visual,rigPacket,rigReceipts=0,wasm;
  for(const {module,name} of WebAssembly.Module.imports(game)){
-  (imports[module]??={})[name]=name==="visual"?(p,n)=>{visual=new Float64Array(wasm.memory.buffer,p,n).slice();}:()=>0;
+  (imports[module]??={})[name]=name==="visual"?(p,n)=>{visual=new Float64Array(wasm.memory.buffer,p,n).slice();}:
+   name==="frame"?(p,n)=>{state=new Float32Array(wasm.memory.buffer,p,n).slice();}:
+   name==="avatar_rig"?(p,n)=>{rigPacket=new Float64Array(wasm.memory.buffer,p,n).slice();rigReceipts++;}:()=>0;
  }
  wasm=new WebAssembly.Instance(game,imports).exports;
  wasm._start();wasm.select_deck(1);
- return {wasm,row:()=>visual};
+ return {wasm,row:()=>visual,rig:()=>[rigPacket,rigReceipts],state:()=>state};
 };
 const observed=make(),explicit=make();
 const provider=new Map([[0,observed.wasm]]);
@@ -340,3 +342,28 @@ for(const deck of [0,1,2])for(const active of [0,1])for(const playing of [0,1]){
  }
 }
 console.log(`PASS ${linkedRelay} direct native relay activity, availability and DOM display states`);
+
+let gripChecks=0,heldGrip=0;
+for(const deck of [0,1,2])for(const view of [0,1,2]){
+ const engine=observed.wasm;engine.select_deck(deck);engine.tick(0,0,0,0);
+ for(let i=0;i<350;i++){
+  const state=observed.state();
+  engine.tick(1/60,state[9]!==0||state[10]===1?64:260,0,0);
+  if(i%7!==0)continue;
+  engine.project_viewport(.7,390,844,view);
+  const camera=observed.row();
+  const rail=Number(camera[15]===1&&camera[29]!==1);
+  engine.avatar_grip(...[0,1,2,12,13,14,8,19].map(field=>camera[field]),rail);
+  const [old,calls]=observed.rig();
+  engine.avatar_station_grip(0);
+  assert.equal(observed.rig()[1],calls,"shader-only draw must not materialize a grip in JS");
+  assert.deepEqual(Float64Array.from({length:16},(_,lane)=>engine.avatar_station_value(lane)),old);
+  engine.avatar_station_grip(1);
+  assert.equal(observed.rig()[1],calls+1);
+  assert.deepEqual(observed.rig()[0],old);
+  heldGrip+=Number(old[0]!==0);
+  gripChecks++;
+ }
+}
+assert(heldGrip>0);
+console.log(`PASS ${gripChecks} exact real-engine grip samples, ${heldGrip} active; shader-only draws do not copy the rig to JS`);

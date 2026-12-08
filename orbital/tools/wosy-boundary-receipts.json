@@ -352,6 +352,7 @@
       "bridge.avatar_rig"
     ],
     "transfers": {
+      "bridge.avatar_rig(core.pointer_cast<*?u8>(&?grip_record[0]),16)": 1,
       "bridge.avatar_rig(core.pointer_cast<*?u8>(&?mmu_grasps[0]),44)": 1,
       "bridge.avatar_rig(core.pointer_cast<*?u8>(&?packet[0]),n)": 1
     }

@@ -21,6 +21,13 @@ render_policy = namespace orbital "render_budget.w";
 sky_art = namespace orbital "sky_art.w";
 avatar_kinematics = namespace orbital "avatar_kinematics.w";
 unit(f64,f64,f64,f64,f64,f64,f64,f64,i32) avatar_grip=fn(ex,ey,ez,ax,ay,az,weight,stage,valid){avatar_kinematics.publish_grip(ex,ey,ez,ax,ay,az,weight,stage,valid);};
+unit(i32) avatar_station_grip=fn(want_suit){
+ i32 rail=avatar_kinematics.rail_valid(presentation[15],presentation[29],0,presentation[19],presentation[16]);
+ avatar_kinematics.compute_grip(presentation[0],presentation[1],presentation[2],presentation[12],
+  presentation[13],presentation[14],presentation[8],presentation[19],rail);
+ if(want_suit!=0){avatar_kinematics.send_grip();};
+};
+f64(i32) avatar_station_value=fn(lane){avatar_kinematics.grip_value(lane)};
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,i32) avatar_approach=fn(rx,ry,rz,cx,cy,cz,wx,wy,wz,progress,weight,radius,releasing){avatar_kinematics.publish_approach(rx,ry,rz,cx,cy,cz,wx,wy,wz,progress,weight,radius,releasing);};
 unit(f64,f64,f64,f64) avatar_facing=fn(by,bp,hy,hp){avatar_kinematics.publish_facing(by,bp,hy,hp);};
 unit(f64,f64,f64,f64,f64) avatar_mmu=fn(lx,ly,rx,ry,mmu_reach){avatar_kinematics.publish_mmu(lx,ly,rx,ry,mmu_reach);};
