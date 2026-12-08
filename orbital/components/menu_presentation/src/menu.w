@@ -156,12 +156,29 @@ view = extern wasm "menu_view" { unsafe unit(i32,i32,*?u8,u32) text; unit(i32) i
 i32 slot=0;
 i32 part=0;
 bool record_interface_rows=false;
+# OWNERSHIP: Interface text below comes only from authored static literals.
+# OWNERSHIP: The browser consumes the lengths and spans synchronously.
+struct copy SurfaceText { *?u8 data; u32 length; }
+SurfaceText empty_surface_text={.data=null;.length=0;};
+SurfaceText[54] retained_surface_text=[empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text,empty_surface_text];
+bool capture_surface_text=false;
+unit(i32) reset_surface_text=fn(lane){
+ if(lane<54){retained_surface_text[core.int_extend<u64>(lane)]=empty_surface_text;reset_surface_text(lane+1);};
+};
+unit(i32) interface_capture_text=fn(enabled){
+ if(enabled!=0){reset_surface_text(0);};
+ capture_surface_text=enabled!=0;
+};
 bool interface_document_copy=false;
 bool zoom_document_copy=false;
 i32 interface_rows=0;
 unit(std.utf8) emit=fn(s){
  if(record_interface_rows&&slot>0){interface_rows=interface_rows|(1<<slot);};
- unsafe {view.text(slot,part,s.data,core.int_trunc<u32>(s.length));};
+ if(capture_surface_text){
+  if(slot>=0&&slot<18&&part>=0&&part<3){
+   retained_surface_text[core.int_extend<u64>(slot*3+part)]={.data=s.data;.length=core.int_trunc<u32>(s.length);};
+  };
+ }else{unsafe{view.text(slot,part,s.data,core.int_trunc<u32>(s.length));};};
  if(zoom_document_copy){unsafe{flight_document.stage_text(0,1,s.data,core.int_trunc<u32>(s.length));};};
  if(interface_document_copy){interface_stage(slot,part,s);};
 
@@ -357,7 +374,15 @@ surface=extern wasm "menu_surface_view" {
  f64(i32,i32) motion_field;
  unit(f64,f64,f64,f64) position;
  unit(f64,f64,f64,f64) panel;
+ unsafe unit(i32,*?u8,u32) text;
  unit(i32,i32,f64,f64,f64,f64,i32,i32,i32,f64,f64) row;
+};
+unit(i32,i32) surface_text=fn(address,lane){
+ if(address>=0&&address<18&&lane<3){
+  SurfaceText span=retained_surface_text[core.int_extend<u64>(address*3+lane)];
+  if(span.length!=0){unsafe{surface.text(lane,span.data,span.length);};};
+  surface_text(address,lane+1);
+ };
 };
 unit(i32,i32,f64,f64) surface_row=fn(address,style,origin_x,origin_y){
  i32 kind=style&7;
@@ -371,6 +396,7 @@ unit(i32,i32,f64,f64) surface_row=fn(address,style,origin_x,origin_y){
   i32 motion=style>>7;
   f64 dx=if(motion==0){0.0}else{surface.motion_field(motion-1,0)};
   f64 dy=if(motion==0){0.0}else{surface.motion_field(motion-1,1)};
+  surface_text(address,0);
   surface.row(address,kind,x,y,w,h,focus,hover,style,dx,dy);
  };
 };
@@ -409,7 +435,7 @@ i32(i32,i32,f64,f64,f64,f64,f64,f64,f64,f64) interface_surface_plan=fn(state,hel
   i32 count=interface_row(-1);
   bool panel=(plan&2)!=0;
   layout.InterfaceGeometry geometry=layout.interface_geometry(w,h,l,r,t,b,if(panel){count}else{0});
-  if(panel){layout.R rect=geometry.panel;surface.panel(rect.x,rect.y,rect.w,rect.h);};
+  if(panel){layout.R rect=geometry.panel;surface_text(0,0);surface.panel(rect.x,rect.y,rect.w,rect.h);};
   surface_regular(0,count,state,held,geometry,ox,oy);
   surface_shortcuts(0,state,held,ox,oy);
  };

@@ -38,3 +38,25 @@ for(let photos=0;photos<8;photos++)for(const upgraded of [0,1]){
  assert.deepEqual(observed,expected);
 }
 console.log('PASS WOSY reads exact orbit uniforms from the retained frame across all photo combinations');
+
+const supplied=[],scopeRead=[];
+let plan=-1;
+const live=await bindFixture(bytes,"",globalThis,{render_scene_engine:{
+ sky_plan(...inputs){supplied.push(inputs);return plan;}
+}});
+const expected=await bindFixture(bytes);
+const actualPort={execute(...args){scopeRead.push(args);},query(){return 36053;}};
+const sample=(p,custom,...args)=>p.bindBackdrop(actualPort,custom,()=>scopeRead.push('bound'),...args);
+for(const [w,h] of [[390,844],[1366,780]])for(const photos of [0,1,4,5])for(const upgraded of [0,1]){
+ for(plan of [-1,1,0]){
+  const old=sample(expected,expected.backdropBake,expected.sky(plan,w,h),w,h);
+  const witness=scopeRead.splice(0);
+  const current=sample(live,live.backdropObserved,w,h,upgraded,photos);
+  assert.equal(current,old);
+  assert.deepEqual(scopeRead.splice(0),witness);
+  assert.deepEqual(supplied.pop(),[w,h,upgraded,photos&1,(photos>>2)&1,live.epoch(2)]);
+ }
+ live.epoch(3);
+}
+assert.deepEqual(supplied,[]);
+console.log('PASS 48 linked engine backdrop decisions preserve cache rendering, coverage bits and current sky epoch');

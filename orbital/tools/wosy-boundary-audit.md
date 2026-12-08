@@ -45,7 +45,7 @@ may not.
 
 | Boundary source | Exact purpose and scope |
 | --- | --- |
-| Flight HUD, marker, warning, menu and control ink | Decode selected immutable UTF-8 text synchronously. |
+| Flight HUD, marker, warning, menu and control ink | Decode selected immutable UTF-8 text synchronously. The menu surface keeps fixed descriptors of authored static literals, never an allocated text address; each selected span is decoded synchronously without keeping a Wasm view. |
 | Flight Session trace and opening observation | Copy trace text bytes or decode the typed row's exact selected lanes with the finite presence mask. Neither callback uses retained Wasm views. |
 | Menu visor art and plaque | Copy typed mesh/draw packets, or decode immutable label, color, style and action spans. The copy precedes releasing temporary owners. |
 | Spacecraft | Fill exact fixed typed asset sections from the current asset, and copy only the emitted indexed mesh prefix. |

@@ -539,6 +539,8 @@ bool frame_visible=false;
 scene_runtime=extern wasm "render_scene_engine" {
  f64(i32) visual_record_value;
  f64(i32) hud_record_value;
+ unit(f64,f64,f64,i32) project_viewport;
+ i32(i32,i32,i32,i32,i32,i32) sky_plan;
  unit(f64,f64,f64,i32) quality_plan;
  f64(i32) quality_raster_value;
  i32(i32) camera_mode;
@@ -551,7 +553,14 @@ scene_runtime=extern wasm "render_scene_engine" {
  i32() reentry_visual;
  f64(i32) reentry_record_value;
 };
-surface_input=extern wasm "render_scene_pointer" {f64(f64,f64,f64,f64,f64,f64,f64) viewport_density;};
+surface_input=extern wasm "render_scene_pointer" {
+ f64(f64,f64,f64,f64,f64,f64,f64) viewport_density;
+ i32(f64,i32,i32) render_view_observed;
+};
+i32(f64,i32,i32,i32,i32) scene_project=fn(alpha,w,h,avatar,stock_eye){
+ scene_runtime.project_viewport(alpha,core.sint_to_float<f64>(w),core.sint_to_float<f64>(h),scene_avatar_view(avatar,stock_eye));
+ surface_input.render_view_observed(scene_lens_value(),avatar,stock_eye)
+};
 i32(f64,f64,f64,f64,f64,f64,f64,i32,i32,i32) scene_prepare_surface=fn(css_w,css_h,dpr,max_w,max_h,texture,fbo,full,bound_w,bound_h){
  scene_runtime.quality_plan(css_w,css_h,surface_input.viewport_density(css_w,css_h,dpr,max_w,max_h,texture,fbo),full);
  i32 w=scene_raster_value(0);i32 h=scene_raster_value(1);
@@ -762,6 +771,10 @@ i32(i32,i32,i32) scene_backdrop_bake=fn(plan,w,h){
    scene_sky_commands(1,plan,w,h)
   }
  }
+};
+i32(i32,i32,i32,i32) scene_backdrop_observed=fn(w,h,upgraded,photos){
+ i32 previous=scene_runtime.sky_plan(w,h,upgraded,photos&1,(photos>>2)&1,scene_epoch(2));
+ scene_backdrop_bake(scene_sky(previous,w,h),w,h)
 };
 unit(i32,i32) scene_backdrop_draw=fn(cached,interior){
  scene_backdrop_commands(0,cached,interior);

@@ -14,5 +14,5 @@ export function isolatedMenuDocument(){
 // their isolated link ever becomes responsible for a real presentation.
 export function isolatedMenuSurface(){
  const unexpected=()=>{throw Error("This isolated test did not provide a live DOM surface");};
- return {select_row:unexpected,node_field:unexpected,motion_field:unexpected,position:unexpected,panel:unexpected,row:unexpected};
+ return {select_row:unexpected,node_field:unexpected,motion_field:unexpected,position:unexpected,panel:unexpected,row:unexpected,text:unexpected};
 }

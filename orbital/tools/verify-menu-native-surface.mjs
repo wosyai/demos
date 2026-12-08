@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const wasm=new WebAssembly.Module(readFileSync(process.argv[2]));
-const imports={};let context;
+const imports={};let context,copied,textRecords,pieces;
 for(const {module,name} of WebAssembly.Module.imports(wasm))(imports[module]??={})[name]=()=>0;
 imports.menu_layout_view.rect=(index,...rect)=>{context.layout[index]=rect;};
+const decode=(p,n)=>new TextDecoder().decode(new Uint8Array(e.memory.buffer,p,n));
+imports.menu_view.text=(slot,part,p,n)=>{if(copied)(copied[slot]??=[])[part]=decode(p,n);};
 function geometry(slot){
  const node=context.nodes[slot];
  return node.rect??[slot*13+8.6,slot*19+.55,slot%6===0?0:slot*7+2.2,slot%7===0?0:23.67];
@@ -11,12 +13,13 @@ function geometry(slot){
 const obs=(slot,lane)=>lane===4?Number(slot%3===0):lane===5?Number(slot%4===0):geometry(slot)[lane];
 const motion=(i,a)=>(i-.4)*(a-.35);
 Object.assign(imports.menu_surface_view,{
- select_row(slot){context.selected=slot;return context.nodes[slot].exists?Number(context.nodes[slot].visible):-1;},
+ select_row(slot){if(textRecords)pieces=[];context.selected=slot;return context.nodes[slot].exists?Number(context.nodes[slot].visible):-1;},
  node_field(i){return obs(context.selected,i);},
  motion_field:motion,
  position(...rect){context.nodes[context.selected].rect=rect.map((v,i)=>v+(i===0?context.ox:i===1?context.oy:0));context.events.push(["style",context.selected,...rect]);},
- panel(...rect){context.events.push(["panel",...rect]);},
- row(...fields){context.events.push(["row",...fields]);},
+ panel(...rect){context.events.push(["panel",...rect]);if(textRecords)textRecords.push([0,pieces]);},
+ row(...fields){context.events.push(["row",...fields]);if(textRecords)textRecords.push([fields[0],pieces]);},
+ text(part,p,n){assert(textRecords,"The geometry-only plan cannot produce labels without capture");pieces[part]=decode(p,n);},
 });
 const e=new WebAssembly.Instance(wasm,imports).exports;
 e._start();
@@ -63,3 +66,26 @@ for(const variant of [0,1,2,3]){
 }
 assert(pos>400);
 console.log(`PASS ${total} exact native DOM/Canvas menu layout, row order, focus/hover, thumb and positioning plans, ${pos} exact placed nodes`);
+
+let decodedPlans=0;
+for(const phase of [0,1,2,3,4])for(const coarse of [0,1])for(const camera of [0,1])
+for(const quality of [0,1])for(const audio of [0,1])for(const held of [0,2,6]){
+ const facts=[phase,1,1,coarse,camera,quality,audio,1];
+ copied=[];
+ const old=e.interface_packet(...facts),expected=copied;
+ copied=[];
+ e.interface_capture_text(1);
+ const state=e.interface_packet(...facts);
+ e.interface_capture_text(0);
+ assert.equal(state,old);
+ assert.deepEqual(copied,[]);
+ textRecords=[];pieces=[];
+ context={ox:0,oy:0,nodes:Array.from({length:24},()=>({exists:true,visible:true,rect:[17,17,180,39]})),events:[]};
+ e.interface_surface_plan(state,held,390,844,15,12,36,27,0,0);
+ for(const [slot,words] of textRecords){
+  const pieces=record=>Array.from({length:3},(_,lane)=>record?.[lane]);
+  assert.deepEqual(pieces(words),pieces(expected[slot]),JSON.stringify(facts));
+ }
+ decodedPlans++;
+}
+console.log(`PASS ${decodedPlans} represented menus retain exact UTF-8 captions, optional values and marks in WOSY spans without duplicated native text packets`);

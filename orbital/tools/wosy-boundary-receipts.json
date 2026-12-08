@@ -128,6 +128,7 @@
       "flight_document.style_number",
       "flight_document.text",
       "native_dom.style_pixel",
+      "surface.text",
       "telemetry.text",
       "view.text"
     ],
@@ -176,6 +177,7 @@
       "native_dom.style_pixel(&?menu_dimensions[12],6,h,precision)": 1,
       "native_dom.style_pixel(&?menu_dimensions[4],3,page_y,precision)": 1,
       "native_dom.style_pixel(&?menu_dimensions[7],5,w,precision)": 1,
+      "surface.text(lane,span.data,span.length)": 1,
       "telemetry.text(destination,txt.data,core.int_trunc<u32>(txt.length))": 1,
       "view.text(0,0,value.data,core.int_trunc<u32>(value.length))": 2,
       "view.text(slot,part,s.data,core.int_trunc<u32>(s.length))": 1

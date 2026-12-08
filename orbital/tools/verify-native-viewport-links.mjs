@@ -254,3 +254,16 @@ for(const size of [[390,820],[1280,720],[2560,1440]])for(const zoom of [1,1.5,2.
 }
 console.log("PASS "+compared+" live WOSY camera records and exact cargo, apple, contact, camera, orbit, menu, visor and scanner receipts through typed module links");
 console.log("PASS "+repairs+" exact WOSY power/cooling WebGL draw and uniform receipts");
+
+let nativeProjection=0;
+for(const [w,h] of [[320,568],[390,844],[720,480],[1440,920]])for(const z of [1,1.71,2.4])
+for(const avatar of [0,1])for(const stock of [0,1])for(const alpha of [0,.35,1]){
+ render.lensApply(z);
+ explicit.wasm.project_viewport(alpha,w,h,stock?2:avatar?1:0);
+ const expected=explicit.row();
+ const flags=pointer.render_view(...[15,32,43,44,45].map(lane=>expected[lane]),z,avatar,stock);
+ assert.equal(render.project(alpha,w,h,avatar,stock),flags);
+ assert.deepEqual(observed.row(),expected);
+ nativeProjection++;
+}
+console.log(`PASS ${nativeProjection} projection combinations: aspect, zoom, rig view and scene flags selected through the two linked modules`);
