@@ -7,7 +7,7 @@ const model=(query,id)=>{
  const axes=[ax,ay,az,bx,by,bz,ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx].map(Math.fround);
  return {id,center:[query(1),query(2),query(3)],axes,radius:query(10)};
 };
-const plain=(x,reachable=false)=>x&&({id:x.id,center:[...x.center],axes:[...x.axes],radius:x.radius,...(reachable?{reachable:x.reachable}:{})});
+const receipt=(id,x,y,z,reachable,radius,...axes)=>({id,center:[x,y,z],axes:axes.map(Math.fround),radius,reachable});
 export async function observeEphemera(engine){
  const policy=await bindRelayParts(engine,readFileSync(artifact));
  let had=false,rock=0,sparks=0,ambient=0,removals=0,frames=0;
@@ -16,7 +16,9 @@ export async function observeEphemera(engine){
   const id=live?engine.debris_pose(0):0,r=live&&engine.relay_effects(11)===1;
   const real=policy.updateEphemera(active,playing,deck,kit);
   assert.equal(real,Boolean(id||r||had));
-  assert.deepEqual(plain(policy.ephemera.rock),id?model(engine.debris_pose,id):null);
+  let body=null;
+  policy.drawDebris((...args)=>{const {reachable,...row}=receipt(...args);assert.equal(reachable,0);body=row;},0,0,0);
+  assert.deepEqual(body,id?model(engine.debris_pose,id):null);
   if(id)rock++;
   if(r){
    const state=policy.exports.relay_spark_state;
@@ -26,14 +28,14 @@ export async function observeEphemera(engine){
   if(had&&!id&&!r)removals++;
   had=Boolean(id||r);
   for(const render of [false,true]){
-   const rows=policy.fieldFrame(render,active&&playing);
+   const rows=[];policy.withMeshRows(policy.exports.field_render_frame,(...args)=>rows.push(receipt(...args)),render,active&&playing);
    const reference=[];
    if(render)for(let i=0;i<engine.field_debris_count();i++){
     if(active&&playing&&engine.scan_value(i+8,4)<=0)continue;
     const q=slot=>engine.field_debris(i,slot),id=q(0);
     if(id)reference.push({...model(q,id),reachable:engine.field_ready(8001+i)});
    }
-   assert.deepEqual(rows.map(row=>plain(row,true)),reference);
+   assert.deepEqual(rows,reference);
    ambient+=rows.length;
   }
   frames++;

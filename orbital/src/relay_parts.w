@@ -546,8 +546,6 @@ scene = extern wasm "relay_parts_scene" {
     f32(f32,f32,f32,f32,f32,f32) camera_clip;
 };
 out = extern wasm "relay_parts_view" {
-    unit() clear;
-    unit(i32,f64,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) pose;
     unit(i32,f64,f64,f64,i32,i32,i32,i32,i32) ink;
 };
 struct copy Part {f64 phase;f64 id;f64 x;f64 y;f64 z;f64 radius;f64 yaw;f64 reach;}
@@ -564,10 +562,13 @@ Part(i32,i32) read_part=fn(slot,visible){
         }else{empty}
     }
 };
-unit(i32,Part) paint_pose=fn(slot,p){
+part_draw=extern wasm "native_indexed_scene" {
+    unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) submit;
+};
+unit(Part) paint_pose=fn(p){
     if(p.phase!=0.0){
         f64 c=projection.cos(p.yaw);f64 s=projection.sin(p.yaw);
-        out.pose(slot,p.phase,p.id,p.x,p.y,p.z,if(p.reach==1.0){1}else{0},p.radius,c,0.0,s,0.0,1.0,0.0,0.0-s,0.0,c);
+        part_draw.submit(p.id,p.x,p.y,p.z,if(p.reach==1.0){1.0}else{0.0},p.radius,c,0.0,s,0.0,1.0,0.0,0.0-s,0.0,c);
     };
 };
 unit(i32,Part,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) emit_ink=fn(slot,p,scan,ex,ey,ez,a,b,c,d,r,s,ox,oy){
@@ -595,9 +596,6 @@ i32(i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) relay_parts_packet=fn(v
         has_snapshot=true;
         before_first=first;
         before_second=second;
-        out.clear();
-        paint_pose(1,first);
-        paint_pose(2,second);
     };
     emit_ink(1,first,scan,ex,ey,ez,a,b,c,d,r,s,ox,oy);
     emit_ink(2,second,scan,ex,ey,ez,a,b,c,d,r,s,ox,oy);
@@ -618,4 +616,12 @@ i32(i32,i32,f64) relay_parts_observed=fn(visible,scan,zoom){
   scene.visual_record_value(54),scene.visual_record_value(55),scene.visual_record_value(56),scene.visual_record_value(57),
   scene.visual_record_value(46),scene.visual_record_value(47),scene.visual_record_value(44)*zoom,scene.visual_record_value(45)*zoom)
 };
+i32() relay_rock_visible=fn{ephemera.rock_visible()};
+i32(i32,i32) scene_contact_observed=fn(apple,asset){scene_contact_mask(apple,asset,ephemera.rock_visible())};
+unit(i32,i32,i32) relay_draw_debris=fn(mode,include_ambient,playing){
+ if(mode==0){ephemera.draw_rock();}else{
+  if(mode==1){paint_pose(before_first);paint_pose(before_second);ephemera.fields(include_ambient,playing);};
+ };
+};
+f64(i32) relay_debris_phase=fn(slot){if(slot==1){before_first.phase}else{before_second.phase}};
 %%end

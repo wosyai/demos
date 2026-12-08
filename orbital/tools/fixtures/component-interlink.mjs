@@ -25,6 +25,15 @@ export async function bindApolloHandPolicy(engine,bytes) {
  return expose(live,diagnostics=>diagnostics);
 }
 
+export function namedDebrisFixture(port,rows=[]){
+ rows.length=0;
+ const occupied=[1,2].filter(slot=>port.exports.relay_debris_phase(slot)>0);
+ port.drawDebris((id,x,y,z,reach,radius,...axes)=>{
+  const slot=occupied.shift();
+  rows.push({slot,phase:port.exports.relay_debris_phase(slot),id,center:[x,y,z],radius,axes:Float32Array.from(axes),reachable:!!reach});
+ },1,0,0);
+ return rows;
+}
 export function cargoFixture(port){
  const lane=port.exports.cargo_render_value;
  return {position:Float64Array.from([0,1,2],lane),axis:Float64Array.from([3,4,5],lane),
@@ -37,7 +46,7 @@ export async function bindRelayParts(engine,bytes) {
   return key==="visual_record_value"?(index=>viewport?viewport[index]:engine.visual_record_value(index)):engine[key];
  }});
  const port=await bindRelay(...scenarioLinks(bytes,record,['relay_parts_scene','earth_residency_scene']));
- const {appleFrame,prepareCargo,packet}=port;
+ const {appleFrame,prepareCargo,packet}=port,poses=[];
  const withView=(camera,produce,...args)=>{
   const previous=viewport;
   viewport=new Float64Array(64);
@@ -48,10 +57,14 @@ export async function bindRelayParts(engine,bytes) {
   try{return produce(...args);}finally{viewport=previous;}
  };
  Object.defineProperty(port,"cargo",{get(){return cargoFixture(port);}});
- return Object.assign(port,{
+ return Object.assign(port,{poses,
   appleFrame(asset,age,radius,camera){return !!withView(camera,appleFrame,asset,age,radius,1);},
   prepareCargo(station,asset,playing,eye){return withView({eye},prepareCargo,station,asset,playing);},
-  packet(visible,camera,scan,rows){return withView(camera,packet,visible,scan,1,rows);},
+  packet(visible,camera,scan,rows){
+   const dirty=withView(camera,packet,visible,scan,1,rows);
+   if(dirty)namedDebrisFixture(port,poses);
+   return dirty;
+  },
   waypoint(...args){
    port.exports.relay_waypoint(...args);
    return Array.from({length:4},(_,lane)=>port.exports.relay_waypoint_value(lane));

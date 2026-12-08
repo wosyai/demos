@@ -22,6 +22,7 @@ native_gl=extern wasm "native_webgl" {
  i32(i32,i32,i32,i32,i32) pixel_byte;
  unit(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) volume_define;
  unsafe unit(*?u8,i32,i32) define_uniform;
+ unsafe unit(i32,*?u8,i32,i32) uniform_float_span;
 };
 native_history=extern wasm "native_url_history" {
  unsafe unit(*?u8,i32,*?u8,i32,i32) replace_query;
@@ -542,7 +543,21 @@ scene_runtime=extern wasm "render_scene_engine" {
 effect_cargo=extern wasm "render_scene_cargo" {
  f64(i32) cargo_render_value;
  f64(i32) relay_spark_state;
+ i32() relay_rock_visible;
  unit(i32) relay_spark_render;
+};
+unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_debris_observed=
+ fn(count,sx,sy,sz,near,far,x,y,z,reach,radius,a,b,c,d,e,f,g,h,i){
+  f32[9] basis=[core.float_trunc<f32>(a),core.float_trunc<f32>(b),core.float_trunc<f32>(c),
+   core.float_trunc<f32>(d),core.float_trunc<f32>(e),core.float_trunc<f32>(f),
+   core.float_trunc<f32>(g),core.float_trunc<f32>(h),core.float_trunc<f32>(i)];
+  native_gl.execute(2,9,near,far,0.0,0.0);
+  native_gl.execute(8,0,x,y,z,0.0);
+  unsafe{native_gl.uniform_float_span(1,core.pointer_cast<*?u8>(&?basis[0]),9,9);};
+  native_gl.execute(1,4,reach,0.0,0.0,0.0);
+  native_gl.execute(6,2,radius,0.0,0.0,0.0);
+  native_gl.execute(8,3,sx,sy,sz,0.0);
+  scene_effect_commands(3,count);
 };
 unit(i32,f64,f64) scene_sparks_observed=fn(count,clip_scale,clip_offset){
  if(effect_cargo.relay_spark_state(-2)==1.0){
@@ -1192,8 +1207,8 @@ unit(f64,f64,i32,i32,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,i32,f64,i32,f64
  station_uniform_int(18,finish);
 };
 station_contact=extern wasm "native_contact_record" {f64(i32) float_at;};
-i32(i32,i32,f64,i32,i32,i32,i32,i32,i32,i32,i32,i32) scene_plan_observed=fn(viewport,shadow,heat,model,practical,sky,wall,relay,relay_pose,sparks,power,cargo_art){
- scene_plan(viewport,shadow,heat,model,practical,sky,wall,relay,relay_pose,sparks,if(effect_cargo.relay_spark_state(-2)==1.0){1}else{0},power,cargo_art,
+i32(i32,i32,f64,i32,i32,i32,i32,i32,i32,i32,i32) scene_plan_observed=fn(viewport,shadow,heat,model,practical,sky,wall,relay,sparks,power,cargo_art){
+ scene_plan(viewport,shadow,heat,model,practical,sky,wall,relay,effect_cargo.relay_rock_visible(),sparks,if(effect_cargo.relay_spark_state(-2)==1.0){1}else{0},power,cargo_art,
   if(effect_cargo.cargo_render_value(9)!=0.0){1}else{0})
 };
 unit(f64,f64,i32,i32,f64,f64,f64,f64,i32,i32,i32,i32) scene_station_observed=fn(lo,hi,practical,sky,cx,cy,cz,r,passes,playing,detailed,finish){

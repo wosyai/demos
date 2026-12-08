@@ -485,6 +485,7 @@
     "declared": [
       "browser.css_property",
       "native_gl.define_uniform",
+      "native_gl.uniform_float_span",
       "native_history.replace_query",
       "suit_buffer.publish",
       "suit_buffer.read"
@@ -532,6 +533,7 @@
       "native_gl.define_uniform(&?station_uniform_names[97],10,8)": 1,
       "native_gl.define_uniform(&?station_uniform_names[9],13,1)": 1,
       "native_gl.define_uniform(name.data,core.int_trunc<i32>(name.length),slot)": 1,
+      "native_gl.uniform_float_span(1,core.pointer_cast<*?u8>(&?basis[0]),9,9)": 1,
       "native_history.replace_query(&?quality_query_bytes[0],7,&?quality_query_bytes[7],4,full)": 1,
       "suit_buffer.publish(0,1,core.pointer_cast<*?u8>(&?suit[0]),38)": 1,
       "suit_buffer.publish(1,1,core.pointer_cast<*?u8>(&?eye[0]),3)": 1,

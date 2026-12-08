@@ -251,7 +251,7 @@ function updateFlightMarkers(){
 }
 
 let powerArt=null;
-let glow=null,relayDebris=null,relayPose=null,relaySparks=null;
+let glow=null,relayDebris=null,relaySparks=null;
 function relayAssetReady(){return menuPolicy?.relay_asset_ready()??0;}
 function submitEffectMesh(role,vertices,count=sceneRender.drawRecords(role,vertices.length),observe){
  const data=nativeEffects.mesh(role,vertices);
@@ -269,8 +269,7 @@ function requestRelayAsset(event=1,fact=0){
   const meshes=relayPartsPolicy.decodeDebris(asset);
   if(flightFailed())return;
   const buffers=new Map(Array.from(meshes,([id,{verts,indices}])=>[id,nativeEffects.mesh(3,verts,indices)]));
-  const debris=nativeEffects.bind(3);
-  const draw=(bind,clip,sun,pose)=>pose&&debris(bind,[pose.center,pose.reachable,pose.radius,sun,clip],pose.axes,buffers.get(pose.id));
+  const draw=nativeEffects.indexed(3,buffers,sceneRender.debrisObserved);
   relaySparks=submitEffectMesh(4,null,sceneRender.sparkCount(),sceneRender.sparksObserved);
   if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Relay WebGL initialization failed.");
   relayDebris=draw;invalidate();
@@ -407,11 +406,10 @@ function render(alpha) {
  prepareHologramInterface();
  if(relayPartsPolicy.prepareCargo(stationView,!!cartridgeArt,flightInputLive()))invalidate();
  const passes=sceneRender.planObserved(viewport,sceneRender.epoch(6),visual[58],apolloModelActive,upgradedPractical,upgradedSky,!!wosyWall,
-   !!relayDebris,!!relayPose,!!relaySparks,!!powerArt,!!cartridgeArt);
- const tracked=scan?engine.scan_contacts(appleElapsed,relayPartsPolicy.sceneContactMask(appleVisible,!!relayDebris,!!relayPose),sceneRender.lensValue()):0;
+   !!relayDebris,!!relaySparks,!!powerArt,!!cartridgeArt);
+ const tracked=scan?engine.scan_contacts(appleElapsed,relayPartsPolicy.sceneContactMask(appleVisible,!!relayDebris),zoom):0;
  contactRows.length=0;
  if(relayPartsPolicy.packet(!!(passes&32),scan,zoom,contactRows))invalidate();
- const relayParts=relayPartsPolicy.poses;
  if(contactInk?.prepare(contactRows,canvas.clientWidth,canvas.clientHeight,scan))invalidate();
  const hullView={eye:camera.eye,basis:renderBasis,roll,optics};
  if(spacecraftArt.rackRedraw(eva,sceneRender.rackLights(0,frame[37]),hullView))invalidate();
@@ -467,14 +465,11 @@ function render(alpha) {
     break;
    }
    case 5:{
-    relayDebris(bind,depthClip,orbitalSun,relayPose);
+    relayDebris(bind,relayPartsPolicy.drawDebris,[...orbitalSun,...depthClip],0,0,0);
     break;
    }
    case 6:{
-    for(const part of relayParts)relayDebris(bind,depthClip,orbitalSun,part);
-    // Wosy publishes the persistent physical roster and visibility. Drawing
-    // these instances never creates, teleports, or expires a body.
-    for(const prop of relayPartsPolicy.fieldFrame(!!(passes&32),flightInputLive()))relayDebris(bind,depthClip,orbitalSun,prop);
+    relayDebris?.(bind,relayPartsPolicy.drawDebris,[...orbitalSun,...depthClip],1,!!(passes&32),flightInputLive());
     break;
    }
    case 7:{
@@ -727,7 +722,6 @@ const frameEffects=[
  ()=>{
   if(engine.input_status()&8)hud();
   const changed=relayPartsPolicy.updateEphemera(active,canPlay(),frame?.[15]??0,engine.kit_status());
-  relayPose=relayPartsPolicy.ephemera.rock;
   soundFeed.sample();wosyWall?.poll();
   sceneRender.motion(cameraMoving,changed,active,!!wosyWall?.needsProbe());
  },

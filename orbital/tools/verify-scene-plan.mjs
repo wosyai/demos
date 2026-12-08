@@ -18,7 +18,7 @@ const environment={
 };
 let cargoReady=0;
 const render=await bindFixture(readFileSync(renderScenePath),"",environment,{
- render_scene_cargo:{cargo_render_value(lane){assert.equal(lane,10);return cargoReady;},relay_spark_state(){return 0;},relay_spark_render(){throw Error("unexpected spark");}}
+ render_scene_cargo:{cargo_render_value(lane){assert.equal(lane,10);return cargoReady;},relay_rock_visible(){return 0;},relay_spark_state(){return 0;},relay_spark_render(){throw Error("unexpected spark");}}
 });
 assert.equal(render.updateQuality(1),1);
 assert.equal(render.updateQuality(0),0);

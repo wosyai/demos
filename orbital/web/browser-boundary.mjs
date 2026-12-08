@@ -468,9 +468,11 @@ export function nativeWebGLPort(gl,program,locations=[],resources=[]){
    gl.uniformBlockBinding(program,gl.getUniformBlockIndex(program,name),binding);
   },
   uniformFloatSpan(slot,span,width){
-   if(!(slot in locations)||!Number.isInteger(width)||width<1||width>4||span.length%width)
+   if(!(slot in locations)||!Number.isInteger(width)||span.length%width)
     throw new RangeError("Invalid native WebGL uniform span");
-   gl[["","uniform1fv","uniform2fv","uniform3fv","uniform4fv"][width]](locations[slot],span);
+   if(width===9)gl.uniformMatrix3fv(locations[slot],false,span);
+   else if(width>=1&&width<=4)gl[["","uniform1fv","uniform2fv","uniform3fv","uniform4fv"][width]](locations[slot],span);
+   else throw new RangeError("Invalid native WebGL uniform width");
   },
   defineUniform(slot,name){
    if(slot<0||slot>=256||slot in locations)throw new RangeError("Invalid native WebGL location declaration");
@@ -913,7 +915,20 @@ export function nativeEffectGraphics(gl,program,pipelines,policy){
   policy.withNativePort(nativeWebGLPort(gl,null,[],resources),policy.fxMesh,role,+!!vertices,+!!indices);
   return {vao,count:indices?.length??0};
  }
- return {mesh,bind(role,initialMesh,observe){
+ return {mesh,indexed(role,entries,observe){
+  const shader=pipelines.create(role,program),resources=[];
+  const port=nativeWebGLPort(gl,shader.p,[],resources);
+  policy.withNativePort(port,policy.effectLocations,role);
+  return (prepare,produce,facts,...args)=>{
+   prepare(shader);
+   produce((id,...values)=>{
+    const match=entries.get(id);
+    if(!match)return;
+    resources[0]=match.vao;
+    policy.withNativePort(port,observe,match.count,...facts,...values);
+   },...args);
+  };
+ },bind(role,initialMesh,observe){
   const shader=pipelines.create(role,program),resources=[];
   const port=nativeWebGLPort(gl,shader.p,[],resources);
   policy.withNativePort(port,policy.effectLocations,role);
@@ -1534,12 +1549,8 @@ export function nativeJsonFields(){
 export async function bindRelayParts(module,links,scope) {
  const nativeGraphics=nativeWebGLDispatch(scope),numeric=nativeNumericRecord(),texture=nativeReceiptScope(["stage"]);
  function named(s,fn,mmu){name=typeof s==="string"?s:"";try{return fn(mmu?-name.length:name.length);}finally{name=null;}}
- let earthPages;
- const poses=[];
- let earthRequest;
- const rock={id:0,center:new Float64Array(3),axes:new Float32Array(9),radius:0};
- const ephemera={rock:null};
- const fieldPool=[],fieldRows=[];
+ const indexed=nativeReceiptScope(["submit"]);
+ let earthPages,earthRequest;
  const apple={center:new Float64Array(3),axes:new Float32Array(9),spin:new Float32Array(2)};
  let packedInput,packedOutput,whitePixel,skinPorts,stockUpload,activePrimitive,borrowedAsset,assetResult,integerRows;
  let ink,appleParts,assetData,assetMeshes,appleIndices;
@@ -1557,25 +1568,8 @@ export async function bindRelayParts(module,links,scope) {
  const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Relay parts"),...nativeGraphics.imports,...jsonFields.imports,...numeric.imports,...links,native_texture_transaction:texture.ports,earth_residency_view:{
   launch(layer,id,address,length){earthRequest=[layer,id,graphText.decode(new Uint8Array(policy.memory.buffer,address,length))];},
   page(layer,id){earthPages[layer]=id;},
- },relay_parts_view:{
-  clear(){poses.length=0;},
-  pose(slot,phase,id,x,y,z,reach,radius,...axes){poses.push({slot,phase,id,center:[x,y,z],radius,axes:new Float32Array(axes),reachable:!!reach});},
+ },native_indexed_scene:indexed.ports,relay_parts_view:{
   ink(id,x,y,distance,level,kind,reserved0,reserved1,offered){ink.push([id,x,y,distance,level,kind,reserved0,reserved1,!!offered]);},
- },ephemera_view:{
-  rock(id,x,y,z,ax,ay,az,bx,by,bz,cx,cy,cz,radius){
-   rock.id=id;rock.radius=radius;
-   rock.center[0]=x;rock.center[1]=y;rock.center[2]=z;
-   rock.axes[0]=ax;rock.axes[1]=ay;rock.axes[2]=az;rock.axes[3]=bx;rock.axes[4]=by;rock.axes[5]=bz;
-   rock.axes[6]=cx;rock.axes[7]=cy;rock.axes[8]=cz;
-  },
-  field(slot,id,px,py,pz,ax,ay,az,bx,by,bz,cx,cy,cz,radius,reachable){
-   const row=fieldPool[slot]??={center:new Float64Array(3),axes:new Float32Array(9)};
-   row.id=id;row.radius=radius;row.reachable=reachable;
-   row.center[0]=px;row.center[1]=py;row.center[2]=pz;
-   row.axes[0]=ax;row.axes[1]=ay;row.axes[2]=az;row.axes[3]=bx;row.axes[4]=by;row.axes[5]=bz;
-   row.axes[6]=cx;row.axes[7]=cy;row.axes[8]=cz;
-   fieldRows.push(row);
-  },
  },debris_asset_buffer:{
   word(at){return assetData.getInt32(at,true);},
   coordinate(at){return assetData.getFloat32(at,true);},
@@ -1712,12 +1706,12 @@ export async function bindRelayParts(module,links,scope) {
    return result;
   }finally{[borrowedAsset,assetResult,packedInput,packedOutput]=previous;}
  }
- return {poses,ephemera,apple,earth,exports:policy,
+ return {apple,earth,exports:policy,
  withNativeGraphics:nativeGraphics.withNativePort,
  assetTextureBegin:policy.asset_texture_begin,assetTextureImage:policy.asset_texture_image,assetUntexturedTexel:policy.asset_untextured_texel,
  assetMeshBegin:policy.asset_mesh_begin,assetMeshAttribute:policy.asset_mesh_attribute,assetMeshElements:policy.asset_mesh_elements,
  appleDrawLocations:policy.apple_draw_locations,appleDrawFrame:policy.apple_draw_frame,appleDrawPart:policy.apple_draw_part,
- sceneVisibility:policy.scene_visibility,sceneContactMask:policy.scene_contact_mask,
+ sceneVisibility:policy.scene_visibility,sceneContactMask:policy.scene_contact_observed,
  plaqueDismissal:policy.scene_plaque_dismissal,
  decodeDebris(bytes){
   assetData=new DataView(bytes);assetMeshes=new Map();
@@ -1831,12 +1825,10 @@ export async function bindRelayParts(module,links,scope) {
   try{return !!policy.apple_normalize(parts.length,radius);}
   finally{appleParts=null;}
  },appleFrame:policy.apple_render_observed,updateEphemera(active,playing,deck,kit){
-  const flags=policy.relay_live_frame(active,playing,deck,kit);
-  ephemera.rock=flags&1?rock:null;
-  return !!(flags&4);
- },fieldFrame(visible,playing){
-  fieldRows.length=0;policy.field_render_frame(visible,playing);return fieldRows;
- },prepareCargo:policy.cargo_render_observed,packet(visible,scan,zoom,rows){
+  return !!(policy.relay_live_frame(active,playing,deck,kit)&4);
+ },drawDebris:(submit,...args)=>indexed.within("submit",submit,policy.relay_draw_debris,...args),
+ withMeshRows:(method,submit,...args)=>indexed.within("submit",submit,method,...args),
+ prepareCargo:policy.cargo_render_observed,packet(visible,scan,zoom,rows){
   const previous=ink;ink=rows;
   try{return policy.relay_parts_observed(visible,scan,zoom);}finally{ink=previous;}
  }};

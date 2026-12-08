@@ -559,7 +559,7 @@ assert.equal(createHash('sha256').update(Buffer.from(entryMesh.buffer)).digest('
 const renderModule=new WebAssembly.Module(readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??
  new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url)));
 const render=await bindSceneRenderPolicy(renderModule,"",globalThis,nativeBootInterlinks(document,renderModule,17,new Map([[0,engine],
- [11,{cargo_render_value(){throw Error("unexpected cold cargo import");},relay_spark_state(){return 0;},relay_spark_render(){throw Error("unexpected cold spark import");}}],
+ [11,{cargo_render_value(){throw Error("unexpected cold cargo import");},relay_rock_visible(){return 0;},relay_spark_state(){return 0;},relay_spark_render(){throw Error("unexpected cold spark import");}}],
  [15,{power_value(){throw Error("unexpected cold power import");},cartridge_turn_value(){throw Error("unexpected cold rotation import");}}]])));
 const submitted=[];
 const renderContext=new Proxy({DEPTH_WRITEMASK:2930,CULL_FACE:2884}, {get(target,name){
