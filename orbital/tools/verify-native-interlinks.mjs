@@ -28,9 +28,10 @@ const expectedPlan=[
  [12,["contact_engine"]],[13,["drift_scene"]],[14,["apollo_hand_scene"]],[15,["scene"]],
  ...(consumerFiles[9]?[[2,["flight_runtime","flight_menu"]]]:[]),
  ...(consumerFiles[10]?[[6,["flight_hud_engine"]]]:[]),
- ...(consumerFiles[11]?[[7,["pointer_runtime"]]]:[])
+ ...(consumerFiles[11]?[[7,["pointer_runtime"]]]:[]),
+ ...(consumerFiles[13]?[[17,["render_scene_engine"]]]:[])
 ];
-for(const [[slot,names],file] of expectedPlan.map((pair,i)=>[pair,consumerFiles[i]])){
+for(const [[slot,names],file] of expectedPlan.map((pair,i)=>[pair,consumerFiles[pair[0]===17?13:i]])){
  const consumer=wasm(file);
  const imports=nativeBootInterlinks(document,consumer,slot,providers);
  assert.deepEqual(Object.keys(imports),names);

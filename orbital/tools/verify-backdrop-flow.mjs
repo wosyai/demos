@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {bindSceneRenderPolicy} from '../web/browser-boundary.mjs';
+import {bindSceneFixture} from "./fixtures/scene-binding.mjs";
+const bindFixture=(...args)=>bindSceneFixture(bindSceneRenderPolicy,...args);
 const bytes=readFileSync(process.argv[2]??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
-const policy=await bindSceneRenderPolicy(bytes), observed=[];
+const policy=await bindFixture(bytes), observed=[];
 let framebuffer=36053;
 const port={execute(...args){observed.push(args);},query(lane){assert.equal(lane,4);return framebuffer;}};
 const bound=()=>observed.push('bind');

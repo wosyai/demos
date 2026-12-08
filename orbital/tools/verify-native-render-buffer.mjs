@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {pathToFileURL} from "node:url";
 const {bindSceneRenderPolicy,nativeWebGLPort}=await import(pathToFileURL(process.argv[2]));
-const scene=await bindSceneRenderPolicy(await readFile(process.argv[3]));
+import {bindSceneFixture} from "./fixtures/scene-binding.mjs";
+const bindFixture=(...args)=>bindSceneFixture(bindSceneRenderPolicy,...args);
+const scene=await bindFixture(await readFile(process.argv[3]));
 const events=[];
 const gl=new Proxy({}, {get(_,n){
  return (...args)=>{events.push([n,...args]);if(n==="createBuffer")return "element buffer";};

@@ -678,13 +678,13 @@ function nativeReceiptScope(names){
   try{return produce(...args);}finally{slots[name]=previous;}
  }};
 }
-export async function bindSceneRenderPolicy(bytes,label="",environment=globalThis){
+export async function bindSceneRenderPolicy(module,label="",environment=globalThis,links={}){
  let wasm,packet={},earthCss,style,cssAsset;
  const decoder=new TextDecoder("utf-8",{fatal:true});
  const receipts=nativeReceiptScope(["color_command","overlay_command","pick_command","replace_target","backdrop_binding","indexed_motion","indexed_ready","indexed_plan","selection_event"]);
  const dispatch=nativeWebGLDispatch(),history=nativeUrlHistory(environment),numeric=nativeNumericRecord(),exchange=nativeBufferExchange();
  const contact=nativeNumericRecord("native_contact_record");
- const {instance}=await WebAssembly.instantiate(bytes,{...dispatch.imports,...history.imports,...numeric.imports,...contact.imports,...exchange.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
+ const {exports}=await WebAssembly.instantiate(module,{...links,...dispatch.imports,...history.imports,...numeric.imports,...contact.imports,...exchange.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
   ...receipts.ports,
   renderer_char:i=>label.charCodeAt(i),earth_css_char:i=>earthCss.charCodeAt(i),
   css_property(address,length){
@@ -694,7 +694,7 @@ export async function bindSceneRenderPolicy(bytes,label="",environment=globalThi
   },
   css_range:(effects,start,end)=>{cssAsset={effects,url:earthCss.slice(start,end)};},
  }});
- wasm=instance.exports;dispatch.attach(wasm.memory);history.attach(wasm.memory);exchange.attach(wasm.memory);
+ wasm=exports;dispatch.attach(wasm.memory);history.attach(wasm.memory);exchange.attach(wasm.memory);
  wasm._start();
  const api=Object.fromEntries(Object.keys(wasm).filter(k=>k.startsWith("scene_")).map(k=>[
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]

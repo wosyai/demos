@@ -101,7 +101,7 @@ i32(i32,i32) native_module_link_provider=fn(consumer,index){
   else{if(index==0){0}
   else{if(index==1){if(consumer==5){11}else{if(consumer==8){1}else{if(consumer==2){3}else{0}}}}
   else{if(consumer==5&&index==2){1}else{-1}}}}
- }else{if(consumer==1||consumer==4||consumer==6||consumer==7||consumer==9||consumer==12||consumer==13||consumer==14||consumer==15){
+ }else{if(consumer==1||consumer==4||consumer==6||consumer==7||consumer==9||consumer==12||consumer==13||consumer==14||consumer==15||consumer==17){
   if(index==-1){1}else{if(index==0){0}else{-1}}
  }else{if(index==-1){0}else{-1}}}
 };
@@ -118,7 +118,8 @@ unit(i32,i32) native_module_link_namespace=fn(consumer,index){
  if(consumer==12){opening_publish_asset_name("contact_engine");};
  if(consumer==13){opening_publish_asset_name("drift_scene");};
  if(consumer==14){opening_publish_asset_name("apollo_hand_scene");};
- if(consumer==15){opening_publish_asset_name("scene");};};
+ if(consumer==15){opening_publish_asset_name("scene");};
+ if(consumer==17){opening_publish_asset_name("render_scene_engine");};};
  if(consumer==2&&index==1){opening_publish_asset_name("flight_menu");};
  if(consumer==5&&index==1){opening_publish_asset_name("marker_guide");};
  if(consumer==5&&index==2){opening_publish_asset_name("marker_mission");};

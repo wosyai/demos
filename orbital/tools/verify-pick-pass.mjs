@@ -3,8 +3,10 @@ import {readFileSync} from 'node:fs';
 import {bindPointerIntent} from "./fixtures/pointer-fixture.mjs";
 import {bindSceneRenderPolicy,equipmentPicker} from "../web/browser-boundary.mjs";
 
+import {bindSceneFixture} from "./fixtures/scene-binding.mjs";
+const bindFixture=(...args)=>bindSceneFixture(bindSceneRenderPolicy,...args);
 const wasm=readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
-const policy=await bindSceneRenderPolicy(wasm);
+const policy=await bindFixture(wasm);
 const seen=[];
 const port={execute(...args){seen.push(args);},pixelByte(...args){seen.push(args);return 255;}};
 const viewport=[3,5,960,540];

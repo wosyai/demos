@@ -5,6 +5,8 @@ import {bindPointerIntent} from "./fixtures/pointer-fixture.mjs";
 import {bindSceneRenderPolicy} from "../web/browser-boundary.mjs";
 import {screenRay} from './fixtures/presented-ray-before.mjs';
 
+import {bindSceneFixture} from "./fixtures/scene-binding.mjs";
+const bindFixture=(...args)=>bindSceneFixture(bindSceneRenderPolicy,...args);
 const source=readFileSync(process.argv[2]??new URL('../web/host.mjs',import.meta.url),'utf8');
 const take=(a,b)=>{
  const i=source.indexOf(a),j=source.indexOf(b,i+1);
@@ -25,7 +27,7 @@ const pickNdc=new Float64Array(2);
 const pointerPolicy=await bindPointerIntent(readFileSync(process.env.ORBITAL_POINTER_WASM??
  new URL('../components/pointer/.wosy/artifacts/pointer/dev/main/main',import.meta.url)),
  ()=>0,()=>{},()=>{},engine.world_use_ray,()=>{},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;});
-const sceneRender=await bindSceneRenderPolicy(readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??
+const sceneRender=await bindFixture(readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??
  new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url)));
 const scope={surface,bounds,eye,basis,optics,roll,pickNdc,engine,pointerPolicy,sceneRender,
  active:true,canPlay:()=>true,gl:{isContextLost:()=>false},performance,

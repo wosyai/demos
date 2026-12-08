@@ -3,8 +3,10 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {bindSceneRenderPolicy,createVisorBoot,createHologramControls,nativeWebGLPort} from '../web/browser-boundary.mjs';
 
+import {bindSceneFixture} from "./fixtures/scene-binding.mjs";
+const bindFixture=(...args)=>bindSceneFixture(bindSceneRenderPolicy,...args);
 const wasm=readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
-const policy=await bindSceneRenderPolicy(wasm);
+const policy=await bindFixture(wasm);
 const bootCalls=[];
 const bootGl=new Proxy({}, {get(_target,key){
  if(key==='createVertexArray')return ()=>'boot vao';
@@ -119,7 +121,7 @@ assert.equal(jpeg.length,83592);
 assert.equal(createHash('sha256').update(jpeg).digest('hex'),'10e3e4dd601d150dc847d20d3d28e81ede99d02366a0c16524cd1a7adc393a98');
 console.log('PASS six initial photo request states and exact legacy embedded JPEG bytes');
 for(const label of ['', 'Chromium SwiftShader', 'Mesa llvmpipe', 'Mesa swrast', 'Swift Shaders','Software GPU', 'WARP', 'Microsoft Basic Render Driver','Apple M4','ANGLE NVIDIA','ſoftware']){
- const bridge=await bindSceneRenderPolicy(wasm,label);
+ const bridge=await bindFixture(wasm,label);
  const expected=label?/swiftshader|llvmpipe|swrast|software|warp|basic render driver/i.test(label)?1:2:0;
  assert.equal(bridge.renderer(label.length),expected,label);
 }

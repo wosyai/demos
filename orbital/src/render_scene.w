@@ -534,6 +534,7 @@ i32(i32,i32,i32) scene_pick=fn(active,equipment_target,world_target){
 i32 shown_slot=0;
 i32 pending_slot=0;
 bool frame_visible=false;
+scene_runtime=extern wasm "render_scene_engine" {f64(i32) visual_record_value;};
 render_record=extern wasm "native_numeric_record" {f64(i32) float_at;};
 i32() scene_equipment_record_id=fn{core.float_to_sint_trunc<i32>(render_record.float_at(8))};
 i32(i32,i32) scene_pick_record=fn(active,world_target){
@@ -547,6 +548,17 @@ unit(f64,f64,i32) scene_camera_record=fn(ox,oy,eva){
  scene_camera_commands(render_record.float_at(38),render_record.float_at(39),render_record.float_at(40),
   render_record.float_at(54),render_record.float_at(55),render_record.float_at(56),render_record.float_at(57),
   ox,oy,eva,render_record.float_at(46),render_record.float_at(47));
+};
+unit(i32,i32) scene_orbit_observed=fn(photos,upgraded){
+ scene_orbit_commands(photos&1,(photos>>2)&1,upgraded,scene_runtime.visual_record_value(48),scene_runtime.visual_record_value(49),
+  scene_runtime.visual_record_value(50),scene_runtime.visual_record_value(51),scene_runtime.visual_record_value(52));
+};
+unit(i32) scene_camera_observed=fn(eva){
+ f64 zoom=scene_lens_value();
+ scene_camera_commands(scene_runtime.visual_record_value(38),scene_runtime.visual_record_value(39),scene_runtime.visual_record_value(40),
+  scene_runtime.visual_record_value(54),scene_runtime.visual_record_value(55),scene_runtime.visual_record_value(56),scene_runtime.visual_record_value(57),
+  scene_runtime.visual_record_value(44)*zoom,scene_runtime.visual_record_value(45)*zoom,eva,
+  scene_runtime.visual_record_value(46),scene_runtime.visual_record_value(47));
 };
 i32(i32,i32,i32,i32) scene_backing=fn(width,height,bound_width,bound_height){
  (if(width!=bound_width||height!=bound_height){1}else{0})+

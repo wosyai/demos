@@ -582,6 +582,8 @@ run_runner = "render_scene_test"
 [targets.render_scene.artifacts.main.profiles.dev.exports]
 scene_plan = "scene_plan"
 scene_camera_record = "scene_camera_record"
+scene_camera_observed = "scene_camera_observed"
+scene_orbit_observed = "scene_orbit_observed"
 scene_camera_commands = "scene_camera_commands"
 scene_camera_locations = "scene_camera_locations"
 scene_pick_locations = "scene_pick_locations"

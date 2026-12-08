@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {bindSceneRenderPolicy,nativeWebGLPort} from '../web/browser-boundary.mjs';
+import {bindSceneFixture} from "./fixtures/scene-binding.mjs";
+const bindFixture=(...args)=>bindSceneFixture(bindSceneRenderPolicy,...args);
 const wasm=readFileSync(process.argv[2]??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
-const policy=await bindSceneRenderPolicy(wasm);
+const policy=await bindFixture(wasm);
 const calls=[];
 const uniform=(name,location,...value)=>calls.push([name,location,...value]);
 const gl={

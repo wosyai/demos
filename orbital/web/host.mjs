@@ -214,7 +214,7 @@ function bindOrbit(photos){
   orbitPort=nativeWebGLPort(gl,space.p,[],orbitTextures);
   sceneRender.withNativePort(orbitPort,sceneRender.orbitLocations);
  }
- sceneRender.withNumericRecord(visual,sceneRender.withNativePort,orbitPort,sceneRender.orbitRecord,photos,+upgradedSky);
+ sceneRender.withNativePort(orbitPort,sceneRender.orbitObserved,photos,+upgradedSky);
 }
 function bakeBackdrop(bind,w,h,photos){
  const plan=sceneRender.sky(engine.sky_plan(w,h,Number(upgradedSky),photos&1,photos>>2&1,sceneRender.epoch(2)),w,h);
@@ -433,7 +433,7 @@ function render(alpha) {
    o.viewPort=nativeWebGLPort(gl,o.p);
    sceneRender.withNativePort(o.viewPort,sceneRender.cameraLocations);
   }
-  sceneRender.withNumericRecord(visual,()=>sceneRender.withNativePort(o.viewPort,sceneRender.cameraRecord,...optics,Number(eva)));
+  sceneRender.withNativePort(o.viewPort,sceneRender.cameraObserved,+eva);
  };
  const cachedBackdrop=bakeBackdrop(bind,w,h,photos);
  if(cachedBackdrop===null)return false;
@@ -994,7 +994,8 @@ try{
   nativeBootFetchResources(document,openingMode,1,startupDiagnostic),loadNativeResources(resource,openingBoot.opening_shader_load,readShader,(id,source)=>shaderInputs.set(id,source))
  ]);
  const displaySources=composeNativeBootShaderSources(document,shaderInputs,new Map(),openingBoot.opening_display_sources);
- sceneRender=await bindSceneRenderPolicy(await modules.bytes(17),rendererLabel);
+ const renderModule=await modules.module(17);
+ sceneRender=await bindSceneRenderPolicy(renderModule,rendererLabel,globalThis,nativeBootInterlinks(document,renderModule,17,producers));
  const displays=nativeProgramRecipes(new Map([[0,displaySources]]),openingBoot.opening_display_pipeline);
  nativeEffects=nativeEffectGraphics(gl,program,displays,sceneRender);
  const hardware=sceneRender.renderer(rendererLabel.length);rasterSoftware=hardware&1;detailHardware=hardware&2;

@@ -1,5 +1,7 @@
 import {isolatedMenuDocument} from "./fixtures/menu-native-document.mjs";
 import {preparedOpeningShaders} from './fixtures/opening-shader-fixture.mjs';
+import {bindSceneFixture} from "./fixtures/scene-binding.mjs";
+const bindFixture=(...args)=>bindSceneFixture(bindSceneRenderPolicy,...args);
 const showSources=await preparedOpeningShaders();
 const displaySources=showSources('opening_display_sources',new Map());
 import assert from 'node:assert/strict';
@@ -89,7 +91,7 @@ const gl=new Proxy({NO_ERROR:0,getError:()=>0,isContextLost:()=>false,getParamet
 const d=live.layout.visor(390,844,true,[0,0,0,0],false,0);
 const textBytes=readFileSync(process.env.ORBITAL_VISOR_TEXT_WASM??new URL('../.wosy/artifacts/visor_text/dev/main/main',import.meta.url));
 const fitText=await bindVisorText(textBytes);
-const renderScene=await bindSceneRenderPolicy(readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url)));
+const renderScene=await bindFixture(readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url)));
 for(const [a,b] of [
  ['coolING','Cooling'],['Σ','σ'],['ΟΣ','ος'],['ΣΣ','σσ'],['ΣΣ','σς'],
  ['AΣ\u0301 ','aς\u0301'],['AΣ\u0301B','aσ\u0301b'],

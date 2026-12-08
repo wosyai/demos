@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {bindSceneRenderPolicy,nativeWebGLPort,nativeWasi} from '../web/browser-boundary.mjs';
+import {bindSceneFixture} from "./fixtures/scene-binding.mjs";
+const bindFixture=(...args)=>bindSceneFixture(bindSceneRenderPolicy,...args);
 const [relayPartsPath,renderScenePath]=process.argv.slice(2);
 assert.ok(relayPartsPath&&renderScenePath,'usage: verify-scene-plan.mjs RELAY_PARTS_WASM RENDER_SCENE_WASM');
 const relayModule=new WebAssembly.Module(readFileSync(relayPartsPath));
@@ -14,7 +16,7 @@ const environment={
  location:{href:"https://test.invalid/space?quality=auto&quality=old&other=17#brief"},
  history:{replaceState:(state,title,url)=>observations.push([state,title,url.href])},
 };
-const render=await bindSceneRenderPolicy(readFileSync(renderScenePath),"",environment);
+const render=await bindFixture(readFileSync(renderScenePath),"",environment);
 assert.equal(render.updateQuality(1),1);
 assert.equal(render.updateQuality(0),0);
 assert.deepEqual(observations,[

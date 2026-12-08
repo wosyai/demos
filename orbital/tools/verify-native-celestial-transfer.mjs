@@ -3,6 +3,8 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 const [, , bridge, artifact]=process.argv;
 const {nativeImageTextures,bindSceneRenderPolicy}=await import(pathToFileURL(bridge));
+import {bindSceneFixture} from "./fixtures/scene-binding.mjs";
+const bindFixture=(...args)=>bindSceneFixture(bindSceneRenderPolicy,...args);
 const calls=[],images=[],publications=[],failures=[];
 const gl={
  NO_ERROR:0,TEXTURE0:33984,TEXTURE_2D:3553,UNSIGNED_BYTE:5121,
@@ -31,7 +33,7 @@ const stub={
   }
  }
 };
-const policy=artifact?await bindSceneRenderPolicy(await readFile(artifact),''):stub;
+const policy=artifact?await bindFixture(await readFile(artifact),''):stub;
 assert.equal(policy.celestialLoad(0,0,2),0);
 assert.equal(policy.celestialLoad(1,0,0),1);
 assert.equal(policy.celestialLoad(2,0,1),0);

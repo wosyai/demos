@@ -3,8 +3,10 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 const [, , bridge, product]=process.argv;
 const {nativeArrayTexture,bindSceneRenderPolicy}=await import(pathToFileURL(bridge));
+import {bindSceneFixture} from "./fixtures/scene-binding.mjs";
+const bindFixture=(...args)=>bindSceneFixture(bindSceneRenderPolicy,...args);
 const wasm=await readFile(product);
-const newPolicy=()=>bindSceneRenderPolicy(wasm,{location:{href:"https://example.test/"},history:{replaceState(){}}});
+const newPolicy=()=>bindFixture(wasm,{location:{href:"https://example.test/"},history:{replaceState(){}}});
 const dims=[[1536,1024],[1024,512],...[0,1,2,3].map(()=>[512,512])];
 const imageList=()=>dims.map(([naturalWidth,naturalHeight],i)=>({i,naturalWidth,naturalHeight,decode(){return Promise.resolve();}}));
 const viewport=()=>{
