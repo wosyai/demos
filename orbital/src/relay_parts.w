@@ -607,6 +607,7 @@ i32(i32,f64,f64,f64) apple_render_observed=fn(asset,age,radius,zoom){
   scene.visual_record_value(54),scene.visual_record_value(55),scene.visual_record_value(56),scene.visual_record_value(57),
   scene.visual_record_value(46),scene.visual_record_value(47),scene.visual_record_value(44)*zoom,scene.visual_record_value(45)*zoom)
 };
+f64(i32) cargo_render_value=fn(lane){cargo_draw.observed_value(lane)};
 i32(i32,i32,i32) cargo_render_observed=fn(station,asset,playing){
  cargo_render_packet(station,asset,playing,scene.visual_record_value(38),scene.visual_record_value(39),scene.visual_record_value(40))
 };

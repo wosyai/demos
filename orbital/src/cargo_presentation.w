@@ -53,4 +53,10 @@ i32(i32,i32,i32,f64,f64,f64) prepare=fn(station,asset,playing,ex,ey,ez){
         out.view(next.near,next.phase,next.fill,next.located,next.x,next.y,next.z,next.nx,next.ny,next.nz,next.spin,next.door,next.glow,next.ready,next.scan);1
     }else{0}
 };
+f64(i32) observed_value=fn(lane){
+ if(lane==0){prev.x}else{if(lane==1){prev.y}else{if(lane==2){prev.z}else{
+ if(lane==3){prev.nx}else{if(lane==4){prev.ny}else{if(lane==5){prev.nz}else{
+ if(lane==6){prev.spin}else{if(lane==7){core.sint_to_float<f64>(prev.glow)}else{prev.fill}}
+ }}}}}}
+};
 %%end

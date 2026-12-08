@@ -17,7 +17,8 @@ output = "wasm-wasip1"
 mesh_model = "mesh_model"
 mesh_layout = "mesh_layout"
 power_pose = "power_pose"
-cartridge_turn = "cartridge_turn"
+power_value = "power_value"
+cartridge_turn_value = "cartridge_turn_value"
 [targets.app.profiles.dev]
 main_artifact = "main"
 [builders.web]

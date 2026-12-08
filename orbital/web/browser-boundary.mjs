@@ -877,18 +877,12 @@ export async function bindSpacecraftArt(module,links,bytes){
 }
 
 export async function bindTurnedMesh(module,links){
- let model,power=null;
+ let model;
  const output={
   buffer(pointer,length,count){
    model={data:new Float32Array(api.memory.buffer,pointer,length).slice(),count};
-  },
-  power(_tag,x,y,z,sx,sy,sz,reach){
-   position[0]=x;position[1]=y;position[2]=z;extent[0]=sx;extent[1]=sy;extent[2]=sz;
-   power={position,extent,reach};
-  },
-  turn(c,s){rotation[0]=c;rotation[1]=s;}
+  }
  };
- const position=new Float32Array(3),extent=new Float32Array(3),rotation=new Float32Array(2);
  const instance=await WebAssembly.instantiate(module,{wasi_snapshot_preview1:nativeWasi("Turned mesh"),...links,mesh:output});
  const api=instance.exports;api.__original_main();
  function read(id){
@@ -897,9 +891,7 @@ export async function bindTurnedMesh(module,links){
   if(!model||count!==model.count)throw Error("Unexpected turned mesh schema");
   return model.data;
  }
- return {cartridge:read(1),power:read(2),powerVertices:api.mesh_layout(2,0),
-  rotation(yaw){api.cartridge_turn(yaw);return rotation;},
-  powerPose(visible){power=null;api.power_pose(Number(visible));return power;}};
+ return {exports:api,cartridge:read(1),power:read(2),powerVertices:api.mesh_layout(2,0)};
 }
 
 // Native vertex arrays and borrowed uniform/auxiliary inputs.
@@ -914,7 +906,9 @@ export function nativeEffectGraphics(gl,program,pipelines,policy){
   const shader=pipelines.create(role,program),resources=[];
   const port=nativeWebGLPort(gl,shader.p,[],resources);
   policy.withNativePort(port,policy.effectLocations,role);
-  if(observe)return ()=>{resources[0]=initialMesh.vao;policy.withNativePort(port,observe,initialMesh.count);};
+  if(observe)return (prepare,...values)=>{
+   prepare?.(shader);resources[0]=initialMesh.vao;policy.withNativePort(port,observe,initialMesh.count,...values);
+  };
   const record=new Float64Array(policy.effectInputWidth(role));
   return (prepare,fields,auxiliary,entry=initialMesh)=>{
    if(!entry)return;

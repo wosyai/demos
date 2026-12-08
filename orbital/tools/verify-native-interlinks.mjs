@@ -29,7 +29,7 @@ const expectedPlan=[
  ...(consumerFiles[9]?[[2,["flight_runtime","flight_menu"]]]:[]),
  ...(consumerFiles[10]?[[6,["flight_hud_engine"]]]:[]),
  ...(consumerFiles[11]?[[7,["pointer_runtime"]]]:[]),
- ...(consumerFiles[13]?[[17,["render_scene_engine"]]]:[])
+ ...(consumerFiles[13]?[[17,["render_scene_engine","render_scene_cargo","render_scene_parts"]]]:[])
 ];
 for(const [[slot,names],file] of expectedPlan.map((pair,i)=>[pair,consumerFiles[pair[0]===17?13:i]])){
  const consumer=wasm(file);
@@ -39,9 +39,11 @@ for(const [[slot,names],file] of expectedPlan.map((pair,i)=>[pair,consumerFiles[
   const expected=WebAssembly.Module.imports(consumer).filter(x=>x.module===ns).map(x=>x.name);
   assert(expected.length>0,`Missing expected imports ${ns}`);
   assert.deepEqual(Object.keys(imports[ns]),expected);
-  for(const key of expected)assert.equal(imports[ns][key],(ns==="warning_mission"?mission:ns==="flight_menu"?menu:engine)[key]);
+  const provider=ns==="warning_mission"?mission:ns==="flight_menu"?menu:ns==="render_scene_cargo"?providers.get(11):ns==="render_scene_parts"?providers.get(15):engine;
+  for(const key of expected)assert.equal(imports[ns][key],provider[key]);
  }
- assert(new WebAssembly.Instance(consumer,{...makeImports(consumer),...imports}));
+ const linked=new WebAssembly.Instance(consumer,{...makeImports(consumer),...imports});
+ if(slot===11||slot===15)providers.set(slot,linked.exports);
  assert.throws(()=>nativeBootInterlinks(document,consumer,slot,new Map),ReferenceError);
  assert.throws(()=>nativeBootInterlinks(document,consumer,slot,new Map([[0,Object.create(null)]])),WebAssembly.LinkError);
 }

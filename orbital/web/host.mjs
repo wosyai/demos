@@ -447,7 +447,7 @@ function render(alpha) {
  }
  sceneRender.withStation(stationPort,pose,rawGrip,...depthClip,+upgradedPractical,+upgradedSky,
   ...renderCenter,passes,canPlay(),cargo.ready,detailed,+stationFinish);
- let suitPose=pose,suitOptions=null,powerPart;
+ let suitPose=pose,suitOptions=null;
  const pick=sceneRender.withNumericRecord(equipmentRow,sceneRender.pickRecord,active,!!engine.network_shape);
  sceneRender.executeColor(passes,Number(appleVisible),Number(Boolean(body)),pick,appleElapsed,command=>{
   switch(command){
@@ -483,15 +483,14 @@ function render(alpha) {
     break;
    }
    case 8:{
-    powerPart=turnedMesh?.powerPose(stationView);
-    return Number(Boolean(powerPart));
+    return turnedMesh?.exports.power_pose(+stationView)??0;
    }
    case 9:{
-    powerArt(bind,[powerPart.position,powerPart.extent,orbitalSun,powerPart.reach,depthClip]);
+    powerArt(bind,...orbitalSun,...depthClip);
     break;
    }
    case 10:{
-    cartridgeArt(bind,[cargo.position,cargo.axis,turnedMesh.rotation(cargo.spin),orbitalSun,cargo.glow,cargo.fill,depthClip]);
+    cartridgeArt(bind,...orbitalSun,...depthClip);
     break;
    }
    case 11:{
@@ -963,7 +962,8 @@ let soundSwitch,soundFeed,relayPartsPolicy;
 try{
  if(!gl)throw Error("WebGL 2 is required to render the station.");
  const engineProvider=nativeDeferredExports(),menuProvider=nativeDeferredExports();
- const producers=new Map([[0,engineProvider],[3,menuProvider]]);
+ const relayProvider=nativeDeferredExports(),meshProvider=nativeDeferredExports();
+ const producers=new Map([[0,engineProvider],[3,menuProvider],[11,relayProvider],[15,meshProvider]]);
  const sessionModule=openingDownload(openingMode,0,0);
  const sessionBytes=await nativeBootFetchResources(document,openingMode,0,()=> "Flight session could not be downloaded.")
   .then(resources=>resources.bytes(sessionModule)).catch(cause=>{
@@ -1014,7 +1014,7 @@ try{
  initializeEngine=transport.initialize;producers.set(0,engine);
  const relayModule=await modules.module(11);
  relayPartsPolicy=await bindRelayParts(relayModule,nativeBootInterlinks(document,relayModule,11,producers));
- producers.set(11,relayPartsPolicy.exports);
+ relayProvider.attach(relayPartsPolicy.exports);
  modules.checked(9);modules.checked(10);
  const spacecraftModule=await modules.module(9);
  spacecraftArt=await bindSpacecraftArt(spacecraftModule,nativeBootInterlinks(document,spacecraftModule,9,producers),await modules.bytes(10));
@@ -1101,8 +1101,9 @@ try{
  contactInk=await createContactInk(gl,program,contactModule,nativeBootInterlinks(document,contactModule,12,producers),...programPlan.sources(6));
  const meshModule=await modules.module(15);
  turnedMesh=await bindTurnedMesh(meshModule,nativeBootInterlinks(document,meshModule,15,producers));
- cartridgeArt=submitEffectMesh(2,turnedMesh.cartridge);
- powerArt=submitEffectMesh(1,turnedMesh.power,turnedMesh.powerVertices);
+ meshProvider.attach(turnedMesh.exports);
+ cartridgeArt=submitEffectMesh(2,turnedMesh.cartridge,undefined,sceneRender.cartridgeObserved);
+ powerArt=submitEffectMesh(1,turnedMesh.power,turnedMesh.powerVertices,sceneRender.powerObserved);
  if(wosyHome)bootRenderer=createVisorBoot(gl,program,programPlan.sources(7),visorArt,sceneRender);
  hologramControls=createHologramControls(gl,program,programPlan.sources(8),menuPolicy,controlInk,sceneRender);
  document.documentElement.dataset.wosyHologram="";

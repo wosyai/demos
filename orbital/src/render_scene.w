@@ -539,6 +539,21 @@ scene_runtime=extern wasm "render_scene_engine" {
  i32() reentry_visual;
  f64(i32) reentry_record_value;
 };
+effect_cargo=extern wasm "render_scene_cargo" {f64(i32) cargo_render_value;};
+effect_parts=extern wasm "render_scene_parts" {f64(i32) power_value; f64(f64,i32) cartridge_turn_value;};
+unit(i32,f64,f64,f64,f64,f64) scene_power_observed=fn(count,sx,sy,sz,clip_scale,clip_offset){
+ scene_fx_power(effect_parts.power_value(0),effect_parts.power_value(1),effect_parts.power_value(2),
+  effect_parts.power_value(3),effect_parts.power_value(4),effect_parts.power_value(5),sx,sy,sz,effect_parts.power_value(6),clip_scale,clip_offset);
+ scene_effect_commands(1,count);
+};
+unit(i32,f64,f64,f64,f64,f64) scene_cartridge_observed=fn(count,sx,sy,sz,clip_scale,clip_offset){
+ f64 turn=effect_cargo.cargo_render_value(6);
+ scene_fx_cartridge(effect_cargo.cargo_render_value(0),effect_cargo.cargo_render_value(1),effect_cargo.cargo_render_value(2),
+  effect_cargo.cargo_render_value(3),effect_cargo.cargo_render_value(4),effect_cargo.cargo_render_value(5),
+  effect_parts.cartridge_turn_value(turn,0),effect_parts.cartridge_turn_value(turn,1),sx,sy,sz,
+  effect_cargo.cargo_render_value(7),effect_cargo.cargo_render_value(8),clip_scale,clip_offset);
+ scene_effect_commands(2,count);
+};
 unit(i32) scene_reentry_observed=fn(count){
  if(scene_runtime.reentry_visual()!=0){
   f64 zoom=scene_lens_value();

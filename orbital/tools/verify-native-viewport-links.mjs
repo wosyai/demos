@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {bindRelayParts as bindLive,bindSceneRenderPolicy,nativeWebGLPort,nativeWasmInterlinks} from "../web/browser-boundary.mjs";
+import {bindRelayParts as bindLive,bindSceneRenderPolicy,bindTurnedMesh,nativeWebGLPort,nativeWasmInterlinks} from "../web/browser-boundary.mjs";
 import {bindRelayParts as bindExplicit} from "./fixtures/component-interlink.mjs";
 
-const [engineFile,relayFile,pointerFile,renderFile]=process.argv.slice(2);
+const [engineFile,relayFile,pointerFile,renderFile,meshFile]=process.argv.slice(2);
 const game=new WebAssembly.Module(readFileSync(engineFile)), parts=new WebAssembly.Module(readFileSync(relayFile));
 const make=()=>{
  const imports={};let visual,wasm;
@@ -24,13 +24,37 @@ const pointer=new WebAssembly.Instance(pointerSource,{...pointerImports,
  ...nativeWasmInterlinks(pointerSource,[["pointer_runtime",0]],provider)}).exports;
 pointer._start();
 const rendererSource=new WebAssembly.Module(readFileSync(renderFile));
-const render=await bindSceneRenderPolicy(rendererSource,"",globalThis,nativeWasmInterlinks(rendererSource,[["render_scene_engine",0]],provider));
+let powerRow=[2,1.234567,-2.345678,3.456789,.031237,.063472,.099856,304];
+const meshSource=new WebAssembly.Module(readFileSync(meshFile));
+const mesh=await bindTurnedMesh(meshSource,nativeWasmInterlinks(meshSource,[["scene",0]],new Map([[0,{power_part:i=>powerRow[i]}]])));
+provider.set(11,receiver.exports);provider.set(15,mesh.exports);
+const render=await bindSceneRenderPolicy(rendererSource,"",globalThis,nativeWasmInterlinks(rendererSource,
+ [["render_scene_engine",0],["render_scene_cargo",11],["render_scene_parts",15]],provider));
 const events=[];
-const gl=new Proxy({TEXTURE0:33984,TEXTURE_2D:3553}, {get(target,name){return name in target?target[name]: (...args)=>{events.push([name,...args]);if(name==="getUniformLocation")return args[1];};}});
+const gl=new Proxy({TEXTURE0:33984,TEXTURE_2D:3553,CULL_FACE:2884,DEPTH_WRITEMASK:2930}, {get(target,name){return name in target?target[name]: (...args)=>{events.push([name,...args]);if(name==="getUniformLocation")return args[1];if(name==="isEnabled"||name==="getParameter")return 1;};}});
 const cameraPort=nativeWebGLPort(gl,"p"),orbitPort=nativeWebGLPort(gl,"p",[],["earth","moon"]);
 const emit=(produce,...args)=>render.withNativePort(cameraPort,produce,...args);
 const orbit=(produce,...args)=>render.withNativePort(orbitPort,produce,...args);
-emit(render.cameraLocations);orbit(render.orbitLocations);events.length=0;
+emit(render.cameraLocations);orbit(render.orbitLocations);
+const fxPort=[1,2].map(i=>nativeWebGLPort(gl,"fx"+i,[],["vao"+i]));
+fxPort.forEach((port,i)=>render.withNativePort(port,render.effectLocations,i+1));
+events.length=0;
+const light=[.48,.35,.8],clip=[1.002,.10];
+function compareEffect(role,record,observe){
+ const send=(fn,...args)=>render.withNativePort(fxPort[role-1],fn,...args);
+ render.withNumericRecord(Float64Array.from(record),send,render.effectFrame,role,36,record.length);
+ const expected=events.splice(0);assert(expected.some(event=>event[0]==="drawArrays"));
+ send(observe,36,...light,...clip);assert.deepEqual(events.splice(0),expected);
+}
+let repairs=0;
+for(const phase of [0,1,2,3,4])for(const reachable of [false,true]){
+ powerRow=[phase,1.234567,-2.345678,3.456789,.031237,.063472,.099856,reachable?304:0];
+ assert.equal(mesh.exports.power_pose(0),0);
+ assert.equal(mesh.exports.power_pose(1),Number(phase===2||phase===3));
+ if(phase===2||phase===3){
+  compareEffect(1,[...powerRow.slice(1,7).map(Math.fround),...light,Number(reachable),...clip],render.powerObserved);repairs++;
+ }
+}
 let compared=0;
 for(const size of [[390,820],[1280,720],[2560,1440]])for(const zoom of [1,1.5,2.75]){
  for(const look of [[0,0],[.3,-.08],[-.53,.23],[1.44,-.32]]){
@@ -66,6 +90,10 @@ for(const size of [[390,820],[1280,720],[2560,1440]])for(const zoom of [1,1.5,2.
   for(const station of [0,1])for(const playing of [0,1]){
    assert.equal(receiver.prepareCargo(station,1,playing),oracle.prepareCargo(station,1,playing,camera.eye));
    assert.deepEqual(receiver.cargo,oracle.cargo);
+   const old=oracle.cargo;
+   const [c,s]=[0,1].map(i=>mesh.exports.cartridge_turn_value(old.spin,i));
+   compareEffect(2,[...old.position,...old.axis,c,s,...light,old.glow,old.fill,...clip],render.cartridgeObserved);
+   repairs++;
    const ink=[],expected=[];
    assert.equal(receiver.packet(station,playing,zoom,ink),oracle.packet(station,camera,playing,expected));
    assert.deepEqual(ink,expected);
@@ -75,3 +103,4 @@ for(const size of [[390,820],[1280,720],[2560,1440]])for(const zoom of [1,1.5,2.
  }
 }
 console.log("PASS "+compared+" live WOSY camera records and exact cargo/apple/contact/camera/orbit receipts through typed module links");
+console.log("PASS "+repairs+" exact WOSY power/cooling WebGL draw and uniform receipts");

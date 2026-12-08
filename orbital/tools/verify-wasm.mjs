@@ -558,7 +558,9 @@ assert.equal(createHash('sha256').update(Buffer.from(entryMesh.buffer)).digest('
  'reentry shell retains the exact prior winding and all F32 vertex lanes');
 const renderModule=new WebAssembly.Module(readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??
  new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url)));
-const render=await bindSceneRenderPolicy(renderModule,"",globalThis,nativeBootInterlinks(document,renderModule,17,new Map([[0,engine]])));
+const render=await bindSceneRenderPolicy(renderModule,"",globalThis,nativeBootInterlinks(document,renderModule,17,new Map([[0,engine],
+ [11,{cargo_render_value(){throw Error("unexpected cold cargo import");}}],
+ [15,{power_value(){throw Error("unexpected cold power import");},cartridge_turn_value(){throw Error("unexpected cold rotation import");}}]])));
 const submitted=[];
 const renderContext=new Proxy({DEPTH_WRITEMASK:2930,CULL_FACE:2884}, {get(target,name){
  return name in target?target[name]:(...args)=>{
