@@ -1,4 +1,4 @@
-import {isolatedMenuDocument} from "./fixtures/menu-native-document.mjs";
+import {isolatedMenuDocument,isolatedMenuSurface} from "./fixtures/menu-native-document.mjs";
 import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -9,7 +9,7 @@ let w;
 const wire=createControlInkTransport();
 w=(await WebAssembly.instantiate(bytes,{
  ...wire.imports,...createVisorArtTransport(()=>w).imports,
- native_document:isolatedMenuDocument(),menu_view:{text(){},integer(){}},menu_layout_view:{rect(){}},
+ native_document:isolatedMenuDocument(),menu_view:{text(){},integer(){}},menu_surface_view:isolatedMenuSurface(),menu_layout_view:{rect(){}},
  telemetry_view:{text(){},integer(){},fuel_ratio(){}}
 })).instance.exports;
 w._start();

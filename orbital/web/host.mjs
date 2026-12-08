@@ -331,41 +331,56 @@ function menuString(action,...facts){
  menuText="";const state=menuPolicy[action](...facts);return {state,text:menuText};
 }
 const nativeStyle=nativeDOMStyle();
+let interfaceSurfaceScope=null;
+const interfaceSurfaceView={
+ select_row(slot){
+  const scope=interfaceSurfaceScope;
+  const node=menuDOM.lookupNode(menuPolicy.interface_document_node,slot);
+  scope.node=node;scope.rect=null;
+  return node?Number(!node.hidden):-1;
+ },
+ node_field(lane){
+  const scope=interfaceSurfaceScope,node=scope.node;
+  if(lane===4)return Number(document.activeElement===node);
+  if(lane===5)return Number(node.matches(":hover"));
+  const rect=scope.rect??=node.getBoundingClientRect();
+  return [rect.left,rect.top,rect.width,rect.height][lane];
+ },
+ motion_field:(i,lane)=>pointerPolicy.thumb_display(i,lane),
+ position(...rect){
+  const {node,box}=interfaceSurfaceScope;
+  nativeStyle.submit(node,menuPolicy.menu_position,box.left,box.top,...rect);
+ },
+ panel(...rect){
+  const scope=interfaceSurfaceScope,[tag,title,status]=scope.packet.title;
+  scope.panel={rect,tag,title,status};
+ },
+ row(slot,kind,x,y,w,h,focus,hover,style,dx,dy){
+  const scope=interfaceSurfaceScope,node=scope.node;
+  const [label,value,mark]=scope.rows.get(slot)??[menuDOM.lookupNode(menuPolicy.interface_shortcut_text_node,slot)?.textContent??node.textContent??""];
+  const item={kind,label,rect:[x,y,w,h],focus:!!focus,hover:!!hover};
+  if(style>>7)Object.assign(item,{caption:!!(style&16),motion:[dx,dy]});
+  else if(((style>>5)&3)===1)Object.assign(item,{value,mark,danger:!!(style&8)});
+  scope.items.push(item);
+ },
+};
+function observeInterfaceSurface(packet,box,held,w,h,safe){
+ const scope={packet,box,panel:null,items:[],rows:new Map(packet.rows),node:null,rect:null};
+ interfaceSurfaceScope=scope;
+ try{
+  const plan=menuPolicy.interface_surface_plan(packet.state,held,w,h,...safe,box.left,box.top);
+  return {plan,panel:scope.panel,items:scope.items};
+ }finally{interfaceSurfaceScope=null;}
+}
 function prepareHologramInterface(){
  if(!menuPolicy)return;
  const packet=readMenu();
  if(!hologramControls)return;
  const {width,height,safe}=visorCanvasBounds();
- const panelPlan=menuPolicy.interface_panel(packet.state),show=!!(panelPlan&1),withPanel=!!(panelPlan&2);
  const held=visorDisplay(width,height,false)&7;
  const box=canvas.getBoundingClientRect();
- const items=[];
- const position=(node,r)=>nativeStyle.submit(node,menuPolicy.menu_position,box.left,box.top,...r);
- const item=(node,kind,label,extra={})=>{
-  if(!node)return;
-  const r=node.getBoundingClientRect();
-  if(!menuPolicy.interface_item_admission(r.width,r.height))return;
-  items.push({kind,label,rect:[menuPolicy.menu_dom_coordinate(0,box.left,r.left),menuPolicy.menu_dom_coordinate(0,box.top,r.top),r.width,r.height],focus:document.activeElement===node,hover:node.matches(":hover"),...extra});
- };
- const recipe=(slot,visible)=>menuPolicy.interface_ink_route(packet.state,slot,held,visible);
- const menuLayout=show?hologramLayout.menu(width,height,safe,withPanel?packet.rows.length:0):null;
- const panel=withPanel?{rect:menuLayout.panel,tag:packet.title[0],title:packet.title[1],status:packet.title[2]}:null;
- packet.rows.forEach(([slot,[label,value,mark]],i)=>{
-  const style=recipe(slot,1),kind=style&7,node=menuDOM.lookupNode(menuPolicy.interface_document_node,slot);
-  if(!kind)return;
-  const placement=(style>>5)&3,motion=style>>7;
-  if(placement)position(node,placement===1?menuLayout.rows[i]:menuLayout.menu);
-  item(node,kind,label,motion?
-   {caption:!!(style&16),motion:[0,1].map(lane=>pointerPolicy.thumb_display(motion-1,lane))}:
-   placement===1?{value,mark,danger:!!(style&8)}:undefined);
- });
- if(show)for(let i=0;;i++){
-  const slot=menuPolicy.interface_shortcut_slot(i);
-  if(slot<0)break;
-  const node=menuDOM.lookupNode(menuPolicy.interface_document_node,slot);
-  const kind=recipe(slot,Boolean(node&&!node.hidden))&7;
-  if(kind)item(node,kind,menuDOM.lookupNode(menuPolicy.interface_shortcut_text_node,slot)?.textContent??node?.textContent??"");
- }
+ const {plan,panel,items}=observeInterfaceSurface(packet,box,held,width,height,safe);
+ const show=!!(plan&1);
  if(hologramControls.prepare({width,height,density:menuPolicy.visor_canvas_density(canvas.width,width),visible:show,panel,items}))invalidate();
 }
 function render(alpha) {
@@ -1007,7 +1022,7 @@ try{
    }else menuText+=text;
   },
   integer(n){menuText+=String(n);}
- },menu_layout_view:hologramLayout.view,telemetry_view:{
+ },menu_layout_view:hologramLayout.view,menu_surface_view:interfaceSurfaceView,telemetry_view:{
   text(slot,p,n){visualTelemetrySlots[slot]+=decoder.decode(new Uint8Array(menuPolicy.memory.buffer,p,n));},
   integer(slot,n){visualTelemetrySlots[slot]+=String(n);},
   fuel_ratio(value){visualFuelRatio=value;}

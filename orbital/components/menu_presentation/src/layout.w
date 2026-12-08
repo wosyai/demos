@@ -26,19 +26,21 @@ i32(f64,f64,i32,f64,f64,f64,f64,i32,i32) visor=fn(w,h,coarse,sl,sr,st,sb,leave,s
  }
 };
 
-unit(i32,i32,f64,f64,f64,f64,f64) rows=fn(i,count,x,y,w,h,gap){
- if(i<count){
-  out.rect(i+2,x+17.0,y+94.0+core.sint_to_float<f64>(i)*(h+gap),max(1.0,w-34.0),h);
-  rows(i+1,count,x,y,w,h,gap);
- };
+struct copy R {f64 x;f64 y;f64 w;f64 h;}
+R(f64,f64,f64,f64) rectangle=fn(x,y,w,h){{.x=x;.y=y;.w=w;.h=h;}};
+struct copy InterfaceGeometry {R menu;R panel;f64 row_height;f64 gap;}
+R(InterfaceGeometry,i32) interface_row_rect=fn(geometry,index){
+ R frame=geometry.panel;
+ f64 stride=geometry.row_height+geometry.gap;
+ rectangle(frame.x+17.0,frame.y+94.0+core.sint_to_float<f64>(index)*stride,max(1.0,frame.w-34.0),geometry.row_height)
 };
-unit(f64,f64,f64,f64,f64,f64,i32) interface=fn(w,h,raw_l,raw_r,raw_t,raw_b,count){
+InterfaceGeometry(f64,f64,f64,f64,f64,f64,i32) interface_geometry=fn(w,h,raw_l,raw_r,raw_t,raw_b,count){
  f64 l=safe_inset(raw_l);f64 r=safe_inset(raw_r);f64 t=safe_inset(raw_t);f64 b=safe_inset(raw_b);
  bool narrow=w<480.0;
  f64 margin=if(narrow){14.0}else{22.0};
  f64 panel_w=max(1.0,min(445.0,w-l-r-margin*2.0));
  f64 menu_w=if(narrow){99.0}else{125.0};
- out.rect(0,w-r-margin-menu_w,t+12.0,menu_w,37.0);
+ R trigger=rectangle(w-r-margin-menu_w,t+12.0,menu_w,37.0);
  bool compact=h-t-b<440.0;
  f64 gap=if(compact){4.0}else{7.0};
  f64 n=core.sint_to_float<f64>(count);
@@ -46,12 +48,22 @@ unit(f64,f64,f64,f64,f64,f64,i32) interface=fn(w,h,raw_l,raw_r,raw_t,raw_b,count
  f64 panel_h=94.0+n*(row_h+gap)+14.0-gap;
  f64 x=l+(w-l-r-panel_w)/2.0;
  f64 y=t+max(4.0,(h-t-b-panel_h)/2.0);
- out.rect(1,x,y,panel_w,panel_h);
- rows(0,count,x,y,panel_w,row_h,gap);
+ {.menu=trigger;.panel=rectangle(x,y,panel_w,panel_h);.row_height=row_h;.gap=gap;}
+};
+unit(i32,R) present_rectangle=fn(slot,r){out.rect(slot,r.x,r.y,r.w,r.h);};
+unit(i32,i32,InterfaceGeometry) rows=fn(i,count,geometry){
+ if(i<count){
+  present_rectangle(i+2,interface_row_rect(geometry,i));
+  rows(i+1,count,geometry);
+ };
+};
+unit(f64,f64,f64,f64,f64,f64,i32) interface=fn(w,h,l,r,t,b,count){
+ InterfaceGeometry geometry=interface_geometry(w,h,l,r,t,b,count);
+ present_rectangle(0,geometry.menu);
+ present_rectangle(1,geometry.panel);
+ rows(0,count,geometry);
 };
 f64(f64,f64,f64) clamp=fn(v,lo,hi){max(lo,min(hi,v))};
-struct copy R {f64 x;f64 y;f64 w;f64 h;}
-R(f64,f64,f64,f64) rectangle=fn(x,y,w,h){{.x=x;.y=y;.w=w;.h=h;}};
 bool(R,R) overlaps=fn(a,b){a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y};
 bool(R,R,R) clear=fn(c,a,b){!overlaps(c,a)&&!overlaps(c,b)};
 R(R,f64,f64,R,R,f64,f64) prefer=fn(origin,x,y,a,b,w,h){

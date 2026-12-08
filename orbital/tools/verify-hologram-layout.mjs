@@ -1,4 +1,4 @@
-import {isolatedMenuDocument} from "./fixtures/menu-native-document.mjs";
+import {isolatedMenuDocument,isolatedMenuSurface} from "./fixtures/menu-native-document.mjs";
 import './fixtures/browser-shader-fetch.mjs';
 import {createVisorArtTransport} from './fixtures/visor-art-host.mjs';
 import {createControlInkTransport} from '../web/browser-boundary.mjs';
@@ -11,7 +11,7 @@ import {visorLayout} from './fixtures/visor-layout-before.mjs';
 let w;
 const adapter=createHologramLayout(()=>w);
 w=(await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{
- ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:isolatedMenuDocument(),menu_view:{text(){},integer(){}},menu_layout_view:adapter.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}})).instance.exports;
+ ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:isolatedMenuDocument(),menu_view:{text(){},integer(){}},menu_surface_view:isolatedMenuSurface(),menu_layout_view:adapter.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}})).instance.exports;
 w._start();
 const edges=[{left:0,right:0,top:0,bottom:0},{left:24,right:12,top:38,bottom:34},{left:11,right:43,top:27,bottom:8},{left:4.25,right:13.125,top:8.5,bottom:9.125}];
 const lanes=({left,right,top,bottom})=>[left,right,top,bottom];
@@ -39,7 +39,7 @@ if(process.env.ORBITAL_BASE_MENU_WASM){
   const decoder=new TextDecoder('utf-8',{fatal:true});
   runtime=(await WebAssembly.instantiate(bytes,{
    ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:isolatedMenuDocument(),menu_view:{text:(s,p,ptr,len)=>events.push([s,p,decoder.decode(new Uint8Array(runtime.memory.buffer,ptr,len))]),integer:i=>events.push(i)},
-   menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
+   menu_surface_view:isolatedMenuSurface(),menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
   })).instance.exports;
   runtime._start();
   return (name,...args)=>{events=[];const result=runtime[name](...args);return [result,events];};
@@ -119,7 +119,7 @@ let flight;
 const dom=nativeDocument({documentElement:{},getElementById:nodeFor});
 flight=(await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{
  ...dom.imports,...createControlInkTransport().imports,...createVisorArtTransport(()=>flight).imports,
- menu_view:{text(){},integer(){}},menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
+ menu_view:{text(){},integer(){}},menu_surface_view:isolatedMenuSurface(),menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
 })).instance.exports;
 dom.attach(flight.memory);
 flight._start();
@@ -291,7 +291,7 @@ const surface=nativeDocument({documentElement:{},getElementById:id=>styleRows.ge
 const styleModule=await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM??
  new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{
  ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:surface.imports.native_document,
- menu_view:{text(){},integer(){}},menu_layout_view:adapter.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}
+ menu_view:{text(){},integer(){}},menu_surface_view:isolatedMenuSurface(),menu_layout_view:adapter.view,telemetry_view:{text(){},integer(){},fuel_ratio(){}}
 });
 const sticks=styleModule.instance.exports;
 surface.attach(sticks.memory);sticks._start();

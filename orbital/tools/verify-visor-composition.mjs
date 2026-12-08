@@ -1,4 +1,4 @@
-import {isolatedMenuDocument} from "./fixtures/menu-native-document.mjs";
+import {isolatedMenuDocument,isolatedMenuSurface} from "./fixtures/menu-native-document.mjs";
 import './fixtures/browser-shader-fetch.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -9,7 +9,7 @@ import {createVisorArtTransport} from './fixtures/visor-art-host.mjs';
 let w;
 const art=createVisorArtTransport(()=>w),layout=createHologramLayout(()=>w);
 const bytes=readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url));
-w=(await WebAssembly.instantiate(bytes,{...art.imports,...createControlInkTransport().imports,menu_layout_view:layout.view,
+w=(await WebAssembly.instantiate(bytes,{...art.imports,...createControlInkTransport().imports,menu_surface_view:isolatedMenuSurface(),menu_layout_view:layout.view,
  native_document:isolatedMenuDocument(),menu_view:{text(){},integer(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
 })).instance.exports;
 w._start();

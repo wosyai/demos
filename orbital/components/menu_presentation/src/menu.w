@@ -351,6 +351,70 @@ i32(i32,i32,i32) interface_address=fn(wanted,at,position){
  }
 };
 i32(i32) interface_row=fn(ordinal){interface_address(ordinal,1,0)};
+surface=extern wasm "menu_surface_view" {
+ i32(i32) select_row;
+ f64(i32) node_field;
+ f64(i32,i32) motion_field;
+ unit(f64,f64,f64,f64) position;
+ unit(f64,f64,f64,f64) panel;
+ unit(i32,i32,f64,f64,f64,f64,i32,i32,i32,f64,f64) row;
+};
+unit(i32,i32,f64,f64) surface_row=fn(address,style,origin_x,origin_y){
+ i32 kind=style&7;
+ f64 w=surface.node_field(2);
+ f64 h=surface.node_field(3);
+ if(kind!=0&&interface_item_admission(w,h)!=0){
+  f64 x=menu_dom_coordinate(0,origin_x,surface.node_field(0));
+  f64 y=menu_dom_coordinate(0,origin_y,surface.node_field(1));
+  i32 focus=core.float_to_sint_trunc<i32>(surface.node_field(4));
+  i32 hover=core.float_to_sint_trunc<i32>(surface.node_field(5));
+  i32 motion=style>>7;
+  f64 dx=if(motion==0){0.0}else{surface.motion_field(motion-1,0)};
+  f64 dy=if(motion==0){0.0}else{surface.motion_field(motion-1,1)};
+  surface.row(address,kind,x,y,w,h,focus,hover,style,dx,dy);
+ };
+};
+unit(i32,i32,i32,i32,layout.InterfaceGeometry,f64,f64) surface_regular=fn(index,count,state,held,geometry,ox,oy){
+ if(index<count){
+  i32 address=interface_row(index);
+  i32 style=interface_ink_route(state,address,held,1);
+  if((style&7)!=0){
+   i32 node=surface.select_row(address);
+   if(node>=0){
+    i32 placement=(style>>5)&3;
+    if(placement!=0){
+     layout.R rect=if(placement==1){layout.interface_row_rect(geometry,index)}else{geometry.menu};
+     surface.position(rect.x,rect.y,rect.w,rect.h);
+    };
+    surface_row(address,style,ox,oy);
+   };
+  };
+  surface_regular(index+1,count,state,held,geometry,ox,oy);
+ };
+};
+unit(i32,i32,i32,f64,f64) surface_shortcuts=fn(index,state,held,ox,oy){
+ i32 address=interface_shortcut_slot(index);
+ if(address>=0){
+  i32 node=surface.select_row(address);
+  if(node>=0){
+   i32 style=interface_ink_route(state,address,held,node);
+   if((style&7)!=0){surface_row(address,style,ox,oy);};
+  };
+  surface_shortcuts(index+1,state,held,ox,oy);
+ };
+};
+i32(i32,i32,f64,f64,f64,f64,f64,f64,f64,f64) interface_surface_plan=fn(state,held,w,h,l,r,t,b,ox,oy){
+ i32 plan=interface_panel(state);
+ if((plan&1)!=0){
+  i32 count=interface_row(-1);
+  bool panel=(plan&2)!=0;
+  layout.InterfaceGeometry geometry=layout.interface_geometry(w,h,l,r,t,b,if(panel){count}else{0});
+  if(panel){layout.R rect=geometry.panel;surface.panel(rect.x,rect.y,rect.w,rect.h);};
+  surface_regular(0,count,state,held,geometry,ox,oy);
+  surface_shortcuts(0,state,held,ox,oy);
+ };
+ plan
+};
 i32(i32) decimal_scale=fn(d){if(d==2){100}else{if(d==1){10}else{1}}};
 i32(i32,f64) decimal_round=fn(d,value){
  f64 clipped=if(value>21474830.0){21474830.0}else{if(value>0.0){value}else{0.0}};

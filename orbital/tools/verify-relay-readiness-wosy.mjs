@@ -1,4 +1,4 @@
-import {isolatedMenuDocument} from "./fixtures/menu-native-document.mjs";
+import {isolatedMenuDocument,isolatedMenuSurface} from "./fixtures/menu-native-document.mjs";
 import './fixtures/browser-shader-fetch.mjs';
 import {createControlInkTransport} from '../web/browser-boundary.mjs';
 import assert from 'node:assert/strict';
@@ -16,7 +16,7 @@ async function fixture(useWosy){
  const decoder=new TextDecoder('utf-8',{fatal:true});
  const imports={
   ...createControlInkTransport().imports,native_document:isolatedMenuDocument(),menu_view:{text(_i,_j,p,n){copy+=decoder.decode(new Uint8Array(policy.memory.buffer,p,n));},integer(i){copy+=String(i);}},
-  menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
+  menu_surface_view:isolatedMenuSurface(),menu_layout_view:{rect(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
  };
  for(const {module:namespace,name} of WebAssembly.Module.imports(module))(imports[namespace]??={})[name]??=()=>0;
  policy=new WebAssembly.Instance(module,imports).exports;policy._start();

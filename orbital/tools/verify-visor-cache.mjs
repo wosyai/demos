@@ -1,4 +1,4 @@
-import {isolatedMenuDocument} from "./fixtures/menu-native-document.mjs";
+import {isolatedMenuDocument,isolatedMenuSurface} from "./fixtures/menu-native-document.mjs";
 import {preparedOpeningShaders} from './fixtures/opening-shader-fixture.mjs';
 import {bindSceneFixture} from "./fixtures/scene-binding.mjs";
 const bindFixture=(...args)=>bindSceneFixture(bindSceneRenderPolicy,...args);
@@ -17,7 +17,7 @@ async function fresh(scope=nativeGraphicsScope()){
  let w;
  const controller=createControlInkTransport();
  const art=createVisorArtTransport(()=>w,controller,scope),layout=createHologramLayout(()=>w);
- w=(await WebAssembly.instantiate(bytes,{...art.imports,...controller.imports,menu_layout_view:layout.view,
+ w=(await WebAssembly.instantiate(bytes,{...art.imports,...controller.imports,menu_surface_view:isolatedMenuSurface(),menu_layout_view:layout.view,
   native_document:isolatedMenuDocument(),menu_view:{text(){},integer(){}},telemetry_view:{text(){},integer(){},fuel_ratio(){}}
  })).instance.exports;
  w._start();art.attach(w.memory);return {art,layout,wasm:w,scope};

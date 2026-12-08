@@ -1,4 +1,4 @@
-import {isolatedMenuDocument} from "./fixtures/menu-native-document.mjs";
+import {isolatedMenuDocument,isolatedMenuSurface} from "./fixtures/menu-native-document.mjs";
 import './fixtures/browser-shader-fetch.mjs';
 import {createVisorArtTransport} from './fixtures/visor-art-host.mjs';
 import {createControlInkTransport} from '../web/browser-boundary.mjs';
@@ -18,7 +18,7 @@ const witness={
 const read=(p,n)=>decoder.decode(new Uint8Array(w.memory.buffer,p,n));
 w=(await WebAssembly.instantiate(readFileSync(process.env.ORBITAL_MENU_WASM??new URL('../components/menu_presentation/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{
  ...createControlInkTransport().imports,...createVisorArtTransport(()=>w).imports,native_document:isolatedMenuDocument(),menu_view:{text(_i,_k,p,n){text+=read(p,n);},integer(i){text+=String(i);}},
- menu_flight_engine:witness,menu_layout_view:{rect(){}},
+ menu_flight_engine:witness,menu_surface_view:isolatedMenuSurface(),menu_layout_view:{rect(){}},
  telemetry_view:{text(i,p,n){slots[i]+=read(p,n);},integer(i,n){slots[i]+=String(n);},fuel_ratio(n){ratio=n;}}
 })).instance.exports;
 w._start();
