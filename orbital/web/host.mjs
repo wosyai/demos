@@ -130,7 +130,7 @@ function configureShadow(){
   return 1;
  });
 }
-let tileRow=null,entryMesh=null,hudRow=null;
+let visual=null,tileRow=null,entryMesh=null,hudRow=null;
 const invalidate=(event=1)=>sceneRender?.epoch(event);
 let scene,space,skyCopy,depth,shadowFbo,shadowTexture,earthTexture,moonTexture,surfaceTexture,engine,initializeEngine,active=false, frame=null;
 let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
@@ -969,7 +969,7 @@ try{
  const receiveRecord=[
   row=>{rigRow=row;},row=>{materialArt=row;},row=>{skyArt=row;},row=>{hudRow=row;},
   row=>{tileRow=row;},row=>{entryMesh=row;},
-  ()=>{},row=>{frame=row;}
+  row=>{visual=row;},row=>{frame=row;}
  ];
  const recordPort=nativeBootMemoryRecords(document,(id,row)=>receiveRecord[id](row));
  [renderPose,renderEye,renderRoll,renderCenter,renderBasis]=[0,1,3,4,5].map(index=>recordPort.view(6,index));
