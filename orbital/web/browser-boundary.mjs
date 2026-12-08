@@ -725,8 +725,8 @@ export async function bindSceneRenderPolicy(module,label="",environment=globalTh
    return contact.withRecord(record,dispatch.withNativePort,port,produce,...args);
   },
   bindBackdrop:(port,draw,prepare,...args)=>receipts.within("backdrop_binding",prepare,dispatch.withNativePort,port,draw,...args),
-  executePick(port,draw,restore,args){
-   try{return receipts.within("pick_command",draw,dispatch.withNativePort,port,wasm.scene_pick_draw,...args);}
+  executePick(port,draw,restore,args,produce=wasm.scene_pick_draw){
+   try{return receipts.within("pick_command",draw,dispatch.withNativePort,port,produce,...args);}
    finally{dispatch.withNativePort(port,wasm.scene_pick_pass,...restore);}
   },
   executeColor:(passes,apple,body,pick,age,effect)=>receipts.within("color_command",effect,wasm.scene_render_color,passes,apple,body,pick,age),
@@ -1092,7 +1092,7 @@ export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
   throw error;
  }
  return (x,y,camera)=>{
-  const {w,h,eye,basis,optics,roll,depthClip,eva,drawOccluder}=camera;
+  const {w,h,eva,drawOccluder}=camera;
   const selection=nativeEquipmentPort(gl,program,scenePolicy);
   const equipment=visible=>scenePolicy.withNativePort(selection,scenePolicy.equipmentPresented,visible);
   const consume=[
@@ -1101,7 +1101,7 @@ export function equipmentPicker(gl,program,drawWorld,pick,scenePolicy){
    pick.equipment_hit,
   ];
   return scenePolicy.executePick(port,(command,...fields)=>consume[command](...fields),[2,0,0,w,h],
-   [pick.equipment_pixel(x,w),pick.equipment_pixel(y,h),w,h,...eye,...basis,...optics,...roll,...depthClip]);
+   [x,y],scenePolicy.presentedPick);
  };
 }
 
@@ -3114,20 +3114,25 @@ export async function nativeBootModule(document,source,consumer,producers,import
 export function nativeMemoryRecords(descriptors,consume){
  const imports=Object.create(null),retained=new Map();
  let memory;
- descriptors.forEach(([name,kind,extent,stable],id)=>{
+ descriptors.forEach(([name,kind,extent,delivery],id)=>{
   if(typeof name!=="string"||!name||Object.hasOwn(imports,name)||
      !Number.isSafeInteger(extent)||extent< -1||extent>(1<<24)||
-     (stable!==0&&stable!==1)||(stable===1&&extent<0))
+     (delivery!==0&&delivery!==1&&delivery!==2)||(delivery!==0&&extent<0))
    throw new RangeError("Invalid native memory record descriptor");
   const Type=kind===0?Float32Array:kind===1?Float64Array:null;
   if(!Type)throw new RangeError("Unknown native memory record type");
-  const snapshot=stable===1?new Type(extent):null;
+  const snapshot=delivery===1?new Type(extent):null;
   if(snapshot)retained.set(id,snapshot);
   let source=null;
   imports[name]=(pointer,length)=>{
    if(!memory||!Number.isSafeInteger(pointer)||pointer<0||!Number.isSafeInteger(length)||length<0||
       (extent>=0&&length!==extent))throw new RangeError("Invalid native memory record");
    const buffer=memory.buffer;
+   if(delivery===2){
+    const width=Type.BYTES_PER_ELEMENT;
+    if(pointer%width!==0||pointer>buffer.byteLength-length*width)throw new RangeError("Invalid native memory span");
+    consume(id,length);return;
+   }
    if(!source||source.buffer!==buffer||source.byteOffset!==pointer||source.length!==length)
     source=new Type(buffer,pointer,length);
    if(snapshot){snapshot.set(source);consume(id,snapshot);}

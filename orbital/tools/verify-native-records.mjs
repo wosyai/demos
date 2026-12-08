@@ -14,7 +14,7 @@ const memory=new WebAssembly.Memory({initial:2,maximum:4});
 records.attach(memory);
 const rules={
  avatar_rig:[0,Float64Array,28,false],material_art:[1,Float64Array,132,false],sky_art:[2,Float64Array,37,false],
- hud_view:[3,Float64Array,23,true],earth_tiles:[4,Float64Array,19,false],
+ hud_view:[3,Float64Array,23,2],earth_tiles:[4,Float64Array,19,false],
  entry_shell:[5,Float32Array,6144,false],visual:[6,Float64Array,64,true],frame:[7,Float32Array,38,true]
 };
 assert.deepEqual(Object.keys(records.imports),Object.keys(rules));
@@ -23,6 +23,14 @@ for(const [name,[id,Type,count,stable]] of Object.entries(rules)){
  a.fill(id+0.25);
  records.imports[name](p,count);
  const first=seen.get(id);
+ if(stable===2){
+  assert.equal(first,count);
+  assert.throws(()=>records.retained(id),/not retained/);
+  assert.throws(()=>records.imports[name](p+1,count),/native memory span/);
+  assert.throws(()=>records.imports[name](memory.buffer.byteLength-8,count),/native memory span/);
+  assert.throws(()=>records.imports[name](p,count-1),/Invalid native memory record/);
+  continue;
+ }
  assert.ok(first instanceof Type);
  assert.equal(first.length,count);
  assert.equal(first[0],id+0.25);
@@ -42,7 +50,7 @@ for(const [window,[first,extent]] of [[0,38],[38,3],[44,2],[46,2],[49,4],[54,4]]
  assert.equal(slice.buffer,records.retained(6).buffer);
  assert.equal(slice.length,extent);assert.equal(slice[0],first+0.25);
 }
-assert.equal(records.view(3,0).length,15);
+assert.throws(()=>records.view(3,0),/not retained/);
 assert.throws(()=>records.view(6,6),/Invalid native memory record window/);
 memory.grow(1);
 const newFrame=new Float32Array(memory.buffer,32,38);newFrame[0]=82.5;
@@ -67,7 +75,7 @@ if(process.argv[3]){
  game._start();game.select_deck(1);
  game.celestial_profile();game.material_profile();game.quality_plan(800,600,1,0);game.project_viewport(1,800,600,0);game.hud_view();
  assert.deepEqual([...products.keys()],[2,1,6,3]);
- assert.deepEqual([...products.values()].map(row=>row.length),[37,132,64,23]);
+ assert.deepEqual([...products.values()].map(row=>typeof row==="number"?row:row.length),[37,132,64,23]);
  assert.equal(actualPort.view(6,0).length,38);
  assert.deepEqual([0,1,2].map(game.quality_raster_value),[800,600,1]);
  console.log("PASS exact engine typed records cross the real opening receiver ABI");

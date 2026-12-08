@@ -142,18 +142,18 @@ unit(i32,i32) native_module_link_namespace=fn(consumer,index){
 # OWNERSHIP: 2: retained identity when later producers overwrite the same record.
 i32[8] opening_record_types=[1,1,1,1,1,0,1,0];
 i32[8] opening_record_extents=[-1,132,37,23,19,6144,64,38];
-i32[8] opening_record_stable=[0,0,0,1,0,0,1,1];
+i32[8] opening_record_delivery=[0,0,0,2,0,0,1,1];
 i32(i32,i32) opening_record_descriptor=fn(index,field){
  if(index==-1){8}else{if(index<0||index>=8){-1}else{
   u64 slot=core.int_extend<u64>(index);
-  if(field==0){opening_record_types[slot]}else{if(field==1){opening_record_extents[slot]}else{if(field==2){opening_record_stable[slot]}else{-1}}}
+  if(field==0){opening_record_types[slot]}else{if(field==1){opening_record_extents[slot]}else{if(field==2){opening_record_delivery[slot]}else{-1}}}
  }}
 };
 # OWNERSHIP: Synchronous views into retained presentation rows; no offsets sit in the browser port.
-i32[7] opening_window_fields=[0,38,44,46,49,54,0];
-i32[7] opening_window_sizes=[38,3,2,2,4,4,15];
+i32[6] opening_window_fields=[0,38,44,46,49,54];
+i32[6] opening_window_sizes=[38,3,2,2,4,4];
 i32(i32,i32,i32) opening_record_window=fn(record,window,field){
- i32 index=if(record==6&&window>=0&&window<6){window}else{if(record==3&&window==0){6}else{-1}};
+ i32 index=if(record==6&&window>=0&&window<6){window}else{-1};
  if(index<0){-1}else{
   u64 slot=core.int_extend<u64>(index);
   if(field==0){opening_window_fields[slot]}else{if(field==1){opening_window_sizes[slot]}else{-1}}

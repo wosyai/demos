@@ -558,6 +558,9 @@ scene_runtime=extern wasm "render_scene_engine" {
 surface_input=extern wasm "render_scene_pointer" {
  f64(f64,f64,f64,f64,f64,f64,f64) viewport_density;
  i32(f64,i32,i32) render_view_observed;
+ f64(i32) view_field;
+ i32(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) presented_ray;
+ i32(f64,i32) equipment_pixel;
 };
 i32(f64,i32,i32,i32,i32) scene_project=fn(alpha,w,h,avatar,stock_eye){
  scene_runtime.project_viewport(alpha,core.sint_to_float<f64>(w),core.sint_to_float<f64>(h),scene_avatar_view(avatar,stock_eye));
@@ -688,6 +691,50 @@ i32(i32,i32,i32,i32,i32) scene_station_draw=fn(lane,indexed,present,camera,test_
  if(lane==0){
   if(indexed==0){1}else{if(camera==0||test_result!=0){2}else{0}}
  }else{if(present!=0&&(camera==0||test_result!=0)){1}else{0}}
+};
+# OWNERSHIP: Frame observers consume only the successfully presented camera;
+# OWNERSHIP: the pending row can be populated without changing an earlier click.
+f64[13] blank_pick_view=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
+f64[13][2] pick_camera_rows=[blank_pick_view,blank_pick_view];
+f64(f64) screen_view_f32=fn(v){core.float_extend<f64>(core.float_trunc<f32>(v))};
+i32[2] pick_view_width=[0,0];i32[2] pick_view_height=[0,0];
+i32(i32,i32) scene_capture=fn(w,h){
+ i32 slot=scene_frame(0,0,0,0);
+ u64 i=core.int_extend<u64>(slot-1);
+ pick_view_width[i]=w;pick_view_height[i]=h;
+ pick_camera_rows[i]=[
+  screen_view_f32(scene_runtime.visual_record_value(38)),
+  screen_view_f32(scene_runtime.visual_record_value(39)),
+  screen_view_f32(scene_runtime.visual_record_value(40)),
+  screen_view_f32(scene_runtime.visual_record_value(54)),
+  screen_view_f32(scene_runtime.visual_record_value(55)),
+  screen_view_f32(scene_runtime.visual_record_value(56)),
+  screen_view_f32(scene_runtime.visual_record_value(57)),
+  screen_view_f32(surface_input.view_field(0)),screen_view_f32(surface_input.view_field(1)),
+  screen_view_f32(scene_runtime.visual_record_value(46)),screen_view_f32(scene_runtime.visual_record_value(47)),
+  surface_input.view_field(2),surface_input.view_field(3)];
+ slot
+};
+f64(i32) scene_presented_view=fn(lane){
+ if(!frame_visible||shown_slot==0||lane<0||lane>=13){0.0}
+ else{pick_camera_rows[core.int_extend<u64>(shown_slot-1)][core.int_extend<u64>(lane)]}
+};
+i32(f64,f64) scene_presented_ray=fn(x,y){
+ if(!frame_visible||shown_slot==0){0}else{
+  surface_input.presented_ray(x,y,scene_presented_view(0),scene_presented_view(1),scene_presented_view(2),
+   scene_presented_view(3),scene_presented_view(4),scene_presented_view(5),scene_presented_view(6),
+   scene_presented_view(7),scene_presented_view(8),scene_presented_view(9),scene_presented_view(10))
+ }
+};
+i32(f64,f64) scene_presented_pick=fn(x,y){
+ if(!frame_visible||shown_slot==0){0}else{
+  u64 i=core.int_extend<u64>(shown_slot-1);
+  i32 w=pick_view_width[i];i32 h=pick_view_height[i];
+  scene_pick_draw(surface_input.equipment_pixel(x,w),surface_input.equipment_pixel(y,h),w,h,
+   scene_presented_view(0),scene_presented_view(1),scene_presented_view(2),scene_presented_view(3),scene_presented_view(4),
+   scene_presented_view(5),scene_presented_view(6),scene_presented_view(7),scene_presented_view(8),scene_presented_view(9),
+   scene_presented_view(10),scene_presented_view(11),scene_presented_view(12))
+ }
 };
 i32(i32,i32,i32,i32,i32,i32,i32) scene_mesh=fn(eva,hull,hatch,network,view,static_only,imported_arm){
  (if(eva!=0&&hull!=0){1}else{0})+

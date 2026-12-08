@@ -7,7 +7,12 @@ import {bindSceneFixture} from "./fixtures/scene-binding.mjs";
 const bindFixture=(...args)=>bindSceneFixture(bindSceneRenderPolicy,...args);
 const wasm=readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
 const stagedRows=new Float64Array(15);
-const policy=await bindFixture(wasm,"",globalThis,{render_scene_engine:{hud_record_value:lane=>stagedRows[lane]}});
+let pointer;
+const policy=await bindFixture(wasm,"",globalThis,{render_scene_engine:{
+  hud_record_value:lane=>stagedRows[lane],
+  visual_record_value:lane=>({38:1,39:2,40:3,46:1,47:0,54:0,55:0,56:0,57:1})[lane]??0
+ },render_scene_pointer:{view_field:i=>[1.5,2,1.0003,.08][i],
+ equipment_pixel:(...args)=>pointer.equipment_pixel(...args)}});
 const seen=[];
 const port={execute(...args){seen.push(args);},pixelByte(...args){seen.push(args);return 255;}};
 const viewport=[3,5,960,540];
@@ -26,7 +31,7 @@ seen.length=0;
 assert.throws(()=>policy.executePick(port,()=>{throw Error('draw failed');},restore,[...viewport,...pose]),/draw failed/);
 assert.deepEqual(seen.slice(-3),reset);
 console.log('PASS pick viewport, camera, pass order, hit delivery and failure restoration');
-const pointer=await bindPointerIntent(readFileSync(process.env.ORBITAL_POINTER_WASM??
+pointer=await bindPointerIntent(readFileSync(process.env.ORBITAL_POINTER_WASM??
  new URL('../components/pointer/.wosy/artifacts/pointer/dev/main/main',import.meta.url)),()=>{},()=>{},()=>{},()=>{},()=>{});
 const glLog=[],uniform=new Map();
 let red=255;
@@ -41,7 +46,7 @@ stagedRows.set([37,1,2,3,4,5,6],8);
 const device=equipmentPicker(gl,{p:'pick program'},(_program,mode)=>draws.push([mode,uniform.get('equipmentId')]),pointer,policy);
 const cam={w:960,h:540,eva:true,eye:[1,2,3],basis:[0,0,0,1],optics:[1.5,2],roll:[1,0],depthClip:[1.0003,.08],
  drawOccluder:()=>draws.push(['occluder',uniform.get('equipmentId')])};
-policy.frame(0);assert.notEqual(policy.frame(1,cam.w,cam.h,0),0);
+policy.capture(cam.w,cam.h);assert.notEqual(policy.frame(1,cam.w,cam.h,0),0);
 stagedRows[8]=43;
 assert.equal(device(-.25,.1,cam),37);
 assert.deepEqual(draws.splice(0),[['occluder',0],[true,37]]);

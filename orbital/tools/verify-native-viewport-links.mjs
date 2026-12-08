@@ -291,3 +291,34 @@ for(const [w,h] of [[390,844],[1280,720]])for(const body of [0,1])for(const sky 
  }
 }
 console.log(`PASS ${rackCases.length} native rack clock samples and ${exactRenderAdmission} identical draw admissions`);
+
+let exactCameras=0;
+const [frameW,frameH]=[390,844];
+const zoomPair=[1,2.4];
+function projectedCamera(lens){
+ return [
+  ...[38,39,40,54,55,56,57].map(lane=>Math.fround(observed.wasm.visual_record_value(lane))),
+  ...[0,1].map(lane=>Math.fround(pointer.view_field(lane))),
+  ...[46,47].map(lane=>Math.fround(observed.wasm.visual_record_value(lane))),
+  pointer.view_field(2),pointer.view_field(3),
+ ];
+}
+const placed=()=>Array.from({length:13},(_,lane)=>render.presentedView(lane));
+for(const yaw of [-.8,-.2,.35,.63])for(const pitch of [-.31,0,.37])for(const stock of [0,1]){
+ observed.wasm.tick(0,0,yaw,pitch);
+ render.lensApply(zoomPair[exactCameras%2]);
+ render.project(1,frameW,frameH,1,stock);
+ const witness=projectedCamera(zoomPair[exactCameras%2]),slot=render.capture(frameW,frameH);
+ assert.equal(render.frame(1,frameW,frameH,0),slot);
+ assert.deepEqual(placed(),witness);
+ render.lensApply(3.1);render.project(1,frameW,frameH,0,0);
+ assert.notDeepEqual(projectedCamera(3.1),witness);
+ assert.notEqual(render.capture(frameW,frameH),slot);
+ assert.deepEqual(placed(),witness);
+ assert.equal(render.frame(1,frameW,frameH,1),0);
+ assert.deepEqual(placed(),witness);
+ assert.equal(render.frame(2),1);
+ assert(placed().every(v=>v===0));
+ exactCameras++;
+}
+console.log(`PASS ${exactCameras} exact frozen camera snapshots preserve the last drawn view through resize, zoom and a discarded pending frame`);

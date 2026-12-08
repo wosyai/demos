@@ -127,6 +127,8 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
             'drift','apollo_hand','turned_mesh','session','flight_hud','pointer','menu','render_scene')]],cwd=root,check=True)
     subprocess.run([node,str(root/'tools/verify-flight-coast.mjs'),*[str(wasm[role].resolve(strict=True))
         for role in ('session','menu')]],cwd=root,check=True)
+    subprocess.run([node,str(root/'tools/verify-frame-transport.mjs'),str(wasm['engine'].resolve(strict=True)),
+        str(wasm['render_scene'].resolve(strict=True))],cwd=root,check=True)
     subprocess.run([node,str(root/'tools/verify-native-viewport-links.mjs'),*[str(wasm[role].resolve(strict=True))
         for role in ('engine','relay_parts','pointer','render_scene','turned_mesh','menu')]],cwd=root,check=True)
     subprocess.run([node,str(root/'tools/verify-native-spark-span.mjs'),*[str(wasm[role].resolve(strict=True))

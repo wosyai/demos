@@ -210,12 +210,17 @@ f64(f64,i32,f64) scroll_pixels=fn(delta,kind,height){
   delta*(if(kind==1){16.0}else{if(kind==2){max(1.0,height)}else{1.0}})
  }else{0.0}
 };
+f64[4] retained_view=[0.0,0.0,0.0,0.0];
+f64(i32) view_field=fn(lane){
+ if(lane>=0&&lane<4){retained_view[core.int_extend<u64>(lane)]}else{0.0}
+};
 i32(f64,f64,f64,f64,f64,f64,i32,i32) render_view=fn(eva,entry,draw_body,ox,oy,zoom,avatar,stock_eye){
  bool at_eva=eva==1.0; bool at_entry=entry==1.0; bool detached=draw_body==1.0;
  bool station=at_eva&&!at_entry;
  f64 depth_a=if(station){1.0}else{1.002};
  f64 depth_b=if(station){if(stock_eye!=0&&!detached){0.02}else{2.0*0.10/2.002}}else{0.10};
- browser.view(ox*zoom,oy*zoom,depth_a,depth_b);
+ retained_view=[ox*zoom,oy*zoom,depth_a,depth_b];
+ browser.view(retained_view[0],retained_view[1],retained_view[2],retained_view[3]);
  (if(at_eva){1}else{0})+(if(at_entry){2}else{0})+(if(detached){4}else{0})+
  (if(station){8}else{0})+(if(at_eva&&avatar!=0){16}else{0})+(if(station&&stock_eye!=0&&!detached){32}else{0})
 };

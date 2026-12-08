@@ -130,7 +130,7 @@ function configureShadow(){
   return 1;
  });
 }
-let viewWords=0,tileRow=null,entryMesh=null,hudRow=null;
+let viewWords=0,hudWords=0,tileRow=null,entryMesh=null;
 const invalidate=(event=1)=>sceneRender?.epoch(event);
 let scene,space,skyCopy,depth,shadowFbo,shadowTexture,earthTexture,moonTexture,surfaceTexture,engine,initializeEngine,active=false, frame=null;
 let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
@@ -143,7 +143,7 @@ let lastPickCamera=null,pickEquipment=null;
 function invalidatePresentedPick(){if(sceneRender?.frame(2))invalidate();lastPickCamera=null;}
 function pickSlot(){
  const f=n=>new Float32Array(n),d=n=>new Float64Array(n);
- const q={eye:f(3),basis:f(4),optics:f(2),roll:f(2),suitPose:d(38),depthClip:d(2),earth:d(4),
+ const q={optics:f(2),roll:f(2),suitPose:d(38),depthClip:d(2),earth:d(4),
   camera:{eye:d(3)},rect:{},options:{}};
  q.drawOccluder=p=>q.body.draw(q.suitPose,q.options);
  return q;
@@ -515,9 +515,9 @@ function render(alpha) {
     break;
    }
    case 15:{
-    const q=pickSlots[sceneRender.frame(0)];
+    const q=pickSlots[sceneRender.capture(w,h)];
     q.w=w;q.h=h;q.eva=eva;q.body=body;
-    q.depthClip.set(depthClip);q.eye.set(camera.eye);q.optics.set(optics);q.roll.set(roll);q.basis.set(renderBasis);
+    q.depthClip.set(depthClip);q.optics.set(optics);q.roll.set(roll);
     if(body){
      const {camera:c,earthLighting}=suitOptions;
      q.suitPose.set(suitPose);q.camera.eye.set(c.eye);q.camera.yaw=c.yaw;q.camera.pitch=c.pitch;
@@ -751,7 +751,7 @@ function tryEquipment(clientX,clientY){
     shown.left,shown.top,shown.width,shown.height,bounds.left,bounds.top,bounds.width,bounds.height,x,y);
   },
   invalidatePresentedPick,
-  ()=>pointerPolicy.presented_ray(...pickNdc,...q.eye,...q.basis,...q.optics,...q.roll),
+  ()=>sceneRender.presentedRay(...pickNdc),
   engine.world_pick_blocked,receiveFixtureAction,()=>pickEquipment(...pickNdc,q),
   engine.equipment_activate,
  ],active,canPlay(),!!q,sceneRender.equipmentPresentedId(),!!pickEquipment,clientX,clientY);
@@ -828,7 +828,7 @@ const lifecycleFacts=[
  ()=>canvas.clientWidth,()=>canvas.clientHeight,()=>Number(Boolean(bootRenderer)),
  ()=>Number(Boolean(reducedCameraMotion())),()=>Number(document.hidden),()=>Number(menuPaused()),
  ()=>Number(Boolean(apolloBody?.stockEyeSeat)),()=>viewWords,()=>viewWords?sceneRender.cameraOrientation(1):0,
- ()=>hudRow?.length??0,()=>hudRow?.[15]??0,()=>bootInk,()=>performance.now(),()=>Number(Boolean(apolloBody))
+ ()=>hudWords,()=>hudWords?engine.hud_record_value(15):0,()=>bootInk,()=>performance.now(),()=>Number(Boolean(apolloBody))
 ];
 const lifecycleEffects=[
  ()=>configureShadow(),
@@ -969,7 +969,7 @@ try{
  const hardware=sceneRender.renderer(rendererLabel.length);rasterSoftware=hardware&1;detailHardware=hardware&2;
  modules.checked(1);modules.checked(0);
  const receiveRecord=[
-  row=>{rigRow=row;},row=>{materialArt=row;},row=>{skyArt=row;},row=>{hudRow=row;},
+  row=>{rigRow=row;},row=>{materialArt=row;},row=>{skyArt=row;},words=>{hudWords=words;},
   row=>{tileRow=row;},row=>{entryMesh=row;},
   row=>{viewWords=row.length;},row=>{frame=row;}
  ];
