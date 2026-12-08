@@ -16,8 +16,9 @@ const environment={
  location:{href:"https://test.invalid/space?quality=auto&quality=old&other=17#brief"},
  history:{replaceState:(state,title,url)=>observations.push([state,title,url.href])},
 };
-let cargoReady=0;
+let cargoReady=0;const visual=new Float64Array(64);
 const render=await bindFixture(readFileSync(renderScenePath),"",environment,{
+ render_scene_engine:{visual_record_value:i=>visual[i]},
  render_scene_cargo:{cargo_render_value(lane){assert.equal(lane,10);return cargoReady;},relay_rock_visible(){return 0;},relay_spark_state(){return 0;},relay_spark_render(){throw Error("unexpected spark");}}
 });
 assert.equal(render.updateQuality(1),1);
@@ -294,15 +295,15 @@ for(const identity of ['scene program','sky program']){
  issues(0,0);
  assert.deepEqual(observed.slice(5,8),[['uniform4f','gripContact',0,0,0,0],['uniform1f','gripRadius',0],['uniform1i','routeLens',0]]);
  const frame=new Float64Array(38),grip=new Float64Array(16);
- frame[10]=2;frame[20]=3;grip.set([1,-1,1,2,.2]);grip[12]=.6;
+ frame[10]=2;frame[20]=3;visual.set(frame);visual.set([2,3,5,.35],49);grip.set([1,-1,1,2,.2]);grip[12]=.6;
  for(const [passes,playing,ready] of [[4,1,1],[0,1,0],[4,0,1]]){
   observed.length=0;
   render.withNativePort(port,render.stationCommands,.06,100,1,0,2,3,5,.35,passes,1,-1,1,2,.6,.2,playing,3,ready,2,1,render.material(4),1);
   const expected=observed.splice(0);
-  render.withStation(port,frame,grip,render.stationRecord,.06,100,1,0,2,3,5,.35,passes,playing,ready,1,1);
+  render.withNumericRecord(frame,render.withContact,port,grip,render.stationRecord,.06,100,1,0,2,3,5,.35,passes,playing,ready,1,1);
   assert.deepEqual(observed.splice(0),expected);
   cargoReady=ready;
-  render.withStation(port,frame,grip,render.stationObserved,.06,100,1,0,2,3,5,.35,passes,playing,1,1);
+  render.withContact(port,grip,render.stationObserved,.06,100,1,0,passes,playing,1,1);
   assert.deepEqual(observed,expected);
  }
 }

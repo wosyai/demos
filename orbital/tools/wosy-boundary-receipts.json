@@ -489,8 +489,7 @@
       "native_gl.define_uniform",
       "native_gl.uniform_float_span",
       "native_history.replace_query",
-      "suit_buffer.publish",
-      "suit_buffer.read"
+      "suit_buffer.publish"
     ],
     "transfers": {
       "browser.css_property(name.data,core.int_trunc<i32>(name.length))": 1,
@@ -538,9 +537,7 @@
       "native_gl.uniform_float_span(1,core.pointer_cast<*?u8>(&?basis[0]),9,9)": 1,
       "native_history.replace_query(&?quality_query_bytes[0],7,&?quality_query_bytes[7],4,full)": 1,
       "suit_buffer.publish(0,1,core.pointer_cast<*?u8>(&?suit[0]),38)": 1,
-      "suit_buffer.publish(1,1,core.pointer_cast<*?u8>(&?eye[0]),3)": 1,
-      "suit_buffer.read(0,1,core.pointer_cast<*?u8>(&?suit[0]),38)": 1,
-      "suit_buffer.read(1,1,core.pointer_cast<*?u8>(&?eye[0]),3)": 1
+      "suit_buffer.publish(1,1,core.pointer_cast<*?u8>(&?eye[0]),3)": 1
     }
   },
   "src/scene_ephemera.w": {

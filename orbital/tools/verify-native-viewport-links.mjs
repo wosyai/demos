@@ -97,6 +97,18 @@ for(const size of [[390,820],[1280,720],[2560,1440]])for(const zoom of [1,1.5,2.
   }
   const record=observed.row();
   const oldEngine=explicit.wasm;
+  assert.deepEqual([0,1].map(render.cameraOrientation),[record[41],record[42]]);
+  const inputSuit=record.subarray(0,38),inputEye=record.subarray(38,41);
+  for(const viewport of [16,18,20,22]){
+   const pose=render.suit(viewport,inputSuit,inputEye);
+   assert.equal(pose.flags,render.suitPacket(viewport,record[53]));
+   if(pose.flags&1){
+    assert.deepEqual([...pose.pose],[0,0,0,...inputSuit.subarray(3)]);
+    assert.deepEqual([...pose.eye],[inputEye[0]-inputSuit[0],inputEye[1]-inputSuit[1],inputEye[2]-inputSuit[2]]);
+   }else{
+    assert.equal(pose.pose,inputSuit);assert.equal(pose.eye,inputEye);
+   }
+  }
   for(const [active,foreground,playing,coarse,quality,audio] of [[0,0,0,0,1,0],[1,0,1,1,0,1],[1,1,1,1,1,1],[1,1,0,0,0,0]]){
    const earlier=uiPrior.wasm.interface_document_packet(oldEngine.interface_command(0),foreground,playing,coarse,
     oldEngine.camera_mode(0),quality,audio,active);
@@ -139,8 +151,8 @@ for(const size of [[390,820],[1280,720],[2560,1440]])for(const zoom of [1,1.5,2.
   for(const station of [0,1])for(const playing of [0,1]){
    assert.equal(receiver.prepareCargo(station,1,playing),oracle.prepareCargo(station,1,playing,camera.eye));
    assert.deepEqual(cargoFixture(receiver),oracle.cargo);
-   const facts=[8,4,0,1,1,1,0,1,1,1,1];
-   assert.equal(render.planObserved(...facts),render.plan(...facts.slice(0,8),0,facts[8],0,...facts.slice(9),oracle.cargo.located));
+   const facts=[8,4,1,1,1,0,1,1,1,1];
+   assert.equal(render.planObserved(...facts),render.plan(...facts.slice(0,2),record[58],...facts.slice(2,7),0,facts[7],0,...facts.slice(8),oracle.cargo.located));
    const old=oracle.cargo;
    const [c,s]=[0,1].map(i=>mesh.exports.cartridge_turn_value(old.spin,i));
    compareEffect(2,[...old.position,...old.axis,c,s,...light,old.glow,old.fill,...clip],render.cartridgeObserved);

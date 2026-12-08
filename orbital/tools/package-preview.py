@@ -100,6 +100,8 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         'RELAY_PARTS_WASM':str(wasm['relay_parts'].resolve(strict=True)),
         'ORBITAL_TEST_WASM':str(wasm['engine'].resolve(strict=True))},check=True)
     subprocess.run([node,str(root/'tools/verify-scene-shadow.mjs')],cwd=root,env=visor_env,check=True)
+    subprocess.run([node,str(root/'tools/verify-scene-plan.mjs'),str(wasm['relay_parts'].resolve(strict=True)),
+        str(wasm['render_scene'].resolve(strict=True))],cwd=root,check=True)
     subprocess.run([node,str(root/'tools/verify-native-timer-animation.mjs'),
         str(wasm['menu'].resolve(strict=True))],cwd=root,check=True)
     subprocess.run([node,str(root/'tools/verify-native-glb-byte-span.mjs'),

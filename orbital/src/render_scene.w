@@ -510,17 +510,18 @@ i32(i32,f64) scene_suit_packet=fn(viewport,transfer){
  (if(rebase){1}else{0})+(if(chase){2}else{0})+(if(transfer==1.0&&!chase){4}else{0})
 };
 suit_buffer=extern wasm "native_buffer_exchange" {
- unsafe unit(i32,i32,*?u8,i32) read;
  unsafe unit(i32,i32,*?u8,i32) publish;
 };
-i32(i32,f64) scene_suit_prepare=fn(viewport,transfer){
- i32 result=scene_suit_packet(viewport,transfer);
+unit(i32) scene_suit_record_load=fn(lane){
+ if(lane<38){suit[core.int_extend<u64>(lane)]=scene_runtime.visual_record_value(lane);scene_suit_record_load(lane+1);};
+};
+i32(i32) scene_suit_prepare=fn(viewport){
+ i32 result=scene_suit_packet(viewport,scene_runtime.visual_record_value(53));
  if((result&1)!=0){
-  unsafe{
-   suit_buffer.read(0,1,core.pointer_cast<*?u8>(&?suit[0]),38);
-   suit_buffer.read(1,1,core.pointer_cast<*?u8>(&?eye[0]),3);
-  };
-  eye[0]=eye[0]-suit[0];eye[1]=eye[1]-suit[1];eye[2]=eye[2]-suit[2];
+  scene_suit_record_load(0);
+  eye[0]=scene_runtime.visual_record_value(38)-suit[0];
+  eye[1]=scene_runtime.visual_record_value(39)-suit[1];
+  eye[2]=scene_runtime.visual_record_value(40)-suit[2];
   suit[0]=0.0;suit[1]=0.0;suit[2]=0.0;
   unsafe{
    suit_buffer.publish(0,1,core.pointer_cast<*?u8>(&?suit[0]),38);
@@ -1236,13 +1237,19 @@ unit(f64,f64,i32,i32,f64,f64,f64,f64,i32,f64,f64,f64,f64,f64,f64,i32,f64,i32,f64
  station_uniform_int(17,materials>>4&1);
  station_uniform_int(18,finish);
 };
+f64(i32) scene_camera_orientation=fn(lane){if(lane>=0&&lane<2){scene_runtime.visual_record_value(41+lane)}else{0.0}};
 station_contact=extern wasm "native_contact_record" {f64(i32) float_at;};
-i32(i32,i32,f64,i32,i32,i32,i32,i32,i32,i32,i32) scene_plan_observed=fn(viewport,shadow,heat,model,practical,sky,wall,relay,sparks,power,cargo_art){
- scene_plan(viewport,shadow,heat,model,practical,sky,wall,relay,effect_cargo.relay_rock_visible(),sparks,if(effect_cargo.relay_spark_state(-2)==1.0){1}else{0},power,cargo_art,
+i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) scene_plan_observed=fn(viewport,shadow,model,practical,sky,wall,relay,sparks,power,cargo_art){
+ scene_plan(viewport,shadow,scene_runtime.visual_record_value(58),model,practical,sky,wall,relay,effect_cargo.relay_rock_visible(),sparks,if(effect_cargo.relay_spark_state(-2)==1.0){1}else{0},power,cargo_art,
   if(effect_cargo.cargo_render_value(9)!=0.0){1}else{0})
 };
-unit(f64,f64,i32,i32,f64,f64,f64,f64,i32,i32,i32,i32) scene_station_observed=fn(lo,hi,practical,sky,cx,cy,cz,r,passes,playing,detailed,finish){
- scene_station_record(lo,hi,practical,sky,cx,cy,cz,r,passes,playing,core.float_to_sint_trunc<i32>(effect_cargo.cargo_render_value(10)),detailed,finish)
+unit(f64,f64,i32,i32,i32,i32,i32,i32) scene_station_observed=fn(lo,hi,practical,sky,passes,playing,detailed,finish){
+ scene_station_commands(lo,hi,practical,sky,scene_runtime.visual_record_value(49),scene_runtime.visual_record_value(50),
+  scene_runtime.visual_record_value(51),scene_runtime.visual_record_value(52),passes,
+  station_contact.float_at(0),station_contact.float_at(1),station_contact.float_at(2),station_contact.float_at(3),
+  station_contact.float_at(12),station_contact.float_at(4),playing,scene_runtime.visual_record_value(20),
+  core.float_to_sint_trunc<i32>(effect_cargo.cargo_render_value(10)),scene_runtime.visual_record_value(10),
+  detailed,scene_material(4,0),finish);
 };
 unit(f64,f64,i32,i32,f64,f64,f64,f64,i32,i32,i32,i32,i32) scene_station_record=fn(lo,hi,practical,sky,cx,cy,cz,r,passes,playing,cargo,detailed,finish){
  scene_station_commands(lo,hi,practical,sky,cx,cy,cz,r,passes,

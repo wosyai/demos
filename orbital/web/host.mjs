@@ -130,7 +130,7 @@ function configureShadow(){
   return 1;
  });
 }
-let visual=null,tileRow=null,entryMesh=null,hudRow=null;
+let tileRow=null,entryMesh=null,hudRow=null;
 const invalidate=(event=1)=>sceneRender?.epoch(event);
 let scene,space,skyCopy,depth,shadowFbo,shadowTexture,earthTexture,moonTexture,surfaceTexture,engine,initializeEngine,active=false, frame=null;
 let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
@@ -382,7 +382,7 @@ function render(alpha) {
  // One owned presentation row; Wasm can grow or republish independently of WebGL.
  engine.project_viewport(alpha,w,h,sceneRender.avatarView(!!apolloBody,!!apolloBody?.stockEyeSeat));
  updateFlightMarkers();
- const pose=renderPose,camera={eye:renderEye,yaw:visual[41],pitch:visual[42]};
+ const pose=renderPose,camera={eye:renderEye,yaw:sceneRender.cameraOrientation(0),pitch:sceneRender.cameraOrientation(1)};
  const zoom=sceneRender.lensValue();
  const viewport=pointerPolicy.render_view_observed(zoom,!!apolloBody,!!apolloBody?.stockEyeSeat);
  const optics=viewOptics,depthClip=viewClip,roll=renderRoll;
@@ -398,7 +398,7 @@ function render(alpha) {
  prepareVisorInk(!!(show&2),thirdPerson);
  prepareHologramInterface();
  if(relayPartsPolicy.prepareCargo(stationView,!!cartridgeArt,flightInputLive()))invalidate();
- const passes=sceneRender.planObserved(viewport,sceneRender.epoch(6),visual[58],apolloModelActive,upgradedPractical,upgradedSky,!!wosyWall,
+ const passes=sceneRender.planObserved(viewport,sceneRender.epoch(6),apolloModelActive,upgradedPractical,upgradedSky,!!wosyWall,
    !!relayDebris,!!relaySparks,!!powerArt,!!cartridgeArt);
  const tracked=sceneRender.scannerObserved(scan,appleElapsed,appleVisible,!!relayDebris);
  contactRows.length=0;
@@ -435,8 +435,8 @@ function render(alpha) {
   stationPort=nativeWebGLPort(gl,scene.p,[],stationTextures);
   sceneRender.withNativePort(stationPort,sceneRender.stationLocations);
  }
- sceneRender.withStation(stationPort,pose,rawGrip,sceneRender.stationObserved,...depthClip,+upgradedPractical,+upgradedSky,
-  ...renderCenter,passes,canPlay(),detailed,+stationFinish);
+ sceneRender.withContact(stationPort,rawGrip,sceneRender.stationObserved,...depthClip,+upgradedPractical,+upgradedSky,
+  passes,canPlay(),detailed,+stationFinish);
  let suitPose=pose,suitOptions=null;
  const pick=sceneRender.withNumericRecord(equipmentRow,sceneRender.pickRecord,active,!!engine.network_shape);
  sceneRender.executeColor(passes,Number(appleVisible),Number(Boolean(body)),pick,appleElapsed,command=>{
@@ -493,7 +493,7 @@ function render(alpha) {
     break;
    }
    case 12:{
-    const suit=sceneRender.suit(viewport,visual[53],pose,camera.eye);
+    const suit=sceneRender.suit(viewport,pose,camera.eye);
     suitPose=suit.pose;
     suitOptions={camera:(suit.flags&1)?{eye:suit.eye,yaw:camera.yaw,pitch:camera.pitch}:camera,optics,thirdPerson:!!(suit.flags&2),cameraTransfer:!!(suit.flags&4),roll,sunDirection:orbitalSun,contact:grip,stationSun:!!(passes&512),earthLighting:(passes&1024)?renderCenter:null,shadowDetail:detailed,depthClip};
     body.draw(suitPose,suitOptions);
@@ -969,7 +969,7 @@ try{
  const receiveRecord=[
   row=>{rigRow=row;},row=>{materialArt=row;},row=>{skyArt=row;},row=>{hudRow=row;},
   row=>{tileRow=row;},row=>{entryMesh=row;},
-  row=>{visual=row;},row=>{frame=row;}
+  ()=>{},row=>{frame=row;}
  ];
  const recordPort=nativeBootMemoryRecords(document,(id,row)=>receiveRecord[id](row));
  [renderPose,renderEye,renderRoll,renderCenter,renderBasis]=[0,1,3,4,5].map(index=>recordPort.view(6,index));

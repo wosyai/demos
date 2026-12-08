@@ -721,8 +721,8 @@ export async function bindSceneRenderPolicy(module,label="",environment=globalTh
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]
  ]));
  return {...api,withNativePort:dispatch.withNativePort,withNumericRecord:numeric.withRecord,
-  withStation(port,frame,grip,produce,...args){
-   return numeric.withRecord(frame,()=>contact.withRecord(grip,dispatch.withNativePort,port,produce,...args));
+  withContact(port,record,produce,...args){
+   return contact.withRecord(record,dispatch.withNativePort,port,produce,...args);
   },
   bindBackdrop:(port,draw,prepare,...args)=>receipts.within("backdrop_binding",prepare,dispatch.withNativePort,port,draw,...args),
   executePick(port,draw,restore,args){
@@ -754,8 +754,8 @@ export async function bindSceneRenderPolicy(module,label="",environment=globalTh
    try{wasm.scene_earth_asset(+sky);return cssAsset;}
    finally{style=earthCss=cssAsset=undefined;}
   },
-  suit(viewport,transfer,pose,eye){
-   const {value,records}=exchange.withRecords([pose,eye],wasm.scene_suit_prepare,viewport,transfer);
+  suit(viewport,pose,eye){
+   const {value,records}=exchange.withRecords([pose,eye],wasm.scene_suit_prepare,viewport);
    packet.flags=value;[packet.pose,packet.eye]=records;return packet;
   }
  };

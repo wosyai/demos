@@ -6,7 +6,8 @@ import {bindSceneRenderPolicy,createVisorBoot,createHologramControls,nativeWebGL
 import {bindSceneFixture} from "./fixtures/scene-binding.mjs";
 const bindFixture=(...args)=>bindSceneFixture(bindSceneRenderPolicy,...args);
 const wasm=readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url));
-const policy=await bindFixture(wasm);
+let visual=[];
+const policy=await bindFixture(wasm,"",globalThis,{render_scene_engine:{visual_record_value:i=>visual[i]??0}});
 const bootCalls=[];
 const bootGl=new Proxy({}, {get(_target,key){
  if(key==='createVertexArray')return ()=>'boot vao';
@@ -92,9 +93,10 @@ for(const [id,tags] of [[1,[0,.34,.34]],[2,[.6205,.6205,.6205]],[3,[.6205,.6205,
  assert.equal(policy.equipmentSurface(id,4),id===2||id===3?id-1:0);
 }
 const pose=Float64Array.from({length:38},(_,i)=>i+1),eye=Float64Array.of(4,6,8);
-const unchanged=policy.suit(16,0,pose,eye);
+visual=[...pose,...eye];
+const unchanged=policy.suit(16,pose,eye);
 assert.equal(unchanged.pose,pose);assert.equal(unchanged.eye,eye);
-const rebased=policy.suit(18,0,pose,eye);
+const rebased=policy.suit(18,pose,eye);
 assert.deepEqual([...rebased.eye],[3,4,5]);assert.deepEqual([...rebased.pose.slice(0,4)],[0,0,0,4]);
 assert.deepEqual([...pose.slice(0,4)],[1,2,3,4]);assert.deepEqual([...eye],[4,6,8]);
 console.log('PASS actual WOSY render bridge pose rebasing');
