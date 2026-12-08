@@ -112,6 +112,9 @@ unit(i32) suit_palette_prepare=fn(bytes){
 unit() suit_palette_update=fn{
  native_suit_gpu.execute(24,5,35345.0,0.0,0.0,0.0);
  native_suit_gpu.execute(42,6,35345.0,0.0,0.0,0.0);
+ suit_palette_use();
+};
+unit() suit_palette_use=fn{
  native_suit_gpu.execute(43,5,35345.0,3.0,0.0,0.0);
  native_suit_gpu.execute(44,0,8.0,0.0,0.0,0.0);
 };
@@ -240,6 +243,64 @@ i32(i32) suit_batch=fn(n){batch.pack(n)};
 shell=namespace orbital "visor/suit_shell.w";
 unit(i32,i32,i32) suit_tube=fn(c,s,p){shell.tube_surface(c,s,p);};
 unit(f64,f64,f64,f64,f64,f64,f64) suit_box=fn(x,y,z,a,b,c,r){shell.box_surface(x,y,z,a,b,c,r);};
+# OWNERSHIP: Exact draw inputs belong to the GPU palette submitted for the accepted frame.
+f64[20] snap_initial_view=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
+f64[20][4] snap_views=[snap_initial_view,snap_initial_view,snap_initial_view,snap_initial_view];
+i32[7] snap_initial_flags=[0,0,0,0,0,0,0];
+i32[7][4] snap_flags=[snap_initial_flags,snap_initial_flags,snap_initial_flags,snap_initial_flags];
+f64[7] snap_initial_pose=[0.0,0.0,0.0,0.0,0.0,0.0,0.0];
+f64[7][4] snap_pose=[snap_initial_pose,snap_initial_pose,snap_initial_pose,snap_initial_pose];
+bool[4] snap_ready=[false,false,false,false];
+i32(i32) suit_snap_check=fn(i){if(i>=0&&i<4){if(snap_ready[core.int_extend<u64>(i)]){1}else{0}}else{0}};
+unit(i32,i32,i32,i32,i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) suit_snap_view=
+ fn(slot,mode,stock,station,shadow,earth,third,hand,ex,ey,ez,heading,tilt,ox,oy,rx,ry,near,far,sx,sy,sz,gx,gy,lx,ly,lz,lw){
+ if(slot>=0&&slot<4){
+  u64 i=core.int_extend<u64>(slot);
+  snap_ready[i]=false;
+  snap_flags[i]=[mode,stock,station,shadow,earth,third,hand];
+  snap_views[i]=[ex,ey,ez,heading,tilt,ox,oy,rx,ry,near,far,sx,sy,sz,gx,gy,lx,ly,lz,lw];
+  suit_view_submit(mode,stock,station,shadow,earth,ex,ey,ez,heading,tilt,ox,oy,rx,ry,near,far,sx,sy,sz,gx,gy,lx,ly,lz,lw);
+  suit_frame_shader(0,mode);
+ };
+};
+unit(i32,f64,f64,f64,f64) suit_snap_pose=fn(slot,fx,fy,fz,strength){
+ if(slot>=0&&slot<4){
+  u64 i=core.int_extend<u64>(slot);
+  if(suit_frame_shader(1,snap_flags[i][0])!=0){
+   i32 base=suit_helmet_palette_bound(0);
+   f64 x=suit_helmet_anchor(1);f64 y=suit_helmet_anchor(2);f64 z=suit_helmet_anchor(3);
+   f64 ax=suit_palette_project(base,0,x,y,z);
+   f64 ay=suit_palette_project(base,1,x,y,z);
+   f64 az=suit_palette_project(base,2,x,y,z);
+   snap_pose[i]=[fx,fy,fz,ax,ay,az,strength];
+   suit_helmet_shader(fx,fy,fz,ax,ay,az);
+  }else{snap_pose[i]=[fx,fy,fz,0.0,0.0,0.0,strength];};
+  snap_ready[i]=true;
+ };
+};
+unit(i32) suit_snap_resume=fn(slot){
+ if(suit_snap_check(slot)!=0){
+  u64 i=core.int_extend<u64>(slot);
+  suit_view_submit(snap_flags[i][0],snap_flags[i][1],snap_flags[i][2],snap_flags[i][3],snap_flags[i][4],
+   snap_views[i][0],snap_views[i][1],snap_views[i][2],snap_views[i][3],snap_views[i][4],snap_views[i][5],snap_views[i][6],
+   snap_views[i][7],snap_views[i][8],snap_views[i][9],snap_views[i][10],snap_views[i][11],snap_views[i][12],snap_views[i][13],
+   snap_views[i][14],snap_views[i][15],snap_views[i][16],snap_views[i][17],snap_views[i][18],snap_views[i][19]);
+  suit_frame_shader(0,snap_flags[i][0]);
+  suit_palette_use();
+  if(suit_frame_shader(1,snap_flags[i][0])!=0){
+   suit_helmet_shader(snap_pose[i][0],snap_pose[i][1],snap_pose[i][2],snap_pose[i][3],snap_pose[i][4],snap_pose[i][5]);
+  };
+ };
+};
+i32(i32,i32) suit_snap_mesh=fn(slot,count){
+ if(suit_snap_check(slot)!=0){
+  u64 i=core.int_extend<u64>(slot);
+  suit_mesh_batch(count,snap_flags[i][0],snap_flags[i][5],snap_flags[i][6])
+ }else{-1}
+};
+unit(i32,i32) suit_snap_plume=fn(slot,count){
+ if(suit_snap_check(slot)!=0){suit_plume_pass(snap_pose[core.int_extend<u64>(slot)][6],count);};
+};
 unit(i32,f64,f64,f64,f64,f64,f64) suit_shell=fn(j,x,y,z,a,b,c){shell.surface(j,x,y,z,a,b,c);};
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) avatar_local_trs=fn(tx,ty,tz,x,y,z,w,a,b,c){arm.local_trs(tx,ty,tz,x,y,z,w,a,b,c);};
 suit=namespace orbital "visor/suit_pass.w";

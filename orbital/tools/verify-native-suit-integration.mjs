@@ -96,3 +96,34 @@ for(const [stockMode,body] of [[false,procedural],[true,stock]]){
 }
 assert.deepEqual(reports,[2,2,2,2],"Every draw retains helmet direction, and only the visible draw fact crosses the ABI");
 console.log("Actual pinned stock GLB and procedural avatar run stock/1P and 3P WOSY solve through native GL command transport");
+
+function gpuStatement(events){
+ return events.filter(([op])=>!["bindBuffer","bufferSubData","getError","isContextLost"].includes(op))
+   .map(row=>row.map(v=>ArrayBuffer.isView(v)?Array.from(v):v));
+}
+function pickPalette(log){
+ const line=log.find(([op,target,index])=>op==="bindBufferBase"&&target===35345&&index===3);
+ assert(line,"GPU draw must have a palette bound");
+ return line[3];
+}
+for(const [stockMode,body] of [[false,procedural],[true,stock]]){
+ const pose=frame.slice();pose[32]=0;
+ const choices=(yaw,thirdPerson)=>({camera:{eye:[0.2,0.1,1],yaw,pitch:0.1},optics:[1.2,1.8],thirdPerson,sunDirection:[0,0,1],
+  roll:[1,0],stationSun:stockMode,depthClip:[0.98,0.002]});
+ events.length=0;
+ body.draw(pose,choices(.3,false),1);
+ const original=events.splice(0),first=pickPalette(original);
+ body.draw(pose,choices(-.6,true),2);
+ const other=events.splice(0),second=pickPalette(other);
+ assert.notStrictEqual(first,second,"a pending color frame cannot overwrite the accepted GPU palette");
+ const solves=reports.length;
+ body.drawPresented(1);
+ const replay=events.splice(0);
+ assert.equal(reports.length,solves,"selection must not run pose evaluation again");
+ assert(!replay.some(([op])=>op==="bufferSubData"),"selection must not submit the palette again");
+ assert.strictEqual(pickPalette(replay),first);
+ assert.deepEqual(gpuStatement(replay),gpuStatement(original),"same captured projection, joints, geometry and plume operations");
+ body.drawPresented(2);
+ assert.deepEqual(gpuStatement(events.splice(0)),gpuStatement(other),"second independent retained color frame");
+}
+console.log("PASS procedural and stock pick passes render the accepted GPU palette and exact draw sequence without another solve or upload");

@@ -310,7 +310,8 @@ for(const yaw of [-.8,-.2,.35,.63])for(const pitch of [-.31,0,.37])for(const sto
  observed.wasm.tick(0,0,yaw,pitch);
  render.lensApply(zoomPair[exactCameras%2]);
  render.project(1,frameW,frameH,1,stock);
- const witness=projectedCamera(zoomPair[exactCameras%2]),slot=render.capture(frameW,frameH);
+ const witness=projectedCamera(zoomPair[exactCameras%2]),writeSlot=render.nextSlot(),slot=render.capture(frameW,frameH);
+ assert.equal(writeSlot,slot,"the GPU slot selected in color must be the slot that was captured");
  assert.equal(render.frame(1,frameW,frameH,0),slot);
  assert.deepEqual(placed(),witness);
  render.lensApply(3.1);render.project(1,frameW,frameH,0,0);

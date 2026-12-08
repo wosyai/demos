@@ -142,10 +142,9 @@ const stickNodes=[element(6),element(7)];
 let lastPickCamera=null,pickEquipment=null;
 function invalidatePresentedPick(){if(sceneRender?.frame(2))invalidate();lastPickCamera=null;}
 function pickSlot(){
- const f=n=>new Float32Array(n),d=n=>new Float64Array(n);
- const q={optics:f(2),roll:f(2),suitPose:d(38),depthClip:d(2),earth:d(4),
-  camera:{eye:d(3)},rect:{},options:{}};
- q.drawOccluder=p=>q.body.draw(q.suitPose,q.options);
+ const d=n=>new Float64Array(n);
+ const q={depthClip:d(2),rect:{}};
+ q.drawOccluder=()=>q.body.drawPresented(q.slot);
  return q;
 }
 const pickSlots=[null,pickSlot(),pickSlot()],pickNdc=new Float64Array(2);
@@ -436,7 +435,7 @@ function render(alpha) {
  sceneRender.withNativePort(stationPort,sceneRender.stationObserved,...depthClip,+upgradedPractical,+upgradedSky,
   passes,canPlay(),detailed,+stationFinish,+Boolean(body));
  const grip=body?avatarRig.stationGripContact(rigRow):null;
- let suitPose=pose,suitOptions=null;
+ const drawSlot=sceneRender.nextSlot();
  const pick=sceneRender.pickObserved(active,!!engine.network_shape);
  sceneRender.executeColor(passes,Number(appleVisible),Number(Boolean(body)),pick,appleElapsed,command=>{
   switch(command){
@@ -493,9 +492,8 @@ function render(alpha) {
    }
    case 12:{
     const suit=sceneRender.suit(viewport,pose,camera.eye);
-    suitPose=suit.pose;
-    suitOptions={camera:(suit.flags&1)?{eye:suit.eye,yaw:camera.yaw,pitch:camera.pitch}:camera,optics,thirdPerson:!!(suit.flags&2),cameraTransfer:!!(suit.flags&4),roll,sunDirection:orbitalSun,contact:grip,stationSun:!!(passes&512),earthLighting:(passes&1024)?renderCenter:null,shadowDetail:detailed,depthClip};
-    body.draw(suitPose,suitOptions);
+    const suitOptions={camera:(suit.flags&1)?{eye:suit.eye,yaw:camera.yaw,pitch:camera.pitch}:camera,optics,thirdPerson:!!(suit.flags&2),cameraTransfer:!!(suit.flags&4),roll,sunDirection:orbitalSun,contact:grip,stationSun:!!(passes&512),earthLighting:(passes&1024)?renderCenter:null,shadowDetail:detailed,depthClip};
+    body.draw(suit.pose,suitOptions,drawSlot);
     break;
    }
    case 13:{
@@ -507,16 +505,9 @@ function render(alpha) {
     break;
    }
    case 15:{
-    const q=pickSlots[sceneRender.capture(w,h)];
-    q.w=w;q.h=h;q.eva=eva;q.body=body;
-    q.depthClip.set(depthClip);q.optics.set(optics);q.roll.set(roll);
-    if(body){
-     const {camera:c,earthLighting}=suitOptions;
-     q.suitPose.set(suitPose);q.camera.eye.set(c.eye);q.camera.yaw=c.yaw;q.camera.pitch=c.pitch;
-     if(earthLighting)q.earth.set(earthLighting);
-     const o=Object.assign(q.options,suitOptions);
-     o.camera=q.camera;o.optics=q.optics;o.roll=q.roll;o.depthClip=q.depthClip;o.earthLighting=earthLighting?q.earth:null;
-    }
+    const selected=sceneRender.capture(w,h),q=pickSlots[selected];
+    q.w=w;q.h=h;q.eva=eva;q.body=body;q.slot=selected;
+    q.depthClip.set(depthClip);
     break;
    }
    case 16:{

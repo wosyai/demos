@@ -539,6 +539,7 @@ i32(i32,i32,i32) scene_pick=fn(active,equipment_target,world_target){
 i32 shown_slot=0;
 i32 pending_slot=0;
 bool frame_visible=false;
+i32() scene_next_slot=fn{if(shown_slot==2){1}else{2}};
 scene_runtime=extern wasm "render_scene_engine" {
  f64(i32) visual_record_value;
  f64(i32) hud_record_value;
@@ -717,7 +718,7 @@ i32(i32,i32,i32,i32) scene_backing=fn(width,height,bound_width,bound_height){
  (if(width>0&&height>0){2}else{0})
 };
 i32(i32,i32,i32,i32) scene_frame=fn(op,w,h,lost){
- if(op==0){pending_slot=if(shown_slot==2){1}else{2};capture_pick_equipment(pending_slot,0);pending_slot}
+ if(op==0){pending_slot=scene_next_slot();capture_pick_equipment(pending_slot,0);pending_slot}
  else{if(op==1){
   if(pending_slot!=0&&w>0&&h>0&&lost==0){shown_slot=pending_slot;pending_slot=0;frame_visible=true;shown_slot}
   else{pending_slot=0;0}

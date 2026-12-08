@@ -1970,15 +1970,15 @@ export async function bindApolloHandPolicy(module,links){
   },
   paletteFloats:wasm.suit_palette_floats,
   pressureGrip:(stock,flags)=>[0,1].map(lane=>wasm.suit_grip_lane(stock,flags,lane)),
-  nativeView:{withPort:nativeGraphics.withNativePort,locations:wasm.suit_view_locations,submit:wasm.suit_view_submit,lens:wasm.suit_view_lens,palettePrepare:wasm.suit_palette_prepare,paletteUpdate:wasm.suit_palette_update,
-   meshBatch(port,batch,mode,third,hand){
+  nativeView:{withPort:nativeGraphics.withNativePort,locations:wasm.suit_view_locations,lens:wasm.suit_view_lens,palettePrepare:wasm.suit_palette_prepare,paletteUpdate:wasm.suit_palette_update,
+   snapCheck:wasm.suit_snap_check,snapView:wasm.suit_snap_view,snapResume:wasm.suit_snap_resume,snapPlume:wasm.suit_snap_plume,
+   snapPose(port,slot,values,forward,plume){paletteRead=values;try{nativeGraphics.withNativePort(port,wasm.suit_snap_pose,slot,...forward,plume);}finally{paletteRead=null;}},
+   meshBatch(port,batch,slot){
     const previous=meshBatch,r=batch.resources;meshBatch=batch;
-    try{return nativeGraphics.withNativePort(port,wasm.suit_mesh_batch,batch.rows.length,mode,third,hand);}
+    try{return nativeGraphics.withNativePort(port,wasm.suit_snap_mesh,slot,batch.rows.length);}
     finally{[r[0],r[1],r[3],r[4]]=[null,null,null,null];meshBatch=previous;}
    },
-   glove:wasm.suit_glove_submit,frame:wasm.suit_frame_shader,
-   helmetPass(port,mode,values,forward){paletteRead=values;try{nativeGraphics.withNativePort(port,wasm.suit_helmet_pass,mode,...forward);}finally{paletteRead=null;}},
-   plume:wasm.suit_plume_pass,meshUpload:wasm.suit_geometry_upload,jetUpload:wasm.suit_jet_upload},
+   glove:wasm.suit_glove_submit,meshUpload:wasm.suit_geometry_upload,jetUpload:wasm.suit_jet_upload},
   suitPass:{defaults:()=>Array.from({length:7},(_,i)=>wasm.suit_draw_defaults(i)),seatMode:wasm.suit_seat_mode,equip:wasm.suit_add_equipment},
   arm:{
    affine(...values){wasm.arm_affine(...values);return armResult;},
@@ -2226,31 +2226,46 @@ function renderAvatar(gl,pose,meshes,hasEquipment,vertex,fragment,stock=false){
  viewResources[7]=gloveMasks[0];viewResources[8]=gloveMasks[1];
  try{native.withPort(viewPort,native.glove);}finally{viewResources[7]=null;viewResources[8]=null;}
  const pass=pose.rig.handPolicy.suitPass,absentEarth=[0,0,0,0];
- viewResources[5]=gl.createBuffer();
- native.withPort(viewPort,native.palettePrepare,pose.palette.byteLength);
+ const paletteBuffers=[gl.createBuffer(),gl.createBuffer()];
+ for(const buffer of paletteBuffers){
+  viewResources[5]=buffer;
+  native.withPort(viewPort,native.palettePrepare,pose.palette.byteLength);
+ }
  if(pass.equip(hasEquipment))meshes.push(...rigidMesh(gl,pose.rig.handPolicy,createEquipment(pose.rig.neutralControls(),pose.rig.handPolicy)));
  const plume=createPlume(gl,pose.rig.handPolicy.plumeMeshReceipt(),native);
  const defaults=pass.defaults(),sun=defaults.slice(0,3),rollBasis=defaults.slice(3,5),clip=defaults.slice(5);
  gl.bindVertexArray(null);
  const batch={rows:meshes,resources:viewResources,integer:meshes.map(m=>[+!!m.first,m.flags,+!!m.nearElements,
   +!!m.baked,+!!m.tex,m.len,m.nearCount??0,m.closeCount??0,m.kind??0])};
- let last=null,visor=null;
+ let visor=null;
+ const snapId=slot=>(stock?2:0)+slot-1;
+ function renderSlot(slot){
+  const lens=native.meshBatch(viewPort,batch,slot);
+  viewResources[0]=plume.vao;
+  try{native.withPort(viewPort,native.snapPlume,slot,plume.len);}finally{viewResources[0]=null;}
+  return meshes[lens];
+ }
  requireCleanGpu(gl);
  return {
   stockEyeSeat:stock,
-  draw(frame,{camera, optics, thirdPerson=false, sunDirection=sun, roll=rollBasis,stationSun=false,earthLighting,shadowDetail=false,depthClip=clip,...opts}){
-   last=pose.solve(frame,opts);visor=null;
+  draw(frame,{camera, optics, thirdPerson=false, sunDirection=sun, roll=rollBasis,stationSun=false,earthLighting,shadowDetail=false,depthClip=clip,...opts},slot=1){
+   const solved=pose.solve(frame,opts);visor=null;
    const mode=pass.seatMode(thirdPerson,Boolean(opts.cameraTransfer),stock,frame[32]);
-   native.withPort(viewPort,native.submit,mode,+stock,+stationSun,+shadowDetail,+Boolean(earthLighting),
+   const id=snapId(slot);
+   native.withPort(viewPort,native.snapView,id,mode,+stock,+stationSun,+shadowDetail,+Boolean(earthLighting),+thirdPerson,+Boolean(solved.detailedHand),
     ...camera.eye,camera.yaw,camera.pitch,...optics,...roll,...depthClip,...sunDirection,
-    ...last.pressureGrip,...(earthLighting??absentEarth));
-   native.withPort(viewPort,native.frame,0,mode);
-   viewResources[6]=last.palette;
+    ...solved.pressureGrip,...(earthLighting??absentEarth));
+   viewResources[5]=paletteBuffers[slot-1];viewResources[6]=solved.palette;
    try{native.withPort(viewPort,native.paletteUpdate);}finally{viewResources[6]=null;}
-   native.helmetPass(viewPort,mode,last.palette,last.helmetForward);
-   visor=meshes[native.meshBatch(viewPort,batch,mode,Number(thirdPerson),Number(Boolean(last.detailedHand)))];
-   viewResources[0]=plume.vao;
-   try{native.withPort(viewPort,native.plume,last.plume,plume.len);}finally{viewResources[0]=null;}
+   native.snapPose(viewPort,id,solved.palette,solved.helmetForward,solved.plume);
+   visor=renderSlot(id);
+  },
+  drawPresented(slot){
+   const id=snapId(slot);
+   if(!native.snapCheck(id))throw new Error("Native presented draw is absent");
+   viewResources[5]=paletteBuffers[slot-1];
+   native.withPort(viewPort,native.snapResume,id);
+   renderSlot(id);
   },
   drawInteriorVisor(){
    viewResources[0]=visor?.vao??null;viewResources[1]=visor?.elements??null;
