@@ -267,3 +267,27 @@ for(const avatar of [0,1])for(const stock of [0,1])for(const alpha of [0,.35,1])
  nativeProjection++;
 }
 console.log(`PASS ${nativeProjection} projection combinations: aspect, zoom, rig view and scene flags selected through the two linked modules`);
+
+let exactRenderAdmission=0;
+observed.wasm.select_deck(1);explicit.wasm.select_deck(1);
+let frameMeta=0;
+const rackCases=[0,.249,.25,.251,1,2.25,3.247,10.11,200.749,1000000000];
+const rackPorters=new Map(provider);
+rackPorters.set(0,{...observed.wasm,flight_record_value:i=>{
+ assert.equal(i,37);return frameMeta;
+}});
+const nativeRack=await bindSceneRenderPolicy(rendererSource,"",globalThis,nativeWasmInterlinks(rendererSource,
+ [["render_scene_engine",0],["render_scene_cargo",11],["render_scene_parts",15],["render_scene_pointer",7],["render_scene_menu",3]],rackPorters));
+for(const clock of rackCases){
+ frameMeta=Math.fround(clock);
+ assert.equal(nativeRack.rackObserved(),render.rackLights(0,frameMeta));
+ assert.equal(nativeRack.rackLights(1),render.rackLights(1));
+}
+for(const [w,h] of [[390,844],[1280,720]])for(const body of [0,1])for(const sky of [0,1]){
+ for(let j=0;j<5;j++){
+  if(j===3)render.epoch(3);
+  assert.equal(render.drawObserved(w,h,body,sky),explicit.wasm.draw_plan(render.epoch(0),w,h,body,sky));
+  exactRenderAdmission++;
+ }
+}
+console.log(`PASS ${rackCases.length} native rack clock samples and ${exactRenderAdmission} identical draw admissions`);

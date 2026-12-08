@@ -143,7 +143,7 @@ let lastPickCamera=null,pickEquipment=null;
 function invalidatePresentedPick(){if(sceneRender?.frame(2))invalidate();lastPickCamera=null;}
 function pickSlot(){
  const f=n=>new Float32Array(n),d=n=>new Float64Array(n);
- const q={eye:f(3),basis:f(4),optics:f(2),roll:f(2),pose:d(38),suitPose:d(38),depthClip:d(2),earth:d(4),
+ const q={eye:f(3),basis:f(4),optics:f(2),roll:f(2),suitPose:d(38),depthClip:d(2),earth:d(4),
   camera:{eye:d(3)},rect:{},options:{}};
  q.drawOccluder=p=>q.body.draw(q.suitPose,q.options);
  return q;
@@ -413,8 +413,8 @@ function render(alpha) {
  if(relayPartsPolicy.packet(!!(passes&32),scan,zoom,contactRows))invalidate();
  if(contactInk?.prepare(contactRows,canvas.clientWidth,canvas.clientHeight,scan))invalidate();
  const hullView={eye:camera.eye,basis:renderBasis,roll,optics};
- if(spacecraftArt.rackRedraw(eva,sceneRender.rackLights(0,frame[37]),hullView))invalidate();
- const draw=engine.draw_plan(sceneRender.epoch(0),w,h,Number(Boolean(apolloBody)),Number(upgradedSky));
+ if(spacecraftArt.rackRedraw(eva,sceneRender.rackObserved(),hullView))invalidate();
+ const draw=sceneRender.drawObserved(w,h,!!apolloBody,upgradedSky);
  if(draw===0)return;
  if(passes&1){
    sceneRender.epoch(5);
@@ -517,7 +517,7 @@ function render(alpha) {
    case 15:{
     const q=pickSlots[sceneRender.frame(0)];
     q.w=w;q.h=h;q.eva=eva;q.body=body;
-    q.pose.set(pose);q.depthClip.set(depthClip);q.eye.set(camera.eye);q.optics.set(optics);q.roll.set(roll);q.basis.set(renderBasis);
+    q.depthClip.set(depthClip);q.eye.set(camera.eye);q.optics.set(optics);q.roll.set(roll);q.basis.set(renderBasis);
     if(body){
      const {camera:c,earthLighting}=suitOptions;
      q.suitPose.set(suitPose);q.camera.eye.set(c.eye);q.camera.yaw=c.yaw;q.camera.pitch=c.pitch;
@@ -549,7 +549,7 @@ function render(alpha) {
   switch(command){
    case 1:
     driftPolicy?.step(bind,depthClip,pointerPolicy.projected_raster(w,canvas.clientWidth),
-      active,canPlay(),stationView,document.hidden,pose[9],tracked,performance.now(),frame);
+      active,canPlay(),stationView,document.hidden,tracked,performance.now());
     break;
    case 2:return startup.flight_ink_passes(menuPaused(),!!inkState);
    case 3:visorInstrument?.render(bootInk);break;

@@ -145,6 +145,8 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         subprocess.run([node,str(root/'tools'/verifier)],cwd=root,env=render_env,check=True)
     subprocess.run([node,str(root/'tools/verify-native-material-transfer.mjs'),
         str(root/'web/browser-boundary.mjs'),str(wasm['render_scene'].resolve(strict=True))],cwd=root,check=True)
+    subprocess.run([node,str(root/'tools/verify-drift-overlay.mjs')],cwd=root,
+        env={**os.environ,'ORBITAL_DRIFT_WASM':str(wasm['drift'].resolve(strict=True))},check=True)
     subprocess.run([node,str(root/'tools/verify-rack-redraw.mjs'),
         str(wasm['engine'].resolve(strict=True)),str(wasm['spacecraft'].resolve(strict=True)),
         str((assets/'spacecraft-art.mesh').resolve(strict=True))],cwd=root,check=True)

@@ -1056,12 +1056,10 @@ export async function bindDriftPolicy(module,links,gl,program,vertex,fragment){
  policy._start();dispatch.withNativePort(port,policy.drift_locations);
  return {
   clear:policy.drift_clear,
-  step(camera,clip,raster,active,playing,station,hidden,mode,tracked,now,frame){
+  step(camera,clip,raster,active,playing,station,hidden,tracked,now){
    bind=camera;
-   try{
-    dispatch.withNativePort(port,policy.drift_packet,active,playing,station,hidden,mode,tracked,now,
-     frame[0],frame[1],frame[2],frame[5],frame[6],frame[7],...clip,raster);
-   }finally{bind=null;}
+   try{dispatch.withNativePort(port,policy.drift_observed,active,playing,station,hidden,tracked,now,...clip,raster);}
+   finally{bind=null;}
   }
  };
 }

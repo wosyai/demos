@@ -24,7 +24,10 @@ export async function compareDrift(engine){
  let saved,deadline=0,horizon=0,oldSamples=0,newSamples=0;
  const a=trace(),b=trace();
  a.draw=baseRenderer(a.gl,a.program,a.view);
- const wrapper={scan_value:engine.scan_value,drift_horizon(){newSamples++;return engine.drift_horizon();}};
+ let flight,visualMode;
+ const wrapper={scan_value:engine.scan_value,drift_horizon(){newSamples++;return engine.drift_horizon();},
+  flight_record_value:i=>flight[i],visual_record_value:i=>{assert.equal(i,9);return visualMode;}};
+
  const module=new WebAssembly.Module(bytes);
  const links=nativeWasmInterlinks(module,[["drift_scene",17]],new Map([[17,wrapper]]));
  const policy=await bindDriftPolicy(module,links,b.gl,b.program,...await projectionShaders(b.view));
@@ -48,7 +51,8 @@ export async function compareDrift(engine){
     a.draw(a.bind,clip,target,engine.scan_value(tracked,11),raster,true);
    }
   }else{saved=null;deadline=0;horizon=0;}
-  policy.step(b.bind,clip,raster,active,playing,station,hidden,mode,tracked,now,frame);
+  flight=frame;visualMode=mode;
+  policy.step(b.bind,clip,raster,active,playing,station,hidden,tracked,now);
   assert.deepEqual(b.calls,a.calls,'GL uniforms and point emissions');
   assert.equal(newSamples,oldSamples,'sample count');
   const get=(u)=>b.calls.filter(row=>row[1]===u);

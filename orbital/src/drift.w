@@ -2,6 +2,8 @@
 scene = extern wasm "drift_scene" {
     f32() drift_horizon;
     f64(i32,i32) scan_value;
+    f64(i32) flight_record_value;
+    f64(i32) visual_record_value;
 };
 arithmetic = extern wasm "drift_numeric" {
     f64(f64) drift_sqrt;
@@ -90,5 +92,10 @@ unit(i32,i32,i32,i32,f64,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) drift_pack
             publish(target,scene.scan_value(tracked,11),true,near,far,raster);
         };
     }else{drift_clear();};
+};
+unit(i32,i32,i32,i32,i32,f64,f64,f64,f64) drift_observed=fn(active,playing,station,hidden,tracked,now,near,far,raster){
+ drift_packet(active,playing,station,hidden,scene.visual_record_value(9),tracked,now,
+  scene.flight_record_value(0),scene.flight_record_value(1),scene.flight_record_value(2),
+  scene.flight_record_value(5),scene.flight_record_value(6),scene.flight_record_value(7),near,far,raster);
 };
 %%end

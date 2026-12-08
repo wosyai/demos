@@ -539,6 +539,8 @@ bool frame_visible=false;
 scene_runtime=extern wasm "render_scene_engine" {
  f64(i32) visual_record_value;
  f64(i32) hud_record_value;
+ f64(i32) flight_record_value;
+ i32(i32,i32,i32,i32,i32) draw_plan;
  unit(f64,f64,f64,i32) project_viewport;
  i32(i32,i32,i32,i32,i32,i32) sky_plan;
  unit(f64,f64,f64,i32) quality_plan;
@@ -740,6 +742,10 @@ i32(i32,f64) scene_rack_lights=fn(op,seconds){
 };
 i32 sky_width=0;i32 sky_height=0;
 bool backdrop_valid=false;
+i32() scene_rack_observed=fn{scene_rack_lights(0,scene_runtime.flight_record_value(37))};
+i32(i32,i32,i32,i32) scene_draw_observed=fn(w,h,body,sky){
+ scene_runtime.draw_plan(scene_epoch(0),w,h,body,sky)
+};
 i32(i32,i32,i32) scene_sky=fn(plan,width,height){
  if(plan<0){backdrop_valid=false;0}else{
   if(plan==0){if(backdrop_valid){1}else{0}}else{
