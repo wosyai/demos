@@ -18,7 +18,7 @@ export function createVisorArtTransport(getPolicy,controlInk,scope){
  const packed=art.packedCompose;
  art.imports.native_webgl=graphics.imports.native_webgl;
  art.imports.menu_flight_engine=Object.fromEntries(
-  ["network_status","entry_flow","camera_mode","kit_status","input_status","hud_record_value","flight_record_value"]
+  ["network_status","entry_flow","camera_mode","kit_status","input_status","hud_record_value","flight_record_value","debris_pose","network_route"]
    .map(name=>[name,()=>{throw Error("Unexpected isolated scene witness: "+name);}])
  );
  return Object.assign(art,{
