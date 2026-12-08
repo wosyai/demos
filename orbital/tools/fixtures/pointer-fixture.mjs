@@ -7,6 +7,7 @@ export async function bindPointerIntent(bytes,camera,look,stick,useRay,view,pick
  const module=bytes instanceof WebAssembly.Module?bytes:await WebAssembly.compile(bytes);
  let openingPose;
  return nativeReceiver(module,camera,stick,{pointer_runtime:{
+  visual_record_value:()=>0,camera_mode:()=>0,interface_lens:()=>1,
   input_key_at(slot,held,at){eventOutput(3,slot,held,at);},
   network_release(){eventOutput(6,0,0,0);},
   tick(_dt,_keys,x,y){openingPose=[x,y];},

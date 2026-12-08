@@ -26,11 +26,30 @@ export async function bindApolloHandPolicy(engine,bytes) {
 }
 
 export async function bindRelayParts(engine,bytes) {
- const port=await bindRelay(...scenarioLinks(bytes,engine,['relay_parts_scene','earth_residency_scene']));
- return Object.assign(port,{waypoint(...args){
-  port.exports.relay_waypoint(...args);
-  return Array.from({length:4},(_,lane)=>port.exports.relay_waypoint_value(lane));
+ let viewport;
+ const record=new Proxy(Object.create(null),{get(_target,key){
+  return key==="visual_record_value"?(index=>viewport?viewport[index]:engine.visual_record_value(index)):engine[key];
  }});
+ const port=await bindRelay(...scenarioLinks(bytes,record,['relay_parts_scene','earth_residency_scene']));
+ const {appleFrame,prepareCargo,packet}=port;
+ const withView=(camera,produce,...args)=>{
+  const previous=viewport;
+  viewport=new Float64Array(64);
+  viewport.set(camera.eye,38);
+  if(camera.optics)viewport.set(camera.optics,44);
+  if(camera.roll)viewport.set(camera.roll,46);
+  if(camera.basis)viewport.set(camera.basis,54);
+  try{return produce(...args);}finally{viewport=previous;}
+ };
+ return Object.assign(port,{
+  appleFrame(asset,age,radius,camera){return !!withView(camera,appleFrame,asset,age,radius,1);},
+  prepareCargo(station,asset,playing,eye){return withView({eye},prepareCargo,station,asset,playing);},
+  packet(visible,camera,scan,rows){return withView(camera,packet,visible,scan,1,rows);},
+  waypoint(...args){
+   port.exports.relay_waypoint(...args);
+   return Array.from({length:4},(_,lane)=>port.exports.relay_waypoint_value(lane));
+  }
+ });
 }
 
 export function bindAudio({module,engine,...configuration}) {

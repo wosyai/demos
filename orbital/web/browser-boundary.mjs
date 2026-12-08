@@ -1835,19 +1835,15 @@ export async function bindRelayParts(module,links) {
   appleParts=parts;
   try{return !!policy.apple_normalize(parts.length,radius);}
   finally{appleParts=null;}
- },appleFrame(asset,age,radius,camera){
-  return !!policy.apple_render_frame(asset,age,radius,...camera.eye,...camera.basis,...camera.roll,...camera.optics);
- },updateEphemera(active,playing,deck,kit){
+ },appleFrame:policy.apple_render_observed,updateEphemera(active,playing,deck,kit){
   const flags=policy.relay_live_frame(active,playing,deck,kit);
   ephemera.rock=flags&1?rock:null;ephemera.sparks=flags&2?sparks:null;
   return !!(flags&4);
  },fieldFrame(visible,playing){
   fieldRows.length=0;policy.field_render_frame(visible,playing);return fieldRows;
- },prepareCargo(station,asset,playing,eye){
-  return policy.cargo_render_packet(station,asset,playing,...eye);
- },packet(visible,camera,scan,rows){
-  ink=rows;
-  return policy.relay_parts_packet(visible,scan,...camera.eye,...camera.basis,...camera.roll,...camera.optics);
+ },prepareCargo:policy.cargo_render_observed,packet(visible,scan,zoom,rows){
+  const previous=ink;ink=rows;
+  try{return policy.relay_parts_observed(visible,scan,zoom);}finally{ink=previous;}
  }};
 }
 

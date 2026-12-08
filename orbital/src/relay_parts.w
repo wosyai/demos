@@ -539,6 +539,7 @@ cargo_draw = namespace orbital "cargo_presentation.w";
 i32(i32,i32,i32,f64,f64,f64) cargo_render_packet=fn(station,asset,playing,x,y,z){cargo_draw.prepare(station,asset,playing,x,y,z)};
 projection = namespace orbital "presentation.w";
 scene = extern wasm "relay_parts_scene" {
+    f64(i32) visual_record_value;
     f64(i32,i32) relay_part_descriptor;
     f32(f32,f32,f32,f32,f32,f32) camera_clip;
 };
@@ -599,5 +600,19 @@ i32(i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) relay_parts_packet=fn(v
     emit_ink(1,first,scan,ex,ey,ez,a,b,c,d,r,s,ox,oy);
     emit_ink(2,second,scan,ex,ey,ez,a,b,c,d,r,s,ox,oy);
     if(changed){1}else{0}
+};
+# OWNERSHIP: Pull the committed WOSY viewport directly, with no game camera record in the browser adapter.
+i32(i32,f64,f64,f64) apple_render_observed=fn(asset,age,radius,zoom){
+ apple_render_frame(asset,age,radius,scene.visual_record_value(38),scene.visual_record_value(39),scene.visual_record_value(40),
+  scene.visual_record_value(54),scene.visual_record_value(55),scene.visual_record_value(56),scene.visual_record_value(57),
+  scene.visual_record_value(46),scene.visual_record_value(47),scene.visual_record_value(44)*zoom,scene.visual_record_value(45)*zoom)
+};
+i32(i32,i32,i32) cargo_render_observed=fn(station,asset,playing){
+ cargo_render_packet(station,asset,playing,scene.visual_record_value(38),scene.visual_record_value(39),scene.visual_record_value(40))
+};
+i32(i32,i32,f64) relay_parts_observed=fn(visible,scan,zoom){
+ relay_parts_packet(visible,scan,scene.visual_record_value(38),scene.visual_record_value(39),scene.visual_record_value(40),
+  scene.visual_record_value(54),scene.visual_record_value(55),scene.visual_record_value(56),scene.visual_record_value(57),
+  scene.visual_record_value(46),scene.visual_record_value(47),scene.visual_record_value(44)*zoom,scene.visual_record_value(45)*zoom)
 };
 %%end

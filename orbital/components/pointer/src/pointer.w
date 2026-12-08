@@ -10,6 +10,9 @@ browser = extern wasm "pointer_view" {
  i32() request_pointer_lock;
 };
 runtime=extern wasm "pointer_runtime" {
+ f64(i32) visual_record_value;
+ i32(i32) camera_mode;
+ f64(i32,f64) interface_lens;
  unit(i32,i32,f64) input_key_at;
  unit(i32,f64) input_release_at;
  unit(f64,f64,i32,f64) input_pointer_at;
@@ -464,5 +467,12 @@ unit(i32,i32,i32,f64,f64,f64) pointer_observe_wheel=fn(active,playing,camera,len
 unit(i32,i32,i32,i32,i32) pointer_observe_desktop=fn(active,playing,locked,target,phase){
  desktop_motion_route(active,playing,locked,target,event_integer(11),event_integer(12),phase,native_event.number(13),
   native_event.number(14),native_event.number(4));
+};
+i32(f64,i32,i32) render_view_observed=fn(zoom,avatar,stock_eye){
+ render_view(runtime.visual_record_value(15),runtime.visual_record_value(32),runtime.visual_record_value(43),
+  runtime.visual_record_value(44),runtime.visual_record_value(45),zoom,avatar,stock_eye)
+};
+unit(i32,i32,f64,f64) pointer_observe_native_wheel=fn(active,playing,now,height){
+ pointer_observe_wheel(active,playing,runtime.camera_mode(0),runtime.interface_lens(0,0.0),now,height);
 };
 %%end

@@ -4201,6 +4201,9 @@ f64(i32) hud_record_value=fn(lane){
 f64(i32) flight_record_value=fn(lane){
  if(lane>=0&&lane<38){core.float_extend<f64>(state[core.int_extend<u64>(lane)])}else{0.0}
 };
+f64(i32) visual_record_value=fn(lane){
+ if(lane>=0&&lane<64){presentation[core.int_extend<u64>(lane)]}else{0.0}
+};
 unit() celestial_profile=fn{sky_art.publish();};
 bool drew_view=false;
 bool saw_spin=false;

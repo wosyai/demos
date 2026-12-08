@@ -150,7 +150,7 @@ function pickSlot(){
  return q;
 }
 const pickSlots=[null,pickSlot(),pickSlot()],pickNdc=new Float64Array(2);
-let renderPose,renderEye,renderOptics,renderRoll,renderCenter,renderBasis,equipmentSource;
+let renderPose,renderEye,renderRoll,renderCenter,renderBasis,equipmentSource;
 function batch() {
  const vao=gl.createVertexArray(),resources=[vao,gl.createBuffer(),null,null,null];
  const port=nativeWebGLPort(gl,null,[],resources);
@@ -389,12 +389,12 @@ function render(alpha) {
  engine.project_viewport(alpha,w,h,sceneRender.avatarView(!!apolloBody,!!apolloBody?.stockEyeSeat));
  updateFlightMarkers();
  const pose=renderPose,camera={eye:renderEye,yaw:visual[41],pitch:visual[42]};
- const viewport=pointerPolicy.render_view(pose[15],pose[32],visual[43],...renderOptics,sceneRender.lensValue(),!!apolloBody,!!apolloBody?.stockEyeSeat);
+ const zoom=sceneRender.lensValue();
+ const viewport=pointerPolicy.render_view_observed(zoom,!!apolloBody,!!apolloBody?.stockEyeSeat);
  const optics=viewOptics,depthClip=viewClip,roll=renderRoll;
  const eva=!!(viewport&1);
  const stationView=!!(viewport&8),body=(viewport&16)?apolloBody:false,stockDepth=!!(viewport&32);
- const appleCamera={eye:camera.eye,basis:renderBasis,optics,roll};
- const appleVisible=relayPartsPolicy.appleFrame(!!apple,appleElapsed,appleRadius,appleCamera);
+ const appleVisible=!!relayPartsPolicy.appleFrame(!!apple,appleElapsed,appleRadius,zoom);
  const applePose=apple?relayPartsPolicy.apple:null;
  if(sceneRender.appleDirty(appleVisible,appleElapsed))invalidate();
  const introHeld=startup.opening_intro(0);
@@ -405,13 +405,13 @@ function render(alpha) {
  if(show&4)fineEarth.update(h);
  prepareVisorInk(!!(show&2),thirdPerson);
  prepareHologramInterface();
- if(relayPartsPolicy.prepareCargo(stationView,!!cartridgeArt,flightInputLive(),camera.eye))invalidate();
+ if(relayPartsPolicy.prepareCargo(stationView,!!cartridgeArt,flightInputLive()))invalidate();
  const cargo=relayPartsPolicy.cargo;
  const passes=sceneRender.plan(viewport,sceneRender.epoch(6),visual[58],apolloModelActive,upgradedPractical,upgradedSky,!!wosyWall,
    !!relayDebris,!!relayPose,!!relaySparks,!!relayFx?.visible,!!powerArt,!!cartridgeArt,!!cargo.located);
  const tracked=scan?engine.scan_contacts(appleElapsed,relayPartsPolicy.sceneContactMask(appleVisible,!!relayDebris,!!relayPose),sceneRender.lensValue()):0;
  contactRows.length=0;
- if(relayPartsPolicy.packet(!!(passes&32),appleCamera,scan,contactRows))invalidate();
+ if(relayPartsPolicy.packet(!!(passes&32),scan,zoom,contactRows))invalidate();
  const relayParts=relayPartsPolicy.poses;
  if(contactInk?.prepare(contactRows,canvas.clientWidth,canvas.clientHeight,scan,cargo.scan))invalidate();
  const hullView={eye:camera.eye,basis:renderBasis,roll,optics};
@@ -796,7 +796,7 @@ function nativeTouchRosterDown(e){
 function nativeTouchRosterUp(e){observePointer(e,pointerPolicy?.pointer_observe_roster,0,0,0);}
 function clear(){engine?.input_clear();clearPointers();}
 function nativeWheel(e){
- if(pointerPolicy)observePointer(e,pointerPolicy.pointer_observe_wheel,active,canPlay(),engine.camera_mode(0),engine.interface_lens(0,0),performance.now(),canvas.clientHeight);
+ if(pointerPolicy)observePointer(e,pointerPolicy.pointer_observe_native_wheel,active,canPlay(),performance.now(),canvas.clientHeight);
 }
 const inputReceipts=[
  command=>menuDOM.imports.native_document.event_effect(command),
@@ -1005,7 +1005,7 @@ try{
   row=>{visual=row;},row=>{frame=row;}
  ];
  const recordPort=nativeBootMemoryRecords(document,(id,row)=>receiveRecord[id](row));
- [renderPose,renderEye,renderOptics,renderRoll,renderCenter,renderBasis]=Array.from({length:6},(_,index)=>recordPort.view(8,index));
+ [renderPose,renderEye,renderRoll,renderCenter,renderBasis]=[0,1,3,4,5].map(index=>recordPort.view(8,index));
  equipmentSource=recordPort.view(3,0);
  const transport=await nativeBootModule(document,await modules.module(0),0,new Map(),{
   orbital:{indexed:uploadIndexed,hands:()=>{},...recordPort.imports},
