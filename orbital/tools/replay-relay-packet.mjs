@@ -15,7 +15,7 @@ const packets={};const im={};for(const {module,name} of WebAssembly.Module.impor
 if(memoryProfile)Object.assign(im.orbital,memoryProfile.view);
 const measureTransfer=process.argv.includes('--verify-transfer-guide');let transferSun;
 if(measureTransfer)im.orbital.sky_art=(p,n)=>{
- assert.equal(n,57);transferSun=Array.from(new Float64Array(e.memory.buffer,p,3));
+ assert.equal(n,37);transferSun=Array.from(new Float64Array(e.memory.buffer,p,3));
 };
 e=new WebAssembly.Instance(w,im).exports;e._start();e.select_deck(1);if(process.env.SEED_WORLD==="1")e.field_begin(0);
 memoryProfile?.start();
@@ -338,15 +338,18 @@ function observeRackApproach(site){
   const fixture=row<0?p:[e.network_shape(2,row,1),e.network_shape(2,row,2),
    e.network_shape(2,row,3)+e.network_shape(2,row,6)+.004];
   const clip=e.camera_clip(...eye,...fixture);
+  const front=row<0||eye[2]>=e.network_shape(2,row,3);
+  const clear=front&&clip>=.97;
   const args=[...eye,...V.slice(54,58),...V.slice(46,48),...V.slice(44,46),1,...V.slice(60,64)];
   const marker=[...rackGuide.waypoint(...args)];
-  if(site===2&&(packet&255)!==15&&V[60]===0){
+  const code=packet&255;
+  if(site===2&&(code===16||code===17)&&((packet>>8)&3)===0&&V[60]===0){
    assert(row>=0);
    const delta=fixture.map((v,j)=>v-eye[j]),[a,b,c,d]=V.slice(54,58),[r,s]=V.slice(46,48),[ox,oy]=V.slice(44,46);
    const qx=a*delta[0]+b*delta[2],qz=-b*delta[0]+a*delta[2],up=c*delta[1]+d*qz,depth=d*delta[1]-c*qz;
    const x=(r*qx+s*up)*ox,y=(-s*qx+r*up)*oy,extent=Math.max(Math.abs(x),Math.abs(y));
    const visible=depth>=.05&&extent<=depth;
-   if(clip<.97)assert.equal(marker[0],0,'Relay marker must not point through obstructed coupler');
+   if(!clear)assert.equal(marker[0],0,'Relay marker must not point through obstructed or rear-facing couplers');
    else{
     assert.equal(marker[0],201,'the unobstructed Relay coupler must stay navigable offscreen');
     if(visible){assert.equal(marker[3],0);assert(Math.abs(marker[1]-x/depth)<1e-7&&Math.abs(marker[2]-y/depth)<1e-7);}
@@ -359,7 +362,7 @@ function observeRackApproach(site){
   e.scan_contacts(0,0,1);
   assert.deepEqual([...rackGuide.waypoint(...args)],marker,'the viewport waypoint is independent of the scan cache');
   const scan=[0,1,2,3,4].map(l=>e.scan_value(site+1,l));
-  approachSamples.push({site,w,h,clip,marker,scan,dist:e.mission_target(site,3)});
+  approachSamples.push({site,w,h,clip,front,clear,marker,scan,dist:e.mission_target(site,3)});
  }
  e.tick(0,0,saved[0]-S[3],saved[1]-S[4]);
 }
@@ -367,9 +370,10 @@ function relative(from,points){const c=centers[from-1];for (const [x,y,z,speed,n
 function checkApproachCoverage(){
  if(!rackAudit)return;
  const relay=approachSamples.filter(x=>x.site===2);
- assert(relay.some(x=>x.clip>=.97&&x.marker[0]===201&&x.marker[3]===0),'on-screen clear Relay coupler');
- assert(relay.some(x=>x.clip>=.97&&x.marker[0]===201&&x.marker[3]!==0),'offscreen clear Relay coupler');
+ assert(relay.some(x=>x.clear&&x.marker[0]===201&&x.marker[3]===0),'on-screen clear Relay coupler');
+ assert(relay.some(x=>x.clear&&x.marker[0]===201&&x.marker[3]!==0),'offscreen clear Relay coupler');
  assert(relay.some(x=>x.clip<.97&&x.marker[0]===0),'obstructed Relay coupler');
+ assert(relay.some(x=>!x.front&&x.marker[0]===0),'clear rear silhouette must not be navigated');
  console.log('RACK APPROACH',JSON.stringify(approachSamples));
 }
 if(!empty){
