@@ -322,9 +322,9 @@ export function nativeBrowserEvent(){
  }};
 }
 // Pointer events are raw browser facts and semantic ownership stays with WOSY.
-export async function bindPointerIntent(module,camera,look,stick,links,view,pickPoint,eventOutput,requestLock){
+export async function bindPointerIntent(module,camera,stick,links,view,pickPoint,eventOutput,requestLock){
  const events=nativeBrowserEvent();
- const wasm=(await WebAssembly.instantiate(module,{...links,...events.imports,pointer_view:{camera,look,stick,view,pick_point:pickPoint,event_output:eventOutput,request_pointer_lock:requestLock},wasi_snapshot_preview1:nativeWasi("Pointer controls")})).exports;
+ const wasm=(await WebAssembly.instantiate(module,{...links,...events.imports,pointer_view:{camera,stick,view,pick_point:pickPoint,event_output:eventOutput,request_pointer_lock:requestLock},wasi_snapshot_preview1:nativeWasi("Pointer controls")})).exports;
  wasm._start();
  return {...wasm,observe:events.observe};
 }

@@ -820,11 +820,12 @@ const inputReceipts=[
  ()=>failRequiredAsset(2,Error("Cannot register the current native pointer.")),
  (_operation,x,y)=>tryEquipment(x,y),
  (zone,id)=>stickNodes[zone].setPointerCapture(id),
- (zone,_value,at)=>{menuPolicy.flight_thumb_style(zone,0,0,0);engine.input_release_at(zone,at);},
+ zone=>menuPolicy.flight_thumb_style(zone,0,0,0),
  ()=>document.exitPointerLock(),
  ()=>clear(),
  ()=>sendEscape(3),
  ()=>syncDesktopHint(),
+ ()=>invalidate(),
 ];
 function nativePointerDown(e){
  observePointer(e,pointerPolicy?.pointer_observe_press,active,canPlay(),lockedLook(),canCaptureDesktop);
@@ -1078,11 +1079,7 @@ try{
  },exports=>{markerPolicy=exports;markerDOM.attach(exports.memory);});
  flightHud=await createFlightHud(await modules.bytes(6),producers);
  const pointerModule=await modules.module(7);
- pointerPolicy=await bindPointerIntent(pointerModule,gesture,(dx,dy,kind,at)=>{
-  if(kind===2){engine.tick(0,0,dx,dy);invalidate();}
-  else if(kind===1)engine.input_pointer_at(dx,dy,1,at);
-  else engine.input_pointer_at(dx,dy,0,at);
- },applyThumb,nativeBootInterlinks(document,pointerModule,7,producers),(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;},(effect,...facts)=>inputReceipts[effect](...facts),requestDesktopLock);
+ pointerPolicy=await bindPointerIntent(pointerModule,gesture,applyThumb,nativeBootInterlinks(document,pointerModule,7,producers),(a,b,c,d)=>{viewLanes[0]=a;viewLanes[1]=b;viewLanes[2]=c;viewLanes[3]=d;},(x,y)=>{pickNdc[0]=x;pickNdc[1]=y;},(effect,...facts)=>inputReceipts[effect](...facts),requestDesktopLock);
  syncDesktopHint();
  requireNativeFunctions(engine,timingTrace.text(startup.flight_engine_contract));
  const handModule=await modules.module(14);

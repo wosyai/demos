@@ -2,9 +2,9 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {nativeBrowserEvent} from '../web/browser-boundary.mjs';
 const bytes=readFileSync(process.argv[2]);
-const browser=Object.fromEntries(['look','camera','stick','view','event_output','request_pointer_lock'].map(name=>[name,()=>0]));
+const browser=Object.fromEntries(['camera','stick','view','event_output','request_pointer_lock'].map(name=>[name,()=>0]));
 let xy;browser.pick_point=(x,y)=>{xy=[x,y]};
-const {instance}=await WebAssembly.instantiate(bytes,{...nativeBrowserEvent().imports,pointer_view:browser,pointer_runtime:{input_key_at(){},network_release(){},world_use_ray(){return 0;}},wasi_snapshot_preview1:{proc_exit(code){throw new Error(`Pointer controls exited: ${code}`);}}});instance.exports._start();
+const {instance}=await WebAssembly.instantiate(bytes,{...nativeBrowserEvent().imports,pointer_view:browser,pointer_runtime:{input_key_at(){},input_release_at(){},input_pointer_at(){},tick(){},network_release(){},world_use_ray(){return 0;}},wasi_snapshot_preview1:{proc_exit(code){throw new Error(`Pointer controls exited: ${code}`);}}});instance.exports._start();
 const capture=instance.exports.desktop_capture, look=instance.exports.desktop_look_source;
 for (const [fn,args,expected] of [
  [capture,[2,0,1,1],0],[capture,[0,0,0,1],0],[capture,[0,0,1,1],2],[capture,[0,0,1,1],1],

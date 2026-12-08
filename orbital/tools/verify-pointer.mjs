@@ -41,7 +41,7 @@ function real(){
  return {get time(){return now;},events,engine,
   advance(width,height){now+=1000/60;engine.input_advance(1/60,0);engine.project_visual(1,width/height,0);return [frame,visual,engine.camera_mode(0),engine.interface_lens(0,0)];},
   camera(command,value=0){const r=engine.camera_gesture(command,value,now);events.push(['gesture',command,value,r]);return r;},
-  look(dx,dy,kind){events.push(['look',dx,dy,kind]);if(kind===2)engine.tick(0,0,dx,dy);else engine.input_pointer(dx,dy,kind);},
+  look(dx,dy,kind){events.push(['look',kind===2?Math.fround(dx):dx,kind===2?Math.fround(dy):dy,kind]);if(kind===2)engine.tick(0,0,dx,dy);else engine.input_pointer(dx,dy,kind);},
   stick(zone,width,x,y,sx,sy){events.push(['stick',zone,width,x,y,sx,sy]);engine.input_stick(zone,width,x,y);},
   tap(x,y){events.push(['presented-frame-pick',x,y]);},
   release(zone){events.push(['release',zone]);engine.input_release(zone);},

@@ -3,7 +3,6 @@ roster = namespace orbital "contact_roster.w";
 math = extern wasm "pointer_math" { f64(f64) pointer_sqrt; };
 browser = extern wasm "pointer_view" {
  i32(i32,f64) camera;
- unit(f64,f64,i32,f64) look;
  unit(i32,f64,f64,f64,f64,f64,f64) stick;
  unit(f64,f64,f64,f64) view;
  unit(f64,f64) pick_point;
@@ -12,6 +11,9 @@ browser = extern wasm "pointer_view" {
 };
 runtime=extern wasm "pointer_runtime" {
  unit(i32,i32,f64) input_key_at;
+ unit(i32,f64) input_release_at;
+ unit(f64,f64,i32,f64) input_pointer_at;
+ unit(f32,i32,f32,f32) tick;
  unit() network_release;
  i32(f32,f32,f32,f32,f32,f32) world_use_ray;
 };
@@ -40,11 +42,17 @@ f64(f64,f64) pointer_span=fn(x,y){
  f64 a=max(x,-x);f64 b=max(y,-y);f64 m=max(a,b);
  if(m==0.0){0.0}else{f64 r=min(a,b)/m;math.pointer_sqrt(1.0+r*r)*m}
 };
+unit(f64,f64,i32,f64) accept_look=fn(x,y,kind,at){
+ if(kind==2){
+  runtime.tick(0.0,0,core.float_trunc<f32>(x),core.float_trunc<f32>(y));
+  browser.event_output(19,0,0.0,at);
+ }else{runtime.input_pointer_at(x,y,kind,at);};
+};
 unit(i32,i32,f64,f64,f64) timed_pointer_look=fn(phase,source,dx,dy,at){
  f64 x=if(source==1){max(-50.0,min(dx,50.0))}else{dx};
  f64 y=if(source==1){max(-50.0,min(dy,50.0))}else{dy};
- if(phase==2){browser.look(x,y,0,at);}
- else{if(phase==0){browser.look(x*0.0033,-y*0.0033,2,at);};};
+ if(phase==2){accept_look(x,y,0,at);}
+ else{if(phase==0){accept_look(x*0.0033,-y*0.0033,2,at);};};
 };
 unit(i32,i32,f64,f64) pointer_look=fn(phase,source,dx,dy){timed_pointer_look(phase,source,dx,dy,0.0)};
 i32(i32,i32,i32,f64,f64,f64,f64,f64) timed_pointer_event=fn(event,kind,count,x,y,sx,sy,at){
@@ -70,7 +78,7 @@ i32(i32,i32,i32,f64,f64,f64,f64,f64) timed_pointer_event=fn(event,kind,count,x,y
   }else{if(event==3){
    if(free_mode==1){
     if(!free_moved){free_moved=browser.camera(1,sx*sx+sy*sy)==-1;};
-    if(free_moved){browser.look(x,y,1,at);1}else{0}
+    if(free_moved){accept_look(x,y,1,at);1}else{0}
    }else{
     if(free_mode==2){browser.camera(3,x);};
     2
@@ -146,7 +154,7 @@ i32(i32,i32,i32,i32,i32,i32,f64,f64,f64) thumb_input=fn(op,zone,native,touch,act
 unit(i32,i32,i32,i32,i32,i32,f64,f64,f64,f64) thumb_route=fn(op,zone,native,touch,active,playing,width,x,y,at){
  i32 outcome=timed_thumb_input(op,zone,native,touch,active,playing,width,x,y,at);
  if(outcome!=0&&op==2){browser.event_output(13,zone,core.sint_to_float<f64>(native),at);};
- if(outcome!=0&&op==4){browser.event_output(14,zone,0.0,at);};
+ if(outcome!=0&&op==4){browser.event_output(14,zone,0.0,at);runtime.input_release_at(zone,at);};
 };
 i32(i32,i32,i32,i32,i32,f64,f64,f64) timed_mouse_input=fn(op,native,count,active,phase,x,y,at){
  if(op==0){if(mouse_owned){1}else{0}}else{
@@ -174,10 +182,10 @@ i32(i32,i32,i32,i32,i32,f64,f64,f64) timed_mouse_input=fn(op,native,count,active
 i32(i32,i32,i32,i32,i32,f64,f64) mouse_input=fn(op,native,count,active,phase,x,y){timed_mouse_input(op,native,count,active,phase,x,y,0.0)};
 i32(i32,i32) pointer_opener=fn(arrow,phase){
  if(phase!=0){0}else{
-  if(arrow==1){browser.look(-0.052,0.0,2,0.0);1}else{
-  if(arrow==2){browser.look(0.052,0.0,2,0.0);1}else{
-  if(arrow==3){browser.look(0.0,0.052,2,0.0);1}else{
-  if(arrow==4){browser.look(0.0,-0.052,2,0.0);1}else{0}
+  if(arrow==1){accept_look(-0.052,0.0,2,0.0);1}else{
+  if(arrow==2){accept_look(0.052,0.0,2,0.0);1}else{
+  if(arrow==3){accept_look(0.0,0.052,2,0.0);1}else{
+  if(arrow==4){accept_look(0.0,-0.052,2,0.0);1}else{0}
  }}}}
 };
 i32(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) presented_ray=fn(x,y,ex,ey,ez,a,b,c,d,ox,oy,r,s){

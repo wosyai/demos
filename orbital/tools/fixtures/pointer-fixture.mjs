@@ -5,9 +5,17 @@ export async function bindPointerIntent(bytes,camera,look,stick,useRay,view,pick
  eventOutput=()=>{throw Error("Unexpected test input effect");},
  requestLock=()=>{throw Error("Unexpected test pointer-lock request");}){
  const module=bytes instanceof WebAssembly.Module?bytes:await WebAssembly.compile(bytes);
- return nativeReceiver(module,camera,look,stick,{pointer_runtime:{
+ let openingPose;
+ return nativeReceiver(module,camera,stick,{pointer_runtime:{
   input_key_at(slot,held,at){eventOutput(3,slot,held,at);},
   network_release(){eventOutput(6,0,0,0);},
+  tick(_dt,_keys,x,y){openingPose=[x,y];},
+  input_pointer_at:look,
+  input_release_at(){},
   world_use_ray:useRay,
- }},view,pickPoint,eventOutput,requestLock);
+ }},view,pickPoint,(slot,command,value,at)=>{
+  if(slot!==19){eventOutput(slot,command,value,at);return;}
+  if(!openingPose)throw Error("Expected native opening pose before repaint");
+  const [x,y]=openingPose;openingPose=null;look(x,y,2,at);
+ },requestLock);
 }

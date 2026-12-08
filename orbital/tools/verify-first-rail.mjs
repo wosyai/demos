@@ -19,10 +19,9 @@ function scenario(branded,coarse,attempt){
  let frame,hud,labels, e,w;
  e=load('engine','orbital',{frame(p,n){frame=Array.from(new Float32Array(e.memory.buffer,p,n));},hud_view(p,n){hud=Array.from(new Float64Array(e.memory.buffer,p,n));}});
  const pointer=load('pointer','pointer_view',{
-  look(dx,dy,kind){e.input_pointer(dx,dy,kind);},
   camera(op,value){return e.camera_gesture(op,value,0);},
   stick(zone,width,x,y){e.input_stick(zone,width,x,y);}
- });
+ },{pointer_runtime:e});
  w=load('flight_hud','flight_view',{text(s,p,n){
   assert(s>=0&&s<labels.length&&n>=0&&n<=512,"valid HUD text record");
   const value=decode.decode(new Uint8Array(w.memory.buffer,p,n));
@@ -51,7 +50,8 @@ function scenario(branded,coarse,attempt){
  };
  e.frame_enter_exercise(Number(session.exercise_entry(1,0)),1);
  if(branded)e.opening_attitude(Number(session.opening_portrait(coarse?390:1280,coarse?844:720)));
- const step=()=>e.input_advance(1000/60,1);
+ let clock=0;
+ const step=()=>{clock+=1000/60;return e.frame_input_alpha(1000/60,1,clock);};
  // After the opening UI hands control to EVA, canonical policy resets inputs and the fixed accumulator.
  e.input_clear();e.input_advance(0,0);
  const start=[...frame.slice(0,8)],startHint=read();
