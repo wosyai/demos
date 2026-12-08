@@ -177,15 +177,18 @@ i32(f64,i32,f64,f64) flight_display=fn(equipment,active,status,lost){
  if(changed){last_equipment=equipment;last_active=running;};
  (if(changed){1}else{0})+(if(status==6.0){2}else{0})+(if(lost==1.0){4}else{0})
 };
-flight_measure=extern wasm "native_measurement_record" {f64(i32) float_at;};
-flight_pose_record=extern wasm "native_pose_record" {f64(i32) float_at;};
+flight_engine=extern wasm "flight_hud_engine" {
+ f64(i32) hud_record_value;
+ f64(i32) flight_record_value;
+ i32() kit_status;
+};
 flight_status=extern wasm "native_status_receipt" {unit(i32,i32,i32,i32,i32,f64,f64) publish;};
-i32(i32) measure_int=fn(i){core.float_to_sint_trunc<i32>(flight_measure.float_at(i))};
-unit(i32,i32,i32) flight_native_observe=fn(active,coarse,kit){
- i32 flags=flight_visor_packet(measure_int(15),core.float_to_sint_trunc<i32>(flight_pose_record.float_at(16)),
+i32(i32) measure_int=fn(i){core.float_to_sint_trunc<i32>(flight_engine.hud_record_value(i))};
+unit(i32,i32) flight_native_observe=fn(active,coarse){
+ i32 flags=flight_visor_packet(measure_int(15),core.float_to_sint_trunc<i32>(flight_engine.flight_record_value(16)),
   measure_int(16),measure_int(17),measure_int(18),measure_int(19),measure_int(20),measure_int(21),measure_int(22),
-  measure_int(6),measure_int(5),coarse,measure_int(8),kit,measure_int(4));
- i32 display=flight_display(flight_measure.float_at(8),active,flight_measure.float_at(7),flight_measure.float_at(4));
- flight_status.publish(flags,display,display&1,(flags>>6)&1,(flags>>5)&1,flight_measure.float_at(2),flight_measure.float_at(1));
+  measure_int(6),measure_int(5),coarse,measure_int(8),flight_engine.kit_status(),measure_int(4));
+ i32 display=flight_display(flight_engine.hud_record_value(8),active,flight_engine.hud_record_value(7),flight_engine.hud_record_value(4));
+ flight_status.publish(flags,display,display&1,(flags>>6)&1,(flags>>5)&1,flight_engine.hud_record_value(2),flight_engine.hud_record_value(1));
 };
 %%end

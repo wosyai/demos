@@ -4194,6 +4194,13 @@ i32() hud_view=fn{
     unsafe {host.hud_view(core.pointer_cast<*?u8>(&?hud_view_row[0]),23);};
     code
 };
+# OWNERSHIP: WOSY consumers read committed flight facts without a browser-facing copy.
+f64(i32) hud_record_value=fn(lane){
+ if(lane>=0&&lane<23){hud_view_row[core.int_extend<u64>(lane)]}else{0.0}
+};
+f64(i32) flight_record_value=fn(lane){
+ if(lane>=0&&lane<38){core.float_extend<f64>(state[core.int_extend<u64>(lane)])}else{0.0}
+};
 unit() celestial_profile=fn{sky_art.publish();};
 bool drew_view=false;
 bool saw_spin=false;

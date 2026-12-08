@@ -5,10 +5,10 @@ const deck=process.argv[2],receipt=JSON.parse(fs.readFileSync(path.join(deck,'pr
 const hudOverride=process.argv[3],engineOverride=process.argv[4];
 const mod=id=>new WebAssembly.Module(fs.readFileSync(id==='flight_hud'&&hudOverride?hudOverride:id==='engine'&&engineOverride?engineOverride:path.join(deck,receipt.files['wasm/'+id+'.wasm'].url)));
 const decode=new TextDecoder("utf-8",{fatal:true});
-function load(id,namespace="",callbacks={}){
+function load(id,namespace="",callbacks={},linked={}){
  const m=mod(id),i={};
  for(const {module,name} of WebAssembly.Module.imports(m))(i[module]??={})[name]=(...a)=>(module===namespace?callbacks[name]?.(...a):undefined)??0;
- const e=new WebAssembly.Instance(m,i).exports;e._start?.();return e;
+ const e=new WebAssembly.Instance(m,{...i,...linked}).exports;e._start?.();return e;
 }
 const menu=load('menu'),session=load('session');
 function keyCode(s){const word=i=>(s.charCodeAt(i)||0)+(s.charCodeAt(i+1)||0)*65536+(s.charCodeAt(i+2)||0)*4294967296;
@@ -28,7 +28,7 @@ function scenario(branded,coarse,attempt){
   const value=decode.decode(new Uint8Array(w.memory.buffer,p,n));
   assert(!value.includes("\0"),"HUD text may not include unrelated binary data");
   labels[s]+=value;
- }});
+ }},{flight_hud_engine:e});
  const key=(s,down)=>{
   const packet=menu.keyboard_flight(keyCode(s),Number(down),1,1,0,0,0,e.kit_status());
   const action=pointer.keyboard_dispatch(packet,Number(down));
@@ -41,7 +41,13 @@ function scenario(branded,coarse,attempt){
   e.hud_view();labels=Array(8).fill('');
   const r=hud;
   w.flight_packet(r[15],frame[16],r[16],r[17],r[18],r[19],r[20],r[21],r[22],r[6],r[5],Number(coarse),r[8],e.kit_status(),r[4]);
-  return labels.filter(Boolean);
+  const full=labels;
+  labels=Array(5).fill("");
+  w.flight_native_observe(1,Number(coarse));
+  assert.deepEqual(labels,[4,0,1,3,6].map(i=>full[i]),"linked flight HUD must expose the same five visor fields");
+  assert.deepEqual(hud,hud.map((_,lane)=>e.hud_record_value(lane)));
+  assert.deepEqual(frame,frame.map((_,lane)=>e.flight_record_value(lane)));
+  return full.filter(Boolean);
  };
  e.frame_enter_exercise(Number(session.exercise_entry(1,0)),1);
  if(branded)e.opening_attitude(Number(session.opening_portrait(coarse?390:1280,coarse?844:720)));

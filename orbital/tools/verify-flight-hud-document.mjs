@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {nativeDocument,nativeNumericRecord} from '../web/browser-boundary.mjs';
+import {nativeDocument} from '../web/browser-boundary.mjs';
 
 const classNames=new Map(), styles=new Map();
 const nodes={
@@ -10,11 +10,12 @@ const nodes={
 };
 const dom=nativeDocument({documentElement:{},getElementById:id=>nodes[id]});
 const labels=new Map(), decoder=new TextDecoder('utf-8',{fatal:true});
-const measures=nativeNumericRecord("native_measurement_record"),poses=nativeNumericRecord("native_pose_record");
+let receivedHud,receivedFrame;
+const inputs={hud_record_value:i=>receivedHud[i],flight_record_value:i=>receivedFrame[i],kit_status:()=>0};
 let published;
 const {instance}=await WebAssembly.instantiate(readFileSync(process.argv[2]??
  new URL('../components/flight_hud/.wosy/artifacts/menu/dev/main/main',import.meta.url)),{
- ...dom.imports,...measures.imports,...poses.imports,native_status_receipt:{publish:(...args)=>{published=args;}},flight_view:{text(slot,p,n){
+ ...dom.imports,flight_hud_engine:inputs,native_status_receipt:{publish:(...args)=>{published=args;}},flight_view:{text(slot,p,n){
   labels.set(slot,(labels.get(slot)??'')+decoder.decode(new Uint8Array(instance.exports.memory.buffer,p,n)));
  }}
 });
@@ -36,7 +37,7 @@ for(const lost of [0,1,0])for(const flags of [0,8,167]){
  const frame=new Float32Array(38),record=new Float64Array(23);
  record[1]=-.75;record[2]=.42;record[4]=lost;record[7]=0;record[8]=1;record[16]=1;record[22]=flags;
  labels.clear();
- measures.withRecord(record,()=>poses.withRecord(frame,w.flight_native_observe,1,1,0));
+ receivedHud=record;receivedFrame=frame;w.flight_native_observe(1,1);
  assert.deepEqual([...labels],direct);
  const display=published[1];
  assert.deepEqual(published,[flags,display,display&1,(flags>>6)&1,(flags>>5)&1,.42,-.75]);

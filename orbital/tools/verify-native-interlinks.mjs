@@ -24,7 +24,8 @@ const providers=new Map([[0,engine],[1,mission]]);
 const expectedPlan=[
  [1,["mission_scene"]],[4,["scene"]],[8,["warning_scene","warning_mission"]],[9,["ship_scene"]],[11,["relay_parts_scene","earth_residency_scene"]],
  [12,["contact_engine"]],[13,["drift_scene"]],[14,["apollo_hand_scene"]],[15,["scene"]],
- ...(consumerFiles[9]?[[2,["flight_runtime"]]]:[])
+ ...(consumerFiles[9]?[[2,["flight_runtime"]]]:[]),
+ ...(consumerFiles[10]?[[6,["flight_hud_engine"]]]:[])
 ];
 for(const [[slot,names],file] of expectedPlan.map((pair,i)=>[pair,consumerFiles[i]])){
  const consumer=wasm(file);

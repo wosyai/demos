@@ -640,17 +640,16 @@ function createVisorArtTransport(getPolicy,controlInk){
   segments(...facts){const sink=facts.pop();receive("visor_paint_bar",facts,sink);}
  };
 }
-async function createFlightHud(bytes){
+async function createFlightHud(bytes,producers){
  let w,receipt;
  const captions=nativeTextFields(5),dom=nativeDocument(document);
- const measures=nativeNumericRecord("native_measurement_record"),poses=nativeNumericRecord("native_pose_record");
- await nativeBootModule(document,bytes,6,new Map(),{...dom.imports,...measures.imports,...poses.imports,
+ await nativeBootModule(document,bytes,6,producers,{...dom.imports,
   native_status_receipt:{publish:(...values)=>{receipt=values;}},
   flight_view:{text(i,p,n){captions.select(i);captions.append(p,n);}}},
   exports=>{w=exports;captions.attach(w.memory);dom.attach(w.memory);});
- return {w,observe(rows,pose,...args){
+ return {w,observe(...args){
   receipt=null;
-  const copy=captions.collect(()=>{measures.withRecord(rows,()=>poses.withRecord(pose,w.flight_native_observe,...args));return true;});
+  const copy=captions.collect(()=>{w.flight_native_observe(...args);return true;});
   return [copy,...receipt];
  }};
 }
@@ -668,7 +667,7 @@ function hud(){
  engine.hud_view();
  const [speed,,,isEntry,,,,flightStatus]=hudRow;
  const {w,observe}=flightHud, r=hudRow, kit=engine.kit_status(), play=+!menuPaused();
- const [copy,flags,display,redraw,burn,telemetry,drift,driftAngle]=observe(r,frame,active,coarseShadow,kit);
+ const [copy,flags,display,redraw,burn,telemetry,drift,driftAngle]=observe(active,coarseShadow);
  if(redraw)invalidate();
 
  menuPolicy.flight_document_update(+active,play,isEntry,frame[29],
@@ -1077,7 +1076,7 @@ try{
  await nativeBootModule(document,await modules.module(5),5,producers,{
   ...markerDOM.imports,...markerRecord.imports,marker_out:{frame:syncMarkerFrame}
  },exports=>{markerPolicy=exports;markerDOM.attach(exports.memory);});
- flightHud=await createFlightHud(await modules.bytes(6));
+ flightHud=await createFlightHud(await modules.bytes(6),producers);
  pointerPolicy=await bindPointerIntent(await modules.bytes(7),gesture,(dx,dy,kind,at)=>{
   if(kind===2){engine.tick(0,0,dx,dy);invalidate();}
   else if(kind===1)engine.input_pointer_at(dx,dy,1,at);

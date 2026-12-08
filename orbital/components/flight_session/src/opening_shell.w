@@ -101,7 +101,7 @@ i32(i32,i32) native_module_link_provider=fn(consumer,index){
   else{if(index==0){0}
   else{if(index==1){if(consumer==5){11}else{if(consumer==8){1}else{0}}}
   else{if(consumer==5&&index==2){1}else{-1}}}}
- }else{if(consumer==1||consumer==2||consumer==4||consumer==9||consumer==12||consumer==13||consumer==14||consumer==15){
+ }else{if(consumer==1||consumer==2||consumer==4||consumer==6||consumer==9||consumer==12||consumer==13||consumer==14||consumer==15){
   if(index==-1){1}else{if(index==0){0}else{-1}}
  }else{if(index==-1){0}else{-1}}}
 };
@@ -110,6 +110,7 @@ unit(i32,i32) native_module_link_namespace=fn(consumer,index){
  if(consumer==2){opening_publish_asset_name("flight_runtime");};
  if(consumer==4){opening_publish_asset_name("scene");};
  if(consumer==5){opening_publish_asset_name("marker_engine");};
+ if(consumer==6){opening_publish_asset_name("flight_hud_engine");};
  if(consumer==8){opening_publish_asset_name("warning_scene");};
  if(consumer==9){opening_publish_asset_name("ship_scene");};
  if(consumer==11){opening_publish_asset_name("relay_parts_scene");};

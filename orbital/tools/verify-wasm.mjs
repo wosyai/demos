@@ -1,6 +1,6 @@
 import './fixtures/browser-shader-fetch.mjs';
 import {ProceduralPose} from './fixtures/pose-observer.mjs';
-import {bindAvatarRig,nativeBoot,nativeBootMemoryRecords,nativeBootModule,nativeDocument,nativeNumericRecord} from '../web/browser-boundary.mjs';
+import {bindAvatarRig,nativeBoot,nativeBootMemoryRecords,nativeBootModule,nativeDocument} from '../web/browser-boundary.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -27,9 +27,11 @@ assert.equal(materialSample.length,materialLanes,"configured WOSY receiver match
 assert.throws(()=>receiver.imports.material_art(0,materialLanes-1),/Invalid native memory record/);
 let flight;
 const labels=Array(8).fill(''),hudDecoder=new TextDecoder(),hudDocument=nativeDocument(document);
-const measurements=nativeNumericRecord("native_measurement_record"),poses=nativeNumericRecord("native_pose_record");
-await nativeBootModule(document,readFileSync(flightHudPath),6,new Map(),{
- ...hudDocument.imports,...measurements.imports,...poses.imports,
+const noRead=()=>{throw Error("Unexpected engine read from direct HUD oracle");};
+await nativeBootModule(document,readFileSync(flightHudPath),6,new Map([[0,{
+ hud_record_value:noRead,flight_record_value:noRead,kit_status:noRead
+}]]),{
+ ...hudDocument.imports,
  native_status_receipt:{publish(){throw Error("Unexpected observation from direct HUD oracle");}},
  flight_view:{text(slot,p,n){labels[slot]+=hudDecoder.decode(new Uint8Array(flight.memory.buffer,p,n));}}
 },exports=>{flight=exports;hudDocument.attach(flight.memory);});
