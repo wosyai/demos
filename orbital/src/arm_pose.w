@@ -6,6 +6,9 @@ out=extern wasm "apollo_arm_view" {
  unit(f64,f64,f64) vector;
  unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) matrix;
 };
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) emit_matrix=fn(a,b,c,d,e,f,g,h,i,j,k,l,m,n,p,q){
+ out.matrix(a,b,c,d,e,f,g,h,i,j,k,l,m,n,p,q);
+};
 struct copy M {rig.Vec x;rig.Vec y;rig.Vec z;rig.Vec at;}
 M(rig.Vec,rig.Vec,rig.Vec,rig.Vec) packet=fn(x,y,z,at){M m={.x=x;.y=y;.z=z;.at=at;};m};
 f64[16] blank=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];

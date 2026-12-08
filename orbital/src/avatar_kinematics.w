@@ -160,6 +160,10 @@ f64[44] mmu_grasps=[
     -0.2887152623,-0.1758412891,-0.4841333545,-0.123451306,0.213545757,0.5308221924,0.8107933058,-0.5254493068,-0.3753374861,-0.0137239872,0.1343875776,0.2280236504,0.1021752705,0.416207134,0.4879735912,-0.527525945,0.3480901661,0.3336974065,-0.0168848743,-0.0127141235,-0.0072551153,0.2662460463,
     0.2863297166,-0.1589574046,-0.5100514334,-0.3117934128,-0.3365824157,-0.5727058045,0.6793417451,0.438570613,0.244220647,-0.2174077643,-0.2310878627,-0.1520094235,-0.1797134684,-0.4067223951,-0.3891582468,-0.0781442849,-0.0000153505,0.0,0.1307552871,0.0,0.0,-0.0284366747
 ];
+f64(i32,i32) mmu_grasp_fact=fn(side,lane){
+ if(side<0||side>1||lane<0||lane>=22){0.0}
+ else{mmu_grasps[core.int_extend<u64>(side*22+lane)]}
+};
 Vec() mmu_left_wrist=fn{v(mmu_grasps[0],mmu_grasps[1],mmu_grasps[2])};
 unit() publish_mmu_grasps=fn{unsafe {bridge.avatar_rig(core.pointer_cast<*?u8>(&?mmu_grasps[0]),44);};};
 unit(f64,f64,f64,f64,f64) publish_mmu=fn(lx,ly,rx,ry,mmu_reach){
@@ -179,33 +183,31 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) publish_training_wrist=fn(rx,ry,rz
     write_vec(0,training_wrist(v(rx,ry,rz),v(ax,ay,az),v(ux,uy,uz),reach));
     send(3);
 };
-unit(f64,f64,i32,i32,i32,i32) publish_grasp_style=fn(reach,span_error,registered,left,phase,rail){
-    if(left==2){
-        packet[0]=0.12*smooth(reach/(if(phase==3){release_clearance_tail}else{0.025}))*(1.0-smooth((reach-0.66)/0.32));
-        packet[1]=0.135*smooth(reach/(if(phase==3){release_clearance_tail}else{0.07}))*(1.0-smooth((reach-0.93)/0.069));
-        send(2);
-    }else{
-    f64 palm=math.clamp(reach/0.69,0.0,1.0);
-    f64 curl=0.72+0.28*reach;
-    f64 side=if(left==1){-1.0}else{1.0};
-    packet[0]=if(reach>0.0){math.clamp((span_error+0.010)*1.48,0.0,0.18)}else{0.0};
-    packet[1]=math.clamp(reach*2.1,0.0,1.0);
-    packet[2]=if(registered==1){palm*palm*(3.0-2.0*palm)}else{reach};
-    packet[3]=(0.18*side)*curl;
-    packet[4]=(0.20*side)*curl;
-    packet[5]=(0.12*side)*curl;
-    packet[6]=(0.43*side)*curl;
-    packet[7]=(0.38*side)*curl;
-    bool first_hold=registered==1 && left==1 && phase==2 && rail==0;
-    packet[8]=if(first_hold){-0.80}else{0.0};
-    packet[9]=if(first_hold){0.16}else{0.0};
-    packet[10]=if(first_hold){-0.04}else{0.0};
-    packet[11]=if(first_hold){-0.40}else{0.0};
-    packet[12]=if(first_hold){0.02}else{0.0};
-    packet[13]=if(first_hold){-0.64}else{0.0};
-    packet[14]=if(first_hold){-0.16}else{0.0};
-    packet[15]=0.0;
-    packet[16]=if(first_hold){-0.42}else{0.0};
-    send(17);};
+# OWNERSHIP: Physics/presentation consumers share one numeric articulation,
+# OWNERSHIP: No temporary JS packet passes between the engine and the suit.
+f64(f64,i32,i32) grasp_clearance=fn(reach,phase,lane){
+ if(reach<=0.0){0.0}else{
+  if(lane==0){0.12*smooth(reach/(if(phase==3){release_clearance_tail}else{0.025}))*(1.0-smooth((reach-0.66)/0.32))}
+  else{0.135*smooth(reach/(if(phase==3){release_clearance_tail}else{0.07}))*(1.0-smooth((reach-0.93)/0.069))}
+ }
+};
+f64[5] open_digits=[0.18,0.20,0.12,0.43,0.38];
+f64[9] held_digits=[-0.80,0.16,-0.04,-0.40,0.02,-0.64,-0.16,0.0,-0.42];
+f64(f64,f64,i32,i32,i32,i32,i32) grasp_lane=fn(reach,span,registered,left,phase,rail,lane){
+ if(lane==0){if(reach>0.0){math.clamp((span+0.010)*1.48,0.0,0.18)}else{0.0}}
+ else{if(lane==1){math.clamp(reach*2.1,0.0,1.0)}
+ else{if(lane==2){if(registered==1){smooth(reach/0.69)}else{reach}}
+ else{if(lane>=3&&lane<8){(open_digits[core.int_extend<u64>(lane-3)]*(if(left==1){-1.0}else{1.0}))*(0.72+0.28*reach)}
+ else{if(lane>=8&&lane<17&&registered==1&&left==1&&phase==2&&rail==0){held_digits[core.int_extend<u64>(lane-8)]}else{0.0}}}}}
+};
+unit(f64,f64,i32,i32,i32,i32,i32) write_grasp_lanes=fn(reach,span,registered,left,phase,rail,lane){
+ if(lane<17){
+  packet[core.int_extend<u64>(lane)]=grasp_lane(reach,span,registered,left,phase,rail,lane);
+  write_grasp_lanes(reach,span,registered,left,phase,rail,lane+1);
+ };
+};
+unit(f64,f64,i32,i32,i32,i32) publish_grasp_style=fn(reach,span,registered,left,phase,rail){
+ if(left==2){packet[0]=grasp_clearance(reach,phase,0);packet[1]=grasp_clearance(reach,phase,1);send(2);}
+ else{write_grasp_lanes(reach,span,registered,left,phase,rail,0);send(17);};
 };
 %%end

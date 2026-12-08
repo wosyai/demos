@@ -1,0 +1,10 @@
+set -eu
+clang --target=wasm32-wasi -c -Oz -x ir "$1" -o "$2/main.o"
+clang --target=wasm32-wasi -c -Oz -x ir "$4" -o "$2/runtime.o"
+wasm-ld --no-entry --export=main --export=browser_start --export=browser_event \
+ --export=world_ready --export=world_sky --export=world_clicks --export=world_state --export=world_step --export=write_label --export=document_label --export=cargo_mesh_receipt --export=world_cargo_status --export=world_debris_status --export=world_mission_status --export=mission_begin_line --export=mission_chunk --export=mission_packet --export=debris_word --export=debris_coordinate --export=debris_index --export=debris_mesh_receipt \
+ --export=probe_rig --export=probe_indexed --export=probe_hands --export=probe_frame --export=probe_visual \
+ --export=probe_tiles --export=probe_entry_data --export=probe_hud --export=probe_sky --export=probe_material --export=probe_exit \
+ --export=sound_caption --export=sound_haptic_kind --export=sound_continuous --export=sound_count --export=sound_clock --export=sound_cue --export=sound_pcm --export=sound_switch_apply --export=sound_switch_activate --export=sound_preference_select --export=sound_preference_length --export=sound_preference_at --export=sound_preference_write --export=sound_loop_effect --export=sound_voice_effect --export=sound_input_at \
+ --export=world_apollo_status --export=apollo_joint_index --export=apollo_read --export=apollo_pose_fact --export=apollo_write --export=apollo_select_contact --export=apollo_report_vector --export=apollo_report_scalar --export=apollo_knuckle_row --export=apollo_knuckle_count --export=apollo_mesh_joint \
+ --allow-undefined --strip-all --export-memory "$2/main.o" "$2/runtime.o" -o "$2/main"

@@ -1,0 +1,43 @@
+%%start
+std=namespace std "bootstrap.w";
+io=namespace orbital "browser_device.w";
+engine=namespace orbital "browser_engine_probe.w";
+i32 canvas=0;
+i32 window=0;
+f64[2] limits=[0.0,0.0];
+f64[3] prior=[0.0,0.0,0.0];
+f64(i32,std.utf8) fact=fn(node,name){
+ i32 observed=io.get(node,name);f64 value=io.numeric(observed);io.release(observed);value
+};
+f64(i32,f64) limit_at=fn(data,lane){
+ i32 value=io.call1(data,"at",io.scalar(lane));f64 size=io.numeric(value);io.release(value);size
+};
+unit(i32,i32,i32) start=fn(context,paper,host){
+ canvas=paper;window=host;
+ if(context>1&&canvas>1&&window>1){
+  i32 extents=io.call1(context,"getParameter",io.scalar(3386.0));
+  limits=[limit_at(extents,0.0),limit_at(extents,1.0)];
+  io.release(extents);
+ };
+};
+f64(f64,f64) min=fn(a,b){if(a<b){a}else{b}};
+std.utf8(i32) dimension=fn(lane){if(lane==0){"width"}else{"height"}};
+unit(i32,f64) resize=fn(lane,want){
+ if(fact(canvas,dimension(lane))!=want){
+  i32 width=io.number(want);io.set(canvas,dimension(lane),width);io.release(width);
+ };
+};
+unit() apply=fn{
+ if(canvas>1&&window>1&&limits[0]>0.0&&limits[1]>0.0){
+  f64 w=fact(canvas,"clientWidth");f64 h=fact(canvas,"clientHeight");f64 ratio=fact(window,"devicePixelRatio");
+  if(w>0.0&&h>0.0&&ratio>0.0&&ratio-ratio==0.0&&(w!=prior[0]||h!=prior[1]||ratio!=prior[2])){
+   f64 scale=min(ratio,min(limits[0]/w,limits[1]/h));
+   if(scale>0.0){
+    engine.raster_plan(w,h,scale);
+    resize(0,engine.raster_value(0.0));resize(1,engine.raster_value(1.0));
+    prior=[w,h,ratio];
+   };
+  };
+ };
+};
+%%end

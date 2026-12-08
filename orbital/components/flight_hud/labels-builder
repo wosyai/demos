@@ -1,0 +1,5 @@
+set -eu
+for source in "$1:main" "$4:runtime"; do
+ clang --target=wasm32-wasi -c -O2 -x ir "${source%:*}" -o "$2/${source##*:}.o"
+done
+wasm-ld --no-entry --allow-undefined --strip-all --export-memory --export=flight_packet "$2/main.o" "$2/runtime.o" -o "$2/main"

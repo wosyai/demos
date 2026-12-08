@@ -52,6 +52,8 @@ camera_gesture_packet = "camera_gesture_packet"
 camera_gesture_effects = "camera_gesture_effects"
 camera_pause_toggle = "camera_pause_toggle"
 globe_tiles = "globe_tiles"
+globe_tiles_observe = "globe_tiles_observe"
+globe_tile_lane = "globe_tile_lane"
 reentry_shell = "reentry_shell"
 reentry_visual = "reentry_visual"
 reentry_record_value = "reentry_record_value"
@@ -256,6 +258,7 @@ run_runner = "visor_warning_test"
 [targets.visor_warning.artifacts.main.profiles.dev.exports]
 warning_document_packet = "warning_document_packet"
 warning_observe_view = "warning_observe_view"
+warning_observe_presented = "warning_observe_presented"
 warning_dom_anchor = "warning_dom_anchor"
 
 [targets.visor_warning.profiles.dev]
@@ -301,13 +304,13 @@ field_render_frame = "field_render_frame"
 asset_mesh_begin = "asset_mesh_begin"
 asset_mesh_attribute = "asset_mesh_attribute"
 asset_mesh_elements = "asset_mesh_elements"
-asset_texture_begin = "asset_texture_begin"
 asset_texture_image = "asset_texture_image"
 asset_untextured_texel = "asset_untextured_texel"
 apple_draw_locations = "apple_draw_locations"
 apple_draw_frame = "apple_draw_frame"
 apple_center = "apple_center"
 apple_draw_part = "apple_draw_part"
+apple_draw_batch = "apple_draw_batch"
 apple_render_frame = "apple_render_frame"
 apple_normalize = "apple_normalize"
 apollo_arm_joint = "apollo_arm_joint"
@@ -357,10 +360,9 @@ apple_glb_primitive = "apple_glb_primitive"
 apple_glb_shape = "apple_glb_shape"
 apple_glb_attributes = "apple_glb_attributes"
 debris_decode = "debris_decode"
-apollo_equipment = "apollo_equipment"
-apollo_equipment_record = "apollo_equipment_record"
 apollo_hierarchy_prepare = "apollo_hierarchy_prepare"
 apollo_hierarchy_apply = "apollo_hierarchy_apply"
+apollo_hierarchy_columns = "apollo_hierarchy_columns"
 apollo_hierarchy_descendants = "apollo_hierarchy_descendants"
 apollo_palette_banks = "apollo_palette_banks"
 apollo_palette_skin = "apollo_palette_skin"
@@ -374,7 +376,11 @@ apple_render_observed = "apple_render_observed"
 cargo_render_observed = "cargo_render_observed"
 cargo_render_value = "cargo_render_value"
 relay_parts_observed = "relay_parts_observed"
+relay_contact_count = "relay_contact_count"
+relay_contact_field = "relay_contact_field"
 earth_tile_accept = "earth_tile_accept"
+earth_tile_refresh = "earth_tile_refresh"
+earth_tile_angle = "earth_tile_angle"
 earth_tile_current = "earth_tile_current"
 earth_tile_upload = "earth_tile_upload"
 earth_tile_upload_result = "earth_tile_upload_result"
@@ -413,6 +419,8 @@ contact_surface_setup = "contact_surface_setup"
 contact_surface_allocate = "contact_surface_allocate"
 contact_surface_update = "contact_surface_update"
 contact_surface_draw = "contact_surface_draw"
+contact_surface_commit = "contact_surface_commit"
+contact_surface_draw_current = "contact_surface_draw_current"
 [targets.contact_layout.profiles.dev]
 main_artifact = "main"
 
@@ -482,12 +490,12 @@ apple_collar = "apple_collar"
 procedural_digit = "procedural_digit"
 arm_matrix = "arm_matrix"
 avatar_local_trs = "avatar_local_trs"
+avatar_asset_transform = "avatar_asset_transform"
 avatar_world_basis = "avatar_world_basis"
 avatar_leg_aim = "avatar_leg_aim"
 avatar_carry_target = "avatar_carry_target"
 avatar_carry_direction = "avatar_carry_direction"
 avatar_grip_strength = "avatar_grip_strength"
-plume_mesh = "plume_mesh"
 suit_shell = "suit_shell"
 suit_box = "suit_box"
 suit_tube = "suit_tube"
@@ -501,8 +509,11 @@ suit_view_locations = "suit_view_locations"
 suit_view_lens = "suit_view_lens"
 suit_palette_prepare = "suit_palette_prepare"
 suit_palette_update = "suit_palette_update"
+suit_snap_slot = "suit_snap_slot"
+suit_snap_buffer = "suit_snap_buffer"
 suit_snap_check = "suit_snap_check"
 suit_snap_view = "suit_snap_view"
+suit_snap_observed = "suit_snap_observed"
 suit_snap_pose = "suit_snap_pose"
 suit_snap_resume = "suit_snap_resume"
 suit_snap_mesh = "suit_snap_mesh"
@@ -527,6 +538,10 @@ suit_grip_lane = "suit_grip_lane"
 suit_palette_floats = "suit_palette_floats"
 suit_seat_mode = "suit_seat_mode"
 suit_solve = "suit_solve"
+suit_solve_observed = "suit_solve_observed"
+suit_seat_observed = "suit_seat_observed"
+suit_solution_plume = "suit_solution_plume"
+suit_equipment_probe = "suit_equipment_probe"
 suit_add_equipment = "suit_add_equipment"
 suit_plume_joints = "suit_plume_joints"
 suit_active_grip = "suit_active_grip"
@@ -544,6 +559,7 @@ arm_span_error = "arm_span_error"
 finger_bend = "finger_bend"
 suit_digit_input = "suit_digit_input"
 suit_joint_route = "suit_joint_route"
+suit_hand_asset = "suit_hand_asset"
 suit_unlit_earth = "suit_unlit_earth"
 suit_baked_bytes = "suit_baked_bytes"
 suit_helmet_palette_bound = "suit_helmet_palette_bound"
@@ -639,6 +655,8 @@ scene_color_step = "scene_color_step"
 scene_overlay_step = "scene_overlay_step"
 scene_lens = "scene_lens"
 scene_lens_update = "scene_lens_update"
+scene_lens_presented_apply = "scene_lens_presented_apply"
+scene_invalidate_presented = "scene_invalidate_presented"
 scene_lens_apply = "scene_lens_apply"
 scene_lens_value = "scene_lens_value"
 scene_avatar_view = "scene_avatar_view"
@@ -655,6 +673,18 @@ scene_station_record = "scene_station_record"
 scene_station_observed = "scene_station_observed"
 scene_plan_observed = "scene_plan_observed"
 scene_equipment_locations = "scene_equipment_locations"
+scene_configured_pick = "scene_configured_pick"
+scene_configured_color = "scene_configured_color"
+scene_configured_world = "scene_configured_world"
+scene_configured_orbit = "scene_configured_orbit"
+scene_configured_backdrop = "scene_configured_backdrop"
+scene_configured_prepare = "scene_configured_prepare"
+scene_configured_station = "scene_configured_station"
+scene_configured_earth = "scene_configured_earth"
+scene_art_config = "scene_art_config"
+scene_art_option = "scene_art_option"
+scene_device = "scene_device"
+scene_device_observed = "scene_device_observed"
 scene_renderer = "scene_renderer"
 scene_timing_renderer = "scene_timing_renderer"
 scene_material = "scene_material"
@@ -675,6 +705,7 @@ scene_celestial_load = "scene_celestial_load"
 scene_celestial_seed = "scene_celestial_seed"
 scene_celestial_transfer = "scene_celestial_transfer"
 scene_celestial_commit = "scene_celestial_commit"
+scene_celestial_observe = "scene_celestial_observe"
 scene_earth_asset = "scene_earth_asset"
 scene_material_seed_size = "scene_material_seed_size"
 scene_draw_records = "scene_draw_records"
@@ -696,6 +727,8 @@ scene_photo_seed = "scene_photo_seed"
 scene_shade = "scene_shade"
 scene_sky_target = "scene_sky_target"
 scene_shadow_target = "scene_shadow_target"
+scene_shadow_detail = "scene_shadow_detail"
+scene_shadow_presented_pass = "scene_shadow_presented_pass"
 scene_shadow_pass = "scene_shadow_pass"
 scene_backdrop_locations = "scene_backdrop_locations"
 scene_backdrop_commands = "scene_backdrop_commands"
@@ -704,6 +737,7 @@ scene_backdrop_observed = "scene_backdrop_observed"
 scene_backdrop_draw = "scene_backdrop_draw"
 scene_shadow = "scene_shadow"
 scene_shadow_replace = "scene_shadow_replace"
+scene_configured_shadow = "scene_configured_shadow"
 scene_fx_layout = "scene_fx_layout"
 scene_fx_mesh = "scene_fx_mesh"
 scene_effect_commands = "scene_effect_commands"
@@ -720,18 +754,28 @@ scene_spark = "scene_spark"
 scene_apple_dirty = "scene_apple_dirty"
 scene_apple_drawn = "scene_apple_drawn"
 scene_suit_packet = "scene_suit_packet"
-scene_suit_prepare = "scene_suit_prepare"
+scene_native_suit_flags = "scene_native_suit_flags"
+scene_native_suit_eye = "scene_native_suit_eye"
 scene_mesh = "scene_mesh"
 scene_batch_commands = "scene_batch_commands"
 scene_mesh_locations = "scene_mesh_locations"
 scene_mesh_commands = "scene_mesh_commands"
 scene_mesh_range = "scene_mesh_range"
 scene_station_draw = "scene_station_draw"
+scene_draw_meshes = "scene_draw_meshes"
+scene_draw_committed = "scene_draw_committed"
+scene_draw_world = "scene_draw_world"
+scene_rack_redraw_observed = "scene_rack_redraw_observed"
+scene_station_geometry = "scene_station_geometry"
+scene_hull_geometry = "scene_hull_geometry"
+scene_geometry_ranges = "scene_geometry_ranges"
 scene_buffer_transfer = "scene_buffer_transfer"
 scene_main_viewport = "scene_main_viewport"
 scene_main_depth = "scene_main_depth"
 scene_upload_batch = "scene_upload_batch"
 scene_upload_actuator = "scene_upload_actuator"
+scene_upload_finish = "scene_upload_finish"
+scene_mesh_ready = "scene_mesh_ready"
 scene_upload_commit = "scene_upload_commit"
 scene_upload_offset = "scene_upload_offset"
 scene_upload_receipt = "scene_upload_receipt"
@@ -744,8 +788,13 @@ scene_frame = "scene_frame"
 scene_capture = "scene_capture"
 scene_next_slot = "scene_next_slot"
 scene_presented_view = "scene_presented_view"
+scene_present = "scene_present"
+scene_presented_raster = "scene_presented_raster"
+scene_presented_coordinates = "scene_presented_coordinates"
 scene_presented_ray = "scene_presented_ray"
+scene_presented_slot = "scene_presented_slot"
 scene_presented_pick = "scene_presented_pick"
+scene_restore_presented_pick = "scene_restore_presented_pick"
 scene_backing = "scene_backing"
 scene_ink = "scene_ink"
 scene_pick = "scene_pick"
@@ -793,3 +842,367 @@ plot_event = "plot_event"
 
 [targets.generic_browser_demo.profiles.dev]
 main_artifact = "main"
+
+[builders.single_browser_sky_web]
+command = ["sh","./platform/sky-builder"]
+args = []
+toolchain_identity = "wasm32-wasi-single-browser-sky"
+
+[targets.single_browser_sky]
+root = "src/single_browser_sky.w"
+
+[targets.single_browser_sky.artifacts.main]
+artifact = "Main"
+
+[targets.single_browser_sky.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "single_browser_sky_web"
+run_runner = "render_scene_test"
+
+[targets.single_browser_sky.artifacts.main.profiles.dev.exports]
+browser_start = "browser_start"
+browser_event = "browser_event"
+sky_draw = "sky_draw"
+sky_status = "sky_status"
+
+[targets.single_browser_sky.profiles.dev]
+main_artifact = "main"
+
+[builders.single_browser_link_web]
+command = ["sh","./platform/link-builder"]
+args = []
+toolchain_identity = "wasm32-wasi-browser-link"
+
+[targets.single_vector_model]
+root = "src/presentation.w"
+[targets.single_vector_model.artifacts.main]
+artifact = "Main"
+[targets.single_vector_model.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "single_browser_link_web"
+run_runner = "render_scene_test"
+[targets.single_vector_model.artifacts.main.profiles.dev.exports]
+norm = "norm"
+[targets.single_vector_model.profiles.dev]
+main_artifact = "main"
+
+[targets.single_vector_consumer]
+root = "src/browser_vector_consumer.w"
+[targets.single_vector_consumer.artifacts.main]
+artifact = "Main"
+[targets.single_vector_consumer.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "single_browser_link_web"
+run_runner = "render_scene_test"
+[targets.single_vector_consumer.artifacts.main.profiles.dev.exports]
+vector_radius = "vector_radius"
+[targets.single_vector_consumer.profiles.dev]
+main_artifact = "main"
+
+[targets.single_browser_link_fixture]
+root = "src/browser_link_fixture.w"
+[targets.single_browser_link_fixture.artifacts.main]
+artifact = "Main"
+[targets.single_browser_link_fixture.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "single_browser_link_web"
+run_runner = "render_scene_test"
+[targets.single_browser_link_fixture.artifacts.main.profiles.dev.exports]
+browser_start = "browser_start"
+browser_event = "browser_event"
+link_status = "link_status"
+link_probe = "link_probe"
+[targets.single_browser_link_fixture.profiles.dev]
+main_artifact = "main"
+
+[builders.single_browser_engine_web]
+command = ["sh","./platform/engine-probe-builder"]
+args = []
+toolchain_identity = "wasm32-wasi-browser-engine-probe"
+
+[targets.single_browser_engine_probe]
+root = "src/browser_engine_probe.w"
+[targets.single_browser_engine_probe.artifacts.main]
+artifact = "Main"
+[targets.single_browser_engine_probe.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "single_browser_engine_web"
+run_runner = "render_scene_test"
+[targets.single_browser_engine_probe.artifacts.main.profiles.dev.exports]
+browser_start = "browser_start"
+browser_event = "browser_event"
+engine_status = "engine_status"
+engine_count = "engine_count"
+engine_state = "engine_state"
+engine_key = "engine_key"
+engine_step = "engine_step"
+probe_rig = "probe_rig"
+probe_indexed = "probe_indexed"
+probe_hands = "probe_hands"
+probe_frame = "probe_frame"
+probe_visual = "probe_visual"
+probe_tiles = "probe_tiles"
+probe_entry_data = "probe_entry_data"
+probe_hud = "probe_hud"
+probe_sky = "probe_sky"
+probe_material = "probe_material"
+probe_exit = "probe_exit"
+[targets.single_browser_engine_probe.profiles.dev]
+main_artifact = "main"
+
+[targets.single_browser_mesh_fixture]
+root = "src/browser_mesh_fixture.w"
+[targets.single_browser_mesh_fixture.artifacts.main]
+artifact = "Main"
+[targets.single_browser_mesh_fixture.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "single_browser_link_web"
+run_runner = "render_scene_test"
+[targets.single_browser_mesh_fixture.artifacts.main.profiles.dev.exports]
+browser_event = "browser_event"
+transfer_fixture = "transfer_fixture"
+[targets.single_browser_mesh_fixture.profiles.dev]
+main_artifact = "main"
+
+[builders.single_browser_world_web]
+command = ["sh","./platform/world-builder"]
+args = []
+toolchain_identity = "wasm32-wasi-browser-world"
+
+[targets.single_browser_world]
+root = "src/single_browser_world.w"
+[targets.single_browser_world.artifacts.main]
+artifact = "Main"
+[targets.single_browser_world.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "single_browser_world_web"
+run_runner = "render_scene_test"
+[targets.single_browser_world.artifacts.main.profiles.dev.exports]
+browser_start = "browser_start"
+browser_event = "browser_event"
+world_ready = "world_ready"
+world_sky = "world_sky"
+world_state = "world_state"
+world_clicks = "world_clicks"
+world_step = "world_step"
+write_label = "write_label"
+document_label = "document_label"
+cargo_mesh_receipt = "cargo_mesh_receipt"
+world_cargo_status = "world_cargo_status"
+world_debris_status = "world_debris_status"
+world_mission_status = "world_mission_status"
+world_apollo_status = "world_apollo_status"
+apollo_joint_index = "apollo_joint_index"
+apollo_read = "apollo_read"
+apollo_pose_fact = "apollo_pose_fact"
+apollo_write = "apollo_write"
+apollo_select_contact = "apollo_select_contact"
+apollo_report_vector = "apollo_report_vector"
+apollo_report_scalar = "apollo_report_scalar"
+apollo_knuckle_row = "apollo_knuckle_row"
+apollo_knuckle_count = "apollo_knuckle_count"
+apollo_mesh_joint = "apollo_mesh_joint"
+mission_begin_line = "mission_begin_line"
+mission_chunk = "mission_chunk"
+mission_packet = "mission_packet"
+debris_word = "debris_word"
+debris_coordinate = "debris_coordinate"
+debris_index = "debris_index"
+debris_mesh_receipt = "debris_mesh_receipt"
+sound_caption = "sound_caption"
+sound_haptic_kind = "sound_haptic_kind"
+sound_continuous = "sound_continuous"
+sound_count = "sound_count"
+sound_clock = "sound_clock"
+sound_cue = "sound_cue"
+sound_pcm = "sound_pcm"
+sound_switch_apply = "sound_switch_apply"
+sound_switch_activate = "sound_switch_activate"
+sound_preference_select = "sound_preference_select"
+sound_preference_length = "sound_preference_length"
+sound_preference_at = "sound_preference_at"
+sound_preference_write = "sound_preference_write"
+sound_loop_effect = "sound_loop_effect"
+sound_voice_effect = "sound_voice_effect"
+sound_input_at = "sound_input_at"
+probe_rig = "probe_rig"
+probe_indexed = "probe_indexed"
+probe_hands = "probe_hands"
+probe_frame = "probe_frame"
+probe_visual = "probe_visual"
+probe_tiles = "probe_tiles"
+probe_entry_data = "probe_entry_data"
+probe_hud = "probe_hud"
+probe_sky = "probe_sky"
+probe_material = "probe_material"
+probe_exit = "probe_exit"
+[targets.single_browser_world.profiles.dev]
+main_artifact = "main"
+
+[targets.single_browser_model_fixture]
+root = "src/browser_model_fixture.w"
+[targets.single_browser_model_fixture.artifacts.main]
+artifact = "Main"
+[targets.single_browser_model_fixture.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "single_browser_link_web"
+run_runner = "render_scene_test"
+[targets.single_browser_model_fixture.artifacts.main.profiles.dev.exports]
+browser_start = "browser_start"
+browser_event = "browser_event"
+model_status = "model_status"
+model_count = "model_count"
+model_span = "model_span"
+model_upload = "model_upload"
+model_global = "model_global"
+model_skin = "model_skin"
+model_uniform = "model_uniform"
+model_texture = "model_texture"
+model_texture_status = "model_texture_status"
+model_close = "model_close"
+[targets.single_browser_model_fixture.profiles.dev]
+main_artifact = "main"
+
+[targets.single_browser_audio_fixture]
+root = "src/browser_audio_fixture.w"
+[targets.single_browser_audio_fixture.artifacts.main]
+artifact = "Main"
+[targets.single_browser_audio_fixture.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "single_browser_link_web"
+run_runner = "render_scene_test"
+[targets.single_browser_audio_fixture.artifacts.main.profiles.dev.exports]
+browser_start = "browser_start"
+browser_event = "browser_event"
+copy_pcm = "copy_pcm"
+no_sound = "no_sound"
+audio_status = "audio_status"
+audio_fixture = "audio_fixture"
+[targets.single_browser_audio_fixture.profiles.dev]
+main_artifact = "main"
+
+[targets.single_browser_flight_labels_fixture]
+root = "src/browser_flight_labels_fixture.w"
+[targets.single_browser_flight_labels_fixture.artifacts.main]
+artifact = "Main"
+[targets.single_browser_flight_labels_fixture.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "single_browser_link_web"
+run_runner = "render_scene_test"
+[targets.single_browser_flight_labels_fixture.artifacts.main.profiles.dev.exports]
+browser_start = "browser_start"
+browser_event = "browser_event"
+native_label = "native_label"
+fixture_idle = "fixture_idle"
+labels_ready = "labels_ready"
+labels_fixture = "labels_fixture"
+[targets.single_browser_flight_labels_fixture.profiles.dev]
+main_artifact = "main"
+
+[targets.single_browser_cargo_policy]
+root = "src/cargo_presentation.w"
+[targets.single_browser_cargo_policy.artifacts.main]
+artifact = "Main"
+[targets.single_browser_cargo_policy.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "cargo_policy_native"
+run_runner = "render_scene_test"
+[targets.single_browser_cargo_policy.artifacts.main.profiles.dev.exports]
+prepare = "prepare"
+observed_value = "observed_value"
+[targets.single_browser_cargo_policy.profiles.dev]
+main_artifact = "main"
+[builders.cargo_policy_native]
+command = ["sh", "./platform/cargo-policy-builder"]
+args = []
+toolchain_identity = "orbital-cargo-policy-1"
+
+[targets.single_browser_debris_policy]
+root = "src/debris_mesh.w"
+[targets.single_browser_debris_policy.artifacts.main]
+artifact = "Main"
+[targets.single_browser_debris_policy.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "debris_policy_native"
+run_runner = "render_scene_test"
+[targets.single_browser_debris_policy.artifacts.main.profiles.dev.exports]
+decode = "decode"
+[targets.single_browser_debris_policy.profiles.dev]
+main_artifact = "main"
+[builders.debris_policy_native]
+command = ["sh", "./platform/debris-policy-builder"]
+args = []
+toolchain_identity = "orbital-debris-policy-1"
+
+[targets.single_browser_mission_copy]
+root = "src/mission_hud.w"
+[targets.single_browser_mission_copy.artifacts.main]
+artifact = "Main"
+[targets.single_browser_mission_copy.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "mission_copy_native"
+run_runner = "render_scene_test"
+[targets.single_browser_mission_copy.artifacts.main.profiles.dev.exports]
+mission_hud_present = "mission_hud_present"
+mission_hud_line = "mission_hud_line"
+[targets.single_browser_mission_copy.profiles.dev]
+main_artifact = "main"
+[builders.mission_copy_native]
+command = ["sh", "./platform/mission-copy-builder"]
+args = []
+toolchain_identity = "orbital-mission-copy-1"
+
+[targets.single_browser_apollo_pose]
+root = "src/apollo_hand.w"
+[targets.single_browser_apollo_pose.artifacts.main]
+artifact = "Main"
+[targets.single_browser_apollo_pose.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "apollo_observed_pose"
+run_runner = "render_scene_test"
+[targets.single_browser_apollo_pose.artifacts.main.profiles.dev.exports]
+suit_solve_observed = "suit_solve_observed"
+[targets.single_browser_apollo_pose.profiles.dev]
+main_artifact = "main"
+[builders.apollo_observed_pose]
+command = ["sh", "./platform/apollo-observed-pose-builder"]
+args = []
+toolchain_identity = "orbital-canonical-apollo-observed-pose-1"
+
+[targets.single_browser_apollo_rig]
+root = "src/single_browser_apollo_rig_probe.w"
+[targets.single_browser_apollo_rig.artifacts.main]
+artifact = "Main"
+[targets.single_browser_apollo_rig.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "apollo_observed_rig"
+run_runner = "render_scene_test"
+[targets.single_browser_apollo_rig.artifacts.main.profiles.dev.exports]
+browser_event = "browser_event"
+rig_load = "rig_load"
+rig_read = "rig_read"
+rig_fact = "rig_fact"
+rig_knuckle = "rig_knuckle"
+rig_write = "rig_write"
+rig_upload = "rig_upload"
+[targets.single_browser_apollo_rig.profiles.dev]
+main_artifact = "main"
+[builders.apollo_observed_rig]
+command = ["sh", "./platform/apollo-observed-rig-builder"]
+args = []
+toolchain_identity = "orbital-canonical-apollo-observed-rig-1"

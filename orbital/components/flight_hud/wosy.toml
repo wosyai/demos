@@ -24,6 +24,8 @@ run_runner = "test"
 flight_packet = "flight_packet"
 flight_visor_packet = "flight_visor_packet"
 flight_native_observe = "flight_native_observe"
+flight_native_refresh = "flight_native_refresh"
+flight_telemetry_schema = "flight_telemetry_schema"
 flight_display = "flight_display"
 flight_document_display = "flight_document_display"
 [targets.menu.profiles.dev]
@@ -32,3 +34,21 @@ main_artifact = "main"
 [dependencies.std]
 git = "https://github.com/wosyai/lang.git"
 path = "stdlib"
+
+[targets.labels]
+root = "src/hud.w"
+[targets.labels.artifacts.main]
+artifact = "Main"
+[targets.labels.artifacts.main.profiles.dev]
+backend = "llvm"
+builder = "labels_web"
+run_runner = "test"
+output = "wasm-wasip1"
+[targets.labels.artifacts.main.profiles.dev.exports]
+flight_packet = "flight_packet"
+[targets.labels.profiles.dev]
+main_artifact = "main"
+[builders.labels_web]
+command = ["sh","./labels-builder"]
+args = []
+toolchain_identity = "flight-labels-v1"

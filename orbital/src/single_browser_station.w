@@ -1,0 +1,114 @@
+%%start
+std=namespace std "bootstrap.w";
+io=namespace orbital "browser_device.w";
+gpu=namespace orbital "single_webgl.w";
+shader=namespace orbital "single_browser_shader.w";
+engine=namespace orbital "browser_engine_probe.w";
+tags=namespace orbital "equipment_surface_tags.w";
+finish=namespace orbital "single_browser_hull_finish.w";
+i32 device=0;
+i32 station_state=0;
+i32 program=0;
+i32 eye_uniform=0;
+i32 angles_uniform=0;
+i32 raster_uniform=0;
+i32 field_uniform=0;
+i32 cue_uniform=0;
+i32 cue_bounds_min=0;
+i32 cue_bounds_max=0;
+i32 cue_tags=0;
+i32 cargo_control=0;
+i32[2] texts=[0,0];
+unit() release_texts=fn{
+ io.release(texts[0]);io.release(texts[1]);texts=[0,0];
+};
+unit() fail=fn{
+ release_texts();station_state=-1;
+};
+unit() install=fn{
+ program=shader.link_pair(device,texts[0],texts[1]);
+ release_texts();
+ if(program<=1){fail();}else{
+  finish.locate(0,program);
+  eye_uniform=gpu.locate(device,program,"eye");
+  angles_uniform=gpu.locate(device,program,"viewAngles");
+  raster_uniform=gpu.locate(device,program,"rasterSize");
+  field_uniform=gpu.locate(device,program,"viewField");
+  cue_uniform=gpu.locate(device,program,"targetReceipt");
+  cue_bounds_min=gpu.locate(device,program,"targetLow");
+  cue_bounds_max=gpu.locate(device,program,"targetHigh");
+  cue_tags=gpu.locate(device,program,"targetTags");
+  cargo_control=gpu.locate(device,program,"cargoControl");
+  if(cargo_control<=1||cue_uniform<=1||cue_bounds_min<=1||cue_bounds_max<=1||cue_tags<=1||eye_uniform<=1||angles_uniform<=1||raster_uniform<=1||field_uniform<=1){
+   io.release(io.call1(device,"deleteProgram",io.handle(program)));io.release(program);
+   io.release(eye_uniform);io.release(angles_uniform);io.release(raster_uniform);io.release(field_uniform);
+   io.release(cargo_control);io.release(cue_uniform);io.release(cue_bounds_min);io.release(cue_bounds_max);io.release(cue_tags);
+   fail();
+  }else{station_state=2;};
+ };
+};
+unit(i32,i32) event=fn(callback,value){
+ if(station_state==1){
+  if(callback==92){fail();}else{if(callback==30||callback==40){
+   i32 field=io.get(value,"ok");
+   bool ok=field==3;io.release(field);
+   if(!ok){fail();}else{
+    i32 pending=io.call0(value,"text");io.settle(pending,callback+1,92);io.release(pending);
+   };
+  }else{if(callback==31||callback==41){
+   u64 lane=if(callback==31){0}else{1};
+   if(texts[lane]!=0){fail();}else{
+    texts[lane]=io.retain(value);
+    if(texts[0]!=0&&texts[1]!=0){install();};
+   };
+  };};};
+ };
+};
+unit(i32,std.utf8,i32) fetch_shader=fn(fetch,path,on_read){
+ i32 address=io.string(path);
+ i32 pending=io.invoke1(fetch,io.handle(address));
+ io.settle(pending,on_read,92);
+ io.release(pending);io.release(address);
+};
+unit(i32) start=fn(context){
+ if(context<=1){fail();}else{
+  device=io.retain(context);station_state=1;
+  finish.start(device);
+  i32 fetch=io.root(16);
+  fetch_shader(fetch,"./station-vertex.glsl",30);
+  fetch_shader(fetch,"./station-fragment.glsl",40);
+  io.release(fetch);
+ };
+};
+i32() ready=fn{
+ i32 texture_state=finish.ready();
+ if(texture_state<0||station_state<0){-1}else{if(texture_state==2&&station_state==2){2}else{1}}
+};
+unit(i32,i32) finish_event=fn(callback,message){finish.event(callback,message);};
+unit() interaction=fn{
+ gpu.uniform1i(device,cargo_control,engine.cargo_cue());
+ i32 selected=core.float_to_sint_trunc<i32>(engine.flight_metric(8.0));
+ if(selected<=0){
+  gpu.uniform2f(device,cue_uniform,0.0,0.0);
+ }else{
+  gpu.uniform2f(device,cue_uniform,1.0,tags.field(selected,0));
+  gpu.uniform3f(device,cue_tags,tags.field(selected,1),tags.field(selected,2),tags.field(selected,3));
+  gpu.uniform3f(device,cue_bounds_min,engine.flight_metric(9.0),engine.flight_metric(10.0),engine.flight_metric(11.0));
+  gpu.uniform3f(device,cue_bounds_max,engine.flight_metric(12.0),engine.flight_metric(13.0),engine.flight_metric(14.0));
+ };
+};
+unit(f64,bool) draw=fn(field,glove_landmark){
+ if(station_state==2){
+  i32 x=io.get(device,"drawingBufferWidth");i32 y=io.get(device,"drawingBufferHeight");
+  f64 width=io.numeric(x);f64 height=io.numeric(y);io.release(x);io.release(y);
+  if(width>0.0&&height>0.0){
+   gpu.depth_mask(device,true);gpu.clear(device,256.0);
+   gpu.state(device,2929.0,true);gpu.activate(device,program);finish.bind();
+   gpu.uniform3f(device,eye_uniform,engine.engine_state(0.0),engine.engine_state(1.0),engine.engine_state(2.0));
+   gpu.uniform2f(device,angles_uniform,engine.engine_state(3.0),engine.engine_state(4.0));
+   gpu.uniform2f(device,raster_uniform,width,height);gpu.uniform1f(device,field_uniform,field);interaction();engine.draw_stock(glove_landmark);
+   gpu.state(device,2929.0,false);
+  };
+ };
+};
+%%end

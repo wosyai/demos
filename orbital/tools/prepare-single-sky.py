@@ -1,0 +1,170 @@
+"""Create a local Orbital package, or a sky-only package without --engine."""
+import argparse
+from pathlib import Path
+import re
+import shutil
+from runpy import run_path
+import subprocess
+import sys
+
+root = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("wasm", type=Path)
+parser.add_argument("output", type=Path)
+parser.add_argument("--engine", type=Path)
+parser.add_argument("--labels", type=Path)
+parser.add_argument("--audio", type=Path)
+parser.add_argument("--cargo-policy", type=Path)
+parser.add_argument("--turned-mesh", type=Path)
+parser.add_argument("--debris-policy", type=Path)
+parser.add_argument("--mission-copy", type=Path)
+parser.add_argument("--apollo-pose", type=Path)
+args = parser.parse_args()
+if args.engine and not (args.labels and args.audio and args.cargo_policy and args.turned_mesh and args.debris_policy and args.mission_copy and args.apollo_pose):
+    parser.error("--engine requires the original --labels, --audio, --cargo-policy, --turned-mesh, --debris-policy --mission-copy and --apollo-pose components")
+out = args.output.resolve()
+out.mkdir()
+bridge = root / "platform/browser.mjs"
+shutil.copyfile(bridge, out / "browser.mjs")
+shutil.copyfile(args.wasm, out / "main.wasm")
+if args.engine:
+    shutil.copyfile(args.engine, out / "orbital-engine.wasm")
+    shutil.copyfile(args.labels, out / "flight-labels.wasm")
+    shutil.copyfile(args.audio, out / "suit-audio.wasm")
+    shutil.copyfile(args.cargo_policy, out / "cargo-policy.wasm")
+    shutil.copyfile(args.turned_mesh, out / "turned-mesh.wasm")
+    shutil.copyfile(args.debris_policy, out / "debris-policy.wasm")
+    shutil.copyfile(args.mission_copy, out / "mission-copy.wasm")
+    shutil.copyfile(root / "assets/relay-debris.mesh", out / "relay-debris.mesh")
+    shutil.copyfile(args.apollo_pose, out / "apollo-pose.wasm")
+    subprocess.run([sys.executable, root / "tools/pack-canonical-apollo.py", root / "assets/apollo-body.glb", out], check=True)
+    for stage in ("vertex", "fragment"):
+        asset = f"apollo-weighted-{stage}.glsl"
+        shutil.copyfile(root / "web/shaders" / asset, out / asset)
+    transform = """uniform vec3 eye;uniform vec2 viewAngles,optics;
+vec3 toEye(vec3 world){
+ vec3 p=world-eye;
+ float s=sin(viewAngles.x),c=cos(viewAngles.x),v=sin(viewAngles.y),w=cos(viewAngles.y);
+ vec3 q=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);
+ return vec3(q.x,w*q.y+v*q.z,-v*q.y+w*q.z);
+}
+"""
+    highlight = "mix(lit,vec3(.29,.82,1.),.68+.20*rim)"
+    for stage,name,replacement in (("vertex",1,transform),("fragment",2,highlight)):
+        authored=(root / "web/shaders" / f"coolant-cartridge-recessed-{stage}-{name}.glsl").read_text()
+        flattened=authored.replace("{{@0}}",replacement)
+        assert "{{" not in flattened
+        (out / f"cartridge-{stage}.glsl").write_text(flattened)
+    for stage,name,replacement in (("vertex",1,transform),("fragment",2,highlight)):
+        authored=(root / "web/shaders" / f"power-module-drawing-{stage}-{name}.glsl").read_text()
+        flattened=authored.replace("{{@0}}",replacement)
+        assert "{{" not in flattened
+        (out / f"power-{stage}.glsl").write_text(flattened)
+    for stage,name,replacement in (("vertex",1,transform),("fragment",2,highlight)):
+        authored=(root / "web/shaders" / f"field-debris-drawing-{stage}-{name}.glsl").read_text()
+        flattened=authored.replace("{{@0}}",replacement)
+        assert "{{" not in flattened
+        (out / f"debris-{stage}.glsl").write_text(flattened)
+    for asset in ("earth.jpg", "moon-relief.webp", "pressure-skin.jpg", "cargo-fascia.jpg", "thermal-panel.jpg"):
+        shutil.copyfile(root / "assets" / asset, out / asset)
+    for stage in ("vertex", "fragment"):
+        shutil.copyfile(root / "web/shaders" / f"one-bridge-station-{stage}.glsl", out / f"station-{stage}.glsl")
+style = """<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+ html,body{margin:0;height:100%;background:#07131d;color:#d5f9ff;font:16px system-ui;overflow:hidden}
+ #view{display:block;width:100%;height:100%}
+ #world-waypoint{position:absolute;pointer-events:none;display:block;width:.7rem;height:.7rem;
+  left:calc(var(--waypoint-x)*1%);top:calc(var(--waypoint-y)*1%);color:#7cecff;
+  transform:translate(-50%,-50%) rotate(calc(var(--waypoint-angle)*1deg));
+  filter:drop-shadow(0 0 .25rem #0c3450)}
+ #world-waypoint[hidden]{display:none}
+ #world-waypoint[data-edge="0"]{border:2px solid currentColor;border-radius:50%}
+ #world-waypoint[data-edge="1"]::after{content:"";display:block;margin:auto;width:.48rem;height:.48rem;
+  border:solid currentColor;border-width:2px 0 0 2px;transform:rotate(45deg)}
+ .mission{position:absolute;top:1rem;left:1rem;right:1rem;max-width:35rem;padding:.75rem 1rem;
+ background:#071722e8;border:1px solid #4790a3;border-radius:.5rem;pointer-events:none}
+ .mission h1{font-size:clamp(1rem,3vw,1.5rem);margin:.25rem 0}
+ .mission div:empty,.mission p:empty{display:none}
+ #sound-toggle,#flight-context,#flight-push,#flight-undock{pointer-events:auto;font:inherit;color:inherit;background:#174052;border:1px solid #4790a3;border-radius:.25rem;cursor:pointer}
+ aside{position:absolute;bottom:1rem;left:1rem;max-width:calc(100% - 3rem);display:flex;flex-wrap:wrap;gap:.35rem 1rem;
+ padding:.65rem 1rem;background:#071722e8;border:1px solid #4790a3;border-radius:.5rem;pointer-events:none}
+</style>""" if args.engine else ""
+telemetry = """<i id="world-waypoint" aria-hidden="true" hidden></i>
+<section class="mission" aria-label="Flight objective">
+ <div id="early-flight">
+  <small id="section"></small><h1 id="objective"></h1><p id="tip"></p>
+  <div id="action"></div><div id="short"></div><div id="instruction"></div>
+ </div>
+ <div id="mission-flight" hidden>
+  <small id="mission-section"></small><h1 id="mission-objective"></h1><p id="mission-help"></p>
+  <div id="mission-compact"></div><div id="mission-action"></div>
+ </div>
+ <button type="button" id="flight-context">Interact</button><button type="button" id="flight-push" hidden>Push off</button>
+ <button type="button" id="flight-undock" hidden>Undock</button>
+ <span id="systems"></span><span id="marker" aria-hidden="true"></span>
+</section>
+<aside aria-label="Flight instruments">
+ <button id="sound-toggle" aria-pressed="true" type="button">Sound</button>
+ <span id="audio-caption" aria-live="polite"></span>
+ <strong id="flight-status">Loading</strong>
+ <span><output id="flight-speed">0</output> m/s</span>
+ <span>Propellant <output id="flight-fuel">0</output> m/s</span>
+ <span>O₂ <output id="flight-oxygen">0</output> s</span>
+</aside>""" if args.engine else ""
+(out / "index.html").write_text("""<!doctype html>
+<meta charset="utf-8"><title>Orbital procedural sky</title>
+""" + style + """
+<canvas id="view" width="384" height="720" aria-label="Procedural Orbital sky"></canvas>
+""" + telemetry + """
+<script type="module" src="./browser.mjs" data-wasm="./main.wasm"></script>
+""", encoding="utf-8")
+(out / "sky-vertex.glsl").write_text("""#version 300 es
+void main() {
+    vec2 vertex=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+    gl_Position=vec4(vertex*2.-1.,0.,1.);
+}
+""", encoding="utf-8")
+profile = (root / "src/sky_art.w").read_text()
+packet_text = profile.split("f64[37] packet=[", 1)[1].split("];", 1)[0]
+packet = [float(item) for item in packet_text.split(",")]
+packet[29] = float(re.search(r"reference_disc=fn\{([0-9.]+)\}", profile).group(1))
+source = (root / "web/shaders/exterior-sky-airglow-exteriorSky-1.glsl").read_text()
+
+def substitute(source):
+    return re.sub(r"\{\{sky:(\d+):(\d+):(\d+)\}\}",
+                  lambda match: ",".join(f"{x:.{int(match[3])}f}" for x in packet[int(match[1]):int(match[1])+int(match[2])]), source)
+
+procedural = substitute(source.split("vec3 orbitalMoon", 1)[0])
+assert "{{" not in procedural
+assert not any(api in procedural for api in ("texture(", "textureGrad(", "textureLod(", "texelFetch("))
+shader = procedural
+surface = "orbitalStars(ray)"
+if args.engine:
+    # The candidate uses original globe and Moon surface imagery; the stellar background stays exact procedural code.
+    shader = substitute(source)
+    begin = shader.index("    vec2 tile=vec2(fract(uv.x)")
+    end = shader.index("    float solar=", begin)
+    shader = shader[:begin] + shader[end:]
+    shader = re.sub(r"^uniform (?:highp sampler2DArray earthFine|int earthPages\[9\]|float earthTexelAngle|int moonReady);\n",
+                    "", shader, flags=re.MULTILINE)
+    shader = ("uniform vec4 globe;\nuniform sampler2D earthMap;\nconst int photo=1;\n"
+              "const int moonReady=1;\nconst vec3 sunDir=vec3(.48,.35,.80);\n") + shader
+    surface = "orbitalExterior(ray,orbitalStars(ray),normalize(globe.xyz),globe.w)"
+assert "{{" not in shader
+(out / "sky-fragment.glsl").write_text("""#version 300 es
+precision highp float;
+out vec4 color;
+uniform vec3 camera;
+uniform vec2 rasterSize;
+""" + shader + """
+void main() {
+    vec2 uv=gl_FragCoord.xy/rasterSize-.5;
+    float azimuth=camera.x,elevation=camera.y;
+    vec3 facing=vec3(sin(azimuth)*cos(elevation),sin(elevation),-cos(azimuth)*cos(elevation));
+    vec3 right=normalize(cross(facing,vec3(0.,1.,0.)));
+    vec3 up=cross(right,facing);
+    vec3 ray=normalize(facing+right*(uv.x*camera.z)+up*(uv.y*camera.z*rasterSize.y/rasterSize.x));
+    color=vec4(""" + surface + """,1.);
+}
+""", encoding="utf-8")
+run_path(str(root / "tools/check-single-browser-runtime.py"))["verify"](out, bridge.resolve())

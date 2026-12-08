@@ -1,0 +1,166 @@
+%%start
+sky=namespace orbital "single_browser_sky.w";
+engine=namespace orbital "browser_engine_probe.w";
+io=namespace orbital "browser_device.w";
+std=namespace std "bootstrap.w";
+station=namespace orbital "single_browser_station.w";
+mouse=namespace orbital "single_browser_mouse.w";
+telemetry=namespace orbital "single_browser_telemetry.w";
+celestial=namespace orbital "single_browser_celestial.w";
+viewport=namespace orbital "single_browser_viewport.w";
+labels=namespace orbital "single_browser_labels.w";
+audio=namespace orbital "single_browser_audio.w";
+actions=namespace orbital "single_browser_actions.w";
+cargo=namespace orbital "single_browser_cargo.w";
+marker=namespace orbital "single_browser_route_marker.w";
+relay=namespace orbital "single_browser_relay_debris.w";
+objectives=namespace orbital "single_browser_mission_copy.w";
+rock_mesh=namespace orbital "single_browser_debris_meshes.w";
+apollo=namespace orbital "single_browser_apollo_draw.w";
+apollo_link=namespace orbital "single_browser_apollo_link.w";
+apollo_rig=namespace orbital "single_browser_apollo_rig.w";
+i32 animation_window=0;
+i32 animation_callback=0;
+f64 last_frame=-1.0;
+unit() request_frame=fn{
+ if(animation_callback>1){
+  io.release(io.call1(animation_window,"requestAnimationFrame",io.handle(animation_callback)));
+ };
+};
+unit() start_frames=fn{
+ animation_window=io.root(1);
+ i32 method=io.get(animation_window,"requestAnimationFrame");
+ if(method>1){
+  viewport.start(sky.sky_device(),sky.sky_canvas(),animation_window);
+  animation_callback=io.callback(80);
+  request_frame();
+ }else{
+  io.release(animation_window);
+  animation_window=0;
+ };
+ io.release(method);
+};
+unit() browser_start=fn{
+ sky.enable_planets();
+ sky.browser_start();
+ celestial.start(sky.sky_device());
+ engine.use_device(sky.sky_device());
+ station.start(sky.sky_device());
+ mouse.subscribe(sky.sky_canvas());
+ telemetry.start();
+ labels.start();
+ actions.start();
+ marker.start();
+ engine.browser_start();
+ start_frames();
+};
+i32() world_ready=fn{
+ i32 a=sky.sky_status();i32 b=engine.engine_status();i32 c=station.ready();i32 d=celestial.ready();i32 e=labels.ready();
+ if(a<0||b<0||c<0||d<0||e<0){-1}else{if(a==2&&b==2&&c==2&&d==2&&e==2){2}else{1}}
+};
+unit(f64) animation_frame=fn(now){
+ i32 ready=world_ready();
+ if(ready>=0){
+  if(ready==2){
+   if(last_frame>=0.0&&now>last_frame){engine.engine_step(now-last_frame);};
+   last_frame=now;
+   audio.start(engine.engine_exports());audio.sample();
+   viewport.apply();
+   i32 surface=sky.sky_device();
+   i32 horizontal=io.get(surface,"drawingBufferWidth");i32 vertical=io.get(surface,"drawingBufferHeight");
+   f64 width=io.numeric(horizontal);f64 height=io.numeric(vertical);io.release(horizontal);io.release(vertical);
+   engine.project_camera(width,height);
+   sky.globe_pose(engine.camera_field(49.0),engine.camera_field(50.0),engine.camera_field(51.0),engine.camera_field(52.0),engine.camera_field(48.0));
+   f64 field=0.82/engine.lens(0.0,0.0);
+   sky.sky_draw(engine.engine_state(3.0),engine.engine_state(4.0),field);
+   telemetry.update();apollo.start(surface);station.draw(field,apollo.status()!=2);apollo.draw();cargo.start(surface);cargo.draw(width,height,field);relay.start(surface);relay.draw(width,height,field);objectives.start();objectives.paint(now,cargo.status()==2);labels.paint();actions.paint();marker.paint();
+  };
+  request_frame();
+ }else{
+  io.release(animation_callback);io.release(animation_window);
+  animation_callback=0;animation_window=0;
+ };
+};
+unit(i32,i32) browser_event=fn(event,value){
+ if(event==80){animation_frame(io.numeric(value));}else{
+ if(event==10||event==11||event==20||event==21||event==90){
+  sky.browser_event(event,value);
+ }else{if(event==30||event==31||event==40||event==41||event==92){station.event(event,value);}
+ else{if(event>=81&&event<=85){if(world_ready()==2){if(event==81||event==83){audio.activate(value);};mouse.event(event,value);};}
+ else{if((event>=50&&event<=52)||(event>=60&&event<=62)||event==93){celestial.event(event,value);}
+ else{if((event>=110&&event<=113)||event==94){labels.event(event,value);}
+ else{if(event>=160&&event<=162){if(world_ready()==2){actions.event(event,value);};}
+ else{if(event>=180&&event<=194){audio.event(event,value);}
+ else{if(event>=200&&event<=219){cargo.event(event,value);}
+ else{if(event>=230&&event<=240){station.finish_event(event,value);}
+ else{if(event>=250&&event<=269){relay.event(event,value);}
+ else{if(event>=270&&event<=279){objectives.event(event,value);}
+ else{if(event>=280&&event<=319){apollo.event(event,value);}
+ else{if(event==70){audio.activate(value);};engine.browser_event(event,value);};};};};};};};};};};};};
+ };
+};
+i32(f64,f64,f64) world_sky=fn(yaw,pitch,field){sky.sky_draw(yaw,pitch,field)};
+i32() world_clicks=fn{mouse.clicks()};
+f64(f64) world_state=fn(lane){engine.engine_state(lane)};
+unit(f64) world_step=fn(millis){if(world_ready()==2){engine.engine_step(millis);};};
+unit(i32,i32,i32) write_label=fn(a,b,c){labels.write_label(a,b,c);};
+unit(i32,i32,i32,i32) document_label=fn(a,b,c,d){labels.document_label(a,b,c,d);};
+unit(i32,i32) probe_rig=fn(a,b){engine.probe_rig(a,b);};
+unit(i32,i32,i32,i32,i32,i32,i32) probe_indexed=fn(a,b,c,d,e,f,g){engine.probe_indexed(a,b,c,d,e,f,g);};
+unit(i32,i32) probe_hands=fn(a,b){engine.probe_hands(a,b);};
+unit(i32,i32) probe_frame=fn(a,b){engine.probe_frame(a,b);};
+unit(i32,i32) probe_visual=fn(a,b){engine.probe_visual(a,b);};
+unit(i32,i32) probe_tiles=fn(a,b){engine.probe_tiles(a,b);};
+unit(i32,i32) probe_entry_data=fn(a,b){engine.probe_entry_data(a,b);};
+unit(i32,i32) probe_hud=fn(a,b){engine.probe_hud(a,b);};
+unit(i32,i32) probe_sky=fn(a,b){engine.probe_sky(a,b);};
+unit(i32,i32) probe_material=fn(a,b){engine.probe_material(a,b);};
+unit(i32) probe_exit=fn(a){engine.probe_exit(a);};
+unit(i32,i32) sound_caption=fn(a,b){audio.caption(a,b);};
+unit(i32,i32) sound_haptic_kind=fn(a,b){audio.haptic_kind(a,b);};
+unit(f64) sound_continuous=fn(a){audio.continuous(a);};
+i32() sound_count=fn{audio.count()};
+f64() sound_clock=fn{audio.clock()};
+i32(i32,f64,f64,f64,i32) sound_cue=fn(a,b,c,d,e){audio.cue(a,b,c,d,e)};
+unit(i32,i32,i32) sound_pcm=fn(a,b,c){audio.pcm(a,b,c);};
+unit(i32,i32) sound_switch_apply=fn(a,b){audio.switch_apply(a,b);};
+unit() sound_switch_activate=fn{audio.switch_activate();};
+unit(i32,i32) sound_preference_select=fn(a,b){audio.preference_select(a,b);};
+i32() sound_preference_length=fn{audio.preference_length()};
+i32(i32) sound_preference_at=fn(a){audio.preference_at(a)};
+unit(i32,i32,i32,i32) sound_preference_write=fn(a,b,c,d){audio.preference_write(a,b,c,d);};
+unit(i32,i32,f64) sound_loop_effect=fn(a,b,c){audio.loop_effect(a,b,c);};
+unit(i32,i32,f64,f64) sound_voice_effect=fn(a,b,c,d){audio.voice_effect(a,b,c,d);};
+i32(i32) sound_input_at=fn(a){audio.input_at(a)};
+unit(i32,i32,i32) cargo_mesh_receipt=fn(a,b,c){cargo.upload(a,b,c);};
+i32() world_cargo_status=fn{cargo.status()};
+i32() world_debris_status=fn{relay.status()};
+i32(i32) debris_word=fn(a){rock_mesh.word(a)};
+f64(i32) debris_coordinate=fn(a){rock_mesh.coordinate(a)};
+i32(i32) debris_index=fn(a){rock_mesh.index(a)};
+unit(i32,i32,i32,i32,i32) debris_mesh_receipt=fn(a,b,c,d,e){rock_mesh.receive(a,b,c,d,e);};
+i32() world_mission_status=fn{objectives.status()};
+unit(i32) mission_begin_line=fn(a){objectives.begin_line(a);};
+unit(i32,i32) mission_packet=fn(a,b){objectives.prompt(a,b);};
+unit(i32,i32,i32) mission_chunk=fn(a,b,c){objectives.chunk(a,b,c);};
+i32() world_apollo_status=fn{apollo.status()};
+i32(i32,i32,i32,i32) apollo_joint_index=fn(a,b,c,d){apollo_link.named_joint(a,b,c,d)};
+f64(i32,i32,i32) apollo_read=fn(a,b,c){apollo_rig.read(a,b,c)};
+f64(i32,i32,i32,i32) apollo_pose_fact=fn(a,b,c,d){apollo_rig.fact(a,b,c,d)};
+f64(i32,i32,i32) apollo_knuckle_row=fn(a,b,c){apollo_rig.knuckle(a,b,c)};
+i32(i32) apollo_knuckle_count=fn(side){if(side>=0&&side<2){14}else{0}};
+i32() apollo_select_contact=fn{probe_exit(2);0};
+unit(i32,i32,f64,f64,f64) apollo_report_vector=fn(a,b,c,d,e){
+ if(a<0||b<0||c-c!=0.0||d-d!=0.0||e-e!=0.0){probe_exit(2);};
+};
+unit(i32,i32,f64) apollo_report_scalar=fn(a,b,c){
+ if(a<0||b<0||c-c!=0.0){probe_exit(2);};
+};
+unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) apollo_mesh_joint=fn(i,a,b,c,d,e,f,g,h,j,k,l,m,n,o,p,q){
+ f64 checksum=a+b+c+d+e+f+g+h+j+k+l+m+n+o+p+q;
+ if(i<0||checksum-checksum!=0.0){probe_exit(2);};
+};
+unit(i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) apollo_write=fn(kind,j,a,b,c,d,e,f,g,h,i,k,l,m,n,o,p,q){
+ apollo_rig.Matrix mx={.words=[a,b,c,d,e,f,g,h,i,k,l,m,n,o,p,q];};apollo_rig.update(kind,j,mx);
+};
+%%end

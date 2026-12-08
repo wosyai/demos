@@ -181,14 +181,48 @@ flight_engine=extern wasm "flight_hud_engine" {
  f64(i32) hud_record_value;
  f64(i32) flight_record_value;
  i32() kit_status;
+ i32() hud_view;
 };
 flight_status=extern wasm "native_status_receipt" {unit(i32,i32,i32,i32,i32,f64,f64) publish;};
 i32(i32) measure_int=fn(i){core.float_to_sint_trunc<i32>(flight_engine.hud_record_value(i))};
-unit(i32,i32) flight_native_observe=fn(active,coarse){
- i32 flags=flight_visor_packet(measure_int(15),core.float_to_sint_trunc<i32>(flight_engine.flight_record_value(16)),
+i32(i32) native_flags=fn(coarse){
+ flight_visor_packet(measure_int(15),core.float_to_sint_trunc<i32>(flight_engine.flight_record_value(16)),
   measure_int(16),measure_int(17),measure_int(18),measure_int(19),measure_int(20),measure_int(21),measure_int(22),
-  measure_int(6),measure_int(5),coarse,measure_int(8),flight_engine.kit_status(),measure_int(4));
- i32 display=flight_display(flight_engine.hud_record_value(8),active,flight_engine.hud_record_value(7),flight_engine.hud_record_value(4));
+  measure_int(6),measure_int(5),coarse,measure_int(8),flight_engine.kit_status(),measure_int(4))
+};
+i32(i32) native_display=fn(active){flight_display(flight_engine.hud_record_value(8),active,flight_engine.hud_record_value(7),flight_engine.hud_record_value(4))};
+unit(i32,i32) flight_native_observe=fn(active,coarse){
+ i32 flags=native_flags(coarse);
+ i32 display=native_display(active);
  flight_status.publish(flags,display,display&1,(flags>>6)&1,(flags>>5)&1,flight_engine.hud_record_value(2),flight_engine.hud_record_value(1));
+};
+flight_hud_menu=extern wasm "flight_hud_menu" {
+ i32(i32,i32,i32,i32,i32) flight_document_observed;
+ i32(i32,i32,i32) secondary_document_packet;
+ unit(i32,i32) telemetry_observed;
+};
+flight_hud_session=extern wasm "flight_hud_session" {unit(i32,i32) flight_coast_reconcile;};
+flight_hud_mission=extern wasm "flight_hud_mission" {
+ i32(i32,i32,i32,i32,i32,i32) mission_secondary_receipt;
+ i32(i32,i32,i32,i32,i32,i32,i32) mission_hud_capture;
+};
+native_hud_effects=extern wasm "native_hud_effects" {unit(i32) receipt;};
+unit() flight_telemetry_schema=fn{emit(0,"state,?speed,?altitude,?fuel,?capacity,?oxygen,other,#fuelRatio");};
+i32(i32,i32,i32,i32,i32) flight_native_refresh=fn(active,playable,paused,suit,coarse){
+ if(playable==0){-1}else{
+  flight_engine.hud_view();
+  i32 playing=if(paused==0){1}else{0};
+  i32 flags=native_flags(coarse);
+  i32 display=native_display(active);
+  if((display&1)!=0){native_hud_effects.receipt(0);};
+  flight_hud_menu.flight_document_observed(active,playing,suit,display,flags);
+  flight_hud_menu.secondary_document_packet(flight_hud_mission.mission_secondary_receipt(0,active,playable,paused,0,0),
+   flight_hud_mission.mission_hud_capture(5,0,0,0,0,0,0),active);
+  flight_hud_session.flight_coast_reconcile(active,playing);
+  flight_document_display(display,flags,flight_engine.hud_record_value(2),flight_engine.hud_record_value(1));
+  native_hud_effects.receipt(1);
+  flight_hud_menu.telemetry_observed(active,(flags>>5)&1);
+  (flags>>6)&1
+ }
 };
 %%end

@@ -92,6 +92,7 @@ bool(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scan=fn(now,he
         }
     }
 };
+f64(i32) tile_lane=fn(lane){if(lane>=0&&lane<19){tiles[core.int_extend<u64>(lane)]}else{-1.0}};
 unit() publish=fn{unsafe {bridge.earth_tiles(core.pointer_cast<*?u8>(&?tiles[0]),19);};};
 i32(i32,i32,i32,f64) choose=fn(slot,mask,best,weight){
     if(slot==9){best}else{

@@ -206,12 +206,13 @@ unit() suit_geometry_upload=fn{
  native_suit_gpu.execute(41,6,34962.0,35044.0,0.0,0.0);
  suit_geometry_binding(0);
 };
-unit() suit_jet_upload=fn{
+i32() suit_jet_upload=fn{
  native_suit_gpu.execute(9,0,0.0,0.0,0.0,0.0);
  native_suit_gpu.execute(24,1,34962.0,0.0,0.0,0.0);
- native_suit_gpu.execute(41,2,34962.0,35044.0,0.0,0.0);
+ i32 count=plume.upload();
  native_suit_gpu.attribute(0,3,5126,0,20,0);
  native_suit_gpu.attribute(2,2,5126,0,20,12);
+ count
 };
 view_math=extern wasm "apollo_camera_math" {unit(f64,f64,f64,f64) result;};
 unit(f64,f64) suit_camera_basis=fn(heading,tilt){
@@ -257,6 +258,10 @@ i32[7][4] snap_flags=[snap_initial_flags,snap_initial_flags,snap_initial_flags,s
 f64[7] snap_initial_pose=[0.0,0.0,0.0,0.0,0.0,0.0,0.0];
 f64[7][4] snap_pose=[snap_initial_pose,snap_initial_pose,snap_initial_pose,snap_initial_pose];
 bool[4] snap_ready=[false,false,false,false];
+i32(i32,i32) suit_snap_slot=fn(stock,slot){
+ if(slot<1||slot>2){-1}else{(if(stock==0){0}else{2})+slot-1}
+};
+i32(i32) suit_snap_buffer=fn(id){if(id>=0&&id<4){id&1}else{-1}};
 i32(i32) suit_snap_check=fn(i){if(i>=0&&i<4){if(snap_ready[core.int_extend<u64>(i)]){1}else{0}}else{0}};
 unit(i32,i32,i32,i32,i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) suit_snap_view=
  fn(slot,mode,stock,station,shadow,earth,third,hand,ex,ey,ez,heading,tilt,ox,oy,rx,ry,near,far,sx,sy,sz,gx,gy,lx,ly,lz,lw){
@@ -415,7 +420,6 @@ i32(i32,f64) suit_rig_control=fn(op,value){
 };
 i32(f64) suit_show_plume=fn(a){suit.show_plume(a)};
 plume=namespace orbital "visor/plume_mesh.w";
-unit() plume_mesh=fn{plume.publish();};
 arm=namespace orbital "arm_pose.w";
 unit(i32) avatar_world_basis=fn(k){arm.world_basis(k);};
 unit() avatar_leg_aim=fn{arm.leg_aim();};
@@ -435,7 +439,7 @@ f64(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) arm_span_error=fn(enabl
 rig = namespace orbital "avatar_kinematics.w";
 math = namespace orbital "presentation.w";
 source = extern wasm "apollo_hand_input" {f64(i32,i32) field;};
-scene = extern wasm "apollo_hand_scene" {f64(i32,i32) field_grip;f64(i32) avatar_object_motion;f64(i32) debris_status;unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) avatar_object_pose;};
+scene = extern wasm "apollo_hand_scene" {f64(i32) visual_record_value;f64(i32,i32) eva_leg_sample;f64(i32) avatar_station_value;f64(i32,i32) field_grip;f64(i32) avatar_object_motion;f64(i32) debris_status;unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) avatar_object_pose;};
 out = extern wasm "apollo_hand_view" {
     unit(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) joint;
     unit(f64,f64,f64,f64,f64,f64,f64,f64,f64) motion;
@@ -453,7 +457,7 @@ rig.Vec(rig.Vec,rig.Vec,f64) blend=fn(a,b,t){rig.mix(a,b,t)};
 rig.Vec(rig.Vec,rig.Vec) tangent=fn(a,n){rig.normalized(rig.sub(a,rig.mul(n,rig.dot(a,n))))};
 rig.Vec(rig.Vec,rig.Vec,f64) radial=fn(center,local,radius){rig.add(center,rig.v(local.x,radius*math.cos(local.z),radius*math.sin(local.z)))};
 f64(f64) asin=fn(x){math.atan2(x,math.root_scaled(math.clamp(1.0-x*x,0.0,1.0),1.0))};
-struct copy Contact {rig.Vec center;rig.Vec wrist;rig.Vec upward;rig.Vec forward;f64 radius;f64 theta;f64 progress;}
+struct copy Contact {rig.Vec center;rig.Vec wrist;rig.Vec upward;rig.Vec forward;f64 radius;f64 theta;f64 progress;bool directional;}
 struct copy Matrix {rig.Vec x;rig.Vec y;rig.Vec z;rig.Vec at;}
 struct copy Segment {f64 y;f64 z;f64 dy;f64 dz;f64 start;f64 end;f64 radius;}
 Segment empty={.y=0.0;.z=0.0;.dy=0.0;.dz=0.0;.start=0.0;.end=0.0;.radius=0.0;};
@@ -649,7 +653,7 @@ HandFit(arm.M,Contact,rig.Vec,bool,i32,bool,f64) fit_hand=fn(matrix,c,eye,known,
 unit(i32,i32,i32,f64,f64,f64,f64) rail_hand=fn(known,rail,refit,reach,theta,radius,weight){
     arm.M matrix=arm.packet(vector(0,0),vector(0,4),vector(0,8),vector(0,12));
     rig.Vec center=if(known!=0){vector(1,0)}else{rig.v(-0.18,-0.57,if(rail==1){-1.59}else{-3.43})};
-    Contact c={.center=center;.wrist=if(known!=0){vector(2,0)}else{zero};.upward=if(known!=0){vector(3,0)}else{zero};.forward=if(known!=0){vector(4,0)}else{zero};.radius=radius;.theta=theta;.progress=if(known!=0){weight}else{0.0};};
+    Contact c={.center=center;.wrist=if(known!=0){vector(2,0)}else{zero};.upward=if(known!=0){vector(3,0)}else{zero};.forward=if(known!=0){vector(4,0)}else{zero};.radius=radius;.theta=theta;.progress=if(known!=0){weight}else{0.0};.directional=false;};
     HandFit result=fit_hand(matrix,c,vector(5,0),known!=0,rail,refit!=0,reach);
     if(result.shifted){out.shift(result.delta.x,result.delta.y,result.delta.z);};
 };
@@ -660,6 +664,19 @@ f64(i32) rig_number=fn(i){rig_frame.number_at(i)};
 f64(i32) rig_control_input=fn(i){
  f64 value=rig_number(i);
  if(value==value&&value!=0.0){value}else{0.0}
+};
+f64(i32,f64) asset_optional_lane=fn(i,fallback){
+ if(rig_frame.present(i)!=0){rig_number(i)}else{fallback}
+};
+unit(i32) avatar_asset_transform=fn(explicit){
+ if(explicit!=0){
+  arm.emit_matrix(rig_number(0),rig_number(1),rig_number(2),rig_number(3),rig_number(4),rig_number(5),rig_number(6),rig_number(7),
+   rig_number(8),rig_number(9),rig_number(10),rig_number(11),rig_number(12),rig_number(13),rig_number(14),rig_number(15));
+ }else{
+  arm.local_trs(asset_optional_lane(0,0.0),asset_optional_lane(1,0.0),asset_optional_lane(2,0.0),
+   asset_optional_lane(3,0.0),asset_optional_lane(4,0.0),asset_optional_lane(5,0.0),asset_optional_lane(6,1.0),
+   asset_optional_lane(7,1.0),asset_optional_lane(8,1.0),asset_optional_lane(9,1.0));
+ };
 };
 unit(i32,i32) suit_rig_frame=fn(family,variant){
  if(family==0){
@@ -753,6 +770,37 @@ i32(i32,i32,i32) suit_joint_route=fn(op,tag,skin){
  if(op==0){(tag&3)-1}else{if(op==1){if((tag/4&7)!=0){1}else{0}}
  else{if(op==2){skin/32}else{1<<(skin%32)}}}
 };
+# OWNERSHIP: The port provides read-only tags, indices and inverse-bind matrix lanes.
+rig.Vec(i32,i32) stock_joint_axis=fn(skin,offset){
+ rig.Vec raw=rig.v(source.field(skin+2,offset),source.field(skin+2,offset+1),source.field(skin+2,offset+2));
+ f64 square=rig.dot(raw,raw);
+ if(square>0.0&&square-square==0.0){rig.normalized(raw)}else{rig.v(0.0,0.0,0.0)}
+};
+unit(i32,i32,i32,rig.Vec) stock_joint_row=fn(group,kind,skin,axis){
+ rig_result.lanes(6,core.sint_to_float<f64>(group),source.field(1,skin),core.sint_to_float<f64>(kind),
+   axis.x,axis.y,axis.z,0.0,0.0,0.0);
+};
+unit(i32,i32) stock_knuckle_rows=fn(i,count){
+ if(i<count){
+  i32 tag=core.float_to_sint_trunc<i32>(source.field(0,i));
+  i32 side=suit_joint_route(0,tag,i);
+  if(side>=0&&suit_joint_route(1,tag,i)!=0){stock_joint_row(side+1,tag,i,stock_joint_axis(i,0));};
+  stock_knuckle_rows(i+1,count);
+ };
+};
+i32(i32) suit_stock_hand_plan=fn(count){
+ if(count!=suit_skeleton_size(1)){0}else{
+  i32 a=mmu_thumb(count,0,14);i32 b=mmu_thumb(count,1,14);
+  if(a<0||b<0){0}else{
+   rig.Vec aa=stock_joint_axis(a,4);rig.Vec bb=stock_joint_axis(b,4);
+   if(suit_direction_present(aa.x,aa.y,aa.z)==0||suit_direction_present(bb.x,bb.y,bb.z)==0){0}else{
+    stock_joint_row(0,0,a,aa);stock_joint_row(0,1,b,bb);
+    stock_knuckle_rows(0,count);
+    1
+   }
+  }
+ }
+};
 glove_view=extern wasm "apollo_glove_view" {
  i32(i32) tag;
  unit(i32,i32,i32,i32) words;
@@ -776,6 +824,12 @@ unit(i32,i32) suit_glove_masks=fn(stock,count){
  }else{
   glove_view.words(0,0,0,0);glove_view.words(1,0,0,0);
  };
+};
+i32(i32,i32) suit_hand_asset=fn(stock,count){
+ if(stock!=0&&suit_stock_hand_plan(count)==0){0}else{
+  suit_glove_masks(stock,count);
+  1
+ }
 };
 i32(i32) suit_helmet_palette_bound=fn(edge){
  i32 joint=core.float_to_sint_trunc<i32>(suit_helmet_anchor(0));
@@ -801,11 +855,9 @@ pose_io=extern wasm "apollo_solve_view" {
  f64(i32,i32,i32) read;
  f64(i32,i32,i32,i32) pose_fact;
  unsafe i32(*?u8,i32,*?u8,i32) joint_index;
- i32(i32) select_contact;
+ i32() select_contact;
  i32(i32) knuckle_count;
  f64(i32,i32,i32) knuckle_row;
- unit(i32,f64,f64,i32,i32,i32) style;
- unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) equipment;
  unit(i32,i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) write;
  unit(i32,i32,f64,f64,f64) report_vector;
  unit(i32,i32,f64) report_scalar;
@@ -817,39 +869,80 @@ i32(i32,i32) joint_index=fn(side,part){
  joint_std.utf8 suffix=joint_names[core.int_extend<u64>(part)];
  unsafe{pose_io.joint_index(prefix.data,core.int_trunc<i32>(prefix.length),suffix.data,core.int_trunc<i32>(suffix.length))}
 };
+i32 native_rig_frame=0;
 f64(i32,i32,i32) rig_read=fn(kind,side,lane){
- if(kind==3){
-  if(lane<12){pose_io.pose_fact(0,0,lane/3,lane%3)}else{pose_io.pose_fact(0,0,lane-8,0)}
- }else{if(kind==5){
-  if(lane<6){pose_io.pose_fact(1,side,lane/3,lane%3)}
-  else{if(lane==6){pose_io.pose_fact(1,side,2,0)}else{
-   if(lane==7){0.0}else{pose_io.pose_fact(1,side,3,lane-8)}
-  }}
- }else{if(kind==11){
-  if(lane<2){pose_io.pose_fact(2,side,lane,0)}else{if(lane==5){pose_io.pose_fact(2,side,3,0)}else{pose_io.pose_fact(2,side,2,lane-2)}}
- }else{if(kind==9){
-  if(lane<3){pose_io.pose_fact(3,side,lane,0)}else{if(lane<8){pose_io.pose_fact(3,side,3,lane-3)}else{pose_io.pose_fact(3,side,4,lane-8)}}
- }else{pose_io.read(kind,side,lane)}}}}
+ if(kind==0&&native_rig_frame!=0){if(native_rig_frame==2&&lane>=0&&lane<3){0.0}else{scene.visual_record_value(lane)}}
+ else{if(kind==11){
+  if(lane<2){pose_io.pose_fact(2,side,lane,0)}else{if(lane==5){rig.mmu_grasp_fact(side,21)}else{pose_io.pose_fact(2,side,2,lane-2)}}
+ }else{pose_io.read(kind,side,lane)}}
+};
+arm.M(i32) native_grasp_mount=fn(side){
+ rig.Vec origin=rig.v(rig.mmu_grasp_fact(side,0),rig.mmu_grasp_fact(side,1),rig.mmu_grasp_fact(side,2));
+ rig.Vec authored_rotation=rig.v(rig.mmu_grasp_fact(side,3),rig.mmu_grasp_fact(side,4),rig.mmu_grasp_fact(side,5));
+ arm.M orientation=arm.rotation(authored_rotation,rig.mmu_grasp_fact(side,6));
+ arm.packet(orientation.x,orientation.y,orientation.z,origin)
 };
 rig.Vec(i32,i32,i32) pose_vec=fn(kind,side,start){rig.v(rig_read(kind,side,start),rig_read(kind,side,start+1),rig_read(kind,side,start+2))};
 arm.M(i32,i32,i32) pose_matrix=fn(kind,side,start){
  arm.packet(pose_vec(kind,side,start),pose_vec(kind,side,start+4),pose_vec(kind,side,start+8),pose_vec(kind,side,start+12))
 };
-f64(i32) frame_lane=fn(i){pose_io.read(0,0,i)};
+f64(i32) frame_lane=fn(i){rig_read(0,0,i)};
 arm.M(i32) joint_matrix=fn(j){pose_matrix(8,j,0)};
 rig.Vec(i32) joint_origin=fn(j){pose_vec(8,j,12)};
 unit(i32,rig.Vec) publish_head=fn(lane,p){pose_io.report_vector(2,lane,p.x,p.y,p.z);};
 unit(i32,i32,rig.Vec) pose_report=fn(side,lane,p){pose_io.report_vector(side,lane,p.x,p.y,p.z);};
 unit(i32,i32,arm.M) pose_write=fn(kind,j,m){pose_io.write(kind,if(kind==2){j*16}else{j},m.x.x,m.x.y,m.x.z,0.0,m.y.x,m.y.y,m.y.z,0.0,m.z.x,m.z.y,m.z.z,0.0,m.at.x,m.at.y,m.at.z,1.0);};
-unit(arm.M) pose_equip=fn(m){pose_io.equipment(m.x.x,m.x.y,m.x.z,0.0,m.y.x,m.y.y,m.y.z,0.0,m.z.x,m.z.y,m.z.z,0.0,m.at.x,m.at.y,m.at.z,1.0);};
+suit_equipment=namespace orbital "apollo_equipment.w";
+struct copy PoseControl {rig.Vec stem;rig.Vec handle;arm.M mount;f64 fit;}
+PoseControl(arm.M,i32) pose_control=fn(gear,side){
+ i32 lane=33+side*2;
+ rig.Control control=suit_equipment.station_control(side,frame_lane(lane),frame_lane(lane+1));
+ f64 g=math.clamp(frame_lane(8)/0.22,0.0,1.0);
+ PoseControl result={.stem=control.stem;.handle=control.handle;.mount=suit_equipment.mount(gear,control);.fit=if(side==0){1.0-g*g*(3.0-2.0*g)}else{1.0};};result
+};
+f64(arm.M,arm.M,arm.M) pose_equip=fn(gear,left,right){
+ suit_equipment.Exhaust exhaust=suit_equipment.exhaust_pose(gear,frame_lane(23),frame_lane(24),frame_lane(25));
+ pose_write(2,84,gear);
+ if(exhaust.visible){pose_write(2,87,exhaust.left);pose_write(2,88,exhaust.right);};
+ pose_write(2,85,left);pose_write(2,86,right);
+ exhaust.intensity
+};
+f64 plume_after_pose=0.0;
+f64() suit_solution_plume=fn{plume_after_pose};
+f64(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) suit_equipment_probe=fn(ax,ay,az,bx,by,bz,cx,cy,cz,x,y,z){
+ arm.M gear=arm.packet(rig.v(ax,ay,az),rig.v(bx,by,bz),rig.v(cx,cy,cz),rig.v(x,y,z));
+ PoseControl left=pose_control(gear,0);PoseControl right=pose_control(gear,1);
+ pose_equip(gear,left.mount,right.mount)
+};
 rig.Grip(Contact,bool) pose_grip_data=fn(c,known){
  rig.Grip g={.active=known;.center=c.center;.radius=c.radius;.theta=c.theta;.wrist=c.wrist;.inward=c.forward;.progress=c.progress;};g
 };
-Contact(bool,i32) pose_contact_data=fn(known,rail){
- Contact c={.center=if(known){pose_vec(3,0,0)}else{rig.v(-0.18,-0.57,if(rail==1){-1.59}else{-3.43})};
-  .wrist=if(known){pose_vec(3,0,3)}else{zero};.upward=if(known){pose_vec(3,0,6)}else{zero};
-  .forward=if(known){pose_vec(3,0,9)}else{zero};.radius=if(known){rig_read(3,0,12)}else{0.0};
-  .theta=if(known){rig_read(3,0,13)}else{0.0};.progress=if(known){rig_read(3,0,14)}else{0.0};};c
+bool(i32) pose_select_contact=fn(choice){
+ if(choice==0){pose_io.select_contact()!=0}else{if(choice==3){scene.avatar_station_value(0)!=0.0}else{
+  i32 variant=if(choice==2){1}else{0};
+  i32 valid=rig.rail_valid(frame_lane(15),frame_lane(29),variant,frame_lane(19),frame_lane(16));
+  rig.compute_grip(frame_lane(0),frame_lane(1),frame_lane(2),frame_lane(12),frame_lane(13),frame_lane(14),frame_lane(8),frame_lane(19),valid);
+  rig.grip_value(0)!=0.0
+ }}
+};
+f64(i32,i32) contact_record_lane=fn(choice,lane){if(choice==3){scene.avatar_station_value(lane)}else{rig.grip_value(lane)}};
+rig.Vec(i32,i32) native_contact_vector=fn(choice,lane){
+ rig.v(contact_record_lane(choice,lane),contact_record_lane(choice,lane+1),contact_record_lane(choice,lane+2))
+};
+rig.Vec(i32) external_contact_vector=fn(field){rig.v(pose_io.pose_fact(0,0,field,0),pose_io.pose_fact(0,0,field,1),pose_io.pose_fact(0,0,field,2))};
+Contact(bool,i32,i32) pose_contact_data=fn(known,rail,choice){
+ if(!known){
+  Contact c={.center=rig.v(-0.18,-0.57,if(rail==1){-1.59}else{-3.43});.wrist=zero;.upward=zero;
+   .forward=zero;.radius=0.0;.theta=0.0;.progress=0.0;.directional=false;};c
+ }else{if(choice==0){
+  Contact c={.center=external_contact_vector(0);.wrist=external_contact_vector(1);.upward=external_contact_vector(2);
+   .forward=external_contact_vector(3);.radius=pose_io.pose_fact(0,0,4,0);.theta=pose_io.pose_fact(0,0,5,0);
+   .progress=pose_io.pose_fact(0,0,6,0);.directional=pose_io.pose_fact(0,0,7,0)!=0.0;};c
+ }else{
+  Contact c={.center=native_contact_vector(choice,1);.wrist=native_contact_vector(choice,6);.upward=native_contact_vector(choice,13);
+   .forward=native_contact_vector(choice,9);.radius=contact_record_lane(choice,4);.theta=contact_record_lane(choice,5);
+   .progress=contact_record_lane(choice,12);.directional=true;};c
+ }}
 };
 struct copy Carry {bool shown;rig.Vec wrist;rig.Vec palm;f64 weight;f64 closure;}
 Carry empty_carry={.shown=false;.wrist=zero;.palm=zero;.weight=0.0;.closure=0.0;};
@@ -894,50 +987,54 @@ rig.Vec(rig.Vec,Carry,rig.Vec,f64) pose_target=fn(rest,motion,debris,weight){
  if(motion.shown){rig.mix(rest,motion.wrist,motion.weight)}else{if(weight>0.0){rig.mix(rest,debris,weight)}else{rest}}
 };
 rig.Vec(rig.Axes,rig.Vec) pose_leg_axes=fn(axes,p){rig.add(rig.add(rig.mul(axes.right,p.x),rig.mul(axes.up,p.y)),rig.mul(axes.forward,p.z))};
-unit(i32,i32,rig.Axes) pose_leg_step=fn(side,slot,axes){
+rig.Vec(i32,i32) pose_leg_sample=fn(side,lane){
+ rig.v(scene.eva_leg_sample(side,lane),scene.eva_leg_sample(side,lane+1),scene.eva_leg_sample(side,lane+2))
+};
+unit(i32,i32,rig.Axes,rig.Vec) pose_leg_step=fn(side,slot,axes,first){
  if(slot<3){
   i32 joint_id=joint_index(side,slot+1);i32 child_id=joint_index(side,slot+2);
   arm.M m=joint_matrix(joint_id);
-  rig.Vec first=pose_leg_axes(axes,pose_vec(4,side,slot*3+1));
-  rig.Vec second=pose_leg_axes(axes,pose_vec(4,side,slot*3+4));
+  rig.Vec second=pose_leg_axes(axes,pose_leg_sample(side,slot*3+4));
   pose_write(1,joint_id,arm.align(m,rig.sub(joint_origin(child_id),m.at),rig.sub(second,first)));
-  pose_leg_step(side,slot+1,axes);
+  pose_leg_step(side,slot+1,axes,second);
  };
 };
 unit(i32,rig.Axes,bool) pose_leg=fn(side,axes,observe){
- pose_leg_step(side,0,axes);
+ pose_leg_step(side,0,axes,pose_leg_axes(axes,pose_leg_sample(side,1)));
  if(observe){
  pose_report(side+3,0,joint_origin(joint_index(side,1)));
  pose_report(side+3,1,joint_origin(joint_index(side,2)));
  pose_report(side+3,2,joint_origin(joint_index(side,3)));
  pose_report(side+3,3,joint_origin(joint_index(side,4)));
- pose_io.report_scalar(side+3,0,pose_io.read(4,side,0));
+ pose_io.report_scalar(side+3,0,scene.eva_leg_sample(side,0));
  };
 };
-unit(i32,i32,i32,bool,f64,f64) pose_digits=fn(side,i,count,mmu,closure,fit){
+struct copy GraspFrame { f64 reach; f64 span; i32 registered; i32 side; i32 phase; i32 rail; }
+f64(*GraspFrame,i32) grasp_at=fn(g,lane){rig.grasp_lane((*g).reach,(*g).span,(*g).registered,(*g).side,(*g).phase,(*g).rail,lane)};
+unit(i32,i32,i32,bool,f64,f64,*GraspFrame) pose_digits=fn(side,i,count,mmu,closure,fit,grasp){
  if(i<count){
   i32 joint_id=core.float_to_sint_trunc<i32>(pose_io.knuckle_row(side,i,0));
   i32 tag=core.float_to_sint_trunc<i32>(pose_io.knuckle_row(side,i,1));
   i32 kind=tag/4%8-1;
   i32 bend=tag/32%16;i32 held=tag/512%16;
-  f64 open=rig_read(9,side,3+kind);
-  f64 fore=if(held!=0){rig_read(9,side,8+held-1)}else{0.0};
-  f64 stock=if(mmu&&bend!=0){pose_io.read(7,side,bend-1)}else{0.0};
+  f64 open=grasp_at(grasp,3+kind);
+  f64 fore=if(held!=0){grasp_at(grasp,8+held-1)}else{0.0};
+  f64 stock=if(mmu&&bend!=0){rig.mmu_grasp_fact(side,bend+6)}else{0.0};
   rig.Vec axis=rig.v(pose_io.knuckle_row(side,i,2),pose_io.knuckle_row(side,i,3),pose_io.knuckle_row(side,i,4));
   f64 angle=finger_bend(open,fore,closure,stock,fit);
   pose_write(1,joint_id,arm.prod(joint_matrix(joint_id),arm.turn(axis,angle+0.0+0.0)));
-  pose_digits(side,i+1,count,mmu,closure,fit);
+  pose_digits(side,i+1,count,mmu,closure,fit,grasp);
  };
 };
-i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool,bool) solve_stock_arm=fn(side,body,head,gear,c,known,endpoint,custom,observe){
+i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool,bool,*PoseControl) solve_stock_arm=fn(side,body,head,gear,c,known,endpoint,custom,observe,pose_controller){
  i32 upper=joint_index(side,5);i32 lower=joint_index(side,6);
  i32 wrist=joint_index(side,7);i32 palm=joint_index(side,8);
  rig.Vec a=joint_origin(upper);rig.Vec b=joint_origin(lower);rig.Vec d=joint_origin(wrist);
- rig.Vec stem=pose_vec(5,side,0);rig.Vec handle=pose_vec(5,side,3);
+ rig.Vec stem=(*pose_controller).stem;rig.Vec handle=(*pose_controller).handle;
  rig.Vec controller=rig.normalized(rig.sub(arm.transform(gear,handle),arm.transform(gear,stem)));
  rig.Vec original=arm.control_rest(arm.transform(gear,handle),controller,true);
  bool equipped=rig_read(11,side,0)!=0.0;
- arm.M mounted=if(equipped){arm.prod(pose_matrix(5,side,8),pose_matrix(6,side,0))}else{arm.packet(zero,zero,zero,original)};
+ arm.M mounted=if(equipped){arm.prod((*pose_controller).mount,native_grasp_mount(side))}else{arm.packet(zero,zero,zero,original)};
  rig.Vec rest=mounted.at;
  f64 reach=arm_reach(side,arm.strength(frame_lane(8)));
  i32 route=arm_route(1,side,if(known){1}else{0},reach,frame_lane(15));
@@ -949,20 +1046,20 @@ i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool,bool) solve_stock_arm=
  };
  f64 debris_weight=if((route&4)!=0){scene.debris_status(11)}else{0.0};
  rig.Vec debris=if(debris_weight>0.0){rig.v(scene.debris_status(8),scene.debris_status(10),scene.debris_status(9))}else{zero};
- pose_io.style(-1,reach,0.0,0,core.float_to_sint_trunc<i32>(frame_lane(9)),0);
- f64 lift=pose_io.pose_fact(4,0,0,0);f64 slide=pose_io.pose_fact(4,0,1,0);
+ i32 phase=core.float_to_sint_trunc<i32>(frame_lane(9));
+ f64 lift=rig.grasp_clearance(reach,phase,0);f64 slide=rig.grasp_clearance(reach,phase,1);
  rig.Vec clear_target=rig.add(rail_target,rig.add(rig.mul(body.up,lift),rig.mul(body.right,-slide)));
  rig.Vec pole=arm.elbow_pole(body,core.sint_to_float<f64>(suit_pose_binding(1,side,0)),true);
  Carry ambient=if((route&8)!=0){pose_ambient(side,rig.length(rig.sub(joint_origin(palm),d)))}else{empty_carry};
- f64 fit=rig_read(5,side,6);
+ f64 fit=(*pose_controller).fit;
  i32 held=pose_grip(route,if(scene.field_grip(side,0)==1.0){1}else{0},if(debris_weight>0.0){1}else{0},if(equipped){1}else{0},fit);
  Carry arm_approach=if((held&1)!=0){pose_object(a,rest,pole,body.forward)}else{empty_carry};
  Carry motion=if(scene.field_grip(side,15)>0.0){pose_acquire_blend(arm_approach,ambient)}else{if(ambient.shown){ambient}else{arm_approach}};
  bool mmu=(held&2)!=0&&!motion.shown;
  rig.Vec target=pose_target(clear_target,motion,debris,debris_weight);
  f64 span=if(reach!=0.0){rig.length(rig.sub(target,a))-(rig.length(rig.sub(a,b))+rig.length(rig.sub(b,d)))}else{0.0};
- pose_io.style(side,reach,span,if(known){1}else{0},core.float_to_sint_trunc<i32>(frame_lane(9)),core.float_to_sint_trunc<i32>(frame_lane(16)));
- f64 lift_collar=rig_read(9,side,0);f64 blend_collar=rig_read(9,side,1);f64 swing=rig_read(9,side,2);
+ GraspFrame grasp={.reach=reach;.span=span;.registered=if(known){1}else{0};.side=if(side==0){1}else{0};.phase=phase;.rail=core.float_to_sint_trunc<i32>(frame_lane(16));};
+ f64 lift_collar=grasp_at(&grasp,0);f64 blend_collar=grasp_at(&grasp,1);f64 swing=grasp_at(&grasp,2);
  f64 apple_lift=if(ambient.shown){apple_collar(side,rig.length(rig.sub(target,a)),rig.length(rig.sub(a,b))+rig.length(rig.sub(b,d)))}else{0.0};
  if(lift_collar>0.0||apple_lift>0.0){
   i32 collar=joint_index(side,9);
@@ -973,7 +1070,7 @@ i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool,bool) solve_stock_arm=
  pose_write(1,upper,arm.align(joint_matrix(upper),rig.sub(b,a),rig.sub(solved.elbow,a)));
  rig.Vec after_lower=joint_origin(lower);rig.Vec after_wrist=joint_origin(wrist);
  pose_write(1,lower,arm.align(joint_matrix(lower),rig.sub(after_wrist,after_lower),rig.sub(solved.wrist,solved.elbow)));
- rig.Vec authored_direction=if(known&&rig_read(3,0,15)!=0.0){c.forward}else{if(custom){pose_vec(2,0,0)}else{head.forward}};
+ rig.Vec authored_direction=if(known&&c.directional){c.forward}else{if(custom){pose_vec(2,0,0)}else{head.forward}};
  rig.Vec forward=pose_forward(controller,motion,authored_direction,reach!=0.0,swing);
  arm.M wrist_rest=joint_matrix(wrist);
  arm.M m=arm.align(wrist_rest,rig.sub(joint_origin(palm),wrist_rest.at),forward);
@@ -991,17 +1088,17 @@ i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool,bool) solve_stock_arm=
   f64 opposition=rig_read(11,side,5);
   pose_write(1,thumb,arm.prod(joint_matrix(thumb),arm.turn(axis,opposition*fit+0.0+0.0)));
  };
- pose_digits(side,0,pose_io.knuckle_count(side),mmu,motion.closure,fit);
+ pose_digits(side,0,pose_io.knuckle_count(side),mmu,motion.closure,fit,&grasp);
  if(observe){
  pose_report(side,0,a);pose_report(side,1,joint_origin(lower));pose_report(side,2,joint_origin(wrist));
  pose_report(side,3,joint_origin(palm));pose_report(side,4,target);pose_io.report_scalar(side,0,solved.error);
  };
  (held>>2)&1
 };
-i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool,rig.Vec,bool) solve_procedural_arm=fn(side,body,head,gear,c,known,endpoint,custom,eye,observe){
+i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool,rig.Vec,bool,*PoseControl) solve_procedural_arm=fn(side,body,head,gear,c,known,endpoint,custom,eye,observe,pose_controller){
  f64 sign=core.sint_to_float<f64>(suit_pose_binding(1,side,0));
  rig.Vec shoulder=arm.transform(gear,rig.v(sign*0.228,-0.177,-0.076));
- rig.Vec stem=pose_vec(5,side,0);rig.Vec handle=pose_vec(5,side,3);
+ rig.Vec stem=(*pose_controller).stem;rig.Vec handle=(*pose_controller).handle;
  rig.Vec controller=rig.normalized(rig.sub(arm.transform(gear,handle),arm.transform(gear,stem)));
  rig.Vec rest=arm.control_rest(arm.transform(gear,handle),controller,false);
  f64 reach=arm_reach(side,arm.strength(frame_lane(8)));
@@ -1021,8 +1118,7 @@ i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool,rig.Vec,bool) solve_pr
  shoulder=arm.extend_shoulder(shoulder,target,reach,known,frame_lane(19));
  f64 upper=suit_arm_extent(0);f64 fore=suit_arm_extent(1);
  rig.Arm solved=rig.elbow(shoulder,target,upper,fore,pole);
- pose_io.style(side,reach,0.0,if((rail&2)!=0){1}else{0},0,0);
- f64 alignment=rig_read(9,side,2);
+ f64 alignment=rig.grasp_lane(reach,0.0,if((rail&2)!=0){1}else{0},if(side==0){1}else{0},0,0,2);
  rig.Vec direction=if((rail&2)!=0&&known){c.forward}else{if(custom){pose_vec(2,0,0)}else{head.forward}};
  rig.Vec hand=pose_forward(controller,motion,direction,true,alignment);
  arm.M palm=arm.palm_basis(solved.wrist,hand,body.up,body.right,alignment,(rail&2)!=0);
@@ -1046,16 +1142,18 @@ i32(i32,rig.Axes,rig.Axes,arm.M,Contact,bool,rig.Vec,bool,rig.Vec,bool) solve_pr
  };
  if(shifted){1}else{0}
 };
-i32(i32,i32,i32,i32,i32,i32) suit_solve=fn(stock,options_contact,custom_wrist,custom_forward,count,diagnostic){
+i32(i32,i32,i32,i32,i32,i32) evaluate_pose=fn(stock,options_contact,custom_wrist,custom_forward,count,diagnostic){
  bool observe=diagnostic!=0;
  rig.Vec eye=pose_vec(0,0,0);
  rig.Axes body=rig.facing(if(count>21){frame_lane(21)}else{frame_lane(3)},if(count>22){frame_lane(22)}else{frame_lane(4)});
  rig.Axes head=rig.facing(frame_lane(3),frame_lane(4));
  arm.M gear=arm.placed_body(1,eye,body);
  rig.Vec endpoint=if(custom_wrist!=0){pose_vec(1,0,0)}else{rig.add(pose_vec(0,0,12),rig.v(0.068,0.154,0.077))};
- i32 choice=pose_contact(stock,if(stock!=0){options_contact}else{if(options_contact==0){0}else{1}},arm.strength(frame_lane(8)),frame_lane(15));
+ i32 option=if(options_contact==3){if(scene.avatar_station_value(0)!=0.0){2}else{1}}else{options_contact};
+ i32 contact_mode=pose_contact(stock,if(stock!=0){option}else{if(option==0){0}else{1}},arm.strength(frame_lane(8)),frame_lane(15));
+ i32 choice=if(contact_mode==0&&options_contact==3){3}else{contact_mode};
  bool known=false;
- if(stock!=0){known=pose_io.select_contact(choice)!=0;};
+ if(stock!=0){known=pose_select_contact(choice);};
  if(stock!=0){
   pose_write(0,0,arm.placed_body(0,eye,body));
   i32 neck=joint_index(2,0);
@@ -1065,18 +1163,49 @@ i32(i32,i32,i32,i32,i32,i32) suit_solve=fn(stock,options_contact,custom_wrist,cu
   pose_write(2,suit_pose_binding(2,0,0)/16,gear);
   pose_write(2,suit_pose_binding(2,0,1)/16,arm.placed_body(1,eye,head));
  };
- pose_equip(gear);
- if(stock==0){known=pose_io.select_contact(choice)!=0;};
- Contact c=pose_contact_data(known,core.float_to_sint_trunc<i32>(frame_lane(20)));
+ PoseControl left_control=pose_control(gear,0);PoseControl right_control=pose_control(gear,1);
+ plume_after_pose=pose_equip(gear,left_control.mount,right_control.mount);
+ if(stock==0){known=pose_select_contact(choice);};
+ Contact c=pose_contact_data(known,core.float_to_sint_trunc<i32>(frame_lane(20)),choice);
  publish_head(0,head.forward);
  if(stock!=0){
-  i32 left=solve_stock_arm(0,body,head,gear,c,known,endpoint,custom_forward!=0,observe);
-  i32 right=solve_stock_arm(1,body,head,gear,c,known,endpoint,custom_forward!=0,observe);
+  i32 left=solve_stock_arm(0,body,head,gear,c,known,endpoint,custom_forward!=0,observe,&left_control);
+  i32 right=solve_stock_arm(1,body,head,gear,c,known,endpoint,custom_forward!=0,observe,&right_control);
   left*2+right*4
  }else{
-  i32 left=solve_procedural_arm(0,body,head,gear,c,known,endpoint,custom_forward!=0,eye,observe);
-  i32 right=solve_procedural_arm(1,body,head,gear,c,known,endpoint,custom_forward!=0,eye,observe);
+  i32 left=solve_procedural_arm(0,body,head,gear,c,known,endpoint,custom_forward!=0,eye,observe,&left_control);
+  i32 right=solve_procedural_arm(1,body,head,gear,c,known,endpoint,custom_forward!=0,eye,observe,&right_control);
   if(known||left!=0||right!=0){1}else{0}
  }
+};
+i32(i32,i32,i32,i32,i32,i32) suit_solve=fn(stock,contact,wrist,forward,count,diagnostic){
+ native_rig_frame=0;
+ evaluate_pose(stock,contact,wrist,forward,count,diagnostic)
+};
+i32(i32,i32) suit_solve_observed=fn(stock,rebase){
+ native_rig_frame=if((rebase&1)!=0){2}else{1};
+ i32 result=evaluate_pose(stock,3,0,0,38,0);
+ native_rig_frame=0;
+ result
+};
+i32(i32,i32,i32) suit_seat_observed=fn(third,transfer,stock){
+ suit_seat_mode(third,transfer,stock,scene.visual_record_value(32))
+};
+f64(i32,i32) native_suit_eye=fn(native_flags,lane){
+ scene.visual_record_value(38+lane)-(if((native_flags&1)!=0){scene.visual_record_value(lane)}else{0.0})
+};
+f64(i32,i32) native_suit_earth=fn(enabled,lane){if(enabled!=0){scene.visual_record_value(49+lane)}else{0.0}};
+unit(i32,i32,i32,i32,i32,i32,f64,f64,f64,f64,f64,f64,f64) suit_snap_observed=
+ fn(slot,stock,native_flags,world_passes,shadow,solve_flags,ox,oy,near,far,sx,sy,sz){
+ i32 third=if((native_flags&2)!=0){1}else{0};
+ i32 transfer=if((native_flags&4)!=0){1}else{0};
+ i32 hand=if(stock==0&&(solve_flags&1)!=0){1}else{0};
+ i32 station=if((world_passes&512)!=0){1}else{0};
+ i32 earth=if((world_passes&1024)!=0){1}else{0};
+ suit_snap_view(slot,suit_seat_observed(third,transfer,stock),stock,station,shadow,earth,third,hand,
+  native_suit_eye(native_flags,0),native_suit_eye(native_flags,1),native_suit_eye(native_flags,2),
+  scene.visual_record_value(41),scene.visual_record_value(42),ox,oy,scene.visual_record_value(46),scene.visual_record_value(47),
+  near,far,sx,sy,sz,core.sint_to_float<f64>(suit_grip_lane(stock,solve_flags,0)),core.sint_to_float<f64>(suit_grip_lane(stock,solve_flags,1)),
+  native_suit_earth(earth,0),native_suit_earth(earth,1),native_suit_earth(earth,2),native_suit_earth(earth,3));
 };
 %%end

@@ -77,6 +77,7 @@ unit(i32) audio_sample=fn(continuous_relay){group(0,8);group(8,11);group(11,19);
  f64 gain=0.0;if(continuous_relay==1&&!muted&&world.network_route(2)==2&&world.relay_effects(4)==1.0&&world.relay_effects(3)==1.0){gain=cap(world.relay_effects(12));};
  device.continuous(gain);
 };
+unit() audio_sample_orbital=fn{audio_sample(1);};
 i32(i32,f64,i32) audio_buffer_length=fn(k,r,l){synth.length(k,r,l)};
 unit(i32,i32,f64) audio_buffer_chunk=fn(k,o,r){synth.generate(k,o,r);};
 unit(i32,i32,i32,f64) fill_pcm=fn(cue_kind,offset,end,rate){if(offset<end){synth.generate(cue_kind,offset,rate);fill_pcm(cue_kind,offset+64,end,rate);};};
@@ -132,6 +133,16 @@ unit(i32,i32,i32,f64) audio_loop_plan=fn(running,live,cached,strength){
   if(choice>1){device_output.effect(2,0,0.0);};
   device_output.effect(3,0,audio_arc_gain(strength));
  };
+};
+voice_output=extern wasm "native_audio_voice" {unit(i32,i32,f64,f64) effect;};
+i32(i32,i32,i32,i32,f64,f64) audio_voice_plan=fn(running,cached,haptic,cue_kind,contact,strength){
+ i32 choice=audio_output(5,running,haptic,0,0.0);
+ if(choice==0){0}else{
+  if(audio_output(9,cached,0,0,0.0)!=0){voice_output.effect(0,cue_kind,0.0,0.0);};
+  voice_output.effect(1,cue_kind,audio_gain(strength,contact),audio_playback(strength));
+  if(choice==2){voice_output.effect(2,cue_kind,strength,0.0);};
+  1
+ }
 };
 audio_event=extern wasm "audio_event" {i32(i32) unit_at;};
 i32(i32,i32,i32,f64) audio_unlock=fn(length,trusted,repeat,activation){

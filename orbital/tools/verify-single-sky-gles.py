@@ -1,0 +1,206 @@
+"""Run the exact shaders of the isolated WOSY-first sky in OpenGL ES."""
+from pathlib import Path
+import sys
+
+package = Path(sys.argv[1]).resolve()
+driver = Path(__file__).with_name("render-rack-material-proof.py").read_text().split("root,atlas=map",1)[0]
+driver = driver.replace("W=H=32", "W,H=384,720")
+driver = driver.replace("void glUniform3f", "void glUniform2f(I,float,float);void glUniform4f(I,float,float,float,float);void glUniform3f")
+exec(driver)
+
+def link(fragment):
+    p = G.glCreateProgram()
+    G.glAttachShader(p, shader(0x8b31, (package / "sky-vertex.glsl").read_bytes()))
+    G.glAttachShader(p, shader(0x8b30, fragment))
+    G.glLinkProgram(p)
+    check("Program", p, 0x8b82)
+    return p
+
+celestial = (package / "earth.jpg").is_file()
+if celestial:
+    for unit, asset, mode, layout in ((1, "earth.jpg", "RGB", 6407), (9, "moon-relief.webp", "RGBA", 6408)):
+        image = np.ascontiguousarray(np.asarray(Image.open(package / asset).convert(mode)).copy())
+        tex = f.new("U*")
+        G.glGenTextures(1, tex)
+        G.glActiveTexture(33984 + unit)
+        G.glBindTexture(3553, tex[0])
+        G.glTexImage2D(3553, 0, layout, image.shape[1], image.shape[0], 0, layout, 5121, f.from_buffer(image))
+        G.glTexParameteri(3553, 10240, 9729)
+        G.glTexParameteri(3553, 10241, 9729)
+        G.glTexParameteri(3553, 10243, 33071)
+        assert not G.glGetError()
+
+def render(program, camera, width=W, height=H):
+    G.glUseProgram(program)
+    G.glViewport(0, 0, width, height)
+    G.glUniform2f(G.glGetUniformLocation(program, b"rasterSize"), width, height)
+    G.glUniform3f(G.glGetUniformLocation(program, b"camera"), *camera)
+    if celestial:
+        G.glUniform4f(G.glGetUniformLocation(program, b"globe"), -.57, -.66, -.48, .78)
+        G.glUniform1f(G.glGetUniformLocation(program, b"earthAngle"), .2)
+        G.glUniform1i(G.glGetUniformLocation(program, b"earthMap"), 1)
+        G.glUniform1i(G.glGetUniformLocation(program, b"moonMap"), 9)
+    G.glDrawArrays(4, 0, 3)
+    rgb = np.empty((height, width, 4), np.uint8)
+    G.glReadPixels(0, 0, width, height, 0x1908, 0x1401, f.from_buffer(rgb))
+    assert not G.glGetError()
+    return rgb[:, :, :3]
+
+fragment = (package / "sky-fragment.glsl").read_text()
+fixed = fragment.replace("gl_FragCoord.xy/rasterSize", "gl_FragCoord.xy/vec2(384.,720.)").replace("rasterSize.y/rasterSize.x","1.875")
+actual, oracle = link(fragment.encode()), link(fixed.encode())
+for camera in ((1.18, .605, .82), (1.18, .605, .29), (4.1, .605, 1.45)):
+    pixels = render(actual, camera)
+    expected = render(oracle, camera)
+    delta = np.abs(pixels.astype(int) - expected.astype(int))
+    assert np.quantile(delta, .999) <= 2, delta.max()
+    assert np.percentile(pixels, 99) > 60, "shader cannot pass as a blank background"
+# Looking backwards reverses elevation as well as adding pi to azimuth.
+# The previous off-axis smoke test could pass on stars alone.
+if not celestial:
+    front_sky = render(actual, (1.18, .605, .82))
+    opposite_sky = render(actual, (1.18 + np.pi, -.605, .82))
+    assert np.median(opposite_sky) > 10, "opposite view must contain a visible galactic band"
+    assert front_sky.mean() > 1.5 * opposite_sky.mean(), "rear bank should be subordinate to the front"
+    opposite_expected = render(oracle, (1.18 + np.pi, -.605, .82))
+    assert np.quantile(np.abs(opposite_sky.astype(int) - opposite_expected.astype(int)), .999) <= 2
+    print("PASS exact reverse-facing procedural nebula remains visible and less dense than the front")
+scaled = render(actual,(1.18,.605,.82),320,600)
+assert scaled.shape == (600,320,3) and np.percentile(scaled,99)>60
+print("PASS exact packaged procedural GLSL in EGL at two sizes, including forward, zoom and rear views")
+if celestial:
+    assert np.percentile(render(actual, (2.6,-.70,.82)), 90) > 15, "real globe pass must reach EGL"
+    print("PASS authored Moon/Earth textures and exact celestial shader are rendered in EGL")
+
+if (package / "station-vertex.glsl").exists():
+    station = G.glCreateProgram()
+    G.glAttachShader(station, shader(0x8b31, (package / "station-vertex.glsl").read_bytes()))
+    G.glAttachShader(station, shader(0x8b30, (package / "station-fragment.glsl").read_bytes()))
+    G.glLinkProgram(station)
+    check("Program", station, 0x8b82)
+    for field in (b"eye", b"viewAngles", b"rasterSize", b"viewField"):
+        assert G.glGetUniformLocation(station, field) >= 0
+    print("PASS exact packaged station shaders compile and link in EGL")
+
+    # Exercise material and hit-mask branches with the exact packaged fragment.
+    # The synthetic test quad supplies known coordinates and material tags;
+    # uploaded station mesh contents are verified by the independent WOSY test.
+    proof = G.glCreateProgram()
+    G.glAttachShader(proof, shader(0x8b31, b"""#version 300 es
+precision highp float;
+uniform float demoTag;
+out vec3 color;
+out vec2 material;
+out vec3 world;
+void main(){
+ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+ gl_Position=vec4(p*2.-1.,0.,1.);
+ world=vec3(p-.5,-2.);
+ color=vec3(.32,.33,.34);
+ material=vec2(.85,demoTag);
+}
+"""))
+    G.glAttachShader(proof, shader(0x8b30, (package / "station-fragment.glsl").read_bytes()))
+    G.glLinkProgram(proof)
+    check("Program", proof, 0x8b82)
+
+    def metal(enabled, tag, centered, cargo=0):
+        size = 160
+        G.glUseProgram(proof)
+        G.glViewport(0, 0, size, size)
+        u = lambda k: G.glGetUniformLocation(proof, k)
+        G.glUniform3f(u(b"eye"), 0., 0., 0.)
+        G.glUniform2f(u(b"targetReceipt"), enabled, .0002)
+        q = 0. if centered else .7
+        G.glUniform3f(u(b"targetLow"), q-.13, -.12, -2.01)
+        G.glUniform3f(u(b"targetHigh"), q+.13, .12, -1.99)
+        G.glUniform3f(u(b"targetTags"), .6205, .6205, .6205)
+        G.glUniform1f(u(b"demoTag"), tag)
+        G.glUniform1i(u(b"cargoControl"), cargo)
+        G.glDrawArrays(4, 0, 3)
+        pixels = np.empty((size, size, 4), dtype=np.uint8)
+        G.glReadPixels(0, 0, size, size, 0x1908, 0x1401, f.from_buffer(pixels))
+        assert not G.glGetError()
+        return pixels[:, :, :3]
+
+    idle = metal(0., .6205, True)
+    hit = metal(1., .6205, True)
+    assert np.array_equal(idle, metal(1., .6205, False))
+    assert np.array_equal(metal(0., .62, True), metal(1., .62, True))
+    assert int(hit[80,80,2])-int(idle[80,80,2]) >= 95
+    assert np.array_equal(hit[:30], idle[:30])
+    assert np.std(idle[30:-30,30:-30,0]) > 1.
+    print("PASS near-surface metal texture and one blue cue only inside real world-space bounds and matching material")
+    for tag, selected, different in ((1.23,4202,4201),(1.20,4201,4202),(1.21,4201,4202),(1.22,4201,4202)):
+        idle = metal(0.,tag,True)
+        assert np.array_equal(idle,metal(0.,tag,True,different))
+        active = metal(0.,tag,True,selected)
+        assert int(active[80,80,2])-int(idle[80,80,2])>=95
+    print("PASS shared bright-blue fragment expression for both real Kestrel controls and ordinary highlighted equipment")
+
+    flat = metal(0., .718, True)
+    skins = [metal(0., key, True) for key in (1.31, 1.32, 1.33, 1.37, 1.38, 1.39)]
+    for i, skin in enumerate(skins):
+        assert np.mean(np.any(skin != flat, axis=-1)) > .45
+        assert all(not np.array_equal(skin, other) for other in skins[:i])
+        assert np.std(skin[:, :, 0]) > 1.
+    for key in (1.31, 1.33, 1.37, 1.38, 1.39):
+        assert np.array_equal(metal(0., key, True), metal(1., key, True)), "decorative textures are never interaction targets"
+    print("PASS six distinct satellite surfaces and no false highlight on decorative panels")
+
+
+    if (package / "pressure-skin.jpg").exists():
+        white = np.full((4, 4, 3), 255, dtype=np.uint8)
+        G.glUseProgram(proof)
+        for unit, field in ((5, "pressureMap"), (6, "fasciaMap"), (7, "thermalMap")):
+            G.glUniform1i(G.glGetUniformLocation(proof, field.encode()), unit)
+        def material_map(unit, pixels):
+            id_ = f.new("U*")
+            G.glGenTextures(1, id_)
+            G.glActiveTexture(33984 + unit)
+            G.glBindTexture(3553, id_[0])
+            G.glTexImage2D(3553, 0, 6407, pixels.shape[1], pixels.shape[0], 0, 6407, 5121, f.from_buffer(pixels))
+            G.glTexParameteri(3553, 10240, 9729)
+            G.glTexParameteri(3553, 10241, 9729)
+            assert not G.glGetError()
+        for unit, path, tag in ((5, "pressure-skin.jpg", .752),(6, "cargo-fascia.jpg", .75625),(7, "thermal-panel.jpg", .18525)):
+            material_map(unit, white)
+            blank = metal(0., tag, True)
+            rgb = np.ascontiguousarray(np.array(Image.open(package / path).convert("RGB")))
+            assert rgb.shape[1]*3%4 == 0, "RGB unpack alignment"
+            material_map(unit, rgb)
+            actual_finish = metal(0., tag, True)
+            assert np.mean(np.any(actual_finish != blank, axis=-1)) > .5, path
+        print("PASS the real authored pressure-skin, cargo fascia and thermal textures change their selected hull finishes")
+
+if (package / "cartridge-vertex.glsl").exists():
+    cartridge = G.glCreateProgram()
+    G.glAttachShader(cartridge, shader(0x8b31, (package / "cartridge-vertex.glsl").read_bytes()))
+    G.glAttachShader(cartridge, shader(0x8b30, (package / "cartridge-fragment.glsl").read_bytes()))
+    G.glLinkProgram(cartridge)
+    check("Program", cartridge, 0x8b82)
+    for field in (b"center", b"dimensions", b"turn", b"depthClip", b"eye", b"viewAngles",
+                  b"optics", b"sun", b"reachable", b"fillLevel"):
+        assert G.glGetUniformLocation(cartridge, field) >= 0, field
+    print("PASS exact physical cartridge shaders and all original placement, fill and reach uniforms compile and link in EGL")
+
+if (package / "debris-vertex.glsl").exists():
+    debris = G.glCreateProgram()
+    G.glAttachShader(debris, shader(0x8b31, (package / "debris-vertex.glsl").read_bytes()))
+    G.glAttachShader(debris, shader(0x8b30, (package / "debris-fragment.glsl").read_bytes()))
+    G.glLinkProgram(debris)
+    check("Program", debris, 0x8b82)
+    for field in (b"center", b"bodyAxes", b"radius", b"depthClip", b"eye", b"viewAngles",
+                  b"optics", b"sun", b"reachable"):
+        assert G.glGetUniformLocation(debris, field) >= 0, field
+    print("PASS exact original Relay debris shader and all transformed mesh/cue uniforms compile and link in EGL")
+
+if (package / "power-vertex.glsl").exists():
+    power = G.glCreateProgram()
+    G.glAttachShader(power, shader(0x8b31, (package / "power-vertex.glsl").read_bytes()))
+    G.glAttachShader(power, shader(0x8b30, (package / "power-fragment.glsl").read_bytes()))
+    G.glLinkProgram(power)
+    check("Program", power, 0x8b82)
+    for field in (b"center", b"halfExtent", b"depthClip", b"eye", b"viewAngles", b"optics", b"sun", b"reachable"):
+        assert G.glGetUniformLocation(power, field) >= 0, field
+    print("PASS the actual Power module shaders compile and retain the same blue reach cue")

@@ -1,0 +1,4 @@
+set -eu
+clang --target=wasm32-wasi -c -Oz -x ir "$1" -o "$2/main.o"
+clang --target=wasm32-wasi -c -Oz -x ir "$4" -o "$2/runtime.o"
+wasm-ld --no-entry --allow-undefined --strip-all --export-memory --export=main --export=suit_solve_observed "$2/main.o" "$2/runtime.o" -o "$2/main"

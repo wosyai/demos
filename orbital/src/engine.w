@@ -1533,10 +1533,20 @@ compute.Hull(i32,i32) local_part=fn(nt_n,nt_i){
     if(nt_n==2&&nt_i==10&&!rock_relay.intact){compute.piece(0,0,0,0,0,0,0,0)}else{if(nt_n==2&&nt_i==compute.fixture_start(2)+2&&site_job[1]==2){compute.piece(nt_b.id,nt_b.style,nt_b.x,nt_b.y-95,nt_b.z,nt_b.hx,nt_b.hy,nt_b.hz)}else{if(nt_n==3&&nt_i==compute.fixture_start(3)+2&&site_job[2]==2){compute.piece(nt_b.id,nt_b.style,nt_b.x,nt_b.y-110,nt_b.z,nt_b.hx,nt_b.hy,nt_b.hz)}else{nt_b}}}
 };
 compute.Hull(i32,i32) part=fn(site,i){if(site==3&&i==8&&(power_stage==2||power_stage==3)){compute.piece(0,0,0,0,0,0,0,0)}else{compute.translate(site,local_part(site,i))}};
+# SOURCE: Constellation styles describe real engineering surfaces, not interaction state.
+unit(i32) compute_finish=fn(style){
+    if(style==1){paint(0.78,0.77,0.71,1.31);}
+    else{if(style==2){paint(0.65,0.68,0.66,1.32);}
+    else{if(style==3){paint(0.69,0.75,0.80,1.33);}
+    else{if(style>=4&&style<=6){hull_mat(3);}
+    else{if(style==7){paint(0.77,0.80,0.76,1.37);}
+    else{if(style==8){paint(0.052,0.146,0.38,1.38);}
+    else{if(style==9){paint(0.41,0.43,0.42,1.39);}else{hull_mat(0);};};};};};};};
+};
 unit(i32,i32) compute_mesh=fn(nt_n,nt_i){
     if(nt_n<=3){if(nt_i<compute.count(nt_n)){
         compute.Hull nt_b=part(nt_n,nt_i);
-        hull_mat(if(nt_b.style==8){5}else{if(nt_b.style>=4&&nt_b.style<=6){3}else{0}});
+        compute_finish(nt_b.style);
         if(nt_b.id!=0){box(metres(nt_b.x-nt_b.hx),metres(nt_b.y-nt_b.hy),metres(nt_b.z-nt_b.hz),metres(2*nt_b.hx),metres(2*nt_b.hy),metres(2*nt_b.hz));};
         compute_mesh(nt_n,nt_i+1);
     }else{compute_mesh(nt_n+1,0);};};
@@ -3509,11 +3519,15 @@ unit(f64,f64,i32) project_visual=fn(alpha,aspect,avatar){
     unsafe {host.visual(core.pointer_cast<*?u8>(&?presentation[0]),64);};
 };
 unit(f64,f64,f64,i32) project_viewport=fn(alpha,width,height,avatar){project_visual(alpha,width/height,avatar);};
+i32(f64,f64) globe_tiles_observe=fn(now,height){
+    if(globe.scan(now,height,presentation[49],presentation[50],presentation[51],presentation[52],presentation[48],
+        presentation[54],presentation[55],presentation[56],presentation[57],presentation[44],presentation[45],presentation[46],presentation[47])){1}else{0}
+};
+f64(i32) globe_tile_lane=fn(lane){globe.tile_lane(lane)};
 i32(f64,f64) globe_tiles=fn(now,height){
-    bool scanned=globe.scan(now,height,presentation[49],presentation[50],presentation[51],presentation[52],presentation[48],
-        presentation[54],presentation[55],presentation[56],presentation[57],presentation[44],presentation[45],presentation[46],presentation[47]);
+    i32 scanned=globe_tiles_observe(now,height);
     globe.publish();
-    if(scanned){1}else{0}
+    scanned
 };
 unit() reentry_shell=fn{entry_view.geometry();};
 f64 presentation_seconds=0.0;
@@ -3853,7 +3867,7 @@ struct copy ContextHit {i32 id;f32 x;f32 y;f32 z;f32 distance;}
 ContextHit(i32,ContextHit) context_find=fn(site,best){
     if(site>3){best}else{
         bool candidate=mounted_site==0||mounted_site==site;
-        i32 step=if(site==3&&mounted_site==3){if(power_stage==1){2}else{if(power_stage==0||power_stage==4){1}else{0}}}else{if(mounted_site!=0&&berth_refilled){1+site_job[core.int_extend<u64>(site-1)]}else{0}};
+        i32 step=if(site==3&&mounted_site==3&&berth_refilled){if(power_stage==1){2}else{if(power_stage==0||power_stage==4){1}else{0}}}else{if(mounted_site!=0&&berth_refilled){1+site_job[core.int_extend<u64>(site-1)]}else{0}};
         ContextHit found=best;
         if(candidate&&step>=0&&step<=2&&(site!=1||step==0||(step==1&&cooling_spare==2)||(step==2&&cooling_spare==3))){
             compute.Hull fixture=part(site,compute.fixture_start(site)+step);
@@ -4537,25 +4551,26 @@ unit(f64) advance_field_pose=fn(elapsed){
  avatar_kinematics.Vec grip_mounted=avatar_kinematics.add(left_control.offset,avatar_kinematics.transform_basis(left_control.right,left_control.up,left_control.depth,grip_model));
  avatar_kinematics.Vec at_rest=avatar_kinematics.add(origin,avatar_kinematics.transform_basis(suit_axes.right,suit_axes.up,control_depth,grip_mounted));
  i32 held_index=field_motion.held();
- i32 focus_id=if(field_can_grab()){
-   avatar_kinematics.Axes gaze=avatar_kinematics.facing(core.float_extend<f64>(yaw),core.float_extend<f64>(pitch));
-   avatar_kinematics.Vec eye_delta=avatar_kinematics.apollo_eye_delta(core.float_extend<f64>(body_yaw),core.float_extend<f64>(body_pitch),core.float_extend<f64>(yaw),core.float_extend<f64>(pitch));
-   avatar_kinematics.Vec field_eye=avatar_kinematics.add(origin,eye_delta);
-   field_find_focus(0,ambient.total,spacebody.v(field_eye.x,field_eye.y,field_eye.z),spacebody.v(gaze.forward.x,gaze.forward.y,gaze.forward.z))
- }else{0};
- i32 field_target=focus_id-8001;
+ i32 pending_index=field_motion.acquire_target();
+ bool left_field_held=held_index>=0&&field_motion.grip_sample(0,0)>0.0;
+ bool left_field_reaching=pending_index>=0&&field_motion.grip_sample(0,15)>0.0;
+ bool use_field=field_started&&(left_field_held||left_field_reaching);
+ i32 field_target=if(left_field_held){held_index}else{pending_index};
  bool power_held=power_part(0)==3.0;
  bool power_near=power_part(7)==304.0;
  bool cargo_held=cooling_spare==2;
  bool cargo_near=!cargo_held&&spare_reachable();
- bool use_field=field_started&&held_index<0&&field_target>=0&&field_target<13;
- bool held_now=cargo_held||power_held;
+ bool held_now=left_field_held||cargo_held||power_held;
  bool can_see=use_field||cargo_near||power_near;
- avatar_kinematics.Vec center=if(use_field){avatar_kinematics.v(field_motion.value(field_target,1),field_motion.value(field_target,2),field_motion.value(field_target,3))}
- else{if(cargo_held){coolant_hold_target(suit_axes)}else{if(cargo_near){avatar_kinematics.v(core.float_extend<f64>(cargo_drift_x),core.float_extend<f64>(cargo_drift_y),core.float_extend<f64>(cargo_drift_z))}else{if(power_held||power_near){avatar_kinematics.v(power_part(1),power_part(2),power_part(3))}else{at_rest}}}};
- f64 radius=if(use_field){field_motion.value(field_target,10)}else{if(cargo_near||cargo_held){0.11}else{0.0}};
- avatar_kinematics.Vec outward=avatar_kinematics.normalized(avatar_kinematics.sub(shoulder,center));
- avatar_kinematics.Vec actual_contact=avatar_kinematics.add(center,avatar_kinematics.mul(outward,radius));
+ avatar_kinematics.Vec center=if(cargo_held){coolant_hold_target(suit_axes)}else{if(cargo_near){avatar_kinematics.v(core.float_extend<f64>(cargo_drift_x),core.float_extend<f64>(cargo_drift_y),core.float_extend<f64>(cargo_drift_z))}else{if(power_held||power_near){avatar_kinematics.v(power_part(1),power_part(2),power_part(3))}else{at_rest}}};
+ f64 radius=if(cargo_near||cargo_held){0.11}else{0.0};
+ i32 grip_lane=if(left_field_held){1}else{9};
+ avatar_kinematics.Vec outward=if(use_field){
+  avatar_kinematics.v(field_motion.grip_sample(0,grip_lane+3),field_motion.grip_sample(0,grip_lane+4),field_motion.grip_sample(0,grip_lane+5))
+ }else{avatar_kinematics.normalized(avatar_kinematics.sub(shoulder,center))};
+ avatar_kinematics.Vec actual_contact=if(use_field){
+  avatar_kinematics.v(field_motion.grip_sample(0,grip_lane),field_motion.grip_sample(0,grip_lane+1),field_motion.grip_sample(0,grip_lane+2))
+ }else{avatar_kinematics.add(center,avatar_kinematics.mul(outward,radius))};
  f64 kg=if(use_field){field_motion.value(field_target,14)}else{if(cargo_held){8.0}else{if(power_held&&power_module.im>0.0){1.0/power_module.im}else{0.0}}};
  field_anim_state=object_animation.tick(field_anim_state,elapsed,false,shoulder,at_rest,elbow_pole,actor_front,actual_contact,outward,can_see,held_now,kg,field_anim_impact,field_anim_push);
  f64 suit_brace=if(wall_contact||mode==2){1.0}else{object_animation.leg_weight(field_anim_state)};
