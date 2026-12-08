@@ -1,6 +1,6 @@
 import './fixtures/browser-shader-fetch.mjs';
 import {ProceduralPose} from './fixtures/pose-observer.mjs';
-import {bindAvatarRig,nativeBoot,nativeBootMemoryRecords,nativeBootModule,nativeDocument} from '../web/browser-boundary.mjs';
+import {bindAvatarRig,bindSceneRenderPolicy,nativeBoot,nativeBootInterlinks,nativeBootMemoryRecords,nativeBootModule,nativeDocument,nativeWebGLPort} from '../web/browser-boundary.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -58,7 +58,7 @@ console.log(displayCases+' HUD invalidation/contact/signal cases');
 const STATUS={"FREE FLOAT":0,"DRIFT":1,"ANCHORED":2,"TAKING HOLD":3,"RELEASING":4,"THRUST":5,"HULL CONTACT":6};
 const imports=WebAssembly.Module.imports(wasm);
 const actual=imports.map(({module,name,kind})=>`${module}.${name}:${kind}`).sort();
-const orbitalImports=['orbital.avatar_rig:function','orbital.earth_tiles:function','orbital.entry_shell:function','orbital.entry_visual:function','orbital.frame:function','orbital.hands:function','orbital.hud_view:function','orbital.indexed:function','orbital.material_art:function','orbital.render_budget:function','orbital.sky_art:function','orbital.visual:function'];
+const orbitalImports=['orbital.avatar_rig:function','orbital.earth_tiles:function','orbital.entry_shell:function','orbital.frame:function','orbital.hands:function','orbital.hud_view:function','orbital.indexed:function','orbital.material_art:function','orbital.render_budget:function','orbital.sky_art:function','orbital.visual:function'];
 const procExit='wasi_snapshot_preview1.proc_exit:function';
 assert.deepEqual(actual,actual.includes(procExit)?[...orbitalImports,procExit]:orbitalImports,
  'expected the exact browser import contract (Orbital callbacks and optional WASI proc_exit)');
@@ -118,7 +118,6 @@ engine=new WebAssembly.Instance(wasm,{orbital:{
  render_budget(p,n){assert.equal(n,3);assert.equal(p%8,0);rendererPlan=new Float64Array(engine.memory.buffer,p,n).slice();},
  earth_tiles(p,n){assert.equal(n,19);assert.equal(p%8,0);earthTiles=new Float64Array(engine.memory.buffer,p,n).slice();},
  entry_shell(p,n){assert.equal(n,6144);entryMesh=read(p,n);},
- entry_visual(p,n){assert.equal(n,14);assert.equal(p%8,0);entrySample=new Float64Array(engine.memory.buffer,p,n).slice();},
  visual(p,n){assert.equal(n,64);assert.equal(p%8,0);visual=new Float64Array(engine.memory.buffer,p,n).slice();},
  frame(p,n){
   assert.equal(n,38);assert.equal(engine.scenery_motion(10),0);
@@ -557,6 +556,25 @@ assert.deepEqual([...state.slice(33,35)],[0,0],'manual propulsion remains disabl
 engine.reentry_shell();
 assert.equal(createHash('sha256').update(Buffer.from(entryMesh.buffer)).digest('hex'),'f52c86520012c4ec26aca723657e3d117e1c8d0b746d98f21aca6fbed37398a2',
  'reentry shell retains the exact prior winding and all F32 vertex lanes');
+const renderModule=new WebAssembly.Module(readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??
+ new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url)));
+const render=await bindSceneRenderPolicy(renderModule,"",globalThis,nativeBootInterlinks(document,renderModule,17,new Map([[0,engine]])));
+const submitted=[];
+const renderContext=new Proxy({DEPTH_WRITEMASK:2930,CULL_FACE:2884}, {get(target,name){
+ return name in target?target[name]:(...args)=>{
+  submitted.push([name,...args]);
+  if(name==="getUniformLocation")return args[1];
+  if(name==="getParameter"||name==="isEnabled")return 1;
+ };
+}});
+const entryPort=nativeWebGLPort(renderContext,"plasma",[],["plasma-vao"]);
+const send=(fn,...args)=>render.withNativePort(entryPort,fn,...args);
+send(render.effectLocations,0);
+submitted.length=0;
+let comparedHotFrames=0;
+function captureReentry(){
+ entrySample=engine.reentry_visual()?Float64Array.from({length:14},(_,lane)=>engine.reentry_record_value(lane)):undefined;
+}
 function checkEntryPresentation(){
  const q=visualOf(.4,390/844);
  assert.ok(Math.abs(q[52]-6371000/(6371000+q[28]))<1e-13,'actual reentry trajectory uses physical radius');
@@ -564,8 +582,23 @@ function checkEntryPresentation(){
  const warm=heat>.01;
  assert.equal(q[58],heat);assert.equal(q[59],Number(warm&&load<1));
  entrySample=undefined;
- engine.reentry_visual();
- if(!warm){assert.equal(entrySample,undefined);return;}
+ captureReentry();
+ if(!warm){
+  assert.equal(entrySample,undefined);
+  send(render.reentryObserved,1536);
+  assert.deepEqual(submitted,[]);
+  return;
+ }
+ for(const zoom of [1,1.25,2.75]){
+  render.lensApply(zoom);
+  const lanes=Float64Array.from([...entrySample,...q.slice(54,58),q[44]*zoom,q[45]*zoom,...q.slice(46,48)]);
+  render.withNumericRecord(lanes,send,render.effectFrame,0,1536,22);
+  const expected=submitted.splice(0);
+  assert(expected.some(entry=>entry[0]==="drawArrays"));
+  send(render.reentryObserved,1536);
+  assert.deepEqual(submitted.splice(0),expected);
+  comparedHotFrames++;
+ }
  const span=Math.hypot(x,z),ux=span>.05?-z/span:1,uz=span>.05?x/span:0;
  const old=[q[0]-q[38],q[1]-q[39]-.58,q[2]-q[40],x,y,z,ux,0,uz,y*uz,z*ux-x*uz,-y*ux,heat,load<1?(hotPauseChecked?46.656:46.655):q[37]*.17];
  assert.ok(entrySample.every((n,i)=>Math.abs(n-old[i])<2e-12));
@@ -581,16 +614,16 @@ for(;flightTicks<2200&&engine.entry_flow(4)<1;flightTicks++){
   hotPauseChecked=true;
   const fraction=engine.input_advance(60_000,2);
   const before=Array.from(visualOf(fraction,390/844));
-  engine.reentry_visual();const hot=Array.from(entrySample);
+  captureReentry();const hot=Array.from(entrySample);
   assert.ok(Math.abs(hot.at(-1)-46.655)<2e-12,'visual clock uses full active time, not physics cap or paused duration');
   assert.ok(engine.draw_plan(301,390,844,1,1)>0);
   assert.equal(engine.draw_plan(301,390,844,1,1),0,'unchanged hot paused view is reusable');
   visualOf(fraction,844/390);
   assert.ok(engine.draw_plan(302,844,390,1,1)>0,'paused resource/resize invalidation still renders');
-  engine.reentry_visual();assert.deepEqual(Array.from(entrySample),hot,'hot resize retains the same phase');
+  captureReentry();assert.deepEqual(Array.from(entrySample),hot,'hot resize retains the same phase');
   assert.deepEqual(Array.from(visualOf(fraction,390/844)),before);
   engine.input_advance(1,1);visualOf(fraction,390/844);
-  engine.reentry_visual();assert.ok(Math.abs(entrySample.at(-1)-hot.at(-1)-.001)<2e-12,'resume advances heat by active elapsed time only');
+  captureReentry();assert.ok(Math.abs(entrySample.at(-1)-hot.at(-1)-.001)<2e-12,'resume advances heat by active elapsed time only');
  }
  if(heat>.08&&!onset){onset=state[28];hudIs('Entry heating',false);}
  lastHeatLoad=load;lastAltitude=state[28];peakAirSpeed=Math.max(peakAirSpeed,speed);
@@ -600,6 +633,8 @@ assert.ok(onset>95000&&onset<105000,'visible plasma only appears deeper than the
 assert.ok(flightTicks>800&&flightTicks<1400&&engine.entry_flow(4)===1&&state[28]>72000&&state[28]<87000);
 assert.ok(engine.entry_flow(5)<peakAirSpeed-25,'denser airflow causes observable deceleration before terminal');
 hudIs('Suit lost',false);checkEntryPresentation();
+assert(comparedHotFrames>=15);
+console.log('PASS exact live reentry WebGL commands',comparedHotFrames);
 const end=[...state.slice(0,3),state[28],state[37]];
 for(let i=0;i<30;i++){step(4|64);assert.deepEqual([...state.slice(0,3),state[28],state[37]],end);}
 

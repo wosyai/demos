@@ -910,10 +910,12 @@ export function nativeEffectGraphics(gl,program,pipelines,policy){
   policy.withNativePort(nativeWebGLPort(gl,null,[],resources),policy.fxMesh,role,+!!vertices,+!!indices);
   return {vao,count:indices?.length??0};
  }
- return {mesh,bind(role,initialMesh){
+ return {mesh,bind(role,initialMesh,observe){
   const shader=pipelines.create(role,program),resources=[];
-  const port=nativeWebGLPort(gl,shader.p,[],resources), record=new Float64Array(policy.effectInputWidth(role));
+  const port=nativeWebGLPort(gl,shader.p,[],resources);
   policy.withNativePort(port,policy.effectLocations,role);
+  if(observe)return ()=>{resources[0]=initialMesh.vao;policy.withNativePort(port,observe,initialMesh.count);};
+  const record=new Float64Array(policy.effectInputWidth(role));
   return (prepare,fields,auxiliary,entry=initialMesh)=>{
    if(!entry)return;
    let width=0;

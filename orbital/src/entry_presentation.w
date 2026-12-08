@@ -1,7 +1,6 @@
 %%start
 bridge = extern wasm "orbital" {
     unsafe unit(*?u8,i32) entry_shell;
-    unsafe unit(*?u8,i32) entry_visual;
 };
 math = namespace orbital "presentation.w";
 f32[3][9] sections=[
@@ -43,6 +42,9 @@ unit(f64,f64,f64,f64,f64,f64,f64,f64) frame=fn(ox,oy,oz,x,y,z,heat,clock){
     sample[6]=ux; sample[7]=0.0; sample[8]=uz;
     sample[9]=y*uz; sample[10]=z*ux-x*uz; sample[11]=-y*ux;
     sample[12]=heat; sample[13]=clock;
-    unsafe {bridge.entry_visual(core.pointer_cast<*?u8>(&?sample[0]),14);};
+
+};
+f64(i32) value=fn(index){
+    if(index>=0&&index<14){sample[core.int_extend<u64>(index)]}else{0.0}
 };
 %%end

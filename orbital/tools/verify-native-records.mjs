@@ -15,7 +15,7 @@ records.attach(memory);
 const rules={
  avatar_rig:[0,Float64Array,28,false],material_art:[1,Float64Array,132,false],sky_art:[2,Float64Array,37,false],
  hud_view:[3,Float64Array,23,true],render_budget:[4,Float64Array,3,false],earth_tiles:[5,Float64Array,19,false],
- entry_shell:[6,Float32Array,6144,false],entry_visual:[7,Float64Array,14,false],visual:[8,Float64Array,64,true],frame:[9,Float32Array,38,true]
+ entry_shell:[6,Float32Array,6144,false],visual:[7,Float64Array,64,true],frame:[8,Float32Array,38,true]
 };
 assert.deepEqual(Object.keys(records.imports),Object.keys(rules));
 for(const [name,[id,Type,count,stable]] of Object.entries(rules)){
@@ -38,16 +38,16 @@ const rawView=new Float64Array(memory.buffer,32,64);
 for(let index=0;index<rawView.length;index++)rawView[index]=index+0.25;
 records.imports.visual(32,64);
 for(const [window,[first,extent]] of [[0,38],[38,3],[44,2],[46,2],[49,4],[54,4]].entries()){
- const slice=records.view(8,window);
- assert.equal(slice.buffer,records.retained(8).buffer);
+ const slice=records.view(7,window);
+ assert.equal(slice.buffer,records.retained(7).buffer);
  assert.equal(slice.length,extent);assert.equal(slice[0],first+0.25);
 }
 assert.equal(records.view(3,0).length,15);
-assert.throws(()=>records.view(8,6),/Invalid native memory record window/);
+assert.throws(()=>records.view(7,6),/Invalid native memory record window/);
 memory.grow(1);
 const newFrame=new Float32Array(memory.buffer,32,38);newFrame[0]=82.5;
 records.imports.frame(32,38);
-assert.equal(records.retained(9)[0],82.5);
+assert.equal(records.retained(8)[0],82.5);
 const alternative=nativeMemoryRecords([["axis_points",0,-1,0]],(slot,array)=>{
  assert.equal(slot,0);assert.deepEqual([...array],[2,4,8]);
 });
@@ -56,7 +56,7 @@ new Float32Array(memory.buffer,64,3).set([2,4,8]);
 alternative.imports.axis_points(64,3);
 assert.throws(()=>nativeMemoryRecords([["bad",7,1,0]],()=>{}),/Unknown native memory record type/);
 assert.throws(()=>nativeMemoryRecords([["same",0,1,0],["same",0,1,0]],()=>{}),/Invalid native memory record descriptor/);
-console.log("PASS ten authored memory record descriptors, retained identity, memory growth, independent differently shaped record and rejection of mismatched descriptors.");
+console.log("PASS nine authored memory record descriptors, retained identity, memory growth, independent differently shaped record and rejection of mismatched descriptors.");
 
 if(process.argv[3]){
  const actual=new WebAssembly.Module(readFileSync(process.argv[3]));
@@ -66,8 +66,8 @@ if(process.argv[3]){
  actualPort.attach(game.memory);
  game._start();game.select_deck(1);
  game.celestial_profile();game.material_profile();game.quality_plan(800,600,1,0);game.project_viewport(1,800,600,0);game.hud_view();
- assert.deepEqual([...products.keys()],[2,1,4,8,3]);
+ assert.deepEqual([...products.keys()],[2,1,4,7,3]);
  assert.deepEqual([...products.values()].map(row=>row.length),[37,132,3,64,23]);
- assert.equal(actualPort.view(8,0).length,38);
+ assert.equal(actualPort.view(7,0).length,38);
  console.log("PASS exact engine typed records cross the real opening receiver ABI");
 }

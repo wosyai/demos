@@ -534,7 +534,25 @@ i32(i32,i32,i32) scene_pick=fn(active,equipment_target,world_target){
 i32 shown_slot=0;
 i32 pending_slot=0;
 bool frame_visible=false;
-scene_runtime=extern wasm "render_scene_engine" {f64(i32) visual_record_value;};
+scene_runtime=extern wasm "render_scene_engine" {
+ f64(i32) visual_record_value;
+ i32() reentry_visual;
+ f64(i32) reentry_record_value;
+};
+unit(i32) scene_reentry_observed=fn(count){
+ if(scene_runtime.reentry_visual()!=0){
+  f64 zoom=scene_lens_value();
+  scene_fx_reentry(scene_runtime.reentry_record_value(0),scene_runtime.reentry_record_value(1),scene_runtime.reentry_record_value(2),
+   scene_runtime.reentry_record_value(3),scene_runtime.reentry_record_value(4),scene_runtime.reentry_record_value(5),
+   scene_runtime.reentry_record_value(6),scene_runtime.reentry_record_value(7),scene_runtime.reentry_record_value(8),
+   scene_runtime.reentry_record_value(9),scene_runtime.reentry_record_value(10),scene_runtime.reentry_record_value(11),
+   scene_runtime.reentry_record_value(12),scene_runtime.reentry_record_value(13),
+   scene_runtime.visual_record_value(54),scene_runtime.visual_record_value(55),scene_runtime.visual_record_value(56),scene_runtime.visual_record_value(57),
+   scene_runtime.visual_record_value(44)*zoom,scene_runtime.visual_record_value(45)*zoom,
+   scene_runtime.visual_record_value(46),scene_runtime.visual_record_value(47));
+  scene_effect_commands(0,count);
+ };
+};
 render_record=extern wasm "native_numeric_record" {f64(i32) float_at;};
 i32() scene_equipment_record_id=fn{core.float_to_sint_trunc<i32>(render_record.float_at(8))};
 i32(i32,i32) scene_pick_record=fn(active,world_target){

@@ -3510,13 +3510,15 @@ i32(f64,f64) globe_tiles=fn(now,height){
 };
 unit() reentry_shell=fn{entry_view.geometry();};
 f64 presentation_seconds=0.0;
-unit() reentry_visual=fn{
+i32() reentry_visual=fn{
     if(presentation[58]>0.01){
         f64 phase=if(presentation[59]==1.0){presentation_seconds}else{presentation[37]*0.17};
         entry_view.frame(presentation[0]-presentation[38],presentation[1]-presentation[39],presentation[2]-presentation[40],
             core.float_extend<f64>(flow_x),core.float_extend<f64>(flow_y),core.float_extend<f64>(flow_z),presentation[58],phase);
-    };
+        1
+    }else{0}
 };
+f64(i32) reentry_record_value=fn(index){entry_view.value(index)};
 f64 pending_time=0.0;
 bool did_tick=false;
 f64 frame_end_ms=0.0;

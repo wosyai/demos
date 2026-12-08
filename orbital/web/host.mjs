@@ -130,7 +130,7 @@ function configureShadow(){
   return 1;
  });
 }
-let visual=null,tileRow=null,entryMesh=null,entrySample=null,renderPlan=null,hudRow=null;
+let visual=null,tileRow=null,entryMesh=null,renderPlan=null,hudRow=null;
 const invalidate=(event=1)=>sceneRender?.epoch(event);
 let scene,space,skyCopy,depth,shadowFbo,shadowTexture,earthTexture,moonTexture,surfaceTexture,engine,initializeEngine,active=false, frame=null;
 let apolloBody=null,apolloModelActive=false, spacecraftArt=null;
@@ -253,10 +253,10 @@ function updateFlightMarkers(){
 let powerArt=null;
 let glow=null,relayDebris=null,relayPose=null,relaySparks=null,relayFx=null;
 function relayAssetReady(){return menuPolicy?.relay_asset_ready()??0;}
-function submitEffectMesh(role,vertices,count=sceneRender.drawRecords(role,vertices.length)){
+function submitEffectMesh(role,vertices,count=sceneRender.drawRecords(role,vertices.length),observe){
  const data=nativeEffects.mesh(role,vertices);
  data.count=count;
- return nativeEffects.bind(role,data);
+ return nativeEffects.bind(role,data,observe);
 }
 function requestRelayAsset(event=1,fact=0){
  if(flightFailed())return;
@@ -546,9 +546,8 @@ function render(alpha) {
     break;
    }
    case 18:{
-    if(!glow){engine.reentry_shell();glow=submitEffectMesh(0,entryMesh);}
-    engine.reentry_visual();
-    glow(null,[entrySample.subarray(0,14),renderBasis,optics,roll]);
+    if(!glow){engine.reentry_shell();glow=submitEffectMesh(0,entryMesh,undefined,sceneRender.reentryObserved);}
+    glow();
     break;
    }
   }
@@ -1002,11 +1001,11 @@ try{
  modules.checked(1);modules.checked(0);
  const receiveRecord=[
   row=>{rigRow=row;},row=>{materialArt=row;},row=>{skyArt=row;},row=>{hudRow=row;},
-  row=>{renderPlan=row;},row=>{tileRow=row;},row=>{entryMesh=row;},row=>{entrySample=row;},
+  row=>{renderPlan=row;},row=>{tileRow=row;},row=>{entryMesh=row;},
   row=>{visual=row;},row=>{frame=row;}
  ];
  const recordPort=nativeBootMemoryRecords(document,(id,row)=>receiveRecord[id](row));
- [renderPose,renderEye,renderRoll,renderCenter,renderBasis]=[0,1,3,4,5].map(index=>recordPort.view(8,index));
+ [renderPose,renderEye,renderRoll,renderCenter,renderBasis]=[0,1,3,4,5].map(index=>recordPort.view(7,index));
  equipmentSource=recordPort.view(3,0);
  const transport=await nativeBootModule(document,await modules.module(0),0,new Map(),{
   orbital:{indexed:uploadIndexed,hands:()=>{},...recordPort.imports},

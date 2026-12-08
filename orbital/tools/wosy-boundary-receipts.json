@@ -395,12 +395,10 @@
   },
   "src/entry_presentation.w": {
     "declared": [
-      "bridge.entry_shell",
-      "bridge.entry_visual"
+      "bridge.entry_shell"
     ],
     "transfers": {
-      "bridge.entry_shell(core.pointer_cast<*?u8>(&?shell[0][0][0][0]),6144)": 1,
-      "bridge.entry_visual(core.pointer_cast<*?u8>(&?sample[0]),14)": 1
+      "bridge.entry_shell(core.pointer_cast<*?u8>(&?shell[0][0][0][0]),6144)": 1
     }
   },
   "src/globe_tiles.w": {

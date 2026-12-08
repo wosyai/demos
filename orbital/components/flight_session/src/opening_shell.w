@@ -129,11 +129,11 @@ unit(i32,i32) native_module_link_namespace=fn(consumer,index){
 # OWNERSHIP: Trusted synchronous record descriptors; same slots are read by the WOSY renderer.
 # OWNERSHIP: Fields are 0: native array element type (0 f32, 1 f64), 1: extent (-1 variable),
 # OWNERSHIP: 2: retained identity when later producers overwrite the same record.
-i32[10] opening_record_types=[1,1,1,1,1,1,0,1,1,0];
-i32[10] opening_record_extents=[-1,132,37,23,3,19,6144,14,64,38];
-i32[10] opening_record_stable=[0,0,0,1,0,0,0,0,1,1];
+i32[9] opening_record_types=[1,1,1,1,1,1,0,1,0];
+i32[9] opening_record_extents=[-1,132,37,23,3,19,6144,64,38];
+i32[9] opening_record_stable=[0,0,0,1,0,0,0,1,1];
 i32(i32,i32) opening_record_descriptor=fn(index,field){
- if(index==-1){10}else{if(index<0||index>=10){-1}else{
+ if(index==-1){9}else{if(index<0||index>=9){-1}else{
   u64 slot=core.int_extend<u64>(index);
   if(field==0){opening_record_types[slot]}else{if(field==1){opening_record_extents[slot]}else{if(field==2){opening_record_stable[slot]}else{-1}}}
  }}
@@ -142,7 +142,7 @@ i32(i32,i32) opening_record_descriptor=fn(index,field){
 i32[7] opening_window_fields=[0,38,44,46,49,54,0];
 i32[7] opening_window_sizes=[38,3,2,2,4,4,15];
 i32(i32,i32,i32) opening_record_window=fn(record,window,field){
- i32 index=if(record==8&&window>=0&&window<6){window}else{if(record==3&&window==0){6}else{-1}};
+ i32 index=if(record==7&&window>=0&&window<6){window}else{if(record==3&&window==0){6}else{-1}};
  if(index<0){-1}else{
   u64 slot=core.int_extend<u64>(index);
   if(field==0){opening_window_fields[slot]}else{if(field==1){opening_window_sizes[slot]}else{-1}}
@@ -156,9 +156,8 @@ unit(i32) opening_record_name=fn(index){
  if(index==4){opening_publish_asset_name("render_budget");};
  if(index==5){opening_publish_asset_name("earth_tiles");};
  if(index==6){opening_publish_asset_name("entry_shell");};
- if(index==7){opening_publish_asset_name("entry_visual");};
- if(index==8){opening_publish_asset_name("visual");};
- if(index==9){opening_publish_asset_name("frame");};
+ if(index==7){opening_publish_asset_name("visual");};
+ if(index==8){opening_publish_asset_name("frame");};
 };
 i32() opening_asset_count=fn{18};
 # OWNERSHIP: Download the route receipt first. The remainder is a concurrent
