@@ -702,7 +702,7 @@ function nativeReceiptScope(names){
 export async function bindSceneRenderPolicy(module,label="",environment=globalThis,links={},scope){
  let wasm,packet={},earthCss,style,cssAsset;
  const decoder=new TextDecoder("utf-8",{fatal:true});
- const receipts=nativeReceiptScope(["color_command","overlay_command","pick_command","replace_target","backdrop_binding","indexed_motion","indexed_ready","indexed_plan","selection_event","replace_surface","frame_prepare_effect","frame_prepare_result"]);
+ const receipts=nativeReceiptScope(["color_command","overlay_command","pick_command","replace_target","backdrop_binding","indexed_motion","indexed_ready","indexed_plan","selection_event","replace_surface","frame_prepare_effect","frame_prepare_result","frame_color_stage"]);
  const dispatch=nativeWebGLDispatch(scope),history=nativeUrlHistory(environment),numeric=nativeNumericRecord(),exchange=nativeBufferExchange();
  const contact=nativeNumericRecord("native_contact_record");
  const {exports}=await WebAssembly.instantiate(module,{...links,...dispatch.imports,...history.imports,...numeric.imports,...contact.imports,...exchange.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
@@ -738,6 +738,7 @@ export async function bindSceneRenderPolicy(module,label="",environment=globalTh
    try{return receipts.within("pick_command",draw,dispatch.withNativePort,port,produce,...args);}
    finally{dispatch.withNativePort(port,wasm.scene_pick_pass,...restore);}
   },
+  beginColor:(port,effects,...args)=>receipts.within("frame_color_stage",slot=>effects[slot](),dispatch.withNativePort,port,wasm.scene_color_begin,...args),
   executeColor:(passes,apple,body,pick,age,effect)=>receipts.within("color_command",effect,wasm.scene_render_color,passes,apple,body,pick,age),
   replaceShadow:(profile,replace)=>receipts.within("replace_target",replace,wasm.scene_shadow_replace,profile),
   executeOverlays:effect=>receipts.within("overlay_command",effect,wasm.scene_render_overlays),

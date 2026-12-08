@@ -10,6 +10,7 @@ browser=extern wasm "render_scene_browser" {
  unit(i32,i32) replace_surface;
  unit(i32,i32,i32) frame_prepare_effect;
  unit(i32,i32,i32,i32,i32) frame_prepare_result;
+ i32(i32) frame_color_stage;
  i32(i32,i32,i32) pick_command;
  unit() backdrop_binding;
  i32(i32,i32) replace_target;
@@ -829,6 +830,18 @@ bool backdrop_valid=false;
 i32() scene_rack_observed=fn{scene_rack_lights(0,scene_runtime.flight_record_value(37))};
 i32(i32,i32,i32,i32) scene_draw_observed=fn(w,h,body,sky){
  scene_runtime.draw_plan(scene_epoch(0),w,h,body,sky)
+};
+# OWNERSHIP: The host realizes the selected depth target or backdrop; WOSY controls when and in what order.
+i32(i32,i32,i32,i32,i32) scene_color_begin=fn(w,h,body,sky,passes){
+ if(scene_draw_observed(w,h,body,sky)==0){-2}else{
+  if((passes&1)!=0){scene_epoch(5);browser.frame_color_stage(0);};
+  i32 backdrop=browser.frame_color_stage(1);
+  if(backdrop<0){-1}else{
+   scene_main_depth();
+   browser.frame_color_stage(2);
+   backdrop
+  }
+ }
 };
 i32(i32,i32,i32) scene_sky=fn(plan,width,height){
  if(plan<0){backdrop_valid=false;0}else{

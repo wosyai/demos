@@ -142,8 +142,7 @@ const stickNodes=[element(6),element(7)];
 let lastPickCamera=null,pickEquipment=null;
 function invalidatePresentedPick(){if(sceneRender?.frame(2))invalidate();lastPickCamera=null;}
 function pickSlot(){
- const d=n=>new Float64Array(n);
- const q={depthClip:d(2),rect:{}};
+ const q={rect:{}};
  q.drawOccluder=()=>q.body.drawPresented(q.slot);
  return q;
 }
@@ -405,17 +404,7 @@ function render(alpha) {
  if(contactInk?.prepare(contactRows,canvas.clientWidth,canvas.clientHeight,scan))invalidate();
  const hullView={eye:camera.eye,basis:renderBasis,roll,optics};
  if(spacecraftArt.rackRedraw(eva,sceneRender.rackObserved(),hullView))invalidate();
- const draw=sceneRender.drawObserved(w,h,!!apolloBody,upgradedSky);
- if(draw===0)return;
- if(passes&1){
-   sceneRender.epoch(5);
-   const depthResources=depth.resources??=[null,null];
-   const depthPort=depth.nativePort??=nativeWebGLPort(gl,depth.p,[],depthResources);
-   depthResources[0]=shadowFbo;
-   sceneRender.withNativePort(depthPort,sceneRender.shadowPass,1,+detailed,shadowSize,w,h);
-   meshes(depth,eva);
-   sceneRender.withNativePort(depthPort,sceneRender.shadowPass,0,+detailed,shadowSize,w,h);
- }
+
  const bind=o=>{
   if(!o.viewPort){
    o.viewPort=nativeWebGLPort(gl,o.p);
@@ -423,17 +412,28 @@ function render(alpha) {
   }
   sceneRender.withNativePort(o.viewPort,sceneRender.cameraObserved,+eva);
  };
- const cachedBackdrop=bakeBackdrop(bind,w,h,photos);
- if(cachedBackdrop===null)return false;
- sceneRender.withNativePort(mainSurfacePort,sceneRender.mainDepth);bind(scene);
- bindEquipment(gl,scene,flightInputLive(),sceneRender);
- stationTextures[0]=shadowTexture;stationTextures[1]=surfaceTexture;
- if(!stationPort){
-  stationPort=nativeWebGLPort(gl,scene.p,[],stationTextures);
-  sceneRender.withNativePort(stationPort,sceneRender.stationLocations);
- }
- sceneRender.withNativePort(stationPort,sceneRender.stationObserved,...depthClip,+upgradedPractical,+upgradedSky,
-  passes,canPlay(),detailed,+stationFinish,+Boolean(body));
+ const cachedBackdrop=sceneRender.beginColor(mainSurfacePort,[
+  ()=>{
+   const resources=depth.resources??=[null,null];
+   const port=depth.nativePort??=nativeWebGLPort(gl,depth.p,[],resources);
+   resources[0]=shadowFbo;
+   sceneRender.withNativePort(port,sceneRender.shadowPass,1,+detailed,shadowSize,w,h);
+   meshes(depth,eva);
+   sceneRender.withNativePort(port,sceneRender.shadowPass,0,+detailed,shadowSize,w,h);
+  },
+  ()=>{const status=bakeBackdrop(bind,w,h,photos);return status===null?-1:Number(status);},
+  ()=>{
+   bind(scene);bindEquipment(gl,scene,flightInputLive(),sceneRender);
+   stationTextures[0]=shadowTexture;stationTextures[1]=surfaceTexture;
+   if(!stationPort){
+    stationPort=nativeWebGLPort(gl,scene.p,[],stationTextures);
+    sceneRender.withNativePort(stationPort,sceneRender.stationLocations);
+   }
+   sceneRender.withNativePort(stationPort,sceneRender.stationObserved,...depthClip,+upgradedPractical,+upgradedSky,
+    passes,canPlay(),detailed,+stationFinish,+Boolean(body));
+  }
+ ],w,h,!!apolloBody,upgradedSky,passes);
+ if(cachedBackdrop<0)return cachedBackdrop===-1?false:undefined;
  const grip=body?avatarRig.stationGripContact(rigRow):null;
  const drawSlot=sceneRender.nextSlot();
  const pick=sceneRender.pickObserved(active,!!engine.network_shape);
@@ -507,7 +507,6 @@ function render(alpha) {
    case 15:{
     const selected=sceneRender.capture(w,h),q=pickSlots[selected];
     q.w=w;q.h=h;q.eva=eva;q.body=body;q.slot=selected;
-    q.depthClip.set(depthClip);
     break;
    }
    case 16:{
@@ -1145,11 +1144,10 @@ function updateNetworkHud(){
 
 function updateNetworkVisor(){
  const bounds=canvas.getBoundingClientRect();
- const clip=lastPickCamera?.depthClip;
  inkWarning=warningPolicy?warningDocument.renderText(()=>{
   warningPose=null;
   const shown=warningPolicy.warning_observe_view(startup.flight_view_active(active,menuPaused(),1),Number(canPlay()),Number(!document.hidden),
-   Number(Boolean(clip)),clip?.[0]??0,clip?.[1]??0,bounds.height,bounds.left,bounds.top,bounds.width);
+   Number(Boolean(lastPickCamera)),sceneRender.presentedView(11),sceneRender.presentedView(12),bounds.height,bounds.left,bounds.top,bounds.width);
   if(!shown)return null;
   const [text,x,y,angle]=warningPose;return {label:warningDocument.stagedText(text),x,y,angle};
  }):null;

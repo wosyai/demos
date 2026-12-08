@@ -469,3 +469,27 @@ for(const assets of [0,1,3,7,15,31,63]){
  prepared++;
 }
 console.log(`PASS ${prepared} exact native pre-frame decisions with Earth, visor, hologram, cargo and scanner receipts in the same order`);
+
+const colorCalls=[];let admit=0;
+const colorPolicy=await bindFixture(frameModule,"",environment,{
+ render_scene_engine:{draw_plan:(epoch,w,h,body,sky)=>{colorCalls.push(["decide",w,h,body,sky]);return admit;}}
+});
+const mainPort={execute:(...args)=>colorCalls.push(["GPU",...args])};
+let colorCases=0;
+for(const allow of [0,1,31])for(const shadow of [0,1])for(const image of [-1,0,1])for(const resources of [0,1,3]){
+ admit=allow;
+ const result=colorPolicy.beginColor(mainPort,[
+  ()=>colorCalls.push(["shadow"]),()=>{colorCalls.push(["backdrop"]);return image;},
+  ()=>colorCalls.push(["bind"])
+ ],390,844,resources&1,(resources>>1)&1,shadow);
+ const expected=[["decide",390,844,resources&1,(resources>>1)&1]];
+ if(allow){
+  if(shadow)expected.push(["shadow"]);
+  expected.push(["backdrop"]);
+  if(image>=0)expected.push(["GPU",18,0,256,0,0,0],["GPU",11,0,2929,1,0,0],["bind"]);
+ }
+ assert.deepEqual(colorCalls.splice(0),expected);
+ assert.equal(result,allow?image:-2);
+ colorCases++;
+}
+console.log(`PASS ${colorCases} exact native color admissions including no-draw, resizing failure, shadow, depth and live/cached backdrop`);
