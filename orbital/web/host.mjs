@@ -300,9 +300,7 @@ function visorCanvasBounds(){
  return inkBounds;
 }
 function visorDisplay(width,height,show){
- return menuPolicy?.visor_display(active,canPlay(),show,engine.mission_message(),coarseShadow,engine.camera_mode(0),
-   engine.field_grip(2,0),engine.field_grip(0,0),engine.field_grip(1,0),width,height,
-   engine.interception_guidance(0),engine.debris_pose(0))??0;
+ return sceneRender.visorObserved(active,canPlay(),show,coarseShadow,width,height);
 }
 function prepareVisorInk(show,detached){
  const {width,height,safe}=visorCanvasBounds();
@@ -324,8 +322,7 @@ function prepareVisorInk(show,detached){
 }
 function readMenu(){
  menuRows=[];
- const state=menuDOM.renderText(menuPolicy.interface_document_packet,engine.interface_command(0),Number(!document.hidden),Number(canPlay()),
-   Number(coarseShadow),engine.camera_mode(0),Number(nativeQuality),Number(soundSwitch.enabled()),Number(active));
+ const state=menuDOM.renderText(sceneRender.menuObserved,!document.hidden,canPlay(),coarseShadow,nativeQuality,soundSwitch.enabled(),active);
  const rows=menuRows;menuRows=null;
  const visible=Array.from({length:menuPolicy.interface_row(-1)},(_,i)=>{
   const address=menuPolicy.interface_row(i);
@@ -396,8 +393,7 @@ function render(alpha) {
  if(sceneRender.appleDirty(appleVisible,appleElapsed))invalidate();
  const introHeld=startup.opening_intro(0);
  const photos=sceneRender.photoStatus(0);
- const show=relayPartsPolicy.sceneVisibility(active,canPlay(),stationView,!document.hidden,
-   introHeld,eva,upgradedSky,photos&1,engine.camera_mode(0));
+ const show=sceneRender.visibilityObserved(active,canPlay(),stationView,!document.hidden,introHeld,eva,upgradedSky,photos&1);
  const scan=!!(show&1),thirdPerson=!!(show&8);
  if(show&4)fineEarth.update(h);
  prepareVisorInk(!!(show&2),thirdPerson);
@@ -405,7 +401,7 @@ function render(alpha) {
  if(relayPartsPolicy.prepareCargo(stationView,!!cartridgeArt,flightInputLive()))invalidate();
  const passes=sceneRender.planObserved(viewport,sceneRender.epoch(6),visual[58],apolloModelActive,upgradedPractical,upgradedSky,!!wosyWall,
    !!relayDebris,!!relaySparks,!!powerArt,!!cartridgeArt);
- const tracked=scan?engine.scan_contacts(appleElapsed,relayPartsPolicy.sceneContactMask(appleVisible,!!relayDebris),zoom):0;
+ const tracked=sceneRender.scannerObserved(scan,appleElapsed,appleVisible,!!relayDebris);
  contactRows.length=0;
  if(relayPartsPolicy.packet(!!(passes&32),scan,zoom,contactRows))invalidate();
  if(contactInk?.prepare(contactRows,canvas.clientWidth,canvas.clientHeight,scan))invalidate();

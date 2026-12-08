@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {bindRelayParts as bindLive,bindSceneRenderPolicy,bindTurnedMesh,nativeWebGLPort,nativeWasmInterlinks} from "../web/browser-boundary.mjs";
 import {bindRelayParts as bindExplicit,cargoFixture,namedDebrisFixture} from "./fixtures/component-interlink.mjs";
 
-const [engineFile,relayFile,pointerFile,renderFile,meshFile]=process.argv.slice(2);
+const [engineFile,relayFile,pointerFile,renderFile,meshFile,menuFile]=process.argv.slice(2);
 const game=new WebAssembly.Module(readFileSync(engineFile)), parts=new WebAssembly.Module(readFileSync(relayFile));
 const make=()=>{
  const imports={};let visual,wasm;
@@ -16,6 +16,23 @@ const make=()=>{
 };
 const observed=make(),explicit=make();
 const provider=new Map([[0,observed.wasm]]);
+const menuSource=new WebAssembly.Module(readFileSync(menuFile));
+const makeMenu=()=>{
+ const globals={};const sent=[];let wasm;
+ for(const {module,name} of WebAssembly.Module.imports(menuSource)){
+  (globals[module]??={})[name]=(...args)=>{
+   if(module==="menu_view"&&name==="text"){
+    const [slot,lane,p,n]=args;
+    sent.push([slot,lane,new TextDecoder().decode(new Uint8Array(wasm.memory.buffer,p,n))]);
+   }else if(module==="native_document")sent.push([name,...args]);
+   return 0;
+  };
+ }
+ wasm=new WebAssembly.Instance(menuSource,globals).exports;
+ wasm._start();return {wasm,sent};
+};
+const uiNative=makeMenu(),uiPrior=makeMenu();
+provider.set(3,uiNative.wasm);
 const receiver=await bindLive(parts,nativeWasmInterlinks(parts,[["relay_parts_scene",0],["earth_residency_scene",0]],provider));
 const oracle=await bindExplicit(explicit.wasm,parts);
 const pointerSource=new WebAssembly.Module(readFileSync(pointerFile)),pointerImports={};
@@ -29,7 +46,7 @@ const meshSource=new WebAssembly.Module(readFileSync(meshFile));
 const mesh=await bindTurnedMesh(meshSource,nativeWasmInterlinks(meshSource,[["scene",0]],new Map([[0,{power_part:i=>powerRow[i]}]])));
 provider.set(11,receiver.exports);provider.set(15,mesh.exports);provider.set(7,pointer);
 const render=await bindSceneRenderPolicy(rendererSource,"",globalThis,nativeWasmInterlinks(rendererSource,
- [["render_scene_engine",0],["render_scene_cargo",11],["render_scene_parts",15],["render_scene_pointer",7]],provider));
+ [["render_scene_engine",0],["render_scene_cargo",11],["render_scene_parts",15],["render_scene_pointer",7],["render_scene_menu",3]],provider));
 const events=[];
 const gl=new Proxy({TEXTURE0:33984,TEXTURE_2D:3553,CULL_FACE:2884,DEPTH_WRITEMASK:2930}, {get(target,name){return name in target?target[name]: (...args)=>{events.push([name,...args]);if(name==="getUniformLocation")return args[1];if(name==="isEnabled"||name==="getParameter")return 1;};}});
 const cameraPort=nativeWebGLPort(gl,"p"),orbitPort=nativeWebGLPort(gl,"p",[],["earth","moon"]);
@@ -79,6 +96,22 @@ for(const size of [[390,820],[1280,720],[2560,1440]])for(const zoom of [1,1.5,2.
    machine.scan_contacts(1.0,3,zoom);
   }
   const record=observed.row();
+  const oldEngine=explicit.wasm;
+  for(const [active,foreground,playing,coarse,quality,audio] of [[0,0,0,0,1,0],[1,0,1,1,0,1],[1,1,1,1,1,1],[1,1,0,0,0,0]]){
+   const earlier=uiPrior.wasm.interface_document_packet(oldEngine.interface_command(0),foreground,playing,coarse,
+    oldEngine.camera_mode(0),quality,audio,active);
+   assert.equal(render.menuObserved(foreground,playing,coarse,quality,audio,active),earlier);
+   assert.deepEqual(uiNative.sent.splice(0),uiPrior.sent.splice(0));
+   const visor=uiPrior.wasm.visor_display(active,playing,1,oldEngine.mission_message(),coarse,oldEngine.camera_mode(0),
+    oldEngine.field_grip(2,0),oldEngine.field_grip(0,0),oldEngine.field_grip(1,0),...size,
+    oldEngine.interception_guidance(0),oldEngine.debris_pose(0));
+   assert.equal(render.visorObserved(active,playing,1,coarse,...size),visor);
+   assert.equal(render.visibilityObserved(active,playing,1,foreground,0,1,1,1),
+    receiver.sceneVisibility(active,playing,1,foreground,0,1,1,1,oldEngine.camera_mode(0)));
+  }
+  assert.equal(render.scannerObserved(0,1,1,1),0);
+  render.lensApply(zoom);
+  assert.equal(render.scannerObserved(1,1,1,1),oldEngine.scan_contacts(1,oracle.sceneContactMask(1,1),zoom));
   assert.deepEqual(record,explicit.row());
   assert.deepEqual(record,Float64Array.from({length:64},(_,i)=>observed.wasm.visual_record_value(i)));
   for(const avatar of [0,1])for(const stock of [0,1]){
@@ -120,5 +153,5 @@ for(const size of [[390,820],[1280,720],[2560,1440]])for(const zoom of [1,1.5,2.
   compared++;
  }
 }
-console.log("PASS "+compared+" live WOSY camera records and exact cargo/apple/contact/camera/orbit receipts through typed module links");
+console.log("PASS "+compared+" live WOSY camera records and exact cargo, apple, contact, camera, orbit, menu, visor and scanner receipts through typed module links");
 console.log("PASS "+repairs+" exact WOSY power/cooling WebGL draw and uniform receipts");

@@ -539,6 +539,13 @@ scene_runtime=extern wasm "render_scene_engine" {
  f64(i32) visual_record_value;
  unit(f64,f64,f64,i32) quality_plan;
  f64(i32) quality_raster_value;
+ i32(i32) camera_mode;
+ i32(i32) interface_command;
+ i32() mission_message;
+ f64(i32,i32) field_grip;
+ f64(i32) interception_guidance;
+ f64(i32) debris_pose;
+ i32(f64,i32,f64) scan_contacts;
  i32() reentry_visual;
  f64(i32) reentry_record_value;
 };
@@ -549,7 +556,27 @@ i32(f64,f64,f64,f64,f64,f64,f64,i32,i32,i32) scene_prepare_surface=fn(css_w,css_
  scene_backing(w,h,bound_w,bound_h)+4*scene_shade(scene_runtime.quality_raster_value(2))
 };
 i32(i32) scene_raster_value=fn(lane){core.float_to_sint_trunc<i32>(scene_runtime.quality_raster_value(lane))};
+presentation_ui=extern wasm "render_scene_menu" {
+ i32(i32,i32,i32,i32,i32,i32,i32,i32) interface_document_packet;
+ i32(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,f64,f64) visor_display;
+};
+i32(i32,i32,i32,i32,i32,i32) scene_menu_observed=fn(foreground,playing,coarse,quality,audio,active){
+ presentation_ui.interface_document_packet(scene_runtime.interface_command(0),foreground,playing,coarse,scene_runtime.camera_mode(0),quality,audio,active)
+};
+i32(i32,i32,i32,i32,i32,i32) scene_visor_observed=fn(active,playing,show,coarse,width,height){
+ presentation_ui.visor_display(active,playing,show,scene_runtime.mission_message(),coarse,scene_runtime.camera_mode(0),
+  core.float_to_sint_trunc<i32>(scene_runtime.field_grip(2,0)),core.float_to_sint_trunc<i32>(scene_runtime.field_grip(0,0)),
+  core.float_to_sint_trunc<i32>(scene_runtime.field_grip(1,0)),width,height,scene_runtime.interception_guidance(0),scene_runtime.debris_pose(0))
+};
+i32(i32,i32,i32,i32,i32,i32,i32,i32) scene_visibility_observed=fn(active,playing,station,visible,intro,eva,sky,earth){
+ effect_cargo.scene_visibility(active,playing,station,visible,intro,eva,sky,earth,scene_runtime.camera_mode(0))
+};
+i32(i32,f64,i32,i32) scene_scanner_observed=fn(scan,age,apple,asset){
+ if(scan!=0){scene_runtime.scan_contacts(age,effect_cargo.scene_contact_observed(apple,asset),scene_lens_value())}else{0}
+};
 effect_cargo=extern wasm "render_scene_cargo" {
+ i32(i32,i32,i32,i32,i32,i32,i32,i32,i32) scene_visibility;
+ i32(i32,i32) scene_contact_observed;
  f64(i32) cargo_render_value;
  f64(i32) relay_spark_state;
  i32() relay_rock_visible;

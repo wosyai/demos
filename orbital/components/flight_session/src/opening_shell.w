@@ -96,7 +96,7 @@ unit(i32) opening_module_entry=fn(consumer){
  if(kind==0||kind==2){opening_publish_asset_name("_start");};
 };
 i32(i32,i32) native_module_link_provider=fn(consumer,index){
- if(consumer==17){if(index==-1){4}else{if(index==0){0}else{if(index==1){11}else{if(index==2){15}else{if(index==3){7}else{-1}}}}}}else{native_standard_link_provider(consumer,index)}
+ if(consumer==17){if(index==-1){5}else{if(index==0){0}else{if(index==1){11}else{if(index==2){15}else{if(index==3){7}else{if(index==4){3}else{-1}}}}}}}else{native_standard_link_provider(consumer,index)}
 };
 i32(i32,i32) native_standard_link_provider=fn(consumer,index){
  if(consumer==2||consumer==5||consumer==8||consumer==11){
@@ -129,6 +129,7 @@ unit(i32,i32) native_module_link_namespace=fn(consumer,index){
  if(consumer==17&&index==1){opening_publish_asset_name("render_scene_cargo");};
  if(consumer==17&&index==2){opening_publish_asset_name("render_scene_parts");};
  if(consumer==17&&index==3){opening_publish_asset_name("render_scene_pointer");};
+ if(consumer==17&&index==4){opening_publish_asset_name("render_scene_menu");};
  if(consumer==2&&index==1){opening_publish_asset_name("flight_menu");};
  if(consumer==5&&index==1){opening_publish_asset_name("marker_guide");};
  if(consumer==5&&index==2){opening_publish_asset_name("marker_mission");};

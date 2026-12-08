@@ -23,8 +23,8 @@ const engine={...fakeProducer(Relay),...fakeProducer(Render),
 const receiver=await bindRelayParts(Relay,nativeWasmInterlinks(Relay,[["relay_parts_scene",0],["earth_residency_scene",0]],
  new Map([[0,engine]])),scope);
 const render=await bindSceneRenderPolicy(Render,"",globalThis,nativeWasmInterlinks(Render,
- [["render_scene_engine",0],["render_scene_cargo",11],["render_scene_parts",15],["render_scene_pointer",7]],
- new Map([[0,engine],[11,receiver.exports],[15,engine],[7,engine]])),scope);
+ [["render_scene_engine",0],["render_scene_cargo",11],["render_scene_parts",15],["render_scene_pointer",7],["render_scene_menu",3]],
+ new Map([[0,engine],[3,engine],[11,receiver.exports],[15,engine],[7,engine]])),scope);
 const events=[];
 let nativeView,nativeMatrix;
 const gl=new Proxy({

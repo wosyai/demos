@@ -117,7 +117,7 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     subprocess.run([node,str(root/'tools/verify-flight-coast.mjs'),*[str(wasm[role].resolve(strict=True))
         for role in ('session','menu')]],cwd=root,check=True)
     subprocess.run([node,str(root/'tools/verify-native-viewport-links.mjs'),*[str(wasm[role].resolve(strict=True))
-        for role in ('engine','relay_parts','pointer','render_scene','turned_mesh')]],cwd=root,check=True)
+        for role in ('engine','relay_parts','pointer','render_scene','turned_mesh','menu')]],cwd=root,check=True)
     subprocess.run([node,str(root/'tools/verify-native-spark-span.mjs'),*[str(wasm[role].resolve(strict=True))
         for role in ('relay_parts','render_scene')]],cwd=root,check=True)
     subprocess.run([node,str(root/'tools/verify-marker.mjs'),*[str(wasm[role].resolve(strict=True))

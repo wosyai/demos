@@ -558,7 +558,8 @@ assert.equal(createHash('sha256').update(Buffer.from(entryMesh.buffer)).digest('
 const renderModule=new WebAssembly.Module(readFileSync(process.env.ORBITAL_RENDER_SCENE_WASM??
  new URL('../.wosy/artifacts/render_scene/dev/main/main',import.meta.url)));
 const render=await bindSceneRenderPolicy(renderModule,"",globalThis,nativeBootInterlinks(document,renderModule,17,new Map([[0,engine],
- [11,{cargo_render_value(){throw Error("unexpected cold cargo import");},relay_rock_visible(){return 0;},relay_spark_state(){return 0;},relay_spark_render(){throw Error("unexpected cold spark import");}}],
+ [11,{scene_visibility(){throw Error("unexpected visibility query");},scene_contact_observed(){throw Error("unexpected scanner query");},cargo_render_value(){throw Error("unexpected cold cargo import");},relay_rock_visible(){return 0;},relay_spark_state(){return 0;},relay_spark_render(){throw Error("unexpected cold spark import");}}],
+ [3,{interface_document_packet(){throw Error("unexpected active menu");},visor_display(){throw Error("unexpected active visor");}}],
  [7,{viewport_density(){throw Error("unexpected raster input during entry effect test");}}],
  [15,{power_value(){throw Error("unexpected cold power import");},cartridge_turn_value(){throw Error("unexpected cold rotation import");}}]])));
 const submitted=[];
