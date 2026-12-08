@@ -7,6 +7,7 @@ browser=extern wasm "render_scene_browser" {
  unit(i32,i32,i32) css_range;
  i32(i32) color_command;
  i32(i32) overlay_command;
+ unit(i32,i32) replace_surface;
  i32(i32,i32,i32) pick_command;
  unit() backdrop_binding;
  i32(i32,i32) replace_target;
@@ -572,6 +573,19 @@ i32(f64,f64,f64,f64,f64,f64,f64,i32,i32,i32) scene_prepare_surface=fn(css_w,css_
  scene_runtime.quality_plan(css_w,css_h,surface_input.viewport_density(css_w,css_h,dpr,max_w,max_h,texture,fbo),full);
  i32 w=scene_raster_value(0);i32 h=scene_raster_value(1);
  scene_backing(w,h,bound_w,bound_h)+4*scene_shade(scene_runtime.quality_raster_value(2))
+};
+unit(i32,i32,i32) scene_apply_surface=fn(backing,w,h){
+ if((backing&4)!=0){scene_epoch(1);};
+ if((backing&1)!=0){
+  browser.replace_surface(w,h);
+  if(scene_frame(2,0,0,0)!=0){scene_epoch(1);};
+ };
+ scene_main_viewport(w,h);
+};
+i32(f64,f64,f64,f64,f64,f64,f64,i32,i32,i32) scene_surface_observed=fn(css_w,css_h,dpr,max_w,max_h,texture,fbo,full,bound_w,bound_h){
+ i32 backing=scene_prepare_surface(css_w,css_h,dpr,max_w,max_h,texture,fbo,full,bound_w,bound_h);
+ scene_apply_surface(backing,scene_raster_value(0),scene_raster_value(1));
+ backing
 };
 i32(i32) scene_raster_value=fn(lane){core.float_to_sint_trunc<i32>(scene_runtime.quality_raster_value(lane))};
 presentation_ui=extern wasm "render_scene_menu" {

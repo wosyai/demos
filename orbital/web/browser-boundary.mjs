@@ -702,7 +702,7 @@ function nativeReceiptScope(names){
 export async function bindSceneRenderPolicy(module,label="",environment=globalThis,links={},scope){
  let wasm,packet={},earthCss,style,cssAsset;
  const decoder=new TextDecoder("utf-8",{fatal:true});
- const receipts=nativeReceiptScope(["color_command","overlay_command","pick_command","replace_target","backdrop_binding","indexed_motion","indexed_ready","indexed_plan","selection_event"]);
+ const receipts=nativeReceiptScope(["color_command","overlay_command","pick_command","replace_target","backdrop_binding","indexed_motion","indexed_ready","indexed_plan","selection_event","replace_surface"]);
  const dispatch=nativeWebGLDispatch(scope),history=nativeUrlHistory(environment),numeric=nativeNumericRecord(),exchange=nativeBufferExchange();
  const contact=nativeNumericRecord("native_contact_record");
  const {exports}=await WebAssembly.instantiate(module,{...links,...dispatch.imports,...history.imports,...numeric.imports,...contact.imports,...exchange.imports,wasi_snapshot_preview1:nativeWasi("Scene rendering"),render_scene_browser:{
@@ -721,6 +721,9 @@ export async function bindSceneRenderPolicy(module,label="",environment=globalTh
   k.slice(6).replace(/_(.)/g,(_,c)=>c.toUpperCase()),wasm[k]
  ]));
  return {...api,withNativePort:dispatch.withNativePort,withNumericRecord:numeric.withRecord,
+  submitSurface(port,replace,...args){
+   return receipts.within("replace_surface",replace,dispatch.withNativePort,port,wasm.scene_surface_observed,...args);
+  },
   withContact(port,record,produce,...args){
    return contact.withRecord(record,dispatch.withNativePort,port,produce,...args);
   },

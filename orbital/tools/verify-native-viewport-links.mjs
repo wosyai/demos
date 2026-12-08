@@ -367,3 +367,43 @@ for(const deck of [0,1,2])for(const view of [0,1,2]){
 }
 assert(heldGrip>0);
 console.log(`PASS ${gripChecks} exact real-engine grip samples, ${heldGrip} active; shader-only draws do not copy the rig to JS`);
+
+const mounts=[["render_scene_engine",0],["render_scene_cargo",11],["render_scene_parts",15],["render_scene_pointer",7],["render_scene_menu",3]];
+const earlierProvider=new Map(provider);earlierProvider.set(0,explicit.wasm);
+const beforeSurface=await bindSceneRenderPolicy(rendererSource,"",globalThis,nativeWasmInterlinks(rendererSource,mounts,earlierProvider));
+const afterSurface=await bindSceneRenderPolicy(rendererSource,"",globalThis,nativeWasmInterlinks(rendererSource,mounts,provider));
+const marks=[];
+const surfacePort={execute:(...args)=>marks.push(["gpu",...args])};
+let surfaceTransitions=0;
+for(const css of [[0,0],[1,1],[390,844],[1200,900]])
+for(const ratio of [1,2.625,NaN])
+for(const full of [0,1])
+for(const dimensionsMatch of [0,1]){
+ const dimensions=[...css,ratio,4096,4096,2048,1024,full];
+ const previous=[dimensionalCss(css[0]),dimensionalCss(css[1])];
+ function dimensionalCss(v){return v===0?780:v+2;}
+ const prior=beforeSurface.prepareSurface(...dimensions,...previous);
+ const w=beforeSurface.rasterValue(0),h=beforeSurface.rasterValue(1);
+ const actualBacking=dimensionsMatch?[w,h]:previous;
+ for(const controller of [beforeSurface,afterSurface]){
+  const slot=controller.frame(0);
+  assert.equal(controller.frame(1,390,844,0),slot);
+ }
+ let expected=prior;
+ if(dimensionsMatch)expected=prior&~1;
+ if(expected&4)beforeSurface.epoch(1);
+ if(expected&1){
+  marks.push(["canvas",w,h]);
+  if(beforeSurface.frame(2))beforeSurface.epoch(1);
+ }
+ beforeSurface.withNativePort(surfacePort,beforeSurface.mainViewport,w,h);
+ const receipts=marks.splice(0);
+ const result=afterSurface.submitSurface(surfacePort,(x,y)=>marks.push(["canvas",x,y]),...dimensions,...actualBacking);
+ assert.equal(result,expected);
+ assert.deepEqual(marks.splice(0),receipts,"physical canvas write and GL viewport keep the proven order");
+ assert.deepEqual([afterSurface.rasterValue(0),afterSurface.rasterValue(1)],[w,h]);
+ assert.equal(afterSurface.epoch(0),beforeSurface.epoch(0));
+ assert.equal(afterSurface.equipmentPresentedId(),beforeSurface.equipmentPresentedId());
+ surfaceTransitions++;
+}
+console.log(`PASS ${surfaceTransitions} exact surface transactions including zero size, clipping to limits and retirement of the previous pick frame`);

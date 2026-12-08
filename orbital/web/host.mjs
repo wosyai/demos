@@ -383,11 +383,10 @@ function prepareHologramInterface(){
 function render(alpha) {
  if(!frame)return;
  const cssWidth=canvas.clientWidth,cssHeight=canvas.clientHeight;
- const backing=sceneRender.prepareSurface(cssWidth,cssHeight,devicePixelRatio,...hardDimensions,textureLimit,framebufferLimit,+nativeQuality,canvas.width,canvas.height);
+ const backing=sceneRender.submitSurface(mainSurfacePort??=nativeWebGLPort(gl,null),(w,h)=>{
+  canvas.width=w;canvas.height=h;lastPickCamera=null;
+ },cssWidth,cssHeight,devicePixelRatio,...hardDimensions,textureLimit,framebufferLimit,+nativeQuality,canvas.width,canvas.height);
  const w=sceneRender.rasterValue(0),h=sceneRender.rasterValue(1);
- if(backing&4)invalidate();
- if(backing&1){canvas.width=w;canvas.height=h;invalidatePresentedPick();}
- sceneRender.withNativePort(mainSurfacePort??=nativeWebGLPort(gl,null),sceneRender.mainViewport,w,h);
  // One owned presentation row; Wasm can grow or republish independently of WebGL.
  const viewport=sceneRender.project(alpha,w,h,!!apolloBody,!!apolloBody?.stockEyeSeat);
  updateFlightMarkers();
