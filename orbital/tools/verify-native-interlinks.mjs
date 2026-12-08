@@ -17,10 +17,14 @@ const makeImports=module=>Object.fromEntries(WebAssembly.Module.imports(module).
  Object.fromEntries(WebAssembly.Module.imports(module).filter(d=>d.module===m).map(d=>[d.name,()=>0]))]));
 const engineModule=wasm(engineFile);
 const engine=new WebAssembly.Instance(engineModule,makeImports(engineModule)).exports;
-const providers=new Map([[0,engine]]);
+const nativeMission=wasm(consumerFiles[0]);
+const mission=new WebAssembly.Instance(nativeMission,{...makeImports(nativeMission),
+ ...nativeBootInterlinks(document,nativeMission,1,new Map([[0,engine]]))}).exports;
+const providers=new Map([[0,engine],[1,mission]]);
 const expectedPlan=[
- [1,["mission_scene"]],[4,["scene"]],[8,["warning_scene"]],[9,["ship_scene"]],[11,["relay_parts_scene","earth_residency_scene"]],
- [12,["contact_engine"]],[13,["drift_scene"]],[14,["apollo_hand_scene"]],[15,["scene"]]
+ [1,["mission_scene"]],[4,["scene"]],[8,["warning_scene","warning_mission"]],[9,["ship_scene"]],[11,["relay_parts_scene","earth_residency_scene"]],
+ [12,["contact_engine"]],[13,["drift_scene"]],[14,["apollo_hand_scene"]],[15,["scene"]],
+ ...(consumerFiles[9]?[[2,["flight_runtime"]]]:[])
 ];
 for(const [[slot,names],file] of expectedPlan.map((pair,i)=>[pair,consumerFiles[i]])){
  const consumer=wasm(file);
@@ -30,11 +34,11 @@ for(const [[slot,names],file] of expectedPlan.map((pair,i)=>[pair,consumerFiles[
   const expected=WebAssembly.Module.imports(consumer).filter(x=>x.module===ns).map(x=>x.name);
   assert(expected.length>0,`Missing expected imports ${ns}`);
   assert.deepEqual(Object.keys(imports[ns]),expected);
-  for(const key of expected)assert.equal(imports[ns][key],engine[key]);
+  for(const key of expected)assert.equal(imports[ns][key],(ns==="warning_mission"?mission:engine)[key]);
  }
  assert(new WebAssembly.Instance(consumer,{...makeImports(consumer),...imports}));
  assert.throws(()=>nativeBootInterlinks(document,consumer,slot,new Map),ReferenceError);
  assert.throws(()=>nativeBootInterlinks(document,consumer,slot,new Map([[0,Object.create(null)]])),WebAssembly.LinkError);
 }
-for(const slot of [-1,0,2,3,100])assert.deepEqual(Object.keys(nativeBootInterlinks(document,wasm(consumerFiles[0]),slot,new Map)),[]);
-console.log("PASS nine components, ten exact WOSY-authored namespaces, missing provider/export rejected");
+for(const slot of [-1,0,3,100])assert.deepEqual(Object.keys(nativeBootInterlinks(document,wasm(consumerFiles[0]),slot,new Map)),[]);
+console.log(`PASS ${expectedPlan.length} components, ${expectedPlan.reduce((n,[,names])=>n+names.length,0)} exact WOSY-authored namespaces, missing provider/export rejected`);

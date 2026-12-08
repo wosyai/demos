@@ -25,6 +25,7 @@ scene = extern wasm "mission_scene" {
  f64(i32) cargo_guidance;
  f32(f32,f32,f32,f32,f32,f32) camera_clip;
 };
+i32(i32) mission_display_value=fn(lane){mission_ui.display_value(lane)};
 unit() mission_hud_copy=fn{mission_ui.publish_copy();};
 i32(i32,f64) mission_hud_notice=fn(result,now){
     if(result==0){mission_ui.clear();0}else{mission_ui.accept(result,scene.network_route(2),scene.mission_message(),now)}

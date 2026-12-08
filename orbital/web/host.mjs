@@ -236,7 +236,7 @@ function gesture(command,value=0,now=performance.now()){
 let pointerPolicy=null;
 const reducedCameraMotion=openingBoot.opening_reduced_motion;
 
-let markerPolicy=null, markerOverride=0;
+let markerPolicy=null;
 const markerRecord=nativeNumericRecord();
 const markerTarget={on:false,x:0,y:0,edge:0};
 const markerForward={on:false,x:0,y:0,aim:false};
@@ -247,7 +247,7 @@ function syncMarkerFrame(target,x,y,edge,marker,fx,fy,alpha,ink,aim,route,aimOrR
 function updateFlightMarkers(){
  if(!markerPolicy)return;
  markerRecord.withRecord(visual,markerPolicy.marker_observe_view,startup.flight_view_active(active,menuPaused(),1),
-   canPlay(),!document.hidden,sceneRender.lensValue(),hudRow?.[17]??0,hudRow?.[22]??0,markerOverride);
+   canPlay(),!document.hidden,sceneRender.lensValue(),hudRow?.[17]??0,hudRow?.[22]??0);
 }
 
 let powerArt=null;
@@ -282,7 +282,7 @@ const visualTelemetrySlots=new Array(7).fill("");
 let visualFuelRatio=null;
 let visualTelemetry={state:"",speed:null,altitude:null,fuel:null,capacity:null,oxygen:null,other:"",fuelRatio:null};
 const hologramLayout=createHologramLayout(()=>menuPolicy);
-let warningPolicy=null,warningObjective=0,warningPose=null;
+let warningPolicy=null,warningPose=null;
 let visorInstrument=null,inkWarning=null,inkState=false,hologramControls=null,missionPolicy=null;
 const missionCaptions=nativeTextFields(5),missionRecord=nativeNumericRecord();
 let inkBounds;
@@ -1027,22 +1027,21 @@ try{
  registerNativeBootEvents(document,(_slot,_operation,event)=>soundSwitch.toggle(event),openingBoot.opening_sound_events);
  const decoder=new TextDecoder();
  modules.checked(8);
- const warningDOM=nativeDocument(document);
- const warningModule=await modules.module(8);
- await nativeBootModule(document,warningModule,8,producers,{
-  ...warningDOM.imports,warning_view:{ink:(...values)=>{warningPose=values;}}
- },exports=>{warningPolicy=exports;warningDOM.attach(exports.memory);warningDocument=warningDOM;});
  const missionDOM=nativeDocument(document);
  const missionEffects=[()=>requestRelayAsset(6),updateNetworkHud,updateNetworkVisor,updateNetworkTouch,invalidate,hud];
  const missionModule=await modules.module(1);
  await nativeBootModule(document,missionModule,1,producers,{...missionDOM.imports,...missionRecord.imports,wasi_snapshot_preview1:nativeWasi("Mission HUD"),mission_browser:{effect:op=>missionEffects[op]()},mission_view:{
   mission_prompt(){throw Error("Expected native text fields");},
   mission_text_slot:missionCaptions.select,
-  mission_display(objective,override){warningObjective=objective;markerOverride=override;},
   mission_copy:missionCaptions.append,
   mission_metric_text:missionCaptions.append,
   mission_touch_copy:missionCaptions.append
- }},exports=>{missionPolicy=exports;missionCaptions.attach(exports.memory);missionDOM.attach(exports.memory);missionDocument=missionDOM;});
+ }},exports=>{producers.set(1,exports);missionPolicy=exports;missionCaptions.attach(exports.memory);missionDOM.attach(exports.memory);missionDocument=missionDOM;});
+ const warningDOM=nativeDocument(document);
+ const warningModule=await modules.module(8);
+ await nativeBootModule(document,warningModule,8,producers,{
+  ...warningDOM.imports,warning_view:{ink:(...values)=>{warningPose=values;}}
+ },exports=>{warningPolicy=exports;warningDOM.attach(exports.memory);warningDocument=warningDOM;});
  const controlInk=createControlInkTransport(nativeStyle);
  const visorArt=createVisorArtTransport(()=>menuPolicy,controlInk);
  await nativeBootModule(document,await modules.module(3),3,producers,{...menuDOM.imports,...controlInk.imports,...visorArt.imports,menu_view:{
@@ -1208,8 +1207,8 @@ function updateNetworkVisor(){
  const clip=lastPickCamera?.depthClip;
  inkWarning=warningPolicy?warningDocument.renderText(()=>{
   warningPose=null;
-  const shown=warningPolicy.warning_document_packet(startup.flight_view_active(active,menuPaused(),1),Number(canPlay()),Number(!document.hidden),
-   Number(Boolean(clip)),clip?.[0]??0,clip?.[1]??0,bounds.height,warningObjective,bounds.left,bounds.top,bounds.width);
+  const shown=warningPolicy.warning_observe_view(startup.flight_view_active(active,menuPaused(),1),Number(canPlay()),Number(!document.hidden),
+   Number(Boolean(clip)),clip?.[0]??0,clip?.[1]??0,bounds.height,bounds.left,bounds.top,bounds.width);
   if(!shown)return null;
   const [text,x,y,angle]=warningPose;return {label:warningDocument.stagedText(text),x,y,angle};
  }):null;

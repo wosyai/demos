@@ -98,4 +98,8 @@ i32(i32,i32,i32,i32,f64,f64,f64,i32,f64,f64,f64) warning_document_packet=fn(acti
  warning_visibility(kind);
  kind
 };
+mission=extern wasm "warning_mission" {i32(i32) mission_display_value;};
+i32(i32,i32,i32,i32,f64,f64,f64,f64,f64,f64) warning_observe_view=fn(active,playing,visible,camera,depth_a,depth_b,height,left,top,width){
+ warning_document_packet(active,playing,visible,camera,depth_a,depth_b,height,mission.mission_display_value(0),left,top,width)
+};
 %%end

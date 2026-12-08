@@ -1,6 +1,6 @@
 %%start
 std = namespace std "bootstrap.w";
-bridge=extern wasm "mission_view" { unsafe unit(*?u8,i32) mission_prompt; unsafe unit(*?u8,u32) mission_copy; unsafe unit(*?u8,u32,u32) mission_metric_text; unit(i32) mission_text_slot; unit(i32,i32) mission_display; };
+bridge=extern wasm "mission_view" { unsafe unit(*?u8,i32) mission_prompt; unsafe unit(*?u8,u32) mission_copy; unsafe unit(*?u8,u32,u32) mission_metric_text; unit(i32) mission_text_slot; };
 struct copy Query {
  i32 code; i32 mounted; i32 job; i32 target; i32 power_phase; i32 power_site; i32 power_ready;
  i32 intercept_phase; i32 fixture; i32 bearing;
@@ -366,6 +366,8 @@ Row(Row,Row) replace_notice=fn(a,b){
  {.objective=a.objective;.help=b.help;.compact=b.compact;.prompt=b.prompt;.target=a.target;}
 };
 f64[9] prompt_row=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
+i32 published_objective=0;
+i32 published_marker=0;
 i32(Query,i32,f64,bool) present=fn(q,packet,now,draw){
  i32 selected=base_caption(q);
  if(selected==0){0}else{
@@ -405,7 +407,7 @@ i32(Query,i32,f64,bool) present=fn(q,packet,now,draw){
   i32 direction=if(value.target!=0){bearing(q.bearing)}else{0};
   i32 marker=if(q.code==2){0}else{1};
   if(draw){
-   bridge.mission_display(value.objective,marker);
+   published_objective=value.objective;published_marker=marker;
    bridge.mission_text_slot(0);render_hud_line(0,1,direction,n0,n1);
    bridge.mission_text_slot(1);render_hud_line(1,value.objective,direction,n0,n1);
    bridge.mission_text_slot(2);render_hud_line(2,value.help,direction,n0,n1);
@@ -419,7 +421,10 @@ i32(Query,i32,f64,bool) present=fn(q,packet,now,draw){
  }
 };
 
-unit() hide_display=fn{bridge.mission_display(0,0);};
+unit() hide_display=fn{published_objective=0;published_marker=0;};
+i32(i32) display_value=fn(lane){
+ if(lane==0){published_objective}else{if(lane==1){published_marker}else{0}}
+};
 
 unit(std.utf8) metric_text=fn(text){unsafe {bridge.mission_metric_text(text.data,core.int_trunc<u32>(text.length),0);};};
 i32(i32,i32,i32) prompt_recipe=fn(lane,first_length,second_length){

@@ -4,7 +4,7 @@ import {nativeBoot,nativeBootInterlinks,nativeDocument,nativeNumericRecord} from
 import {bindRelayParts} from './fixtures/component-interlink.mjs';
 const artifact=key=>new URL(key,import.meta.url);
 const moduleAt=path=>new WebAssembly.Module(fs.readFileSync(path));
-const [enginePath,markerPath,relayPath,shellPath]=process.argv.slice(2);
+const [enginePath,markerPath,relayPath,shellPath,missionPath]=process.argv.slice(2);
 const markerModule=moduleAt(markerPath??process.env.ORBITAL_MARKER_WASM??artifact('../components/marker/.wosy/artifacts/menu/dev/main/main'));
 const liveInputs=nativeNumericRecord();
 let e,V,H;
@@ -28,13 +28,20 @@ e=new WebAssembly.Instance(game,i).exports;e._start();
 const guide=await bindRelayParts(e,fs.readFileSync(relayPath??artifact('../.wosy/artifacts/relay_parts/dev/main/main')));
 const shellBytes=fs.readFileSync(shellPath??artifact('../components/flight_session/.wosy/artifacts/shell/dev/main/main'));
 await nativeBoot(browser,{dataset:{wosyShell:shellBytes.toString("base64"),wosyAssets:"{}"}},()=>{},"?entry=orbital");
-const producers=new Map([[0,e],[11,guide.exports]]);
+const missionModule=moduleAt(missionPath??artifact('../.wosy/artifacts/mission_hud/dev/main/main'));
+const missionFallback={};
+for(const {module,name} of WebAssembly.Module.imports(missionModule))(missionFallback[module]??={})[name]=()=>0;
+const mission=new WebAssembly.Instance(missionModule,{...missionFallback,
+ ...nativeBootInterlinks(browser,missionModule,1,new Map([[0,e]]))}).exports;
+mission._start();
+const producers=new Map([[0,e],[11,guide.exports],[1,mission]]);
 assert.throws(()=>nativeBootInterlinks(browser,markerModule,5,new Map([[0,e]])),ReferenceError);
 const links=nativeBootInterlinks(browser,markerModule,5,producers);
-assert.deepEqual(Object.keys(links),["marker_engine","marker_guide"]);
+assert.deepEqual(Object.keys(links),["marker_engine","marker_guide","marker_mission"]);
 assert.equal(links.marker_engine.forward_marker,e.forward_marker);
 assert.equal(links.marker_guide.relay_waypoint,guide.exports.relay_waypoint);
 assert.equal(links.marker_guide.relay_waypoint_value,guide.exports.relay_waypoint_value);
+assert.equal(links.marker_mission.mission_display_value,mission.mission_display_value);
 const m=new WebAssembly.Instance(markerModule,{
  ...port.imports,...liveInputs.imports,...links,marker_out:{frame(...row){receipt=row;}}
 }).exports;
@@ -76,8 +83,11 @@ for(const [w,h] of [[320,690],[390,844],[430,932],[1280,720]])for(const cam of [
   seen.add(edge);assert(Math.max(Math.abs(x),Math.abs(y))<=1);
   if(edge)assert(Math.abs(Math.max(Math.abs(x),Math.abs(y))-.86)<1e-7);
   const linked=guide.waypoint(...V.slice(38,41),...V.slice(54,58),...V.slice(46,48),...V.slice(44,46),zoom,...V.slice(60,64));
-  parity([1,1,1,...linked,e.forward_marker(0),e.forward_marker(1),e.forward_marker(2),zoom,H[17],H[22],0],
-    ()=>liveInputs.withRecord(V,m.marker_observe_view,1,1,1,zoom,H[17],H[22],0));
+  for(const live of [1,0]){
+   mission.mission_hud_present(live,0,0,1,1,...V.slice(38,41),10);
+   parity([1,1,1,...linked,e.forward_marker(0),e.forward_marker(1),e.forward_marker(2),zoom,H[17],H[22],mission.mission_display_value(1)],
+     ()=>liveInputs.withRecord(V,m.marker_observe_view,1,1,1,zoom,H[17],H[22]));
+  }
  }
  if(cam===0)assert(seen.has(0)&&seen.has(1)&&seen.has(2));else assert(seen.has(0));
  observed.set(w+'×'+h+' / '+(cam?'third':'first'),[...seen].sort());

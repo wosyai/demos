@@ -96,9 +96,12 @@ unit(i32) opening_module_entry=fn(consumer){
  if(kind==0||kind==2){opening_publish_asset_name("_start");};
 };
 i32(i32,i32) native_module_link_provider=fn(consumer,index){
- if(consumer==5||consumer==11){
-  if(index==-1){2}else{if(index==0){0}else{if(index==1){if(consumer==5){11}else{0}}else{-1}}}
- }else{if(consumer==1||consumer==2||consumer==4||consumer==8||consumer==9||consumer==12||consumer==13||consumer==14||consumer==15){
+ if(consumer==5||consumer==8||consumer==11){
+  if(index==-1){if(consumer==5){3}else{2}}
+  else{if(index==0){0}
+  else{if(index==1){if(consumer==5){11}else{if(consumer==8){1}else{0}}}
+  else{if(consumer==5&&index==2){1}else{-1}}}}
+ }else{if(consumer==1||consumer==2||consumer==4||consumer==9||consumer==12||consumer==13||consumer==14||consumer==15){
   if(index==-1){1}else{if(index==0){0}else{-1}}
  }else{if(index==-1){0}else{-1}}}
 };
@@ -115,6 +118,8 @@ unit(i32,i32) native_module_link_namespace=fn(consumer,index){
  if(consumer==14){opening_publish_asset_name("apollo_hand_scene");};
  if(consumer==15){opening_publish_asset_name("scene");};};
  if(consumer==5&&index==1){opening_publish_asset_name("marker_guide");};
+ if(consumer==5&&index==2){opening_publish_asset_name("marker_mission");};
+ if(consumer==8&&index==1){opening_publish_asset_name("warning_mission");};
  if(consumer==11&&index==1){opening_publish_asset_name("earth_residency_scene");};
 };
 # OWNERSHIP: Trusted synchronous record descriptors; same slots are read by the WOSY renderer.

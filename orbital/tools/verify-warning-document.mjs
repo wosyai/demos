@@ -17,21 +17,22 @@ const document={documentElement:{},getElementById:id=>({
 const dom=nativeDocument(document);
 const pose=[];
 const values=[.25,.4,1,.5,12.34];
-let cause=0, wasm;
+let cause=0, objectiveReceipt=0, wasm;
 const bytes=readFileSync(process.argv[2]??new URL('../.wosy/artifacts/visor_warning/dev/main/main',import.meta.url));
 const {instance}=await WebAssembly.instantiate(bytes,{
  ...dom.imports,
  warning_scene:{visor_alert:()=>cause,visor_alert_value:i=>values[i]},
+ warning_mission:{mission_display_value(lane){assert.equal(lane,0);return objectiveReceipt;}},
  warning_view:{ink:(...v)=>pose.splice(0,pose.length,...v)},
 });
 wasm=instance.exports;dom.attach(wasm.memory);wasm._start();
 for(const kind of [0,1,2,3,4])for(const active of [0,1])for(const objective of [0,17]){
- cause=kind;
+ cause=kind;objectiveReceipt=objective;
  const args=[active,1,1,1,1,1,600,objective];
  const visible=active&&kind&&!(kind===1&&objective===17);
  pose.length=0;
  const snapshot=dom.renderText(()=>{
-  const result=wasm.warning_document_packet(...args,20,40,800);
+  const result=wasm.warning_observe_view(...args.slice(0,-1),20,40,800);
   return {result,text:result?dom.stagedText(pose[0]):null};
  });
  assert.equal(snapshot.result,visible?kind:0);

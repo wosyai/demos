@@ -22,17 +22,17 @@ for(const {module,name} of WebAssembly.Module.imports(mod)){
  if(module==='native_document'){assert(['hidden','text_slice','listen','listen_global','event_effect'].includes(name));continue;}
  if(module==='native_numeric_record'){assert(['number_at','present'].includes(name));continue;}
  if(module==='mission_browser'){assert.equal(name,'effect');continue;}
- if(module==='mission_view'){assert(['mission_prompt','mission_copy','mission_touch_copy','mission_metric_text','mission_metric_integer','mission_text_slot','mission_display'].includes(name));continue;}
+ if(module==='mission_view'){assert(['mission_prompt','mission_copy','mission_touch_copy','mission_metric_text','mission_metric_integer','mission_text_slot'].includes(name));continue;}
  if(module==='wasi_snapshot_preview1'){assert.equal(name,'proc_exit');continue;}
  assert.equal(module,'mission_scene');
  assert.equal(typeof fake[name],'function');
  methods[name]=fake[name];
 }
-const fields=nativeTextFields(5),numbers=nativeNumericRecord();let drawing=false,display,line;
+const fields=nativeTextFields(5),numbers=nativeNumericRecord();let drawing=false,line;
 let current,copy="",metric="";const presentationEffects=[];const decoder=new TextDecoder();
 const e=new WebAssembly.Instance(mod,{...touchDOM.imports,...numbers.imports,wasi_snapshot_preview1:nativeWasi('Mission HUD'),mission_scene:methods,mission_browser:{effect(op){presentationEffects.push(op);}},mission_view:{mission_prompt(p,n){
  current=Array.from(new Float64Array(e.memory.buffer,p,n));
-}, mission_display(...scalars){display=scalars;},mission_text_slot:fields.select, mission_copy(p,n){if(drawing){fields.append(p,n);return;}const span=decoder.decode(new Uint8Array(e.memory.buffer,p,n),{stream:true});
+},mission_text_slot:fields.select, mission_copy(p,n){if(drawing){fields.append(p,n);return;}const span=decoder.decode(new Uint8Array(e.memory.buffer,p,n),{stream:true});
  if(line!==undefined)line+=span;else copy+=span;},
 mission_touch_copy(){},mission_metric_text(p,n,offset){if(drawing){fields.append(p,n,offset);return;}const span=new TextDecoder().decode(new Uint8Array(e.memory.buffer,p+offset,n));
  if(line!==undefined)line+=span;else metric+=span;},
@@ -50,7 +50,6 @@ function compareNativePresentation(live,now){
   e.mission_hud_line(i,value,legacy[5],legacy[7],legacy[8]);
   const valueAtField=line;line=undefined;return valueAtField;
  }):null;
- display=undefined;
  const native=e.mission_hud_present;
  drawing=true;
  let shown;
@@ -61,7 +60,7 @@ function compareNativePresentation(live,now){
   assert.deepEqual(fields.collect(()=>numbers.withRecord([],e.mission_hud_record,live,1,0,1,1,now)),shown);
  }finally{drawing=false;}
  assert.deepEqual(shown,live?expected:null);
- assert.deepEqual(display,live&&legacy?[legacy[1],legacy[6]]:[0,0]);
+ assert.deepEqual([e.mission_display_value(0),e.mission_display_value(1)],live&&legacy?[legacy[1],legacy[6]]:[0,0]);
 }
 compareNativePresentation(1,100);
 compareNativePresentation(0,100);
