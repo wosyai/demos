@@ -484,7 +484,7 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
  if(missionName){
   expected.push(new URL(missionName,href).href);
   const pending=WebAssembly.Module.imports(new WebAssembly.Module(missionBytes))
-    .filter(row=>row.module!=="mission_scene"&&row.module!=="mission_view"&&!(row.module==="native_document"&&["hidden","text_slice"].includes(row.name)))
+    .filter(row=>row.module!=="mission_scene"&&row.module!=="mission_view"&&!(row.module==="native_document"&&["hidden","text_slice","listen","listen_global","event_effect"].includes(row.name)))
     .map(row=>[row.module,row.name,row.kind]);
   for(let i=0;i<200&&world.opening_component_missing_count(1)<0;i++)await new Promise(resolve=>setImmediate(resolve));
   assert.equal(world.opening_component_status(1),4,"Mission waits for its real views");
@@ -492,6 +492,11 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
   assert.equal(world.opening_component_missing_count(1),pending.length);
   reconcileMissing(port,world,1,pending);
   if(preflight&&!missingByComponent.has(1))missingByComponent.set(1,pending.map(([ns,name])=>ns+"."+name));
+ }
+ if(engine&&!menuUnavailable&&components.some(([slot])=>slot===3)){
+  world.opening_lifecycle_effect(17,0,0,0,0);
+  assert.equal(elements.get("wosy-application").attrs.get("data-wosy-session"),route===1?"ready":"playing");
+  assert.equal(world.opening_native_ready(),0,"phase display never admits input");
  }
  const attached=Boolean(engine)&&!menuUnavailable&&components.length===2&&components.every(([slot])=>world.opening_component_status(slot)===7);
  assert.equal(world.opening_deferred_complete(),Number(attached),"deferred session readiness follows real initialized providers");

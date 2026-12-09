@@ -141,6 +141,9 @@ unit(i32,i32,i32,i32,i32,i32,i32) opening_menu_event_listen_options=fn(slot,op,p
 unit(i32,i32,i32,i32,i32) opening_menu_event_listen_global=fn(scope,slot,op,address,count){opening_menu_events.global(scope,slot,op,address,count);};
 unit(i32,i32,i32,i32,i32,i32) opening_menu_event_listen_global_options=fn(scope,slot,op,address,count,flags){opening_menu_events.global_options(scope,slot,op,address,count,flags);};
 unit(i32) opening_menu_event_effect=fn(op){opening_menu_events.effect(op);};
+unit(i32,i32,i32,i32,i32,i32) opening_mission_listen=fn(slot,op,id,name_bytes,event_at,event_count){
+ opening_menu_events.local(slot,op,id,name_bytes,event_at,event_count,0);
+};
 f64(i32) opening_event_number=fn(lane){opening_menu_events.event_number(lane)};
 i32(i32) opening_event_pointer_type=fn(kind){opening_menu_events.event_pointer_type(kind)};
 # SOURCE: Canonical Pointer sends gesture and thumb receipts to the very same
@@ -309,16 +312,16 @@ opening_deferred=namespace orbital "single_browser_deferred_session.w";
 opening_trace=namespace orbital "single_browser_session_trace.w";
 unit(i32,i32) opening_component_instance=fn(tag,value){
  opening_components.instance_event(tag,value);
- if(tag==528||tag==530||tag==536){
-  i32 slot=if(tag==528){3}else{if(tag==530){11}else{7}};
+ if(tag==528||tag==530||tag==536||tag==548){
+  i32 slot=if(tag==528){3}else{if(tag==530){11}else{if(tag==536){7}else{1}}};
   i32 model=opening_components.initialize(slot);
   if(model>1){
    if(slot==7){
     if(opening_menu_surface.attach_motion(model)!=1){opening_components.reject(slot);};
-   }else{
+   }else{if(slot==3||slot==11){
     i32 kind=if(slot==3){1}else{2};
     if((slot==3&&opening_menu_timer.attach(model)!=1)||opening_deferred.attach(kind,model)!=1){opening_components.reject(slot);};
-   };
+   };};
   };
  };
 };
@@ -394,7 +397,7 @@ bool() opening_startup_inputs=fn{
  opening_session.state()==2&&opening_initial_phase>=0&&opening_renderer_live&&world_ready()==2&&
  opening_deferred.complete()==1&&opening_lifecycle.available()&&
  opening_actions.registered()==3&&opening_menu_surface.has_motion()&&opening_menu_events.ready()&&opening_components.missing_count(3)==0&&opening_components.missing_count(11)==0&&
- opening_components.initialized(3)>1&&opening_components.initialized(11)>1&&opening_components.initialized(7)>1
+ opening_components.initialized(3)>1&&opening_components.initialized(11)>1&&opening_components.initialized(7)>1&&opening_components.initialized(1)>1&&opening_menu_events.mission_ready()
 };
 unit() opening_finish_startup=fn{
  if(opening_startup_phase==0&&opening_startup_inputs()){
@@ -449,6 +452,7 @@ unit(i32,i32,i32,i32,i32,i32) opening_field=fn(v0,v1,v2,v3,v4,v5){opening_deferr
 unit() opening_done=fn{opening_deferred.opening_done();};
 opening_browser_facts=namespace orbital "single_browser_lifecycle_browser_facts.w";
 opening_dom_effects=namespace orbital "single_browser_lifecycle_document_effects.w";
+opening_phase=namespace orbital "single_browser_opening_phase.w";
 i32(i32,f64,f64,f64) opening_lifecycle_document_settings=fn(op,a,b,c){
  opening_dom_effects.perform_startup_settings(opening_selector.runtime_exports(),op,a,b,c)
 };
@@ -491,9 +495,11 @@ f64(i32) opening_lifecycle_fact=fn(lane){
 unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
  if(op==22||op==36||op==48||op==51){
   if(opening_lifecycle_document_settings(op,a,b,c)!=1){probe_exit(87);};
+ }else{if(op==17){
+  if(opening_phase.reflect(opening_session.flight_exports(),opening_components.initialized(3))!=1){probe_exit(87);};
  }else{if(op==13||op==19||op==21||op==25||op==30||op==47||op==49){
   if(opening_dom_effects.perform(op,a)!=1){probe_exit(87);};
- }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};};
+ }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};};};
 };
 i32(i32) opening_frame_fact=fn(lane){
  if(opening_selector.runtime_exports()>1&&(lane==1||lane==6)){opening_browser_facts.frame(lane)}
@@ -762,7 +768,7 @@ unit(i32,i32) browser_event=fn(event,value){
  else{if(event==555){opening_menu_timer.event(value);}
  else{if(event>=560&&event<=565){opening_menu_document.click_event(event,value,opening_session.flight_exports(),opening_native_ready()==1);}
  else{if(event>=540&&event<=542){opening_actions.event(event,value,opening_session.flight_exports(),opening_native_ready()==1);}
- else{if((event>=528&&event<=531)||event==536||event==537){opening_component_instance(event,value);}
+ else{if((event>=528&&event<=531)||event==536||event==537||event==548||event==549){opening_component_instance(event,value);}
  else{if((event>=520&&event<=527)||(event>=532&&event<=535)||(event>=544&&event<=547)){opening_components.event(event,value);opening_link_component_engine();}
  else{if(event>=510&&event<=513){
   opening_session_fetch.event(event,value);

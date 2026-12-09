@@ -146,7 +146,7 @@ i32(i32,i32) bind_engine=fn(slot,engine){
     io.release(wasi);io.release(owner);linked
    }else{if(slot==7){bind_pointer_base(imports,first,second,engine)}else{if(slot==1){
     i32 owner=io.root(18);
-    bool linked=mission_engine_links(first,engine,0)&&wasm.namespace_install(imports,"mission_scene",first)&&mission_text.install(imports,owner);
+    bool linked=mission_engine_links(first,engine,0)&&wasm.namespace_install(imports,"mission_scene",first)&&mission_text.install(imports,owner)&&menu_events.install_mission(imports,owner);
     io.release(owner);linked
    }else{
     i32 owner=io.root(18);

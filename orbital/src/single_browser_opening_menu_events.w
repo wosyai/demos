@@ -119,6 +119,14 @@ unit(u64) clear_lane=fn(lane){
 };
 unit() clear=fn{clear_lane(0);used=0;proved_groups=0;};
 bool() ready=fn{(proved_groups&7)==7};
+bool() mission_ready=fn{(proved_groups&8)!=0};
+bool(i32,i32) install_mission=fn(imports,owner){
+ i32 document=io.get(imports,"native_document");
+ bool linked=document>1&&wasm.export_install(document,"listen",owner,"opening_mission_listen")&&
+  wasm.export_install(document,"listen_global",owner,"opening_menu_event_listen_global")&&
+  wasm.export_install(document,"event_effect",owner,"opening_menu_event_effect");
+ io.release(document);linked
+};
 bool(i32,i32) install=fn(target,owner){
  wasm.export_install(target,"listen_options",owner,"opening_menu_event_listen_options")&&
  wasm.export_install(target,"listen_global",owner,"opening_menu_event_listen_global")&&
