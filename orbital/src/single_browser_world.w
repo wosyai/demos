@@ -26,6 +26,56 @@ opening_session=namespace orbital "single_browser_session_boot.w";
 opening_selector=namespace orbital "single_browser_selector_boot.w";
 opening_session_fetch=namespace orbital "single_browser_session_fetch.w";
 opening_lifecycle=namespace orbital "single_browser_session_lifecycle.w";
+opening_deferred=namespace orbital "single_browser_deferred_session.w";
+i32(i32,i32) opening_attach_provider=fn(kind,provider){opening_deferred.attach(kind,provider)};
+i32() opening_deferred_complete=fn{opening_deferred.complete()};
+i32() opening_initialize_pinned_session=fn{
+ if(opening_selector.state()!=2||opening_session_fetch.state()!=4){-1}else{
+  i32 owner=io.root(18);
+  i32 accepted=opening_session.begin(opening_session_fetch.compiled(),opening_selector.current_route(),owner,owner,owner,owner,owner);
+  io.release(owner);accepted
+ }
+};
+i32() opening_native_ready=fn{
+ if(opening_session.state()==2&&opening_deferred.complete()==1&&opening_lifecycle.available()){1}else{0}
+};
+f64(f64,i32,f64) frame_input_alpha=fn(v0,v1,v2){opening_deferred.frame_input_alpha(v0,v1,v2)};
+unit(f64,i32,i32,i32) quality_adapt=fn(v0,v1,v2,v3){opening_deferred.quality_adapt(v0,v1,v2,v3);};
+unit(f64) field_begin=fn(v0){opening_deferred.field_begin(v0);};
+i32(i32,f64,i32) frame_camera_step=fn(v0,v1,v2){opening_deferred.frame_camera_step(v0,v1,v2)};
+i32(i32) interface_command=fn(v0){opening_deferred.interface_command(v0)};
+i32() interface_pause_back=fn{opening_deferred.interface_pause_back()};
+f64(i32,f64) interface_lens=fn(v0,v1){opening_deferred.interface_lens(v0,v1)};
+i32(i32,i32,i32) camera_pause_toggle=fn(v0,v1,v2){opening_deferred.camera_pause_toggle(v0,v1,v2)};
+i32(i32,f64,f64) camera_gesture_effects=fn(v0,v1,v2){opening_deferred.camera_gesture_effects(v0,v1,v2)};
+unit(i32) select_deck=fn(v0){opening_deferred.select_deck(v0);};
+unit(f32,i32,f32,f32) tick=fn(v0,v1,v2,v3){opening_deferred.tick(v0,v1,v2,v3);};
+unit(i32,i32) frame_enter_exercise=fn(v0,v1){opening_deferred.frame_enter_exercise(v0,v1);};
+unit(i32) opening_attitude=fn(v0){opening_deferred.opening_attitude(v0);};
+f64(f64,i32) input_advance=fn(v0,v1){opening_deferred.input_advance(v0,v1)};
+i32() hud_view=fn{opening_deferred.hud_view()};
+unit(i32) select_arm=fn(v0){opening_deferred.select_arm(v0);};
+unit() celestial_profile=fn{opening_deferred.celestial_profile();};
+unit() material_profile=fn{opening_deferred.material_profile();};
+f64(i32) hud_record_value=fn(v0){opening_deferred.hud_record_value(v0)};
+f64(i32) flight_record_value=fn(v0){opening_deferred.flight_record_value(v0)};
+f32(i32) network_status=fn(v0){opening_deferred.network_status(v0)};
+f64(i32) visual_record_value=fn(v0){opening_deferred.visual_record_value(v0)};
+i32() kit_status=fn{opening_deferred.kit_status()};
+i32() input_status=fn{opening_deferred.input_status()};
+unit(i32) input_action=fn(v0){opening_deferred.input_action(v0);};
+unit(f64) input_coast_at=fn(v0){opening_deferred.input_coast_at(v0);};
+unit(i32) relay_render_ready=fn(v0){opening_deferred.relay_render_ready(v0);};
+i32(i32,i32,i32,i32,i32,i32,i32) coast_command=fn(v0,v1,v2,v3,v4,v5,v6){opening_deferred.coast_command(v0,v1,v2,v3,v4,v5,v6)};
+i32(i32,i32) relay_asset_request=fn(v0,v1){opening_deferred.relay_asset_request(v0,v1)};
+i32() relay_asset_ready=fn{opening_deferred.relay_asset_ready()};
+i32(i32) relay_asset_native_receipt=fn(v0){opening_deferred.relay_asset_native_receipt(v0)};
+f64(i32) apple_center=fn(v0){opening_deferred.apple_center(v0)};
+i32(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_plaque_dismissal=fn(v0,v1,v2,v3,v4,v5,v6,v7,v8,v9,v10){opening_deferred.scene_plaque_dismissal(v0,v1,v2,v3,v4,v5,v6,v7,v8,v9,v10)};
+i32(i32,i32) relay_live_observed=fn(v0,v1){opening_deferred.relay_live_observed(v0,v1)};
+unit(i32,i32) bytes=fn(v0,v1){opening_deferred.bytes(v0,v1);};
+unit(i32,i32,i32,i32,i32,i32) opening_field=fn(v0,v1,v2,v3,v4,v5){opening_deferred.opening_field(v0,v1,v2,v3,v4,v5);};
+unit() opening_done=fn{opening_deferred.opening_done();};
 opening_browser_facts=namespace orbital "single_browser_lifecycle_browser_facts.w";
 opening_dom_effects=namespace orbital "single_browser_lifecycle_document_effects.w";
 i32(i32,f64) opening_lifecycle_document_effect=fn(op,field){opening_dom_effects.perform(op,field)};
@@ -207,7 +257,10 @@ unit(i32,i32) browser_event=fn(event,value){
  else{if(event==321||event==322){opening_session.event(event,value);}
  else{if(event>=323&&event<=328){opening_selector.event(event,value);}
  else{if(event>=400&&event<496){opening_events.event(event,value);}
- else{if(event>=510&&event<=513){opening_session_fetch.event(event,value);}
+ else{if(event>=510&&event<=513){
+  opening_session_fetch.event(event,value);
+  if(event==512&&opening_session_fetch.state()==4){opening_initialize_pinned_session();};
+ }
  else{if(event==70){audio.activate(value);};engine.browser_event(event,value);};};};};};};};};};};};};};};};};
  };
 };
