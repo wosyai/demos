@@ -36,6 +36,15 @@ i32() opening_initialize_pinned_session=fn{
   io.release(owner);accepted
  }
 };
+i32() opening_pinned_engine_status=fn{engine.engine_status()};
+i32() opening_preload_engine=fn{
+ i32 selector=opening_selector.runtime_exports();
+ if(opening_session.state()!=2||selector<=1){0}else{
+  i32 url=opening_resources.url(selector,0);
+  i32 enrolled=if(url>1){engine.preload(url)}else{0};
+  io.release(url);enrolled
+ }
+};
 i32() opening_native_ready=fn{
  if(opening_session.state()==2&&opening_deferred.complete()==1&&opening_lifecycle.available()){1}else{0}
 };
@@ -254,14 +263,21 @@ unit(i32,i32) browser_event=fn(event,value){
  else{if(event>=250&&event<=269){relay.event(event,value);}
  else{if(event>=270&&event<=279){objectives.event(event,value);}
  else{if(event>=280&&event<=319){apollo.event(event,value);}
- else{if(event==321||event==322){opening_session.event(event,value);}
+ else{if(event==321||event==322){
+  opening_session.event(event,value);
+  if(event==321&&opening_session.state()==2){opening_preload_engine();};
+ }
  else{if(event>=323&&event<=328){opening_selector.event(event,value);}
  else{if(event>=400&&event<496){opening_events.event(event,value);}
  else{if(event>=510&&event<=513){
   opening_session_fetch.event(event,value);
   if(event==512&&opening_session_fetch.state()==4){opening_initialize_pinned_session();};
  }
- else{if(event==70){audio.activate(value);};engine.browser_event(event,value);};};};};};};};};};};};};};};};};
+ else{
+  if(event==70){audio.activate(value);};
+  engine.browser_event(event,value);
+  if(event==4&&engine.prepared_exports()>1){opening_deferred.attach(0,engine.prepared_exports());};
+ };};};};};};};};};};};};};};};};
  };
 };
 i32(f64,f64,f64) world_sky=fn(yaw,pitch,field){sky.sky_draw(yaw,pitch,field)};

@@ -8,6 +8,8 @@ gloves=namespace orbital "single_browser_pressurized_gloves.w";
 std=namespace std "bootstrap.w";
 wasi=extern wasm "wasi_snapshot_preview1" { unit(i32) proc_exit; };
 i32 stage=0;
+bool defer_world=false;
+i32() prepared_exports=fn{if(stage==4){engine}else{0}};
 i32() engine_exports=fn{engine};
 i32 engine=0;
 i32 device=0;
@@ -130,6 +132,7 @@ unit(i32,i32) browser_event=fn(event,value){
   else{if(event==4){
    engine=modules.exports(value);
    native_memory=io.get(engine,"memory");
+   if(defer_world){stage=4;}else{
    i32 doc=io.root(0);
    if(doc>1){
     i32 listen_method=io.get(doc,"addEventListener");
@@ -143,6 +146,7 @@ unit(i32,i32) browser_event=fn(event,value){
    io.release(io.call1(engine,"select_deck",io.scalar(1.0)));
    io.release(io.call4(engine,"tick",io.scalar(0.0),io.scalar(0.0),io.scalar(0.0),io.scalar(0.0)));
    if(stage==1){stage=2;};
+   };
   };};};};};
  };
 };
@@ -171,6 +175,13 @@ unit() browser_start=fn{
    io.release(asset);io.release(receipt);io.release(fetch);
   };
  };
+};
+i32(i32) preload=fn(url){
+ if(stage!=0||url<=1){0}else{
+  defer_world=true;stage=1;
+  i32 fetch=io.root(16);i32 receipt=io.invoke1(fetch,io.handle(url));
+  io.settle(receipt,1,91);io.release(receipt);io.release(fetch);1
+ }
 };
 i32() engine_status=fn{stage};
 i32(u64) engine_count=fn(what){if(what<11){counts[what]}else{0}};

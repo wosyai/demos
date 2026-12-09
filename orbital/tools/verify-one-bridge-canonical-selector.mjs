@@ -14,6 +14,12 @@ assert.equal(sessionName,`./flight-session.${createHash("sha256").update(session
 assert.deepEqual(session,readFileSync("components/flight_session/.wosy/artifacts/app/dev/main/main"));
 assert.equal(artifact,`./opening-selector.${createHash("sha256").update(selector).digest("hex").slice(0,16)}.wasm`);
 assert.deepEqual(selector,readFileSync("components/flight_session/.wosy/artifacts/shell/dev/main/main"));
+const engineName=html.match(/<meta id="wasm\/engine\.wasm" data-wosy-resource="([^"]+)">/)?.[1];
+const engine=engineName?readFileSync(join(site,engineName)):null;
+if(engine){
+ assert.equal(engineName,`./opening-engine.${createHash("sha256").update(engine).digest("hex").slice(0,16)}.wasm`);
+ assert.deepEqual(engine,readFileSync(".wosy/artifacts/app/dev/main/main"));
+}
 assert.deepEqual(readFileSync(join(site,"browser.mjs")),readFileSync("platform/browser.mjs"));
 function node(){
  const attrs=new Map();
@@ -23,13 +29,17 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
  const href="https://example.test/orbital/"+search;
  const elements=new Map(["wosy-application","wosy-entry-kicker","wosy-entry-title","wosy-entry-description"].map(id=>[id,node()]));
  elements.set("wasm/session.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return sessionName;}});
+ if(engine)elements.set("wasm/engine.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return engineName;}});
  const doc={URL:href,title:"Initial",documentElement:node(),getElementById(id){return elements.get(id)??null;},
   querySelector(name){assert.equal(name,"meta[data-wosy-select-opening]");return {getAttribute(){return artifact;}};}};
  const urls=[];
  const api={document:doc,location:{href},URL,WebAssembly,TextDecoder,String,Number,ArrayBuffer,JSON,
   fetch(url){
    urls.push(url);
-   const data=url===new URL(artifact,href).href?selector:session;
+   const bytes=new Map([[new URL(artifact,href).href,selector],[new URL(sessionName,href).href,session]]);
+   if(engine)bytes.set(new URL(engineName,href).href,engine);
+   assert(bytes.has(url),url);
+   const data=bytes.get(url);
    return Promise.resolve({ok:true,arrayBuffer(){return Promise.resolve(Uint8Array.from(data).buffer);}});
  }};
  const port=browserPort(api);
@@ -51,7 +61,15 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
  assert.equal(world.opening_selected_options()&1,route);
  assert.equal(world.opening_deferred_complete(),0);
  assert.equal(world.opening_native_ready(),0);
- assert.deepEqual(urls,[new URL(artifact,href).href,new URL(sessionName,href).href]);
+ if(engine){
+  for(let i=0;i<200&&world.opening_pinned_engine_status()!==4&&world.opening_pinned_engine_status()>=0;i++)
+   await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(world.opening_pinned_engine_status(),4);
+  assert.doesNotThrow(()=>world.kit_status(),"the actual engine attached as provider");
+ }
+ const expected=[new URL(artifact,href).href,new URL(sessionName,href).href];
+ if(engine)expected.push(new URL(engineName,href).href);
+ assert.deepEqual(urls,expected);
  if(route===0)assert.equal(doc.title,"Orbital / Kestrel Station");
  else {
   assert.equal(doc.documentElement.attrs.get("data-wosy-opening"),"loading");

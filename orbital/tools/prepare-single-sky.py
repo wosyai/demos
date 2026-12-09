@@ -22,9 +22,14 @@ parser.add_argument("--mission-copy", type=Path)
 parser.add_argument("--apollo-pose", type=Path)
 parser.add_argument("--opening-selector", type=Path)
 parser.add_argument("--flight-session", type=Path)
+parser.add_argument("--opening-engine", type=Path)
 args = parser.parse_args()
 if bool(args.opening_selector) != bool(args.flight_session):
     parser.error("the canonical opening selector and Flight Session must be provided together")
+if args.opening_engine and not args.opening_selector:
+    parser.error("--opening-engine requires canonical opening")
+if args.opening_engine and args.engine and args.opening_engine.resolve() != args.engine.resolve():
+    parser.error("the opening and flight engine must be the same input")
 if args.engine and not (args.labels and args.audio and args.cargo_policy and args.turned_mesh and args.debris_policy and args.mission_copy and args.apollo_pose):
     parser.error("--engine requires the original --labels, --audio, --cargo-policy, --turned-mesh, --debris-policy --mission-copy and --apollo-pose components")
 out = args.output.resolve()
@@ -47,7 +52,12 @@ if args.opening_selector:
     selector_name = pins["wasm/selector.wasm"]["url"]
     selector_url = artifact_checks["opening_selector_url"](pins, "wasm/selector.wasm")
     opening_entry = f'<meta data-wosy-select-opening="{selector_url}">'
-    opening_entry += artifact_checks["opening_resource_markup"](pins, ["wasm/session.wasm"])
+    modules = ["wasm/session.wasm"]
+    engine = args.opening_engine or args.engine
+    if engine:
+        pins["wasm/engine.wasm"] = stage_opening_wasm(engine, "opening-engine")
+        modules.append("wasm/engine.wasm")
+    opening_entry += artifact_checks["opening_resource_markup"](pins, modules)
 shutil.copyfile(bridge, out / "browser.mjs")
 shutil.copyfile(args.wasm, out / "main.wasm")
 if args.engine:
