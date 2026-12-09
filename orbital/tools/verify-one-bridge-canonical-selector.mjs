@@ -49,7 +49,7 @@ function node(){
 const menuLinked=new Set(["stage_text","stage_integer","present_text","text","hidden","disabled","select_node",
  "aria","has_attribute","erase_attribute","set_attribute","class_toggle","style_keyword","style_number","listen"]);
 const relayLinked=new Set(["native_draw_batch","apollo_hierarchy_input","apollo_palette_view","earth_residency_scene",
- "apollo_asset_buffer","native_json_fields","glb_material_browser","native_asset_spans","apollo_upload_graph",
+ "apollo_asset_buffer","native_numeric_record","native_json_fields","glb_material_browser","native_asset_spans","apollo_upload_graph",
  "relay_parts_scene","native_indexed_scene","debris_asset_buffer","apple_packed_browser","apple_asset_buffer","wasi_snapshot_preview1"]);
 const fullyLinkedMenu=new Set(["menu_flight_engine","menu_view","native_dom","menu_layout_view","menu_observation_view","telemetry_view","wasi_snapshot_preview1"]);
 function remaining(slot,data){
@@ -116,6 +116,16 @@ for(const [search,route,menuUnavailable] of cases){
  assert.equal(world.opening_attach_provider(3,bogus),0,"own numeric properties are not callable providers");
  assert.equal(world.opening_attach_provider(3,number),0,"primitives cannot become provider namespaces");
  browser.release(bogus);browser.release(number);
+ const input=new Float64Array(world.memory.buffer,scratch,4);
+ input.set([0,3.25,0,-7.5]);
+ const samples=browser.list(scratch,2);
+ assert.throws(()=>world.opening_numeric_float_at(0),/Unexpected WASI exit 87/);
+ assert.equal(world.opening_numeric_begin(samples),1);
+ assert.equal(world.opening_numeric_begin(samples),0);
+ assert.equal(world.opening_numeric_float_at(0),3.25);
+ assert.equal(world.opening_numeric_float_at(1),-7.5);
+ assert.throws(()=>world.opening_numeric_float_at(2),/Unexpected WASI exit 87/);
+ world.opening_numeric_finish();browser.release(samples);
  const provider=browser.root(18);
  assert.equal(world.opening_telemetry_begin(provider),1);
  assert.equal(world.opening_telemetry_begin(provider),0);
