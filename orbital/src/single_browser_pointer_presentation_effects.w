@@ -59,6 +59,16 @@ i32(i32,i32,i32) hold_canvas_touch=fn(event,canvas,pointer_id){
   if(owns){events.effect(2);1}else{0}
  }
 };
+i32(i32,i32,i32) hold_canvas_contact=fn(event,canvas,id){
+ if(!events.owns_receipt(event)||canvas<=1||id<0){0}else{
+  i32 target=io.get(event,"currentTarget");i32 trusted=io.get(event,"isTrusted");i32 pointer=io.get(event,"pointerId");
+  i32 same=if(target>1){io.call1(target,"isSameNode",io.handle(canvas))}else{0};
+  bool correct=same==3&&trusted==3&&io.numeric(pointer)==integer(id);
+  if(correct){io.release(io.call1(canvas,"setPointerCapture",io.handle(pointer)));};
+  io.release(same);io.release(pointer);io.release(trusted);io.release(target);
+  if(correct){1}else{0}
+ }
+};
 i32(i32,i32,f64) capture_thumb=fn(event,zone,requested_pointer){
  if(!events.owns_receipt(event)||(zone!=0&&zone!=1)||!finite(requested_pointer)){0}else{
   i32 doc=io.root(0);i32 id=io.string(if(zone==0){"move-stick"}else{"elevation-stick"});

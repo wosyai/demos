@@ -747,6 +747,14 @@ unit() canvas_lock_bindings=fn{
   flight_document.listen_global_options(0,9,0,moved.data,core.int_trunc<u32>(moved.length),0);
  };
 };
+unit() canvas_lock_local_bindings=fn{
+ std.utf8 failed="pointerlockerror";std.utf8 changed="pointerlockchange";
+ unsafe{
+  flight_document.listen_global_options(1,8,1,failed.data,core.int_trunc<u32>(failed.length),0);
+  flight_document.listen_global_options(1,8,2,changed.data,core.int_trunc<u32>(changed.length),0);
+ };
+ canvas_input_listener(9,0,"mousemove",0);
+};
 unit() canvas_input_bindings=fn{
  canvas_roster_bindings();canvas_local_input_bindings();canvas_lock_bindings();
 };

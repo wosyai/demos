@@ -27,7 +27,7 @@ i32[64] retained_group=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 i32[64] retained_slot=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
 i32[64] retained_operation=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
 i32(i32,i32,i32) begin=fn(menu,consumer,route){
- if(reading>1||menu<=1||consumer<=1||route<0||route>4||(proved_groups&(1<<route))!=0){0}else{
+ if(reading>1||menu<=1||consumer<=1||route<0||route>5||(proved_groups&(1<<route))!=0){0}else{
   i32 memory=io.get(menu,"memory");i32 entry=io.get(consumer,"opening_input_event");i32 codec=text.decoder();
   bool accepted=memory>1&&codec>1&&types.kind(entry)==9;
   io.release(entry);
@@ -90,6 +90,7 @@ unit(i32,i32) event=fn(tag,value){
  };
 };
 bool(i32) owns_receipt=fn(owned_event){receipt>1&&owned_event==receipt};
+i32() active_receipt=fn{receipt};
 bool() registering=fn{reading>1};
 f64(i32) event_number=fn(lane){pointer_facts.number(receipt,lane)};
 i32(i32) event_pointer_type=fn(kind){pointer_facts.pointer_type(receipt,kind)};
@@ -120,7 +121,7 @@ unit(u64) clear_lane=fn(lane){
  };
 };
 unit() clear=fn{clear_lane(0);used=0;proved_groups=0;};
-bool() ready=fn{(proved_groups&7)==7};
+bool() ready=fn{(proved_groups&53)==53};
 bool() mission_ready=fn{(proved_groups&8)!=0};
 bool(i32,i32) install_mission=fn(imports,owner){
  i32 document=io.get(imports,"native_document");

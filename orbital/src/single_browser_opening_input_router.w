@@ -5,6 +5,7 @@ browser=namespace orbital "single_browser_opening_pointer_facts.w";
 abilities=namespace orbital "single_browser_opening_actions.w";
 facts=namespace orbital "single_browser_lifecycle_browser_facts.w";
 mission_document=namespace orbital "single_browser_opening_mission_document.w";
+canvas_lock=namespace orbital "single_browser_pointer_canvas_lock.w";
 
 struct copy FlightInput {
  i32 session;
@@ -94,23 +95,24 @@ i32(FlightInput,i32,i32,i32) mission=fn(state,slot,operation,event){
   mission_document.finish(0)
  }
 };
-# SOURCE: The only free-look path here is a real touch receipt on the game canvas.
-# SOURCE: Mouse and lock-transition paths are not supplied by this handler.
-i32(FlightInput,i32,i32,i32,i32,bool) canvas_touch=fn(state,canvas,slot,operation,event,local_roster){
- if(state.pointer_policy<=1||canvas<=1||event<=1||browser.pointer_type(event,0)!=1){0}else{
+# SOURCE: Press, motion and release always originate on the actual game canvas.
+i32(FlightInput,i32,i32,i32,i32,bool) canvas_contact=fn(state,canvas,slot,operation,event,local_roster){
+ if(state.pointer_policy<=1||canvas<=1||event<=1){0}else{
   i32 target=io.get(event,"currentTarget");
   i32 trusted=io.get(event,"isTrusted");
   i32 same=if(target>1){io.call1(target,"isSameNode",io.handle(canvas))}else{0};
   bool permitted=trusted==3&&same==3;
   io.release(same);io.release(trusted);io.release(target);
   if(!permitted){0}else{
+   bool touch=browser.pointer_type(event,0)==1;
    if(slot==1&&operation==0){
-    if(local_roster){io.release(io.call3(state.pointer_policy,"pointer_observe_roster",io.scalar(1.0),io.scalar(state.active),io.scalar(1.0)));};
-    io.release(io.call4(state.pointer_policy,"pointer_observe_press",io.scalar(state.active),io.scalar(state.playing),io.scalar(0.0),io.scalar(0.0)));1
+    if(local_roster&&touch){io.release(io.call3(state.pointer_policy,"pointer_observe_roster",io.scalar(1.0),io.scalar(state.active),io.scalar(1.0)));};
+    io.release(io.call4(state.pointer_policy,"pointer_observe_press",io.scalar(state.active),io.scalar(state.playing),
+     io.scalar(if(canvas_lock.locked(canvas)){1.0}else{0.0}),io.scalar(if(canvas_lock.available(canvas)){1.0}else{0.0})));1
    }else{if(slot==2&&operation==0){
     io.release(io.call1(state.pointer_policy,"pointer_observe_move",io.scalar(state.phase)));1
    }else{if(slot==3&&(operation==0||operation==1)){
-    if(local_roster){io.release(io.call3(state.pointer_policy,"pointer_observe_roster",io.scalar(0.0),io.scalar(0.0),io.scalar(0.0)));};
+    if(local_roster&&touch){io.release(io.call3(state.pointer_policy,"pointer_observe_roster",io.scalar(0.0),io.scalar(0.0),io.scalar(0.0)));};
     io.release(io.call1(state.pointer_policy,"pointer_observe_release",io.scalar(core.sint_to_float<f64>(operation))));
     1
    }else{0}}}

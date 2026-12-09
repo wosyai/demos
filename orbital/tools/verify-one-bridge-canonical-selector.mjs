@@ -367,6 +367,7 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
  world.opening_trace_observations_end();
  assert.equal(world.frame_present(0),0);
  browser.release(traceBanks);browser.release(traceValues);browser.release(traceFrame);
+ if(!pointerName){
  const motion=browser.root(0);
  assert.throws(()=>world.opening_menu_surface_motion_field(0,0),/Unexpected WASI exit 87/);
  doc.thumb_display=(stick,lane)=>[[0,-17.625],[8.75,4]][stick][lane];
@@ -375,6 +376,8 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
  assert.equal(world.opening_menu_surface_motion_field(1,0),8.75);
  assert.throws(()=>world.opening_menu_surface_motion_field(2,0),/Unexpected WASI exit 87/);
  browser.release(motion);
+ }
+ assert.equal(world.opening_request_canvas_lock(),0,"no pointer lock without active native flight and a trusted canvas receipt");
  assert.equal(world.opening_native_ready(),0,"a visual motion provider alone cannot admit flight");
  const tile=new TextEncoder().encode("./07-26.avif");
  new Uint8Array(world.memory.buffer).set(tile,scratch);
@@ -587,10 +590,10 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
  if(pointerName){
   expected.push(new URL(pointerName,href).href);
   const pending=WebAssembly.Module.imports(new WebAssembly.Module(pointerBytes))
-    .filter(row=>!["pointer_runtime","native_browser_event","wasi_snapshot_preview1"].includes(row.module)&& !(row.module==="pointer_view"&&["camera","stick","pick_point","view"].includes(row.name)))
+    .filter(row=>!["pointer_runtime","native_browser_event","wasi_snapshot_preview1"].includes(row.module)&& !(row.module==="pointer_view"&&["camera","stick","pick_point","view","event_output","request_pointer_lock"].includes(row.name)))
     .map(row=>[row.module,row.name,row.kind]);
-  for(let i=0;i<200&&world.opening_component_missing_count(7)<0;i++)await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(world.opening_component_status(7),4,"Pointer remains uninstantiated while its view imports are absent");
+  for(let i=0;i<200&&world.opening_component_status(7)>=0&&world.opening_component_status(7)!==7;i++)await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(world.opening_component_status(7),7,"the pinned Pointer must instantiate and initialize with real canvas providers");
   assert.equal(world.opening_component_engine(7),1);
   assert.equal(world.opening_pointer_select_visible(0,100,120),0,"cannot select without an owned input receipt");
   assert.equal(world.opening_component_missing_count(7),pending.length);

@@ -4,8 +4,7 @@ const privateNames=new Set(["constructor","prototype","__proto__","defaultView",
 const values=[undefined,null,false,true];
 function typeOf(index){if(!types[index])throw new TypeError("Unknown browser buffer type");return types[index];}
 const bounds=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
-function sameOrigin(url,base){
- const resolved=new URL(url,base);
+function sameOrigin(url,base){ const resolved=new URL(url,base);
  if(resolved.origin!==new URL(base).origin)throw new TypeError("Cross-origin resource");
  return resolved.href;
 }
@@ -70,6 +69,7 @@ export function browserPort(api=globalThis){
    const receiver=read(id),direct=p<0||n===-1,callee=direct?receiver:Reflect.get(receiver,name(p,n));
    return keep(Reflect.apply(callee,direct?undefined:receiver,args(list,count)));
   },
+  try_call0(id,p,n){try{return keep(Reflect.apply(Reflect.get(read(id),name(p,n)),read(id),[]));}catch{return -1;}},
   create:(id,p,n)=>keep(Reflect.construct(read(id),args(p,n))),
   list:(p,n)=>keep(args(p,n)),
   object:()=>keep(Object.create(null)),

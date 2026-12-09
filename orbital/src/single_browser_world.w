@@ -447,10 +447,11 @@ i32(i32,i32,i32,i32) opening_input_event=fn(group,slot,op,seen_event){
    opening_components.initialized(7),opening_components.initialized(1),engine.prepared_exports());
   if(group==0){input_router.keyboard(state,slot,core.sint_to_float<f64>(op),seen_event)}
   else{if((group==1||group==4)&&slot==0){input_router.wheel(state,sky.sky_canvas())}
-  else{if((group==1||group==4)&&slot>=1&&slot<=3){input_router.canvas_touch(state,sky.sky_canvas(),slot,op,seen_event,group==4)}
+  else{if((group==1||group==4)&&slot>=1&&slot<=3){input_router.canvas_contact(state,sky.sky_canvas(),slot,op,seen_event,group==4)}
   else{if((group==1||group==4)&&(slot==6||slot==7)){input_router.thumb(state,slot,op)}
+  else{if(group==5){opening_canvas_lock_input(state,slot,op,seen_event)}
   else{if(group==2){input_router.lifecycle(state,slot,op,seen_event)}
-  else{if(group==3){input_router.mission(state,slot,op,seen_event)}else{0}}}}}}
+  else{if(group==3){input_router.mission(state,slot,op,seen_event)}else{0}}}}}}}
  }
 };
 unit(i32,i32,i32,std.utf8) enroll_input_group=fn(source,owner,group,action){
@@ -465,7 +466,10 @@ unit() enroll_native_noncanvas=fn{
   i32 owner=io.root(18);i32 menu=opening_components.initialized(3);i32 mission=opening_components.initialized(1);
   if(menu>1){enroll_input_group(menu,owner,0,"keyboard_document_bindings");enroll_input_group(menu,owner,2,"lifecycle_document_bindings");};
   if(mission>1){enroll_input_group(mission,owner,3,"mission_touch_register");};
-  if(menu>1&&opening_components.initialized(7)>1){enroll_input_group(menu,owner,4,"canvas_local_input_bindings");};
+  if(menu>1&&opening_components.initialized(7)>1){
+   enroll_input_group(menu,owner,4,"canvas_local_input_bindings");
+   enroll_input_group(menu,owner,5,"canvas_lock_local_bindings");
+  };
   io.release(owner);
  };
 };
@@ -565,6 +569,12 @@ i32(i32,f64,f64) opening_pointer_select_visible=fn(event,x,y){
 };
 input_router=namespace orbital "single_browser_opening_input_router.w";
 pointer_effects=namespace orbital "single_browser_pointer_presentation_effects.w";
+canvas_lock=namespace orbital "single_browser_pointer_canvas_lock.w";
+i32() opening_request_canvas_lock=fn{
+ if(opening_native_ready()!=1||pinned_flight_activity(0)!=1.0||pinned_flight_activity(7)!=1.0){0}else{
+  canvas_lock.request(sky.sky_canvas(),opening_menu_events.active_receipt())
+ }
+};
 frame_quality=namespace orbital "single_browser_frame_quality.w";
 station_shadow=namespace orbital "single_browser_station_shadow.w";
 lifecycle_menu=namespace orbital "single_browser_lifecycle_menu_presentation.w";
@@ -590,7 +600,11 @@ i32(i32,i32,i32,f64,f64) opening_safe_pointer_output=fn(event,operation,word,x,y
   };
   if(operation==7){answer=mission_scope.hud(state.active_mission,state.live,opening_presented_station.same_mesh(),cargo.status()==2,opening_browser_facts.now());};
   if(operation==8){answer=mission_scope.touch(state.active_mission,state.menu,state.active,state.live,core.sint_to_float<f64>(relay_asset_ready()));};
-  if(operation==9){answer=pointer_effects.hold_canvas_touch(event,sky.sky_canvas(),word);};
+  if(operation==9){
+   i32 canvas=sky.sky_canvas();
+   answer=if(opening_menu_events.event_pointer_type(0)==1){pointer_effects.hold_canvas_touch(event,canvas,word)}
+   else{pointer_effects.hold_canvas_contact(event,canvas,word)};
+  };
   if(operation==10){
    opening_presented_station.Rect view=opening_presented_station.bounds;
    answer=opening_pointer_select_visible(event,view.left+view.width*0.5,view.top+view.height*0.5);
@@ -606,6 +620,54 @@ i32(i32,i32,i32,f64,f64) opening_safe_pointer_output=fn(event,operation,word,x,y
   if(operation==19){opening_redraw_pending=true;answer=1;};
   answer
  }
+};
+# SOURCE: Browser lock notifications can arrive after the initiating event lease has ended.
+unit(i32,i32,f64,f64) opening_canvas_pointer_output=fn(operation,word,x,y){
+ if(opening_native_ready()==1){
+  if(operation==15){if(canvas_lock.release(sky.sky_canvas())!=1){probe_exit(87);};}
+  else{if(operation==18){opening_canvas_lock_hint();}
+  else{if(operation==16||operation==17){
+   input_router.FlightInput state=input_router.interpret(opening_session.flight_exports(),opening_components.initialized(3),
+    opening_components.initialized(7),opening_components.initialized(1),engine.prepared_exports());
+   i32 accepted=if(operation==16){opening_clear_input(state,1)}else{input_router.escape(state,3.0)};
+   if(accepted!=1){probe_exit(87);};
+  }else{
+   i32 accepted=opening_safe_pointer_output(opening_menu_events.active_receipt(),operation,word,x,y);
+   if(accepted<0){probe_exit(87);};
+  }}};
+ };
+};
+unit() opening_canvas_lock_hint=fn{
+ i32 model=opening_components.initialized(7);i32 canvas=sky.sky_canvas();
+ i32 hint=opening_dom_effects.node("desktop-mouse-hint");
+ if(model>1&&canvas>1&&hint>1){
+  i32 result=io.call3(model,"desktop_hint",io.scalar(core.sint_to_float<f64>(opening_actions.fine_pointer())),
+   io.scalar(if(canvas_lock.locked(canvas)){1.0}else{0.0}),io.scalar(if(canvas_lock.available(canvas)){1.0}else{0.0}));
+  io.set(hint,"hidden",if(io.numeric(result)==1.0){2}else{3});io.release(result);
+ };
+ io.release(hint);
+};
+i32(input_router.FlightInput,i32,i32,i32) opening_canvas_lock_input=fn(state,slot,op,event){
+ i32 flag=io.get(event,"isTrusted");bool trusted=flag==3;io.release(flag);
+ if(!trusted||state.pointer_policy<=1){0}else{
+  i32 canvas=sky.sky_canvas();
+  if(slot==8&&(op==1||op==2)){
+   opening_canvas_lock_event(op,opening_browser_facts.now());1
+  }else{if(slot==9&&op==0&&canvas_lock.locked(canvas)){
+   i32 target=io.get(event,"currentTarget");bool local=canvas_lock.same_node(target,canvas);io.release(target);
+   if(!local){0}else{
+    io.release(io.call5(state.pointer_policy,"pointer_observe_desktop",io.scalar(state.active),io.scalar(state.playing),io.scalar(1.0),io.scalar(1.0),io.scalar(state.phase)));1
+   }
+  }else{0}}
+ }
+};
+unit(i32,f64) opening_canvas_lock_event=fn(operation,at){
+ i32 model=opening_components.initialized(7);i32 canvas=sky.sky_canvas();
+ if(model>1&&opening_native_ready()==1&&canvas_lock.observe(canvas,operation)==1){
+  io.release(io.call5(model,"desktop_capture_route",io.scalar(core.sint_to_float<f64>(operation)),
+   io.scalar(if(canvas_lock.locked(canvas)){1.0}else{0.0}),io.scalar(if(canvas_lock.available(canvas)){1.0}else{0.0}),
+   io.scalar(pinned_flight_activity(0)),io.scalar(at)));
+ };
 };
 i32(input_router.FlightInput,i32) opening_clear_input=fn(state,engine_input){
  if(state.menu<=1||state.pointer_policy<=1||(engine_input==1&&state.flight_engine<=1)){0}else{
@@ -741,6 +803,11 @@ unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
   if(opening_configure_shadow()!=1){probe_exit(87);};
  }else{if(opening_selector.runtime_exports()>1&&(op==4||op==10||op==12||op==23||op==28||op==37||op==40||op==41||op==42)){
   if(opening_lifecycle_flight_state(op,a,b)!=1){probe_exit(87);};
+ }else{if(op==27&&opening_selector.runtime_exports()>1){
+  if(canvas_lock.release(sky.sky_canvas())!=1){probe_exit(87);};
+ }else{if(op==26&&opening_selector.runtime_exports()>1){
+  # SOURCE: Only a canvas receipt can initiate a pointer lock; page/menu actions cannot.
+  opening_request_canvas_lock();
  }else{if(op==16&&opening_selector.runtime_exports()>1){
   if(!(a>=0.0&&a<=1.0)||opening_dom_effects.perform(16,0.0)!=1||opening_commit_boot_frame(0.0,-1.0,a)!=1){probe_exit(87);};
  }else{if(op==34&&opening_selector.runtime_exports()>1){
@@ -770,7 +837,7 @@ unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
   if(opening_phase.reflect(opening_session.flight_exports(),opening_components.initialized(3))!=1){probe_exit(87);};
  }else{if(op==13||op==19||op==21||op==25||op==30||op==47||op==49){
   if(opening_dom_effects.perform(op,a)!=1){probe_exit(87);};
- }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};};};};};};};};};};};};};
+ }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};};};};};};};};};};};};};};};
 };
 i32(i32) opening_frame_fact=fn(lane){
  if(opening_selector.runtime_exports()>1&&(lane==1||lane==6)){opening_browser_facts.frame(lane)}
@@ -1078,6 +1145,7 @@ unit() opening_check_error=fn{
 };
 unit(i32,i32) browser_event=fn(event,value){
  if(event==80){animation_frame(io.numeric(value));}else{
+ if(event==729){opening_canvas_lock_event(1,opening_browser_facts.now());};
  if(event==10||event==11||event==20||event==21||event==90){
   sky.browser_event(event,value);
  }else{if(event==30||event==31||event==40||event==41||event==92){station.event(event,value);}
