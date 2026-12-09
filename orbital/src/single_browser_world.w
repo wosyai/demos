@@ -128,13 +128,23 @@ i32(i32,f64) opening_lifecycle_document_effect=fn(op,field){opening_dom_effects.
 f64(i32,i32) opening_browser_lifecycle_fact=fn(canvas,lane){opening_browser_facts.lifecycle(canvas,lane)};
 i32(i32) opening_browser_frame_fact=fn(lane){opening_browser_facts.frame(lane)};
 i32(i32) opening_install_lifecycle=fn(provider){opening_lifecycle.install(provider)};
-f64(i32) opening_lifecycle_fact=fn(lane){opening_lifecycle.lifecycle_fact(lane)};
+f64(i32) opening_lifecycle_fact=fn(lane){
+ i32 selector=opening_selector.runtime_exports();
+ if(selector>1&&(lane==6||lane==7||lane==9||lane==10||lane==18)){
+  i32 canvas=if(lane==6||lane==7){opening_resources.document_role(selector,0)}else{0};
+  if((lane==6||lane==7)&&canvas<=1){probe_exit(87);};
+  f64 result=opening_browser_facts.lifecycle(canvas,lane);io.release(canvas);result
+ }else{opening_lifecycle.lifecycle_fact(lane)}
+};
 unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
  if(op==22||op==36||op==48||op==51){
   if(opening_lifecycle_document_settings(op,a,b,c)!=1){probe_exit(87);};
  }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};
 };
-i32(i32) opening_frame_fact=fn(lane){opening_lifecycle.frame_fact(lane)};
+i32(i32) opening_frame_fact=fn(lane){
+ if(opening_selector.runtime_exports()>1&&(lane==1||lane==6)){opening_browser_facts.frame(lane)}
+ else{opening_lifecycle.frame_fact(lane)}
+};
 f64(i32,f64,f64) opening_frame_effect=fn(op,a,b){opening_lifecycle.frame_effect(op,a,b)};
 i32() opening_session_fetch_state=fn{opening_session_fetch.state()};
 i32(i32,i32,i32,i32) opening_handoff_pinned_session=fn(flight_engine,flight_menu,flight_relay,trace){

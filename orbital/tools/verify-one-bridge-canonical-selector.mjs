@@ -55,10 +55,11 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
  }});
  for(const role of ["start","training","reentry"])elements.set(role,{disabled:true});
  for(const [,id,resource] of components)elements.set(id,{getAttribute(name){assert.equal(name,"data-wosy-resource");return resource;}});
- const doc={URL:href,title:"Initial",documentElement:node(),getElementById(id){return elements.get(id)??null;},
+ elements.set("view",{clientWidth:392, clientHeight:821});
+ const doc={URL:href,title:"Initial",hidden:false,documentElement:node(),getElementById(id){return elements.get(id)??null;},
   querySelector(name){assert.equal(name,"meta[data-wosy-select-opening]");return {getAttribute(){return artifact;}};}};
  const urls=[];
- const api={document:doc,location:{href},URL,WebAssembly,TextDecoder,String,Number,ArrayBuffer,JSON,
+ const api={performance:{now(){return 1234.5}},matchMedia(){return {matches:true};},document:doc,location:{href},URL,WebAssembly,TextDecoder,String,Number,ArrayBuffer,JSON,
   fetch(url){
    urls.push(url);
    const bytes=new Map([[new URL(artifact,href).href,selector],[new URL(sessionName,href).href,session]]);
@@ -77,6 +78,15 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
   await new Promise(resolve=>setImmediate(resolve));
  assert.equal(world.opening_selector_state(),2,search);
  assert.equal(world.opening_selector_route(),route,search);
+ assert.equal(world.opening_lifecycle_fact(6),392);
+ assert.equal(world.opening_lifecycle_fact(7),821);
+ assert.equal(world.opening_lifecycle_fact(18),1234.5);
+ assert.equal(world.opening_lifecycle_fact(10),0);
+ doc.hidden=true;
+ assert.equal(world.opening_lifecycle_fact(10),1);
+ assert.equal(world.opening_frame_fact(1),1);
+ assert.equal(world.opening_lifecycle_fact(9),1);
+ assert.equal(world.opening_frame_fact(6),1);
  const settings=world.opening_lifecycle_document_settings;
  assert.equal(settings(22,20,0,0),1);
  assert.equal(settings(48,19,0,0),1);
