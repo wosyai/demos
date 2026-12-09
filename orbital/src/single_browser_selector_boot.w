@@ -8,6 +8,7 @@ resources=namespace orbital "single_browser_opening_resources.w";
 document=namespace orbital "single_browser_opening_document.w";
 shaders=namespace orbital "single_browser_opening_shader_parts.w";
 handoff=namespace orbital "single_browser_opening_handoff.w";
+event_port=namespace orbital "single_browser_opening_events.w";
 
 # SOURCE: The only accepted selector is instantiated with all four of its
 # SOURCE: original host namespaces. A missing document event port is fatal.
@@ -25,6 +26,13 @@ unit() failed_load=fn{
  release_providers();stage=-1;
 };
 # SOURCE: The executable URL comes from the pinned package entry, not JS game logic.
+i32() declared=fn{
+ i32 doc=io.root(0);i32 method=io.get(doc,"querySelector");
+ i32 key=io.string("meta[data-wosy-select-opening]");
+ i32 node=if(method>1){io.call1(doc,"querySelector",io.handle(key))}else{0};
+ i32 ready=if(node>1){1}else{0};
+ io.release(node);io.release(key);io.release(method);io.release(doc);ready
+};
 i32(i32,i32) load_from_document=fn(owner,events){
  if(stage!=0){-1}else{
   if(owner<=1||events<=1){stage=-1;-1}else{
@@ -67,7 +75,7 @@ unit(i32,i32) event=fn(tag,value){
  if(stage==1){
   if(tag==324){stage=-1;}else{if(tag==323){
    i32 exports=wasm.exports(value);
-   i32 route=if(exports>1&&resources.attach(exports)==1&&shaders.attach(exports)&&document.attach(exports)==1){
+   i32 route=if(exports>1&&resources.attach(exports)==1&&shaders.attach(exports)&&document.attach(exports)==1&&event_port.attach(exports)==1){
     handoff.select(exports)
    }else{-1};
    i32 ready=if(route>=0){io.get(exports,"browser_boot_ready")}else{0};

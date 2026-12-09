@@ -49,6 +49,16 @@ i32(i32) opening_shader_concatenate=fn(slot){opening_shaders.finish(slot)};
 i32(i32) opening_shader_take=fn(slot){opening_shaders.take(slot)};
 unit() opening_shader_clear=fn{opening_shaders.clear();};
 opening_document=namespace orbital "single_browser_opening_document.w";
+opening_events=namespace orbital "single_browser_opening_events.w";
+i32(i32) opening_events_attach=fn(selector){opening_events.attach(selector)};
+i32(i32) opening_events_consumer=fn(current){opening_events.select_consumer(current)};
+i32() opening_events_end=fn{opening_events.end_group()};
+unit() opening_events_clear=fn{opening_events.clear();};
+unit(i32,i32,i32,i32,i32,i32) listen=fn(slot,operation,a,n,v,w){opening_events.listen(slot,operation,a,n,v,w);};
+unit(i32,i32,i32,i32,i32,i32,i32) listen_options=fn(slot,operation,a,n,v,w,flags){opening_events.listen_options(slot,operation,a,n,v,w,flags);};
+unit(i32,i32,i32,i32,i32,i32) listen_global_options=fn(scope,slot,operation,v,w,flags){opening_events.listen_global_options(scope,slot,operation,v,w,flags);};
+unit(i32,i32,i32,i32,i32) listen_media=fn(id,slot,operation,v,w){opening_events.listen_media(id,slot,operation,v,w);};
+unit(i32,i32,i32,i32) broadcast_pairs=fn(name,detail,first,count){opening_document.broadcast_pairs(name,detail,first,count);};
 i32(i32,i32,i32) opening_document_namespace=fn(imports,owner,events){
  if(opening_document.install(imports,owner,events)){1}else{0}
 };
@@ -110,7 +120,7 @@ unit() start_frames=fn{
  };
  io.release(method);
 };
-unit() browser_start=fn{
+unit() start_world=fn{
  sky.enable_planets();
  sky.browser_start();
  celestial.start(sky.sky_device());
@@ -123,6 +133,13 @@ unit() browser_start=fn{
  marker.start();
  engine.browser_start();
  start_frames();
+};
+unit() browser_start=fn{
+ if(opening_selector.declared()==1){
+  i32 owner=io.root(18);
+  opening_selector.load_from_document(owner,owner);
+  io.release(owner);
+ }else{start_world();};
 };
 i32() world_ready=fn{
  i32 a=sky.sky_status();i32 b=engine.engine_status();i32 c=station.ready();i32 d=celestial.ready();i32 e=labels.ready();
@@ -168,7 +185,8 @@ unit(i32,i32) browser_event=fn(event,value){
  else{if(event>=280&&event<=319){apollo.event(event,value);}
  else{if(event==321||event==322){opening_session.event(event,value);}
  else{if(event>=323&&event<=328){opening_selector.event(event,value);}
- else{if(event==70){audio.activate(value);};engine.browser_event(event,value);};};};};};};};};};};};};};};
+ else{if(event>=400&&event<496){opening_events.event(event,value);}
+ else{if(event==70){audio.activate(value);};engine.browser_event(event,value);};};};};};};};};};};};};};};};
  };
 };
 i32(f64,f64,f64) world_sky=fn(yaw,pitch,field){sky.sky_draw(yaw,pitch,field)};

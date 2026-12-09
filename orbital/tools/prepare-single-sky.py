@@ -20,12 +20,22 @@ parser.add_argument("--turned-mesh", type=Path)
 parser.add_argument("--debris-policy", type=Path)
 parser.add_argument("--mission-copy", type=Path)
 parser.add_argument("--apollo-pose", type=Path)
+parser.add_argument("--opening-selector", type=Path)
 args = parser.parse_args()
 if args.engine and not (args.labels and args.audio and args.cargo_policy and args.turned_mesh and args.debris_policy and args.mission_copy and args.apollo_pose):
     parser.error("--engine requires the original --labels, --audio, --cargo-policy, --turned-mesh, --debris-policy --mission-copy and --apollo-pose components")
 out = args.output.resolve()
 out.mkdir()
 bridge = root / "platform/browser.mjs"
+opening_entry = ""
+if args.opening_selector:
+    executable = args.opening_selector.read_bytes()
+    if not executable.startswith(b"\x00asm\x01\x00\x00\x00"):
+        parser.error("the opening selector must be a WASM module")
+    digest = sha256(executable).hexdigest()
+    selector_name = f"opening-selector.{digest[:16]}.wasm"
+    (out / selector_name).write_bytes(executable)
+    opening_entry = f'<meta data-wosy-select-opening="./{selector_name}">'
 shutil.copyfile(bridge, out / "browser.mjs")
 shutil.copyfile(args.wasm, out / "main.wasm")
 if args.engine:
@@ -117,8 +127,13 @@ telemetry = """<i id="world-waypoint" aria-hidden="true" hidden></i>
 (out / "index.html").write_text("""<!doctype html>
 <meta charset="utf-8"><title>Orbital procedural sky</title>
 """ + style + """
+""" + opening_entry + """
+<main id="wosy-application">
+<section id="opening-status"><p id="wosy-entry-kicker"></p><h1 id="wosy-entry-title"></h1>
+<p id="wosy-entry-description"></p><p id="wosy-opening-status" role="status"></p><p id="error" role="alert"></p></section>
 <canvas id="view" width="384" height="720" aria-label="Procedural Orbital sky"></canvas>
 """ + telemetry + """
+</main>
 <script type="module" src="./browser.mjs" data-wasm="./main.wasm"></script>
 """, encoding="utf-8")
 (out / "sky-vertex.glsl").write_text("""#version 300 es
@@ -179,3 +194,7 @@ for path in sorted(out.iterdir()):
 checks = run_path(str(root / "tools/package-artifact-integrity.py"))
 checks["verify_artifacts"](out, files)
 checks["verify_browser_layout"](out, files, root, "one-bridge", "index.html")
+if args.opening_selector:
+    checks["verify_opening_entry"]((out / "index.html").read_text(encoding="utf-8"), files, selector_name, (
+        "wosy-application", "wosy-entry-kicker", "wosy-entry-title", "wosy-entry-description", "wosy-opening-status", "error", "view"
+    ))

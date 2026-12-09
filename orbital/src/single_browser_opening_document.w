@@ -174,6 +174,79 @@ unit(i32,i32,i32,i32) present_text=fn(channel,op,address,count){
   };
  };
 };
+i32(i32) staged_at=fn(index){
+ if(index<0||index>=1024){0}else{staged[core.int_extend<u64>(index)]}
+};
+bool(i32,i32) same_key=fn(a,b){
+ i32 box=box_string(a);
+ i32 index=if(box>1){io.call1(box,"indexOf",io.handle(b))}else{0};
+ bool equal=index>1&&io.numeric(index)==0.0&&io.utf8_length(a)==io.utf8_length(b);
+ io.release(index);io.release(box);equal
+};
+bool(i32,i32,i32) duplicate=fn(key,from,index){
+ if(from==index){false}else{
+  if(same_key(key,staged_at(from))){true}else{duplicate(key,from+2,index)}
+ }
+};
+bool(i32,i32,i32,i32,i32) message_rows=fn(output,json,first,index,last){
+ if(index==last){true}else{
+  i32 key=staged_at(index);i32 value=staged_at(index+1);
+  if(key<=1||value<=1||io.utf8_length(key)==0||duplicate(key,first,index)){false}else{
+   i32 quoted_key=io.call1(json,"stringify",io.handle(key));
+   i32 quoted_value=io.call1(json,"stringify",io.handle(value));
+   i32 colon=io.string(":");i32 comma=io.string(",");
+   if(index!=first){io.release(io.call1(output,"push",io.handle(comma)));};
+   io.release(io.call3(output,"push",io.handle(quoted_key),io.handle(colon),io.handle(quoted_value)));
+   io.release(comma);io.release(colon);io.release(quoted_value);io.release(quoted_key);
+   message_rows(output,json,first,index+2,last)
+  }
+ }
+};
+i32(i32,i32) message_payload=fn(first,count){
+ i32 json=io.root(22);i32 left=io.string("{");i32 out=io.list1(io.handle(left));
+ bool complete=json>1&&message_rows(out,json,first,first,first+2*count);
+ i32 result=if(complete){
+  i32 right=io.string("}");i32 empty=io.string("");
+  io.release(io.call1(out,"push",io.handle(right)));
+  i32 assembled=io.call1(out,"join",io.handle(empty));
+  i32 payload=io.call1(json,"parse",io.handle(assembled));
+  io.release(assembled);io.release(empty);io.release(right);payload
+ }else{0};
+ io.release(out);io.release(left);io.release(json);result
+};
+unit(i32,i32,i32) post_to_parent=fn(win,payload,origin){
+ i32 own=io.get(win,"isTopLevel");
+ if(own==2&&origin>1){
+  i32 parent=io.get(win,"parent");
+  if(parent>1){io.release(io.call2(parent,"postMessage",io.handle(payload),io.handle(origin)));};
+  io.release(parent);
+ };
+ io.release(own);
+};
+unit(i32,i32,i32,i32) broadcast_pairs=fn(name,detail,first,count){
+ if(first>=0&&first<=1024&&count>=0&&count<=32&&first+2*count<=1024){
+  i32 signal=staged_at(name);i32 text_detail=staged_at(detail);
+  if(signal>1&&io.utf8_length(signal)>0&&text_detail>1){
+   i32 payload=message_payload(first,count);
+   if(payload>1){
+    i32 win=io.root(1);
+    i32 doc=io.root(0);i32 address=io.get(doc,"URL");i32 urls=io.root(5);
+    i32 url=if(address>1&&urls>1){io.construct1(urls,io.handle(address))}else{0};
+    i32 origin=if(url>1){io.get(url,"origin")}else{0};
+    post_to_parent(win,payload,origin);
+    i32 events=io.root(10);
+    if(events>1){
+     i32 options=wasm.import_object();io.set(options,"detail",text_detail);
+     i32 event=io.construct2(events,io.handle(signal),io.handle(options));
+     io.release(io.call1(win,"dispatchEvent",io.handle(event)));
+     io.release(event);io.release(options);
+    };
+    io.release(events);io.release(origin);io.release(url);io.release(urls);io.release(address);io.release(doc);io.release(win);
+   };
+   io.release(payload);
+  };
+ };
+};
 bool(i32,i32,i32) install=fn(imports,owner,events){
  if(imports<=1||owner<=1||events<=1){false}else{
   i32 provider=wasm.import_object();

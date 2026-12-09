@@ -13,9 +13,9 @@ export function browserPort(api=globalThis){
  let wasm,next=4;
  const owned=new Map(),base=api.location?.href;
  const methods=new Set(["addEventListener","removeEventListener","matchMedia","requestAnimationFrame","cancelAnimationFrame",
-  "setTimeout","clearTimeout","getComputedStyle","postMessage"]);
+  "setTimeout","clearTimeout","getComputedStyle","postMessage","dispatchEvent"]);
  const facts=new Set(["innerWidth","innerHeight","devicePixelRatio","parent"]);
- const surface=new Proxy(Object.create(null),{get:(_,key)=>facts.has(key)?api[key]:methods.has(key)?api[key].bind(api):undefined});
+ const surface=new Proxy(Object.create(null),{get:(_,key)=>key==="isTopLevel"?api.parent===api:facts.has(key)?api[key]:methods.has(key)?api[key].bind(api):undefined});
  const roots=["document",surface,"performance","history","navigator","URL","AudioContext","Image",
   api.createImageBitmap?.bind(api),"Event","CustomEvent","Blob","AbortSignal","crypto","localStorage","sessionStorage",
   (url,options)=>api.fetch(sameOrigin(url,base),options),"WebAssembly",null,"DataView","Uint8Array","TextDecoder","JSON","Float32Array","Uint16Array","String","Number","ArrayBuffer"];
