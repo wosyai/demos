@@ -32,6 +32,15 @@ opening_hierarchy=namespace orbital "single_browser_relay_hierarchy.w";
 opening_palette=namespace orbital "single_browser_relay_palette.w";
 opening_apple_batch=namespace orbital "single_browser_relay_apple_batch.w";
 opening_asset=namespace orbital "single_browser_relay_asset_spans.w";
+opening_upload=namespace orbital "single_browser_relay_upload_graph.w";
+i32() opening_upload_begin=fn{opening_upload.begin()};
+i32() opening_upload_finish=fn{opening_upload.finish()};
+unit(i32) opening_upload_image=fn(i){opening_upload.image(i);};
+unit(i32,i32,i32,i32,i32,i32,f64,f64,f64,f64) opening_upload_part=fn(f,i,n,x,j,w,r,g,b,a){opening_upload.part(f,i,n,x,j,w,r,g,b,a);};
+unit(i32,i32,i32,i32,i32) opening_upload_vertex=fn(s,i,w,f,n){opening_upload.vertex(s,i,w,f,n);};
+unit(i32,i32,i32,i32,i32,i32,i32,f64,f64,f64,f64) opening_upload_apple_part=fn(p,n,u,i,f,t,l,r,g,b,a){opening_upload.apple(p,n,u,i,f,t,l,r,g,b,a);};
+i32(i32,i32) opening_upload_bind=fn(imports,owner){if(opening_upload.bind(imports,owner)){1}else{0}};
+
 i32(i32,i32) opening_asset_begin=fn(asset,module){opening_asset.begin(asset,module)};
 i32() opening_asset_finish=fn{opening_asset.finish()};
 unit(i32,f64,f64) opening_asset_typed_view=fn(k,p,n){opening_asset.typed_view(k,p,n);};
