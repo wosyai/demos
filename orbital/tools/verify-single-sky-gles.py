@@ -1,5 +1,6 @@
 """Run the exact shaders of the isolated WOSY-first sky in OpenGL ES."""
 from pathlib import Path
+import re
 import sys
 
 package = Path(sys.argv[1]).resolve()
@@ -88,6 +89,36 @@ assert front_sky.mean() > 1.5 * opposite_sky.mean(), "rear bank should be subord
 opposite_expected = render(background_oracle, (1.18 + np.pi, -.605, .82))
 assert np.quantile(np.abs(opposite_sky.astype(int) - opposite_expected.astype(int)), .999) <= 2
 print(f"PASS packaged reverse-facing procedural nebula is visible and subordinate (front {front_sky.mean():.2f}, rear {opposite_sky.mean():.2f})")
+# Sample the shipped plane all the way around, rather than only checking an
+# opposing camera that might still hit a bright fragment on a broken ring.
+def values(pattern):
+    capture = re.search(pattern, fragment)
+    assert capture, f"Shipped shader is missing its celestial basis: {pattern}"
+    return np.array([float(v) for v in capture[1].split(",")])
+
+def normalized(vector):
+    return vector / np.linalg.norm(vector)
+
+matrix = values(r"const mat3 galaxy=mat3\(([^()]*)\);").reshape(3, 3).T
+plane_axis = normalized(values(r"vec3 axis=normalize\(vec3\(([^()]*)\)\);"))
+core_axis = normalized(values(r"vec3 coreDir=normalize\(vec3\(([^()]*)\)\);"))
+side_axis = normalized(np.cross(plane_axis, core_axis))
+plane_forward = normalized(np.cross(side_axis, plane_axis))
+
+def spectral_signal(direction):
+    ray = normalized(np.linalg.solve(matrix, direction))
+    camera = (np.arctan2(ray[0], -ray[2]), np.arcsin(np.clip(ray[1], -1, 1)), .45)
+    return np.quantile(render(background, camera, 192, 320).mean(axis=2), .54)
+
+contrasts = []
+for turn in np.linspace(-np.pi, np.pi, 24, endpoint=False):
+    sightline = plane_forward * np.cos(turn) + side_axis * np.sin(turn)
+    mid = spectral_signal(sightline + .038 * plane_axis)
+    away = max(spectral_signal(sightline + .86 * plane_axis),
+               spectral_signal(sightline - .86 * plane_axis))
+    contrasts.append((mid + 1) / (away + 1))
+assert min(contrasts) > 1.6, f"Diffuse ring absent at a sampled azimuth: {contrasts}"
+print(f"PASS sky plane remains visible at all 24 sampled azimuths (weakest contrast {min(contrasts):.2f}×)")
 scaled = render(actual,(1.18,.605,.82),320,600)
 assert scaled.shape == (600,320,3) and np.percentile(scaled,99)>60
 print("PASS exact packaged procedural GLSL in EGL at two sizes, including forward, zoom and rear views")
