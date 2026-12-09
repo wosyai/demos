@@ -5,6 +5,7 @@ gpu=namespace orbital "single_webgl.w";
 loader=namespace orbital "browser_component_load.w";
 shaders=namespace orbital "single_browser_shader.w";
 engine=namespace orbital "browser_engine_probe.w";
+camera_layout=namespace orbital "single_browser_projection_receipt.w";
 view=extern wasm "browser" {i32(i32,i32,i32,i32,i32) buffer;};
 i32 state=0;
 i32 device=0;
@@ -73,7 +74,7 @@ unit(i32,f64,f64,f64) draw=fn(model,width,height,field){
    gpu.state(device,2929.0,true);gpu.activate(device,program);gpu.vertex_array(device,array);
    gpu.uniform3f(device,locations[0],pose(model,0.0),pose(model,1.0),pose(model,2.0));
    gpu.uniform3f(device,locations[1],pose(model,3.0),pose(model,4.0),pose(model,5.0));
-   gpu.uniform2f(device,locations[2],1.0000200002,0.050000500005);
+   gpu.uniform2f(device,locations[2],camera_layout.layout.depth_a,camera_layout.layout.depth_b);
    gpu.uniform3f(device,locations[3],engine.camera_field(38.0),engine.camera_field(39.0),engine.camera_field(40.0));
    gpu.uniform2f(device,locations[4],engine.engine_state(3.0),engine.engine_state(4.0));
    gpu.uniform2f(device,locations[5],1.0/field,width/height/field);

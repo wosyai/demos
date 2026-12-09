@@ -8,6 +8,7 @@ pinned_fetch=namespace orbital "single_browser_pinned_asset_fetch.w";
 shader=namespace orbital "single_browser_shader.w";
 mesh=namespace orbital "single_browser_debris_meshes.w";
 engine=namespace orbital "browser_engine_probe.w";
+camera_layout=namespace orbital "single_browser_projection_receipt.w";
 view=extern wasm "browser" {unsafe i32(i32,*?u8,i32,i32,i32) buffer;};
 i32 device=0;
 i32 stage=0;
@@ -107,7 +108,7 @@ unit(Body,f32[9],f64,f64,f64) render_pose=fn(body,orientation,width,height,proje
  io.release(io.call3(device,"uniformMatrix3fv",io.handle(uniform[1]),io.handle(2),io.handle(axes)));
  io.release(axes);
  gpu.uniform1f(device,uniform[2],body.radius);
- gpu.uniform2f(device,uniform[3],1.0000200002,0.050000500005);
+ gpu.uniform2f(device,uniform[3],camera_layout.layout.depth_a,camera_layout.layout.depth_b);
  gpu.uniform3f(device,uniform[4],engine.camera_field(38.0),engine.camera_field(39.0),engine.camera_field(40.0));
  gpu.uniform2f(device,uniform[5],engine.engine_state(3.0),engine.engine_state(4.0));
  gpu.uniform2f(device,uniform[6],1.0/projection,width/height/projection);

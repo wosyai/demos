@@ -124,7 +124,7 @@ bool(i32,i32,i32,i32) bind_pointer_base=fn(imports,runtime,events,engine){
  i32 owner=io.root(18);i32 wasi=wasm.import_object();i32 view=wasm.import_object();
  bool complete=bind_pointer_engine(runtime,engine,0)&&wasm.namespace_install(imports,"pointer_runtime",runtime)&&
   wasm.export_install(events,"number",owner,"opening_event_number")&&wasm.export_install(events,"pointer_type",owner,"opening_event_pointer_type")&&wasm.namespace_install(imports,"native_browser_event",events)&&
-  wasm.export_install(view,"camera",owner,"opening_pointer_camera")&&wasm.export_install(view,"stick",owner,"opening_pointer_stick")&&wasm.export_install(view,"pick_point",owner,"opening_pointer_pick_point")&&wasm.namespace_install(imports,"pointer_view",view)&&
+  wasm.export_install(view,"camera",owner,"opening_pointer_camera")&&wasm.export_install(view,"stick",owner,"opening_pointer_stick")&&wasm.export_install(view,"pick_point",owner,"opening_pointer_pick_point")&&wasm.export_install(view,"view",owner,"opening_pointer_view")&&wasm.namespace_install(imports,"pointer_view",view)&&
   wasm.export_install(wasi,"proc_exit",owner,"probe_exit")&&wasm.namespace_install(imports,"wasi_snapshot_preview1",wasi);
  io.release(view);io.release(wasi);io.release(owner);complete
 };

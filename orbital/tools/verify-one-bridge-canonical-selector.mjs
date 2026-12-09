@@ -481,7 +481,7 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
  if(pointerName){
   expected.push(new URL(pointerName,href).href);
   const pending=WebAssembly.Module.imports(new WebAssembly.Module(pointerBytes))
-    .filter(row=>!["pointer_runtime","native_browser_event","wasi_snapshot_preview1"].includes(row.module)&& !(row.module==="pointer_view"&&["camera","stick","pick_point"].includes(row.name)))
+    .filter(row=>!["pointer_runtime","native_browser_event","wasi_snapshot_preview1"].includes(row.module)&& !(row.module==="pointer_view"&&["camera","stick","pick_point","view"].includes(row.name)))
     .map(row=>[row.module,row.name,row.kind]);
   for(let i=0;i<200&&world.opening_component_missing_count(7)<0;i++)await new Promise(resolve=>setImmediate(resolve));
   assert.equal(world.opening_component_status(7),4,"Pointer remains uninstantiated while its view imports are absent");

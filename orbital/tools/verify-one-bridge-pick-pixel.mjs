@@ -54,3 +54,21 @@ assert.equal(world.finish(),-1);
 world.retire();assert.equal(deleted.length,3);assert.deepEqual(record(),original);
 port.imports.browser.release(handle);
 console.log("PASS exact WOSY offscreen transaction restores visible WebGL state on hit, miss and failure");
+
+
+const provider=render_view_observed=>port.imports.browser.number({render_view_observed});
+const good=provider((zoom,avatar,stockEye)=>{
+ assert.deepEqual([zoom,avatar,stockEye],[1.25,1,1]);world.view_supply(2.,1.,1.02,.1);return 15;
+});
+const mismatch=provider(()=>{world.view_supply(2.,1.1,1.02,.1);return 15;});
+const absent=provider(()=>15);
+const duplicate=provider(()=>{world.view_supply(2.,1.,1.02,.1);world.view_supply(4.,2.,1.03,.2);return 15;});
+world.view_supply(4.,2.,1.03,.2);assert.equal(world.view_field(),1);
+assert.equal(world.view_collect(good,320,640,1.25),1);
+assert.deepEqual([world.view_field(),world.view_clip()],[.5,.1]);
+for(const item of [mismatch,absent,duplicate]){
+ assert.equal(world.view_collect(item,320,640,1.25),0);
+ assert.deepEqual([world.view_field(),world.view_clip()],[.5,.1]);
+}
+for(const item of [good,mismatch,absent,duplicate])port.imports.browser.release(item);
+console.log("PASS WOSY projection receipt is atomic and scoped to exactly one synchronous producer observation");

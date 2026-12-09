@@ -246,6 +246,7 @@ f64(i32,i32) opening_menu_observation_lane=fn(i,j){opening_menu_observation.lane
 i32(i32,i32) opening_menu_observation_bind=fn(imports,owner){if(opening_menu_observation.bind(imports,owner)){1}else{0}};
 
 mission_document=namespace orbital "single_browser_opening_mission_document.w";
+mission_scope=namespace orbital "single_browser_mission_presentation_scope.w";
 i32(i32) opening_mission_begin=fn(module){mission_document.begin(module)};
 i32(i32) opening_mission_touch_begin=fn(module){mission_document.begin_touch(module)};
 i32(i32) opening_mission_touch_finish=fn(visible){mission_document.finish_touch(visible)};
@@ -514,6 +515,8 @@ opening_dom_effects=namespace orbital "single_browser_lifecycle_document_effects
 opening_phase=namespace orbital "single_browser_opening_phase.w";
 opening_publish_frame=namespace orbital "single_browser_opening_frame_publication.w";
 opening_presented_station=namespace orbital "single_browser_presented_view.w";
+opening_projection=namespace orbital "single_browser_projection_receipt.w";
+unit(f64,f64,f64,f64) opening_pointer_view=fn(x,y,a,b){opening_projection.supply(x,y,a,b);};
 unit(f64,f64) opening_pointer_pick_point=fn(x,y){opening_presented_station.point(x,y);};
 i32(i32,f64,f64) opening_pointer_select_visible=fn(event,x,y){
  if(!opening_menu_events.owns_receipt(event)||opening_native_ready()!=1||pinned_flight_activity(0)==0.0||pinned_flight_activity(7)==0.0){0}else{
@@ -790,17 +793,23 @@ i32(f64,f64) draw_world=fn(now,alpha){
  i32 horizontal=io.get(surface,"drawingBufferWidth");i32 vertical=io.get(surface,"drawingBufferHeight");
  f64 width=io.numeric(horizontal);f64 height=io.numeric(vertical);io.release(horizontal);io.release(vertical);
  if(!(width>0.0&&height>0.0&&alpha>=0.0&&alpha<=1.0)){0}else{
+  bool opening_path=opening_selector.state()!=0;
+  apollo.start(surface);
+  i32 have_apollo=if(apollo.status()==2){1}else{0};
   engine.project_camera(width,height,alpha);
+  f64 lens=engine.lens(0.0,0.0);
+  bool camera_ready=if(opening_path){
+   opening_projection.collect(opening_components.initialized(7),width,height,lens,have_apollo,have_apollo)==1
+  }else{opening_projection.legacy(width,height,0.82/lens);true};
   sky.globe_pose(engine.camera_field(49.0),engine.camera_field(50.0),engine.camera_field(51.0),engine.camera_field(52.0),engine.camera_field(48.0));
-  f64 field=0.82/engine.lens(0.0,0.0);
-  i32 ink=sky.sky_draw(engine.engine_state(3.0),engine.engine_state(4.0),field);
+  f64 field=opening_projection.field();
+  i32 ink=if(camera_ready){sky.sky_draw(engine.engine_state(3.0),engine.engine_state(4.0),field)}else{0};
   if(ink!=1){0}else{
-   telemetry.update();apollo.start(surface);
-   bool opening_path=opening_selector.state()!=0;
+   telemetry.update();
    station.draw(field,!opening_path&&apollo.status()!=2);
    bool suit_drawn=apollo.draw();
    cargo.start(surface);cargo.draw(width,height,field);if(!opening_path){relay.start(surface);};relay.draw(width,height,field);
-   objectives.start();objectives.paint(now,cargo.status()==2);labels.paint();actions.paint();marker.paint();
+   if(!opening_path){objectives.start();objectives.paint(now,cargo.status()==2);};labels.paint();actions.paint();marker.paint();
    if(!opening_path||suit_drawn){opening_station_field=field;1}else{0}
   }
  }
@@ -811,9 +820,16 @@ f64() presented_gpu_receipt=fn{
   i32 lost=io.call0(surface,"isContextLost");i32 error=io.call0(surface,"getError");
   bool clean=lost==2&&error>1&&io.numeric(error)==0.0;
   io.release(error);io.release(lost);opening_frame_verified=clean;
-  if(clean){opening_presented_station.commit(sky.sky_canvas(),surface,opening_station_field);}
+  if(clean){
+   i32 frame_view=opening_presented_station.commit(sky.sky_canvas(),surface,opening_station_field);
+   i32 mission=opening_components.initialized(1);i32 menu=opening_components.initialized(3);
+   f64 live=input_router.queried(opening_session.flight_exports(),"flight_input_live");
+   bool hud=mission_scope.hud(mission,live,frame_view==1,cargo.status()==2,opening_frame_time)==1;
+   bool touch=mission_scope.touch(mission,menu,pinned_flight_activity(0),live,core.sint_to_float<f64>(relay_asset_ready()))==1;
+   opening_frame_verified=frame_view==1&&hud&&touch;
+  }
   else{opening_presented_station.retire();};
-  if(clean){1.0}else{-1.0}
+  if(opening_frame_verified){1.0}else{-1.0}
  }
 };
 unit(f64) animation_frame=fn(now){

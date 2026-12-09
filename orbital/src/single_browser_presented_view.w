@@ -3,6 +3,7 @@ std=namespace std "bootstrap.w";
 io=namespace orbital "browser_device.w";
 trig=namespace orbital "presentation.w";
 engine=namespace orbital "browser_engine_probe.w";
+camera_layout=namespace orbital "single_browser_projection_receipt.w";
 equipment_tags=namespace orbital "equipment_surface_tags.w";
 batches=namespace orbital "single_browser_station_batches.w";
 
@@ -30,6 +31,7 @@ PresentedEquipment empty_fixture={.id=0;.low_x=0.0;.low_y=0.0;.low_z=0.0;.high_x
 PresentedEquipment equipment=empty_fixture;
 Rect bounds={.left=0.0;.top=0.0;.width=0.0;.height=0.0;};
 Camera camera={.eye_x=0.0;.eye_y=0.0;.eye_z=0.0;.yaw=0.0;.pitch=0.0;.yaw_cos=0.0;.yaw_sin=0.0;.pitch_cos=0.0;.pitch_sin=0.0;.optics_x=0.0;.optics_y=0.0;};
+f64 depth_a=1.0;f64 depth_b=0.0;
 f64 raster_width=0.0;f64 raster_height=0.0;f64 raster_field=0.0;
 bool published=false;u64 mesh_revision=0;
 bool() same_mesh=fn{published&&mesh_revision==batches.revision()};
@@ -72,7 +74,8 @@ i32(i32,i32,f64) commit=fn(canvas,surface,view_field){
    camera={.eye_x=eye_x;.eye_y=eye_y;.eye_z=eye_z;.yaw=yaw;.pitch=pitch;
     .yaw_cos=trig.cos(yaw);.yaw_sin=trig.sin(yaw);.pitch_cos=trig.cos(pitch);.pitch_sin=trig.sin(pitch);
     .optics_x=1.0/view_field;.optics_y=w/h/view_field;};
-   equipment=equipment_from_frame();mesh_revision=batches.revision();bounds=here;raster_width=w;raster_height=h;raster_field=view_field;published=true;1
+   equipment=equipment_from_frame();mesh_revision=batches.revision();bounds=here;raster_width=w;raster_height=h;raster_field=view_field;
+   depth_a=camera_layout.layout.depth_a;depth_b=camera_layout.layout.depth_b;published=true;1
    }
   }
  }

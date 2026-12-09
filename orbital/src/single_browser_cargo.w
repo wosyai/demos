@@ -7,6 +7,7 @@ loader=namespace orbital "browser_component_load.w";
 shaders=namespace orbital "single_browser_shader.w";
 power=namespace orbital "single_browser_power_module.w";
 engine=namespace orbital "browser_engine_probe.w";
+camera_layout=namespace orbital "single_browser_projection_receipt.w";
 view=extern wasm "browser" {i32(i32,i32,i32,i32,i32) buffer;};
 i32 stage=0;
 i32 provider=0;
@@ -128,7 +129,7 @@ unit(f64,f64,f64) draw=fn(width,height,field){
    gpu.uniform3f(device,locations[1],metric(3.0),metric(4.0),metric(5.0));
    f64 turn=metric(6.0);
    gpu.uniform2f(device,locations[2],spin(turn,0.0),spin(turn,1.0));
-   gpu.uniform2f(device,locations[3],1.0000200002,0.050000500005);
+   gpu.uniform2f(device,locations[3],camera_layout.layout.depth_a,camera_layout.layout.depth_b);
    gpu.uniform3f(device,locations[4],x,y,z);
    gpu.uniform2f(device,locations[5],engine.engine_state(3.0),engine.engine_state(4.0));
    gpu.uniform2f(device,locations[6],1.0/field,width/height/field);

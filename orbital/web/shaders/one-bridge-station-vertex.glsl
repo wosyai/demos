@@ -6,6 +6,7 @@ uniform vec3 eye;
 uniform vec2 viewAngles;
 uniform vec2 rasterSize;
 uniform float viewField;
+uniform vec2 depthClip;
 out vec3 color;
 out vec2 material;
 out vec3 world;
@@ -15,7 +16,6 @@ void main(){
  vec3 q=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);
  vec3 a=vec3(q.x,w*q.y+v*q.z,-v*q.y+w*q.z);
  vec2 optics=vec2(1.0/viewField, rasterSize.x/rasterSize.y/viewField);
- const float near=0.025, far=2500.0;
- gl_Position=vec4(a.xy*optics,-(far+near)/(far-near)*a.z-(2.0*far*near)/(far-near),-a.z);
+ gl_Position=vec4(a.xy*optics,-depthClip.x*a.z-depthClip.y,-a.z);
  color=inputColor;material=inputMaterial;world=position;
 }
