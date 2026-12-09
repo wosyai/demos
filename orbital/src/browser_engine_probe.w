@@ -211,9 +211,9 @@ f64(f64) raster_value=fn(lane){
   f64 value=io.numeric(result);io.release(result);value
  }
 };
-unit(f64,f64) project_camera=fn(width,height){
+unit(f64,f64,f64) project_camera=fn(width,height,alpha){
  if(stage==2&&width>0.0&&height>0.0){
-  io.release(io.call4(engine,"project_viewport",io.scalar(1.0),io.scalar(width),io.scalar(height),io.scalar(0.0)));
+  io.release(io.call4(engine,"project_viewport",io.scalar(alpha),io.scalar(width),io.scalar(height),io.scalar(0.0)));
  };
 };
 f64(f64) camera_field=fn(lane){

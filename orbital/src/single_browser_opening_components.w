@@ -116,11 +116,12 @@ bool(i32,i32,u64) bind_pointer_engine=fn(target,engine,i){
  if(i==9){true}else{wasm.export_install(target,pointer_engine[i],engine,pointer_engine[i])&&bind_pointer_engine(target,engine,i+1)}
 };
 bool(i32,i32,i32,i32) bind_pointer_base=fn(imports,runtime,events,engine){
- i32 owner=io.root(18);i32 wasi=wasm.import_object();
+ i32 owner=io.root(18);i32 wasi=wasm.import_object();i32 view=wasm.import_object();
  bool complete=bind_pointer_engine(runtime,engine,0)&&wasm.namespace_install(imports,"pointer_runtime",runtime)&&
   wasm.export_install(events,"number",owner,"opening_event_number")&&wasm.export_install(events,"pointer_type",owner,"opening_event_pointer_type")&&wasm.namespace_install(imports,"native_browser_event",events)&&
+  wasm.export_install(view,"camera",owner,"opening_pointer_camera")&&wasm.export_install(view,"stick",owner,"opening_pointer_stick")&&wasm.namespace_install(imports,"pointer_view",view)&&
   wasm.export_install(wasi,"proc_exit",owner,"probe_exit")&&wasm.namespace_install(imports,"wasi_snapshot_preview1",wasi);
- io.release(wasi);io.release(owner);complete
+ io.release(view);io.release(wasi);io.release(owner);complete
 };
 bool(i32,i32) menu_time_exports=fn(imports,owner){
  i32 document=io.get(imports,"native_document");

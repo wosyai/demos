@@ -143,6 +143,24 @@ unit(i32,i32,i32,i32,i32,i32) opening_menu_event_listen_global_options=fn(scope,
 unit(i32) opening_menu_event_effect=fn(op){opening_menu_events.effect(op);};
 f64(i32) opening_event_number=fn(lane){opening_menu_events.event_number(lane)};
 i32(i32) opening_event_pointer_type=fn(kind){opening_menu_events.event_pointer_type(kind)};
+# SOURCE: Canonical Pointer sends gesture and thumb receipts to the very same
+# SOURCE: Flight Session, engine and Menu that received the opening.
+i32(i32,f64) opening_pointer_camera=fn(operation,value){
+ i32 session=opening_session.flight_exports();
+ if(session<=1||!opening_lifecycle.available()){probe_exit(87);-1}else{
+  i32 out=io.call3(session,"flight_gesture",io.scalar(core.sint_to_float<f64>(operation)),io.scalar(value),io.scalar(opening_browser_facts.now()));
+  f64 result=io.numeric(out);io.release(out);core.float_to_sint_trunc<i32>(result)
+ }
+};
+unit(i32,f64,f64,f64,f64,f64,f64) opening_pointer_stick=fn(zone,width,x,y,style_x,style_y,at){
+ i32 flight=engine.prepared_exports();i32 menu=opening_components.initialized(3);
+ if(flight<=1||menu<=1||zone<0||zone>1){probe_exit(87);}else{
+  f64 lane=core.sint_to_float<f64>(zone);
+  io.release(io.call4(menu,"flight_thumb_style",io.scalar(lane),io.scalar(1.0),io.scalar(style_x),io.scalar(style_y)));
+  io.release(io.call5(flight,"input_stick_at",io.scalar(lane),io.scalar(width),io.scalar(x),io.scalar(y),io.scalar(at)));
+ };
+};
+
 opening_menu_keyboard=namespace orbital "single_browser_opening_keyboard_facts.w";
 i32(i32,i32) opening_menu_keyboard_begin=fn(module,event){opening_menu_keyboard.begin(module,event)};
 unit() opening_menu_keyboard_end=fn{opening_menu_keyboard.end();};
@@ -446,7 +464,14 @@ i32(i32) opening_frame_fact=fn(lane){
  if(opening_selector.runtime_exports()>1&&(lane==1||lane==6)){opening_browser_facts.frame(lane)}
  else{opening_lifecycle.frame_fact(lane)}
 };
-f64(i32,f64,f64) opening_frame_effect=fn(op,a,b){opening_lifecycle.frame_effect(op,a,b)};
+f64(i32,f64,f64) opening_frame_effect=fn(op,a,b){
+ if(opening_renderer_live&&opening_frame_scope){
+  if(op==8){
+   opening_frame_drawn=draw_world(opening_frame_time,a)==1;
+   if(opening_frame_drawn){1.0}else{0.0}
+  }else{if(op==9){presented_gpu_receipt()}else{opening_lifecycle.frame_effect(op,a,b)}}
+ }else{opening_lifecycle.frame_effect(op,a,b)}
+};
 i32() opening_session_fetch_state=fn{opening_session_fetch.state()};
 i32(i32,i32,i32,i32) opening_handoff_pinned_session=fn(flight_engine,flight_menu,flight_relay,trace){
  if(opening_selector.state()!=2||opening_session_fetch.state()!=4||!opening_lifecycle.available()){-1}else{
@@ -594,22 +619,51 @@ i32() world_ready=fn{
 bool() world_interaction_ready=fn{
  world_ready()==2&&(opening_selector.state()==0||opening_native_ready()==1)
 };
+# OWNERSHIP: A canonical animation callback schedules Flight Session, which
+# OWNERSHIP: drives simulation and returns the same actual drawn-frame receipt.
+bool opening_frame_scope=false;
+bool opening_frame_drawn=false;
+f64 opening_frame_time=0.0;
+i32(f64,f64) draw_world=fn(now,alpha){
+ audio.start(engine.engine_exports());audio.sample();
+ viewport.apply();
+ i32 surface=sky.sky_device();
+ i32 horizontal=io.get(surface,"drawingBufferWidth");i32 vertical=io.get(surface,"drawingBufferHeight");
+ f64 width=io.numeric(horizontal);f64 height=io.numeric(vertical);io.release(horizontal);io.release(vertical);
+ if(!(width>0.0&&height>0.0&&alpha>=0.0&&alpha<=1.0)){0}else{
+  engine.project_camera(width,height,alpha);
+  sky.globe_pose(engine.camera_field(49.0),engine.camera_field(50.0),engine.camera_field(51.0),engine.camera_field(52.0),engine.camera_field(48.0));
+  f64 field=0.82/engine.lens(0.0,0.0);
+  i32 ink=sky.sky_draw(engine.engine_state(3.0),engine.engine_state(4.0),field);
+  if(ink!=1){0}else{
+   telemetry.update();apollo.start(surface);station.draw(field,apollo.status()!=2);apollo.draw();cargo.start(surface);cargo.draw(width,height,field);relay.start(surface);relay.draw(width,height,field);objectives.start();objectives.paint(now,cargo.status()==2);labels.paint();actions.paint();marker.paint();1
+  }
+ }
+};
+f64() presented_gpu_receipt=fn{
+ if(!opening_frame_drawn){-1.0}else{
+  i32 surface=sky.sky_device();
+  i32 lost=io.call0(surface,"isContextLost");i32 error=io.call0(surface,"getError");
+  bool clean=lost==2&&error>1&&io.numeric(error)==0.0;
+  io.release(error);io.release(lost);
+  if(clean){1.0}else{-1.0}
+ }
+};
 unit(f64) animation_frame=fn(now){
  i32 ready=world_ready();
  if(ready>=0){
   if(ready==2&&world_interaction_ready()){
-   if(last_frame>=0.0&&now>last_frame){engine.engine_step(now-last_frame);};
-   last_frame=now;
-   audio.start(engine.engine_exports());audio.sample();
-   viewport.apply();
-   i32 surface=sky.sky_device();
-   i32 horizontal=io.get(surface,"drawingBufferWidth");i32 vertical=io.get(surface,"drawingBufferHeight");
-   f64 width=io.numeric(horizontal);f64 height=io.numeric(vertical);io.release(horizontal);io.release(vertical);
-   engine.project_camera(width,height);
-   sky.globe_pose(engine.camera_field(49.0),engine.camera_field(50.0),engine.camera_field(51.0),engine.camera_field(52.0),engine.camera_field(48.0));
-   f64 field=0.82/engine.lens(0.0,0.0);
-   sky.sky_draw(engine.engine_state(3.0),engine.engine_state(4.0),field);
-   telemetry.update();apollo.start(surface);station.draw(field,apollo.status()!=2);apollo.draw();cargo.start(surface);cargo.draw(width,height,field);relay.start(surface);relay.draw(width,height,field);objectives.start();objectives.paint(now,cargo.status()==2);labels.paint();actions.paint();marker.paint();
+   if(opening_selector.state()==0){
+    if(last_frame>=0.0&&now>last_frame){engine.engine_step(now-last_frame);};
+    last_frame=now;draw_world(now,1.0);
+   }else{
+    i32 session=opening_session.flight_exports();
+    if(session>1&&!opening_frame_scope){
+     opening_frame_scope=true;opening_frame_drawn=false;opening_frame_time=now;
+     io.release(io.call1(session,"flight_frame_dispatch",io.scalar(now)));
+     opening_frame_scope=false;opening_frame_drawn=false;
+    };
+   };
   };
   request_frame();
  }else{
@@ -674,7 +728,7 @@ unit(i32,i32) browser_event=fn(event,value){
 i32(f64,f64,f64) world_sky=fn(yaw,pitch,field){sky.sky_draw(yaw,pitch,field)};
 i32() world_clicks=fn{mouse.clicks()};
 f64(f64) world_state=fn(lane){engine.engine_state(lane)};
-unit(f64) world_step=fn(millis){if(world_interaction_ready()){engine.engine_step(millis);};};
+unit(f64) world_step=fn(millis){if(opening_selector.state()==0&&world_interaction_ready()){engine.engine_step(millis);};};
 unit(i32,i32,i32) write_label=fn(a,b,c){labels.write_label(a,b,c);};
 unit(i32,i32,i32,i32) document_label=fn(a,b,c,d){labels.document_label(a,b,c,d);};
 unit(i32,i32) probe_rig=fn(a,b){engine.probe_rig(a,b);};
