@@ -128,7 +128,8 @@ function reconcileMissing(port,world,slot,expected){
 const cases=[["?entry=orbital&quality=full",0,false],["",1,false]];
 if(components.length===2)cases.push(["",1,true]);
 if(engine&&!preflight)cases.push(["",1,false,true]);
-for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
+if(missionName&&!preflight)cases.push(["",1,false,false,true]);
+for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] of cases){
  const href="https://example.test/orbital/"+search;
  const elements=new Map(["wosy-application","wosy-entry-kicker","wosy-entry-title","wosy-entry-description","wosy-opening-status","wosy-boot-announcement","error"].map(id=>[id,node()]));
  elements.set("wasm/session.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return sessionName;}});
@@ -171,7 +172,8 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
    for(const [,,resource,data] of components)bytes.set(new URL(resource,href).href,data);
    assert(bytes.has(url),url);
    const data=bytes.get(url);
-   if(menuUnavailable&&url===new URL(components[0][2],href).href)return Promise.resolve({ok:false});
+   if((menuUnavailable&&url===new URL(components[0][2],href).href)||
+      (missionUnavailable&&url===new URL(missionName,href).href))return Promise.resolve({ok:false});
    return Promise.resolve({ok:true,arrayBuffer(){return Promise.resolve(Uint8Array.from(data).buffer);}});
  }};
  const port=browserPort(api);
@@ -530,12 +532,17 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
   const pending=WebAssembly.Module.imports(new WebAssembly.Module(missionBytes))
     .filter(row=>row.module!=="mission_scene"&&row.module!=="mission_view"&&!(row.module==="native_document"&&["hidden","text_slice","listen","listen_global","event_effect"].includes(row.name)))
     .map(row=>[row.module,row.name,row.kind]);
-  for(let i=0;i<200&&world.opening_component_missing_count(1)<0;i++)await new Promise(resolve=>setImmediate(resolve));
+  for(let i=0;i<200&&!missionUnavailable&&world.opening_component_missing_count(1)<0;i++)await new Promise(resolve=>setImmediate(resolve));
+  if(missionUnavailable){
+   for(let i=0;i<200&&world.opening_component_status(1)>=0;i++)await new Promise(resolve=>setImmediate(resolve));
+   assert.equal(world.opening_component_status(1),-1,"missing Mission cannot stay in loading");
+  }else{
   assert.equal(world.opening_component_status(1),4,"Mission waits for its real views");
   assert.equal(world.opening_component_engine(1),1);
   assert.equal(world.opening_component_missing_count(1),pending.length);
   reconcileMissing(port,world,1,pending);
   if(preflight&&!missingByComponent.has(1))missingByComponent.set(1,pending.map(([ns,name])=>ns+"."+name));
+  }
  }
  if(engine&&!menuUnavailable&&components.some(([slot])=>slot===3)){
   world.opening_lifecycle_effect(17,0,0,0,0);
@@ -560,9 +567,10 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
  assert.equal(world.opening_native_ready(),0,"initialized engines alone must not enable unregistered flight controls");
  if(route===0)assert.equal(doc.title,"Orbital / Kestrel Station");
  else {
-  assert.equal(doc.documentElement.attrs.get("data-wosy-opening"),menuUnavailable||graphicsUnavailable?"error":"loading");
+  assert.equal(doc.documentElement.attrs.get("data-wosy-opening"),menuUnavailable||graphicsUnavailable||missionUnavailable?"error":"loading");
   if(menuUnavailable)assert.match(elements.get("wosy-opening-status").textContent,/flight menu could not load/);
   if(graphicsUnavailable)assert.match(elements.get("wosy-opening-status").textContent,/WebGL 2 or a required graphics resource/);
+  if(missionUnavailable)assert.match(elements.get("wosy-opening-status").textContent,/mission display could not load/);
   assert.equal(elements.get("wosy-entry-title").textContent,"Wosy");
   assert.equal(elements.get("wosy-application").attrs.get("aria-label"),"Wosy station simulation");
  }

@@ -983,10 +983,11 @@ unit() opening_check_error=fn{
  else{if(opening_components.status(3)<0){4}
  else{if(opening_components.status(11)<0){5}
  else{if(opening_components.status(7)<0){6}
+ else{if(opening_components.status(1)<0){13}
  else{if(opening_renderer_attempted&&world_ready()<0){7}
  else{if(opening_renderer_live&&apollo.status()<0){8}
  else{if(opening_renderer_live&&audio.status()<0){9}
- else{if(opening_relay_failed){10}else{if(opening_pointer_failed){11}else{if(kenney_apple.status()<0){12}else{0}}}}}}}}}}}};
+ else{if(opening_relay_failed){10}else{if(opening_pointer_failed){11}else{if(kenney_apple.status()<0){12}else{0}}}}}}}}}}}}};
  if(reason!=0){opening_document.fail_opening(opening_selector.runtime_exports(),opening_selector.current_route(),reason);};
 };
 unit(i32,i32) browser_event=fn(event,value){
