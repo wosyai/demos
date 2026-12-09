@@ -447,9 +447,10 @@ i32(i32,i32,i32,i32) opening_input_event=fn(group,slot,op,seen_event){
    opening_components.initialized(7),opening_components.initialized(1),engine.prepared_exports());
   if(group==0){input_router.keyboard(state,slot,core.sint_to_float<f64>(op),seen_event)}
   else{if(group==1&&slot==0){input_router.wheel(state,sky.sky_canvas())}
+  else{if(group==1&&slot>=1&&slot<=3){input_router.canvas_touch(state,sky.sky_canvas(),slot,op,seen_event)}
   else{if(group==1&&(slot==6||slot==7)){input_router.thumb(state,slot,op)}
   else{if(group==2){input_router.lifecycle(state,slot,op,seen_event)}
-  else{if(group==3){input_router.mission(state,slot,op,seen_event)}else{0}}}}}
+  else{if(group==3){input_router.mission(state,slot,op,seen_event)}else{0}}}}}}
  }
 };
 unit(i32,i32,i32,std.utf8) enroll_input_group=fn(source,owner,group,action){
@@ -716,7 +717,23 @@ i32() opening_configure_shadow=fn{
  i32 full=frame_quality.quality();
  if(full<0){0}else{station_shadow.configure(full,if(frame_quality.raster_class==2){1}else{0},mission_scope.coarse())}
 };
+# SOURCE: Refresh the ordinary flight HUD immediately on start/resume/pause.
+# SOURCE: The remainder of lifecycle op 14 still needs its real provider.
+unit() opening_refresh_flight_readouts=fn{
+ if(opening_renderer_live&&engine.engine_status()==2){
+  telemetry.update();
+  i32 mission=opening_components.initialized(1);i32 menu=opening_components.initialized(3);
+  if(mission>1&&menu>1){
+   f64 live=input_router.queried(opening_session.flight_exports(),"flight_input_live");
+   f64 active=pinned_flight_activity(0);
+   f64 now=opening_browser_facts.now();
+   if(mission_scope.hud(mission,live,opening_presented_station.same_mesh(),cargo.status()==2,now)!=1||
+      mission_scope.touch(mission,menu,active,live,core.sint_to_float<f64>(relay_asset_ready()))!=1){probe_exit(87);};
+  };
+ };
+};
 unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
+ if(op==14){opening_refresh_flight_readouts();};
  if(op==7&&opening_selector.runtime_exports()>1){
   if(opening_wall_effect(a,b,c)!=1){probe_exit(87);};
  }else{if(op==0&&opening_selector.runtime_exports()>1){
