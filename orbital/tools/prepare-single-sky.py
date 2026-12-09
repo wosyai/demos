@@ -1,5 +1,6 @@
 """Create a local Orbital package, or a sky-only package without --engine."""
 import argparse
+from hashlib import sha256
 from pathlib import Path
 import re
 import shutil
@@ -170,3 +171,10 @@ void main() {
 }
 """, encoding="utf-8")
 run_path(str(root / "tools/check-single-browser-runtime.py"))["verify"](out, bridge.resolve())
+# Use the release packager's layout-independent file integrity check, without
+# granting this local package a publication receipt or bypassing product gates.
+files = {}
+for path in sorted(out.iterdir()):
+    data = path.read_bytes()
+    files[path.name] = {"url": path.name, "bytes": len(data), "sha256": sha256(data).hexdigest()}
+run_path(str(root / "tools/package-artifact-integrity.py"))["verify_artifacts"](out, files)

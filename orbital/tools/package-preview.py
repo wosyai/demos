@@ -10,6 +10,7 @@ from pathlib import Path, PurePosixPath
 import posixpath
 import re
 import subprocess
+from runpy import run_path
 
 TOKEN = re.compile(r'''(["'])([^"'\s<>?#]+)(\?[^"'\s<>]*)?\1''')
 TILES = 'earth-detail/'
@@ -256,6 +257,7 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     if modules:
         check=Path(__file__).resolve().with_name('verify-browser-bindings.cjs')
         subprocess.run([os.environ.get('NODE','node'),'--expose-internals',str(check),*modules],check=True)
+    run_path(str(root/'tools/package-artifact-integrity.py'))['verify_artifacts'](out,done)
     rev=subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],text=True).strip()
     index={'source_wosy':rev,'binary_assets_source':catalog['source'],'opening_shell_sha256':sha(shell),'compiler_sha256':compiler_digest,'files':done}
     if authored:index['source_assets']=authored
