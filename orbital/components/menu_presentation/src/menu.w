@@ -711,13 +711,15 @@ unit(i32,i32,std.utf8,i32) canvas_input_listener=fn(action,edge,event,options){
 unit(std.utf8) canvas_roster_release=fn(event){
  unsafe{flight_document.listen_global_options(0,5,0,event.data,core.int_trunc<u32>(event.length),1);};
 };
-unit() canvas_input_bindings=fn{
+unit() canvas_roster_bindings=fn{
  std.utf8 container="wosy-application";
  std.utf8 press="pointerdown";
  unsafe{flight_document.listen_options(4,0,container.data,core.int_trunc<u32>(container.length),press.data,core.int_trunc<u32>(press.length),1);};
  canvas_roster_release("pointerup");
  canvas_roster_release("pointercancel");
  canvas_roster_release("lostpointercapture");
+};
+unit() canvas_local_input_bindings=fn{
  canvas_input_listener(0,0,"wheel",2);
  canvas_input_listener(1,0,"pointerdown",0);
  canvas_input_listener(2,0,"pointermove",0);
@@ -734,6 +736,8 @@ unit() canvas_input_bindings=fn{
  canvas_input_listener(7,4,"pointerup",0);
  canvas_input_listener(7,4,"pointercancel",0);
  canvas_input_listener(7,4,"lostpointercapture",0);
+};
+unit() canvas_lock_bindings=fn{
  std.utf8 failed="pointerlockerror";
  std.utf8 changed="pointerlockchange";
  std.utf8 moved="mousemove";
@@ -742,6 +746,9 @@ unit() canvas_input_bindings=fn{
   flight_document.listen_global_options(1,8,2,changed.data,core.int_trunc<u32>(changed.length),0);
   flight_document.listen_global_options(0,9,0,moved.data,core.int_trunc<u32>(moved.length),0);
  };
+};
+unit() canvas_input_bindings=fn{
+ canvas_roster_bindings();canvas_local_input_bindings();canvas_lock_bindings();
 };
 unit() lifecycle_document_bindings=fn{
  std.utf8 event_blur="blur";

@@ -170,9 +170,13 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
  const urls=[];
  let requestedFrames=0;
  const wasmErrors=[];
+ let nativeMenu;
  const webAssembly={
   compile:bytes=>WebAssembly.compile(bytes),
-  instantiate(module,imports){return WebAssembly.instantiate(module,imports).catch(error=>{wasmErrors.push(String(error));throw error;})},
+  instantiate(module,imports){return WebAssembly.instantiate(module,imports).then(instance=>{
+   if(typeof instance.exports.canvas_local_input_bindings==="function")nativeMenu=instance.exports;
+   return instance;
+  }).catch(error=>{wasmErrors.push(String(error));throw error;})},
   Module:WebAssembly.Module,
  };
 
@@ -530,6 +534,33 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
    assert.equal(world.scene_plaque_dismissal(1,0,0,0,0,0,0,0,0,0,0),1);
   }
   if(slot===3&&stage===7){
+   assert.ok(nativeMenu,"local canvas handlers must come from the real pinned Menu");
+   const localBindings=new Map();const original=new Map();
+   for(const id of ["view","move-stick","elevation-stick"]){
+    original.set(id,elements.get(id));const bound=new Map();localBindings.set(id,bound);
+    elements.set(id,{...elements.get(id),addEventListener(name,fn,options){
+     assert.ok(!bound.has(name));bound.set(name,{fn,options});
+    },removeEventListener(name,fn,options){
+     const current=bound.get(name);assert.equal(current.fn,fn);assert.equal(current.options,options);bound.delete(name);
+    }});
+   }
+   doc.orbitalRealMenu=nativeMenu;
+   const owner=browser.root(18),documentLease=browser.root(0);
+   const key=new TextEncoder().encode("orbitalRealMenu");new Uint8Array(world.memory.buffer).set(key,scratch);
+   const producer=browser.get(documentLease,scratch,key.length);delete doc.orbitalRealMenu;
+   assert.equal(world.opening_menu_event_begin(producer,owner,4),1);nativeMenu.canvas_local_input_bindings();
+   assert.equal(world.opening_menu_event_finish(),1);
+   assert.deepEqual([...localBindings.values()].map(rows=>[...rows.keys()]),[
+    ["wheel","pointerdown","pointermove","pointerup","pointercancel","lostpointercapture"],
+    ["pointerdown","pointermove","pointerup","pointercancel","lostpointercapture"],
+    ["pointerdown","pointermove","pointerup","pointercancel","lostpointercapture"],
+   ]);
+   assert.equal(activeListeners.size,0,"local bindings cannot enroll global cursor or document events");
+   assert.equal(world.opening_native_ready(),0,"local wheel and touch bindings are not the complete opening contract");
+   world.opening_menu_event_clear();
+   assert.ok([...localBindings.values()].every(rows=>rows.size===0));
+   for(const [id,node] of original){if(node)elements.set(id,node);else elements.delete(id);}
+   browser.release(producer);browser.release(documentLease);browser.release(owner);
    const announcement=elements.get("wosy-boot-announcement");
    world.opening_lifecycle_effect(32,route,4,0,0);
    assert.equal(announcement.textContent,route===1?"Helmet systems starting.":"");

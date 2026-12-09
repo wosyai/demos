@@ -27,7 +27,7 @@ i32[64] retained_group=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 i32[64] retained_slot=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
 i32[64] retained_operation=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
 i32(i32,i32,i32) begin=fn(menu,consumer,route){
- if(reading>1||menu<=1||consumer<=1||route<0||route>3||(proved_groups&(1<<route))!=0){0}else{
+ if(reading>1||menu<=1||consumer<=1||route<0||route>4||(proved_groups&(1<<route))!=0){0}else{
   i32 memory=io.get(menu,"memory");i32 entry=io.get(consumer,"opening_input_event");i32 codec=text.decoder();
   bool accepted=memory>1&&codec>1&&types.kind(entry)==9;
   io.release(entry);
