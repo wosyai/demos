@@ -126,6 +126,12 @@ i32(i32) selected_unit=fn(index){
   if(value>=0.0&&value<=65535.0){core.float_to_sint_trunc<i32>(value)}else{0}
  }
 };
+i32(i32) selected_text=fn(units){
+ if(selected<=1||units<=0||units>128){0}else{
+  i32 size=io.get(selected,"length");bool exact=io.numeric(size)==core.sint_to_float<f64>(units);io.release(size);
+  if(exact){io.call0(selected,"valueOf")}else{0}
+ }
+};
 bool(i32,i32) bind=fn(imports,owner){
  if(imports<=1||owner<=1){false}else{
   i32 fields=wasm.import_object();
