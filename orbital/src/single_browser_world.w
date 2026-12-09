@@ -1198,7 +1198,14 @@ f64() presented_gpu_receipt=fn{
    opening_frame_verified=frame_view==1&&hud&&touch&&warning&&request_ok;
    if(opening_frame_verified){opening_redraw_pending=false;};
   }
-  else{opening_presented_station.retire();};
+  else{
+   # OWNERSHIP: A lost or dirty GPU invalidates the presented scene and stops the frame loop.
+   # OWNERSHIP: A lock is released only if it belongs to this canvas.
+   opening_presented_station.retire();
+   opening_renderer_failed=true;
+   canvas_lock.release(sky.sky_canvas());
+   opening_check_error();
+  };
   if(opening_frame_verified){1.0}else{-1.0}
  }
 };
