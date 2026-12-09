@@ -18,6 +18,7 @@ function environment(failing=""){
  const effects=[],fetches=[],listeners=new Map(),pointer=new Map(),frameCallbacks=[],metrics=new Map();
  const gl={
   drawingBufferWidth:384,drawingBufferHeight:720,
+  isContextLost(){return false;},getError(){return 0;},
   getParameter(code){assert.equal(code,3386);return Int32Array.of(2048,4096);},
   createShader:kind=>({kind}),shaderSource:(shader,s)=>{shader.source=s;},compileShader:shader=>effects.push(["compile",shader.kind,shader.source]),
   getShaderParameter:(_shader,parameter)=>parameter===35713,
@@ -89,17 +90,21 @@ function environment(failing=""){
    return target;
   }
  }
+ const nodes=new Map();
  const document={
   createTextNode(value){return {value};},
   title:"loading",addEventListener(kind,listener){listeners.set(kind,listener);},
   getElementById(id){
    if(id!=="view"){
-    assert(["flight-status","flight-speed","flight-fuel","flight-oxygen","objective","tip","action","short","section","marker","instruction","systems","sound-toggle","audio-caption","flight-context","flight-push","world-waypoint","flight-undock","early-flight","mission-flight","mission-section","mission-objective","mission-help","mission-compact","mission-action"].includes(id));
-    return {style:{setProperty(key,value){metrics.set(id+":"+key,value);}},set textContent(value){metrics.set(id,String(value));},
+    if(id==="pause-suit-audio"&&!documentHtml.includes('id="pause-suit-audio"'))return null;
+    assert(["pause-suit-audio","flight-status","flight-speed","flight-fuel","flight-oxygen","objective","tip","action","short","section","marker","instruction","systems","sound-toggle","audio-caption","flight-context","flight-push","world-waypoint","flight-undock","early-flight","mission-flight","mission-section","mission-objective","mission-help","mission-compact","mission-action"].includes(id));
+    if(!nodes.has(id))nodes.set(id,{isSameNode(candidate){return this===candidate;},
+      style:{setProperty(key,value){metrics.set(id+":"+key,value);}},set textContent(value){metrics.set(id,String(value));},
       appendChild(node){metrics.set(id,(metrics.get(id)??"")+node.value);},
       set hidden(value){metrics.set(id+":hidden",value);},
       setAttribute(key,value){metrics.set(id+":"+key,value);},
-      addEventListener(kind,call){listeners.set(id+":"+kind,call);}};
+      addEventListener(kind,call){listeners.set(id+":"+kind,call);}});
+    return nodes.get(id);
    }
    return canvas;
   }
@@ -136,7 +141,7 @@ const gpu=live.effects.filter(([tag])=>tag==="GPU");
 assert(gpu.length>1);assert(gpu.every(([,target,len])=>[34962,34963].includes(target)&&len>0));
 assert.equal(gpu[0][3],gpu[1][3]);
 let consumed=0;
-const event={code:"KeyA",preventDefault(){++consumed;}};
+const event={code:"ArrowLeft",preventDefault(){++consumed;}};
 const initial=[0,1,2].map(i=>app.world_state(i));
 live.listeners.get("keydown")(event);
 for(let i=0;i<=32;i++){
@@ -197,11 +202,11 @@ assert.equal(app.sound_count(),1);
 played[1].events.get("ended")({});
 assert.equal(app.sound_count(),0);
 const toggle=live.listeners.get("sound-toggle:click");
-toggle({isTrusted:true});
+toggle({isTrusted:true,currentTarget:live.api.document.getElementById("sound-toggle")});
 assert.equal(live.prefs.get("wosy.orbital.soundMuted"),"1");
 assert.equal(app.sound_cue(2,1,.6,2,0),0);
 assert.equal(live.metrics.get("sound-toggle:aria-pressed"),"false");
-toggle({isTrusted:true});
+toggle({isTrusted:true,currentTarget:live.api.document.getElementById("sound-toggle")});
 assert.equal(live.prefs.get("wosy.orbital.soundMuted"),"0");
 assert.equal(live.metrics.get("sound-toggle:aria-pressed"),"true");
 const draws=live.effects.filter(([name])=>name==="indexed-draw");
@@ -229,7 +234,7 @@ assert.equal(app.world_clicks(),1);
 const wheel=(deltaY,flags={})=>live.pointer.get("wheel")({deltaY,deltaMode:0,cancelable:true,preventDefault(){++dragged;},...flags});
 const render=(frame)=>live.frameCallbacks.shift()(frame*1000/60);
 wheel(-240,{ctrlKey:true});render(40);
-assert.equal(live.effects.filter(([label])=>label==="camera").at(-1)[3],.82);
+assert(Math.abs(live.effects.filter(([label])=>label==="camera").at(-1)[3]-.82)<1e-12,"browser pinch gesture leaves the game field unchanged");
 const controls=dragged;
 wheel(-240);render(41);
 assert.equal(dragged,controls+1);
@@ -250,13 +255,13 @@ if(withApollo){
  for(let i=0;i<150&&app.world_apollo_status()===1;i++)await new Promise(resolve=>setTimeout(resolve,1));
  assert.equal(app.world_apollo_status(),2,JSON.stringify(live.effects.filter(([tag])=>tag==="instantiate-error")));
  assert(live.effects.some(([tag,name])=>tag==="surface-upload"&&name==="apollo-body-atlas.webp"));
- live.listeners.get("keydown")({code:"KeyD",preventDefault(){}});
+ live.listeners.get("keydown")({code:"ArrowRight",preventDefault(){}});
  for(let i=44;i<56;i++)render(i);
  assert(live.effects.some(([tag,mode,count,kind,offset])=>tag==="indexed-draw"&&mode===4&&count===81636&&kind===5123&&offset===0));
  const palettes=live.effects.filter(([tag])=>tag==="apollo-palette");
  assert(new Set(palettes.map(([,hash])=>hash)).size>1,"actual one-bridge package submits live changing Apollo palettes");
  console.log("PASS one-bridge Orbital renders actual Apollo textures and indexed vertices with moving native palettes");
- live.listeners.get("keyup")({code:"KeyD",preventDefault(){}});
+ live.listeners.get("keyup")({code:"ArrowRight",preventDefault(){}});
 }
 const mission=environment(), flight=await runBrowserModule(wasm,mission.api);
 await finish(flight);assert.equal(flight.world_ready(),2);
@@ -272,10 +277,10 @@ key("keydown","Tab");await new Promise(resolve=>setTimeout(resolve,0));
 assert(mission.effects.some(([event])=>event==="audio-resume"));
 orbitalPointer("pointerdown");orbitalPointer("pointerup");fly(2);
 assert.equal(flight.world_state(9),0,"out-of-reach click must not take a rail");
-key("keydown","ArrowUp");key("keydown","ShiftLeft");
+key("keydown","KeyW");key("keydown","ShiftLeft");
 for(let i=0;i<400&&flight.world_state(10)!==1;i++)fly();
 assert.equal(flight.world_state(10),1,"the real rail becomes reachable using only browser inputs");
-key("keyup","ArrowUp");key("keyup","ShiftLeft");
+key("keyup","KeyW");key("keyup","ShiftLeft");
 assert.equal(flight.world_state(9),0,"mere proximity does not take a rail");
 const heard=mission.effects.filter(([tag])=>tag==="audio-start").length;
 orbitalPointer("pointerdown");orbitalPointer("pointerup");
@@ -340,10 +345,10 @@ const activate=element=>boosting.listeners.get(element+":click")({isTrusted:true
 boostFrame();boostFrame();assert.equal(boosting.metrics.get("flight-push:hidden"),true);
 activate("flight-push");boostFrame();
 assert.equal(assist.world_state(9),0,"no free-floating push from a hidden control");
-boostKey("keydown","ArrowUp");boostKey("keydown","ShiftLeft");
+boostKey("keydown","KeyW");boostKey("keydown","ShiftLeft");
 for(let i=0;i<400&&assist.world_state(10)!==1;i++)boostFrame();
 assert.equal(assist.world_state(10),1);
-boostKey("keyup","ArrowUp");boostKey("keyup","ShiftLeft");
+boostKey("keyup","KeyW");boostKey("keyup","ShiftLeft");
 activate("flight-context");
 for(let i=0;i<72&&assist.world_state(9)!==2;i++)boostFrame();
 assert.equal(assist.world_state(9),2);
@@ -369,9 +374,9 @@ if(process.argv.includes("--mission")||process.argv.includes("--cooling")||verif
    const [ax,ay,az]=goal.map((g,j)=>Math.max(-.6,Math.min(.6,(g-p[j])*1.65-2.55*velocity[j])));
    const c=Math.cos(yaw),q=Math.sin(yaw),f=(ax*q-az*c)/Math.cos(pitch),h=ay-f*Math.sin(pitch),r=ax*c+az*q;
    const next=["ShiftLeft"];
-   if(r>.06)next.push("KeyD");if(r<-.06)next.push("KeyA");
-   if(f>.06)next.push("ArrowUp");if(f<-.06)next.push("ArrowDown");
-   if(h>.06)next.push("KeyW");if(h<-.06)next.push("KeyS");
+   if(r>.06)next.push("ArrowRight");if(r<-.06)next.push("ArrowLeft");
+   if(f>.06)next.push("KeyW");if(f<-.06)next.push("KeyS");
+   if(h>.06)next.push("ArrowUp");if(h<-.06)next.push("ArrowDown");
    commands(next);boostFrame();
   }
   assert.fail("normal route cannot reach "+goal+" from "+Array.from({length:11},(_,j)=>assist.world_state(j)));
@@ -456,9 +461,9 @@ if(process.argv.includes("--mission")||process.argv.includes("--cooling")||verif
     const c=Math.cos(yaw),s=Math.sin(yaw),f=(ax*s-az*c)/Math.cos(pitch),h=ay-f*Math.sin(pitch),r=ax*c+az*s;
     const next=[];
     if(Math.abs(r)+Math.abs(f)+Math.abs(h)<.55)next.push("ShiftLeft");
-    if(r>.035)next.push("KeyD");if(r<-.035)next.push("KeyA");
-    if(f>.035)next.push("ArrowUp");if(f<-.035)next.push("ArrowDown");
-    if(h>.035)next.push("KeyW");if(h<-.035)next.push("KeyS");
+    if(r>.035)next.push("ArrowRight");if(r<-.035)next.push("ArrowLeft");
+    if(f>.035)next.push("KeyW");if(f<-.035)next.push("KeyS");
+    if(h>.035)next.push("ArrowUp");if(h<-.035)next.push("ArrowDown");
     commands(next);boostFrame();
     if(i%200===0&&boosting.effects.length>3000)boosting.effects.splice(0,boosting.effects.length-3000);
    }
