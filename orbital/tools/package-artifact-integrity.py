@@ -37,7 +37,7 @@ def verify_browser_layout(root, files, authored_root, layout, entry_name):
     if layout == "legacy":
         expected = {"web/host.mjs", "web/browser-boundary.mjs"}
     elif layout == "one-bridge":
-        expected = {"browser.mjs"}
+        expected = {"browser." + sha256((authored_root / "platform/browser.mjs").read_bytes()).hexdigest()[:16] + ".mjs"}
         if entry_name != "index.html":
             raise ValueError("Single bridge must use the inventory's startup document")
     else:

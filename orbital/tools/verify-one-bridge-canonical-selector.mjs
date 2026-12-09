@@ -22,7 +22,11 @@ if(html.includes('id="wosy-one-bridge-graphics"')){
  assert.equal(relayAsset,`./relay-debris.${createHash("sha256").update(mesh).digest("hex").slice(0,16)}.mesh`);
 }
 const artifact=html.match(/<meta data-wosy-select-opening="([^"]+)">/)[1];
-const file=readFileSync(join(site,"main.wasm"));
+const entry=html.match(/<script type="module" src="\.\/(browser\.[0-9a-f]{16}\.mjs)" data-wasm="\.\/(main\.[0-9a-f]{16}\.wasm)"><\/script>/);
+assert(entry,"fingerprinted Orbital entry and generic bridge");
+const [,bridgeName,mainName]=entry;
+const file=readFileSync(join(site,mainName));
+assert.equal(mainName,`main.${createHash("sha256").update(file).digest("hex").slice(0,16)}.wasm`);
 const selector=readFileSync(join(site,artifact));
 const sessionName=html.match(/<meta id="wasm\/session\.wasm" data-wosy-resource="([^"]+)">/)[1];
 const session=readFileSync(join(site,sessionName));
@@ -37,7 +41,9 @@ if(engine){
  assert.equal(engineName,`./opening-engine.${createHash("sha256").update(engine).digest("hex").slice(0,16)}.wasm`);
  assert.deepEqual(engine,readFileSync(".wosy/artifacts/app/dev/main/main"));
 }
-assert.deepEqual(readFileSync(join(site,"browser.mjs")),readFileSync("platform/browser.mjs"));
+const authoredBridge=readFileSync("platform/browser.mjs");
+assert.equal(bridgeName,`browser.${createHash("sha256").update(authoredBridge).digest("hex").slice(0,16)}.mjs`);
+assert.deepEqual(readFileSync(join(site,bridgeName)),authoredBridge);
 let pointerBytes;
 const requirePointer=process.argv.includes("--require-pointer");
 const pointerName=html.match(/<meta id="wasm\/pointer\.wasm" data-wosy-resource="([^"]+)">/)?.[1];

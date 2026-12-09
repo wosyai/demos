@@ -183,8 +183,14 @@ if args.opening_selector:
         shutil.copyfile(root / "web/network-visor.css", out / "network-touch.css")
         opening_entry += '<link rel="stylesheet" href="./network-touch.css">'
 
-shutil.copyfile(bridge, out / "browser.mjs")
-shutil.copyfile(args.wasm, out / "main.wasm")
+def stage_entry_asset(source, stem, extension):
+    data = source.read_bytes()
+    name = f"{stem}.{sha256(data).hexdigest()[:16]}.{extension}"
+    (out / name).write_bytes(data)
+    return name
+
+bridge_name = stage_entry_asset(bridge, "browser", "mjs")
+main_name = stage_entry_asset(args.wasm, "main", "wasm")
 if args.engine:
     shutil.copyfile(args.engine, out / "orbital-engine.wasm")
     shutil.copyfile(args.labels, out / "flight-labels.wasm")
@@ -292,7 +298,7 @@ telemetry = """<i id="world-waypoint" aria-hidden="true" hidden></i>
 <canvas id="view" width="384" height="720" aria-label="Procedural Orbital sky"></canvas>
 """ + opening_settings + opening_roles + telemetry + """
 </main>
-<script type="module" src="./browser.mjs" data-wasm="./main.wasm"></script>
+<script type="module" src="./""" + bridge_name + """" data-wasm="./""" + main_name + """"></script>
 """, encoding="utf-8")
 (out / "sky-vertex.glsl").write_text("""#version 300 es
 void main() {

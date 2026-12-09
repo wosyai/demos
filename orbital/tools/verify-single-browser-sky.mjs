@@ -5,7 +5,10 @@ import {runBrowserModule} from "../platform/browser.mjs";
 
 const path=resolve(process.argv[2]),source=Object.fromEntries(await Promise.all(
  ["vertex","fragment"].map(async role=>[role,await readFile(resolve(path,`sky-${role}.glsl`),"utf8")])));
-const wasm=new WebAssembly.Module(await readFile(resolve(path,"main.wasm")));
+const documentHtml=await readFile(resolve(path,"index.html"),"utf8");
+const wasmName=documentHtml.match(/data-wasm="\.\/(main\.[0-9a-f]{16}\.wasm)"/)?.[1];
+assert(wasmName,"test the WOSY entry actually referenced by the package");
+const wasm=new WebAssembly.Module(await readFile(resolve(path,wasmName)));
 function environment(ok=true) {
  const effects=[],requests=new Map();
  const gl={

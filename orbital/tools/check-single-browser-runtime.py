@@ -1,5 +1,6 @@
 """Check the proposed WOSY-first browser package, not the legacy preview."""
 import argparse
+from hashlib import sha256
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -49,8 +50,16 @@ def verify(root, authored):
     if len(parsed.scripts) != 1:
         raise ValueError("Expected one browser startup module")
     source, wasm = parsed.scripts[0]
-    if resolve(root, entry, source) != bridge or resolve(root, entry, wasm).suffix != ".wasm":
+    main = resolve(root, entry, wasm)
+    if resolve(root, entry, source) != bridge or main.suffix != ".wasm":
         raise ValueError("The bridge must launch the local WOSY/WASI entry")
+    for path, stem, suffix, ref in ((bridge, "browser", ".mjs", source), (main, "main", ".wasm", wasm)):
+        data = path.read_bytes()
+        expected = f"{stem}.{sha256(data).hexdigest()[:16]}{suffix}"
+        if path.parent != root or path.name != expected or ref != f"./{expected}":
+            raise ValueError(f"Startup resource must use its content-addressed name: {stem}")
+        if suffix == ".wasm" and not data.startswith(b"\x00asm\x01\x00\x00\x00"):
+            raise ValueError("Startup WOSY/WASI entry is not WebAssembly")
     print(f"PASS one authored and packaged browser bridge ({lines} lines); no inline JavaScript")
 
 

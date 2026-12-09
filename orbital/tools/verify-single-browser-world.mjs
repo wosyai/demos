@@ -10,7 +10,10 @@ if(withApollo){
  for(const name of ["apollo-pose.wasm","apollo-weighted-vertex.glsl","apollo-weighted-fragment.glsl",
   "apollo-body-atlas.webp","apollo-body-rig.json","apollo-body.vertices","apollo-body.indices"])sources.set(name,await read(name));
 }
-const wasm=new WebAssembly.Module(await read("main.wasm"));
+const documentHtml=await readFile(resolve(path,"index.html"),"utf8");
+const wasmName=documentHtml.match(/data-wasm="\.\/(main\.[0-9a-f]{16}\.wasm)"/)?.[1];
+assert(wasmName,"test the WOSY entry actually referenced by the package");
+const wasm=new WebAssembly.Module(await readFile(resolve(path,wasmName)));
 function environment(failing=""){
  const effects=[],fetches=[],listeners=new Map(),pointer=new Map(),frameCallbacks=[],metrics=new Map();
  const gl={
