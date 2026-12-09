@@ -29,6 +29,14 @@ opening_components=namespace orbital "single_browser_opening_components.w";
 opening_actions=namespace orbital "single_browser_opening_actions.w";
 opening_relay_json=namespace orbital "single_browser_relay_asset_json.w";
 opening_hierarchy=namespace orbital "single_browser_relay_hierarchy.w";
+opening_palette=namespace orbital "single_browser_relay_palette.w";
+i32(i32,i32,i32,i32,i32) opening_palette_begin=fn(module,joints,order,inverse,target){opening_palette.begin(module,joints,order,inverse,target)};
+i32() opening_palette_end=fn{opening_palette.end()};
+unit(i32,i32,i32,i32,i32) opening_palette_banks=fn(w,i,s,n,m){opening_palette.inspect_banks(w,i,s,n,m);};
+unit(i32,i32,i32,i32) opening_palette_source_joint=fn(j,a,b,n){opening_palette.source_joint(j,a,b,n);};
+unit(i32,i32) opening_palette_skin_packet=fn(a,n){opening_palette.skin_packet(a,n);};
+i32(i32,i32) opening_palette_bind=fn(imports,owner){if(opening_palette.bind(imports,owner)){1}else{0}};
+
 i32(i32,i32,i32) opening_hierarchy_begin=fn(owner,table,transforms){opening_hierarchy.begin(owner,table,transforms)};
 i32() opening_hierarchy_end=fn{opening_hierarchy.end()};
 i32(i32,i32) opening_hierarchy_read=fn(c,r){opening_hierarchy.column_read(c,r)};

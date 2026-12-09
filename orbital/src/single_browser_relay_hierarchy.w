@@ -58,16 +58,16 @@ i32(i32,i32) matrix_row=fn(kind,row){
  i32 group=item(banks,kind);i32 value=item(group,row);io.release(group);
  if(value>1&&contains(value,15)&&!contains(value,16)){value}else{io.release(value);0}
 };
-i32(i32) memory_row=fn(address){
- if(memory<=1||address<0||address%8!=0){0}else{
-  i32 bytes=io.get(memory,"buffer");i32 extent=io.get(bytes,"byteLength");
-  bool fits=core.sint_to_float<f64>(address)+128.0<=io.numeric(extent);
+i32(i32,i32,i32,i32,i32) borrowed_view=fn(owner,address,count,kind,width){
+ if(owner<=1||count<0||count>32768||address<0||width<=0||address%width!=0){0}else{
+  i32 bytes=io.get(owner,"buffer");i32 extent=io.get(bytes,"byteLength");
+  bool fits=core.sint_to_float<f64>(address)+core.sint_to_float<f64>(count)*core.sint_to_float<f64>(width)<=io.numeric(extent);
   io.release(extent);io.release(bytes);
-  if(fits){views.buffer(5,address,16,0,memory)}else{0}
+  if(fits){views.buffer(kind,address,count,0,owner)}else{0}
  }
 };
 unit(i32,i32,i32,bool) transfer=fn(kind,row,address,publish){
- i32 source=matrix_row(kind,row);i32 target=memory_row(address);
+ i32 source=matrix_row(kind,row);i32 target=borrowed_view(memory,address,16,5,8);
  if(source>1&&target>1){
   if(publish){io.release(io.call1(source,"set",io.handle(target)));}
   else{io.release(io.call1(target,"set",io.handle(source)));};
