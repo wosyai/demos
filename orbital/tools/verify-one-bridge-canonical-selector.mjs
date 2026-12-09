@@ -31,6 +31,18 @@ if(engine){
  assert.deepEqual(engine,readFileSync(".wosy/artifacts/app/dev/main/main"));
 }
 assert.deepEqual(readFileSync(join(site,"browser.mjs")),readFileSync("platform/browser.mjs"));
+let pointerBytes;
+const pointerName=html.match(/<meta id="wasm\/pointer\.wasm" data-wosy-resource="([^"]+)">/)?.[1];
+if(pointerName){
+ const bytes=pointerBytes=readFileSync(join(site,pointerName));
+ assert.equal(pointerName,`./opening-pointer.${createHash("sha256").update(bytes).digest("hex").slice(0,16)}.wasm`);
+ assert.deepEqual(bytes,readFileSync("components/pointer/.wosy/artifacts/pointer/dev/main/main"));
+ const pointer=new WebAssembly.Module(bytes);
+ const declarations=WebAssembly.Module.imports(pointer);
+ for(const symbol of ["number","pointer_type"])assert(declarations.some(row=>row.module==="native_browser_event"&&row.name===symbol&&row.kind==="function"),symbol);
+ assert(WebAssembly.Module.exports(pointer).some(row=>row.name==="thumb_display"&&row.kind==="function"));
+}
+
 const components=[
  [3,"wasm/menu.wasm","opening-menu","components/menu_presentation/.wosy/artifacts/menu/dev/main/main",["coast_command","relay_asset_request","relay_asset_ready","relay_asset_native_receipt"]],
  [11,"wasm/relay_parts.wasm","opening-relay",".wosy/artifacts/relay_parts/dev/main/main",["relay_live_observed","apple_center","scene_plaque_dismissal"]],
@@ -80,6 +92,7 @@ for(const [search,route,menuUnavailable] of cases){
  const elements=new Map(["wosy-application","wosy-entry-kicker","wosy-entry-title","wosy-entry-description","wosy-opening-status","error"].map(id=>[id,node()]));
  elements.set("wasm/session.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return sessionName;}});
  if(engine)elements.set("wasm/engine.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return engineName;}});
+ if(pointerName)elements.set("wasm/pointer.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return pointerName;}});
  const label={identity:"same-node"}, destinations=[];
  elements.set("render-quality",{parentElement:label});
  for(const role of ["launch-settings","pause-settings"])elements.set(role,{append(value){
@@ -106,6 +119,7 @@ for(const [search,route,menuUnavailable] of cases){
    urls.push(url);
    const bytes=new Map([[new URL(artifact,href).href,selector],[new URL(sessionName,href).href,session]]);
    if(engine)bytes.set(new URL(engineName,href).href,engine);
+   if(pointerName)bytes.set(new URL(pointerName,href).href,pointerBytes);
    for(const [,,resource,data] of components)bytes.set(new URL(resource,href).href,data);
    assert(bytes.has(url),url);
    const data=bytes.get(url);
@@ -116,6 +130,8 @@ for(const [search,route,menuUnavailable] of cases){
  const {instance}=await WebAssembly.instantiate(file,{...port.imports,
   wasi_snapshot_preview1:{proc_exit(code){throw Error("Unexpected WASI exit "+code)}}});
  const world=instance.exports;port.attach(world);world.main();
+ assert.equal(world.opening_event_number(0),-1,"numeric input unavailable outside receipt");
+ assert.equal(world.opening_event_pointer_type(0),-1,"pointer kind unavailable outside receipt");
  const browser=port.imports.browser, bogus=browser.object(), number=browser.number(17);
  const scratch=world.memory.buffer.byteLength-8192;
  for(const name of ["bytes","opening_field","opening_done"]){
@@ -385,9 +401,22 @@ for(const [search,route,menuUnavailable] of cases){
    if(preflight&&!missingByComponent.has(slot))missingByComponent.set(slot,expected.map(([ns,name])=>ns+"."+name));
   }else{assert.equal(world.opening_component_missing_count(slot),-1);}
  }
+ if(pointerName){
+  expected.push(new URL(pointerName,href).href);
+  const pending=WebAssembly.Module.imports(new WebAssembly.Module(pointerBytes))
+    .filter(row=>!["pointer_runtime","native_browser_event","wasi_snapshot_preview1"].includes(row.module))
+    .map(row=>[row.module,row.name,row.kind]);
+  for(let i=0;i<200&&world.opening_component_missing_count(7)<0;i++)await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(world.opening_component_status(7),4,"Pointer remains uninstantiated while its view imports are absent");
+  assert.equal(world.opening_component_engine(7),1);
+  assert.equal(world.opening_component_missing_count(7),pending.length);
+  reconcileMissing(port,world,7,pending);
+  if(preflight&&!missingByComponent.has(7))missingByComponent.set(7,pending.map(([ns,name])=>ns+"."+name));
+ }
  const attached=Boolean(engine)&&!menuUnavailable&&components.length===2&&components.every(([slot])=>world.opening_component_status(slot)===7);
  assert.equal(world.opening_deferred_complete(),Number(attached),"deferred session readiness follows real initialized providers");
- assert.deepEqual(urls,expected);
+ assert.deepEqual(urls.slice(0,2),expected.slice(0,2));
+ assert.deepEqual(urls.slice(2).sort(),expected.slice(2).sort());
  assert.equal(world.opening_menu_ink_thumb_begin(),1);
  assert.equal(world.opening_menu_ink_thumb_begin(),0,"nested geometry scopes are rejected");
  world.opening_menu_ink_thumb(2,900,900,12);
@@ -412,7 +441,7 @@ for(const [search,route,menuUnavailable] of cases){
 }
 if(preflight){
  const lines=[...missingByComponent].filter(([_slot,rows])=>rows.length>0)
-  .map(([slot,rows])=>`${slot===3?"Menu":"Relay"}: ${rows.length} unresolved imports (${rows.join(", ")})`);
+  .map(([slot,rows])=>`${slot===3?"Menu":slot===11?"Relay":"Pointer"}: ${rows.length} unresolved imports (${rows.join(", ")})`);
  if(lines.length){
   console.error("Opening preflight did not qualify the exact package:");
   for(const line of lines)console.error(line);

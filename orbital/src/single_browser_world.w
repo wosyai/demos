@@ -141,6 +141,8 @@ unit(i32,i32,i32,i32,i32,i32,i32) opening_menu_event_listen_options=fn(slot,op,p
 unit(i32,i32,i32,i32,i32) opening_menu_event_listen_global=fn(scope,slot,op,address,count){opening_menu_events.global(scope,slot,op,address,count);};
 unit(i32,i32,i32,i32,i32,i32) opening_menu_event_listen_global_options=fn(scope,slot,op,address,count,flags){opening_menu_events.global_options(scope,slot,op,address,count,flags);};
 unit(i32) opening_menu_event_effect=fn(op){opening_menu_events.effect(op);};
+f64(i32) opening_event_number=fn(lane){opening_menu_events.event_number(lane)};
+i32(i32) opening_event_pointer_type=fn(kind){opening_menu_events.event_pointer_type(kind)};
 opening_menu_keyboard=namespace orbital "single_browser_opening_keyboard_facts.w";
 i32(i32,i32) opening_menu_keyboard_begin=fn(module,event){opening_menu_keyboard.begin(module,event)};
 unit() opening_menu_keyboard_end=fn{opening_menu_keyboard.end();};
@@ -273,7 +275,7 @@ i32(i32) opening_component_status=fn(slot){opening_components.status(slot)};
 i32(i32) opening_component_engine=fn(slot){opening_components.has_engine(slot)};
 unit() opening_link_component_engine=fn{
  i32 origin=engine.prepared_exports();
- if(origin>1){opening_components.bind_engine(3,origin);opening_components.bind_engine(11,origin);};
+ if(origin>1){opening_components.bind_engine(3,origin);opening_components.bind_engine(11,origin);opening_components.bind_engine(7,origin);};
 };
 opening_lifecycle=namespace orbital "single_browser_session_lifecycle.w";
 opening_deferred=namespace orbital "single_browser_deferred_session.w";
@@ -644,7 +646,7 @@ unit(i32,i32) browser_event=fn(event,value){
    if(opening_commit_initial_session()==1){
     opening_bind_trace_provider();opening_preload_engine();
     i32 selector=opening_selector.runtime_exports();i32 route=opening_selector.current_route();
-    opening_components.start(selector,route,0);opening_components.start(selector,route,1);
+    opening_components.start(selector,route,0);opening_components.start(selector,route,1);opening_components.start(selector,route,2);
     opening_actions.start(selector);
    }else{opening_document.fail_opening(opening_selector.runtime_exports(),opening_selector.current_route(),2);};
   };
@@ -655,7 +657,7 @@ unit(i32,i32) browser_event=fn(event,value){
  else{if(event>=560&&event<=565){opening_menu_document.click_event(event,value,opening_session.flight_exports(),opening_native_ready()==1);}
  else{if(event>=540&&event<=542){opening_actions.event(event,value,opening_session.flight_exports(),opening_native_ready()==1);}
  else{if(event>=528&&event<=531){opening_component_instance(event,value);}
- else{if(event>=520&&event<=527){opening_components.event(event,value);opening_link_component_engine();}
+ else{if((event>=520&&event<=527)||(event>=532&&event<=535)){opening_components.event(event,value);opening_link_component_engine();}
  else{if(event>=510&&event<=513){
   opening_session_fetch.event(event,value);
   if(event==512&&opening_session_fetch.state()==4){opening_initialize_pinned_session();};

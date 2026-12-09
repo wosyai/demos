@@ -34,12 +34,15 @@ relay_render=namespace orbital "single_browser_relay_debris.w";
 relay_gl=namespace orbital "single_browser_opening_relay_gl.w";
 # SOURCE: Canonical Menu and Relay modules must be compiled before linking the runtime providers.
 # OWNERSHIP: Only the selector chooses route resources; this port never instantiates them.
-i32[2] state=[0,0];
-i32[2] compiled=[0,0];
-i32[2] active=[0,0];
-i32(u64) resource_slot=fn(lane){if(lane==0){3}else{11}};
+i32[3] state=[0,0,0];
+i32[3] compiled=[0,0,0];
+i32[3] active=[0,0,0];
+i32(u64) resource_slot=fn(lane){if(lane==0){3}else{if(lane==1){11}else{7}}};
+i32(i32) resource_lane=fn(slot){if(slot==3){0}else{if(slot==11){1}else{if(slot==7){2}else{-1}}}};
+i32(u64) fetch_tag=fn(lane){if(lane==2){532}else{520+4*core.int_trunc<i32>(lane)}};
+i32(u64) instance_tag=fn(lane){if(lane==2){536}else{528+2*core.int_trunc<i32>(lane)}};
 i32(i32,i32,u64) start=fn(selector,route,lane){
- if(lane>=2||selector<=1||route<0||route>1){0}else{
+ if(lane>=3||selector<=1||route<0||route>1){0}else{
   if(state[lane]!=0){0}else{
    i32 slot=resource_slot(lane);
    i32 result=io.call3(selector,"opening_download_slot",io.scalar(core.sint_to_float<f64>(route)),io.scalar(1.0),io.scalar(core.sint_to_float<f64>(slot)));
@@ -49,7 +52,7 @@ i32(i32,i32,u64) start=fn(selector,route,lane){
     i32 url=resources.url(selector,slot);
     if(url<=1){io.release(url);0}else{
      i32 fetch=io.root(16);i32 request=io.invoke1(fetch,io.handle(url));
-     i32 first_tag=520+4*core.int_trunc<i32>(lane);
+     i32 first_tag=fetch_tag(lane);
      state[lane]=1;io.settle(request,first_tag,first_tag+3);
      io.release(request);io.release(fetch);io.release(url);1
     }
@@ -58,9 +61,9 @@ i32(i32,i32,u64) start=fn(selector,route,lane){
  }
 };
 unit(i32,i32) event=fn(tag,value){
- if(tag>=520&&tag<=527){
-  u64 lane=core.int_extend<u64>((tag-520)/4);
-  i32 step=(tag-520)%4;
+ if((tag>=520&&tag<=527)||(tag>=532&&tag<=535)){
+  u64 lane=if(tag>=532){2}else{core.int_extend<u64>((tag-520)/4)};
+  i32 step=tag-fetch_tag(lane);
   if(step==0&&state[lane]==1){
    if(load.bytes(value,tag+1,tag+3)!=1){state[lane]=-1;}else{state[lane]=2;};
   }else{if(step==1&&state[lane]==2){
@@ -71,10 +74,10 @@ unit(i32,i32) event=fn(tag,value){
  };
 };
 unit(i32,i32) instance_event=fn(tag,value){
- if(tag>=528&&tag<=531){
-  u64 lane=core.int_extend<u64>((tag-528)/2);
+ if((tag>=528&&tag<=531)||tag==536||tag==537){
+  u64 lane=if(tag>=536){2}else{core.int_extend<u64>((tag-528)/2)};
   if(state[lane]==5){
-   if((tag-528)%2!=0){state[lane]=-1;}else{
+   if(tag!=instance_tag(lane)){state[lane]=-1;}else{
     i32 exports=wasm.exports(value);
     i32 entry=if(exports>1){io.get(exports,"_start")}else{0};
     if(entry<=1){io.release(exports);state[lane]=-1;}else{active[lane]=exports;state[lane]=6;};
@@ -84,11 +87,10 @@ unit(i32,i32) instance_event=fn(tag,value){
  };
 };
 i32(i32) status=fn(slot){
- if(slot==3){state[0]}else{if(slot==11){state[1]}else{-1}}
+ i32 lane=resource_lane(slot);if(lane<0){-1}else{state[core.int_extend<u64>(lane)]}
 };
 i32(i32) module=fn(slot){
- if(slot==3){if(state[0]>=4){compiled[0]}else{0}}
- else{if(slot==11&&state[1]>=4){compiled[1]}else{0}}
+ i32 lane=resource_lane(slot);if(lane<0){0}else{u64 i=core.int_extend<u64>(lane);if(state[i]>=4){compiled[i]}else{0}}
 };
 # SOURCE: These provider names are the imports of the unchanged canonical modules.
 std.utf8[9] menu_engine=["hud_record_value","flight_record_value","network_status","entry_flow",
@@ -107,8 +109,19 @@ bool(i32,i32,i32,u64) link_exports=fn(group,engine,kind,index){
   bound&&link_exports(group,engine,kind,index+1)
  }
 };
-i32[2] engine_imports=[0,0];
-i32[2] unresolved=[0,0];
+i32[3] engine_imports=[0,0,0];
+i32[3] unresolved=[0,0,0];
+std.utf8[9] pointer_engine=["tick","input_pointer_at","input_release_at","world_use_ray","input_key_at","network_release","visual_record_value","camera_mode","interface_lens"];
+bool(i32,i32,u64) bind_pointer_engine=fn(target,engine,i){
+ if(i==9){true}else{wasm.export_install(target,pointer_engine[i],engine,pointer_engine[i])&&bind_pointer_engine(target,engine,i+1)}
+};
+bool(i32,i32,i32,i32) bind_pointer_base=fn(imports,runtime,events,engine){
+ i32 owner=io.root(18);i32 wasi=wasm.import_object();
+ bool complete=bind_pointer_engine(runtime,engine,0)&&wasm.namespace_install(imports,"pointer_runtime",runtime)&&
+  wasm.export_install(events,"number",owner,"opening_event_number")&&wasm.export_install(events,"pointer_type",owner,"opening_event_pointer_type")&&wasm.namespace_install(imports,"native_browser_event",events)&&
+  wasm.export_install(wasi,"proc_exit",owner,"probe_exit")&&wasm.namespace_install(imports,"wasi_snapshot_preview1",wasi);
+ io.release(wasi);io.release(owner);complete
+};
 bool(i32,i32) menu_time_exports=fn(imports,owner){
  i32 document=io.get(imports,"native_document");
  bool ready=document>1&&menu_timer.install(document,owner)&&menu_animation.install(document,owner)&&menu_keyboard.install(document,owner)&&menu_events.install(document,owner);
@@ -116,7 +129,7 @@ bool(i32,i32) menu_time_exports=fn(imports,owner){
 };
 i32(i32,i32) bind_engine=fn(slot,engine){
  if(engine<=1||module(slot)<=1){0}else{
-  u64 lane=if(slot==3){0}else{1};
+  u64 lane=core.int_extend<u64>(resource_lane(slot));
   if(engine_imports[lane]>1){1}else{
    i32 imports=wasm.import_object();i32 first=wasm.import_object();i32 second=wasm.import_object();
    bool complete=if(slot==3){
@@ -125,7 +138,7 @@ i32(i32,i32) bind_engine=fn(slot,engine){
     bool linked=wasm.export_install(wasi,"proc_exit",owner,"probe_exit")&&wasm.namespace_install(imports,"wasi_snapshot_preview1",wasi)&&
      link_exports(first,engine,0,0)&&wasm.namespace_install(imports,"menu_flight_engine",first)&&menu_text.bind(imports,owner)&&menu_document.bind(imports,owner)&&menu_surface.bind(imports,owner)&&menu_observation.bind(imports,owner)&&menu_ink.bind(imports,owner)&&menu_telemetry.bind(imports,owner)&&menu_art_record.bind(imports,owner)&&menu_time_exports(imports,owner)&&relay_gl.bind_menu(imports,owner);
     io.release(wasi);io.release(owner);linked
-   }else{
+   }else{if(slot==7){bind_pointer_base(imports,first,second,engine)}else{
     i32 owner=io.root(18);
     i32 wasi=wasm.import_object();
     bool linked=wasm.export_install(wasi,"proc_exit",owner,"probe_exit")&&wasm.namespace_install(imports,"wasi_snapshot_preview1",wasi)&&
@@ -133,7 +146,7 @@ i32(i32,i32) bind_engine=fn(slot,engine){
      wasm.namespace_install(imports,"earth_residency_scene",first)&&wasm.namespace_install(imports,"relay_parts_scene",second)&&
      relay_json.bind(imports,owner)&&relay_hierarchy.bind(imports,owner)&&relay_palette.bind(imports,owner)&&relay_apple_batch.bind(imports,owner)&&relay_asset_spans.bind(imports,owner)&&relay_graph.bind(imports,owner)&&relay_debris_mesh.bind(imports,owner)&&relay_apple_geometry.bind(imports,owner)&&relay_stock.bind(imports,owner)&&relay_render.bind_indexed(imports,owner)&&relay_gl.bind(imports,owner)&&relay_numeric.bind(imports,owner)&&relay_pages.bind(imports,owner)&&relay_equipment.bind(imports,owner)&&relay_contact.bind(imports,owner)&&relay_texture.bind(imports,owner);
     io.release(wasi);io.release(owner);linked
-   };
+   }};
    io.release(second);io.release(first);
    if(complete){
     i32 absent=contract.missing(module(slot),imports);
@@ -142,7 +155,7 @@ i32(i32,i32) bind_engine=fn(slot,engine){
      # SOURCE: A compiled module is not a live provider. Instantiate only the
      # SOURCE: exact binary after every declared import has a real callable.
      if(contract.size(absent)==0){
-      i32 tag=528+2*core.int_trunc<i32>(lane);
+      i32 tag=instance_tag(lane);
       state[lane]=5;load.instantiate(compiled[lane],imports,tag,tag+1);
      };
      1
@@ -152,11 +165,11 @@ i32(i32,i32) bind_engine=fn(slot,engine){
  }
 };
 i32(i32) has_engine=fn(slot){
- if(slot==3){if(engine_imports[0]>1){1}else{0}}
- else{if(slot==11&&engine_imports[1]>1){1}else{0}}
+ i32 lane=resource_lane(slot);if(lane>=0&&engine_imports[core.int_extend<u64>(lane)]>1){1}else{0}
 };
 i32(i32) missing=fn(slot){
- i32 deps=if(slot==3){unresolved[0]}else{if(slot==11){unresolved[1]}else{0}};
+ i32 lane=resource_lane(slot);
+ i32 deps=if(lane>=0){unresolved[core.int_extend<u64>(lane)]}else{0};
  if(deps>1){io.retain(deps)}else{0}
 };
 i32(i32) missing_count=fn(slot){

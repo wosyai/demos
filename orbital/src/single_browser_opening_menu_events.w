@@ -4,6 +4,7 @@ io=namespace orbital "browser_device.w";
 wasm=namespace orbital "browser_wasm.w";
 text=namespace orbital "browser_cross_memory_text.w";
 keyboard=namespace orbital "single_browser_opening_keyboard_facts.w";
+pointer_facts=namespace orbital "single_browser_opening_pointer_facts.w";
 types=extern wasm "browser" {i32(i32) kind;};
 # OWNERSHIP: WOSY holds each listener and only exposes the event while its callback is running.
 i32 reading=0;
@@ -88,6 +89,8 @@ unit(i32,i32) event=fn(tag,value){
   };
  };
 };
+f64(i32) event_number=fn(lane){pointer_facts.number(receipt,lane)};
+i32(i32) event_pointer_type=fn(kind){pointer_facts.pointer_type(receipt,kind)};
 unit(i32) effect=fn(op){
  if(receipt>1){
   if(op==0){io.release(io.call0(receipt,"stopPropagation"));}
