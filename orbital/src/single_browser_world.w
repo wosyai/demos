@@ -114,6 +114,19 @@ i32(i32,i32) opening_relay_json_bind=fn(imports,owner){if(opening_relay_json.bin
 
 i32() opening_exercise_actions=fn{opening_actions.registered()};
 opening_menu_text=namespace orbital "single_browser_opening_menu_text.w";
+opening_menu_document=namespace orbital "single_browser_opening_menu_document.w";
+i32(i32) opening_menu_document_begin=fn(module){opening_menu_document.begin(module)};
+i32() opening_menu_document_finish=fn{opening_menu_document.finish()};
+unit(i32,i32,i32,i32) opening_menu_document_stage_text=fn(o,k,p,n){opening_menu_document.stage_text(o,k,p,n);};
+unit(i32,i32) opening_menu_document_stage_integer=fn(o,k){opening_menu_document.stage_integer(o,k);};
+unit(i32,i32,i32,i32) opening_menu_document_present_text=fn(o,k,p,n){opening_menu_document.present_text(o,k,p,n);};
+unit(i32,i32,i32,i32) opening_menu_document_text=fn(p,n,t,z){opening_menu_document.direct_text(p,n,t,z);};
+unit(i32,i32,i32) opening_menu_document_hidden=fn(p,n,z){opening_menu_document.hidden(p,n,z);};
+unit(i32,i32,i32) opening_menu_document_disabled=fn(p,n,z){opening_menu_document.disabled(p,n,z);};
+unit(i32,i32) opening_menu_document_select=fn(p,n){opening_menu_document.select_node(p,n);};
+i32() opening_menu_document_take=fn{opening_menu_document.take_selection()};
+i32(i32,i32) opening_menu_document_bind=fn(imports,owner){if(opening_menu_document.bind(imports,owner)){1}else{0}};
+
 i32(i32) opening_menu_text_begin=fn(menu){opening_menu_text.begin(menu)};
 unit(i32,i32,i32,i32) opening_menu_text_piece=fn(slot,part,address,count){opening_menu_text.piece(slot,part,address,count);};
 unit(i32) opening_menu_text_integer=fn(value){opening_menu_text.integer(value);};

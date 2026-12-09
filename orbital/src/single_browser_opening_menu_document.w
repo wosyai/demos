@@ -1,0 +1,127 @@
+%%start
+std=namespace std "bootstrap.w";
+io=namespace orbital "browser_device.w";
+cross=namespace orbital "browser_cross_memory_text.w";
+wasm=namespace orbital "browser_wasm.w";
+# SOURCE: Presentation-only callbacks from the canonical Menu. Event handlers
+# SOURCE: and device input are not installed by this document provider.
+i32 memory=0;
+i32 decoder=0;
+i32 selected=0;
+bool failed=false;
+i32[18] staged=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+unit(u64) release_stage=fn(lane){
+ if(lane<18){io.release(staged[lane]);staged[lane]=0;release_stage(lane+1);};
+};
+i32(i32) begin=fn(module){
+ if(module<=1||memory>1){0}else{
+  i32 source=io.get(module,"memory");i32 codec=cross.decoder();
+  if(source<=1||codec<=1){io.release(codec);io.release(source);0}
+  else{memory=source;decoder=codec;selected=0;failed=false;1}
+ }
+};
+i32() finish=fn{
+ if(memory<=1){0}else{
+  release_stage(0);io.release(selected);io.release(decoder);io.release(memory);
+  selected=0;decoder=0;memory=0;bool ok=!failed;failed=false;
+  if(ok){1}else{0}
+ }
+};
+i32(i32,i32,i32) read=fn(address,count,max){
+ if(count<0||count>max){0}else{cross.read(decoder,memory,address,count)}
+};
+i32(i32,i32) node=fn(address,count){
+ i32 name=read(address,count,256);
+ i32 document=io.root(0);
+ i32 found=if(name>1&&count>0){io.call1(document,"getElementById",io.handle(name))}else{0};
+ io.release(document);io.release(name);found
+};
+i32(i32) box=fn(item){
+ i32 factory=io.root(25);
+ i32 result=if(factory>1&&item>1){io.construct1(factory,io.handle(item))}else{0};
+ io.release(factory);result
+};
+i32(i32,i32) concat=fn(a,b){
+ i32 first=box(a);
+ i32 result=if(first>1&&b>1){io.call1(first,"concat",io.handle(b))}else{0};
+ io.release(first);result
+};
+unit(i32,i32,i32) stage_value=fn(channel,append,value){
+ if(memory>1&&!failed){
+  if(channel<0||channel>=18||(append!=0&&append!=1)||value<=1){failed=true;}else{
+   u64 lane=core.int_extend<u64>(channel);
+   i32 previous=staged[lane];
+   i32 next=if(previous<=1||append==0){io.retain(value)}else{
+    if(io.utf8_length(previous)+io.utf8_length(value)>16384){0}else{concat(previous,value)}
+   };
+   if(next>1){io.release(previous);staged[lane]=next;}else{failed=true;};
+  };
+ };
+};
+unit(i32,i32,i32,i32) stage_text=fn(channel,append,address,count){
+ i32 value=read(address,count,16384);stage_value(channel,append,value);io.release(value);
+};
+unit(i32,i32) stage_integer=fn(channel,value){
+ i32 factory=io.root(25);
+ i32 text=if(factory>1){io.invoke1(factory,io.scalar(core.sint_to_float<f64>(value)))}else{0};
+ stage_value(channel,1,text);io.release(text);io.release(factory);
+};
+unit(i32,i32,i32,i32) present_text=fn(channel,mode,address,count){
+ if(memory>1&&!failed){
+  if(channel<0||channel>=18||(mode!=0&&mode!=1)){failed=true;}else{
+   i32 value=staged[core.int_extend<u64>(channel)];
+   if(value>1){
+    i32 target=node(address,count);
+    if(target<=1){failed=true;}else{if(mode==0){io.set(target,"textContent",value);}
+     else{i32 label=io.string("aria-label");io.release(io.call2(target,"setAttribute",io.handle(label),io.handle(value)));io.release(label);};
+    };
+    io.release(target);
+   };
+  };
+ };
+};
+unit(i32,i32,i32,i32) direct_text=fn(address,count,string_start,string_count){
+ if(memory>1&&!failed){
+  i32 target=node(address,count);i32 value=read(string_start,string_count,16384);
+  if(target>1&&value>1){io.set(target,"textContent",value);}else{failed=true;};
+  io.release(value);io.release(target);
+ };
+};
+unit(i32,i32,i32) hidden=fn(address,count,hide){
+ if(memory>1&&!failed){
+  i32 target=node(address,count);
+  if(target>1){io.set(target,"hidden",if(hide!=0){3}else{2});}else{failed=true;};
+  io.release(target);
+ };
+};
+unit(i32,i32,i32) disabled=fn(address,count,disable){
+ if(memory>1&&!failed){
+  i32 target=node(address,count);
+  if(target>1){io.set(target,"disabled",if(disable!=0){3}else{2});}else{failed=true;};
+  io.release(target);
+ };
+};
+unit(i32,i32) select_node=fn(address,count){
+ if(memory>1&&!failed){
+  i32 target=node(address,count);
+  if(target>1&&selected<=1){selected=target;}else{io.release(target);failed=true;};
+ };
+};
+i32() take_selection=fn{
+ if(failed){0}else{i32 result=selected;selected=0;result}
+};
+bool(i32,i32) bind=fn(imports,owner){
+ if(imports<=1||owner<=1){false}else{
+  i32 port=wasm.import_object();
+  bool linked=wasm.export_install(port,"stage_text",owner,"opening_menu_document_stage_text")&&
+   wasm.export_install(port,"stage_integer",owner,"opening_menu_document_stage_integer")&&
+   wasm.export_install(port,"present_text",owner,"opening_menu_document_present_text")&&
+   wasm.export_install(port,"text",owner,"opening_menu_document_text")&&
+   wasm.export_install(port,"hidden",owner,"opening_menu_document_hidden")&&
+   wasm.export_install(port,"disabled",owner,"opening_menu_document_disabled")&&
+   wasm.export_install(port,"select_node",owner,"opening_menu_document_select")&&
+   wasm.namespace_install(imports,"native_document",port);
+  io.release(port);linked
+ }
+};
+%%end

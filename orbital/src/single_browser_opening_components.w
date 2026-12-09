@@ -5,6 +5,7 @@ load=namespace orbital "browser_component_load.w";
 resources=namespace orbital "single_browser_opening_resources.w";
 wasm=namespace orbital "browser_wasm.w";
 menu_text=namespace orbital "single_browser_opening_menu_text.w";
+menu_document=namespace orbital "single_browser_opening_menu_document.w";
 relay_json=namespace orbital "single_browser_relay_asset_json.w";
 relay_hierarchy=namespace orbital "single_browser_relay_hierarchy.w";
 relay_palette=namespace orbital "single_browser_relay_palette.w";
@@ -84,7 +85,7 @@ i32(i32,i32) bind_engine=fn(slot,engine){
    i32 imports=wasm.import_object();i32 first=wasm.import_object();i32 second=wasm.import_object();
    bool complete=if(slot==3){
     i32 owner=io.root(18);
-    bool linked=link_exports(first,engine,0,0)&&wasm.namespace_install(imports,"menu_flight_engine",first)&&menu_text.bind(imports,owner);
+    bool linked=link_exports(first,engine,0,0)&&wasm.namespace_install(imports,"menu_flight_engine",first)&&menu_text.bind(imports,owner)&&menu_document.bind(imports,owner);
     io.release(owner);linked
    }else{
     i32 owner=io.root(18);
