@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {browserPort} from "../platform/browser.mjs";
@@ -67,6 +67,15 @@ const missionName=html.match(/<meta id="wasm\/mission\.wasm" data-wosy-resource=
 const missionBytes=missionName?readFileSync(join(site,missionName)):null;
 const warningName=html.match(/<meta id="wasm\/warning\.wasm" data-wosy-resource="([^"]+)">/)?.[1];
 const warningBytes=warningName?readFileSync(join(site,warningName)):null;
+const bootMeshArg=process.argv.find(item=>item.startsWith("--boot-mesh="))?.slice("--boot-mesh=".length);
+if(warningName)for(const [kind,source] of [["vertex","visor-boot-lidar-wosy-vertex-1.glsl"],["fragment","visor-boot-lidar-wosy-fragment-2.glsl"]]){
+ const token=`web/shaders/${source}`;
+ const name=html.split(`id="${token}" data-wosy-resource="`)[1]?.split('"')[0];
+ assert.ok(name,"the exact authored boot shader must have a declared pin");
+ const bytes=readFileSync(join(site,name));
+ assert.deepEqual(bytes,readFileSync(token));
+ assert.equal(name,`./orbital-boot-${kind}.${createHash("sha256").update(bytes).digest("hex").slice(0,16)}.glsl`);
+}
 if(warningName){
  assert.equal(warningName,`./opening-warning.${createHash("sha256").update(warningBytes).digest("hex").slice(0,16)}.wasm`);
  assert.deepEqual(warningBytes,readFileSync(".wosy/artifacts/visor_warning/dev/main/main"));
@@ -576,6 +585,27 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
    world.opening_menu_event_clear();
    assert.ok([...localBindings.values()].every(rows=>rows.size===0));
    for(const [id,node] of original){if(node)elements.set(id,node);else elements.delete(id);}
+   if(bootMeshArg&&warningName&&route===1&&!graphicsUnavailable&&!missionUnavailable){
+    const values=[];const resource={};const available={
+     gl:{bindBuffer(target,value){assert.equal(target,34962);assert.equal(value,resource);},
+      bufferData(target,vertices,usage){assert.equal(target,34962);assert.equal(usage,35044);
+       assert(vertices instanceof Float32Array);values.push(...vertices);}},
+     program:{},items:[{},resource],uniforms:[],
+    };
+    doc.orbitalBootFixture=available;
+    const name=new TextEncoder().encode("orbitalBootFixture");new Uint8Array(world.memory.buffer).set(name,scratch);
+    const box=browser.get(documentLease,scratch,name.length);delete doc.orbitalBootFixture;
+    const scoped=["gl","program","items","uniforms"].map(field=>{
+     const key=new TextEncoder().encode(field);new Uint8Array(world.memory.buffer).set(key,scratch);
+     return browser.get(box,scratch,key.length);
+    });
+    assert.equal(world.opening_relay_gl_begin(producer,...scoped),1);
+    const count=nativeMenu.visor_boot_mesh(384,720,0,0,0,0,2,30,45,120,110,220,630,120,62);
+    assert.equal(world.opening_relay_gl_finish(),1);
+    assert.equal(count*7,values.length);assert.ok(count>300&&values.every(Number.isFinite));
+    writeFileSync(bootMeshArg,Buffer.from(Float32Array.from(values).buffer));
+    for(const value of [box,...scoped])browser.release(value);
+   }
    browser.release(producer);browser.release(documentLease);browser.release(owner);
    const announcement=elements.get("wosy-boot-announcement");
    world.opening_lifecycle_effect(32,route,4,0,0);

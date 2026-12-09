@@ -128,6 +128,15 @@ if args.opening_selector:
     if args.opening_warning:
         pins["wasm/warning.wasm"] = stage_opening_wasm(args.opening_warning, "opening-warning")
         modules.append("wasm/warning.wasm")
+        for kind, original in (("vertex", "visor-boot-lidar-wosy-vertex-1.glsl"),
+                               ("fragment", "visor-boot-lidar-wosy-fragment-2.glsl")):
+            key = "web/shaders/" + original
+            shader_bytes = (root / key).read_bytes()
+            digest = sha256(shader_bytes).hexdigest()
+            filename = f"orbital-boot-{kind}.{digest[:16]}.glsl"
+            (out / filename).write_bytes(shader_bytes)
+            pins[key] = {"url": filename, "sha256": digest, "bytes": len(shader_bytes)}
+            modules.append(key)
     if args.engine:
         relay_bytes = (root / "assets/relay-debris.mesh").read_bytes()
         relay_digest = sha256(relay_bytes).hexdigest()
@@ -258,6 +267,8 @@ style = """<meta name="viewport" content="width=device-width, initial-scale=1, v
  #wosy-application{position:relative;width:100%;height:100%;isolation:isolate;
   --flight-bottom:max(1rem,env(safe-area-inset-bottom));--thumb-size:4.75rem;
   --flight-top:max(1rem,env(safe-area-inset-top))}
+ #wosy-application{--ink-left:env(safe-area-inset-left,0px);--ink-right:env(safe-area-inset-right,0px);
+  --ink-top:env(safe-area-inset-top,0px);--ink-bottom:env(safe-area-inset-bottom,0px)}
  #view{display:block;position:absolute;inset:0;width:100%;height:100%}
  #opening-status{position:absolute;top:var(--flight-top);left:1rem;right:1rem;z-index:3;pointer-events:none}
  #opening-status :is(h1,p):empty{display:none}
