@@ -26,21 +26,34 @@ i32(i32) attach=fn(session){
 };
 i32 frame_input=0;
 i32 opening_input=0;
+i32 native_frame_source=0;
 unit() end_observations=fn{
- io.release(frame_input);io.release(opening_input);frame_input=0;opening_input=0;
+ io.release(frame_input);io.release(opening_input);io.release(native_frame_source);
+ frame_input=0;opening_input=0;native_frame_source=0;
 };
 i32(i32,i32) begin_observations=fn(frame,banks){
- if(frame_input>1||opening_input>1||frame<=1||banks<=1){0}else{
+ if(frame_input>1||opening_input>1||native_frame_source>1||frame<=1||banks<=1){0}else{
   frame_input=io.retain(frame);opening_input=io.retain(banks);1
  }
 };
+i32(i32) observe_native_frame=fn(source){
+ if(frame_input>1||opening_input>1||native_frame_source>1||source<=1){0}else{native_frame_source=io.retain(source);1}
+};
+bool(i32) native_lane=fn(lane){lane==9||lane==15||lane==16||lane==17};
 i32(i32) frame_present=fn(lane){
- i32 entry=rows.item(frame_input,lane);
- i32 result=if(types.kind(entry)==2){1}else{0};io.release(entry);result
+ if(native_frame_source>1){if(native_lane(lane)){1}else{0}}else{
+  i32 entry=rows.item(frame_input,lane);
+  i32 result=if(types.kind(entry)==2){1}else{0};io.release(entry);result
+ }
 };
 f64(i32) frame_lane=fn(lane){
- i32 entry=rows.item(frame_input,lane);
- f64 result=if(types.kind(entry)==2){io.numeric(entry)}else{0.0};io.release(entry);result
+ if(native_frame_source>1&&native_lane(lane)){
+  i32 entry=io.call1(native_frame_source,"flight_record_value",io.scalar(core.sint_to_float<f64>(lane)));
+  f64 result=io.numeric(entry);io.release(entry);result
+ }else{
+  i32 entry=rows.item(frame_input,lane);
+  f64 result=if(types.kind(entry)==2){io.numeric(entry)}else{0.0};io.release(entry);result
+ }
 };
 i32(i32) opening_length=fn(bank){
  i32 group=rows.item(opening_input,bank);i32 length=if(group>1){io.get(group,"length")}else{0};

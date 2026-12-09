@@ -367,6 +367,10 @@ telemetry = """<i id="world-waypoint" aria-hidden="true" hidden></i>
 </aside>""" if args.engine else ""
 if args.opening_flight_hud:
     telemetry = telemetry.replace('id="flight-speed"', 'id="flight-speed-numeric"').replace('<h1 id="objective"></h1>', '<h1 id="early-objective"></h1>')
+timing = '<aside id="timing-panel" class="orbital-timing" hidden><output id="timing-readout"></output><button id="timing-start" type="button"></button><button id="timing-save" type="button" disabled></button></aside>' if args.opening_selector else ""
+if timing:
+    timing_css = "\n".join(line for line in (root / "web/style.css").read_text(encoding="utf-8").splitlines() if line.startswith(".orbital-timing"))
+    style += "<style>" + timing_css + "</style>"
 (out / "index.html").write_text("""<!doctype html>
 <meta charset="utf-8"><title>Orbital procedural sky</title>
 """ + style + """
@@ -375,7 +379,7 @@ if args.opening_flight_hud:
 <section id="opening-status"><p id="wosy-entry-kicker"></p><h1 id="wosy-entry-title"></h1>
 <p id="wosy-entry-description"></p><p id="wosy-opening-status" role="status"></p><p id="error" role="alert"></p></section>
 <canvas id="view" width="384" height="720" aria-label="Procedural Orbital sky"></canvas>
-""" + opening_settings + opening_roles + telemetry + """
+""" + opening_settings + opening_roles + telemetry + timing + """
 </main>
 <script type="module" src="./""" + bridge_name + """" data-wasm="./""" + main_name + """"></script>
 """, encoding="utf-8")

@@ -193,6 +193,8 @@ const cases=[["?entry=orbital&quality=full",0,false],["",1,false]];
 if(components.length===2)cases.push(["",1,true]);
 if(engine&&!preflight)cases.push(["",1,false,true]);
 if(missionName&&!preflight)cases.push(["",1,false,false,true]);
+const hasTiming=html.includes('id="timing-panel"')&&html.includes('id="timing-start"')&&html.includes('id="timing-save"');
+if(hasTiming&&flightHudName&&components.length===2)cases.push(["?debug=timing",1,false]);
 for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] of cases){
  const href="https://example.test/orbital/"+search;
  const elements=new Map(["wosy-application","wosy-entry-kicker","wosy-entry-title","wosy-entry-description","wosy-opening-status","wosy-boot-announcement","error"].map(id=>[id,node()]));
@@ -202,6 +204,13 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
  if(missionName)elements.set("wasm/mission.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return missionName;}});
  if(warningName)elements.set("wasm/warning.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return warningName;}});
  if(flightHudName)elements.set("wasm/flight_hud.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return flightHudName;}});
+ const requestedTiming=search==="?debug=timing", timingClicks=new Map();
+ if(hasTiming)for(const id of ["timing-panel","timing-start","timing-save","timing-readout"]){
+  const button=node();button.hidden=id==="timing-panel";button.disabled=id==="timing-save";
+  button.isSameNode=value=>value===button;
+  button.addEventListener=(kind,call)=>{assert.equal(kind,"click");assert(!timingClicks.has(id));timingClicks.set(id,call);};
+  elements.set(id,button);
+ }
  const label={identity:"same-node"}, destinations=[];
  elements.set("render-quality",{parentElement:label});
  for(const role of ["launch-settings","pause-settings"])elements.set(role,{append(value){
@@ -649,7 +658,9 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
    world.opening_lifecycle_effect(34,1,0.75,0.25,0);
    assert.equal(world.opening_boot_frame_progress(),0.75);
    assert.equal(world.opening_lifecycle_fact(17),0.25);
-   assert.throws(()=>world.opening_lifecycle_effect(34,1,1.001,0.25,0),/Unexpected WASI exit 87/);
+   // A deliberate WASI exit invalidates this instance; the separate timing
+   // case still dispatches more DOM events later and uses an unpoisoned engine.
+   if(!requestedTiming)assert.throws(()=>world.opening_lifecycle_effect(34,1,1.001,0.25,0),/Unexpected WASI exit 87/);
    assert.equal(world.opening_boot_frame_progress(),0.75,"invalid progress cannot replace the last real boot receipt");
    world.opening_lifecycle_effect(16,1,0,0,0);
    assert.equal(world.opening_boot_frame_progress(),-1);
@@ -715,6 +726,28 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
   }
  }
  const attached=Boolean(engine)&&!menuUnavailable&&components.length===2&&components.every(([slot])=>world.opening_component_status(slot)===7);
+ if(hasTiming&&attached){
+  for(let i=0;i<30&&requestedTiming&&timingClicks.size<2;i++)await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(Boolean(world.opening_selected_options()&128),requestedTiming);
+  assert.equal(timingClicks.size,requestedTiming?2:0,"optional timing click receivers are mounted only when requested");
+  if(requestedTiming){
+   const start=elements.get("timing-start"), save=elements.get("timing-save");
+   const initial=start.textContent;
+   assert.notEqual(doc.documentElement.attrs.get("data-wosy-opening"),"error",`before timing interaction: ${world.opening_pinned_engine_status()} ${elements.get("wosy-opening-status").textContent}`);
+   assert(initial.length>0&&!elements.get("timing-panel").hidden);
+   assert.equal(save.disabled,true);
+   timingClicks.get("timing-start")({isTrusted:false,currentTarget:start});
+   timingClicks.get("timing-start")({isTrusted:true,currentTarget:save});
+   assert.equal(start.textContent,initial,"untrusted or unrelated events cannot begin the local diagnostics");
+   timingClicks.get("timing-start")({isTrusted:true,currentTarget:start});
+   assert.notEqual(start.textContent,initial,"authentic Game Menu and Session switch to recording");
+   assert.equal(save.disabled,true);
+   timingClicks.get("timing-start")({isTrusted:true,currentTarget:start});
+   assert.equal(start.textContent,initial,"stopping without a frame does not leave a downloadable report");
+   assert.equal(save.disabled,true);
+   assert.notEqual(doc.documentElement.attrs.get("data-wosy-opening"),"error",`after timing interaction: ${world.opening_pinned_engine_status()} ${elements.get("wosy-opening-status").textContent}`);
+  }
+ }
  assert.equal(world.opening_deferred_complete(),Number(attached),"deferred session readiness follows real initialized providers");
  assert.deepEqual(urls.slice(0,2),expected.slice(0,2));
  assert.deepEqual(urls.slice(2).sort(),expected.slice(2).sort());
@@ -732,7 +765,7 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
  assert.equal(world.opening_native_ready(),0,"initialized engines alone must not enable unregistered flight controls");
  if(route===0)assert.equal(doc.title,"Orbital / Kestrel Station");
  else {
-  assert.equal(doc.documentElement.attrs.get("data-wosy-opening"),menuUnavailable||graphicsUnavailable||missionUnavailable?"error":"loading");
+  assert.equal(doc.documentElement.attrs.get("data-wosy-opening"),menuUnavailable||graphicsUnavailable||missionUnavailable?"error":"loading",`opening baseline ${search}: ${elements.get("wosy-opening-status").textContent} (${elements.get("error").textContent})`);
   if(menuUnavailable)assert.match(elements.get("wosy-opening-status").textContent,/flight menu could not load/);
   if(graphicsUnavailable){
    assert.match(elements.get("wosy-opening-status").textContent,/WebGL 2 or a required graphics resource/);

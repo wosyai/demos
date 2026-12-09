@@ -270,6 +270,31 @@ unit(i32,u64) clear_click_lane=fn(click,lane){
 unit() clear_clicks=fn{
  i32 click=io.string("click");clear_click_lane(click,0);io.release(click);
 };
+i32[2] timing_controls=[0,0];
+i32[2] timing_receivers=[0,0];
+bool() timing_ready=fn{timing_controls[0]>1&&timing_controls[1]>1&&timing_receivers[0]>1&&timing_receivers[1]>1};
+i32(i32,i32,i32,i32) timing_listen=fn(slot,address,count,click){
+ if(slot<0||slot>1){0}else{
+  u64 index=core.int_extend<u64>(slot);
+  if(timing_controls[index]>1){0}else{
+   i32 target=node(address,count);i32 handler=if(target>1){io.callback(782+slot)}else{0};
+   if(handler<=1){io.release(handler);io.release(target);0}else{
+    io.release(io.call2(target,"addEventListener",io.handle(click),io.handle(handler)));
+    timing_controls[index]=target;timing_receivers[index]=handler;1
+   }
+  }
+ }
+};
+bool(i32,i32) timing_click=fn(slot,event){
+ if(!timing_ready()||slot<0||slot>1||event<=1){false}else{
+  i32 button=timing_controls[core.int_extend<u64>(slot)];
+  i32 trusted=io.get(event,"isTrusted");i32 target=io.get(event,"currentTarget");
+  i32 disabled_value=io.get(button,"disabled");
+  i32 match=if(trusted==3&&target>1&&disabled_value!=3){io.call1(button,"isSameNode",io.handle(target))}else{0};
+  bool allowed=match==3;
+  io.release(match);io.release(disabled_value);io.release(target);io.release(trusted);allowed
+ }
+};
 i32(i32,i32,i32,i32,i32,i32) listen_click=fn(slot,command,address,count,event_start,event_count){
  if(memory<=1||failed){0}else{
   i32 name=read(event_start,event_count,16);i32 id=read(address,count,256);
@@ -280,7 +305,9 @@ i32(i32,i32,i32,i32,i32,i32) listen_click=fn(slot,command,address,count,event_st
    if(lane==2){equals(id,"pause-options")}else{if(lane==3){equals(id,"pause-controls")}
    else{if(lane==4){equals(id,"pause-back")}else{if(lane==5){equals(id,"pause-restart")}else{false}}}}
   }};
-  i32 ready=if(exact&&command==4&&exercise){1}
+  i32 ready=if(exact&&command==0&&((slot==0&&equals(id,"timing-start"))||(slot==1&&equals(id,"timing-save")))){
+   timing_listen(slot,address,count,name)
+  }else{if(exact&&command==4&&exercise){1}
   else{if(!exact||slot!=0||lane<0||!button){0}else{
    u64 index=core.int_extend<u64>(lane);
    if(menu_controls[index]>1){0}else{
@@ -293,7 +320,7 @@ i32(i32,i32,i32,i32,i32,i32) listen_click=fn(slot,command,address,count,event_st
     }else{io.release(handler);io.release(target);0};
     io.release(method);result
    }
-  }};
+  }}};
   io.release(id);io.release(name);ready
  }
 };

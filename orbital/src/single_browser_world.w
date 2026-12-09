@@ -349,6 +349,7 @@ unit() opening_link_component_engine=fn{
 opening_lifecycle=namespace orbital "single_browser_session_lifecycle.w";
 opening_deferred=namespace orbital "single_browser_deferred_session.w";
 opening_trace=namespace orbital "single_browser_session_trace.w";
+native_timing=namespace orbital "single_browser_native_timing.w";
 unit(i32,i32) opening_component_instance=fn(tag,value){
  opening_components.instance_event(tag,value);
  if(tag==528||tag==530||tag==536||tag==548){
@@ -449,9 +450,8 @@ i32(f64,f64,f64) opening_commit_boot_frame=fn(present,progress,ink){
 };
 bool() opening_startup_inputs=fn{
  opening_session.state()==2&&opening_initial_phase>=0&&opening_renderer_live&&world_ready()==2&&audio.status()==2&&!opening_relay_failed&&!opening_pointer_failed&&
- # OWNERSHIP: The normal package owns its lifecycle locally. Optional trace capture still
- # OWNERSHIP: requires its complete provider before any Session activity can begin.
- opening_deferred.complete()==1&&((opening_selected_options()&128)==0||opening_lifecycle.available())&&mission_warning.status()==6&&boot_visor.status()==2&&native_hud.status()==6&&drift_policy.status()==3&&
+ # OWNERSHIP: Every selected native provider must be ready before Session activity can begin.
+ opening_deferred.complete()==1&&((opening_selected_options()&128)==0||native_timing.status()==1)&&mission_warning.status()==6&&boot_visor.status()==2&&native_hud.status()==6&&drift_policy.status()==3&&
  opening_actions.registered()==3&&opening_menu_surface.has_motion()&&opening_menu_events.ready()&&opening_components.missing_count(3)==0&&opening_components.missing_count(11)==0&&
  opening_components.initialized(3)>1&&opening_components.initialized(11)>1&&opening_components.initialized(7)>1&&opening_components.initialized(1)>1&&opening_menu_events.mission_ready()&&
  (opening_selector.current_route()!=1||kenney_apple.status()==2)
@@ -971,8 +971,13 @@ f64(i32,f64,f64) opening_frame_effect=fn(op,a,b){
    if(a>=0.0&&a-a==0.0){field_begin(a);0.0}else{-1.0}
   }else{if(op==4){
    core.sint_to_float<f64>(pointer_effects.gesture(opening_session.flight_exports(),7,0.0,a))
-  }else{if(op==11&&(opening_selected_options()&128)==0){
-   opening_relay_sync();0.0
+  }else{if(op==11){
+   opening_relay_sync();
+   if((opening_selected_options()&128)==0){0.0}else{
+    i32 canvas=sky.sky_canvas();i32 width=io.get(canvas,"width");i32 height=io.get(canvas,"height");
+    bool recorded=native_timing.sample(a,io.numeric(width),io.numeric(height),pinned_flight_activity(0)==1.0&&opening_frame_verified,engine.prepared_exports());
+    io.release(height);io.release(width);if(recorded){0.0}else{-1.0}
+   }
   }else{if(op==6){
    if(a>=0.0&&a<=3.0&&b>=0.0&&b-b==0.0){
     i32 motion=frame_camera_step(core.float_to_sint_trunc<i32>(a),b,opening_browser_facts.reduced_camera_motion());
@@ -1242,7 +1247,7 @@ unit() opening_check_error=fn{
  else{if(opening_renderer_attempted&&(world_ready()<0||boot_visor.status()<0||drift_policy.status()<0)){7}
  else{if(opening_renderer_live&&apollo.status()<0){8}
  else{if(opening_renderer_live&&audio.status()<0){9}
- else{if(opening_relay_failed){10}else{if(opening_pointer_failed){11}else{if(kenney_apple.status()<0){12}else{0}}}}}}}}}}}}};
+ else{if(opening_relay_failed){10}else{if(opening_pointer_failed){11}else{if(kenney_apple.status()<0){12}else{if(native_timing.status()<0){14}else{0}}}}}}}}}}}}}};
  if(reason!=0){opening_document.fail_opening(opening_selector.runtime_exports(),opening_selector.current_route(),reason);};
 };
 unit(i32,i32) browser_event=fn(event,value){
@@ -1301,12 +1306,14 @@ unit(i32,i32) browser_event=fn(event,value){
  if(event>=736&&event<=740){boot_visor.event(event,value);};
  if(event>=742&&event<=746){native_hud.event(event,value);};
  if(event>=748&&event<=760){drift_policy.event(event,value);};
+ if(event>=782&&event<=786){native_timing.event(event,value,frame_quality.raster_class);};
  native_hud.link(engine.prepared_exports(),opening_components.initialized(3),opening_components.initialized(1),opening_session.flight_exports());
  mission_warning.link(engine.prepared_exports(),opening_components.initialized(1));
  if(opening_selector.state()!=0){
   if(opening_renderer_live&&opening_selector.current_route()==1){
    kenney_apple.start(sky.sky_device(),opening_components.initialized(11));
   };
+  if((opening_selected_options()&128)!=0&&opening_deferred.complete()==1){native_timing.start(opening_session.flight_exports(),opening_components.initialized(3));};
   opening_check_error();enroll_native_noncanvas();opening_finish_startup();
  };
 };
