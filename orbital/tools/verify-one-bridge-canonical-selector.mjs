@@ -53,13 +53,13 @@ const menuLinked=new Set(["stage_text","stage_integer","present_text","text","hi
  "aria","has_attribute","erase_attribute","set_attribute","class_toggle","style_keyword","style_number","listen","timer_start","timer_cancel","animation_available","animation_begin","animation_opacity","animation_play","keyboard_length","keyboard_unit","keyboard_flags","focus_matches"]);
 const relayLinked=new Set(["native_draw_batch","apollo_hierarchy_input","apollo_palette_view","earth_residency_scene",
  "apollo_asset_buffer","native_numeric_record","native_json_fields","glb_material_browser","native_asset_spans","apollo_upload_graph",
- "relay_parts_scene","native_indexed_scene","apollo_equipment_view","relay_parts_view","debris_asset_buffer","apple_packed_browser","apple_asset_buffer","wasi_snapshot_preview1"]);
+ "relay_parts_scene","native_indexed_scene","native_texture_transaction","apollo_equipment_view","relay_parts_view","debris_asset_buffer","apple_packed_browser","apple_asset_buffer","wasi_snapshot_preview1"]);
 const fullyLinkedMenu=new Set(["menu_flight_engine","menu_view","native_dom","menu_layout_view","menu_observation_view","telemetry_view","visor_art_view","native_webgl","wasi_snapshot_preview1"]);
 function remaining(slot,data){
  return WebAssembly.Module.imports(new WebAssembly.Module(data)).filter(row=>slot===3?
   !(fullyLinkedMenu.has(row.module)||row.module==="native_document"&&menuLinked.has(row.name)||
     row.module==="menu_surface_view"||row.module==="menu_ink_view"):
-  !(relayLinked.has(row.module)||row.module==="earth_residency_view"&&row.name==="page"||row.module==="native_webgl"&&
+  !(relayLinked.has(row.module)||row.module==="earth_residency_view"&&["page","launch"].includes(row.name)||row.module==="native_webgl"&&
     ["define_uniform","execute","uniform_float_span","integer_attribute","attribute","volume_storage","volume_upload"].includes(row.name))).map(row=>[row.module,row.name,row.kind]);
 }
 function reconcileMissing(port,world,slot,expected){
@@ -265,6 +265,16 @@ for(const [search,route,menuUnavailable] of cases){
  assert.throws(()=>world.opening_menu_surface_motion_field(2,0),/Unexpected WASI exit 87/);
  browser.release(motion);
  assert.equal(world.opening_native_ready(),0,"a visual motion provider alone cannot admit flight");
+ const tile=new TextEncoder().encode("./07-26.avif");
+ new Uint8Array(world.memory.buffer).set(tile,scratch);
+ assert.equal(world.opening_pages_begin_request(provider),1);
+ world.opening_pages_launch(3,250,scratch,tile.length);
+ const tileRequest=world.opening_pages_finish_request();
+ assert(tileRequest>1);
+ browser.release(tileRequest);
+ assert.equal(world.opening_pages_begin_request(provider),1);
+ world.opening_pages_launch(3,251,scratch,tile.length);
+ assert.equal(world.opening_pages_finish_request(),0,"reject mismatched tile ID before any fetch");
  browser.release(provider);
 
 
@@ -335,14 +345,15 @@ for(const [search,route,menuUnavailable] of cases){
  if(engine)expected.push(new URL(engineName,href).href);
  for(const [slot,,resource,bytes] of components){
   expected.push(new URL(resource,href).href);
-  for(let i=0;i<200&&world.opening_component_status(slot)>0&&world.opening_component_status(slot)!==4;i++)
-   await new Promise(resolve=>setImmediate(resolve));
   const missing=menuUnavailable&&slot===3;
-  assert.equal(world.opening_component_status(slot),missing?-1:4,resource);
+  const pending=engine&& !missing?remaining(slot,bytes):null;
+  const stage=missing?-1:pending?.length===0?7:4;
+  for(let i=0;i<200&&world.opening_component_status(slot)>=0&&world.opening_component_status(slot)!==stage;i++)
+   await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(world.opening_component_status(slot),stage,resource);
   assert.equal(world.opening_component_engine(slot),missing?0:Number(Boolean(engine)),resource+" engine imports");
-  if(!missing&&engine){
-   const expected=remaining(slot,bytes);
-   if(!preflight)assert(expected.length>0);
+  if(pending){
+   const expected=pending;
    assert.equal(world.opening_component_missing_count(slot),expected.length);
    reconcileMissing(port,world,slot,expected);
    if(preflight&&!missingByComponent.has(slot))missingByComponent.set(slot,expected.map(([ns,name])=>ns+"."+name));

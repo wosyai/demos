@@ -133,7 +133,18 @@ unit(i32,i32,f64,f64,f64,f64) execute=fn(op,slot,x,y,z,w){
   else{if(op==26){gpu.parameter(context,3553.0,x,y);}
   else{if(op==44){io.release(io.call1(context,"activeTexture",io.scalar(33984.0+x)));}
   else{if(op==49){io.release(io.call1(context,"generateMipmap",io.scalar(3553.0)));}
-  else{failed=true;};};};};};};};
+  else{if(op==15){
+   i32 binding=resource(slot);
+   if(binding<=1){failed=true;}else{
+    io.release(io.call1(context,"activeTexture",io.scalar(33984.0+x)));gpu.bind_texture(context,35866.0,binding);
+   };
+   io.release(binding);
+  }else{if(op==51){
+   i32 location=uniform(slot);i32 data=resource(core.float_to_sint_trunc<i32>(x));
+   if(location<=0||data<=1){failed=true;}else{io.release(io.call2(context,"uniform1iv",io.handle(location),io.handle(data)));};
+   io.release(data);io.release(location);
+  }else{if(op==52&&slot==35866){gpu.parameter(context,35866.0,x,y);}
+  else{failed=true;};};};};};};};};};};
  };
 };
 unit(i32,i32,i32,i32,i32,i32) volume_storage=fn(target,levels,format,width,height,depth){
@@ -143,19 +154,30 @@ unit(i32,i32,i32,i32,i32,i32) volume_storage=fn(target,levels,format,width,heigh
   };
  };
 };
+bool(i32,i32,i32,i32,f64) volume_payload=fn(payload,width,height,depth,required){
+ if(payload<=1){false}else{
+  i32 bytes=io.get(payload,"byteLength");
+  bool available=if(bytes>1){io.numeric(bytes)>=required}else{
+   i32 w=io.get(payload,"width");i32 h=io.get(payload,"height");
+   bool image=depth==1&&w>1&&h>1&&io.numeric(w)==core.sint_to_float<f64>(width)&&io.numeric(h)==core.sint_to_float<f64>(height);
+   io.release(h);io.release(w);image
+  };
+  io.release(bytes);available
+ }
+};
 unit(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) volume_upload=fn(slot,target,level,x,y,z,width,height,depth,format,element){
  if(active()){
-  i32 payload=resource(slot);i32 bytes=if(payload>1){io.get(payload,"byteLength")}else{0};
+  i32 payload=resource(slot);
   f64 required=core.sint_to_float<f64>(width)*core.sint_to_float<f64>(height)*core.sint_to_float<f64>(depth);
   if(target!=35866||format!=6403||element!=5121||x<0||y<0||z<0||level<0||width<=0||height<=0||depth<=0||
-      bytes<=1||!(io.numeric(bytes)>=required)){failed=true;}else{
+      !volume_payload(payload,width,height,depth,required)){failed=true;}else{
    gpu.Region3D span={.target=core.sint_to_float<f64>(target);.level=core.sint_to_float<f64>(level);
     .x=core.sint_to_float<f64>(x);.y=core.sint_to_float<f64>(y);.z=core.sint_to_float<f64>(z);
     .width=core.sint_to_float<f64>(width);.height=core.sint_to_float<f64>(height);.depth=core.sint_to_float<f64>(depth);
     .layout=core.sint_to_float<f64>(format);.element=core.sint_to_float<f64>(element);};
    gpu.subtexture3d(context,span,payload);
   };
-  io.release(bytes);io.release(payload);
+  io.release(payload);
  };
 };
 unit(i32,i32,i32,i32) buffer_span=fn(target,address,count,usage){
