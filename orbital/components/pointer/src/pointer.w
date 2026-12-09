@@ -114,9 +114,9 @@ i32(i32,i32,f64,f64,f64,f64) timed_pointer_thumb=fn(event,zone,width,raw_x,y,at)
   if(zone==0){thumb_left=false;thumb_display_x[0]=0.0;thumb_display_y[0]=0.0;}else{thumb_right=false;thumb_display_x[1]=0.0;thumb_display_y[1]=0.0;};
   0
  }else{
-  f64 x=if(zone==0){raw_x}else{0.0};
+  f64 x=if(zone==1){raw_x}else{0.0};
   bool moved=if(zone==0){thumb_left}else{thumb_right};
-  f64 span=if(zone==0){pointer_span(raw_x,y)}else{max(y,-y)};
+  f64 span=if(zone==1){pointer_span(raw_x,y)}else{max(y,-y)};
   if(moved||span>9.0){
    if(zone==0){thumb_left=true;}else{thumb_right=true;};
    f64 radius=max(32.0,min(width*0.105,48.0));

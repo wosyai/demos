@@ -1495,3 +1495,26 @@ main_artifact = "main"
 command = ["sh", "./platform/apollo-observed-rig-builder"]
 args = []
 toolchain_identity = "orbital-canonical-apollo-observed-rig-1"
+
+[builders.control_contract_web]
+command = ["sh", "./platform/control-contract-builder"]
+args = []
+toolchain_identity = "llvm-18.1.8;wosy-orbital-browser-v2"
+
+[runners.control_contract_web]
+command = ["node", "./tools/verify-control-contract.mjs"]
+args = []
+
+[targets.orbital_control_contract]
+root = "src/controls_contract_fixture.w"
+[targets.orbital_control_contract.artifacts.main]
+artifact = "Main"
+[targets.orbital_control_contract.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "control_contract_web"
+run_runner = "control_contract_web"
+[targets.orbital_control_contract.artifacts.main.profiles.dev.exports]
+control_contract = "control_contract"
+[targets.orbital_control_contract.profiles.dev]
+main_artifact = "main"

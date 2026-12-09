@@ -249,7 +249,7 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32) describe_interface=fn(phase,foreground,play
  if(phase==0){
   slot=14;part=0;if(coarse==1){emit("SYSTEM");}else{emit("SYSTEM / ESC");};
   if(coarse==1){
-   slot=15;part=0;emit("SIDE / UP-DOWN");slot=16;part=0;emit("FORWARD / BACK");
+   slot=15;part=0;emit("FORWARD / BACK");slot=16;part=0;emit("SIDE / UP-DOWN");
   };
   1
  }else{
@@ -268,13 +268,13 @@ i32(i32,i32,i32,i32,i32,i32,i32,i32) describe_interface=fn(phase,foreground,play
   }else{if(phase==3){
    slot=0;part=1;emit("Flight controls");slot=6;part=0;emit("Back to pause");part=2;emit("‹");
    if(coarse==1){
-    slot=10;part=0;emit("Left stick");part=1;emit("STRAFE / VERTICAL");slot=11;part=0;emit("Right stick");part=1;emit("FORWARD / BACK");
+    slot=10;part=0;emit("Left stick");part=1;emit("FORWARD / BACK");slot=11;part=0;emit("Right stick");part=1;emit("STRAFE / VERTICAL");
     slot=12;part=0;emit("Drag view");part=1;emit("LOOK");slot=13;part=0;emit("Tap equipment");part=1;emit("USE");
     slot=17;part=0;emit("Pinch past 1× / spread");part=1;emit("3RD / 1ST PERSON");
     slot=17;part=3;emit("Spread two fingers to zoom in. Pinch inward past 1× for third person. Spread in third person to return.");
    }else{
-    slot=10;part=0;emit("A / D, ↑ / ↓");part=1;emit("STRAFE / FORE-AFT");slot=11;part=0;emit("W / S");part=1;emit("VERTICAL");
-    slot=12;part=0;emit("Mouse, ← / →");part=1;emit("LOOK");slot=13;part=0;emit("Space");part=1;emit("USE NEARBY");slot=17;part=0;emit("Esc");part=1;emit("PAUSE");
+    slot=10;part=0;emit("← / →, ↑ / ↓");part=1;emit("STRAFE / VERTICAL");slot=11;part=0;emit("W / S");part=1;emit("FORWARD / BACK");
+    slot=12;part=0;emit("Mouse, A / D");part=1;emit("LOOK");slot=13;part=0;emit("Space");part=1;emit("USE NEARBY");slot=17;part=0;emit("Esc");part=1;emit("PAUSE");
    };
    2
   }else{0}}}

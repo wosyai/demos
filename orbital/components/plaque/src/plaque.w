@@ -51,12 +51,12 @@ std.utf8[27] words=[
     "is a systems programming language for agents. Its new approach to a simple but powerful integrated proof system, memory safety, and the right abstractions may be the future of software.","Anyway, while we find out if it is, let’s prepare ourselves for the only job that will remain in the future:","Maintaining data centers in space with our bare hands.",
     "Controls","Back to Intro","Start Mission","Short burns. Thrust opposite your drift to brake.",
     "Wosy ↗","Wosy on GitHub","https://github.com/wosyai/lang","Wosy",
-    "A / D + ↑ / ↓","Move","Mouse / ← / →","Look","W / S",
-    "Rise / fall","Space / Q","Use / push off or drop","Esc","Pause",
+    "← / → + ↑ / ↓","Strafe / rise / fall","Mouse / A / D","Look","W / S",
+    "Forward / back","Space / Q","Use / push off or drop","Esc","Pause",
     "Plaque Wosy Sans","Plaque Wosy Annotation","The Wosy chalkboard art did not finish loading.","link","start","controls"
 ];
 std.utf8[10] touch_words=[
-    "Left stick","Strafe / rise / fall","Right stick","Forward / back","Drag view",
+    "Left stick","Forward / back","Right stick","Strafe / rise / fall","Drag view",
     "Look","Tap equipment","Use","Secondary button","Push off or drop"
 ];
 bool coarse_copy=false;

@@ -10,7 +10,8 @@ f64 dy=0.0;
 f64 thrust_x=0.0; f64 thrust_y=0.0;
 f64 elevation=0.0;
 i32(u64) binding=fn(physical_slot){
-    i32[12] masks=[1,0,2,0,16,4,32,8,0,0,256,256];
+    # SOURCE: W/S forward and back; A/D yaw; arrows translate horizontally and vertically.
+    i32[12] masks=[0,1,0,2,4,16,8,32,0,0,256,256];
     masks[physical_slot]
 };
 i32(i32,i32) logical=fn(i,mask){
@@ -123,7 +124,7 @@ unit() clear_momentary=fn{
 };
 unit() clear=fn{clear_momentary();coasting=false;};
 unit(i32) release=fn(zone){
-    if(zone==0){thrust_x=0.0;elevation=0.0;}else{thrust_y=0.0;};
+    if(zone==1){thrust_x=0.0;elevation=0.0;}else{thrust_y=0.0;};
 };
 unit(f64,f64,i32) pointer=fn(x,y,touch){
     if(touch==1&&math.abs(x)+math.abs(y)>3.0){seen=true;};
@@ -131,18 +132,18 @@ unit(f64,f64,i32) pointer=fn(x,y,touch){
 };
 unit(i32,f64,f64,f64) stick=fn(zone,width,dx0,dy0){
     f64 radius=math.clamp(width*0.105,32.0,48.0);
-    f64 x=if(zone==0){dx0/radius}else{0.0};f64 y=dy0/radius;
+    f64 x=if(zone==1){dx0/radius}else{0.0};f64 y=dy0/radius;
     f64 length=math.norm(x,y,0.0);
     f64 amount=math.clamp((length-0.10)/0.90,0.0,1.0);
     f64 x0=if(length==0.0){0.0}else{x/length*amount};
     f64 y0=if(length==0.0){0.0}else{y/length*amount};
-    if(zone==0){thrust_x=x0;elevation= -y0;}else{thrust_y=y0;};
+    if(zone==1){thrust_x=x0;elevation= -y0;}else{thrust_y=y0;};
 };
 f64(i32,i32) digital=fn(positive,negative){
     (if((physical&positive)!=0){1.0}else{0.0})-(if((physical&negative)!=0){1.0}else{0.0})
 };
 i32() status=fn{
-    (if(seen){1}else{0})|(if(coasting){2}else{0})|(if(dx!=0.0||dy!=0.0||(physical&10)!=0){4}else{0})
+    (if(seen){1}else{0})|(if(coasting){2}else{0})|(if(dx!=0.0||dy!=0.0||(physical&5)!=0){4}else{0})
 };
 i32() command_mask=fn{
     i32 mask=logical(0,0);
@@ -156,7 +157,7 @@ i32() contact_pulse=fn{
     pressed=edge;
     intent
 };
-f64() rotation_key=fn{digital(8,2)};
+f64() rotation_key=fn{digital(4,1)};
 f64(i32) axis=fn(lane){
     f64 keyed_x=rotation_key();
     if(lane==0){thrust_x}else{if(lane==1){-thrust_y}else{
