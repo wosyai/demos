@@ -51,7 +51,7 @@ const menuLinked=new Set(["stage_text","stage_integer","present_text","text","hi
 const relayLinked=new Set(["native_draw_batch","apollo_hierarchy_input","apollo_palette_view","earth_residency_scene",
  "apollo_asset_buffer","native_numeric_record","native_json_fields","glb_material_browser","native_asset_spans","apollo_upload_graph",
  "relay_parts_scene","native_indexed_scene","debris_asset_buffer","apple_packed_browser","apple_asset_buffer","wasi_snapshot_preview1"]);
-const fullyLinkedMenu=new Set(["menu_flight_engine","menu_view","native_dom","menu_layout_view","menu_observation_view","telemetry_view","wasi_snapshot_preview1"]);
+const fullyLinkedMenu=new Set(["menu_flight_engine","menu_view","native_dom","menu_layout_view","menu_observation_view","telemetry_view","visor_art_view","wasi_snapshot_preview1"]);
 function remaining(slot,data){
  return WebAssembly.Module.imports(new WebAssembly.Module(data)).filter(row=>slot===3?
   !(fullyLinkedMenu.has(row.module)||row.module==="native_document"&&menuLinked.has(row.name)||
@@ -145,6 +145,18 @@ for(const [search,route,menuUnavailable] of cases){
  assert.equal(world.opening_telemetry_begin(provider),1);
  world.opening_telemetry_fuel_ratio(1.01);
  assert.equal(world.opening_telemetry_finish(),0,"invalid fuel is not published as a good observation");
+ assert.equal(world.opening_art_record_begin(provider),1);
+ assert.equal(world.opening_art_record_begin(provider),0);
+ new Uint8Array(world.memory.buffer).set(glyph,scratch);
+ world.opening_art_record_label(scratch,glyph.length);
+ world.opening_art_record_number(4,1.125,2.25,3.5,4.75,5.0);
+ const artwork=world.opening_art_record_finish(), artJson=browser.root(22);
+ new Uint8Array(world.memory.buffer).set(stringify,scratch);
+ new Float64Array(world.memory.buffer,scratch+64,2).set([1,artwork]);
+ const out=browser.call(artJson,scratch,stringify.length,scratch+64,1);
+ const artSize=browser.encode(out,scratch+128,256);
+ assert.deepEqual(JSON.parse(new TextDecoder().decode(new Uint8Array(world.memory.buffer,scratch+128,artSize))),["O₂ ",[[4,1.125,2.25,3.5,4.75,5]]]);
+ browser.release(out);browser.release(artJson);browser.release(artwork);
  browser.release(provider);
 
 
