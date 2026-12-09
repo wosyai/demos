@@ -1,0 +1,84 @@
+%%start
+std=namespace std "bootstrap.w";
+io=namespace orbital "browser_device.w";
+text=namespace orbital "browser_cross_memory_text.w";
+view=extern wasm "browser" {i32(i32,i32,i32,i32,i32) buffer;};
+
+# SOURCE: Collect exactly the byte spans emitted by the canonical session.
+# OWNERSHIP: The retained source is the session memory; copies and receipts
+# OWNERSHIP: are private to an explicit capture and released on the next one.
+i32 memory=0;
+i32 decoder=0;
+i32 bytes_rows=0;
+i32 field_rows=0;
+i32 complete_rows=0;
+i32 byte_count=0;
+i32 row_count=0;
+bool failed=false;
+i32(i32) attach=fn(session){
+ if(session<=1||memory>1){0}else{
+  i32 view_handle=io.get(session,"memory");i32 codec=text.decoder();
+  if(view_handle<=1||codec<=1){io.release(codec);io.release(view_handle);0}
+  else{memory=view_handle;decoder=codec;1}
+ }
+};
+i32() empty_list=fn{
+ i32 list=io.list1(io.handle(0));io.release(io.call0(list,"pop"));list
+};
+unit() reset=fn{
+ io.release(bytes_rows);io.release(field_rows);io.release(complete_rows);
+ bytes_rows=0;field_rows=0;complete_rows=0;byte_count=0;row_count=0;failed=false;
+};
+i32() begin=fn{
+ if(memory<=1){0}else{
+  reset();bytes_rows=empty_list();field_rows=empty_list();
+  if(bytes_rows>1&&field_rows>1){1}else{failed=true;0}
+ }
+};
+bool(i32,i32,i32) bounded=fn(address,count,width){
+ if(memory<=1||address<0||count<0||count>16777216){false}else{
+  i32 raw=io.get(memory,"buffer");i32 bytes_size=io.get(raw,"byteLength");
+  f64 limit=io.numeric(bytes_size);
+  io.release(bytes_size);io.release(raw);
+  core.sint_to_float<f64>(address)+core.sint_to_float<f64>(count)*core.sint_to_float<f64>(width)<=limit
+ }
+};
+unit(i32,i32) bytes=fn(address,count){
+ if(bytes_rows<=1||failed||!bounded(address,count,1)||byte_count>16777216-count){failed=true;}else{
+  i32 bytes_copy=view.buffer(0,address,count,1,memory);
+  io.release(io.call1(bytes_rows,"push",io.handle(bytes_copy)));io.release(bytes_copy);byte_count=byte_count+count;
+ };
+};
+i32(i32,i32,i32) field_data=fn(kind,address,count){
+ if(kind==0||kind==1){kind}else{if(kind==5){
+  if(count<=65536&&bounded(address,count,1)){text.read(decoder,memory,address,count)}else{0}
+ }else{if(kind>=2&&kind<=4&&count>=1&&count<=32&&(address&7)==0&&bounded(address,count,8)){
+  view.buffer(5,address,count,1,memory)
+ }else{0}}}
+};
+unit(i32,i32,i32,i32,i32,i32) opening_field=fn(key_address,key_count,kind,address,count,present){
+ if(field_rows<=1||complete_rows>1||failed||row_count>=64||key_count<1||key_count>128||!bounded(key_address,key_count,1)){failed=true;}else{
+  i32 key=text.read(decoder,memory,key_address,key_count);i32 value=field_data(kind,address,count);
+  bool complete=key>1&&(value>1||kind==0||kind==1);
+  if(!complete){failed=true;}else{
+   i32 row=io.list1(io.handle(key));
+   io.release(io.call3(row,"push",io.scalar(core.sint_to_float<f64>(kind)),io.handle(value),io.scalar(core.sint_to_float<f64>(present))));
+   io.release(io.call1(field_rows,"push",io.handle(row)));io.release(row);row_count=row_count+1;
+  };
+  io.release(key);io.release(value);
+ };
+};
+unit() opening_done=fn{
+ if(field_rows<=1||complete_rows>1||failed){failed=true;}else{complete_rows=field_rows;field_rows=0;};
+};
+i32() take_fields=fn{
+ if(failed){0}else{
+  i32 value=complete_rows;complete_rows=0;value
+ }
+};
+i32() take_bytes=fn{
+ if(failed){0}else{
+  i32 value=bytes_rows;bytes_rows=0;value
+ }
+};
+%%end

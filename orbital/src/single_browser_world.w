@@ -27,6 +27,26 @@ opening_selector=namespace orbital "single_browser_selector_boot.w";
 opening_session_fetch=namespace orbital "single_browser_session_fetch.w";
 opening_lifecycle=namespace orbital "single_browser_session_lifecycle.w";
 opening_deferred=namespace orbital "single_browser_deferred_session.w";
+opening_trace=namespace orbital "single_browser_session_trace.w";
+opening_wasm=namespace orbital "browser_wasm.w";
+i32() opening_bind_trace_provider=fn{
+ i32 session=opening_session.flight_exports();
+ if(session<=1||opening_trace.attach(session)!=1){0}else{
+  i32 owner=io.root(18);i32 port=opening_wasm.import_object();
+  bool linked=opening_wasm.export_install(port,"bytes",owner,"trace_bytes")&&
+   opening_wasm.export_install(port,"opening_field",owner,"trace_opening_field")&&
+   opening_wasm.export_install(port,"opening_done",owner,"trace_opening_done");
+  i32 active=if(linked){opening_deferred.attach(3,port)}else{0};
+  io.release(port);io.release(owner);active
+ }
+};
+i32(i32) opening_trace_attach=fn(session){opening_trace.attach(session)};
+i32() opening_trace_begin=fn{opening_trace.begin()};
+i32() opening_trace_take_fields=fn{opening_trace.take_fields()};
+i32() opening_trace_take_bytes=fn{opening_trace.take_bytes()};
+unit(i32,i32) trace_bytes=fn(a,n){opening_trace.bytes(a,n);};
+unit(i32,i32,i32,i32,i32,i32) trace_opening_field=fn(a,n,k,v,m,p){opening_trace.opening_field(a,n,k,v,m,p);};
+unit() trace_opening_done=fn{opening_trace.opening_done();};
 i32(i32,i32) opening_attach_provider=fn(kind,provider){opening_deferred.attach(kind,provider)};
 i32() opening_deferred_complete=fn{opening_deferred.complete()};
 i32() opening_initialize_pinned_session=fn{
@@ -265,7 +285,7 @@ unit(i32,i32) browser_event=fn(event,value){
  else{if(event>=280&&event<=319){apollo.event(event,value);}
  else{if(event==321||event==322){
   opening_session.event(event,value);
-  if(event==321&&opening_session.state()==2){opening_preload_engine();};
+  if(event==321&&opening_session.state()==2){opening_bind_trace_provider();opening_preload_engine();};
  }
  else{if(event>=323&&event<=328){opening_selector.event(event,value);}
  else{if(event>=400&&event<496){opening_events.event(event,value);}

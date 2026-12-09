@@ -59,6 +59,7 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
   await new Promise(resolve=>setImmediate(resolve));
  assert.equal(world.opening_session_state(),2,search);
  assert.equal(world.opening_selected_options()&1,route);
+ assert.equal(world.opening_trace_begin(),1,"the real session memory supplied the trace provider");
  assert.equal(world.opening_deferred_complete(),0);
  assert.equal(world.opening_native_ready(),0);
  if(engine){

@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {browserPort} from "../platform/browser.mjs";
+const href="https://example.test/orbital/";
+const memory=new WebAssembly.Memory({initial:1});
+const document={memory};
+const port=browserPort({document,location:{href},URL,fetch,WebAssembly,TextDecoder});
+const binary=readFileSync(process.argv[2]??".wosy/artifacts/single_browser_world/dev/main/main");
+const {instance}=await WebAssembly.instantiate(binary,{...port.imports,
+ wasi_snapshot_preview1:{proc_exit(code){throw Error("WASI exit "+code)}}});
+const world=instance.exports;port.attach(world);world.main();
+const abi=port.imports.browser,owner=abi.root(0),enc=new TextEncoder();
+assert.equal(world.opening_trace_attach(owner),1);
+const source=new Uint8Array(memory.buffer);
+const name=enc.encode("duration");source.set(name,0);
+source.set([65,66,67],32);
+new Float64Array(memory.buffer,64,2).set([3.5,7.25]);
+assert.equal(world.opening_trace_begin(),1);
+world.trace_bytes(32,3);
+world.trace_opening_field(0,name.length,4,64,2,3);
+world.trace_opening_done();
+source[32]=90;new Float64Array(memory.buffer,64,2).set([99,99]);
+function expose(key,handle){
+ assert.ok(handle>1);
+ const bytes=enc.encode(key), at=world.memory.buffer.byteLength-32;
+ new Uint8Array(world.memory.buffer).set(bytes,at);
+ abi.set(owner,at,bytes.length,handle);
+ abi.release(handle);
+ return document[key];
+}
+assert.deepEqual(expose("bytes",world.opening_trace_take_bytes()),[Uint8Array.of(65,66,67)]);
+assert.deepEqual(expose("rows",world.opening_trace_take_fields()),[["duration",4,Float64Array.of(3.5,7.25),3]]);
+assert.equal(world.opening_trace_take_fields(),0);
+assert.equal(world.opening_trace_begin(),1);
+world.trace_opening_field(0,name.length,4,65,2,3);
+world.trace_opening_done();
+assert.equal(world.opening_trace_take_fields(),0);
+assert.equal(world.opening_trace_begin(),1);
+world.trace_bytes(65535,2);
+assert.equal(world.opening_trace_take_bytes(),0);
+abi.release(owner);
+console.log("PASS WOSY trace preserves exact byte/typed row snapshots and refuses unaligned or out-of-range spans");
