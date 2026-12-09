@@ -261,11 +261,45 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     index={'source_wosy':rev,'binary_assets_source':catalog['source'],'opening_shell_sha256':sha(shell),'compiler_sha256':compiler_digest,'files':done}
     if authored:index['source_assets']=authored
     write(out,'preview-receipt.json',(json.dumps(index,sort_keys=True,indent=2)+'\n').encode())
+def check_one_bridge_opening(root, site):
+    """Read-only stage: check the exact candidate before release qualification."""
+    root = root.resolve(strict=True)
+    site = site.resolve(strict=True)
+    if (site / "preview-receipt.json").exists():
+        raise ValueError("Preflight takes a candidate directory, not an existing publication")
+    def inventory():
+        rows = {}
+        for path in sorted(site.rglob("*")):
+            if path.is_symlink():
+                raise ValueError(f"Unexpected symlink in the opening package: {path}")
+            if path.is_file():
+                data = path.read_bytes()
+                name = path.relative_to(site).as_posix()
+                rows[name] = {"url": name, "sha256": sha(data), "bytes": len(data)}
+        return rows
+    initial = inventory()
+    checks = run_path(str(root / "tools/package-artifact-integrity.py"))
+    checks["verify_artifacts"](site, initial)
+    checks["verify_browser_layout"](site, initial, root, "one-bridge", "index.html")
+    try:
+        result = subprocess.run([
+            os.environ.get("NODE", "node"), str(root / "tools/verify-one-bridge-canonical-selector.mjs"),
+            str(site), "--require-complete-imports",
+        ], cwd=root, check=False)
+    finally:
+        checks["verify_artifacts"](site, initial)
+    return result.returncode
+
+
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     s=p.add_subparsers(dest='action',required=True)
     b=s.add_parser('build')
     for arg in ['root','assets','manifest','out','compiler']:b.add_argument(arg,type=Path)
     b.add_argument('--entry',choices=['index.html','preview.html'],default='preview.html')
+    c=s.add_parser('check-one-bridge-opening',help='read-only exact-package import preflight; never publishes')
+    for arg in ['root','site']:c.add_argument(arg,type=Path)
     a=p.parse_args()
+    if a.action == 'check-one-bridge-opening':
+        raise SystemExit(check_one_bridge_opening(a.root, a.site))
     build(a.root,a.assets,a.manifest,a.out,a.compiler,a.entry)

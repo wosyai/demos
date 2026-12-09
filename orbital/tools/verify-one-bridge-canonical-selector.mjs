@@ -4,6 +4,8 @@ import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {browserPort} from "../platform/browser.mjs";
 const site=process.argv[2];
+const preflight=process.argv.includes("--require-complete-imports");
+const missingByComponent=new Map();
 const html=readFileSync(join(site,"index.html"),"utf8");
 for(const id of ["intro","render-quality","launch-settings","pause-settings","start","training","reentry"]){
  assert.equal(html.split(`id="${id}"`).length,2,`unique authored ${id}`);
@@ -20,6 +22,7 @@ assert.equal(artifact,`./opening-selector.${createHash("sha256").update(selector
 assert.deepEqual(selector,readFileSync("components/flight_session/.wosy/artifacts/shell/dev/main/main"));
 const engineName=html.match(/<meta id="wasm\/engine\.wasm" data-wosy-resource="([^"]+)">/)?.[1];
 const engine=engineName?readFileSync(join(site,engineName)):null;
+if(preflight)assert(engine,"Opening preflight requires a pinned engine");
 if(engine){
  assert.equal(engineName,`./opening-engine.${createHash("sha256").update(engine).digest("hex").slice(0,16)}.wasm`);
  assert.deepEqual(engine,readFileSync(".wosy/artifacts/app/dev/main/main"));
@@ -38,7 +41,7 @@ const components=[
  for(const name of required)assert(exports.has(name),name);
  return [[slot,id,resource,bytes]];
 });
-assert([0,2].includes(components.length));
+assert(preflight?components.length===2:[0,2].includes(components.length),"Opening preflight requires both pinned Menu and Relay");
 function node(){
  const attrs=new Map();
  return {attrs,textContent:"",setAttribute(name,value){attrs.set(name,value)},removeAttribute(name){attrs.delete(name)},getAttribute(name){return attrs.get(name)??null;}};
@@ -174,9 +177,10 @@ for(const [search,route,menuUnavailable] of cases){
   assert.equal(world.opening_component_engine(slot),missing?0:Number(Boolean(engine)),resource+" engine imports");
   if(!missing&&engine){
    const expected=remaining(slot,bytes);
-   assert(expected.length>0);
+   if(!preflight)assert(expected.length>0);
    assert.equal(world.opening_component_missing_count(slot),expected.length);
    reconcileMissing(port,world,slot,expected);
+   if(preflight&&!missingByComponent.has(slot))missingByComponent.set(slot,expected.map(([ns,name])=>ns+"."+name));
   }else{assert.equal(world.opening_component_missing_count(slot),-1);}
  }
  assert.deepEqual(urls,expected);
@@ -191,4 +195,14 @@ for(const [search,route,menuUnavailable] of cases){
 
  assert.throws(()=>world.opening_lifecycle_effect(36,25,26,26,0),/Unexpected WASI exit 87/);
 }
-console.log("PASS packaged one-bridge WOSY loads the unmodified canonical selector and applies both startup routes");
+if(preflight){
+ const lines=[...missingByComponent].filter(([_slot,rows])=>rows.length>0)
+  .map(([slot,rows])=>`${slot===3?"Menu":"Relay"}: ${rows.length} unresolved imports (${rows.join(", ")})`);
+ if(lines.length){
+  console.error("Opening preflight did not qualify the exact package:");
+  for(const line of lines)console.error(line);
+  process.exitCode=2;
+ }else{
+  console.log("PASS exact import closure only; full browser qualification and publication remain separate");
+ }
+}else{console.log("PASS packaged one-bridge WOSY loads the unmodified canonical selector and applies both startup routes");}
