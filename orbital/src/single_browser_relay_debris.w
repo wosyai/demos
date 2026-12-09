@@ -41,12 +41,9 @@ unit(i32,i32) shader_event=fn(callback,sent){
  };
 };
 unit(i32) link_decoder=fn(module){
- i32 own=io.root(18);i32 imports=wasm.import_object();i32 port=wasm.import_object();
- bool all=wasm.export_install(port,"word",own,"debris_word")&&wasm.export_install(port,"coordinate",own,"debris_coordinate")&&
-  wasm.export_install(port,"index",own,"debris_index")&&wasm.export_install(port,"mesh",own,"debris_mesh_receipt")&&
-  wasm.namespace_install(imports,"debris_asset_buffer",port);
- if(all){load.instantiate(module,imports,253,269);}else{stage=-1;};
- io.release(port);io.release(imports);io.release(own);
+ i32 own=io.root(18);i32 imports=wasm.import_object();
+ if(mesh.bind(imports,own)){load.instantiate(module,imports,253,269);}else{stage=-1;};
+ io.release(imports);io.release(own);
 };
 unit() validate=fn{
  if(assets>1&&decoder>1&&sources_ready==0){

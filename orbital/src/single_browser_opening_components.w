@@ -11,6 +11,7 @@ relay_palette=namespace orbital "single_browser_relay_palette.w";
 relay_apple_batch=namespace orbital "single_browser_relay_apple_batch.w";
 relay_asset_spans=namespace orbital "single_browser_relay_asset_spans.w";
 relay_graph=namespace orbital "single_browser_relay_upload_graph.w";
+relay_debris_mesh=namespace orbital "single_browser_debris_meshes.w";
 # SOURCE: Canonical Menu and Relay modules must be compiled before linking the runtime providers.
 # OWNERSHIP: Only the selector chooses route resources; this port never instantiates them.
 i32[2] state=[0,0];
@@ -86,7 +87,7 @@ i32(i32,i32) bind_engine=fn(slot,engine){
     i32 owner=io.root(18);
     bool linked=link_exports(first,engine,1,0)&&link_exports(second,engine,2,0)&&
      wasm.namespace_install(imports,"earth_residency_scene",first)&&wasm.namespace_install(imports,"relay_parts_scene",second)&&
-     relay_json.bind(imports,owner)&&relay_hierarchy.bind(imports,owner)&&relay_palette.bind(imports,owner)&&relay_apple_batch.bind(imports,owner)&&relay_asset_spans.bind(imports,owner)&&relay_graph.bind(imports,owner);
+     relay_json.bind(imports,owner)&&relay_hierarchy.bind(imports,owner)&&relay_palette.bind(imports,owner)&&relay_apple_batch.bind(imports,owner)&&relay_asset_spans.bind(imports,owner)&&relay_graph.bind(imports,owner)&&relay_debris_mesh.bind(imports,owner);
     io.release(owner);linked
    };
    io.release(second);io.release(first);

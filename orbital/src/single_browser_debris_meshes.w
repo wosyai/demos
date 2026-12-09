@@ -2,6 +2,7 @@
 std=namespace std "bootstrap.w";
 io=namespace orbital "browser_device.w";
 gpu=namespace orbital "single_webgl.w";
+wasm=namespace orbital "browser_wasm.w";
 i32 storage=0;
 i32 read_view=0;
 i32 device=0;
@@ -72,5 +73,17 @@ unit(i32) draw=fn(id){
    gpu.draw_elements(device,4.0,to_number(sizes[slot]),5123.0,0.0);
   };
  };
+};
+# SOURCE: Both opening Relay and the independent mission use the same checked mesh receiver.
+bool(i32,i32) bind=fn(imports,owner){
+ if(imports<=1||owner<=1){false}else{
+  i32 port=wasm.import_object();
+  bool linked=wasm.export_install(port,"word",owner,"debris_word")&&
+   wasm.export_install(port,"coordinate",owner,"debris_coordinate")&&
+   wasm.export_install(port,"index",owner,"debris_index")&&
+   wasm.export_install(port,"mesh",owner,"debris_mesh_receipt")&&
+   wasm.namespace_install(imports,"debris_asset_buffer",port);
+  io.release(port);linked
+ }
 };
 %%end
