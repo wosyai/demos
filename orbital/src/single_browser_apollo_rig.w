@@ -277,7 +277,7 @@ unit(u64,u64,*Matrix) propagate=fn(first,end,root){
  };
 };
 f64(i32,i32,i32) read=fn(kind,side,lane){
- if(kind==8&&side>=0&&side<119&&lane>=0&&lane<16){Matrix current=world[core.int_extend<u64>(side)];current.words[core.int_extend<u64>(lane)]}else{0.0}
+ if(kind==8&&side>=0&&side<119&&lane>=0&&lane<16){*Matrix current=&world[core.int_extend<u64>(side)];(*current).words[core.int_extend<u64>(lane)]}else{0.0}
 };
 f64(i32,i32,i32,i32) fact=fn(kind,side,field,lane){
  if(kind==2&&side>=0&&side<2){u64 s=core.int_extend<u64>(side);
@@ -292,13 +292,13 @@ unit(i32,i32,Matrix) update=fn(kind,j,m){
   u64 node=core.int_extend<u64>(j);world[node]=m;propagate(rank[node]+1,tail[node],&m);
  }else{if(kind==2&&j>=1344&&j<1424&&j%16==0){palette[core.int_extend<u64>(j)/16]=m;};};};
 };
-unit(u64,u64) palette_words=fn(s,l){
- if(l<16){Matrix current=palette[s];gpu_words[s*16+l]=core.float_trunc<f32>(current.words[l]);palette_words(s,l+1);};
+unit(u64,u64,*Matrix) palette_words=fn(s,l,current){
+ if(l<16){gpu_words[s*16+l]=core.float_trunc<f32>((*current).words[l]);palette_words(s,l+1,current);};
 };
 unit(u64) prepare_palette=fn(s){
  if(s<89){
   if(s<84){u64 node=bindings[s];if(node<119){palette[s]=product(&world[node],&inverse[s]);};};
-  palette_words(s,0);prepare_palette(s+1);
+  palette_words(s,0,&palette[s]);prepare_palette(s+1);
  };
 };
 bool(i32,i32,bool) upload=fn(device,buffer,reuse){

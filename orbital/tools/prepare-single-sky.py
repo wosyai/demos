@@ -37,6 +37,8 @@ if args.engine:
     shutil.copyfile(args.mission_copy, out / "mission-copy.wasm")
     shutil.copyfile(root / "assets/relay-debris.mesh", out / "relay-debris.mesh")
     shutil.copyfile(args.apollo_pose, out / "apollo-pose.wasm")
+    for legal in ("apollo-NOTICE", "apollo-LICENSE"):
+        shutil.copyfile(root / "art" / legal, out / legal)
     subprocess.run([sys.executable, root / "tools/pack-canonical-apollo.py", root / "assets/apollo-body.glb", out], check=True)
     for stage in ("vertex", "fragment"):
         asset = f"apollo-weighted-{stage}.glsl"
