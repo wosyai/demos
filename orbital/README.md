@@ -3,25 +3,24 @@
 A zero-gravity EVA exercise outside Kestrel Station. Use the station rails
 to move from the airlock to the cargo truss and back.
 
-- Desktop: use the mouse or ←/→ to aim at the lit rail, then ↑ to thrust
-  forward. ↓ reverses, A/D strafe, and W/S rise/fall. Press Space to grip
-  when the rail is in reach (E also works).
-- Touch: drag the view to aim at the lit rail, then push the right stick
-  forward. The left stick strafes or rises/falls. Tap the highlighted rail
-  when it is in reach.
+- Desktop controls in the source: mouse or A/D to aim; W/S to thrust
+  forward or backward; the arrow keys strafe or move vertically. Press Space
+  to use a nearby object or grip a rail.
+- Touch controls in the source: drag the view to aim; push the left stick
+  forward or backward; the right stick strafes or moves vertically. Tap a
+  highlighted object or rail to use it.
 - Release thrust to coast. To slow relative to the station, thrust opposite
   the indicated drift. The exterior suit has 20 m/s of total impulse per
   exercise. Collisions suppress only the velocity through the surface.
 
-Wosy owns gameplay, thrust, collision, the head and trailing body orientation,
-approach attitude and speed gates, grip/contact animations, and orbit state.
-The browser owns WebGL 2 projection, materials, planet backdrop, and input
-transport. The simulation uses finite expanded collision proxies for the
-primary shell, hatch assembly, major catwalk courses, console and cargo,
-not render-triangle collision for the entire station. The same proxies stop
-the chase-camera boom without changing the astronaut path. The preview uses the full Apollo suit in both camera views. The optional
-`?suit=procedural` URL explicitly selects the low-poly suit. If the requested
-suit is unavailable, Orbital stops with an error and never switches suits.
+WOSY owns gameplay, motion, collision, animation, and orbit state. The candidate
+runtime also directs WebGL 2 and input from WOSY through one generic 100-line
+`platform/browser.mjs` bridge. The published legacy preview uses a different
+host and may show different controls. The simulation uses finite collision
+proxies for the primary shell, hatch, main catwalks, console and cargo, not
+the station's full render mesh. The same proxies stop the chase-camera boom
+without changing the astronaut's path. The candidate requires the original
+Apollo suit. The optional `?suit=procedural` URL is a legacy-preview feature.
 
 ## Directory map
 
@@ -34,7 +33,13 @@ suit is unavailable, Orbital stops with an error and never switches suits.
 
 ## Run / build
 
-To run the full browser demo locally, prepare its static directory with the same
+The published legacy preview workflow remains separate from the single-bridge
+candidate. `tools/prepare-single-sky.py` stages the candidate from pinned WASM
+and assets. `tools/package-preview.py check-one-bridge-opening . <site>`
+checks that candidate for missing opening imports; passing it would not certify
+browser input, the full opening-to-flight run, or deployment.
+
+To reproduce the legacy browser build, prepare its static directory with the same
 WOSY targets and asset catalog used for the release. The engine alone is not the
 full demo: the page also needs the session, HUD, audio and render artifacts.
 Use a pinned WOSY executable, LLVM/Clang/LLD 18, and an asset directory that
