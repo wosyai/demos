@@ -5,6 +5,7 @@ or attest production opening, visor, or browser controls qualification.
 """
 import argparse
 from hashlib import sha256
+import re
 from pathlib import Path
 from runpy import run_path
 import subprocess
@@ -30,8 +31,16 @@ def verify(package, tools):
     files = snapshot(package)
     checks["verify_artifacts"](package, files)
     checks["verify_browser_layout"](package, files, tools.parent, "one-bridge", "index.html")
+    game_engine = package / "orbital-engine.wasm"
+    document = (package / "index.html").read_text(encoding="utf-8")
+    pinned = re.search(r'<meta id="wasm/engine\.wasm" data-wosy-resource="\./(opening-engine\.[0-9a-f]{16}\.wasm)">', document)
+    if pinned is not None and files[pinned[1]]["sha256"] != files[game_engine.name]["sha256"]:
+        raise ValueError("Opening and Orbital gameplay tests must run the same engine bytes")
     subprocess.run(["node", str(tools / "verify-single-browser-world.mjs"), str(package),
                     "--power", "--limb-physics", "--apollo"], check=True)
+    for prop in ("12", "7"):
+        subprocess.run(["node", str(tools / "verify-field-interaction.mjs"), str(game_engine), prop],
+                       check=True)
     subprocess.run([sys.executable, str(tools / "verify-single-sky-gles.py"), str(package)],
                    check=True)
     checks["verify_artifacts"](package, files)

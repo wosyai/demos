@@ -4,13 +4,21 @@ import {readFile} from "node:fs/promises";
 import {resolve} from "node:path";
 import {runBrowserModule} from "../platform/browser.mjs";
 const path=resolve(process.argv[2]), read=name=>readFile(resolve(path,name));
-const sources=new Map(await Promise.all(["sky-vertex.glsl","sky-fragment.glsl","station-vertex.glsl","station-fragment.glsl","orbital-engine.wasm","earth.jpg","moon-relief.webp","flight-labels.wasm","suit-audio.wasm","cargo-policy.wasm","turned-mesh.wasm","cartridge-vertex.glsl","cartridge-fragment.glsl","power-vertex.glsl","power-fragment.glsl","pressure-skin.jpg","cargo-fascia.jpg","thermal-panel.jpg","debris-policy.wasm","relay-debris.mesh","debris-vertex.glsl","debris-fragment.glsl","mission-copy.wasm"].map(async name=>[name,await read(name)])));
+const documentHtml=await readFile(resolve(path,"index.html"),"utf8");
+const pinnedRelay=documentHtml.match(/<meta id="assets\/relay-debris\.mesh" data-wosy-resource="\.\/(relay-debris\.[0-9a-f]{16}\.mesh)">/)?.[1];
+const readRuntime=async name=>{
+ if(name!=="relay-debris.mesh"||!pinnedRelay)return read(name);
+ const bytes=await read(pinnedRelay);
+ assert.equal(pinnedRelay,`relay-debris.${createHash("sha256").update(bytes).digest("hex").slice(0,16)}.mesh`);
+ return bytes;
+};
+const sources=new Map(await Promise.all(["sky-vertex.glsl","sky-fragment.glsl","station-vertex.glsl","station-fragment.glsl","orbital-engine.wasm","earth.jpg","moon-relief.webp","flight-labels.wasm","suit-audio.wasm","cargo-policy.wasm","turned-mesh.wasm","cartridge-vertex.glsl","cartridge-fragment.glsl","power-vertex.glsl","power-fragment.glsl","pressure-skin.jpg","cargo-fascia.jpg","thermal-panel.jpg","debris-policy.wasm","relay-debris.mesh","debris-vertex.glsl","debris-fragment.glsl","mission-copy.wasm"].map(async name=>[name,await readRuntime(name)])));
 const withApollo=process.argv.includes("--apollo");
 if(withApollo){
  for(const name of ["apollo-pose.wasm","apollo-weighted-vertex.glsl","apollo-weighted-fragment.glsl",
   "apollo-body-atlas.webp","apollo-body-rig.json","apollo-body.vertices","apollo-body.indices"])sources.set(name,await read(name));
 }
-const documentHtml=await readFile(resolve(path,"index.html"),"utf8");
+
 const wasmName=documentHtml.match(/data-wasm="\.\/(main\.[0-9a-f]{16}\.wasm)"/)?.[1];
 assert(wasmName,"test the WOSY entry actually referenced by the package");
 const wasm=new WebAssembly.Module(await readFile(resolve(path,wasmName)));
