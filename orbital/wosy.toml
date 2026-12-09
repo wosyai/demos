@@ -1570,3 +1570,26 @@ run_runner = "control_contract_web"
 control_contract = "control_contract"
 [targets.orbital_control_contract.profiles.dev]
 main_artifact = "main"
+
+[targets.browser_pick_pixel_test]
+root = "src/browser_pick_pixel_test.w"
+[targets.browser_pick_pixel_test.artifacts.main]
+artifact = "Main"
+[targets.browser_pick_pixel_test.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "browser_pick_pixel_test"
+run_runner = "render_scene_test"
+[targets.browser_pick_pixel_test.artifacts.main.profiles.dev.exports]
+setup = "setup"
+begin = "begin"
+color_pass = "color_pass"
+finish = "finish"
+retire = "retire"
+browser_event = "browser_event"
+[targets.browser_pick_pixel_test.profiles.dev]
+main_artifact = "main"
+[builders.browser_pick_pixel_test]
+command = ["sh", "./platform/pick-pixel-test-builder"]
+args = []
+toolchain_identity = "orbital-browser-pick-pixel-test-1"

@@ -1,0 +1,4 @@
+set -eu
+clang --target=wasm32-wasi -c -Oz -x ir "$1" -o "$2/main.o"
+clang --target=wasm32-wasi -c -Oz -x ir "$4" -o "$2/runtime.o"
+wasm-ld --no-entry --export=main --export=browser_event --export=setup --export=begin --export=color_pass --export=finish --export=retire --allow-undefined --strip-all --export-memory "$2/main.o" "$2/runtime.o" -o "$2/main"
