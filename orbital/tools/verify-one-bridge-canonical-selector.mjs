@@ -51,7 +51,7 @@ const menuLinked=new Set(["stage_text","stage_integer","present_text","text","hi
 const relayLinked=new Set(["native_draw_batch","apollo_hierarchy_input","apollo_palette_view","earth_residency_scene",
  "apollo_asset_buffer","native_json_fields","glb_material_browser","native_asset_spans","apollo_upload_graph",
  "relay_parts_scene","native_indexed_scene","debris_asset_buffer","apple_packed_browser","apple_asset_buffer","wasi_snapshot_preview1"]);
-const fullyLinkedMenu=new Set(["menu_flight_engine","menu_view","native_dom","menu_layout_view","menu_observation_view","wasi_snapshot_preview1"]);
+const fullyLinkedMenu=new Set(["menu_flight_engine","menu_view","native_dom","menu_layout_view","menu_observation_view","telemetry_view","wasi_snapshot_preview1"]);
 function remaining(slot,data){
  return WebAssembly.Module.imports(new WebAssembly.Module(data)).filter(row=>slot===3?
   !(fullyLinkedMenu.has(row.module)||row.module==="native_document"&&menuLinked.has(row.name)||
@@ -116,6 +116,27 @@ for(const [search,route,menuUnavailable] of cases){
  assert.equal(world.opening_attach_provider(3,bogus),0,"own numeric properties are not callable providers");
  assert.equal(world.opening_attach_provider(3,number),0,"primitives cannot become provider namespaces");
  browser.release(bogus);browser.release(number);
+ const provider=browser.root(18);
+ assert.equal(world.opening_telemetry_begin(provider),1);
+ assert.equal(world.opening_telemetry_begin(provider),0);
+ const glyph=new TextEncoder().encode("O₂ ");
+ new Uint8Array(world.memory.buffer).set(glyph,scratch);
+ world.opening_telemetry_text(5,scratch,glyph.length);
+ world.opening_telemetry_integer(5,601);
+ world.opening_telemetry_fuel_ratio(0.625);
+ const record=world.opening_telemetry_finish(), json=browser.root(22);
+ const stringify=new TextEncoder().encode("stringify");
+ new Uint8Array(world.memory.buffer).set(stringify,scratch);
+ new Float64Array(world.memory.buffer,scratch+64,2).set([1,record]);
+ const receipt=browser.call(json,scratch,stringify.length,scratch+64,1);
+ const count=browser.encode(receipt,scratch+128,256);
+ assert.deepEqual(JSON.parse(new TextDecoder().decode(new Uint8Array(world.memory.buffer,scratch+128,count))),["","","","","","O₂ 601","",0.625]);
+ browser.release(record);browser.release(receipt);browser.release(json);
+ assert.equal(world.opening_telemetry_begin(provider),1);
+ world.opening_telemetry_fuel_ratio(1.01);
+ assert.equal(world.opening_telemetry_finish(),0,"invalid fuel is not published as a good observation");
+ browser.release(provider);
+
 
  world.browser_start();
  for(let i=0;i<200&&world.opening_selector_state()>0&&world.opening_selector_state()!==2;i++)
