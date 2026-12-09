@@ -15,6 +15,35 @@ handoff=namespace orbital "single_browser_opening_handoff.w";
 i32 stage=0;
 i32 selector=0;
 i32 selected=-1;
+i32 selected_owner=0;
+i32 selected_events=0;
+unit() release_providers=fn{
+ io.release(selected_owner);io.release(selected_events);
+ selected_owner=0;selected_events=0;
+};
+unit() failed_load=fn{
+ release_providers();stage=-1;
+};
+# SOURCE: The executable URL comes from the pinned package entry, not JS game logic.
+i32(i32,i32) load_from_document=fn(owner,events){
+ if(stage!=0){-1}else{
+  if(owner<=1||events<=1){stage=-1;-1}else{
+   i32 doc=io.root(0);
+   i32 selector_node=io.string("meta[data-wosy-select-opening]");
+   i32 node=io.call1(doc,"querySelector",io.handle(selector_node));
+   i32 field=io.string("data-wosy-select-opening");
+   i32 url=if(node>1){io.call1(node,"getAttribute",io.handle(field))}else{0};
+   io.release(field);io.release(node);io.release(selector_node);io.release(doc);
+   if(url<=1){io.release(url);stage=-1;-1}else{
+    i32 fetch=io.root(16);
+    i32 request=io.invoke1(fetch,io.handle(url));
+    selected_owner=io.retain(owner);selected_events=io.retain(events);
+    stage=3;io.settle(request,325,328);
+    io.release(request);io.release(fetch);io.release(url);1
+   }
+  }
+ }
+};
 i32(i32,i32,i32) begin=fn(module,owner,events){
  if(stage!=0){-1}else{
   if(module<=1||owner<=1||events<=1){stage=-1;-1}else{
@@ -28,6 +57,13 @@ i32(i32,i32,i32) begin=fn(module,owner,events){
  }
 };
 unit(i32,i32) event=fn(tag,value){
+ if(stage==3&&tag==325){
+  if(loader.bytes(value,326,328)!=1){failed_load();}else{stage=4;};
+ }else{if(stage==4&&tag==326){
+  stage=5;loader.compile(value,327,328);
+ }else{if(stage==5&&tag==327){
+  stage=0;begin(value,selected_owner,selected_events);release_providers();
+ }else{if(stage>=3&&stage<=5&&tag==328){failed_load();};};};};
  if(stage==1){
   if(tag==324){stage=-1;}else{if(tag==323){
    i32 exports=wasm.exports(value);

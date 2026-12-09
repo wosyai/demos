@@ -1,6 +1,7 @@
 """Validate the exact files proposed by an Orbital package, independent of layout."""
 from hashlib import sha256
 from html import escape
+from html.parser import HTMLParser
 import re
 from pathlib import PurePosixPath
 from runpy import run_path
@@ -68,3 +69,48 @@ def opening_resource_markup(files, resource_names):
             raise ValueError(f"Opening resource URL is not content-addressed: {logical}")
         lines.append(f'<meta id="{escape(logical, quote=True)}" data-wosy-resource="./{escape(name, quote=True)}">')
     return "\n".join(lines)
+
+
+class OpeningEntry(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.ids = set()
+        self.selectors = []
+
+    def handle_starttag(self, tag, attrs):
+        fields = dict(attrs)
+        if len(fields) != len(attrs):
+            raise ValueError("Duplicate opening document attribute")
+        if "id" in fields:
+            name = fields["id"]
+            if not name or name in self.ids:
+                raise ValueError(f"Missing or duplicate opening document ID: {name}")
+            self.ids.add(name)
+        if "data-wosy-select-opening" in fields:
+            if tag != "meta":
+                raise ValueError("Opening executable must be declared in a meta element")
+            self.selectors.append(fields["data-wosy-select-opening"])
+
+
+def opening_selector_url(files, logical):
+    row = files[logical]
+    name = row["url"]
+    digest = row["sha256"]
+    if not re.fullmatch(r"[0-9a-f]{64}", digest) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*\.wasm", name):
+        raise ValueError("Invalid opening selector executable path")
+    if f".{digest[:16]}." not in name:
+        raise ValueError("Opening selector must be content-addressed")
+    return f"./{name}"
+
+
+def verify_opening_entry(markup, files, selector, document_ids):
+    """Confirm that the proposed HTML boots the exact pinned selector."""
+    expected = opening_selector_url(files, selector)
+    parsed = OpeningEntry()
+    parsed.feed(markup)
+    parsed.close()
+    if parsed.selectors != [expected]:
+        raise ValueError("Opening document must load exactly the pinned selector")
+    missing = sorted(set(document_ids) - parsed.ids)
+    if missing:
+        raise ValueError(f"Opening document roles missing: {missing}")
