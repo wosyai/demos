@@ -300,12 +300,16 @@ opening_deferred=namespace orbital "single_browser_deferred_session.w";
 opening_trace=namespace orbital "single_browser_session_trace.w";
 unit(i32,i32) opening_component_instance=fn(tag,value){
  opening_components.instance_event(tag,value);
- if(tag==528||tag==530){
-  i32 slot=if(tag==528){3}else{11};
+ if(tag==528||tag==530||tag==536){
+  i32 slot=if(tag==528){3}else{if(tag==530){11}else{7}};
   i32 model=opening_components.initialize(slot);
   if(model>1){
-   i32 kind=if(slot==3){1}else{2};
-   if((slot==3&&opening_menu_timer.attach(model)!=1)||opening_deferred.attach(kind,model)!=1){opening_components.reject(slot);};
+   if(slot==7){
+    if(opening_menu_surface.attach_motion(model)!=1){opening_components.reject(slot);};
+   }else{
+    i32 kind=if(slot==3){1}else{2};
+    if((slot==3&&opening_menu_timer.attach(model)!=1)||opening_deferred.attach(kind,model)!=1){opening_components.reject(slot);};
+   };
   };
  };
 };
@@ -381,7 +385,7 @@ bool() opening_startup_inputs=fn{
  opening_session.state()==2&&opening_initial_phase>=0&&opening_renderer_live&&world_ready()==2&&
  opening_deferred.complete()==1&&opening_lifecycle.available()&&
  opening_actions.registered()==3&&opening_menu_surface.has_motion()&&opening_menu_events.ready()&&opening_components.missing_count(3)==0&&opening_components.missing_count(11)==0&&
- opening_components.initialized(3)>1&&opening_components.initialized(11)>1
+ opening_components.initialized(3)>1&&opening_components.initialized(11)>1&&opening_components.initialized(7)>1
 };
 unit() opening_finish_startup=fn{
  if(opening_startup_phase==0&&opening_startup_inputs()){
@@ -594,26 +598,30 @@ bool() packaged_opening_renderer=fn{
  io.release(marker_node);io.release(key);io.release(document);packaged
 };
 bool opening_renderer_live=false;
+bool opening_renderer_attempted=false;
 unit(bool) setup_world=fn(pinned){
  sky.enable_planets();
  sky.browser_start();
- celestial.start(sky.sky_device());
- station.start(sky.sky_device());
- if(!pinned){
-  engine.use_device(sky.sky_device());
-  mouse.subscribe(sky.sky_canvas());
+ i32 surface=sky.sky_device();
+ if(surface>1){
+  celestial.start(surface);
+  station.start(surface);
+  if(!pinned){
+   engine.use_device(surface);
+   mouse.subscribe(sky.sky_canvas());
+  };
+  telemetry.start();
+  labels.start();
+  actions.start();
+  marker.start();
+  if(pinned){opening_renderer_live=engine.activate_prepared(surface)==1;}
+  else{engine.browser_start();};
+  start_frames();
  };
- telemetry.start();
- labels.start();
- actions.start();
- marker.start();
- if(pinned){opening_renderer_live=engine.activate_prepared(sky.sky_device())==1;}
- else{engine.browser_start();};
- start_frames();
 };
 unit() start_world=fn{setup_world(false);};
 unit() start_opening_renderer=fn{
- if(!opening_renderer_live&&packaged_opening_renderer()&&engine.engine_status()==4){setup_world(true);};
+ if(!opening_renderer_attempted&&packaged_opening_renderer()&&engine.engine_status()==4){opening_renderer_attempted=true;setup_world(true);};
 };
 unit() browser_start=fn{
  if(opening_selector.declared()==1){
@@ -686,7 +694,9 @@ unit() opening_check_error=fn{
  else{if(opening_session_fetch.state()<0||opening_session.state()<0){2}
  else{if(engine.engine_status()<0){3}
  else{if(opening_components.status(3)<0){4}
- else{if(opening_components.status(11)<0){5}else{0}}}}};
+ else{if(opening_components.status(11)<0){5}
+ else{if(opening_components.status(7)<0){6}
+ else{if(opening_renderer_attempted&&world_ready()<0){7}else{0}}}}}}};
  if(reason!=0){opening_document.fail_opening(opening_selector.runtime_exports(),opening_selector.current_route(),reason);};
 };
 unit(i32,i32) browser_event=fn(event,value){
@@ -720,7 +730,7 @@ unit(i32,i32) browser_event=fn(event,value){
  else{if(event==555){opening_menu_timer.event(value);}
  else{if(event>=560&&event<=565){opening_menu_document.click_event(event,value,opening_session.flight_exports(),opening_native_ready()==1);}
  else{if(event>=540&&event<=542){opening_actions.event(event,value,opening_session.flight_exports(),opening_native_ready()==1);}
- else{if(event>=528&&event<=531){opening_component_instance(event,value);}
+ else{if((event>=528&&event<=531)||event==536||event==537){opening_component_instance(event,value);}
  else{if((event>=520&&event<=527)||(event>=532&&event<=535)){opening_components.event(event,value);opening_link_component_engine();}
  else{if(event>=510&&event<=513){
   opening_session_fetch.event(event,value);

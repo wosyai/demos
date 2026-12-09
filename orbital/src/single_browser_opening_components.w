@@ -179,18 +179,20 @@ i32(i32) missing_count=fn(slot){
  io.release(deps);count
 };
 i32(i32) initialized=fn(slot){
- if(slot==3){if(state[0]==7){active[0]}else{0}}
- else{if(slot==11&&state[1]==7){active[1]}else{0}}
+ i32 lane=resource_lane(slot);
+ if(lane<0){0}else{u64 i=core.int_extend<u64>(lane);if(state[i]==7){active[i]}else{0}}
 };
 unit(i32) reject=fn(slot){
- if(slot==3||slot==11){
-  u64 lane=if(slot==3){0}else{1};
+ i32 index=resource_lane(slot);
+ if(index>=0){
+  u64 lane=core.int_extend<u64>(index);
   io.release(active[lane]);active[lane]=0;state[lane]=-1;
  };
 };
 i32(i32) initialize=fn(slot){
- if(slot!=3&&slot!=11){0}else{
-  u64 lane=if(slot==3){0}else{1};
+ i32 index=resource_lane(slot);
+ if(index<0){0}else{
+  u64 lane=core.int_extend<u64>(index);
   if(state[lane]!=6||active[lane]<=1){0}else{
    io.release(io.call0(active[lane],"_start"));
    state[lane]=7;active[lane]

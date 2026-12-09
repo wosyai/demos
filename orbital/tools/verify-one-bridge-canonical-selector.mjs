@@ -89,7 +89,8 @@ function reconcileMissing(port,world,slot,expected){
 }
 const cases=[["?entry=orbital&quality=full",0,false],["",1,false]];
 if(components.length===2)cases.push(["",1,true]);
-for(const [search,route,menuUnavailable] of cases){
+if(engine&&!preflight)cases.push(["",1,false,true]);
+for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
  const href="https://example.test/orbital/"+search;
  const elements=new Map(["wosy-application","wosy-entry-kicker","wosy-entry-title","wosy-entry-description","wosy-opening-status","error"].map(id=>[id,node()]));
  elements.set("wasm/session.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return sessionName;}});
@@ -106,6 +107,11 @@ for(const [search,route,menuUnavailable] of cases){
  },removeEventListener(name,fn){assert.equal(name,"click");assert.equal(clicks.get(role),fn);clicks.delete(role);}});
  for(const [,id,resource] of components)elements.set(id,{getAttribute(name){assert.equal(name,"data-wosy-resource");return resource;}});
  elements.set("view",{clientWidth:392, clientHeight:821});
+ if(graphicsUnavailable){
+  elements.set("wosy-one-bridge-graphics",node());
+  elements.get("view").getContext=api=>{assert.equal(api,"webgl2");return null;};
+ }
+
  const doc={URL:href,title:"Initial",hidden:false,documentElement:node(),getElementById(id){return elements.get(id)??null;},
   querySelector(name){assert.equal(name,"meta[data-wosy-select-opening]");return {getAttribute(){return artifact;}};}};
  const urls=[];
@@ -451,8 +457,9 @@ for(const [search,route,menuUnavailable] of cases){
  assert.equal(world.opening_native_ready(),0,"initialized engines alone must not enable unregistered flight controls");
  if(route===0)assert.equal(doc.title,"Orbital / Kestrel Station");
  else {
-  assert.equal(doc.documentElement.attrs.get("data-wosy-opening"),menuUnavailable?"error":"loading");
+  assert.equal(doc.documentElement.attrs.get("data-wosy-opening"),menuUnavailable||graphicsUnavailable?"error":"loading");
   if(menuUnavailable)assert.match(elements.get("wosy-opening-status").textContent,/flight menu could not load/);
+  if(graphicsUnavailable)assert.match(elements.get("wosy-opening-status").textContent,/WebGL 2 or a required graphics resource/);
   assert.equal(elements.get("wosy-entry-title").textContent,"Wosy");
   assert.equal(elements.get("wosy-application").attrs.get("aria-label"),"Wosy station simulation");
  }

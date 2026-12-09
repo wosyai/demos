@@ -182,7 +182,9 @@ std.utf8(i32) failure_copy=fn(reason){
  else{if(reason==2){"The Flight Session could not load. Reload the packaged game."}
  else{if(reason==3){"The flight engine could not load. Reload the packaged game."}
  else{if(reason==4){"The flight menu could not load. Reload the packaged game."}
- else{"The Relay scene could not load. Reload the packaged game."}}}}
+ else{if(reason==5){"The Relay scene could not load. Reload the packaged game."}
+ else{if(reason==6){"The flight input component could not load. Reload the packaged game."}
+ else{"WebGL 2 or a required graphics resource could not start. Reload the packaged game."}}}}}}
 };
 unit(i32,i32,i32) fail_opening=fn(selector,route,reason){
  if(!failure_reported){
