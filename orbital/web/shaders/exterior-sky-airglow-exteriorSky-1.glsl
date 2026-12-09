@@ -121,6 +121,16 @@ vec3 orbitalStars(vec3 ray) {
  float faintBank=exp(-1.1*skySquared((warp+.123+rearBend)/(.097+.106*secondary)));
  float rearGather=smoothstep(.28,.76,.47*secondary+.31*trunk+.22*tumbling);
  float rearCloud=farSide*faintBank*(.08+.55*rearGather)*(.48+.52*cloudShoulder);
+ // Give the far bank distinct rising clouds rather than two rails
+ // following the same centerline. Keep all shaping periodic in t.
+ float branchAngle=sin(2.*t+.22)+.31*sin(5.*t-1.15);
+ float rearReach=.109+.094*trunk+.051*branchAngle;
+ float lifted=warp-rearReach+.093*roll+.034*ripple;
+ float crestGather=smoothstep(.41,.76,.49*trunk+.34*secondary+.17*tumbling);
+ float rearCrest=farSide*crestGather*exp(-skySquared(lifted/(.041+.063*secondary)));
+ float liftedTip=warp-rearReach-.084+.073*branchAngle+.10*billows;
+ float crestTip=rearCrest*exp(-skySquared(liftedTip/(.051+.077*cloudShoulder)));
+ float rearShoulder=rearCrest*(.27+.47*cloudShoulder)+crestTip*.62;
 
  // Overlapping, elongated lobes connect at a positive luminous floor.
  // This makes knots peaks along the existing silhouette, not closed blobs.
@@ -374,7 +384,8 @@ vec3 orbitalStars(vec3 ray) {
               +satGas*mix(vec3(.58,.30,.45),vec3(.16,.31,.67),hueSide)*.145
               +visibleSide*foreReach*band*(1.-microCluster)*vec3(.58,.36,.47)*.114
               +backLight*ringGas*(.38+.50*bodyFlow+.30*highlight)
-              +backLight*rearCloud*(.24+.66*bodyFlow+.30*highlight);
+              +backLight*rearCloud*(.24+.66*bodyFlow+.30*highlight)
+              +backLight*rearShoulder*(.42+.66*bodyFlow+.30*details);
 
  // Staggered dust streams are continuous curves with variable widths.
  // The outer branch exits the bright fan instead of looping around a knot.
