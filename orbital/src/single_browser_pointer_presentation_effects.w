@@ -7,7 +7,7 @@ presented=namespace orbital "single_browser_presented_view.w";
 router=namespace orbital "single_browser_opening_input_router.w";
 events=namespace orbital "single_browser_opening_menu_events.w";
 
-# SOURCE: scoped non-capture effects from the canonical Pointer producer;
+# SOURCE: scoped ordinary effects from the canonical Pointer producer;
 # SOURCE: its desktop capture, lock, release and hint paths are not installed here.
 bool(f64) finite=fn(value){value-value==0.0};
 f64(i32) integer=fn(value){core.sint_to_float<f64>(value)};
@@ -46,6 +46,17 @@ i32(router.FlightInput,i32,f64,i32) lens=fn(state,operation,delta,notify){
 i32(router.FlightInput,i32) release_thumb=fn(state,zone){
  if(state.menu<=1||(zone!=0&&zone!=1)){0}else{
   io.release(io.call4(state.menu,"flight_thumb_style",io.scalar(integer(zone)),io.scalar(0.0),io.scalar(0.0),io.scalar(0.0)));1
+ }
+};
+# SOURCE: Only touch routing is enrolled here. A mouse receipt cannot take this path.
+i32(i32,i32,i32) hold_canvas_touch=fn(event,canvas,pointer_id){
+ if(!events.owns_receipt(event)||canvas<=1||events.event_pointer_type(0)!=1){0}else{
+  i32 target=io.get(event,"currentTarget");
+  i32 trusted=io.get(event,"isTrusted");
+  i32 correct=if(target>1){io.call1(target,"isSameNode",io.handle(canvas))}else{0};
+  bool owns=trusted==3&&correct==3&&events.event_number(0)==integer(pointer_id);
+  io.release(correct);io.release(trusted);io.release(target);
+  if(owns){events.effect(2);1}else{0}
  }
 };
 i32(i32,i32,f64) capture_thumb=fn(event,zone,requested_pointer){

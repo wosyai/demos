@@ -578,6 +578,7 @@ i32(i32,i32,i32,f64,f64) opening_safe_pointer_output=fn(event,operation,word,x,y
   };
   if(operation==7){answer=mission_scope.hud(state.active_mission,state.live,opening_presented_station.same_mesh(),cargo.status()==2,opening_browser_facts.now());};
   if(operation==8){answer=mission_scope.touch(state.active_mission,state.menu,state.active,state.live,core.sint_to_float<f64>(relay_asset_ready()));};
+  if(operation==9){answer=pointer_effects.hold_canvas_touch(event,sky.sky_canvas(),word);};
   if(operation==10){
    opening_presented_station.Rect view=opening_presented_station.bounds;
    answer=opening_pointer_select_visible(event,view.left+view.width*0.5,view.top+view.height*0.5);

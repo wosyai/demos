@@ -197,6 +197,7 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
  assert.equal(world.opening_input_event(0,0,1,0),0,"input cannot be dispatched outside its own registered receipt");
  assert.equal(world.opening_stage_mission_effect(0,0),0,"a Relay request cannot be sourced from an unowned Mission");
  assert.equal(world.opening_safe_pointer_output(0,1,6,2,5),0,"Pointer side effects cannot run without an owned event");
+ assert.equal(world.opening_safe_pointer_output(0,9,18,0,5),0,"Canvas touch drag cannot hold an unowned pointer");
  assert.equal(world.opening_frame_effect(10,0,0),-1,"opening cannot publish before a real frame and GPU receipt");
  assert.equal(world.opening_event_number(0),-1,"numeric input unavailable outside receipt");
  assert.equal(world.opening_event_pointer_type(0),-1,"pointer kind unavailable outside receipt");
