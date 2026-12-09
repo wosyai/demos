@@ -62,7 +62,7 @@ export function browserPort(api=globalThis){
   string:(p,n)=>keep(text(p,n)),
   length:id=>encoder.encode(String(read(id))).length,
   own:(id,key)=>{const source=read(id),name=allowedName(read(key));return keep(source&&typeof source==="object"?Object.getOwnPropertyDescriptor(source,name)?.value:undefined);},
-  kind:id=>{const value=read(id);return value===undefined?0:value===null?1:Number.isFinite(value)?2:typeof value==="string"?3:Array.isArray(value)?4:value===true?5:value===false?6:typeof value==="object"?7:typeof value==="function"?9:8;},
+  keys:id=>keep(Object.keys(read(id))),kind:id=>{const value=read(id);return value===undefined?0:value===null?1:Number.isFinite(value)?2:typeof value==="string"?3:Array.isArray(value)?4:value===true?5:value===false?6:typeof value==="object"?7:typeof value==="function"?9:typeof value==="number"?10:8;},
   encode(id,p,n){return encoder.encodeInto(String(read(id)),span(Uint8Array,p,n)).written;},
   get:(id,p,n)=>keep(Reflect.get(read(id),name(p,n))),
   set:(id,p,n,value)=>Number(Reflect.set(read(id),name(p,n),read(value))),

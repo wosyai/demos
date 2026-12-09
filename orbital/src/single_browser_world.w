@@ -121,6 +121,13 @@ i32() opening_exercise_actions=fn{opening_actions.registered()};
 opening_menu_text=namespace orbital "single_browser_opening_menu_text.w";
 opening_menu_document=namespace orbital "single_browser_opening_menu_document.w";
 opening_menu_surface=namespace orbital "single_browser_opening_menu_surface.w";
+opening_menu_observation=namespace orbital "single_browser_opening_menu_observation.w";
+i32(i32) opening_menu_observation_begin=fn(values){opening_menu_observation.begin(values)};
+unit() opening_menu_observation_end=fn{opening_menu_observation.end();};
+i32(i32) opening_menu_observation_length=fn(i){opening_menu_observation.length(i)};
+f64(i32,i32) opening_menu_observation_lane=fn(i,j){opening_menu_observation.lane(i,j)};
+i32(i32,i32) opening_menu_observation_bind=fn(imports,owner){if(opening_menu_observation.bind(imports,owner)){1}else{0}};
+
 i32() opening_menu_layout_begin=fn{opening_menu_surface.begin_layout()};
 i32() opening_menu_layout_end=fn{opening_menu_surface.end_layout()};
 unit(i32,f64,f64,f64,f64) opening_menu_layout_rect=fn(s,x,y,w,h){opening_menu_surface.rect(s,x,y,w,h);};
