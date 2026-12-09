@@ -104,7 +104,7 @@ void main(){
     G.glLinkProgram(proof)
     check("Program", proof, 0x8b82)
 
-    def metal(enabled, tag, centered, cargo=0):
+    def metal(enabled, tag, centered, cargo=0, equipment_mask=False):
         size = 160
         G.glUseProgram(proof)
         G.glViewport(0, 0, size, size)
@@ -117,6 +117,7 @@ void main(){
         G.glUniform3f(u(b"targetTags"), .6205, .6205, .6205)
         G.glUniform1f(u(b"demoTag"), tag)
         G.glUniform1i(u(b"cargoControl"), cargo)
+        G.glUniform1i(u(b"equipmentMask"), int(equipment_mask))
         G.glDrawArrays(4, 0, 3)
         pixels = np.empty((size, size, 4), dtype=np.uint8)
         G.glReadPixels(0, 0, size, size, 0x1908, 0x1401, f.from_buffer(pixels))
@@ -137,6 +138,13 @@ void main(){
         active = metal(0.,tag,True,selected)
         assert int(active[80,80,2])-int(idle[80,80,2])>=95
     print("PASS shared bright-blue fragment expression for both real Kestrel controls and ordinary highlighted equipment")
+    mask = metal(1., .6205, True, equipment_mask=True)
+    assert tuple(mask[80,80]) == (255,0,0)
+    assert tuple(mask[4,4]) == (0,0,0)
+    assert not np.any(metal(1., .6200, True, equipment_mask=True))
+    assert tuple(metal(0., 1.23, True, 4202, equipment_mask=True)[80,80]) == (0,0,0)
+    assert np.array_equal(metal(1., .6205, True), hit)
+    print("PASS exact equipment mask honors visible material and bounds and leaves normal color unchanged")
 
     flat = metal(0., .718, True)
     skins = [metal(0., key, True) for key in (1.31, 1.32, 1.33, 1.37, 1.38, 1.39)]

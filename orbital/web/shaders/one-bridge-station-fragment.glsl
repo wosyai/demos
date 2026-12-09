@@ -9,6 +9,7 @@ uniform vec3 targetLow;
 uniform vec3 targetHigh;
 uniform vec3 targetTags;
 uniform int cargoControl;
+uniform int equipmentMask;
 uniform sampler2D pressureMap,fasciaMap,thermalMap;
 out vec4 pixel;
 
@@ -83,6 +84,7 @@ bool targetSurface(){
   any(lessThan(abs(vec3(material.y)-targetTags),vec3(targetReceipt.y)));
 }
 void main(){
+ if(equipmentMask!=0){pixel=vec4(targetSurface()?1.:0.,0.,0.,1.);return;}
  vec3 dx=dFdx(world),dy=dFdy(world);
  vec3 n=normalize(cross(dx,dy));
  vec3 v=normalize(eye-world);

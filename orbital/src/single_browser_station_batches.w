@@ -5,6 +5,8 @@ i32[4] vertex_arrays=[0,0,0,0];
 i32[4] vertex_buffers=[0,0,0,0];
 i32[4] index_buffers=[0,0,0,0];
 i32[4] ranges=[0,0,0,0];
+u64 published_revision=0;
+u64() revision=fn{published_revision};
 i32 room_words=0;
 i32 room_indices=0;
 unit(i32,u64) setup_slot=fn(device,slot){
@@ -33,6 +35,7 @@ i32(i32,i32,i32,transfers.MeshReceipt) receive=fn(device,memory,kind,row){
   if((partial&&!room_update(row))||row.indices<=0){0}else{
    i32 mode=if(partial){2}else{1};
    i32 accepted=transfers.upload_from_engine(device,vertex_arrays[slot],vertex_buffers[slot],index_buffers[slot],memory,row,mode);
+   if(accepted==1){published_revision=published_revision+1;};
    if(accepted==1&&!partial){
     ranges[slot]=row.indices;
     if(slot==0){room_words=row.words;room_indices=row.indices;};

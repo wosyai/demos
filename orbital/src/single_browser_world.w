@@ -513,6 +513,7 @@ opening_browser_facts=namespace orbital "single_browser_lifecycle_browser_facts.
 opening_dom_effects=namespace orbital "single_browser_lifecycle_document_effects.w";
 opening_phase=namespace orbital "single_browser_opening_phase.w";
 opening_publish_frame=namespace orbital "single_browser_opening_frame_publication.w";
+opening_presented_station=namespace orbital "single_browser_presented_view.w";
 input_router=namespace orbital "single_browser_opening_input_router.w";
 i32(i32,f64,f64,f64) opening_lifecycle_document_settings=fn(op,a,b,c){
  opening_dom_effects.perform_startup_settings(opening_selector.runtime_exports(),op,a,b,c)
@@ -757,6 +758,7 @@ bool opening_frame_scope=false;
 bool opening_frame_drawn=false;
 bool opening_frame_verified=false;
 f64 opening_frame_time=0.0;
+f64 opening_station_field=0.0;
 i32(f64,f64) draw_world=fn(now,alpha){
  audio.start(engine.engine_exports());audio.sample();
  viewport.apply();
@@ -775,16 +777,18 @@ i32(f64,f64) draw_world=fn(now,alpha){
    bool suit_drawn=apollo.draw();
    cargo.start(surface);cargo.draw(width,height,field);if(!opening_path){relay.start(surface);};relay.draw(width,height,field);
    objectives.start();objectives.paint(now,cargo.status()==2);labels.paint();actions.paint();marker.paint();
-   if(!opening_path||suit_drawn){1}else{0}
+   if(!opening_path||suit_drawn){opening_station_field=field;1}else{0}
   }
  }
 };
 f64() presented_gpu_receipt=fn{
- if(!opening_frame_drawn){-1.0}else{
+ if(!opening_frame_drawn){opening_presented_station.retire();-1.0}else{
   i32 surface=sky.sky_device();
   i32 lost=io.call0(surface,"isContextLost");i32 error=io.call0(surface,"getError");
   bool clean=lost==2&&error>1&&io.numeric(error)==0.0;
   io.release(error);io.release(lost);opening_frame_verified=clean;
+  if(clean){opening_presented_station.commit(sky.sky_canvas(),surface,opening_station_field);}
+  else{opening_presented_station.retire();};
   if(clean){1.0}else{-1.0}
  }
 };
