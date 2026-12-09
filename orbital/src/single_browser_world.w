@@ -554,6 +554,7 @@ i32(i32,f64,f64) opening_pointer_select_visible=fn(event,x,y){
 input_router=namespace orbital "single_browser_opening_input_router.w";
 pointer_effects=namespace orbital "single_browser_pointer_presentation_effects.w";
 frame_quality=namespace orbital "single_browser_frame_quality.w";
+lifecycle_menu=namespace orbital "single_browser_lifecycle_menu_presentation.w";
 # SOURCE: Non-lock receipts in the application's existing event lease. The
 # SOURCE: multiplexed import stays uninstalled while lock-specific legs are absent.
 i32(i32,i32,i32,f64,f64) opening_safe_pointer_output=fn(event,operation,word,x,y){
@@ -563,7 +564,7 @@ i32(i32,i32,i32,f64,f64) opening_safe_pointer_output=fn(event,operation,word,x,y
   i32 answer=-1;
   if(operation==0&&(word==0||word==1)){opening_menu_events.effect(word);answer=1;};
   if(operation==1){answer=pointer_effects.gesture(state.session,word,x,y);};
-  if(operation==2){answer=pointer_effects.lens(state,word,x);};
+  if(operation==2){answer=pointer_effects.lens(state,word,x,1);};
   if(operation==4){answer=pointer_effects.coast(state,word,x,y);};
   if(operation==5){
    i32 available=io.call2(state.pointer_policy,"fixture_effect",io.scalar(state.active),io.scalar(state.playing));
@@ -639,6 +640,17 @@ f64(i32) opening_lifecycle_fact=fn(lane){
 unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
  if(op==22||op==36||op==48||op==51){
   if(opening_lifecycle_document_settings(op,a,b,c)!=1){probe_exit(87);};
+ }else{if(op==8||op==9||op==31||op==32){
+  i32 menu=opening_components.initialized(3);i32 selector=opening_selector.runtime_exports();
+  i32 accepted=if(op==8){lifecycle_menu.hide_zoom(menu)}
+  else{if(op==32){lifecycle_menu.announce(menu,a,b)}else{
+   input_router.FlightInput state=input_router.interpret(opening_session.flight_exports(),menu,
+    opening_components.initialized(7),opening_components.initialized(1),engine.prepared_exports());
+   if(op==9&&a>=0.0&&a<=3.0&&(c==0.0||c==1.0)){pointer_effects.lens(state,core.float_to_sint_trunc<i32>(a),b,core.float_to_sint_trunc<i32>(c))}
+   else{if(op==31&&a>=21.0&&a<=24.0){lifecycle_menu.focus_panel(state,selector,core.float_to_sint_trunc<i32>(a))}
+   else{0}}
+  }};
+  if(accepted!=1){probe_exit(87);};
  }else{if(op==3){
   if(audio.reset()!=1){probe_exit(87);};
  }else{if(op==6){
@@ -651,7 +663,7 @@ unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
   if(opening_phase.reflect(opening_session.flight_exports(),opening_components.initialized(3))!=1){probe_exit(87);};
  }else{if(op==13||op==19||op==21||op==25||op==30||op==47||op==49){
   if(opening_dom_effects.perform(op,a)!=1){probe_exit(87);};
- }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};};};};};};};
+ }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};};};};};};};};
 };
 i32(i32) opening_frame_fact=fn(lane){
  if(opening_selector.runtime_exports()>1&&(lane==1||lane==6)){opening_browser_facts.frame(lane)}

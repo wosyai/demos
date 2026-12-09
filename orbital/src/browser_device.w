@@ -60,6 +60,10 @@ i32(i32,std.utf8,Arg,Arg,Arg,Arg,Arg,Arg,Arg) call7=fn(target,key,a0,a1,a2,a3,a4
  f64[14] row=[a0.tag,a0.value,a1.tag,a1.value,a2.tag,a2.value,a3.tag,a3.value,a4.tag,a4.value,a5.tag,a5.value,a6.tag,a6.value];
  unsafe{port.call(target,key.data,core.int_trunc<i32>(key.length),core.pointer_cast<*?u8>(&?row[0]),7)}
 };
+i32(i32,std.utf8,Arg,Arg,Arg,Arg,Arg,Arg,Arg,Arg) call8=fn(target,key,a0,a1,a2,a3,a4,a5,a6,a7){
+ f64[16] row=[a0.tag,a0.value,a1.tag,a1.value,a2.tag,a2.value,a3.tag,a3.value,a4.tag,a4.value,a5.tag,a5.value,a6.tag,a6.value,a7.tag,a7.value];
+ unsafe{port.call(target,key.data,core.int_trunc<i32>(key.length),core.pointer_cast<*?u8>(&?row[0]),8)}
+};
 i32(i32,std.utf8,Arg,Arg,Arg,Arg,Arg,Arg,Arg,Arg,Arg) call9=fn(target,key,a0,a1,a2,a3,a4,a5,a6,a7,a8){
  f64[18] row=[a0.tag,a0.value,a1.tag,a1.value,a2.tag,a2.value,a3.tag,a3.value,a4.tag,a4.value,a5.tag,a5.value,a6.tag,a6.value,a7.tag,a7.value,a8.tag,a8.value];
  unsafe{port.call(target,key.data,core.int_trunc<i32>(key.length),core.pointer_cast<*?u8>(&?row[0]),9)}

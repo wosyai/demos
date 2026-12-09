@@ -10,7 +10,7 @@ const html=readFileSync(join(site,"index.html"),"utf8");
 for(const id of ["view","wosy-plaque-link","wosy-plaque-summary","wosy-start-action","wosy-controls-action","wosy-boot-announcement",
  "move-stick","elevation-stick","compact-help","equipment-prompt","objective","help","exercise","flight-speed","desktop-mouse-hint",
  "pause","menu","render-quality","intro","launch-settings","pause-settings","resume","pause-options","pause-controls","pause-back",
- "start","training","reentry","pause-suit-audio","coast"]){
+ "start","training","reentry","pause-suit-audio","coast","visor-zoom"]){
  assert.equal(html.split(`id="${id}"`).length,2,`unique authored ${id}`);
 }
 for(const id of ["start","training","reentry"])assert(html.includes(`<button id="${id}" type="button" disabled>`));
@@ -130,7 +130,7 @@ if(components.length===2)cases.push(["",1,true]);
 if(engine&&!preflight)cases.push(["",1,false,true]);
 for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
  const href="https://example.test/orbital/"+search;
- const elements=new Map(["wosy-application","wosy-entry-kicker","wosy-entry-title","wosy-entry-description","wosy-opening-status","error"].map(id=>[id,node()]));
+ const elements=new Map(["wosy-application","wosy-entry-kicker","wosy-entry-title","wosy-entry-description","wosy-opening-status","wosy-boot-announcement","error"].map(id=>[id,node()]));
  elements.set("wasm/session.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return sessionName;}});
  if(engine)elements.set("wasm/engine.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return engineName;}});
  if(pointerName)elements.set("wasm/pointer.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return pointerName;}});
@@ -494,6 +494,13 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
    await new Promise(resolve=>setImmediate(resolve));
   assert.equal(world.opening_component_status(slot),stage,resource);
   assert.equal(world.opening_component_engine(slot),missing?0:Number(Boolean(engine)),resource+" engine imports");
+  if(slot===3&&stage===7){
+   const announcement=elements.get("wosy-boot-announcement");
+   world.opening_lifecycle_effect(32,route,4,0,0);
+   assert.equal(announcement.textContent,route===1?"Helmet systems starting.":"");
+   world.opening_lifecycle_effect(32,route,5,0,0);
+   assert.equal(announcement.textContent,route===1?"Flight systems online.":"");
+  }
   if(pending){
    const expected=pending;
    assert.equal(world.opening_component_missing_count(slot),expected.length);

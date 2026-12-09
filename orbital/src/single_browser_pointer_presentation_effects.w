@@ -25,8 +25,8 @@ i32(router.FlightInput,i32,f64,f64) coast=fn(state,command,repeated,at){
   1
  }
 };
-i32(router.FlightInput,i32,f64) lens=fn(state,operation,delta){
- if(state.flight_engine<=1||state.menu<=1||!finite(delta)){0}else{
+i32(router.FlightInput,i32,f64,i32) lens=fn(state,operation,delta,notify){
+ if(state.flight_engine<=1||state.menu<=1||!finite(delta)||(notify!=0&&notify!=1)){0}else{
   i32 before=io.call2(state.flight_engine,"interface_lens",io.scalar(0.0),io.scalar(0.0));
   i32 result=io.call2(state.flight_engine,"interface_lens",io.scalar(integer(operation)),io.scalar(delta));
   f64 new_lens=io.numeric(result);f64 old_lens=io.numeric(before);io.release(result);io.release(before);
@@ -35,7 +35,7 @@ i32(router.FlightInput,i32,f64) lens=fn(state,operation,delta){
     presented.retire();
     if(menu.begin(state.menu)!=1){0}else{
      f64 mode=router.query_one(state.flight_engine,"camera_mode",0.0);
-     io.release(io.call5(state.menu,"zoom_document_flash",io.scalar(1.0),io.scalar(new_lens),io.scalar(state.live),
+     io.release(io.call5(state.menu,"zoom_document_flash",io.scalar(integer(notify)),io.scalar(new_lens),io.scalar(state.live),
       io.scalar(if(mode==0.0){1.0}else{0.0}),io.scalar(integer(browser.reduced_camera_motion()))));
      menu.finish()
     }

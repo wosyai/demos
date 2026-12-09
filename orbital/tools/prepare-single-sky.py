@@ -166,7 +166,14 @@ if args.opening_selector:
     authored_index = (root / "index.html").read_text(encoding="utf-8")
     opening_roles = authored_roles(authored_index, ("wosy-plaque-link", "wosy-plaque-summary",
         "wosy-start-action", "wosy-controls-action", "wosy-boot-announcement", "touch-controls",
-        "compact-help", "equipment-prompt", "exercise", "help", "desktop-mouse-hint", "menu", "pause", "coast"))
+        "compact-help", "equipment-prompt", "exercise", "help", "desktop-mouse-hint", "menu", "pause", "coast", "visor-zoom"))
+    authored_style = (root / "web/style.css").read_text(encoding="utf-8").splitlines()
+    zoom_status_style = [line for line in authored_style if line.startswith(("#visor-zoom{", "main[data-wosy-intro] #visor-zoom{",
+        "@media(pointer:coarse),(max-width:680px){#visor-zoom{"))]
+    if len(zoom_status_style) != 3:
+        raise ValueError("The existing zoom-status element requires its authored style")
+    (out / "zoom-status.css").write_text("\n".join(zoom_status_style) + "\n")
+    opening_entry += '<link rel="stylesheet" href="./zoom-status.css">'
     if not args.engine:
         opening_roles += authored_roles(authored_index, ("objective", "flight-speed"))
     if args.opening_mission:
