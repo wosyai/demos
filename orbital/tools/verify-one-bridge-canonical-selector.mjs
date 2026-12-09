@@ -94,7 +94,14 @@ for(const [search,route,menuUnavailable] of cases){
  const doc={URL:href,title:"Initial",hidden:false,documentElement:node(),getElementById(id){return elements.get(id)??null;},
   querySelector(name){assert.equal(name,"meta[data-wosy-select-opening]");return {getAttribute(){return artifact;}};}};
  const urls=[];
- const api={performance:{now(){return 1234.5}},matchMedia(){return {matches:true};},document:doc,location:{href},URL,WebAssembly,TextDecoder,String,Number,ArrayBuffer,JSON,
+ const wasmErrors=[];
+ const webAssembly={
+  compile:bytes=>WebAssembly.compile(bytes),
+  instantiate(module,imports){return WebAssembly.instantiate(module,imports).catch(error=>{wasmErrors.push(String(error));throw error;})},
+  Module:WebAssembly.Module,
+ };
+
+ const api={performance:{now(){return 1234.5}},matchMedia(){return {matches:true};},document:doc,location:{href},URL,WebAssembly:webAssembly,TextDecoder,String,Number,ArrayBuffer,JSON,
   fetch(url){
    urls.push(url);
    const bytes=new Map([[new URL(artifact,href).href,selector],[new URL(sessionName,href).href,session]]);
@@ -232,6 +239,23 @@ for(const [search,route,menuUnavailable] of cases){
  world.opening_pages_page(3,-1);
  assert.equal(world.opening_pages_read(3),-1);
  assert.equal(world.opening_pages_version(),2);
+ new Float64Array(world.memory.buffer,scratch,4).set([0,12.25,0,-4]);
+ const traceFrame=browser.list(scratch,2), traceValues=browser.list(scratch,2);
+ new Float64Array(world.memory.buffer,scratch,2).set([1,traceValues]);
+ const traceBanks=browser.list(scratch,1);
+ assert.equal(world.opening_trace_observations_begin(traceFrame,traceBanks),1);
+ assert.equal(world.opening_trace_observations_begin(traceFrame,traceBanks),0);
+ assert.equal(world.frame_present(0),1);
+ assert.equal(world.frame_lane(0),12.25);
+ assert.equal(world.frame_present(2),0);
+ assert.equal(world.opening_length(0),2);
+ assert.equal(world.opening_length(1),-1);
+ assert.equal(world.opening_present(0,0),1);
+ assert.equal(world.opening_value(0,1),-4);
+ assert.equal(world.opening_present(0,2),0);
+ world.opening_trace_observations_end();
+ assert.equal(world.frame_present(0),0);
+ browser.release(traceBanks);browser.release(traceValues);browser.release(traceFrame);
  browser.release(provider);
 
 
@@ -276,7 +300,7 @@ for(const [search,route,menuUnavailable] of cases){
  assert.equal(world.opening_handoff_pinned_session(0,0,0,0),-1);
  for(let i=0;i<200&&world.opening_session_state()!==2&&world.opening_session_state()>=0;i++)
   await new Promise(resolve=>setImmediate(resolve));
- assert.equal(world.opening_session_state(),2,search);
+ assert.equal(world.opening_session_state(),2,[search,...wasmErrors].join(" / "));
  assert.equal(world.opening_phase_receipt(),route===1?0:2);
  assert.equal(elements.get("render-quality").selectedIndex,route===1?0:1);
  assert.equal(world.opening_lifecycle_fact(2),route);

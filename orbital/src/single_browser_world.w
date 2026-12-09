@@ -273,6 +273,13 @@ i32() opening_bind_trace_provider=fn{
   io.release(port);io.release(owner);active
  }
 };
+i32(i32,i32) opening_trace_observations_begin=fn(frame,banks){opening_trace.begin_observations(frame,banks)};
+unit() opening_trace_observations_end=fn{opening_trace.end_observations();};
+i32(i32) frame_present=fn(lane){opening_trace.frame_present(lane)};
+f64(i32) frame_lane=fn(lane){opening_trace.frame_lane(lane)};
+i32(i32) opening_length=fn(bank){opening_trace.opening_length(bank)};
+i32(i32,i32) opening_present=fn(bank,lane){opening_trace.opening_present(bank,lane)};
+f64(i32,i32) opening_value=fn(bank,lane){opening_trace.opening_value(bank,lane)};
 i32(i32) opening_trace_attach=fn(session){opening_trace.attach(session)};
 i32() opening_trace_begin=fn{opening_trace.begin()};
 i32() opening_trace_take_fields=fn{opening_trace.take_fields()};

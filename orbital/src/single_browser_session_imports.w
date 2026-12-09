@@ -17,7 +17,7 @@ std.utf8[4] menu_names=[
  "coast_command","relay_asset_request","relay_asset_ready","relay_asset_native_receipt"
 ];
 std.utf8[3] relay_names=["relay_live_observed","apple_center","scene_plaque_dismissal"];
-std.utf8[3] trace_names=["bytes","opening_field","opening_done"];
+std.utf8[8] trace_names=["bytes","opening_field","opening_done","frame_present","frame_lane","opening_length","opening_present","opening_value"];
 
 bool(i32,i32,u64) engine_bind=fn(target,source,index){
  if(index==26){wasm.export_install(target,"camera_gesture_effects",source,"camera_gesture_effects")}else{
@@ -35,7 +35,7 @@ bool(i32,i32,u64) relay_bind=fn(target,source,index){
  }
 };
 bool(i32,i32,u64) trace_bind=fn(target,source,index){
- if(index==3){true}else{
+ if(index==8){true}else{
   wasm.export_install(target,trace_names[index],source,trace_names[index])&&trace_bind(target,source,index+1)
  }
 };

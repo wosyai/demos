@@ -2,6 +2,8 @@
 std=namespace std "bootstrap.w";
 io=namespace orbital "browser_device.w";
 text=namespace orbital "browser_cross_memory_text.w";
+rows=namespace orbital "single_browser_relay_hierarchy.w";
+types=extern wasm "browser" {i32(i32) kind;};
 view=extern wasm "browser" {i32(i32,i32,i32,i32,i32) buffer;};
 
 # SOURCE: Collect exactly the byte spans emitted by the canonical session.
@@ -21,6 +23,39 @@ i32(i32) attach=fn(session){
   if(view_handle<=1||codec<=1){io.release(codec);io.release(view_handle);0}
   else{memory=view_handle;decoder=codec;1}
  }
+};
+i32 frame_input=0;
+i32 opening_input=0;
+unit() end_observations=fn{
+ io.release(frame_input);io.release(opening_input);frame_input=0;opening_input=0;
+};
+i32(i32,i32) begin_observations=fn(frame,banks){
+ if(frame_input>1||opening_input>1||frame<=1||banks<=1){0}else{
+  frame_input=io.retain(frame);opening_input=io.retain(banks);1
+ }
+};
+i32(i32) frame_present=fn(lane){
+ i32 entry=rows.item(frame_input,lane);
+ i32 result=if(types.kind(entry)==2){1}else{0};io.release(entry);result
+};
+f64(i32) frame_lane=fn(lane){
+ i32 entry=rows.item(frame_input,lane);
+ f64 result=if(types.kind(entry)==2){io.numeric(entry)}else{0.0};io.release(entry);result
+};
+i32(i32) opening_length=fn(bank){
+ i32 group=rows.item(opening_input,bank);i32 length=if(group>1){io.get(group,"length")}else{0};
+ i32 result=if(types.kind(length)==2){core.float_to_sint_trunc<i32>(io.numeric(length))}else{-1};
+ io.release(length);io.release(group);result
+};
+i32(i32,i32) opening_present=fn(bank,lane){
+ i32 group=rows.item(opening_input,bank);i32 entry=rows.item(group,lane);
+ i32 form=types.kind(entry);i32 result=if(form==2||form==5||form==6){1}else{0};
+ io.release(entry);io.release(group);result
+};
+f64(i32,i32) opening_value=fn(bank,lane){
+ i32 group=rows.item(opening_input,bank);i32 entry=rows.item(group,lane);
+ i32 form=types.kind(entry);f64 result=if(form==2||form==5||form==6){io.numeric(entry)}else{0.0};
+ io.release(entry);io.release(group);result
 };
 i32() empty_list=fn{
  i32 list=io.list1(io.handle(0));io.release(io.call0(list,"pop"));list
