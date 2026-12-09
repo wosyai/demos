@@ -21,6 +21,13 @@ apollo_link=namespace orbital "single_browser_apollo_link.w";
 apollo_rig=namespace orbital "single_browser_apollo_rig.w";
 opening_query=namespace orbital "single_browser_opening_query.w";
 opening_link=namespace orbital "single_browser_opening_link.w";
+opening_imports=namespace orbital "single_browser_session_imports.w";
+i32(i32,i32,i32,i32,i32) opening_bind_application=fn(imports,flight_engine,flight_menu,flight_relay,trace){
+ if(opening_imports.bind_application(imports,flight_engine,flight_menu,flight_relay,trace)){1}else{0}
+};
+i32(i32,i32) opening_bind_lifecycle=fn(imports,provider){
+ if(opening_imports.bind_lifecycle(imports,provider)){1}else{0}
+};
 i32(i32,i32) session_query_length=fn(address,count){opening_query.session_length(address,count)};
 i32(i32,i32,i32) session_query_unit=fn(address,count,index){opening_query.session_unit(address,count,index)};
 i32(i32,i32) session_query_namespace=fn(imports,host_exports){opening_link.session_namespace(imports,host_exports)};
