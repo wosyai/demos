@@ -609,6 +609,15 @@ i32(i32,f64,f64) opening_lifecycle_flight_state=fn(op,a,b){
    f64 code=io.numeric(result);io.release(result);
    if(code==0.0||code==1.0||code==2.0){opening_redraw_pending=true;1}else{0}
   }
+ }else{if(op==23||(op==40&&(a==1.0||a==3.0))){
+  opening_redraw_pending=true;1
+ }else{if(op==40&&a==0.0){1
+ }else{if(op==37){
+  if(opening_renderer_live&&engine.engine_status()==2&&engine.prepared_exports()>1){1}else{0}
+ }else{if(op==42){
+  if(opening_session.flight_exports()>1&&pinned_flight_activity(3)==0.0&&pinned_flight_activity(0)==0.0){
+   opening_presented_station.retire();opening_redraw_pending=true;1
+  }else{0}
  }else{if(op==41){
   opening_presented_station.retire();opening_redraw_pending=true;1
  }else{if(op==12){
@@ -617,7 +626,7 @@ i32(i32,f64,f64) opening_lifecycle_flight_state=fn(op,a,b){
   input_router.FlightInput state=input_router.interpret(opening_session.flight_exports(),opening_components.initialized(3),
    opening_components.initialized(7),mission,engine.prepared_exports());
   if(op==10){opening_clear_input(state,1)}else{if(op==28){opening_clear_input(state,0)}else{0}}
- }}}
+ }}}}}}}
 };
 i32(i32,f64,f64,f64) opening_lifecycle_document_settings=fn(op,a,b,c){
  opening_dom_effects.perform_startup_settings(opening_selector.runtime_exports(),op,a,b,c)
@@ -662,7 +671,7 @@ f64(i32) opening_lifecycle_fact=fn(lane){
  }else{opening_lifecycle.lifecycle_fact(lane)}}}}}}
 };
 unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
- if(opening_selector.runtime_exports()>1&&(op==4||op==10||op==12||op==28||op==41)){
+ if(opening_selector.runtime_exports()>1&&(op==4||op==10||op==12||op==23||op==28||op==37||op==40||op==41||op==42)){
   if(opening_lifecycle_flight_state(op,a,b)!=1){probe_exit(87);};
  }else{if(op==22||op==36||op==48||op==51){
   if(opening_lifecycle_document_settings(op,a,b,c)!=1){probe_exit(87);};

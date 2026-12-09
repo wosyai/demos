@@ -449,6 +449,10 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
  assert.equal(world.opening_lifecycle_fact(0),0,"Flight Session has not marked input active");
  assert.equal(world.opening_frame_fact(0),0);
  world.opening_lifecycle_effect(12,0,0,0,0);
+ world.opening_lifecycle_effect(23,0,0,0,0);
+ world.opening_lifecycle_effect(40,0,0,0,0);
+ world.opening_lifecycle_effect(42,0,0,0,0);
+ assert.equal(world.opening_lifecycle_fact(0),0,"deactivation updates the actual Flight Session");
  world.opening_lifecycle_effect(41,0,0,0,0);
  assert.equal(world.opening_pointer_select_visible(0,100,120),0,
   "retirement does not make an unowned pointer action valid");
