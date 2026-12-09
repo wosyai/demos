@@ -52,7 +52,7 @@ const fullyLinkedMenu=new Set(["menu_flight_engine","menu_view","native_dom","me
 function remaining(slot,data){
  return WebAssembly.Module.imports(new WebAssembly.Module(data)).filter(row=>slot===3?
   !(fullyLinkedMenu.has(row.module)||row.module==="native_document"&&menuLinked.has(row.name)||
-    row.module==="menu_surface_view"&&row.name!=="motion_field"):
+    row.module==="menu_surface_view"&&row.name!=="motion_field"||row.module==="menu_ink_view"&&row.name!=="thumb"):
   !relayLinked.has(row.module)).map(row=>[row.module,row.name,row.kind]);
 }
 function reconcileMissing(port,world,slot,expected){
