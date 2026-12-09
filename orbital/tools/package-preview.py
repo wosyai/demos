@@ -250,9 +250,8 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     observed_wasm={PurePosixPath(key).stem for key in done if key.startswith('wasm/')}
     if expected_wasm!=observed_wasm:
         raise ValueError('WOSY build roles differ from the browser closure: '+repr(sorted(expected_wasm^observed_wasm)))
-    runtime_modules={key for key in done if key.endswith(('.js','.mjs','.cjs'))}
-    if runtime_modules!={'web/host.mjs','web/browser-boundary.mjs'}:
-        raise ValueError('Unexpected packaged JavaScript source closure: '+repr(sorted(runtime_modules)))
+    checks=run_path(str(root/'tools/package-artifact-integrity.py'))
+    checks['verify_browser_layout'](out,done,root,'legacy',entry_name)
     modules=[str(out/row['url']) for row in done.values() if row['url'].endswith('.mjs')]
     if modules:
         check=Path(__file__).resolve().with_name('verify-browser-bindings.cjs')

@@ -1,6 +1,7 @@
 """Validate the exact files proposed by an Orbital package, independent of layout."""
 from hashlib import sha256
 from pathlib import PurePosixPath
+from runpy import run_path
 
 
 def verify_artifacts(root, files):
@@ -23,3 +24,23 @@ def verify_artifacts(root, files):
     present = {path for path in root.rglob("*") if path.is_file() or path.is_symlink()}
     if present != claimed:
         raise ValueError("Final directory does not match the recorded artifact list")
+
+
+def verify_browser_layout(root, files, authored_root, layout, entry_name):
+    """Check the selected layout against the same bytes that were inventoried."""
+    script_ext = {".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx"}
+    scripts = {key for key, row in files.items()
+               if PurePosixPath(row["url"]).suffix.lower() in script_ext}
+    if layout == "legacy":
+        expected = {"web/host.mjs", "web/browser-boundary.mjs"}
+    elif layout == "one-bridge":
+        expected = {"browser.mjs"}
+        if entry_name != "index.html":
+            raise ValueError("Single bridge must use the inventory's startup document")
+    else:
+        raise ValueError(f"Unknown Orbital browser layout: {layout}")
+    if scripts != expected:
+        raise ValueError(f"Unexpected packaged JavaScript source closure: {sorted(scripts ^ expected)}")
+    if layout == "one-bridge":
+        check = run_path(str(authored_root / "tools/check-single-browser-runtime.py"))["verify"]
+        check(root, (authored_root / "platform/browser.mjs").resolve(strict=True))

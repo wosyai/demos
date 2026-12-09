@@ -170,11 +170,12 @@ void main() {
     color=vec4(""" + surface + """,1.);
 }
 """, encoding="utf-8")
-run_path(str(root / "tools/check-single-browser-runtime.py"))["verify"](out, bridge.resolve())
 # Use the release packager's layout-independent file integrity check, without
 # granting this local package a publication receipt or bypassing product gates.
 files = {}
 for path in sorted(out.iterdir()):
     data = path.read_bytes()
     files[path.name] = {"url": path.name, "bytes": len(data), "sha256": sha256(data).hexdigest()}
-run_path(str(root / "tools/package-artifact-integrity.py"))["verify_artifacts"](out, files)
+checks = run_path(str(root / "tools/package-artifact-integrity.py"))
+checks["verify_artifacts"](out, files)
+checks["verify_browser_layout"](out, files, root, "one-bridge", "index.html")
