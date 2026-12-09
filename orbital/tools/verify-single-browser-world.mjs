@@ -616,6 +616,27 @@ if(poseCheck){
  assert(measuredCarry>100,"normal physical cartridge carry uses the solved wrist");
  console.log("PASS physical limb solver:",legFrames,"integrated frames, boot motion",bootResponse.toFixed(3),"m, and",measuredCarry,"hand-bound coolant frames");
 }
+{
+ const keyboardOnly=environment(), simulation=await runBrowserModule(wasm,keyboardOnly.api);
+ await finish(simulation);
+ let frame=0;
+ const advance=()=>keyboardOnly.frameCallbacks.shift()(frame++*1000/60);
+ const key=(edge,code)=>keyboardOnly.listeners.get(edge)({code,preventDefault(){}});
+ const pose=()=>[0,1,2].map(lane=>simulation.world_state(lane));
+ const difference=(b,a)=>Math.hypot(...b.map((value,lane)=>value-a[lane]));
+ for(let i=0;i<3;i++)advance();
+ const initial=pose(), heading=simulation.world_state(3);
+ key("keydown","KeyA");for(let i=0;i<36;i++)advance();key("keyup","KeyA");
+ const left=simulation.world_state(3);
+ assert(Math.abs(left-heading)>.10,"A must rotate the camera");
+ assert(difference(pose(),initial)<.015,"A must not translate the astronaut");
+ key("keydown","KeyD");for(let i=0;i<36;i++)advance();key("keyup","KeyD");
+ assert((simulation.world_state(3)-left)*(left-heading)<0,"D rotates in the opposite direction");
+ assert(difference(pose(),initial)<.015,"D must not translate the astronaut");
+ key("keydown","KeyW");for(let i=0;i<36;i++)advance();key("keyup","KeyW");
+ assert(difference(pose(),initial)>.05,"W must translate instead of changing camera direction");
+ console.log("PASS isolated native keyboard: A/D rotate without translation; W thrusts");
+}
 const failure=environment("orbital-engine.wasm"),unavailable=await runBrowserModule(wasm,failure.api);
 await finish(unavailable);assert.equal(unavailable.world_ready(),-1);
 assert.equal(failure.frameCallbacks.length,1);
