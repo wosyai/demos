@@ -25,6 +25,7 @@ relay_gl=namespace orbital "single_browser_opening_relay_gl.w";
 # OWNERSHIP: Only the selector chooses route resources; this port never instantiates them.
 i32[2] state=[0,0];
 i32[2] compiled=[0,0];
+i32[2] active=[0,0];
 i32(u64) resource_slot=fn(lane){if(lane==0){3}else{11}};
 i32(i32,i32,u64) start=fn(selector,route,lane){
  if(lane>=2||selector<=1||route<0||route>1){0}else{
@@ -58,12 +59,25 @@ unit(i32,i32) event=fn(tag,value){
   }else{if(step==3&&state[lane]>=1&&state[lane]<=3){state[lane]=-1;};};};};
  };
 };
+unit(i32,i32) instance_event=fn(tag,value){
+ if(tag>=528&&tag<=531){
+  u64 lane=core.int_extend<u64>((tag-528)/2);
+  if(state[lane]==5){
+   if((tag-528)%2!=0){state[lane]=-1;}else{
+    i32 exports=wasm.exports(value);
+    i32 entry=if(exports>1){io.get(exports,"_start")}else{0};
+    if(entry<=1){io.release(exports);state[lane]=-1;}else{active[lane]=exports;state[lane]=6;};
+    io.release(entry);
+   };
+  };
+ };
+};
 i32(i32) status=fn(slot){
  if(slot==3){state[0]}else{if(slot==11){state[1]}else{-1}}
 };
 i32(i32) module=fn(slot){
- if(slot==3){if(state[0]==4){compiled[0]}else{0}}
- else{if(slot==11&&state[1]==4){compiled[1]}else{0}}
+ if(slot==3){if(state[0]>=4){compiled[0]}else{0}}
+ else{if(slot==11&&state[1]>=4){compiled[1]}else{0}}
 };
 # SOURCE: These provider names are the imports of the unchanged canonical modules.
 std.utf8[9] menu_engine=["hud_record_value","flight_record_value","network_status","entry_flow",
@@ -107,7 +121,16 @@ i32(i32,i32) bind_engine=fn(slot,engine){
    io.release(second);io.release(first);
    if(complete){
     i32 absent=contract.missing(module(slot),imports);
-    if(absent>1){engine_imports[lane]=imports;unresolved[lane]=absent;1}else{io.release(imports);0}
+    if(absent>1){
+     engine_imports[lane]=imports;unresolved[lane]=absent;
+     # SOURCE: A compiled module is not a live provider. Instantiate only the
+     # SOURCE: exact binary after every declared import has a real callable.
+     if(contract.size(absent)==0){
+      i32 tag=528+2*core.int_trunc<i32>(lane);
+      state[lane]=5;load.instantiate(compiled[lane],imports,tag,tag+1);
+     };
+     1
+    }else{io.release(imports);0}
    }else{io.release(imports);0}
   }
  }
@@ -124,5 +147,18 @@ i32(i32) missing_count=fn(slot){
  i32 deps=missing(slot);
  i32 count=contract.size(deps);
  io.release(deps);count
+};
+i32(i32) initialized=fn(slot){
+ if(slot==3){if(state[0]==7){active[0]}else{0}}
+ else{if(slot==11&&state[1]==7){active[1]}else{0}}
+};
+i32(i32) initialize=fn(slot){
+ if(slot!=3&&slot!=11){0}else{
+  u64 lane=if(slot==3){0}else{1};
+  if(state[lane]!=6||active[lane]<=1){0}else{
+   io.release(io.call0(active[lane],"_start"));
+   state[lane]=7;active[lane]
+  }
+ }
 };
 %%end
