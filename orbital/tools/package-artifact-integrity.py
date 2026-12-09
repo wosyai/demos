@@ -49,12 +49,12 @@ def verify_browser_layout(root, files, authored_root, layout, entry_name):
         check(root, (authored_root / "platform/browser.mjs").resolve(strict=True))
 
 
-def opening_resource_markup(files, resource_names):
+def opening_resource_urls(files, resource_names):
     """Expose selector names exclusively for pinned members of this inventory."""
     names = list(resource_names)
     if len(names) != len(set(names)):
         raise ValueError("Duplicate opening resource")
-    lines = []
+    urls = {}
     for logical in sorted(names):
         if not re.fullmatch(r"(?:assets|wasm|web/shaders)/[a-zA-Z0-9][a-zA-Z0-9_.-]*(?:/[a-zA-Z0-9][a-zA-Z0-9_.-]*)*", logical):
             raise ValueError(f"Invalid opening resource name: {logical}")
@@ -67,8 +67,18 @@ def opening_resource_markup(files, resource_names):
             raise ValueError(f"Invalid opening resource path: {logical}")
         if f".{digest[:16]}." not in name:
             raise ValueError(f"Opening resource URL is not content-addressed: {logical}")
-        lines.append(f'<meta id="{escape(logical, quote=True)}" data-wosy-resource="./{escape(name, quote=True)}">')
-    return "\n".join(lines)
+        url = f"./{name}"
+        if url in urls.values():
+            raise ValueError(f"Aliased opening resource URL: {logical}")
+        urls[logical] = url
+    return urls
+
+
+def opening_resource_markup(files, resource_names):
+    return "\n".join(
+        f'<meta id="{escape(logical, quote=True)}" data-wosy-resource="{escape(url, quote=True)}">'
+        for logical, url in opening_resource_urls(files, resource_names).items()
+    )
 
 
 class OpeningEntry(HTMLParser):
@@ -76,6 +86,7 @@ class OpeningEntry(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.ids = set()
         self.selectors = []
+        self.resources = {}
 
     def handle_starttag(self, tag, attrs):
         fields = dict(attrs)
@@ -90,6 +101,10 @@ class OpeningEntry(HTMLParser):
             if tag != "meta":
                 raise ValueError("Opening executable must be declared in a meta element")
             self.selectors.append(fields["data-wosy-select-opening"])
+        if "data-wosy-resource" in fields:
+            if tag != "meta" or "id" not in fields:
+                raise ValueError("Opening resource must be declared in a named meta element")
+            self.resources[fields["id"]] = fields["data-wosy-resource"]
 
 
 def opening_selector_url(files, logical):
@@ -103,7 +118,7 @@ def opening_selector_url(files, logical):
     return f"./{name}"
 
 
-def verify_opening_entry(markup, files, selector, document_ids):
+def verify_opening_entry(markup, files, selector, document_ids, resource_files=None, resource_names=()):
     """Confirm that the proposed HTML boots the exact pinned selector."""
     expected = opening_selector_url(files, selector)
     parsed = OpeningEntry()
@@ -114,3 +129,12 @@ def verify_opening_entry(markup, files, selector, document_ids):
     missing = sorted(set(document_ids) - parsed.ids)
     if missing:
         raise ValueError(f"Opening document roles missing: {missing}")
+    if resource_files is not None:
+        expected_resources = opening_resource_urls(resource_files, resource_names)
+        for logical in resource_names:
+            candidate = resource_files[logical]
+            inventoried = files.get(candidate["url"])
+            if candidate != inventoried:
+                raise ValueError(f"Opening resource differs from the final file inventory: {logical}")
+        if parsed.resources != expected_resources:
+            raise ValueError("Opening document resources must exactly match the pinned opening files")

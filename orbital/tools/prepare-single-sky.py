@@ -237,5 +237,6 @@ checks["verify_artifacts"](out, files)
 checks["verify_browser_layout"](out, files, root, "one-bridge", "index.html")
 if args.opening_selector:
     checks["verify_opening_entry"]((out / "index.html").read_text(encoding="utf-8"), files, selector_name, (
-        "wosy-application", "wosy-entry-kicker", "wosy-entry-title", "wosy-entry-description", "wosy-opening-status", "error", "view"
-    ))
+        "wosy-application", "wosy-entry-kicker", "wosy-entry-title", "wosy-entry-description", "wosy-opening-status", "error", "view", "intro", "render-quality", "launch-settings",
+        "pause-settings", "start", "training", "reentry"
+    ), pins, modules)
