@@ -47,7 +47,7 @@ function node(){
  return {attrs,textContent:"",setAttribute(name,value){attrs.set(name,value)},removeAttribute(name){attrs.delete(name)},getAttribute(name){return attrs.get(name)??null;}};
 }
 const menuLinked=new Set(["stage_text","stage_integer","present_text","text","hidden","disabled","select_node",
- "aria","has_attribute","erase_attribute","set_attribute","class_toggle","style_keyword","style_number","listen","timer_start","timer_cancel"]);
+ "aria","has_attribute","erase_attribute","set_attribute","class_toggle","style_keyword","style_number","listen","timer_start","timer_cancel","animation_available","animation_begin","animation_opacity","animation_play"]);
 const relayLinked=new Set(["native_draw_batch","apollo_hierarchy_input","apollo_palette_view","earth_residency_scene",
  "apollo_asset_buffer","native_numeric_record","native_json_fields","glb_material_browser","native_asset_spans","apollo_upload_graph",
  "relay_parts_scene","native_indexed_scene","debris_asset_buffer","apple_packed_browser","apple_asset_buffer","wasi_snapshot_preview1"]);
@@ -157,6 +157,22 @@ for(const [search,route,menuUnavailable] of cases){
  const artSize=browser.encode(out,scratch+128,256);
  assert.deepEqual(JSON.parse(new TextDecoder().decode(new Uint8Array(world.memory.buffer,scratch+128,artSize))),["O₂ ",[[4,1.125,2.25,3.5,4.75,5]]]);
  browser.release(out);browser.release(artJson);browser.release(artwork);
+ const completed=[];
+ const animationTarget=node();
+ animationTarget.getAnimations=()=>[{cancel(){completed.push("cancelled");}}];
+ animationTarget.animate=(frames,ms)=>completed.push([frames.map(({offset,opacity})=>[offset,opacity]),ms]);
+ elements.set("animation-fixture",animationTarget);
+ const openingName=new TextEncoder().encode("animation-fixture");
+ new Uint8Array(world.memory.buffer).set(openingName,scratch);
+ assert.equal(world.opening_menu_document_begin(provider),1);
+ assert.equal(world.opening_menu_animation_available(scratch,openingName.length),1);
+ world.opening_menu_animation_begin(scratch,openingName.length);
+ world.opening_menu_animation_opacity(0,1);
+ world.opening_menu_animation_opacity(1,0);
+ world.opening_menu_animation_play(250);
+ assert.equal(world.opening_menu_document_finish(),1);
+ assert.deepEqual(completed,["cancelled",[[[0,1],[1,0]],250]]);
+ elements.delete("animation-fixture");
  browser.release(provider);
 
 
