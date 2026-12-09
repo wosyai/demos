@@ -340,6 +340,24 @@ def check_one_bridge_opening(root, site):
     return result.returncode
 
 
+def verify_one_bridge_candidate(root, site):
+    """Bind both local gates to one inventory, without creating a release receipt."""
+    root = root.resolve(strict=True)
+    site = site.resolve(strict=True)
+    initial = opening_inventory(site)
+    verify_artifacts = run_path(str(root / "tools/package-artifact-integrity.py"))["verify_artifacts"]
+    identity = sha(json.dumps(initial, sort_keys=True, separators=(",", ":")).encode())
+    try:
+        if check_one_bridge_opening(root, site) != 0:
+            raise ValueError("Opening preflight rejected the local product candidate")
+        verify_artifacts(site, initial)
+        run_path(str(root / "tools/verify-one-bridge-product.py"))["verify"](site, root / "tools")
+    finally:
+        verify_artifacts(site, initial)
+    print(f"Local checks passed for package inventory SHA256: {identity}")
+    print("NOT QUALIFIED: no full flight/visor acceptance, release receipt or publication.")
+
+
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     s=p.add_subparsers(dest='action',required=True)
@@ -351,7 +369,13 @@ if __name__=='__main__':
     local=s.add_parser("stage-one-bridge-opening", help="exact local candidate, never a publication receipt")
     for arg in ("root", "site"):
         local.add_argument(arg, type=Path)
+    qualify=s.add_parser("verify-one-bridge-candidate", help="check both local gates on identical bytes; never publishes")
+    for arg in ("root", "site"):
+        qualify.add_argument(arg, type=Path)
     a=p.parse_args()
+    if a.action == "verify-one-bridge-candidate":
+        verify_one_bridge_candidate(a.root, a.site)
+        raise SystemExit(0)
     if a.action == 'check-one-bridge-opening':
         raise SystemExit(check_one_bridge_opening(a.root, a.site))
     if a.action == "stage-one-bridge-opening":

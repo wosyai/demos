@@ -39,6 +39,13 @@ candidate. From the existing local WOSY builds, stage its exact native package:
     python3 tools/package-preview.py stage-one-bridge-opening . /tmp/orbital-one-bridge
     python3 -m http.server --bind 127.0.0.1 --directory /tmp/orbital-one-bridge 8765
 
+To run both local checks against the same immutable inventory:
+
+    python3 tools/package-preview.py verify-one-bridge-candidate . /tmp/orbital-one-bridge
+
+This command verifies inventory identity across both checks; it does not qualify
+the full opening or visor and does not issue a publication receipt.
+
 The staging command checks the package using `check-one-bridge-opening` before
 making it available to test, prints the package inventory digest and never
 writes a publication receipt. It does not certify browser input, the full
