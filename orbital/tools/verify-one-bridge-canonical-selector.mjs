@@ -50,7 +50,7 @@ function node(){
  return {attrs,textContent:"",setAttribute(name,value){attrs.set(name,value)},removeAttribute(name){attrs.delete(name)},getAttribute(name){return attrs.get(name)??null;}};
 }
 const menuLinked=new Set(["stage_text","stage_integer","present_text","text","hidden","disabled","select_node",
- "aria","has_attribute","erase_attribute","set_attribute","class_toggle","style_keyword","style_number","listen","timer_start","timer_cancel","animation_available","animation_begin","animation_opacity","animation_play","keyboard_length","keyboard_unit","keyboard_flags","focus_matches"]);
+ "aria","has_attribute","erase_attribute","set_attribute","class_toggle","style_keyword","style_number","listen","timer_start","timer_cancel","animation_available","animation_begin","animation_opacity","animation_play","keyboard_length","keyboard_unit","keyboard_flags","focus_matches","listen_global","listen_options","listen_global_options","event_effect"]);
 const relayLinked=new Set(["native_draw_batch","apollo_hierarchy_input","apollo_palette_view","earth_residency_scene",
  "apollo_asset_buffer","native_numeric_record","native_json_fields","glb_material_browser","native_asset_spans","apollo_upload_graph",
  "relay_parts_scene","native_indexed_scene","native_texture_transaction","apollo_equipment_view","relay_parts_view","debris_asset_buffer","apple_packed_browser","apple_asset_buffer","wasi_snapshot_preview1"]);
@@ -275,6 +275,33 @@ for(const [search,route,menuUnavailable] of cases){
  assert.equal(world.opening_pages_begin_request(provider),1);
  world.opening_pages_launch(3,251,scratch,tile.length);
  assert.equal(world.opening_pages_finish_request(),0,"reject mismatched tile ID before any fetch");
+ const inputOwner=browser.root(0), activeListeners=new Map();
+ let observedEvents=0;
+ doc.opening_input_event=()=>{++observedEvents;};
+ doc.addEventListener=(name,callback,options)=>activeListeners.set(name,{callback,options});
+ doc.removeEventListener=(name,callback,options)=>{
+  assert.equal(activeListeners.get(name)?.callback,callback);
+  assert.equal(activeListeners.get(name)?.options,options);
+  activeListeners.delete(name);
+ };
+ const keydown=new TextEncoder().encode("keydown");
+ new Uint8Array(world.memory.buffer).set(keydown,scratch);
+ assert.equal(world.opening_menu_event_begin(provider,inputOwner,0),1);
+ world.opening_menu_event_listen_global_options(1,0,1,scratch,keydown.length,3);
+ assert.equal(world.opening_menu_event_finish(),1);
+ assert.equal(activeListeners.get("keydown").options.capture,true);
+ assert.equal(activeListeners.get("keydown").options.passive,false);
+ assert.equal(world.opening_menu_event_begin(provider,inputOwner,0),0,"duplicate registration group");
+ activeListeners.get("keydown").callback({isTrusted:true,code:"KeyW"});
+ assert.equal(observedEvents,0,"no dispatch while the full startup gate is closed");
+ world.opening_menu_event_clear();
+ assert.equal(activeListeners.size,0);
+ assert.equal(world.opening_menu_event_begin(provider,inputOwner,0),1);
+ world.opening_menu_event_listen_global(1,0,1,scratch,keydown.length);
+ world.opening_menu_event_listen_global(9,0,1,scratch,keydown.length);
+ assert.equal(world.opening_menu_event_finish(),0);
+ assert.equal(activeListeners.size,0,"a rejected group rolls back its real listeners");
+ browser.release(inputOwner);
  browser.release(provider);
 
 
@@ -333,7 +360,6 @@ for(const [search,route,menuUnavailable] of cases){
  assert.equal(world.opening_native_ready(),0,"a pre-ready exercise click cannot dispatch");
  assert.equal(world.opening_selected_options()&1,route);
  assert.equal(world.opening_trace_begin(),1,"the real session memory supplied the trace provider");
- assert.equal(world.opening_deferred_complete(),0);
  assert.equal(world.opening_native_ready(),0);
  if(engine){
   for(let i=0;i<200&&world.opening_pinned_engine_status()!==4&&world.opening_pinned_engine_status()>=0;i++)
@@ -359,6 +385,8 @@ for(const [search,route,menuUnavailable] of cases){
    if(preflight&&!missingByComponent.has(slot))missingByComponent.set(slot,expected.map(([ns,name])=>ns+"."+name));
   }else{assert.equal(world.opening_component_missing_count(slot),-1);}
  }
+ const attached=Boolean(engine)&&!menuUnavailable&&components.length===2&&components.every(([slot])=>world.opening_component_status(slot)===7);
+ assert.equal(world.opening_deferred_complete(),Number(attached),"deferred session readiness follows real initialized providers");
  assert.deepEqual(urls,expected);
  assert.equal(world.opening_menu_ink_thumb_begin(),1);
  assert.equal(world.opening_menu_ink_thumb_begin(),0,"nested geometry scopes are rejected");
@@ -371,7 +399,7 @@ for(const [search,route,menuUnavailable] of cases){
  assert.equal(world.opening_menu_ink_thumb_point(0),0);
  assert.equal(world.opening_menu_ink_thumb_begin(),1);
  assert.equal(world.opening_menu_ink_thumb_finish(),0,"next lease clears the prior output");
- assert.equal(world.opening_native_ready(),0,"compiled modules have not been linked and must not enable flight");
+ assert.equal(world.opening_native_ready(),0,"initialized engines alone must not enable unregistered flight controls");
  if(route===0)assert.equal(doc.title,"Orbital / Kestrel Station");
  else {
   assert.equal(doc.documentElement.attrs.get("data-wosy-opening"),menuUnavailable?"error":"loading");

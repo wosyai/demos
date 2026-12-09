@@ -133,6 +133,14 @@ opening_menu_document=namespace orbital "single_browser_opening_menu_document.w"
 opening_menu_surface=namespace orbital "single_browser_opening_menu_surface.w";
 opening_menu_observation=namespace orbital "single_browser_opening_menu_observation.w";
 opening_menu_ink=namespace orbital "single_browser_opening_menu_ink.w";
+opening_menu_events=namespace orbital "single_browser_opening_menu_events.w";
+i32(i32,i32,i32) opening_menu_event_begin=fn(menu,consumer,route){opening_menu_events.begin(menu,consumer,route)};
+i32() opening_menu_event_finish=fn{opening_menu_events.finish()};
+unit() opening_menu_event_clear=fn{opening_menu_events.clear();};
+unit(i32,i32,i32,i32,i32,i32,i32) opening_menu_event_listen_options=fn(slot,op,p,n,at,count,flags){opening_menu_events.local(slot,op,p,n,at,count,flags);};
+unit(i32,i32,i32,i32,i32) opening_menu_event_listen_global=fn(scope,slot,op,address,count){opening_menu_events.global(scope,slot,op,address,count);};
+unit(i32,i32,i32,i32,i32,i32) opening_menu_event_listen_global_options=fn(scope,slot,op,address,count,flags){opening_menu_events.global_options(scope,slot,op,address,count,flags);};
+unit(i32) opening_menu_event_effect=fn(op){opening_menu_events.effect(op);};
 opening_menu_keyboard=namespace orbital "single_browser_opening_keyboard_facts.w";
 i32(i32,i32) opening_menu_keyboard_begin=fn(module,event){opening_menu_keyboard.begin(module,event)};
 unit() opening_menu_keyboard_end=fn{opening_menu_keyboard.end();};
@@ -351,7 +359,7 @@ f64(i32,i32) opening_menu_surface_motion_field=fn(stick,lane){opening_menu_surfa
 i32 opening_startup_phase=0;
 bool() opening_startup_inputs=fn{
  opening_session.state()==2&&opening_initial_phase>=0&&opening_deferred.complete()==1&&opening_lifecycle.available()&&
- opening_actions.registered()==3&&opening_menu_surface.has_motion()&&opening_components.missing_count(3)==0&&opening_components.missing_count(11)==0&&
+ opening_actions.registered()==3&&opening_menu_surface.has_motion()&&opening_menu_events.ready()&&opening_components.missing_count(3)==0&&opening_components.missing_count(11)==0&&
  opening_components.initialized(3)>1&&opening_components.initialized(11)>1
 };
 unit() opening_finish_startup=fn{
@@ -640,6 +648,7 @@ unit(i32,i32) browser_event=fn(event,value){
   if(event==4&&engine.prepared_exports()>1){opening_deferred.attach(0,engine.prepared_exports());opening_link_component_engine();};
  };};};};};};};};};};};};};};};};};};};};};
  };
+ if(event>=600&&event<664&&opening_native_ready()==1){opening_menu_events.event(event,value);};
  if(opening_selector.state()!=0){opening_check_error();opening_finish_startup();};
 };
 i32(f64,f64,f64) world_sky=fn(yaw,pitch,field){sky.sky_draw(yaw,pitch,field)};
