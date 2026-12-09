@@ -35,6 +35,13 @@ opening_asset=namespace orbital "single_browser_relay_asset_spans.w";
 opening_upload=namespace orbital "single_browser_relay_upload_graph.w";
 opening_apple_geometry=namespace orbital "single_browser_relay_apple_geometry.w";
 opening_stock=namespace orbital "single_browser_relay_stock_asset.w";
+i32(f64,f64,f64) opening_indexed_scene_begin=fn(w,h,p){relay.begin_indexed(w,h,p)};
+i32() opening_indexed_scene_end=fn{relay.end_indexed()};
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) opening_indexed_scene_submit=fn(i,x,y,z,r,s,a,b,c,d,e,f,g,h,j){
+ relay.indexed(i,x,y,z,r,s,a,b,c,d,e,f,g,h,j);
+};
+i32(i32,i32) opening_indexed_scene_bind=fn(imports,owner){if(relay.bind_indexed(imports,owner)){1}else{0}};
+
 i32(i32) opening_stock_begin=fn(context){opening_stock.begin(context)};
 i32() opening_stock_end=fn{opening_stock.end()};
 i32(i32) opening_stock_word=fn(i){opening_stock.word(i)};

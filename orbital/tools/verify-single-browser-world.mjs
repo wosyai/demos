@@ -157,6 +157,22 @@ for(let i=0;i<150&&app.world_cargo_status()===1;i++)await new Promise(resolve=>s
 assert.equal(app.world_cargo_status(),2,JSON.stringify(live.effects.filter(([tag])=>tag==="instantiate-error")));
 for(let i=0;i<150&&app.world_debris_status()===1;i++)await new Promise(resolve=>setTimeout(resolve,1));
 assert.equal(app.world_debris_status(),2,JSON.stringify(live.effects.filter(([tag])=>tag==="instantiate-error")));
+{
+ const start=live.effects.length;
+ assert.equal(app.opening_indexed_scene_begin(384,720,0.82),1);
+ app.opening_indexed_scene_submit(1,12,2,3,1,0.24,1,0,0,0,1,0,0,0,-1);
+ assert.equal(app.opening_indexed_scene_end(),1);
+ const effects=live.effects.slice(start);
+ assert(effects.some(([name,...basis])=>name==="bodyAxes"&&basis.join(",")==="1,0,0,0,1,0,0,0,-1"));
+ assert(effects.some(([name,mode,count,format])=>name==="indexed-draw"&&mode===4&&count===1404&&format===5123));
+ assert.equal(app.opening_indexed_scene_begin(384,720,0.82),1);
+ const prior=live.effects.length;
+ app.opening_indexed_scene_submit(8,12,2,3,1,0.24,1,0,0,0,1,0,0,0,1);
+ assert.equal(app.opening_indexed_scene_end(),-1);
+ assert(!live.effects.slice(prior).some(([name])=>name==="indexed-draw"));
+ live.effects.splice(start);
+ console.log("PASS canonical Relay indexed submissions preserve their complete pose on the original validated mesh");
+}
 for(let i=0;i<150&&app.world_mission_status()===1;i++)await new Promise(resolve=>setTimeout(resolve,1));
 assert.equal(app.world_mission_status(),2,JSON.stringify(live.effects.filter(([tag])=>tag==="instantiate-error")));
 const relayMeshUploads=live.effects.filter(([tag,target,n,bytes])=>tag==="GPU"&&bytes?.byteLength===126712).map(([,target,n])=>[target,n]);

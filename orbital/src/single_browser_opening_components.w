@@ -14,6 +14,7 @@ relay_graph=namespace orbital "single_browser_relay_upload_graph.w";
 relay_debris_mesh=namespace orbital "single_browser_debris_meshes.w";
 relay_apple_geometry=namespace orbital "single_browser_relay_apple_geometry.w";
 relay_stock=namespace orbital "single_browser_relay_stock_asset.w";
+relay_render=namespace orbital "single_browser_relay_debris.w";
 # SOURCE: Canonical Menu and Relay modules must be compiled before linking the runtime providers.
 # OWNERSHIP: Only the selector chooses route resources; this port never instantiates them.
 i32[2] state=[0,0];
@@ -87,10 +88,12 @@ i32(i32,i32) bind_engine=fn(slot,engine){
     io.release(owner);linked
    }else{
     i32 owner=io.root(18);
-    bool linked=link_exports(first,engine,1,0)&&link_exports(second,engine,2,0)&&
+    i32 wasi=wasm.import_object();
+    bool linked=wasm.export_install(wasi,"proc_exit",owner,"probe_exit")&&wasm.namespace_install(imports,"wasi_snapshot_preview1",wasi)&&
+     link_exports(first,engine,1,0)&&link_exports(second,engine,2,0)&&
      wasm.namespace_install(imports,"earth_residency_scene",first)&&wasm.namespace_install(imports,"relay_parts_scene",second)&&
-     relay_json.bind(imports,owner)&&relay_hierarchy.bind(imports,owner)&&relay_palette.bind(imports,owner)&&relay_apple_batch.bind(imports,owner)&&relay_asset_spans.bind(imports,owner)&&relay_graph.bind(imports,owner)&&relay_debris_mesh.bind(imports,owner)&&relay_apple_geometry.bind(imports,owner)&&relay_stock.bind(imports,owner);
-    io.release(owner);linked
+     relay_json.bind(imports,owner)&&relay_hierarchy.bind(imports,owner)&&relay_palette.bind(imports,owner)&&relay_apple_batch.bind(imports,owner)&&relay_asset_spans.bind(imports,owner)&&relay_graph.bind(imports,owner)&&relay_debris_mesh.bind(imports,owner)&&relay_apple_geometry.bind(imports,owner)&&relay_stock.bind(imports,owner)&&relay_render.bind_indexed(imports,owner);
+    io.release(wasi);io.release(owner);linked
    };
    io.release(second);io.release(first);
    if(complete){engine_imports[lane]=imports;1}else{io.release(imports);0}

@@ -84,9 +84,7 @@ f64(i32,i32,i32) field=fn(exports,index,lane){
  i32 response=io.call2(exports,"field_prop",io.scalar(core.sint_to_float<f64>(index)),io.scalar(core.sint_to_float<f64>(lane)));
  f64 value=io.numeric(response);io.release(response);value
 };
-unit(Body,f64,f64,f64) render=fn(body,width,height,projection){
- f32[9] orientation=[narrow(body.ax),narrow(body.ay),narrow(body.az),narrow(body.bx),narrow(body.by),narrow(body.bz),
-  narrow(body.ay*body.bz-body.az*body.by),narrow(body.az*body.bx-body.ax*body.bz),narrow(body.ax*body.by-body.ay*body.bx)];
+unit(Body,f32[9],f64,f64,f64) render_pose=fn(body,orientation,width,height,projection){
  gpu.uniform3f(device,uniform[0],body.x,body.y,body.z);
  # OWNERSHIP: WebGL reads the pose from this typed row in one synchronous call.
  i32 axes=unsafe{view.buffer(4,core.pointer_cast<*?u8>(&?orientation[0]),9,0,0)};
@@ -100,6 +98,53 @@ unit(Body,f64,f64,f64) render=fn(body,width,height,projection){
  gpu.uniform3f(device,uniform[7],0.4817131,0.3512492,0.8028552);
  gpu.uniform1i(device,uniform[8],if(body.reachable){1.0}else{0.0});
  mesh.draw(core.float_to_sint_trunc<i32>(body.id));
+};
+unit(Body,f64,f64,f64) render=fn(body,width,height,projection){
+ f32[9] orientation=[narrow(body.ax),narrow(body.ay),narrow(body.az),narrow(body.bx),narrow(body.by),narrow(body.bz),
+  narrow(body.ay*body.bz-body.az*body.by),narrow(body.az*body.bx-body.ax*body.bz),narrow(body.ax*body.by-body.ay*body.bx)];
+ render_pose(body,orientation,width,height,projection);
+};
+# SOURCE: A canonical Relay indexed scene writes to this same checked renderer.
+# OWNERSHIP: An explicitly scoped frame is required before any GPU operation.
+bool native_frame=false;
+bool native_failed=false;
+i32 native_submitted=0;
+f64 native_width=0.0;
+f64 native_height=0.0;
+f64 native_projection=0.0;
+bool(f64) finite=fn(value){value-value==0.0};
+i32(f64,f64,f64) begin_indexed=fn(width,height,projection){
+ if(stage!=2||native_frame||!finite(width)||!finite(height)||!finite(projection)||width<=0.0||height<=0.0||projection<=0.0){0}else{
+  native_width=width;native_height=height;native_projection=projection;
+  native_frame=true;native_failed=false;native_submitted=0;
+  gpu.state(device,2929.0,true);gpu.activate(device,program);1
+ }
+};
+i32() end_indexed=fn{
+ if(!native_frame){-1}else{
+  gpu.state(device,2929.0,false);native_frame=false;
+  if(native_failed){-1}else{native_submitted}
+ }
+};
+unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) indexed=fn(id,x,y,z,reach,radius,ax,ay,az,bx,by,bz,cx,cy,cz){
+ if(native_frame&&!native_failed){
+  bool valid=id>=1.0&&id<=7.0&&core.sint_to_float<f64>(core.float_to_sint_trunc<i32>(id))==id&&
+   finite(x)&&finite(y)&&finite(z)&&finite(reach)&&finite(radius)&&radius>0.0&&
+   finite(ax)&&finite(ay)&&finite(az)&&finite(bx)&&finite(by)&&finite(bz)&&finite(cx)&&finite(cy)&&finite(cz);
+  if(valid){
+   Body body={.id=id;.x=x;.y=y;.z=z;.ax=ax;.ay=ay;.az=az;.bx=bx;.by=by;.bz=bz;.radius=radius;.reachable=reach!=0.0;};
+   f32[9] basis=[narrow(ax),narrow(ay),narrow(az),narrow(bx),narrow(by),narrow(bz),narrow(cx),narrow(cy),narrow(cz)];
+   render_pose(body,basis,native_width,native_height,native_projection);native_submitted=native_submitted+1;
+  }else{native_failed=true;};
+ };
+};
+bool(i32,i32) bind_indexed=fn(imports,owner){
+ if(imports<=1||owner<=1){false}else{
+  i32 port=wasm.import_object();
+  bool linked=wasm.export_install(port,"submit",owner,"opening_indexed_scene_submit")&&
+   wasm.namespace_install(imports,"native_indexed_scene",port);
+  io.release(port);linked
+ }
 };
 unit(i32,i32,f64,f64,f64,f64) render_field=fn(exports,index,focused,width,height,projection){
  if(index<12){
