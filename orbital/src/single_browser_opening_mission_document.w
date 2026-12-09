@@ -11,6 +11,13 @@ std.utf8[5] row_ids=["mission-section","mission-objective","mission-help","missi
 i32[5] entries=[0,0,0,0,0];
 i32 memory=0;i32 decoder=0;i32 producer=0;i32 selected=-1;i32 seen=0;
 bool bad=false;bool resolving_prompt=false;
+bool touch=false;i32 touch_seen=0;i32 touch_hidden=0;
+i32[2] touch_labels=[0,0];
+i32 touch_start=-1;i32 touch_count=0;i32 touch_offset=0;
+std.utf8[3] touch_ids=["network-touch-primary","network-touch-secondary","network-touch"];
+i32(i32) begin_touch=fn(module){
+ if(begin(module)!=1){0}else{touch=true;touch_seen=0;touch_hidden=0;touch_start=-1;1}
+};
 i32(i32) begin=fn(module){
  if(memory>1||module<=1){0}else{
   i32 clock=io.get(module,"memory");i32 codec=memory_text.decoder();
@@ -35,36 +42,75 @@ i32(i32,i32) touch_node=fn(start,count){
 };
 unit(i32) choose=fn(line){
  if(memory>1&&!bad){
-  if(line<0||line>=5||(seen&(1<<line))!=0){bad=true;}
+  if(touch||line<0||line>=5||(seen&(1<<line))!=0){bad=true;}
   else{selected=line;seen=seen|(1<<line);entries[core.int_extend<u64>(line)]=io.string("");};
  };
 };
 unit(i32,i32,i32) chunk=fn(start,count,offset){
  if(memory>1&&!bad){
-  if(selected<0||selected>=5){bad=true;}else{
+  if(touch){
+   if(touch_start>=0||start<0||count<=0||offset<0){bad=true;}
+   else{touch_start=start;touch_count=count;touch_offset=offset;};
+  }else{if(selected<0||selected>=5){bad=true;}else{
    u64 lane=core.int_extend<u64>(selected);
    i32 v=read(start,count,offset);i32 maker=io.root(25);
    i32 box=if(v>1&&maker>1&&io.utf8_length(entries[lane])+io.utf8_length(v)<=16384){io.construct1(maker,io.handle(entries[lane]))}else{0};
    i32 joined=if(box>1){io.call1(box,"concat",io.handle(v))}else{0};
    if(joined<=1){bad=true;}else{io.release(entries[lane]);entries[lane]=joined;};
    io.release(box);io.release(maker);io.release(v);
-  };
+  };};
  };
 };
 unit(i32,i32) copy=fn(start,count){chunk(start,count,0);};
+i32(i32,i32) touch_lane=fn(element,lane){
+ if(element<=1||lane>=3){-1}else{
+  i32 expected=named(touch_ids[core.int_extend<u64>(lane)]);
+  i32 same=if(expected>1){io.call1(element,"isSameNode",io.handle(expected))}else{0};
+  bool match_node=same==3;
+  io.release(same);io.release(expected);
+  if(match_node){lane}else{touch_lane(element,lane+1)}
+ }
+};
 unit(i32,i32,i32) hidden=fn(target,bytes,value){
  if(memory>1){
-  i32 element=touch_node(target,bytes);
-  if(element<=1||io.set(element,"hidden",if(value!=0){3}else{2})!=1){bad=true;};
+  i32 element=touch_node(target,bytes);i32 lane=touch_lane(element,0);
+  if(!touch||lane<0||value<0||value>1||(touch_seen&(1<<lane))!=0){bad=true;}else{
+   touch_seen=touch_seen|(1<<lane);
+   if(value==1){touch_hidden=touch_hidden|(1<<lane);};
+  };
   io.release(element);
  };
 };
 unit(i32,i32,i32,i32,i32) text_slice=fn(target,bytes,start,count,offset){
  if(memory>1){
-  i32 element=touch_node(target,bytes);i32 label=read(start,count,offset);
-  if(element<=1||label<=1||io.set(element,"textContent",label)!=1){bad=true;};
-  io.release(label);io.release(element);
+  i32 element=touch_node(target,bytes);i32 lane=touch_lane(element,0);
+  if(!touch||lane<0||lane>=2||start!=touch_start||count!=touch_count||offset!=touch_offset){bad=true;}else{
+   u64 index=core.int_extend<u64>(lane);
+   if((touch_seen&(1<<lane))==0||(touch_hidden&(1<<lane))!=0||touch_labels[index]>1){bad=true;}
+   else{touch_labels[index]=read(start,count,offset);if(touch_labels[index]<=1){bad=true;};};
+  };
+  touch_start=-1;io.release(element);
  };
+};
+bool(i32) write_touch=fn(lane){
+ if(lane>=3){true}else{
+  u64 index=core.int_extend<u64>(lane);i32 target=named(touch_ids[index]);
+  bool hidden_here=(touch_hidden&(1<<lane))!=0;
+  bool ok=target>1&&(lane==2||hidden_here||io.set(target,"textContent",touch_labels[index])==1)&&
+   io.set(target,"hidden",if(hidden_here){3}else{2})==1;
+  io.release(target);ok&&write_touch(lane+1)
+ }
+};
+i32(i32) finish_touch=fn(menu_visibility){
+ if(!touch){0}else{
+  bool hidden_group=(touch_hidden&4)!=0;
+  bool coherent=touch_seen==7&&touch_start<0&&hidden_group==((touch_hidden&3)==3)&&
+   hidden_group==(menu_visibility==0)&&menu_visibility>=0&&menu_visibility<=1&&
+   ((touch_hidden&1)!=0||touch_labels[0]>1)&&((touch_hidden&2)!=0||touch_labels[1]>1);
+  bool applied=!bad&&coherent&&write_touch(0);
+  io.release(touch_labels[0]);io.release(touch_labels[1]);touch_labels=[0,0];touch=false;
+  finish(0);if(applied){1}else{0}
+ }
 };
 f64(i32,f64) word=fn(row,lane){
  i32 item=io.call1(row,"at",io.scalar(lane));f64 v=io.numeric(item);io.release(item);v
@@ -72,7 +118,7 @@ f64(i32,f64) word=fn(row,lane){
 unit(i32,i32) prompt=fn(address,count){
  if(memory>1&&!bad){
   i32 book=io.get(memory,"buffer");i32 length=io.get(book,"byteLength");
-  bool safe=address>=0&&(address&7)==0&&count==9&&!resolving_prompt&&core.sint_to_float<f64>(address)+72.0<=io.numeric(length);
+  bool safe=!touch&&address>=0&&(address&7)==0&&count==9&&!resolving_prompt&&core.sint_to_float<f64>(address)+72.0<=io.numeric(length);
   io.release(length);io.release(book);
   if(!safe){bad=true;}else{
    i32 row=typed.buffer(5,address,count,0,memory);

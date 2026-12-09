@@ -247,6 +247,8 @@ i32(i32,i32) opening_menu_observation_bind=fn(imports,owner){if(opening_menu_obs
 
 mission_document=namespace orbital "single_browser_opening_mission_document.w";
 i32(i32) opening_mission_begin=fn(module){mission_document.begin(module)};
+i32(i32) opening_mission_touch_begin=fn(module){mission_document.begin_touch(module)};
+i32(i32) opening_mission_touch_finish=fn(visible){mission_document.finish_touch(visible)};
 unit(i32) opening_mission_choose=fn(lane){mission_document.choose(lane);};
 unit(i32,i32,i32) opening_mission_chunk=fn(start,count,offset){mission_document.chunk(start,count,offset);};
 unit(i32,i32) opening_mission_copy=fn(start,count){mission_document.copy(start,count);};
