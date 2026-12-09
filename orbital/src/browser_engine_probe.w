@@ -41,7 +41,16 @@ unit(i32,i32) probe_hands=fn(address,count){
  if(device>1&&gloves.upload(device,native_memory,address,count)!=1){stage=-1;};
 };
 unit(i32,i32) probe_frame=fn(address,count){accept(3,address,count);};
-unit(i32,i32) probe_visual=fn(address,count){accept(4,address,count);};
+i32 view_word_count=0;
+i32() view_words=fn{view_word_count};
+unit(i32,i32) probe_visual=fn(address,count){
+ if(native_memory<=1||address<0||(address&7)!=0||count!=64){view_word_count=0;stage=-1;}else{
+  i32 backing=io.get(native_memory,"buffer");i32 size=io.get(backing,"byteLength");
+  f64 length=io.numeric(size);io.release(size);io.release(backing);
+  if(core.sint_to_float<f64>(address)+512.0>length){view_word_count=0;stage=-1;}
+  else{view_word_count=count;accept(4,address,count);};
+ };
+};
 unit(i32,i32) probe_tiles=fn(address,count){accept(5,address,count);};
 unit(i32,i32) probe_entry_data=fn(address,count){accept(6,address,count);};
 i32 last_hud_words=0;

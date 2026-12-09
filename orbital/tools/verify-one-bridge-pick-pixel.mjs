@@ -72,3 +72,13 @@ for(const item of [mismatch,absent,duplicate]){
 }
 for(const item of [good,mismatch,absent,duplicate])port.imports.browser.release(item);
 console.log("PASS WOSY projection receipt is atomic and scoped to exactly one synchronous producer observation");
+
+
+assert.equal(world.mission_queue(1,0),0);
+assert.equal(world.mission_queue(9,2),-1,"overlay requests are not accepted by this transaction");
+for(const effect of [0,1,3,4,5])assert.equal(world.mission_queue(9,effect),1);
+assert.equal(world.mission_queue(10,0),0);
+assert.equal(world.mission_read(10),0);
+assert.equal(world.mission_read(9),15);
+assert.equal(world.mission_read(9),0);
+console.log("PASS Mission effects are scoped, deduplicated and cannot consume another owner's receipt");
