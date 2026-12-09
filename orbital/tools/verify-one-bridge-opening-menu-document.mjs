@@ -4,8 +4,9 @@ import {browserPort} from "../platform/browser.mjs";
 const canonical=new WebAssembly.Module(readFileSync("components/menu_presentation/.wosy/artifacts/menu/dev/main/main"));
 const expected=new Set(WebAssembly.Module.imports(canonical)
  .filter(row=>row.module==="native_document").map(row=>row.name));
-const source={memory:new WebAssembly.Memory({initial:1})}, attrs=new Map(), pause={marker:19,
- setAttribute(name,value){attrs.set(name,value);}};
+const source={memory:new WebAssembly.Memory({initial:1})}, attrs=new Map(), classes=new Map(), pause={marker:19,
+ setAttribute(name,value){attrs.set(name,value);},hasAttribute(name){return attrs.has(name);},removeAttribute(name){attrs.delete(name);},
+ classList:{toggle(name,value){classes.set(name,value)}}};
 const document={source,imports:Object.create(null),getElementById(key){return key==="pause-heading"?pause:null;}};
 const box=browserPort({document,location:{href:"https://example.test/orbital/"},URL,WebAssembly,TextDecoder,String});
 const input=readFileSync(process.argv[2]??".wosy/artifacts/single_browser_world/dev/main/main");
@@ -18,7 +19,7 @@ function get(target,key){const chars=encoder.encode(key);new Uint8Array(world.me
 const imports=get(root,"imports"), model=get(root,"source");
 assert.equal(world.opening_menu_document_bind(imports,owner),1);
 const port=document.imports.native_document;
-assert.equal(Object.keys(port).length,7);
+assert.equal(Object.keys(port).length,12);
 for(const key of Object.keys(port))assert(expected.has(key));
 for(const key of ["keyboard_flags","event_effect","listen","focus_matches"])assert(!Object.hasOwn(port,key));
 function authored(address,text){const bytes=encoder.encode(text);new Uint8Array(source.memory.buffer).set(bytes,address);return bytes.length;}
@@ -32,6 +33,14 @@ assert.equal(pause.textContent,"Pausa técnica 12");
 assert.equal(attrs.get("aria-label"),pause.textContent);
 port.hidden(id,size,1);port.disabled(id,size,1);
 assert.equal(pause.hidden,true);assert.equal(pause.disabled,true);
+const data=authored(256,"data-state");const label=authored(300,"expanded");const className=authored(330,"menu-visible");
+port.set_attribute(id,size,256,data,text,copy);
+assert.equal(port.has_attribute(id,size,256,data),1);
+port.erase_attribute(id,size,256,data);
+assert.equal(port.has_attribute(id,size,256,data),0);
+port.aria(id,size,300,label,text,copy);
+assert.equal(attrs.get("aria-expanded"),"Pausa técnica ");
+port.class_toggle(id,size,330,className,1);assert.equal(classes.get("menu-visible"),true);
 port.select_node(id,size);
 const selected=world.opening_menu_document_take(), marker=get(selected,"marker");
 assert.equal(browser.numeric(marker),19);
@@ -40,6 +49,11 @@ assert.equal(world.opening_menu_document_begin(model),1);
 port.present_text(0,0,id,size);
 assert.equal(pause.textContent,"Pausa técnica 12");
 port.text(id,size,source.memory.buffer.byteLength-1,2);
+assert.equal(world.opening_menu_document_finish(),0);
+assert.equal(world.opening_menu_document_begin(model),1);
+const invalid=authored(350,"onclick");
+port.set_attribute(id,size,350,invalid,text,copy);
+assert(!attrs.has("onclick"));
 assert.equal(world.opening_menu_document_finish(),0);
 for(const handle of [marker,selected,imports,model,owner,root])browser.release(handle);
 console.log("PASS bounded canonical Menu label, ordinary presentation and lookup callbacks in WOSY");

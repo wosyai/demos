@@ -130,6 +130,12 @@ unit(i32,i32,i32) opening_menu_document_hidden=fn(p,n,z){opening_menu_document.h
 unit(i32,i32,i32) opening_menu_document_disabled=fn(p,n,z){opening_menu_document.disabled(p,n,z);};
 unit(i32,i32) opening_menu_document_select=fn(p,n){opening_menu_document.select_node(p,n);};
 i32() opening_menu_document_take=fn{opening_menu_document.take_selection()};
+unit(i32,i32,i32,i32,i32,i32) opening_menu_document_aria=fn(a,n,k,m,v,w){opening_menu_document.set_attribute(a,n,k,m,v,w,true);};
+i32(i32,i32,i32,i32) opening_menu_document_has_attribute=fn(a,n,k,m){opening_menu_document.has_attribute(a,n,k,m)};
+unit(i32,i32,i32,i32) opening_menu_document_erase_attribute=fn(a,n,k,m){opening_menu_document.erase_attribute(a,n,k,m);};
+unit(i32,i32,i32,i32,i32,i32) opening_menu_document_set_attribute=fn(a,n,k,m,v,w){opening_menu_document.set_attribute(a,n,k,m,v,w,false);};
+unit(i32,i32,i32,i32,i32) opening_menu_document_class_toggle=fn(a,n,k,m,e){opening_menu_document.class_toggle(a,n,k,m,e);};
+
 i32(i32,i32) opening_menu_document_bind=fn(imports,owner){if(opening_menu_document.bind(imports,owner)){1}else{0}};
 
 i32(i32) opening_menu_text_begin=fn(menu){opening_menu_text.begin(menu)};

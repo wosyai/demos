@@ -110,6 +110,70 @@ unit(i32,i32) select_node=fn(address,count){
 i32() take_selection=fn{
  if(failed){0}else{i32 result=selected;selected=0;result}
 };
+f64(i32,i32) key_code=fn(value,lane){
+ i32 code=io.call1(value,"charCodeAt",io.scalar(core.sint_to_float<f64>(lane)));
+ f64 number=io.numeric(code);io.release(code);number
+};
+bool(i32,i32,i32,bool) suffix=fn(value,lane,count,allow_digits){
+ if(lane>=count){true}else{
+  f64 c=key_code(value,lane);
+  ((c>=97.0&&c<=122.0)||c==45.0||(allow_digits&&c>=48.0&&c<=57.0))&&suffix(value,lane+1,count,allow_digits)
+ }
+};
+bool(i32,std.utf8) starts=fn(value,prefix){
+ i32 key=io.string(prefix);i32 result=io.call1(value,"indexOf",io.handle(key));
+ bool found=result>1&&io.numeric(result)==0.0;
+ io.release(result);io.release(key);found
+};
+i32(i32,i32,bool) attr_key=fn(address,count,aria){
+ i32 input=read(address,count,128);i32 boxed=box(input);
+ i32 result=if(boxed>1&&count>0&&io.utf8_length(input)==count){
+  if(aria){
+   f64 code=key_code(boxed,0);
+   if(code>=97.0&&code<=122.0&&suffix(boxed,1,count,false)){
+    i32 prefix=io.string("aria-");i32 key=concat(prefix,input);io.release(prefix);key
+   }else{0}
+  }else{
+   i32 suffix_start=if(starts(boxed,"data-")||starts(boxed,"aria-")){5}else{-1};
+   bool role=count==4&&starts(boxed,"role");
+   f64 head=if(suffix_start>=0&&count>suffix_start){key_code(boxed,suffix_start)}else{0.0};
+   if(role||(head>=97.0&&head<=122.0&&suffix(boxed,suffix_start+1,count,true))){io.retain(input)}else{0}
+  }
+ }else{0};
+ io.release(boxed);io.release(input);result
+};
+i32(i32,i32,i32,i32) has_attribute=fn(address,count,key_start,key_count){
+ if(memory<=1||failed){0}else{
+  i32 target=node(address,count);i32 key=attr_key(key_start,key_count,false);
+  i32 receipt=if(target>1&&key>1){io.call1(target,"hasAttribute",io.handle(key))}else{failed=true;0};
+  i32 found=if(receipt==3){1}else{0};
+  io.release(receipt);io.release(key);io.release(target);found
+ }
+};
+unit(i32,i32,i32,i32) erase_attribute=fn(address,count,key_start,key_count){
+ if(memory>1&&!failed){
+  i32 target=node(address,count);i32 key=attr_key(key_start,key_count,false);
+  if(target>1&&key>1){io.release(io.call1(target,"removeAttribute",io.handle(key)));}else{failed=true;};
+  io.release(key);io.release(target);
+ };
+};
+unit(i32,i32,i32,i32,i32,i32,bool) set_attribute=fn(address,count,key_start,key_count,text_start,text_count,aria){
+ if(memory>1&&!failed){
+  i32 target=node(address,count);i32 key=attr_key(key_start,key_count,aria);i32 value=read(text_start,text_count,16384);
+  if(target>1&&key>1&&value>1){io.release(io.call2(target,"setAttribute",io.handle(key),io.handle(value)));}else{failed=true;};
+  io.release(value);io.release(key);io.release(target);
+ };
+};
+unit(i32,i32,i32,i32,i32) class_toggle=fn(address,count,key_start,key_count,enabled){
+ if(memory>1&&!failed){
+  i32 target=node(address,count);i32 key=read(key_start,key_count,128);
+  i32 classes=if(target>1){io.get(target,"classList")}else{0};
+  if(classes>1&&key>1&&key_count>0){
+   io.release(io.call2(classes,"toggle",io.handle(key),io.handle(if(enabled!=0){3}else{2})));
+  }else{failed=true;};
+  io.release(classes);io.release(key);io.release(target);
+ };
+};
 bool(i32,i32) bind=fn(imports,owner){
  if(imports<=1||owner<=1){false}else{
   i32 port=wasm.import_object();
@@ -120,6 +184,11 @@ bool(i32,i32) bind=fn(imports,owner){
    wasm.export_install(port,"hidden",owner,"opening_menu_document_hidden")&&
    wasm.export_install(port,"disabled",owner,"opening_menu_document_disabled")&&
    wasm.export_install(port,"select_node",owner,"opening_menu_document_select")&&
+   wasm.export_install(port,"aria",owner,"opening_menu_document_aria")&&
+   wasm.export_install(port,"has_attribute",owner,"opening_menu_document_has_attribute")&&
+   wasm.export_install(port,"erase_attribute",owner,"opening_menu_document_erase_attribute")&&
+   wasm.export_install(port,"set_attribute",owner,"opening_menu_document_set_attribute")&&
+   wasm.export_install(port,"class_toggle",owner,"opening_menu_document_class_toggle")&&
    wasm.namespace_install(imports,"native_document",port);
   io.release(port);linked
  }
