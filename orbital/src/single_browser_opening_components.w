@@ -15,6 +15,8 @@ menu_document=namespace orbital "single_browser_opening_menu_document.w";
 menu_surface=namespace orbital "single_browser_opening_menu_surface.w";
 menu_observation=namespace orbital "single_browser_opening_menu_observation.w";
 menu_ink=namespace orbital "single_browser_opening_menu_ink.w";
+relay_contact=namespace orbital "single_browser_relay_contact_ink.w";
+relay_equipment=namespace orbital "single_browser_relay_equipment.w";
 relay_pages=namespace orbital "single_browser_opening_pages.w";
 relay_numeric=namespace orbital "single_browser_numeric_record.w";
 relay_json=namespace orbital "single_browser_relay_asset_json.w";
@@ -127,7 +129,7 @@ i32(i32,i32) bind_engine=fn(slot,engine){
     bool linked=wasm.export_install(wasi,"proc_exit",owner,"probe_exit")&&wasm.namespace_install(imports,"wasi_snapshot_preview1",wasi)&&
      link_exports(first,engine,1,0)&&link_exports(second,engine,2,0)&&
      wasm.namespace_install(imports,"earth_residency_scene",first)&&wasm.namespace_install(imports,"relay_parts_scene",second)&&
-     relay_json.bind(imports,owner)&&relay_hierarchy.bind(imports,owner)&&relay_palette.bind(imports,owner)&&relay_apple_batch.bind(imports,owner)&&relay_asset_spans.bind(imports,owner)&&relay_graph.bind(imports,owner)&&relay_debris_mesh.bind(imports,owner)&&relay_apple_geometry.bind(imports,owner)&&relay_stock.bind(imports,owner)&&relay_render.bind_indexed(imports,owner)&&relay_gl.bind(imports,owner)&&relay_numeric.bind(imports,owner)&&relay_pages.bind(imports,owner);
+     relay_json.bind(imports,owner)&&relay_hierarchy.bind(imports,owner)&&relay_palette.bind(imports,owner)&&relay_apple_batch.bind(imports,owner)&&relay_asset_spans.bind(imports,owner)&&relay_graph.bind(imports,owner)&&relay_debris_mesh.bind(imports,owner)&&relay_apple_geometry.bind(imports,owner)&&relay_stock.bind(imports,owner)&&relay_render.bind_indexed(imports,owner)&&relay_gl.bind(imports,owner)&&relay_numeric.bind(imports,owner)&&relay_pages.bind(imports,owner)&&relay_equipment.bind(imports,owner)&&relay_contact.bind(imports,owner);
     io.release(wasi);io.release(owner);linked
    };
    io.release(second);io.release(first);

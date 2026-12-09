@@ -39,6 +39,18 @@ unit(i32,i32,i32,f64,f64,f64,f64) apple_draw_part=fn(painted,count,index_type,r,
  native_apple_gpu.execute(14,0,4.0,core.sint_to_float<f64>(count),core.sint_to_float<f64>(index_type),0.0);
 };
 # OWNERSHIP: Stock color images and the prop's decoded images use distinct authored formats.
+native_batch=extern wasm "native_draw_batch" {i32(i32) bind;f64(i32,i32) value;};
+unit(i32,i32) apple_batch_run=fn(row,count){
+ if(row<count){
+  if(native_batch.bind(row)!=0){
+   apple_draw_part(core.float_to_sint_trunc<i32>(native_batch.value(row,0)),core.float_to_sint_trunc<i32>(native_batch.value(row,1)),
+    core.float_to_sint_trunc<i32>(native_batch.value(row,2)),native_batch.value(row,3),native_batch.value(row,4),
+    native_batch.value(row,5),native_batch.value(row,6));
+  };
+  apple_batch_run(row+1,count);
+ };
+};
+unit(i32) apple_draw_batch=fn(count){if(count>=0&&count<=256){apple_batch_run(0,count);};};
 unit(i32) asset_texture_begin=fn(kind){
  native_apple_gpu.execute(44,0,if(kind==0){8.0}else{5.0},0.0,0.0,0.0);
 };
@@ -68,12 +80,14 @@ unit() asset_mesh_elements=fn{
  native_apple_gpu.execute(24,0,34963.0,0.0,0.0,0.0);
  native_apple_gpu.execute(41,1,34963.0,35044.0,0.0,0.0);
 };
-equipment=namespace orbital "apollo_equipment.w";
+equipment=namespace orbital "apollo_equipment_relay.w";
 f64(f64,f64,f64) apollo_equipment=fn(x,y,z){equipment.project(x,y,z)};
 f64() apollo_equipment_record=fn{apollo_equipment(relay_observation.float_at(23),relay_observation.float_at(24),relay_observation.float_at(25))};
 hierarchy=namespace orbital "apollo_hierarchy.w";
 i32(i32,i32,i32) apollo_hierarchy_prepare=fn(n,r,q){hierarchy.prepare(n,r,q)};
 unit(i32) apollo_hierarchy_apply=fn(n){hierarchy.apply(n);};
+# SOURCE: Canonical hierarchy columns are node/row order, parent, child cursor and subtree end.
+i32() apollo_hierarchy_columns=fn{5};
 unit(i32) apollo_hierarchy_descendants=fn(n){hierarchy.descendants(n);};
 palette=namespace orbital "apollo_palette.w";
 unit() apollo_palette_banks=fn{palette.banks();};
@@ -102,6 +116,19 @@ f64(i32) earth_tile_accept=fn(scanned){
  if(scanned!=0){earth_tile_accept_slots(0);};
  relay_observation.float_at(0)
 };
+earth_observation=extern wasm "earth_residency_scene" {i32(f64,f64) globe_tiles_observe;f64(i32) globe_tile_lane;};
+unit(i32) earth_tile_sync=fn(layer){
+ if(layer<earth_residency.raster(1,1)){
+  earth_residency.set(layer,core.float_to_sint_trunc<i32>(earth_observation.globe_tile_lane(layer+1)));
+  earth_tile_sync(layer+1);
+ };
+};
+i32(f64,f64) earth_tile_refresh=fn(now,height){
+ i32 scanned=earth_observation.globe_tiles_observe(now,height);
+ if(scanned!=0){earth_tile_sync(0);};
+ scanned
+};
+f64() earth_tile_angle=fn{earth_observation.globe_tile_lane(0)};
 i32(i32,i32,i32) earth_tile_current=fn(layer,id,phase){earth_residency.transfer(layer,id,phase)};
 i32(i32,i32) earth_tile_upload=fn(layer,id){earth_residency.upload_plan(layer,id)};
 i32(i32,i32,i32) earth_tile_upload_result=fn(stage,lost,wrote){earth_residency.upload_result(stage,lost,wrote)};
@@ -622,6 +649,17 @@ i32(i32,i32,f64) relay_parts_observed=fn(visible,scan,zoom){
  relay_parts_packet(visible,scan,scene.visual_record_value(38),scene.visual_record_value(39),scene.visual_record_value(40),
   scene.visual_record_value(54),scene.visual_record_value(55),scene.visual_record_value(56),scene.visual_record_value(57),
   scene.visual_record_value(46),scene.visual_record_value(47),scene.visual_record_value(44)*zoom,scene.visual_record_value(45)*zoom)
+};
+# SOURCE: Only visible uncollected contacts appear in this committed scene snapshot.
+i32() relay_contact_count=fn{
+ (if(before_first.phase==1.0){1}else{0})+(if(before_second.phase==1.0){1}else{0})
+};
+f64(i32,i32) relay_contact_field=fn(index,lane){
+ if(index<0||index>=relay_contact_count()){-1.0}else{
+  Part contact=if(before_first.phase==1.0&&index==0){before_first}else{before_second};
+  if(lane==0){contact.id}else{if(lane==1){contact.x}else{if(lane==2){contact.y}else{if(lane==3){contact.z}
+  else{if(lane==4){contact.radius}else{if(lane==5){contact.yaw}else{if(lane==6){contact.reach}else{-1.0}}}}}}}
+ }
 };
 i32() relay_rock_visible=fn{ephemera.rock_visible()};
 i32(i32,i32) scene_contact_observed=fn(apple,asset){scene_contact_mask(apple,asset,ephemera.rock_visible())};

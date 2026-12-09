@@ -7,7 +7,7 @@ gpu=namespace orbital "single_webgl.w";
 rows=namespace orbital "single_browser_relay_hierarchy.w";
 apple=namespace orbital "single_browser_relay_apple_batch.w";
 # SOURCE: Ordinary GL commands used by canonical Apple and Relay geometry.
-# SOURCE: Volume/atlas commands and visor rendering are not installed.
+# SOURCE: Both 2D and 2D-array submissions borrow a live checked graphics scope.
 i32 context=0;
 i32 program=0;
 i32 memory=0;
@@ -136,6 +136,28 @@ unit(i32,i32,f64,f64,f64,f64) execute=fn(op,slot,x,y,z,w){
   else{failed=true;};};};};};};};
  };
 };
+unit(i32,i32,i32,i32,i32,i32) volume_storage=fn(target,levels,format,width,height,depth){
+ if(active()){
+  if(target!=35866||format!=33321||levels<=0||width<=0||height<=0||depth<=0){failed=true;}else{
+   io.release(io.call6(context,"texStorage3D",integer(target),integer(levels),integer(format),integer(width),integer(height),integer(depth)));
+  };
+ };
+};
+unit(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) volume_upload=fn(slot,target,level,x,y,z,width,height,depth,format,element){
+ if(active()){
+  i32 payload=resource(slot);i32 bytes=if(payload>1){io.get(payload,"byteLength")}else{0};
+  f64 required=core.sint_to_float<f64>(width)*core.sint_to_float<f64>(height)*core.sint_to_float<f64>(depth);
+  if(target!=35866||format!=6403||element!=5121||x<0||y<0||z<0||level<0||width<=0||height<=0||depth<=0||
+      bytes<=1||!(io.numeric(bytes)>=required)){failed=true;}else{
+   gpu.Region3D span={.target=core.sint_to_float<f64>(target);.level=core.sint_to_float<f64>(level);
+    .x=core.sint_to_float<f64>(x);.y=core.sint_to_float<f64>(y);.z=core.sint_to_float<f64>(z);
+    .width=core.sint_to_float<f64>(width);.height=core.sint_to_float<f64>(height);.depth=core.sint_to_float<f64>(depth);
+    .layout=core.sint_to_float<f64>(format);.element=core.sint_to_float<f64>(element);};
+   gpu.subtexture3d(context,span,payload);
+  };
+  io.release(bytes);io.release(payload);
+ };
+};
 unit(i32,i32,i32,i32) buffer_span=fn(target,address,count,usage){
  if(active()){
   i32 source=rows.borrowed_view(memory,address,count,4,4);
@@ -163,6 +185,8 @@ bool(i32,i32) bind=fn(imports,owner){
    wasm.export_install(gl,"uniform_float_span",owner,"opening_relay_gl_float_span")&&
    wasm.export_install(gl,"attribute",owner,"opening_relay_gl_attribute")&&
    wasm.export_install(gl,"integer_attribute",owner,"opening_relay_gl_integer_attribute")&&
+   wasm.export_install(gl,"volume_storage",owner,"opening_relay_gl_volume_storage")&&
+   wasm.export_install(gl,"volume_upload",owner,"opening_relay_gl_volume_upload")&&
    wasm.namespace_install(imports,"native_webgl",gl);
   io.release(gl);ok
  }

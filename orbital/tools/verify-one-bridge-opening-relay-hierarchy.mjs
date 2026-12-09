@@ -39,5 +39,30 @@ table.matrix(0,0,7);table.publish(1,0,relay.memory.buffer.byteLength-64);
 assert.equal(table.read(0,99),-1);
 assert.deepEqual(worldBank[0],new Float64Array(16));
 assert.equal(world.opening_hierarchy_end(),0);
+const fixtureImports=Object.create(null);
+for(const {module,name,kind} of WebAssembly.Module.imports(canonical)){
+ assert.equal(kind,"function");
+ (fixtureImports[module]??=Object.create(null))[name]=module==="apollo_hierarchy_input"?table[name]:
+  (..._fields)=>{throw Error(`Unexpected non-hierarchy import in isolated fixture: ${module}.${name}`);};
+}
+const scene=new WebAssembly.Instance(canonical,fixtureImports).exports;
+document.scene=scene;
+document.sceneColumns=[
+ new Int32Array([-1,-1]),new Int32Array(2),new Int32Array(2),new Int32Array(2),new Int32Array(2),
+ new Int32Array([0]),new Int32Array([1]),new Int32Array([0,1,1]),new Int32Array([1]),
+];
+const identity=Float64Array.from({length:16},(_,i)=>i%5===0?1:0);
+const rootLocal=identity.slice(), childLocal=identity.slice();
+rootLocal[12]=2;childLocal[13]=3;
+const resulting=[new Float64Array(16),new Float64Array(16)];
+document.sceneMatrices=[[identity],resulting,[rootLocal,childLocal]];
+const [sceneHandle,sceneColumns,sceneMatrices]=["scene","sceneColumns","sceneMatrices"].map(handle);
+assert.equal(world.opening_hierarchy_begin(sceneHandle,sceneColumns,sceneMatrices),1);
+assert.equal(scene.apollo_hierarchy_columns(),5);
+assert.equal(scene.apollo_hierarchy_prepare(2,1,1),2);
+scene.apollo_hierarchy_apply(2);
+assert.deepEqual(Array.from(resulting[1].slice(12,15)),[2,3,0]);
+assert.equal(world.opening_hierarchy_end(),1);
+for(const id of [sceneHandle,sceneColumns,sceneMatrices])browser.release(id);
 for(const id of [imports,relayHandle,columnHandle,banks,missing,owner,root])browser.release(id);
 console.log("PASS canonical Apollo hierarchy typed transfers and rejected invalid lanes/spans");

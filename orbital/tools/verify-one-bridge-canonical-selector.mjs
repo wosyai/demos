@@ -53,14 +53,14 @@ const menuLinked=new Set(["stage_text","stage_integer","present_text","text","hi
  "aria","has_attribute","erase_attribute","set_attribute","class_toggle","style_keyword","style_number","listen","timer_start","timer_cancel","animation_available","animation_begin","animation_opacity","animation_play","keyboard_length","keyboard_unit","keyboard_flags","focus_matches"]);
 const relayLinked=new Set(["native_draw_batch","apollo_hierarchy_input","apollo_palette_view","earth_residency_scene",
  "apollo_asset_buffer","native_numeric_record","native_json_fields","glb_material_browser","native_asset_spans","apollo_upload_graph",
- "relay_parts_scene","native_indexed_scene","debris_asset_buffer","apple_packed_browser","apple_asset_buffer","wasi_snapshot_preview1"]);
+ "relay_parts_scene","native_indexed_scene","apollo_equipment_view","relay_parts_view","debris_asset_buffer","apple_packed_browser","apple_asset_buffer","wasi_snapshot_preview1"]);
 const fullyLinkedMenu=new Set(["menu_flight_engine","menu_view","native_dom","menu_layout_view","menu_observation_view","telemetry_view","visor_art_view","native_webgl","wasi_snapshot_preview1"]);
 function remaining(slot,data){
  return WebAssembly.Module.imports(new WebAssembly.Module(data)).filter(row=>slot===3?
   !(fullyLinkedMenu.has(row.module)||row.module==="native_document"&&menuLinked.has(row.name)||
-    row.module==="menu_surface_view"&&row.name!=="motion_field"||row.module==="menu_ink_view"):
+    row.module==="menu_surface_view"||row.module==="menu_ink_view"):
   !(relayLinked.has(row.module)||row.module==="earth_residency_view"&&row.name==="page"||row.module==="native_webgl"&&
-    ["define_uniform","execute","uniform_float_span","integer_attribute","attribute"].includes(row.name))).map(row=>[row.module,row.name,row.kind]);
+    ["define_uniform","execute","uniform_float_span","integer_attribute","attribute","volume_storage","volume_upload"].includes(row.name))).map(row=>[row.module,row.name,row.kind]);
 }
 function reconcileMissing(port,world,slot,expected){
  const ref=world.opening_component_missing(slot), browser=port.imports.browser;
@@ -256,6 +256,15 @@ for(const [search,route,menuUnavailable] of cases){
  world.opening_trace_observations_end();
  assert.equal(world.frame_present(0),0);
  browser.release(traceBanks);browser.release(traceValues);browser.release(traceFrame);
+ const motion=browser.root(0);
+ assert.throws(()=>world.opening_menu_surface_motion_field(0,0),/Unexpected WASI exit 87/);
+ doc.thumb_display=(stick,lane)=>[[0,-17.625],[8.75,4]][stick][lane];
+ assert.equal(world.opening_menu_surface_attach_motion(motion),1);
+ assert.equal(world.opening_menu_surface_motion_field(0,1),-17.625);
+ assert.equal(world.opening_menu_surface_motion_field(1,0),8.75);
+ assert.throws(()=>world.opening_menu_surface_motion_field(2,0),/Unexpected WASI exit 87/);
+ browser.release(motion);
+ assert.equal(world.opening_native_ready(),0,"a visual motion provider alone cannot admit flight");
  browser.release(provider);
 
 

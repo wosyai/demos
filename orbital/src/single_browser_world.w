@@ -148,12 +148,25 @@ unit(f64) opening_menu_animation_play=fn(duration){opening_menu_animation.play(d
 opening_menu_timer=namespace orbital "single_browser_opening_menu_timer.w";
 unit(i32,i32) opening_menu_timer_start=fn(slot,delay){opening_menu_timer.start(slot,delay);};
 unit(i32) opening_menu_timer_cancel=fn(slot){opening_menu_timer.cancel(slot);};
+unit(i32,i32,i32,i32,i32,i32) opening_relay_gl_volume_storage=fn(a,b,c,d,e,f){opening_relay_gl.volume_storage(a,b,c,d,e,f);};
+unit(i32,i32,i32,i32,i32,i32,i32,i32,i32,i32,i32) opening_relay_gl_volume_upload=fn(a,b,c,d,e,f,g,h,i,j,k){opening_relay_gl.volume_upload(a,b,c,d,e,f,g,h,i,j,k);};
 unit(i32,i32,i32,i32) opening_menu_gl_buffer_span=fn(target,address,count,usage){opening_relay_gl.buffer_span(target,address,count,usage);};
 opening_art_record=namespace orbital "single_browser_opening_art_record.w";
 i32(i32) opening_art_record_begin=fn(menu){opening_art_record.begin(menu)};
 unit(i32,i32) opening_art_record_label=fn(address,count){opening_art_record.label(address,count);};
 unit(i32,f64,f64,f64,f64,f64) opening_art_record_number=fn(index,a,b,c,d,e){opening_art_record.number(index,a,b,c,d,e);};
 i32() opening_art_record_finish=fn{opening_art_record.finish()};
+opening_contact=namespace orbital "single_browser_relay_contact_ink.w";
+i32() opening_contact_ink_begin=fn{opening_contact.begin()};
+i32() opening_contact_ink_finish=fn{opening_contact.finish()};
+unit(i32,f64,f64,f64,i32,i32,i32,i32,i32) opening_contact_ink=fn(id,x,y,distance,kind,style,c,d,far){opening_contact.ink(id,x,y,distance,kind,style,c,d,far);};
+opening_equipment=namespace orbital "single_browser_relay_equipment.w";
+i32(i32,i32,i32,i32) opening_equipment_begin=fn(a,b,c,d){opening_equipment.begin(a,b,c,d)};
+i32() opening_equipment_finish=fn{opening_equipment.finish()};
+unit(i32) opening_equipment_gear_source=fn(address){opening_equipment.gear_source(address);};
+unit(i32,i32) opening_equipment_pivot_source=fn(id,address){opening_equipment.pivot_source(id,address);};
+unit(i32,i32) opening_equipment_effect=fn(id,address){opening_equipment.effect(id,address);};
+unit(i32,i32) opening_equipment_mount_effect=fn(id,address){opening_equipment.mount_effect(id,address);};
 opening_pages=namespace orbital "single_browser_opening_pages.w";
 unit(i32,i32) opening_pages_page=fn(layer,id){opening_pages.page(layer,id);};
 i32(i32) opening_pages_read=fn(layer){opening_pages.read(layer)};
@@ -326,10 +339,12 @@ i32() opening_commit_initial_session=fn{
   }
  }
 };
+i32(i32) opening_menu_surface_attach_motion=fn(provider){opening_menu_surface.attach_motion(provider)};
+f64(i32,i32) opening_menu_surface_motion_field=fn(stick,lane){opening_menu_surface.motion_field(stick,lane)};
 i32 opening_startup_phase=0;
 bool() opening_startup_inputs=fn{
  opening_session.state()==2&&opening_initial_phase>=0&&opening_deferred.complete()==1&&opening_lifecycle.available()&&
- opening_actions.registered()==3&&opening_components.missing_count(3)==0&&opening_components.missing_count(11)==0&&
+ opening_actions.registered()==3&&opening_menu_surface.has_motion()&&opening_components.missing_count(3)==0&&opening_components.missing_count(11)==0&&
  opening_components.initialized(3)>1&&opening_components.initialized(11)>1
 };
 unit() opening_finish_startup=fn{

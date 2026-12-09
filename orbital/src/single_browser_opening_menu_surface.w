@@ -7,6 +7,26 @@ doc=namespace orbital "single_browser_opening_menu_document.w";
 port=extern wasm "browser" {unsafe i32(*?u8,i32) list;};
 # SOURCE: Menu computes the layout and labels. WOSY owns the typed receipts.
 # SOURCE: No desktop movement or visor callback is installed here.
+motion_types=extern wasm "browser" {i32(i32) kind;};
+motion_fail=extern wasm "wasi_snapshot_preview1" {unit(i32) proc_exit;};
+i32 motion_provider=0;
+i32(i32) attach_motion=fn(candidate){
+ if(candidate<=1||motion_provider>1){0}else{
+  i32 fn_handle=io.get(candidate,"thumb_display");
+  bool callable=motion_types.kind(fn_handle)==9;io.release(fn_handle);
+  if(callable){motion_provider=io.retain(candidate);1}else{0}
+ }
+};
+bool() has_motion=fn{motion_provider>1};
+f64(i32,i32) motion_field=fn(stick,lane){
+ if(motion_provider<=1||stick<0||stick>1||lane<0||lane>1){motion_fail.proc_exit(87);0.0}else{
+  i32 value=io.call2(motion_provider,"thumb_display",io.scalar(core.sint_to_float<f64>(stick)),io.scalar(core.sint_to_float<f64>(lane)));
+  bool valid=motion_types.kind(value)==2;
+  f64 result=if(valid){io.numeric(value)}else{0.0};io.release(value);
+  if(!valid){motion_fail.proc_exit(87);};
+  result
+ }
+};
 i32 rects=0;
 i32(i32) exact_slot=fn(slot){if(slot>=0&&slot<128){slot}else{-1}};
 i32() list=fn{unsafe{port.list(null,0)}};
@@ -150,6 +170,7 @@ bool(i32,i32) bind=fn(imports,owner){
   bool ok=wasm.export_install(layout,"rect",owner,"opening_menu_layout_rect")&&
    wasm.export_install(frame,"select_row",owner,"opening_menu_surface_select")&&
    wasm.export_install(frame,"node_field",owner,"opening_menu_surface_node_field")&&
+   wasm.export_install(frame,"motion_field",owner,"opening_menu_surface_motion_field")&&
    wasm.export_install(frame,"position",owner,"opening_menu_surface_position")&&
    wasm.export_install(frame,"panel",owner,"opening_menu_surface_panel")&&
    wasm.export_install(frame,"text",owner,"opening_menu_surface_text")&&

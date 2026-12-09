@@ -1,42 +1,40 @@
 %%start
 input=extern wasm "apollo_hierarchy_input" {
- i32(i32) root;
- i32(i32) child_count;
- i32(i32,i32) child;
- i32(i32) required_at;
- i32(i32) row_of;
- i32(i32) node_at;
- i32(i32) parent;
- i32(i32) retry_child;
- i32(i32) end_row;
- unit(i32,i32,i32) entered;
- unit(i32,i32) advanced;
- unit(i32,i32) completed;
- unsafe unit(*?u8) root_matrix;
- unsafe unit(i32,*?u8) world_matrix;
- unsafe unit(i32,*?u8) local_matrix;
- unsafe unit(i32,*?u8) publish;
+ i32(i32,i32) read;
+ unit(i32,i32,i32) write;
+ unsafe unit(i32,i32,*?u8) matrix;
+ unsafe unit(i32,i32,*?u8) publish;
 };
-bool(i32,i32) unused_node=fn(n,limit){n>=0&&n<limit&&input.row_of(n)== -1};
+# SOURCE: Columns 0–4 are row, traversal order, parent, cursor and subtree end.
+# SOURCE: Columns 5–8 are roots, required nodes, edge offsets and flattened child IDs.
+i32(i32) child_count=fn(node){
+ i32 low=input.read(7,node);i32 high=input.read(7,node+1);
+ if(low>=0&&high>=low){high-low}else{-1}
+};
+i32(i32,i32) child_at=fn(node,index){input.read(8,input.read(7,node)+index)};
+unit(i32,i32,i32) entered=fn(node,parent,row){
+ input.write(0,node,row);input.write(1,row,node);input.write(2,node,parent);input.write(3,node,0);
+};
+bool(i32,i32) unused_node=fn(n,limit){n>=0&&n<limit&&input.read(0,n)== -1};
 i32(i32,i32,i32,i32) order_children=fn(node,lane,next,limit){
- i32 kids=input.child_count(node);
+ i32 kids=child_count(node);
  if(kids<0){-1}else{if(lane<kids){
-  i32 child=input.child(node,lane);
+  i32 child=child_at(node,lane);
   if(!unused_node(child,limit)){-1}else{
-   input.advanced(node,lane+1);input.entered(child,node,next);
+   input.write(3,node,lane+1);entered(child,node,next);
    order_children(child,0,next+1,limit)
   }
  }else{
-  input.completed(node,next);
-  i32 parent=input.parent(node);
-  if(parent<0){next}else{order_children(parent,input.retry_child(parent),next,limit)}
+  input.write(4,node,next);
+  i32 parent=input.read(2,node);
+  if(parent<0){next}else{order_children(parent,input.read(3,parent),next,limit)}
  }}
 };
 i32(i32,i32,i32,i32) order_roots=fn(lane,count,next,limit){
  if(lane>=count){next}else{
-  i32 node=input.root(lane);
+  i32 node=input.read(5,lane);
   if(!unused_node(node,limit)){-1}else{
-   input.entered(node,-1,next);
+   entered(node,-1,next);
    i32 end=order_children(node,0,next+1,limit);
    if(end<0){-1}else{order_roots(lane+1,count,end,limit)}
   }
@@ -44,8 +42,8 @@ i32(i32,i32,i32,i32) order_roots=fn(lane,count,next,limit){
 };
 bool(i32,i32,i32) all_required=fn(i,length,limit){
  if(i>=length){true}else{
-  i32 node=input.required_at(i);
-  node>=0&&node<limit&&input.row_of(node)>=0&&all_required(i+1,length,limit)
+  i32 node=input.read(6,i);
+  node>=0&&node<limit&&input.read(0,node)>=0&&all_required(i+1,length,limit)
  }
 };
 i32(i32,i32,i32) prepare=fn(nodes,roots,required){
@@ -67,19 +65,19 @@ unit(u64) multiply=fn(lane){
 };
 unit(i32,i32) propagate=fn(start,end){
  if(start<end){
-  i32 node=input.node_at(start);
-  i32 parent=input.parent(node);
-  if(parent<0){unsafe{input.root_matrix(core.pointer_cast<*?u8>(&?outer[0]));};}
-  else{unsafe{input.world_matrix(parent,core.pointer_cast<*?u8>(&?outer[0]));};};
-  unsafe{input.local_matrix(node,core.pointer_cast<*?u8>(&?inner[0]));};
+  i32 node=input.read(1,start);
+  i32 parent=input.read(2,node);
+  if(parent<0){unsafe{input.matrix(0,0,core.pointer_cast<*?u8>(&?outer[0]));};}
+  else{unsafe{input.matrix(1,parent,core.pointer_cast<*?u8>(&?outer[0]));};};
+  unsafe{input.matrix(2,node,core.pointer_cast<*?u8>(&?inner[0]));};
   multiply(0);
-  unsafe{input.publish(node,core.pointer_cast<*?u8>(&?world[0]));};
+  unsafe{input.publish(1,node,core.pointer_cast<*?u8>(&?world[0]));};
   propagate(start+1,end);
  };
 };
 unit(i32) apply=fn(rows){propagate(0,rows);};
 unit(i32) descendants=fn(node){
- i32 from=input.row_of(node);
- if(from>=0){propagate(from+1,input.end_row(node));};
+ i32 from=input.read(0,node);
+ if(from>=0){propagate(from+1,input.read(4,node));};
 };
 %%end
