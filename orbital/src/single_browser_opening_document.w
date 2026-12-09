@@ -2,6 +2,7 @@
 std=namespace std "bootstrap.w";
 io=namespace orbital "browser_device.w";
 text=namespace orbital "browser_cross_memory_text.w";
+wasm=namespace orbital "browser_wasm.w";
 
 # SOURCE: Plain document effects from the canonical opening selector.
 # OWNERSHIP: This port reads from the retained selector memory only; it
@@ -9,6 +10,24 @@ text=namespace orbital "browser_cross_memory_text.w";
 i32 memory=0;
 i32 decoder=0;
 i32[3] media=[0,0,0];
+i32[1024] staged=[
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+];
 i32(i32) attach=fn(owner){
  if(owner<=1||memory>1){0}else{
   i32 view=io.get(owner,"memory");
@@ -124,5 +143,58 @@ unit(i32,i32,i32,i32,i32,i32) set_aria=fn(target,size,address,count,data,data_co
  i32 key=attribute(address,count,true);i32 value=read(data,data_count,16384);
  if(node>1&&key>1&&value>1){io.release(io.call2(node,"setAttribute",io.handle(key),io.handle(value)));};
  io.release(value);io.release(key);io.release(node);
+};
+unit(i32,i32,i32,i32) stage_text=fn(channel,op,address,count){
+ if(channel>=0&&channel<1024&&(op==0||op==1)){
+  u64 lane=core.int_extend<u64>(channel);
+  i32 previous=staged[lane];
+  i32 value=read(address,count,16384);
+  i32 owned=if(value<=1){0}else{if(op==0||previous<=1){io.retain(value)}else{
+   if(io.utf8_length(previous)+count>16384){0}else{
+    i32 box=box_string(previous);
+    i32 joined=if(box>1){io.call1(box,"concat",io.handle(value))}else{0};
+    io.release(box);joined
+   }
+  }};
+  io.release(previous);staged[lane]=owned;io.release(value);
+ };
+};
+unit(i32,i32,i32,i32) present_text=fn(channel,op,address,count){
+ if(channel>=0&&channel<1024&&(op==0||op==1)){
+  i32 value=staged[core.int_extend<u64>(channel)];
+  if(value>1){
+   i32 node=element(address,count);
+   if(node>1){
+    if(op==0){io.set(node,"textContent",value);}else{
+     i32 key=io.string("aria-label");
+     io.release(io.call2(node,"setAttribute",io.handle(key),io.handle(value)));io.release(key);
+    };
+   };
+   io.release(node);
+  };
+ };
+};
+bool(i32,i32,i32) install=fn(imports,owner,events){
+ if(imports<=1||owner<=1||events<=1){false}else{
+  i32 provider=wasm.import_object();
+  bool linked=wasm.export_install(provider,"title",owner,"opening_document_title")&&
+   wasm.export_install(provider,"text",owner,"opening_document_text")&&
+   wasm.export_install(provider,"has_text",owner,"opening_document_has_text")&&
+   wasm.export_install(provider,"aria",owner,"opening_set_aria")&&
+   wasm.export_install(provider,"write_root_data",owner,"opening_write_data")&&
+   wasm.export_install(provider,"erase_root_data",owner,"opening_erase_data")&&
+   wasm.export_install(provider,"root_data_equals",owner,"opening_data_equals")&&
+   wasm.export_install(provider,"declare_media",owner,"opening_declare_media")&&
+   wasm.export_install(provider,"media_matches",owner,"opening_media_matches")&&
+   wasm.export_install(provider,"stage_text",owner,"opening_document_stage")&&
+   wasm.export_install(provider,"present_text",owner,"opening_document_present")&&
+   wasm.export_install(provider,"listen",events,"listen")&&
+   wasm.export_install(provider,"listen_media",events,"listen_media")&&
+   wasm.export_install(provider,"listen_options",events,"listen_options")&&
+   wasm.export_install(provider,"listen_global_options",events,"listen_global_options")&&
+   wasm.export_install(provider,"broadcast_pairs",events,"broadcast_pairs")&&
+   wasm.namespace_install(imports,"native_document",provider);
+  io.release(provider);linked
+ }
 };
 %%end

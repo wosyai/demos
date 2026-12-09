@@ -23,6 +23,10 @@ opening_query=namespace orbital "single_browser_opening_query.w";
 opening_link=namespace orbital "single_browser_opening_link.w";
 opening_imports=namespace orbital "single_browser_session_imports.w";
 opening_session=namespace orbital "single_browser_session_boot.w";
+opening_selector=namespace orbital "single_browser_selector_boot.w";
+i32(i32,i32,i32) opening_begin_selector=fn(module,owner,events){opening_selector.begin(module,owner,events)};
+i32() opening_selector_state=fn{opening_selector.state()};
+i32() opening_selector_route=fn{opening_selector.current_route()};
 opening_resources=namespace orbital "single_browser_opening_resources.w";
 opening_shaders=namespace orbital "single_browser_opening_shader_parts.w";
 i32(i32,i32) opening_shader_register=fn(slot,source){opening_shaders.register(slot,source)};
@@ -44,6 +48,11 @@ i32(i32) opening_shader_concatenate=fn(slot){opening_shaders.finish(slot)};
 i32(i32) opening_shader_take=fn(slot){opening_shaders.take(slot)};
 unit() opening_shader_clear=fn{opening_shaders.clear();};
 opening_document=namespace orbital "single_browser_opening_document.w";
+i32(i32,i32,i32) opening_document_namespace=fn(imports,owner,events){
+ if(opening_document.install(imports,owner,events)){1}else{0}
+};
+unit(i32,i32,i32,i32) opening_document_stage=fn(channel,op,address,count){opening_document.stage_text(channel,op,address,count);};
+unit(i32,i32,i32,i32) opening_document_present=fn(channel,op,address,count){opening_document.present_text(channel,op,address,count);};
 unit(i32,i32,i32,i32) opening_write_data=fn(a,n,v,w){opening_document.write_data(a,n,v,w);};
 unit(i32,i32) opening_erase_data=fn(a,n){opening_document.erase_data(a,n);};
 i32(i32,i32,i32,i32) opening_data_equals=fn(a,n,v,w){opening_document.data_equals(a,n,v,w)};
@@ -157,7 +166,8 @@ unit(i32,i32) browser_event=fn(event,value){
  else{if(event>=270&&event<=279){objectives.event(event,value);}
  else{if(event>=280&&event<=319){apollo.event(event,value);}
  else{if(event==321||event==322){opening_session.event(event,value);}
- else{if(event==70){audio.activate(value);};engine.browser_event(event,value);};};};};};};};};};};};};};
+ else{if(event==323||event==324){opening_selector.event(event,value);}
+ else{if(event==70){audio.activate(value);};engine.browser_event(event,value);};};};};};};};};};};};};};};
  };
 };
 i32(f64,f64,f64) world_sky=fn(yaw,pitch,field){sky.sky_draw(yaw,pitch,field)};

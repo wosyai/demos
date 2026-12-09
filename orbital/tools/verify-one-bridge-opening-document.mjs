@@ -8,7 +8,10 @@ function attributes(){
  return {values,setAttribute(key,value){values.set(key,value);},removeAttribute(key){values.delete(key);},getAttribute(key){return values.get(key)??null;}};
 }
 const node={textContent:"",...attributes()}, root=attributes();
-const document={URL:href,memory,documentElement:root,title:"Initial",opening_native_request(){return 0},opening_resource_count(){return 0},
+const events=Object.fromEntries(["listen","listen_media","listen_options","listen_global_options","broadcast_pairs"]
+ .map(name=>[name,()=>{throw Error("Event callback should never run in this fixture")}]));
+const incomplete={...events};delete incomplete.broadcast_pairs;
+const document={URL:href,memory,documentElement:root,title:"Initial",imports:{},events,incomplete,opening_native_request(){return 0},opening_resource_count(){return 0},
  getElementById(key){return key==="status"?node:null}};
 const coarse={matches:true}, motion={matches:false};
 const box=browserPort({document,location:{href},URL,fetch,WebAssembly,String,TextDecoder,
@@ -49,5 +52,36 @@ world.opening_set_aria(16,6,415,put(415,"label"),450,put(450,"Abrir"));
 assert.equal(node.values.get("aria-label"),"Abrir");
 world.opening_set_aria(16,6,470,put(470,"bad1"),450,5);
 assert.equal(node.values.size,1);
-abi.release(owner);
+world.opening_document_stage(0,0,500,put(500,"Pronto"));
+world.opening_document_stage(0,1,520,put(520,", capitão"));
+world.opening_document_present(0,0,16,6);
+assert.equal(node.textContent,"Pronto, capitão");
+world.opening_document_present(0,1,16,6);
+assert.equal(node.values.get("aria-label"),"Pronto, capitão");
+world.opening_document_stage(0,1,65535,3);
+node.textContent="reset";
+world.opening_document_present(0,0,16,6);
+assert.equal(node.textContent,"reset");
+world.opening_document_stage(1024,0,500,6);
+world.opening_document_present(1024,0,16,6);
+assert.equal(node.textContent,"reset");
+const host=abi.root(18);
+function object(key){
+ const address=world.memory.buffer.byteLength-64, encoded=encoder.encode(key);
+ new Uint8Array(world.memory.buffer).set(encoded,address);return abi.get(owner,address,encoded.length);
+}
+const imports=object("imports"), broken=object("incomplete"), provider=object("events");
+assert.equal(world.opening_document_namespace(imports,host,broken),0);
+assert.equal(Object.keys(document.imports).length,0);
+assert.equal(world.opening_document_namespace(imports,host,provider),1);
+const selector=new WebAssembly.Module(readFileSync("components/flight_session/.wosy/artifacts/shell/dev/main/main"));
+const expected=WebAssembly.Module.imports(selector).filter(x=>x.module==="native_document").map(x=>x.name).sort();
+assert.deepEqual(Object.keys(document.imports.native_document).sort(),expected);
+for(const name of Object.keys(events))assert.equal(document.imports.native_document[name],events[name]);
+assert.equal(world.opening_selector_state(),0);
+assert.equal(world.opening_selector_route(),-1);
+assert.equal(world.opening_begin_selector(0,host,provider),-1);
+assert.equal(world.opening_selector_state(),-1);
+assert.equal(world.opening_selector_route(),-1);
+for(const handle of [provider,broken,imports,host,owner])abi.release(handle);
 console.log("PASS WOSY opening document uses inert text, bounded source spans, and live browser media facts");
