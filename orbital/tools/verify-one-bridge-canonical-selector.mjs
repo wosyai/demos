@@ -43,6 +43,27 @@ function node(){
  const attrs=new Map();
  return {attrs,textContent:"",setAttribute(name,value){attrs.set(name,value)},removeAttribute(name){attrs.delete(name)},getAttribute(name){return attrs.get(name)??null;}};
 }
+const menuLinked=new Set(["stage_text","stage_integer","present_text","text","hidden","disabled","select_node"]);
+const relayLinked=new Set(["native_draw_batch","apollo_hierarchy_input","apollo_palette_view","earth_residency_scene",
+ "apollo_asset_buffer","native_json_fields","glb_material_browser","native_asset_spans","apollo_upload_graph",
+ "relay_parts_scene","native_indexed_scene","debris_asset_buffer","apple_packed_browser","apple_asset_buffer","wasi_snapshot_preview1"]);
+const fullyLinkedMenu=new Set(["menu_flight_engine","menu_view","wasi_snapshot_preview1"]);
+function remaining(slot,data){
+ return WebAssembly.Module.imports(new WebAssembly.Module(data)).filter(row=>slot===3?
+  !(fullyLinkedMenu.has(row.module)||row.module==="native_document"&&menuLinked.has(row.name)):
+  !relayLinked.has(row.module)).map(row=>[row.module,row.name,row.kind]);
+}
+function reconcileMissing(port,world,slot,expected){
+ const ref=world.opening_component_missing(slot), browser=port.imports.browser;
+ assert(ref>1);const json=browser.root(22), encoder=new TextEncoder();
+ const at=world.memory.buffer.byteLength-8192;
+ const str=encoder.encode("stringify");new Uint8Array(world.memory.buffer).set(str,at);
+ new Float64Array(world.memory.buffer,at+64,2).set([1,ref]);
+ const text=browser.call(json,at,str.length,at+64,1), length=browser.length(text);
+ assert(length<=8000);browser.encode(text,at+128,8000);
+ assert.deepEqual(JSON.parse(new TextDecoder().decode(new Uint8Array(world.memory.buffer,at+128,length))),expected);
+ browser.release(text);browser.release(json);browser.release(ref);
+}
 const cases=[["?entry=orbital&quality=full",0,false],["",1,false]];
 if(components.length===2)cases.push(["",1,true]);
 for(const [search,route,menuUnavailable] of cases){
@@ -141,13 +162,19 @@ for(const [search,route,menuUnavailable] of cases){
  }
  const expected=[new URL(artifact,href).href,new URL(sessionName,href).href];
  if(engine)expected.push(new URL(engineName,href).href);
- for(const [slot,,resource] of components){
+ for(const [slot,,resource,bytes] of components){
   expected.push(new URL(resource,href).href);
   for(let i=0;i<200&&world.opening_component_status(slot)>0&&world.opening_component_status(slot)!==4;i++)
    await new Promise(resolve=>setImmediate(resolve));
   const missing=menuUnavailable&&slot===3;
   assert.equal(world.opening_component_status(slot),missing?-1:4,resource);
   assert.equal(world.opening_component_engine(slot),missing?0:Number(Boolean(engine)),resource+" engine imports");
+  if(!missing&&engine){
+   const expected=remaining(slot,bytes);
+   assert(expected.length>0);
+   assert.equal(world.opening_component_missing_count(slot),expected.length);
+   reconcileMissing(port,world,slot,expected);
+  }else{assert.equal(world.opening_component_missing_count(slot),-1);}
  }
  assert.deepEqual(urls,expected);
  assert.equal(world.opening_native_ready(),0,"compiled modules have not been linked and must not enable flight");

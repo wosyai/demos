@@ -26,6 +26,11 @@ opening_session=namespace orbital "single_browser_session_boot.w";
 opening_selector=namespace orbital "single_browser_selector_boot.w";
 opening_session_fetch=namespace orbital "single_browser_session_fetch.w";
 opening_components=namespace orbital "single_browser_opening_components.w";
+opening_module_contract=namespace orbital "single_browser_module_contract.w";
+i32(i32,i32) opening_module_missing=fn(module,imports){opening_module_contract.missing(module,imports)};
+i32(i32) opening_component_missing=fn(slot){opening_components.missing(slot)};
+i32(i32) opening_component_missing_count=fn(slot){opening_components.missing_count(slot)};
+
 opening_actions=namespace orbital "single_browser_opening_actions.w";
 opening_relay_json=namespace orbital "single_browser_relay_asset_json.w";
 opening_hierarchy=namespace orbital "single_browser_relay_hierarchy.w";
@@ -201,7 +206,8 @@ i32() opening_commit_initial_session=fn{
  }
 };
 i32() opening_native_ready=fn{
- if(opening_session.state()==2&&opening_initial_phase>=0&&opening_deferred.complete()==1&&opening_lifecycle.available()&&opening_actions.registered()==3){1}else{0}
+ if(opening_session.state()==2&&opening_initial_phase>=0&&opening_deferred.complete()==1&&opening_lifecycle.available()&&
+  opening_actions.registered()==3&&opening_components.missing_count(3)==0&&opening_components.missing_count(11)==0){1}else{0}
 };
 f64(f64,i32,f64) frame_input_alpha=fn(v0,v1,v2){opening_deferred.frame_input_alpha(v0,v1,v2)};
 unit(f64,i32,i32,i32) quality_adapt=fn(v0,v1,v2,v3){opening_deferred.quality_adapt(v0,v1,v2,v3);};

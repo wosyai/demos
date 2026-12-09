@@ -4,6 +4,7 @@ io=namespace orbital "browser_device.w";
 load=namespace orbital "browser_component_load.w";
 resources=namespace orbital "single_browser_opening_resources.w";
 wasm=namespace orbital "browser_wasm.w";
+contract=namespace orbital "single_browser_module_contract.w";
 menu_text=namespace orbital "single_browser_opening_menu_text.w";
 menu_document=namespace orbital "single_browser_opening_menu_document.w";
 relay_json=namespace orbital "single_browser_relay_asset_json.w";
@@ -78,6 +79,7 @@ bool(i32,i32,i32,u64) link_exports=fn(group,engine,kind,index){
  }
 };
 i32[2] engine_imports=[0,0];
+i32[2] unresolved=[0,0];
 i32(i32,i32) bind_engine=fn(slot,engine){
  if(engine<=1||module(slot)<=1){0}else{
   u64 lane=if(slot==3){0}else{1};
@@ -85,8 +87,10 @@ i32(i32,i32) bind_engine=fn(slot,engine){
    i32 imports=wasm.import_object();i32 first=wasm.import_object();i32 second=wasm.import_object();
    bool complete=if(slot==3){
     i32 owner=io.root(18);
-    bool linked=link_exports(first,engine,0,0)&&wasm.namespace_install(imports,"menu_flight_engine",first)&&menu_text.bind(imports,owner)&&menu_document.bind(imports,owner);
-    io.release(owner);linked
+    i32 wasi=wasm.import_object();
+    bool linked=wasm.export_install(wasi,"proc_exit",owner,"probe_exit")&&wasm.namespace_install(imports,"wasi_snapshot_preview1",wasi)&&
+     link_exports(first,engine,0,0)&&wasm.namespace_install(imports,"menu_flight_engine",first)&&menu_text.bind(imports,owner)&&menu_document.bind(imports,owner);
+    io.release(wasi);io.release(owner);linked
    }else{
     i32 owner=io.root(18);
     i32 wasi=wasm.import_object();
@@ -97,12 +101,24 @@ i32(i32,i32) bind_engine=fn(slot,engine){
     io.release(wasi);io.release(owner);linked
    };
    io.release(second);io.release(first);
-   if(complete){engine_imports[lane]=imports;1}else{io.release(imports);0}
+   if(complete){
+    i32 absent=contract.missing(module(slot),imports);
+    if(absent>1){engine_imports[lane]=imports;unresolved[lane]=absent;1}else{io.release(imports);0}
+   }else{io.release(imports);0}
   }
  }
 };
 i32(i32) has_engine=fn(slot){
  if(slot==3){if(engine_imports[0]>1){1}else{0}}
  else{if(slot==11&&engine_imports[1]>1){1}else{0}}
+};
+i32(i32) missing=fn(slot){
+ i32 deps=if(slot==3){unresolved[0]}else{if(slot==11){unresolved[1]}else{0}};
+ if(deps>1){io.retain(deps)}else{0}
+};
+i32(i32) missing_count=fn(slot){
+ i32 deps=missing(slot);
+ i32 count=contract.size(deps);
+ io.release(deps);count
 };
 %%end
