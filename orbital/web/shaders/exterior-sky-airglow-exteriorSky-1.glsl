@@ -112,9 +112,11 @@ vec3 orbitalStars(vec3 ray) {
  float secondary=resolvedDust(q*13.+vec3(14.,19.,5.),angularPixel,13.);
  float rearWidth=.070+.063*secondary+.043*roll;
  float rearSpine=exp(-1.4*skySquared(warp/rearWidth));
- float offshoot=exp(-skySquared((warp-.081+.094*billows)/(.068+.038*secondary)));
+ float offshootBend=.088*(trunk-.48)+.073*billows+.031*ripple;
+ float offshoot=exp(-skySquared((warp-.085+offshootBend)/(.063+.072*cloudShoulder)));
  float rail=.26+.55*smoothstep(.27,.71,secondary);
- float ringGas=farSide*(rearSpine*(.41+.72*rail)+(.23+.13*cloudShoulder)*offshoot);
+ float offshootGather=smoothstep(.29,.76,.53*trunk+.29*tumbling+.18*secondary);
+ float ringGas=farSide*(rearSpine*(.41+.72*rail)+(.07+.39*offshootGather)*offshoot);
  // A separate rear layer follows the same plane through the longitude
  // seam; its outer bank is a broken cloud, not a second parallel stripe.
  float rearBend=.13*(trunk-.46)+.085*billows+.04*ripple+.07*sin(3.*t+.51);
@@ -441,9 +443,10 @@ vec3 orbitalStars(vec3 ray) {
  float neighborhood=.70*dustCloud(q*6.2+vec3(10.4,1.7,8.0))
                    +.30*dustCloud(q*17.0+vec3(3.1,21.8,5.2));
  float stellarZone=exp(-1.7*skySquared((latitude+.03)/.54));
- float cluster=smoothstep(.22,.78,neighborhood);
- float smallDensity=mix(.078,.218,.42*stellarZone+.58*cluster);
- vec3 foreground=starPopulation(uv,gx,gy,vec2(512.,256.),13.8,mix(.028,.092,cluster),1.62,vec3(0.),true)
+ float cluster=smoothstep(.30,.72,neighborhood);
+ float clusterFields=.64*cluster+.36*cluster*cluster;
+ float smallDensity=mix(.061,.245,.20*stellarZone+.80*clusterFields);
+ vec3 foreground=starPopulation(uv,gx,gy,vec2(512.,256.),13.8,mix(.023,.099,clusterFields),1.62,vec3(0.),true)
                +starPopulation(uv,gx,gy,vec2(1024.,512.),43.3,smallDensity,1.29,vec3(0.),true);
  // Foreground stars sit in front of the nebula. Blend toward their own
  // near-white light, without inheriting the tint or being veiled by dust.
