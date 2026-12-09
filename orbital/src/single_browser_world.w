@@ -662,7 +662,7 @@ f64(i32) opening_lifecycle_fact=fn(lane){
  }else{opening_lifecycle.lifecycle_fact(lane)}}}}}}
 };
 unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
- if(op==4||op==10||op==12||op==28||op==41){
+ if(opening_selector.runtime_exports()>1&&(op==4||op==10||op==12||op==28||op==41)){
   if(opening_lifecycle_flight_state(op,a,b)!=1){probe_exit(87);};
  }else{if(op==22||op==36||op==48||op==51){
   if(opening_lifecycle_document_settings(op,a,b,c)!=1){probe_exit(87);};

@@ -6,8 +6,16 @@ const required=new WebAssembly.Module(readFileSync("components/flight_session/.w
 const rows=WebAssembly.Module.imports(required);
 const ports=["flight_runtime","flight_menu","flight_relay","flight_trace_view"];
 // Only tests function registration, never the production session or its effects.
+// The binder also requires real callbacks preserved across Flight Session profiles.
+const providerOnly={
+ flight_runtime:["quality_adapt","field_begin","frame_camera_step","visual_record_value","network_status","flight_record_value","relay_render_ready","interface_lens"],
+ flight_menu:["relay_asset_request","relay_asset_ready","relay_asset_native_receipt"],
+ flight_relay:["relay_live_observed","apple_center","scene_plaque_dismissal"],
+ flight_trace_view:[],
+};
 const providers=Object.fromEntries(ports.map(port=>[port,Object.fromEntries(
- rows.filter(row=>row.module===port).map((row,index)=>[row.name,()=>index+1]))]));
+ [...new Set([...rows.filter(row=>row.module===port).map(row=>row.name),...providerOnly[port]])]
+  .map((name,index)=>[name,()=>index+1]))]));
 const life=Object.fromEntries([
  "opening_lifecycle_fact","opening_lifecycle_effect",
  "opening_frame_fact","opening_frame_effect","probe_exit"
