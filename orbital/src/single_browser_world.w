@@ -30,6 +30,14 @@ opening_actions=namespace orbital "single_browser_opening_actions.w";
 opening_relay_json=namespace orbital "single_browser_relay_asset_json.w";
 opening_hierarchy=namespace orbital "single_browser_relay_hierarchy.w";
 opening_palette=namespace orbital "single_browser_relay_palette.w";
+opening_apple_batch=namespace orbital "single_browser_relay_apple_batch.w";
+i32(i32,i32) opening_apple_batch_begin=fn(resources,numbers){opening_apple_batch.begin(resources,numbers)};
+i32() opening_apple_batch_end=fn{opening_apple_batch.end()};
+i32(i32) opening_apple_batch_select=fn(row){opening_apple_batch.select(row)};
+f64(i32,i32) opening_apple_batch_value=fn(row,lane){opening_apple_batch.value(row,lane)};
+i32(i32) opening_apple_batch_resource=fn(slot){opening_apple_batch.resource(slot)};
+i32(i32,i32) opening_apple_batch_bind=fn(imports,owner){if(opening_apple_batch.bind(imports,owner)){1}else{0}};
+
 i32(i32,i32,i32,i32,i32) opening_palette_begin=fn(module,joints,order,inverse,target){opening_palette.begin(module,joints,order,inverse,target)};
 i32() opening_palette_end=fn{opening_palette.end()};
 unit(i32,i32,i32,i32,i32) opening_palette_banks=fn(w,i,s,n,m){opening_palette.inspect_banks(w,i,s,n,m);};
