@@ -410,6 +410,16 @@ bool opening_relay_failed=false;
 bool opening_pointer_failed=false;
 bool opening_redraw_pending=false;
 f64 opening_apple_elapsed=0.0;
+# SOURCE: Flight Session owns the boot clock. This native presentation receipt
+# SOURCE: does not signal that a boot or flight frame has been rendered.
+f64 opening_boot_progress=-1.0;
+f64 opening_boot_ink=1.0;
+f64() opening_boot_frame_progress=fn{opening_boot_progress};
+i32(f64,f64,f64) opening_commit_boot_frame=fn(present,progress,ink){
+ if(!(ink>=0.0&&ink<=1.0)||!((present==0.0&&progress== -1.0)||(present==1.0&&progress>=0.0&&progress<=1.0))){0}else{
+  opening_boot_progress=progress;opening_boot_ink=ink;1
+ }
+};
 bool() opening_startup_inputs=fn{
  opening_session.state()==2&&opening_initial_phase>=0&&opening_renderer_live&&world_ready()==2&&audio.status()==2&&!opening_relay_failed&&!opening_pointer_failed&&
  opening_deferred.complete()==1&&opening_lifecycle.available()&&
@@ -655,7 +665,8 @@ f64() pinned_menu_pause=fn{
 };
 f64(i32) opening_lifecycle_fact=fn(lane){
  i32 selector=opening_selector.runtime_exports();
- if(selector>1&&lane==2){core.sint_to_float<f64>(opening_selector.current_route())}
+ if(selector>1&&lane==17){opening_boot_ink}
+ else{if(selector>1&&lane==2){core.sint_to_float<f64>(opening_selector.current_route())}
  else{if(selector>1&&(lane==12||lane==19)){if(apollo.status()==2){1.0}else{0.0}}
  else{if(selector>1&&lane==13){core.sint_to_float<f64>(engine.view_words())}
  else{if(selector>1&&lane==14){if(engine.view_words()==64){engine.camera_field(42.0)}else{0.0}}
@@ -670,7 +681,7 @@ f64(i32) opening_lifecycle_fact=fn(lane){
   i32 canvas=if(lane==6||lane==7){opening_resources.document_role(selector,0)}else{0};
   if((lane==6||lane==7)&&canvas<=1){probe_exit(87);};
   f64 result=opening_browser_facts.lifecycle(canvas,lane);io.release(canvas);result
- }else{opening_lifecycle.lifecycle_fact(lane)}}}}}}
+ }else{opening_lifecycle.lifecycle_fact(lane)}}}}}}}
 };
 bool opening_wall_held=false;
 f64[5] opening_wall_pose=[0.0,0.0,0.0,0.0,0.0];
@@ -712,6 +723,10 @@ unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
   if(opening_configure_shadow()!=1){probe_exit(87);};
  }else{if(opening_selector.runtime_exports()>1&&(op==4||op==10||op==12||op==23||op==28||op==37||op==40||op==41||op==42)){
   if(opening_lifecycle_flight_state(op,a,b)!=1){probe_exit(87);};
+ }else{if(op==16&&opening_selector.runtime_exports()>1){
+  if(!(a>=0.0&&a<=1.0)||opening_dom_effects.perform(16,0.0)!=1||opening_commit_boot_frame(0.0,-1.0,a)!=1){probe_exit(87);};
+ }else{if(op==34&&opening_selector.runtime_exports()>1){
+  if(opening_commit_boot_frame(a,b,c)!=1){probe_exit(87);};
  }else{if(op==22||op==36||op==48||op==51){
   if(opening_lifecycle_document_settings(op,a,b,c)!=1){probe_exit(87);};
  }else{if(op==8||op==9||op==31||op==32){
@@ -737,7 +752,7 @@ unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
   if(opening_phase.reflect(opening_session.flight_exports(),opening_components.initialized(3))!=1){probe_exit(87);};
  }else{if(op==13||op==19||op==21||op==25||op==30||op==47||op==49){
   if(opening_dom_effects.perform(op,a)!=1){probe_exit(87);};
- }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};};};};};};};};};};};
+ }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};};};};};};};};};};};};};
 };
 i32(i32) opening_frame_fact=fn(lane){
  if(opening_selector.runtime_exports()>1&&(lane==1||lane==6)){opening_browser_facts.frame(lane)}

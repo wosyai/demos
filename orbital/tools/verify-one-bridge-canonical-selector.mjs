@@ -535,6 +535,16 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
    assert.equal(announcement.textContent,route===1?"Helmet systems starting.":"");
    world.opening_lifecycle_effect(32,route,5,0,0);
    assert.equal(announcement.textContent,route===1?"Flight systems online.":"");
+   assert.equal(world.opening_boot_frame_progress(),-1);
+   world.opening_lifecycle_effect(34,1,0.75,0.25,0);
+   assert.equal(world.opening_boot_frame_progress(),0.75);
+   assert.equal(world.opening_lifecycle_fact(17),0.25);
+   assert.throws(()=>world.opening_lifecycle_effect(34,1,1.001,0.25,0),/Unexpected WASI exit 87/);
+   assert.equal(world.opening_boot_frame_progress(),0.75,"invalid progress cannot replace the last real boot receipt");
+   world.opening_lifecycle_effect(16,1,0,0,0);
+   assert.equal(world.opening_boot_frame_progress(),-1);
+   assert.equal(world.opening_lifecycle_fact(17),1);
+   assert.equal(announcement.textContent,"","cancelling the startup also clears its announcement");
   }
   if(pending){
    const expected=pending;
