@@ -4,6 +4,7 @@ io=namespace orbital "browser_device.w";
 load=namespace orbital "browser_component_load.w";
 resources=namespace orbital "single_browser_opening_resources.w";
 wasm=namespace orbital "browser_wasm.w";
+menu_text=namespace orbital "single_browser_opening_menu_text.w";
 # SOURCE: Canonical Menu and Relay modules must be compiled before linking the runtime providers.
 # OWNERSHIP: Only the selector chooses route resources; this port never instantiates them.
 i32[2] state=[0,0];
@@ -72,7 +73,9 @@ i32(i32,i32) bind_engine=fn(slot,engine){
   if(engine_imports[lane]>1){1}else{
    i32 imports=wasm.import_object();i32 first=wasm.import_object();i32 second=wasm.import_object();
    bool complete=if(slot==3){
-    link_exports(first,engine,0,0)&&wasm.namespace_install(imports,"menu_flight_engine",first)
+    i32 owner=io.root(18);
+    bool linked=link_exports(first,engine,0,0)&&wasm.namespace_install(imports,"menu_flight_engine",first)&&menu_text.bind(imports,owner);
+    io.release(owner);linked
    }else{
     link_exports(first,engine,1,0)&&link_exports(second,engine,2,0)&&
      wasm.namespace_install(imports,"earth_residency_scene",first)&&wasm.namespace_install(imports,"relay_parts_scene",second)
