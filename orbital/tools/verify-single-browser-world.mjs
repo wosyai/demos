@@ -5,6 +5,7 @@ import {resolve} from "node:path";
 import {runBrowserModule} from "../platform/browser.mjs";
 const path=resolve(process.argv[2]), read=name=>readFile(resolve(path,name));
 const documentHtml=await readFile(resolve(path,"index.html"),"utf8");
+const speedRole=documentHtml.includes('id="flight-speed-numeric"')?"flight-speed-numeric":"flight-speed";
 const pinnedRelay=documentHtml.match(/<meta id="assets\/relay-debris\.mesh" data-wosy-resource="\.\/(relay-debris\.[0-9a-f]{16}\.mesh)">/)?.[1];
 const readRuntime=async name=>{
  if(name!=="relay-debris.mesh"||!pinnedRelay)return read(name);
@@ -105,7 +106,8 @@ function environment(failing=""){
   getElementById(id){
    if(id!=="view"){
     if(id==="pause-suit-audio"&&!documentHtml.includes('id="pause-suit-audio"'))return null;
-    assert(["pause-suit-audio","flight-status","flight-speed","flight-fuel","flight-fuel-capacity","flight-oxygen","objective","tip","action","short","section","marker","instruction","systems","sound-toggle","audio-caption","flight-context","flight-push","world-waypoint","flight-undock","early-flight","mission-flight","mission-section","mission-objective","mission-help","mission-compact","mission-action"].includes(id));
+    if(id==="flight-speed-numeric"&&speedRole!==id)return null;
+    assert(["pause-suit-audio","flight-status","flight-speed","flight-speed-numeric","flight-fuel","flight-fuel-capacity","flight-oxygen","objective","tip","action","short","section","marker","instruction","systems","sound-toggle","audio-caption","flight-context","flight-push","world-waypoint","flight-undock","early-flight","mission-flight","mission-section","mission-objective","mission-help","mission-compact","mission-action"].includes(id), `Unexpected native world fixture role: ${id}`);
     if(!nodes.has(id))nodes.set(id,{isSameNode(candidate){return this===candidate;},
       style:{setProperty(key,value){metrics.set(id+":"+key,value);}},set textContent(value){metrics.set(id,String(value));},
       appendChild(node){metrics.set(id,(metrics.get(id)??"")+node.value);},
@@ -161,7 +163,7 @@ for(const [name,unit] of [["pressureMap",5],["fasciaMap",6],["thermalMap",7]]){
  assert(live.effects.some(([shaderKey,lane])=>shaderKey===name&&lane===unit));
 }
 assert(["FREE FLOAT","DRIFT","THRUST","HULL CONTACT"].includes(live.metrics.get("flight-status")));
-assert(Number(live.metrics.get("flight-speed"))>=0);
+assert(Number(live.metrics.get(speedRole))>=0,`the real package renders numeric speed into ${speedRole}`);
 assert(Number(live.metrics.get("flight-fuel"))>0);
 assert.equal(Number(live.metrics.get("flight-fuel-capacity")),50);
 assert(Number(live.metrics.get("flight-oxygen"))>590&&Number(live.metrics.get("flight-oxygen"))<=600,"oxygen displays the seconds lane, not remaining propellant");
