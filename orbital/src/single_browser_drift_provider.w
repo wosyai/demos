@@ -92,9 +92,44 @@ unit(i32,i32) event=fn(tag,value){
 f64(f64) visual=fn(lane){
  i32 record=io.call1(engine,"visual_record_value",io.scalar(lane));f64 value=io.numeric(record);io.release(record);value
 };
+# OWNERSHIP: WebGL state is borrowed only on the first actual draw. Clocks
+# OWNERSHIP: with no Drift geometry never synchronize on render state queries.
+struct copy SavedDraw {
+ i32 vao;
+ i32 program;
+ i32 depth_mask;
+ i32 blend;
+ i32 rgb_source;
+ i32 rgb_destination;
+ i32 alpha_source;
+ i32 alpha_destination;
+}
+SavedDraw empty_state={.vao=0;.program=0;.depth_mask=0;.blend=0;.rgb_source=0;.rgb_destination=0;.alpha_source=0;.alpha_destination=0;};
+SavedDraw previous=empty_state;
+bool saved=false;
+i32(f64) parameter=fn(key){io.call1(device,"getParameter",io.scalar(key))};
+unit() borrow_state=fn{
+ if(!saved){
+  previous={.vao=parameter(34229.0);.program=parameter(35725.0);.depth_mask=parameter(2930.0);
+   .blend=io.call1(device,"isEnabled",io.scalar(3042.0));.rgb_source=parameter(32969.0);.rgb_destination=parameter(32968.0);
+   .alpha_source=parameter(32971.0);.alpha_destination=parameter(32970.0);};
+  saved=true;
+ };
+};
+unit() restore_state=fn{
+ if(saved){
+  gpu.vertex_array(device,previous.vao);gpu.activate(device,previous.program);
+  gpu.depth_mask(device,previous.depth_mask==3);gpu.state(device,3042.0,previous.blend==3);
+  io.release(io.call4(device,"blendFuncSeparate",io.handle(previous.rgb_source),io.handle(previous.rgb_destination),io.handle(previous.alpha_source),io.handle(previous.alpha_destination)));
+  io.release(previous.alpha_destination);io.release(previous.alpha_source);io.release(previous.rgb_destination);io.release(previous.rgb_source);
+  io.release(previous.blend);io.release(previous.depth_mask);io.release(previous.program);io.release(previous.vao);
+  previous=empty_state;saved=false;
+ };
+};
 f64 drawing_lens=1.0;
 unit() camera=fn{
  if(drawing){
+  borrow_state();
   gpu.activate(device,program);
   gpu.uniform3f(device,eye,visual(38.0),visual(39.0),visual(40.0));
   gpu.uniform4f(device,basis,visual(54.0),visual(55.0),visual(56.0),visual(57.0));
@@ -106,22 +141,14 @@ f64(f64) sqrt=fn(value){if(value>=0.0&&value-value==0.0){trig.root_scaled(value,
 i32() clear=fn{
  if(state!=3||drawing){0}else{io.release(io.call0(policy,"drift_clear"));1}
 };
-i32(f64) parameter=fn(key){io.call1(device,"getParameter",io.scalar(key))};
 i32(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) draw=fn(active,playing,station,hidden,tracked,time,a,b,raster,lens){
  if(state!=3||drawing||gl_port.begin(policy,device,program,items,uniforms)!=1){0}else{
-  i32 saved_vao=parameter(34229.0);i32 saved_program=parameter(35725.0);i32 saved_mask=parameter(2930.0);
-  i32 saved_blend=io.call1(device,"isEnabled",io.scalar(3042.0));
-  i32 rgb_src=parameter(32969.0);i32 rgb_dst=parameter(32968.0);i32 alpha_src=parameter(32971.0);i32 alpha_dst=parameter(32970.0);
   drawing_lens=lens;drawing=true;
   io.release(io.call9(policy,"drift_observed",io.scalar(active),io.scalar(playing),io.scalar(station),io.scalar(hidden),io.scalar(tracked),
    io.scalar(time),io.scalar(a),io.scalar(b),io.scalar(raster)));
   drawing=false;
   i32 complete=gl_port.finish();
-  gpu.vertex_array(device,saved_vao);gpu.activate(device,saved_program);
-  gpu.depth_mask(device,saved_mask==3);gpu.state(device,3042.0,saved_blend==3);
-  io.release(io.call4(device,"blendFuncSeparate",io.handle(rgb_src),io.handle(rgb_dst),io.handle(alpha_src),io.handle(alpha_dst)));
-  io.release(alpha_dst);io.release(alpha_src);io.release(rgb_dst);io.release(rgb_src);
-  io.release(saved_blend);io.release(saved_mask);io.release(saved_program);io.release(saved_vao);
+  restore_state();
   complete
  }
 };
