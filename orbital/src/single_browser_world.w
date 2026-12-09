@@ -247,6 +247,14 @@ i32(i32,i32) opening_menu_observation_bind=fn(imports,owner){if(opening_menu_obs
 mission_document=namespace orbital "single_browser_opening_mission_document.w";
 mission_scope=namespace orbital "single_browser_mission_presentation_scope.w";
 mission_effects=namespace orbital "single_browser_mission_effect_receipt.w";
+mission_warning=namespace orbital "single_browser_mission_warning.w";
+i32() opening_warning_status=fn{mission_warning.status()};
+unit(i32,i32,f64,i32) opening_warning_rotation=fn(p,n,a,u){mission_warning.rotation(p,n,a,u);};
+unit(i32,f64,f64,f64) opening_warning_ink=fn(channel,x,y,angle){mission_warning.ink(channel,x,y,angle);};
+f64(i32) opening_warning_ink_field=fn(lane){mission_warning.ink_field(lane)};
+unit(i32) opening_mission_browser_effect=fn(operation){
+ if(opening_stage_mission_effect(opening_components.initialized(1),operation)!=1){probe_exit(87);};
+};
 i32(i32,i32) opening_stage_mission_effect=fn(module,operation){
  if(module<=1||module!=opening_components.initialized(1)||opening_native_ready()!=1){0}else{
   i32 queued=mission_effects.enqueue(module,operation);
@@ -422,7 +430,7 @@ i32(f64,f64,f64) opening_commit_boot_frame=fn(present,progress,ink){
 };
 bool() opening_startup_inputs=fn{
  opening_session.state()==2&&opening_initial_phase>=0&&opening_renderer_live&&world_ready()==2&&audio.status()==2&&!opening_relay_failed&&!opening_pointer_failed&&
- opening_deferred.complete()==1&&opening_lifecycle.available()&&
+ opening_deferred.complete()==1&&opening_lifecycle.available()&&mission_warning.status()==6&&
  opening_actions.registered()==3&&opening_menu_surface.has_motion()&&opening_menu_events.ready()&&opening_components.missing_count(3)==0&&opening_components.missing_count(11)==0&&
  opening_components.initialized(3)>1&&opening_components.initialized(11)>1&&opening_components.initialized(7)>1&&opening_components.initialized(1)>1&&opening_menu_events.mission_ready()&&
  (opening_selector.current_route()!=1||kenney_apple.status()==2)
@@ -1094,13 +1102,15 @@ f64() presented_gpu_receipt=fn{
    i32 frame_view=opening_presented_station.commit(sky.sky_canvas(),surface,opening_station_field);
    i32 mission=opening_components.initialized(1);i32 menu=opening_components.initialized(3);
    mission_effects.Effects pending=mission_effects.take(mission);
-   if(pending.redraw||pending.captions||pending.controls){opening_redraw_pending=true;};
+   if(pending.redraw||pending.captions||pending.controls||pending.warning){opening_redraw_pending=true;};
    bool request_ok=!pending.relay||opening_relay_request(6,0)==1;
    if(!request_ok){opening_relay_failed=true;opening_check_error();};
    f64 live=input_router.queried(opening_session.flight_exports(),"flight_input_live");
    bool hud=mission_scope.hud(mission,live,frame_view==1,cargo.status()==2,opening_frame_time)==1;
    bool touch=mission_scope.touch(mission,menu,pinned_flight_activity(0),live,core.sint_to_float<f64>(relay_asset_ready()))==1;
-   opening_frame_verified=frame_view==1&&hud&&touch&&request_ok;
+   bool warning=mission_warning.render(pinned_flight_activity(0),
+    if(pinned_menu_pause()==0.0){pinned_flight_activity(7)}else{0.0},opening_browser_facts.hidden()==0)==1;
+   opening_frame_verified=frame_view==1&&hud&&touch&&warning&&request_ok;
    if(opening_frame_verified){opening_redraw_pending=false;};
   }
   else{opening_presented_station.retire();};
@@ -1136,7 +1146,7 @@ unit() opening_check_error=fn{
  else{if(opening_components.status(3)<0){4}
  else{if(opening_components.status(11)<0){5}
  else{if(opening_components.status(7)<0){6}
- else{if(opening_components.status(1)<0){13}
+ else{if(opening_components.status(1)<0||mission_warning.status()<0){13}
  else{if(opening_renderer_attempted&&world_ready()<0){7}
  else{if(opening_renderer_live&&apollo.status()<0){8}
  else{if(opening_renderer_live&&audio.status()<0){9}
@@ -1165,6 +1175,7 @@ unit(i32,i32) browser_event=fn(event,value){
    if(opening_commit_initial_session()==1){
     opening_bind_trace_provider();opening_preload_engine();
     i32 selector=opening_selector.runtime_exports();i32 route=opening_selector.current_route();
+    mission_warning.fetch_pin(selector);
     opening_components.start(selector,route,0);opening_components.start(selector,route,1);opening_components.start(selector,route,2);opening_components.start(selector,route,3);
     opening_actions.start(selector);
    }else{opening_document.fail_opening(opening_selector.runtime_exports(),opening_selector.current_route(),2);};
@@ -1194,6 +1205,8 @@ unit(i32,i32) browser_event=fn(event,value){
  if(event>=600&&event<664&&opening_native_ready()==1){opening_menu_events.event(event,value);};
  if(event>=700&&event<=709){kenney_apple.event(event,value);};
  if(event>=720&&event<=724){station_shadow.receive(event,value);};
+ if(event>=730&&event<=734){mission_warning.event(event,value);};
+ mission_warning.link(engine.prepared_exports(),opening_components.initialized(1));
  if(opening_selector.state()!=0){
   if(opening_renderer_live&&opening_selector.current_route()==1){
    kenney_apple.start(sky.sky_device(),opening_components.initialized(11));

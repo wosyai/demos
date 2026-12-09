@@ -29,11 +29,14 @@ parser.add_argument("--opening-menu", type=Path)
 parser.add_argument("--opening-relay", type=Path)
 parser.add_argument("--opening-pointer", type=Path)
 parser.add_argument("--opening-mission", type=Path)
+parser.add_argument("--opening-warning", type=Path)
 args = parser.parse_args()
 if bool(args.opening_selector) != bool(args.flight_session):
     parser.error("the canonical opening selector and Flight Session must be provided together")
 if bool(args.opening_menu) != bool(args.opening_relay) or (args.opening_menu and not args.opening_selector):
     parser.error("--opening-menu and --opening-relay must be provided together with canonical opening")
+if args.opening_warning and not args.opening_mission:
+    parser.error("--opening-warning requires --opening-mission")
 if args.opening_mission and not args.opening_selector:
     parser.error("--opening-mission requires canonical opening")
 if args.opening_pointer and not args.opening_selector:
@@ -122,6 +125,9 @@ if args.opening_selector:
     if args.opening_mission:
         pins["wasm/mission.wasm"] = stage_opening_wasm(args.opening_mission, "opening-mission")
         modules.append("wasm/mission.wasm")
+    if args.opening_warning:
+        pins["wasm/warning.wasm"] = stage_opening_wasm(args.opening_warning, "opening-warning")
+        modules.append("wasm/warning.wasm")
     if args.engine:
         relay_bytes = (root / "assets/relay-debris.mesh").read_bytes()
         relay_digest = sha256(relay_bytes).hexdigest()
@@ -181,7 +187,16 @@ if args.opening_selector:
         # Stage the visual controls authored for this exact WOSY policy; no
         # legacy host, JS template, or substitute buttons enter the package.
         opening_roles += authored_roles(authored_index, ("network-touch", "relay-asset-panel"))
-        shutil.copyfile(root / "web/network-visor.css", out / "network-touch.css")
+        if args.opening_warning:
+            opening_roles += authored_roles(authored_index, ("network-visor",))
+        touch_style = (root / "web/network-visor.css").read_text(encoding="utf-8")
+        if args.opening_warning:
+            visor_css = (root / "web/visor-instrument.css").read_text(encoding="utf-8")
+            accessible = re.search(r"\.visor-ax-only\{[^}]+\}", visor_css)
+            if not accessible:
+                raise ValueError("the authored warning accessibility rule is required")
+            touch_style += "\n" + accessible[0] + "\n"
+        (out / "network-touch.css").write_text(touch_style, encoding="utf-8")
         opening_entry += '<link rel="stylesheet" href="./network-touch.css">'
 
 def stage_entry_asset(source, stem, extension):

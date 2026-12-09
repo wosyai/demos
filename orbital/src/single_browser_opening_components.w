@@ -7,6 +7,7 @@ wasm=namespace orbital "browser_wasm.w";
 contract=namespace orbital "single_browser_module_contract.w";
 menu_events=namespace orbital "single_browser_opening_menu_events.w";
 mission_text=namespace orbital "single_browser_opening_mission_document.w";
+mission_warning=namespace orbital "single_browser_mission_warning.w";
 menu_keyboard=namespace orbital "single_browser_opening_keyboard_facts.w";
 menu_animation=namespace orbital "single_browser_opening_menu_animation.w";
 menu_timer=namespace orbital "single_browser_opening_menu_timer.w";
@@ -148,7 +149,10 @@ i32(i32,i32) bind_engine=fn(slot,engine){
     io.release(wasi);io.release(owner);linked
    }else{if(slot==7){bind_pointer_base(imports,first,second,engine)}else{if(slot==1){
     i32 owner=io.root(18);
-    bool linked=mission_engine_links(first,engine,0)&&wasm.namespace_install(imports,"mission_scene",first)&&mission_text.install(imports,owner)&&menu_events.install_mission(imports,owner);
+    bool effects=if(mission_warning.declared()){
+     wasm.export_install(second,"effect",owner,"opening_mission_browser_effect")&&wasm.namespace_install(imports,"mission_browser",second)
+    }else{true};
+    bool linked=effects&&mission_engine_links(first,engine,0)&&wasm.namespace_install(imports,"mission_scene",first)&&mission_text.install(imports,owner)&&menu_events.install_mission(imports,owner);
     io.release(owner);linked
    }else{
     i32 owner=io.root(18);

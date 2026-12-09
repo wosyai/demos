@@ -65,13 +65,24 @@ if(pointerName){
 
 const missionName=html.match(/<meta id="wasm\/mission\.wasm" data-wosy-resource="([^"]+)">/)?.[1];
 const missionBytes=missionName?readFileSync(join(site,missionName)):null;
+const warningName=html.match(/<meta id="wasm\/warning\.wasm" data-wosy-resource="([^"]+)">/)?.[1];
+const warningBytes=warningName?readFileSync(join(site,warningName)):null;
+if(warningName){
+ assert.equal(warningName,`./opening-warning.${createHash("sha256").update(warningBytes).digest("hex").slice(0,16)}.wasm`);
+ assert.deepEqual(warningBytes,readFileSync(".wosy/artifacts/visor_warning/dev/main/main"));
+ for(const id of ["network-visor","network-visor-icon","network-visor-label","network-visor-accessibility"])
+  assert.equal(html.split(`id="${id}"`).length,2,`single authored warning role ${id}`);
+}
 if(missionBytes){
  assert.equal(missionName,`./opening-mission.${createHash("sha256").update(missionBytes).digest("hex").slice(0,16)}.wasm`);
  assert.deepEqual(missionBytes,readFileSync(".wosy/artifacts/mission_hud/dev/main/main"));
  for(const id of ["network-touch","network-touch-primary","network-touch-secondary","relay-asset-panel","relay-asset-retry"]){
   assert.equal(html.split(`id="${id}"`).length,2,`single authored Mission role ${id}`);
  }
- assert.deepEqual(readFileSync(join(site,"network-touch.css")),readFileSync("web/network-visor.css"));
+ const touchCSS=readFileSync("web/network-visor.css","utf8");
+ const accessible=warningName?readFileSync("web/visor-instrument.css","utf8").match(/\.visor-ax-only\{[^}]+\}/)?.[0]:null;
+ if(warningName)assert.ok(accessible);
+ assert.equal(readFileSync(join(site,"network-touch.css"),"utf8"),touchCSS+(accessible?"\n"+accessible+"\n":""));
 }
 if(html.includes('id="wosy-one-bridge-graphics"')&&html.includes('id="wasm/relay_parts.wasm"')){
  const apple=(key,prefix,ext)=>{
@@ -149,6 +160,7 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
  if(engine)elements.set("wasm/engine.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return engineName;}});
  if(pointerName)elements.set("wasm/pointer.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return pointerName;}});
  if(missionName)elements.set("wasm/mission.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return missionName;}});
+ if(warningName)elements.set("wasm/warning.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return warningName;}});
  const label={identity:"same-node"}, destinations=[];
  elements.set("render-quality",{parentElement:label});
  for(const role of ["launch-settings","pause-settings"])elements.set(role,{append(value){
@@ -187,6 +199,7 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
    if(engine)bytes.set(new URL(engineName,href).href,engine);
    if(pointerName)bytes.set(new URL(pointerName,href).href,pointerBytes);
    if(missionName)bytes.set(new URL(missionName,href).href,missionBytes);
+   if(warningName)bytes.set(new URL(warningName,href).href,warningBytes);
    for(const [,,resource,data] of components)bytes.set(new URL(resource,href).href,data);
    assert(bytes.has(url),url);
    const data=bytes.get(url);
@@ -603,14 +616,16 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
  if(missionName){
   expected.push(new URL(missionName,href).href);
   const pending=WebAssembly.Module.imports(new WebAssembly.Module(missionBytes))
-    .filter(row=>row.module!=="mission_scene"&&row.module!=="mission_view"&&!(row.module==="native_document"&&["hidden","text_slice","listen","listen_global","event_effect"].includes(row.name)))
+    .filter(row=>row.module!=="mission_scene"&&row.module!=="mission_view"&&!(warningName&&row.module==="mission_browser"&&row.name==="effect")&&!(row.module==="native_document"&&["hidden","text_slice","listen","listen_global","event_effect"].includes(row.name)))
     .map(row=>[row.module,row.name,row.kind]);
   for(let i=0;i<200&&!missionUnavailable&&world.opening_component_missing_count(1)<0;i++)await new Promise(resolve=>setImmediate(resolve));
   if(missionUnavailable){
    for(let i=0;i<200&&world.opening_component_status(1)>=0;i++)await new Promise(resolve=>setImmediate(resolve));
    assert.equal(world.opening_component_status(1),-1,"missing Mission cannot stay in loading");
   }else{
-  assert.equal(world.opening_component_status(1),4,"Mission waits for its real views");
+  const missionStage=warningName?7:4;
+  for(let i=0;i<200&&world.opening_component_status(1)>=0&&world.opening_component_status(1)!==missionStage;i++)await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(world.opening_component_status(1),missionStage,"Mission must require its complete real warning view");
   assert.equal(world.opening_component_engine(1),1);
   assert.equal(world.opening_component_missing_count(1),pending.length);
   reconcileMissing(port,world,1,pending);
@@ -621,6 +636,13 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
   world.opening_lifecycle_effect(17,0,0,0,0);
   assert.equal(elements.get("wosy-application").attrs.get("data-wosy-session"),route===1?"ready":"playing");
   assert.equal(world.opening_native_ready(),0,"phase display never admits input");
+ }
+ if(warningName){
+  expected.push(new URL(warningName,href).href);
+  if(!missionUnavailable){
+   for(let i=0;i<200&&world.opening_warning_status()>=0&&world.opening_warning_status()!==6;i++)await new Promise(resolve=>setImmediate(resolve));
+   assert.equal(world.opening_warning_status(),6,"the exact warning must instantiate with the real Mission and engine");
+  }
  }
  const attached=Boolean(engine)&&!menuUnavailable&&components.length===2&&components.every(([slot])=>world.opening_component_status(slot)===7);
  assert.equal(world.opening_deferred_complete(),Number(attached),"deferred session readiness follows real initialized providers");

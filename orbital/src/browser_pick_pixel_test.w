@@ -15,6 +15,6 @@ f64() view_clip=fn{view.layout.depth_b};
 i32(i32,i32) mission_queue=fn(owner,operation){mission.enqueue(owner,operation)};
 i32(i32) mission_read=fn(owner){
  mission.Effects row=mission.take(owner);
- (if(row.relay){1}else{0})+(if(row.captions){2}else{0})+(if(row.controls){4}else{0})+(if(row.redraw){8}else{0})
+ (if(row.relay){1}else{0})+(if(row.captions){2}else{0})+(if(row.controls){4}else{0})+(if(row.redraw){8}else{0})+(if(row.warning){16}else{0})
 };
 %%end
