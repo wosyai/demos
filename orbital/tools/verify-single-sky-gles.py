@@ -13,6 +13,9 @@ void glFramebufferRenderbuffer(U,U,U,U);U glCheckFramebufferStatus(U);void glDel
 void glEnable(U);void glDisable(U);void glDepthFunc(U);void glDepthMask(unsigned char);
 void glColorMask(unsigned char,unsigned char,unsigned char,unsigned char);void glClearColor(float,float,float,float);
 void glClearDepthf(float);void glClear(U);
+void glGenVertexArrays(I,U*);void glBindVertexArray(U);void glGenBuffers(I,U*);void glBindBuffer(U,U);
+void glBufferData(U,long,const void*,U);void glEnableVertexAttribArray(U);
+void glVertexAttribPointer(U,I,U,unsigned char,I,const void*);void glDrawElements(U,I,U,const void*);
 void glUniform3f""")
 exec(driver)
 
@@ -248,3 +251,46 @@ if (package / "power-vertex.glsl").exists():
     for field in (b"center", b"halfExtent", b"depthClip", b"eye", b"viewAngles", b"optics", b"sun", b"reachable"):
         assert G.glGetUniformLocation(power, field) >= 0, field
     print("PASS the actual Power module shaders compile and retain the same blue reach cue")
+
+
+apple_vs=list(package.glob("kenney-apple-vertex.*.glsl"))
+if apple_vs:
+    vertex,=apple_vs
+    fragment,=package.glob("kenney-apple-fragment.*.glsl")
+    mesh,=package.glob("kenney-apple.*.mesh")
+    color_map,=package.glob("kenney-apple-color.*.png")
+    import struct
+    data=mesh.read_bytes()
+    kind,version,vertices,indices=struct.unpack_from("<4sIII",data)
+    assert (kind,version,vertices,indices)==(b"KAPL",1,252,408)
+    p=G.glCreateProgram()
+    G.glAttachShader(p,shader(0x8b31,vertex.read_bytes()));G.glAttachShader(p,shader(0x8b30,fragment.read_bytes()))
+    G.glLinkProgram(p);check("Program",p,0x8b82);G.glUseProgram(p)
+    vao,buffers=f.new("U*"),f.new("U[2]")
+    G.glGenVertexArrays(1,vao);G.glBindVertexArray(vao[0]);G.glGenBuffers(2,buffers)
+    G.glBindBuffer(0x8892,buffers[0]);points=data[16:16+vertices*32]
+    G.glBufferData(0x8892,len(points),f.from_buffer(points),0x88e4)
+    for lane,arity,offset in ((0,3,0),(1,3,12),(2,2,24)):
+        G.glEnableVertexAttribArray(lane);G.glVertexAttribPointer(lane,arity,0x1406,0,32,f.cast("void*",offset))
+    G.glBindBuffer(0x8893,buffers[1]);faces=data[16+vertices*32:]
+    G.glBufferData(0x8893,len(faces),f.from_buffer(faces),0x88e4)
+    pixels=np.ascontiguousarray(np.array(Image.open(color_map).convert("RGBA")))
+    tex=f.new("U*");G.glGenTextures(1,tex);G.glActiveTexture(33989);G.glBindTexture(0x0de1,tex[0])
+    G.glTexImage2D(0x0de1,0,0x1908,pixels.shape[1],pixels.shape[0],0,0x1908,0x1401,f.from_buffer(pixels))
+    G.glTexParameteri(0x0de1,10240,9729);G.glTexParameteri(0x0de1,10241,9729)
+    u=lambda key:G.glGetUniformLocation(p,key)
+    G.glUniform1i(u(b"map"),5);G.glUniform1i(u(b"painted"),1);G.glUniform1i(u(b"rigid"),0)
+    G.glUniform1i(u(b"reachable"),0);G.glUniform1f(u(b"meshRadius"),.38)
+    G.glUniform2f(u(b"roll"),1.,0.);G.glUniform2f(u(b"spin"),1.,0.)
+    G.glUniform2f(u(b"depthClip"),1.00002,.05);G.glUniform2f(u(b"optics"),1.25,1.25)
+    G.glUniform3f(u(b"eye"),0.,0.,0.);G.glUniform3f(u(b"center"),0.,0.,-1.8)
+    G.glUniform3f(u(b"sun"),.4817,.3512,.8028)
+    G.glUniform4f(u(b"basis"),1.,0.,1.,0.);G.glUniform4f(u(b"shade"),1.,1.,1.,1.)
+    G.glViewport(0,0,192,192);G.glClearColor(0.,0.,0.,1.);G.glClear(0x4000)
+    G.glDrawElements(4,indices,0x1401,N)
+    image=np.empty((192,192,4),dtype=np.uint8)
+    G.glReadPixels(0,0,192,192,0x1908,0x1401,f.from_buffer(image))
+    assert not G.glGetError()
+    assert np.count_nonzero(image[:,:,:3])>900
+    assert np.count_nonzero(image[:,:,0].astype(int)-image[:,:,1]>25)>100
+    print("PASS original Kenney apple triangles and PNG render in exact packaged shader")

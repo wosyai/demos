@@ -188,7 +188,8 @@ std.utf8(i32) failure_copy=fn(reason){
  else{if(reason==8){"The original Apollo suit could not be loaded. Reload the packaged game."}
  else{if(reason==9){"Suit audio could not be initialized. Reload the packaged game."}
  else{if(reason==10){"The pinned Relay assets failed their graphics checks. Reload the packaged game."}
- else{"Cannot register the current native pointer. Reload the packaged game."}}}}}}}}}}
+ else{if(reason==11){"Cannot register the current native pointer. Reload the packaged game."}
+ else{"The opening apple could not load. Reload to try again."}}}}}}}}}}}
 };
 unit(i32,i32,i32) fail_opening=fn(selector,route,reason){
  if(!failure_reported){

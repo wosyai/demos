@@ -62,6 +62,27 @@ if(missionBytes){
  }
  assert.deepEqual(readFileSync(join(site,"network-touch.css")),readFileSync("web/network-visor.css"));
 }
+if(html.includes('id="wosy-one-bridge-graphics"')&&html.includes('id="wasm/relay_parts.wasm"')){
+ const apple=(key,prefix,ext)=>{
+  const match=html.match(new RegExp('<meta id="assets/art/kenney-apple[.]'+key+'" data-wosy-resource="([^"]+)">'));
+  assert(match,"pinned Apple "+key);
+  const data=readFileSync(join(site,match[1]));
+  assert.equal(match[1],`./${prefix}.${createHash("sha256").update(data).digest("hex").slice(0,16)}.${ext}`);
+  return data;
+ };
+ const raw=apple("glb","kenney-apple","glb");
+ assert.deepEqual(raw,readFileSync("assets/art/kenney-apple.glb"));
+ const geometry=apple("mesh","kenney-apple","mesh");
+ assert.equal(geometry.subarray(0,4).toString(),"KAPL");
+ assert.equal(geometry.readUInt32LE(4),1);
+ assert.equal(geometry.readUInt32LE(8),252);
+ assert.equal(geometry.readUInt32LE(12),408);
+ assert.equal(geometry.length,16+252*32+408);
+ const texture=apple("png","kenney-apple-color","png");
+ assert.equal(texture.readUInt32BE(0),0x89504e47);
+ assert(apple("vert","kenney-apple-vertex","glsl").toString().includes("turn(pos*meshRadius)"));
+ assert(!apple("frag","kenney-apple-fragment","glsl").toString().includes("{{@0}}"));
+}
 const components=[
  [3,"wasm/menu.wasm","opening-menu","components/menu_presentation/.wosy/artifacts/menu/dev/main/main",["coast_command","relay_asset_request","relay_asset_ready","relay_asset_native_receipt"]],
  [11,"wasm/relay_parts.wasm","opening-relay",".wosy/artifacts/relay_parts/dev/main/main",["relay_live_observed","apple_center","scene_plaque_dismissal"]],

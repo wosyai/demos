@@ -128,6 +128,30 @@ if args.opening_selector:
         (out / relay_asset).write_bytes(relay_bytes)
         pins["assets/relay-debris.mesh"] = {"url": relay_asset, "sha256": relay_digest, "bytes": len(relay_bytes)}
         modules.append("assets/relay-debris.mesh")
+    if args.engine and args.opening_relay:
+        prepare_apple = run_path(str(root / "tools/pack-kenney-apple.py"))["prepare"]
+        original_apple = (root / "assets/art/kenney-apple.glb").read_bytes()
+        mesh_apple, map_apple = prepare_apple(original_apple)
+        apple_shader = root / "web/shaders"
+        vertex = (apple_shader / "apple-physical-vertex-1.glsl").read_text()
+        fragment = (apple_shader / "apple-physical-fragment-2.glsl").read_text()
+        assert vertex.count("{{@0}}") == fragment.count("{{@0}}") == vertex.count("turn(pos)") == 1
+        camera = (apple_shader / "host-view-1.glsl").read_text()
+        ink = (apple_shader / "cargo-interaction-mix-interactionMix-1.glsl").read_text()
+        vertex = vertex.replace("{{@0}}", "uniform float meshRadius;\n" + camera).replace("turn(pos)", "turn(pos*meshRadius)")
+        fragment = fragment.replace("{{@0}}", ink)
+        for key, stem, format_, contents in (
+            ("assets/art/kenney-apple.glb", "kenney-apple", "glb", original_apple),
+            ("assets/art/kenney-apple.mesh", "kenney-apple", "mesh", mesh_apple),
+            ("assets/art/kenney-apple.png", "kenney-apple-color", "png", map_apple),
+            ("assets/art/kenney-apple.vert", "kenney-apple-vertex", "glsl", vertex.encode()),
+            ("assets/art/kenney-apple.frag", "kenney-apple-fragment", "glsl", fragment.encode()),
+        ):
+            digest = sha256(contents).hexdigest()
+            asset = f"{stem}.{digest[:16]}.{format_}"
+            (out / asset).write_bytes(contents)
+            pins[key] = {"url": asset, "sha256": digest, "bytes": len(contents)}
+            modules.append(key)
     opening_entry += artifact_checks["opening_resource_markup"](pins, modules)
     if args.engine:
         opening_entry += '<meta id="wosy-one-bridge-graphics" content="pinned">'
