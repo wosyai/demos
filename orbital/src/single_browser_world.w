@@ -179,6 +179,9 @@ unit(i32,i32,i32) opening_menu_document_hidden=fn(p,n,z){opening_menu_document.h
 unit(i32,i32,i32) opening_menu_document_disabled=fn(p,n,z){opening_menu_document.disabled(p,n,z);};
 unit(i32,i32) opening_menu_document_select=fn(p,n){opening_menu_document.select_node(p,n);};
 i32() opening_menu_document_take=fn{opening_menu_document.take_selection()};
+unit(i32,i32,i32,i32,i32,i32) opening_menu_document_listen=fn(s,o,p,n,t,w){opening_menu_document.listen(s,o,p,n,t,w);};
+unit() opening_menu_document_clear_clicks=fn{opening_menu_document.clear_clicks();};
+
 i32(i32) opening_menu_document_style_target=fn(node){opening_menu_document.select_style_target(node)};
 unit(i32,i32,i32,i32,i32,i32) opening_menu_document_style_keyword=fn(p,n,k,m,v,w){opening_menu_document.style_keyword(p,n,k,m,v,w);};
 unit(i32,i32,i32,i32,f64,i32) opening_menu_document_style_number=fn(p,n,k,m,v,u){opening_menu_document.style_number(p,n,k,m,v,u);};
@@ -523,6 +526,7 @@ unit(i32,i32) browser_event=fn(event,value){
  }
  else{if(event>=323&&event<=328){opening_selector.event(event,value);}
  else{if(event>=400&&event<496){opening_events.event(event,value);}
+ else{if(event>=560&&event<=565){opening_menu_document.click_event(event,value,opening_session.flight_exports(),opening_native_ready()==1);}
  else{if(event>=540&&event<=542){opening_actions.event(event,value,opening_session.flight_exports(),opening_native_ready()==1);}
  else{if(event>=520&&event<=527){opening_components.event(event,value);opening_link_component_engine();}
  else{if(event>=510&&event<=513){
@@ -533,7 +537,7 @@ unit(i32,i32) browser_event=fn(event,value){
   if(event==70){audio.activate(value);};
   engine.browser_event(event,value);
   if(event==4&&engine.prepared_exports()>1){opening_deferred.attach(0,engine.prepared_exports());opening_link_component_engine();};
- };};};};};};};};};};};};};};};};};};
+ };};};};};};};};};};};};};};};};};};};
  };
  if(opening_selector.state()!=0){opening_check_error();};
 };

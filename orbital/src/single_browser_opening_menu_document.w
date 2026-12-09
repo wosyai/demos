@@ -3,6 +3,7 @@ std=namespace std "bootstrap.w";
 io=namespace orbital "browser_device.w";
 cross=namespace orbital "browser_cross_memory_text.w";
 wasm=namespace orbital "browser_wasm.w";
+actions=namespace orbital "single_browser_opening_actions.w";
 # SOURCE: Presentation-only callbacks from the canonical Menu. Event handlers
 # SOURCE: and device input are not installed by this document provider.
 i32 memory=0;
@@ -246,6 +247,69 @@ unit(i32,i32,f64,i32) style_pixel=fn(property,width,value,precision){
   io.release(key);
  };
 };
+# SOURCE: Only visible Menu buttons are admitted, never global/pointer capture.
+i32[6] menu_controls=[0,0,0,0,0,0];
+i32[6] menu_receivers=[0,0,0,0,0,0];
+i32(i32) menu_slot=fn(command){
+ if(command==7){0}else{if(command==8){1}else{if(command==17){2}
+ else{if(command==18){3}else{if(command==19){4}else{if(command==6){5}else{-1}}}}}}
+};
+i32(i32) menu_command=fn(lane){
+ if(lane==0){7}else{if(lane==1){8}else{if(lane==2){17}
+ else{if(lane==3){18}else{if(lane==4){19}else{6}}}}}
+};
+unit(i32,u64) clear_click_lane=fn(click,lane){
+ if(lane<6){
+  if(menu_controls[lane]>1&&menu_receivers[lane]>1){
+   io.release(io.call2(menu_controls[lane],"removeEventListener",io.handle(click),io.handle(menu_receivers[lane])));
+  };
+  io.release(menu_receivers[lane]);io.release(menu_controls[lane]);menu_receivers[lane]=0;menu_controls[lane]=0;
+  clear_click_lane(click,lane+1);
+ };
+};
+unit() clear_clicks=fn{
+ i32 click=io.string("click");clear_click_lane(click,0);io.release(click);
+};
+i32(i32,i32,i32,i32,i32,i32) listen_click=fn(slot,command,address,count,event_start,event_count){
+ if(memory<=1||failed){0}else{
+  i32 name=read(event_start,event_count,16);i32 id=read(address,count,256);
+  i32 lane=menu_slot(command);
+  bool exact=equals(name,"click");
+  bool exercise=(slot==0&&equals(id,"start"))||(slot==1&&equals(id,"training"))||(slot==2&&equals(id,"reentry"));
+  bool button=if(lane==0){equals(id,"menu")}else{if(lane==1){equals(id,"resume")}else{
+   if(lane==2){equals(id,"pause-options")}else{if(lane==3){equals(id,"pause-controls")}
+   else{if(lane==4){equals(id,"pause-back")}else{if(lane==5){equals(id,"pause-restart")}else{false}}}}
+  }};
+  i32 ready=if(exact&&command==4&&exercise){1}
+  else{if(!exact||slot!=0||lane<0||!button){0}else{
+   u64 index=core.int_extend<u64>(lane);
+   if(menu_controls[index]>1){0}else{
+    i32 target=node(address,count);
+    i32 method=if(target>1){io.get(target,"addEventListener")}else{0};
+    i32 handler=if(method>1){io.callback(560+lane)}else{0};
+    i32 result=if(handler>1){
+     io.release(io.call2(target,"addEventListener",io.handle(name),io.handle(handler)));
+     menu_controls[index]=target;menu_receivers[index]=handler;1
+    }else{io.release(handler);io.release(target);0};
+    io.release(method);result
+   }
+  }};
+  io.release(id);io.release(name);ready
+ }
+};
+unit(i32,i32,i32,i32,i32,i32) listen=fn(slot,command,address,count,event_start,event_count){
+ if(listen_click(slot,command,address,count,event_start,event_count)!=1){failed=true;};
+};
+unit(i32,i32,i32,bool) click_event=fn(tag,receipt,session,ready){
+ if(tag>=560&&tag<=565&&ready&&session>1&&receipt>1){
+  i32 offset=tag-560;u64 lane=core.int_extend<u64>(offset);
+  if(menu_controls[lane]>1){
+   i32 disabled_value=io.get(menu_controls[lane],"disabled");
+   if(disabled_value!=3){actions.deliver(session,receipt,menu_command(offset),0);};
+   io.release(disabled_value);
+  };
+ };
+};
 bool(i32,i32) bind=fn(imports,owner){
  if(imports<=1||owner<=1){false}else{
   i32 port=wasm.import_object();i32 css=wasm.import_object();
@@ -261,6 +325,7 @@ bool(i32,i32) bind=fn(imports,owner){
    wasm.export_install(port,"erase_attribute",owner,"opening_menu_document_erase_attribute")&&
    wasm.export_install(port,"set_attribute",owner,"opening_menu_document_set_attribute")&&
    wasm.export_install(port,"class_toggle",owner,"opening_menu_document_class_toggle")&&
+   wasm.export_install(port,"listen",owner,"opening_menu_document_listen")&&
    wasm.export_install(port,"style_keyword",owner,"opening_menu_document_style_keyword")&&
    wasm.export_install(port,"style_number",owner,"opening_menu_document_style_number")&&
    wasm.export_install(css,"style_pixel",owner,"opening_menu_document_style_pixel")&&

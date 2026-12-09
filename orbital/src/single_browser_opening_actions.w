@@ -56,17 +56,22 @@ i32() fine_pointer=fn{
  i32 found=if(media>1){io.get(media,"matches")}else{0};
  i32 value=flag(found);io.release(found);io.release(media);io.release(supported);io.release(query);io.release(window);value
 };
+unit(i32,i32,i32,i32) deliver=fn(session,receipt,operation,slot){
+ if(session>1&&receipt>1){
+  i32 trusted=io.get(receipt,"isTrusted");
+  io.release(io.call5(session,"flight_lifecycle",io.scalar(core.sint_to_float<f64>(operation)),io.scalar(core.sint_to_float<f64>(slot)),
+    io.scalar(core.sint_to_float<f64>(flag(trusted))),io.scalar(core.sint_to_float<f64>(is_touch(receipt))),
+    io.scalar(core.sint_to_float<f64>(fine_pointer()))));
+  io.release(trusted);
+ };
+};
 unit(i32,i32,i32,bool) event=fn(callback,receipt,session,ready){
  if(callback>=540&&callback<=542&&receipt>1&&session>1&&ready&&count==3){
   i32 slot=callback-540;
   i32 node=nodes[core.int_extend<u64>(slot)];
   i32 enabled=io.get(node,"disabled");
   if(enabled==2){
-   i32 trusted=io.get(receipt,"isTrusted");
-   io.release(io.call5(session,"flight_lifecycle",io.scalar(4.0),io.scalar(core.sint_to_float<f64>(slot)),
-    io.scalar(core.sint_to_float<f64>(flag(trusted))),io.scalar(core.sint_to_float<f64>(is_touch(receipt))),
-    io.scalar(core.sint_to_float<f64>(fine_pointer()))));
-   io.release(trusted);
+   deliver(session,receipt,4,slot);
   };
   io.release(enabled);
  };

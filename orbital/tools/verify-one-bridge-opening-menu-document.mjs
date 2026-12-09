@@ -8,7 +8,10 @@ const source={memory:new WebAssembly.Memory({initial:1})}, attrs=new Map(), clas
  setAttribute(name,value){attrs.set(name,value);},hasAttribute(name){return attrs.has(name);},removeAttribute(name){attrs.delete(name);},
  classList:{toggle(name,value){classes.set(name,value)}},
  style:{getPropertyValue(key){return style.get(key)??""},setProperty(key,value){style.set(key,value);},removeProperty(key){style.delete(key);}}};
-const document={source,imports:Object.create(null),getElementById(key){return key==="pause-heading"?pause:null;}};
+const added=new Map();
+const menuButton={addEventListener(name,fn){assert.equal(name,"click");added.set(name,fn);},
+ removeEventListener(name,fn){assert.equal(added.get(name),fn);added.delete(name);}};
+const document={source,imports:Object.create(null),getElementById(key){return key==="pause-heading"?pause:key==="menu"?menuButton:null;}};
 const box=browserPort({document,location:{href:"https://example.test/orbital/"},URL,WebAssembly,TextDecoder,String,Number});
 const input=readFileSync(process.argv[2]??".wosy/artifacts/single_browser_world/dev/main/main");
 const {instance}=await WebAssembly.instantiate(input,{...box.imports,
@@ -20,9 +23,9 @@ function get(target,key){const chars=encoder.encode(key);new Uint8Array(world.me
 const imports=get(root,"imports"), model=get(root,"source");
 assert.equal(world.opening_menu_document_bind(imports,owner),1);
 const port=document.imports.native_document;
-assert.equal(Object.keys(port).length,14);
+assert.equal(Object.keys(port).length,15);
 for(const key of Object.keys(port))assert(expected.has(key));
-for(const key of ["keyboard_flags","event_effect","listen","focus_matches"])assert(!Object.hasOwn(port,key));
+for(const key of ["keyboard_flags","event_effect","listen_global","focus_matches"])assert(!Object.hasOwn(port,key));
 function authored(address,text){const bytes=encoder.encode(text);new Uint8Array(source.memory.buffer).set(bytes,address);return bytes.length;}
 const id=64, text=128, copy=authored(text,"Pausa técnica "), size=authored(id,"pause-heading");
 assert.equal(world.opening_menu_document_begin(model),1);
@@ -61,6 +64,18 @@ assert.equal(world.opening_menu_document_begin(model),1);
 const invalid=authored(350,"onclick");
 port.set_attribute(id,size,350,invalid,text,copy);
 assert(!attrs.has("onclick"));
+assert.equal(world.opening_menu_document_finish(),0);
+assert.equal(world.opening_menu_document_begin(model),1);
+const button=authored(510,"menu"), click=authored(535,"click");
+port.listen(0,7,510,button,535,click);
+assert(added.has("click"));
+added.get("click")({isTrusted:true});
+assert.equal(world.opening_menu_document_finish(),1);
+world.opening_menu_document_clear_clicks();assert.equal(added.size,0);
+assert.equal(world.opening_menu_document_begin(model),1);
+const keydown=authored(544,"keydown");
+port.listen(0,7,510,button,544,keydown);
+assert.equal(added.size,0);
 assert.equal(world.opening_menu_document_finish(),0);
 for(const handle of [marker,selected,imports,model,owner,root])browser.release(handle);
 console.log("PASS bounded canonical Menu label, ordinary presentation and lookup callbacks in WOSY");
