@@ -450,14 +450,34 @@ i32(i32) opening_install_lifecycle=fn(provider){
  i32 accepted=opening_lifecycle.install(provider);
  if(accepted==1){opening_finish_startup();};accepted
 };
+f64(i32) pinned_flight_activity=fn(query){
+ i32 session=opening_session.flight_exports();
+ if(session<=1){0.0}else{
+  i32 receipt=io.call1(session,"flight_activity",io.scalar(core.sint_to_float<f64>(query)));
+  f64 state=io.numeric(receipt);io.release(receipt);state
+ }
+};
+f64() pinned_menu_pause=fn{
+ if(engine.engine_status()!=2){0.0}else{
+  f64 paused=core.sint_to_float<f64>(interface_command(0));
+  if(paused==0.0){0.0}else{1.0}
+ }
+};
 f64(i32) opening_lifecycle_fact=fn(lane){
  i32 selector=opening_selector.runtime_exports();
  if(selector>1&&lane==2){core.sint_to_float<f64>(opening_selector.current_route())}
- else{if(selector>1&&(lane==6||lane==7||lane==9||lane==10||lane==18)){
+ else{if(selector>1&&(lane==0||lane==1||lane==3||lane==4||lane==5||lane==11||lane==15||lane==16)){
+  if(lane==0){pinned_flight_activity(0)}else{if(lane==1){if(engine.prepared_exports()>1){1.0}else{0.0}}
+  else{if(lane==3){pinned_flight_activity(7)}else{if(lane==4){engine.engine_state(32.0)}
+  else{if(lane==5){engine.engine_state(15.0)}else{if(lane==11){pinned_menu_pause()}
+  else{if(lane==15){core.sint_to_float<f64>(engine.hud_words())}
+  else{if(engine.hud_words()>0){engine.flight_metric(15.0)}else{0.0}}
+  }}}}}}
+ }else{if(selector>1&&(lane==6||lane==7||lane==9||lane==10||lane==18)){
   i32 canvas=if(lane==6||lane==7){opening_resources.document_role(selector,0)}else{0};
   if((lane==6||lane==7)&&canvas<=1){probe_exit(87);};
   f64 result=opening_browser_facts.lifecycle(canvas,lane);io.release(canvas);result
- }else{opening_lifecycle.lifecycle_fact(lane)}}
+ }else{opening_lifecycle.lifecycle_fact(lane)}}}
 };
 unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
  if(op==22||op==36||op==48||op==51){
@@ -468,7 +488,10 @@ unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
 };
 i32(i32) opening_frame_fact=fn(lane){
  if(opening_selector.runtime_exports()>1&&(lane==1||lane==6)){opening_browser_facts.frame(lane)}
- else{opening_lifecycle.frame_fact(lane)}
+ else{if(opening_selector.runtime_exports()>1&&(lane==0||lane==2||lane==3)){
+  f64 value=if(lane==0){pinned_flight_activity(0)}else{if(lane==2){pinned_flight_activity(7)}else{pinned_menu_pause()}};
+  core.float_to_sint_trunc<i32>(value)
+ }else{opening_lifecycle.frame_fact(lane)}}
 };
 f64(i32,f64,f64) opening_frame_effect=fn(op,a,b){
  if(opening_renderer_live&&opening_frame_scope){

@@ -372,6 +372,13 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
   await new Promise(resolve=>setImmediate(resolve));
  assert.equal(world.opening_session_state(),2,[search,...wasmErrors].join(" / "));
  assert.equal(world.opening_phase_receipt(),route===1?0:2);
+ assert.equal(world.opening_lifecycle_fact(0),0,"Flight Session has not marked input active");
+ assert.equal(world.opening_frame_fact(0),0);
+ assert.equal(world.opening_lifecycle_fact(3),route===1?0:1,"playing follows actual selected session phase");
+ assert.equal(world.opening_frame_fact(2),route===1?0:1);
+ assert.equal(world.opening_lifecycle_fact(11),0);
+ assert.equal(world.opening_frame_fact(3),0);
+
  assert.equal(elements.get("render-quality").selectedIndex,route===1?0:1);
  assert.equal(world.opening_lifecycle_fact(2),route);
  assert.equal(world.opening_exercise_actions(),3);
@@ -407,6 +414,7 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
   for(let i=0;i<200&&world.opening_pinned_engine_status()!==4&&world.opening_pinned_engine_status()>=0;i++)
    await new Promise(resolve=>setImmediate(resolve));
   assert.equal(world.opening_pinned_engine_status(),4);
+  assert.equal(world.opening_lifecycle_fact(1),1,"the pinned engine exists before input opens");
   assert.doesNotThrow(()=>world.kit_status(),"the actual engine attached as provider");
  }
  const expected=[new URL(artifact,href).href,new URL(sessionName,href).href];

@@ -44,7 +44,12 @@ unit(i32,i32) probe_frame=fn(address,count){accept(3,address,count);};
 unit(i32,i32) probe_visual=fn(address,count){accept(4,address,count);};
 unit(i32,i32) probe_tiles=fn(address,count){accept(5,address,count);};
 unit(i32,i32) probe_entry_data=fn(address,count){accept(6,address,count);};
-unit(i32,i32) probe_hud=fn(address,count){accept(7,address,count);};
+i32 last_hud_words=0;
+i32() hud_words=fn{last_hud_words};
+unit(i32,i32) probe_hud=fn(address,count){
+ accept(7,address,count);
+ if(address>=0&&count>0){last_hud_words=count;};
+};
 unit(i32,i32) probe_sky=fn(address,count){accept(8,address,count);};
 unit(i32,i32) probe_material=fn(address,count){accept(9,address,count);};
 unit(i32) probe_exit=fn(code){stage=-1;wasi.proc_exit(code);};
