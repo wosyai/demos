@@ -44,6 +44,9 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
  for(let i=0;i<200&&world.opening_session_fetch_state()!==4&&world.opening_session_fetch_state()>=0;i++)
   await new Promise(resolve=>setImmediate(resolve));
  assert.equal(world.opening_session_fetch_state(),4,search);
+ assert.equal(world.opening_handoff_pinned_session(0,0,0,0),-1);
+ assert.equal(world.opening_session_state(),0);
+ assert.equal(world.opening_selected_options(),-1);
  assert.deepEqual(urls,[new URL(artifact,href).href,new URL(sessionName,href).href]);
  if(route===0)assert.equal(doc.title,"Orbital / Kestrel Station");
  else {

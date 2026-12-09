@@ -25,7 +25,21 @@ opening_imports=namespace orbital "single_browser_session_imports.w";
 opening_session=namespace orbital "single_browser_session_boot.w";
 opening_selector=namespace orbital "single_browser_selector_boot.w";
 opening_session_fetch=namespace orbital "single_browser_session_fetch.w";
+opening_lifecycle=namespace orbital "single_browser_session_lifecycle.w";
+i32(i32) opening_install_lifecycle=fn(provider){opening_lifecycle.install(provider)};
+f64(i32) opening_lifecycle_fact=fn(lane){opening_lifecycle.lifecycle_fact(lane)};
+unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){opening_lifecycle.lifecycle_effect(op,a,b,c,d);};
+i32(i32) opening_frame_fact=fn(lane){opening_lifecycle.frame_fact(lane)};
+f64(i32,f64,f64) opening_frame_effect=fn(op,a,b){opening_lifecycle.frame_effect(op,a,b)};
 i32() opening_session_fetch_state=fn{opening_session_fetch.state()};
+i32(i32,i32,i32,i32) opening_handoff_pinned_session=fn(flight_engine,flight_menu,flight_relay,trace){
+ if(opening_selector.state()!=2||opening_session_fetch.state()!=4||!opening_lifecycle.available()){-1}else{
+  i32 owner=io.root(18);
+  i32 status=opening_session.begin(opening_session_fetch.compiled(),opening_selector.current_route(),
+   flight_engine,flight_menu,flight_relay,trace,owner);
+  io.release(owner);status
+ }
+};
 i32(i32,i32,i32) opening_begin_selector=fn(module,owner,events){opening_selector.begin(module,owner,events)};
 i32(i32,i32) opening_load_selector=fn(owner,events){opening_selector.load_from_document(owner,events)};
 i32() opening_selector_state=fn{opening_selector.state()};

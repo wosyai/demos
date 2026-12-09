@@ -14,7 +14,10 @@ const life=Object.fromEntries([
 ].map((key,index)=>[key,()=>index+1]));
 const removed=rows.find(row=>row.module==="flight_runtime").name;
 const broken={...providers.flight_runtime};delete broken[removed];
-const document={...providers,broken,life,application:Object.create(null),lifecycle:Object.create(null)};
+const seen=[];
+const transport={lifecycle_fact(lane){return lane+0.25},frame_fact(lane){return lane+2},
+ lifecycle_effect(...args){seen.push(args)},frame_effect(op,a,b){return op+a+b}};
+const document={...providers,broken,life,transport,application:Object.create(null),lifecycle:Object.create(null)};
 const href="https://example.test/orbital/";
 const box=browserPort({document,location:{href},URL,fetch,WebAssembly});
 const file=readFileSync(process.argv[2]??".wosy/artifacts/single_browser_world/dev/main/main");
@@ -47,5 +50,14 @@ assert.equal(world.opening_begin_session(0,0,engine,menu,relay,trace,provider),-
 assert.equal(world.opening_session_state(),-1);
 assert.equal(world.opening_selected_options(),-1);
 assert.equal(world.opening_begin_session(0,0,engine,menu,relay,trace,provider),-1);
-for(const owned of [provider,lifecycle,absent,app,trace,relay,menu,engine,root])abi.release(owned);
+const actual=handle("transport");
+assert.equal(world.opening_install_lifecycle(absent),0);
+assert.equal(world.opening_install_lifecycle(actual),1);
+assert.equal(world.opening_install_lifecycle(actual),0);
+assert.equal(world.opening_lifecycle_fact(3),3.25);
+assert.equal(world.opening_frame_fact(3),5);
+assert.equal(world.opening_frame_effect(7,0.25,0.5),7.75);
+world.opening_lifecycle_effect(4,1.25,2,3,4);
+assert.deepEqual(seen,[[4,1.25,2,3,4]]);
+for(const owned of [actual,provider,lifecycle,absent,app,trace,relay,menu,engine,root])abi.release(owned);
 console.log("PASS actual WOSY binders resolve every canonical application import and fail closed when one is absent");
