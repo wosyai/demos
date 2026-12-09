@@ -40,6 +40,16 @@ opening_asset=namespace orbital "single_browser_relay_asset_spans.w";
 opening_upload=namespace orbital "single_browser_relay_upload_graph.w";
 opening_apple_geometry=namespace orbital "single_browser_relay_apple_geometry.w";
 opening_stock=namespace orbital "single_browser_relay_stock_asset.w";
+opening_relay_gl=namespace orbital "single_browser_opening_relay_gl.w";
+i32(i32,i32,i32,i32,i32) opening_relay_gl_begin=fn(module,gl,p,items,locations){opening_relay_gl.begin(module,gl,p,items,locations)};
+i32() opening_relay_gl_finish=fn{opening_relay_gl.finish()};
+unit(i32,i32,i32) opening_relay_gl_define=fn(p,n,s){opening_relay_gl.define(p,n,s);};
+unit(i32,i32,f64,f64,f64,f64) opening_relay_gl_execute=fn(o,s,a,b,c,d){opening_relay_gl.execute(o,s,a,b,c,d);};
+unit(i32,i32,i32,i32) opening_relay_gl_float_span=fn(s,p,n,w){opening_relay_gl.float_span(s,p,n,w);};
+unit(i32,i32,i32,i32,i32,i32) opening_relay_gl_attribute=fn(i,n,f,v,s,o){opening_relay_gl.attribute(i,n,f,v,s,o,false);};
+unit(i32,i32,i32,i32,i32) opening_relay_gl_integer_attribute=fn(i,n,f,s,o){opening_relay_gl.attribute(i,n,f,0,s,o,true);};
+i32(i32,i32) opening_relay_gl_bind=fn(imports,owner){if(opening_relay_gl.bind(imports,owner)){1}else{0}};
+
 i32(f64,f64,f64) opening_indexed_scene_begin=fn(w,h,p){relay.begin_indexed(w,h,p)};
 i32() opening_indexed_scene_end=fn{relay.end_indexed()};
 unit(f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) opening_indexed_scene_submit=fn(i,x,y,z,r,s,a,b,c,d,e,f,g,h,j){

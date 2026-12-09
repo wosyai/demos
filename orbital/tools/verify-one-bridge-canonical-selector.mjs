@@ -53,7 +53,8 @@ function remaining(slot,data){
  return WebAssembly.Module.imports(new WebAssembly.Module(data)).filter(row=>slot===3?
   !(fullyLinkedMenu.has(row.module)||row.module==="native_document"&&menuLinked.has(row.name)||
     row.module==="menu_surface_view"&&row.name!=="motion_field"||row.module==="menu_ink_view"&&row.name!=="thumb"):
-  !relayLinked.has(row.module)).map(row=>[row.module,row.name,row.kind]);
+  !(relayLinked.has(row.module)||row.module==="native_webgl"&&
+    ["define_uniform","execute","uniform_float_span","integer_attribute","attribute"].includes(row.name))).map(row=>[row.module,row.name,row.kind]);
 }
 function reconcileMissing(port,world,slot,expected){
  const ref=world.opening_component_missing(slot), browser=port.imports.browser;
