@@ -105,7 +105,9 @@ const components=[
 assert(preflight?components.length===2:[0,2].includes(components.length),"Opening preflight requires both pinned Menu and Relay");
 function node(){
  const attrs=new Map();
- return {attrs,textContent:"",setAttribute(name,value){attrs.set(name,value)},removeAttribute(name){attrs.delete(name)},getAttribute(name){return attrs.get(name)??null;}};
+ return {attrs,textContent:"",setAttribute(name,value){attrs.set(name,value)},removeAttribute(name){attrs.delete(name)},
+  toggleAttribute(name,force){if(force){attrs.set(name,"");}else{attrs.delete(name);}return force;},
+  getAttribute(name){return attrs.get(name)??null;}};
 }
 const menuLinked=new Set(["stage_text","stage_integer","present_text","text","hidden","disabled","select_node",
  "aria","has_attribute","erase_attribute","set_attribute","class_toggle","style_keyword","style_number","listen","timer_start","timer_cancel","animation_available","animation_begin","animation_opacity","animation_play","keyboard_length","keyboard_unit","keyboard_flags","focus_matches","listen_global","listen_options","listen_global_options","event_effect"]);
@@ -453,6 +455,10 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
  world.opening_lifecycle_effect(40,0,0,0,0);
  world.opening_lifecycle_effect(42,0,0,0,0);
  assert.equal(world.opening_lifecycle_fact(0),0,"deactivation updates the actual Flight Session");
+ elements.get("wosy-application").attrs.set("data-wosy-intro","");
+ world.opening_lifecycle_effect(7,0,0,5,0);
+ assert.equal(elements.get("wosy-application").attrs.has("data-wosy-intro"),false,
+  "ending the wall intro clears the actual authored document state");
  world.opening_lifecycle_effect(41,0,0,0,0);
  assert.equal(world.opening_pointer_select_visible(0,100,120),0,
   "retirement does not make an unowned pointer action valid");
@@ -510,6 +516,12 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
    await new Promise(resolve=>setImmediate(resolve));
   assert.equal(world.opening_component_status(slot),stage,resource);
   assert.equal(world.opening_component_engine(slot),missing?0:Number(Boolean(engine)),resource+" engine imports");
+  if(slot===11&&stage===7){
+   assert.equal(world.scene_plaque_dismissal(0,0,0,0,0,0,0,0,0,0,0),0);
+   assert.equal(world.scene_plaque_dismissal(0,.1,0,0,0,0,0,0,0,0,0),1,
+    "the original Relay producer dismisses the wall intro after actual displacement");
+   assert.equal(world.scene_plaque_dismissal(1,0,0,0,0,0,0,0,0,0,0),1);
+  }
   if(slot===3&&stage===7){
    const announcement=elements.get("wosy-boot-announcement");
    world.opening_lifecycle_effect(32,route,4,0,0);
