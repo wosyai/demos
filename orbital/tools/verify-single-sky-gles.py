@@ -68,14 +68,25 @@ for camera in ((1.18, .605, .82), (1.18, .605, .29), (4.1, .605, 1.45)):
     assert np.percentile(pixels, 99) > 60, "shader cannot pass as a blank background"
 # Looking backwards reverses elevation as well as adding pi to azimuth.
 # The previous off-axis smoke test could pass on stars alone.
-if not celestial:
-    front_sky = render(actual, (1.18, .605, .82))
-    opposite_sky = render(actual, (1.18 + np.pi, -.605, .82))
-    assert np.median(opposite_sky) > 10, "opposite view must contain a visible galactic band"
-    assert front_sky.mean() > 1.5 * opposite_sky.mean(), "rear bank should be subordinate to the front"
-    opposite_expected = render(oracle, (1.18 + np.pi, -.605, .82))
-    assert np.quantile(np.abs(opposite_sky.astype(int) - opposite_expected.astype(int)), .999) <= 2
-    print("PASS exact reverse-facing procedural nebula remains visible and less dense than the front")
+if celestial:
+    planet_functions = fragment.index("vec3 orbitalMoon(")
+    main = fragment.index("void main() {")
+    exterior = "orbitalExterior(ray,orbitalStars(ray),normalize(globe.xyz),globe.w)"
+    assert fragment[main:].count(exterior) == 1
+    # Keep the exact WOSY-produced colors and directional noise. Isolate only the
+    # final planet/Sun layer, so back-bank metrics cannot pass on a bright globe.
+    stars = fragment[:planet_functions] + fragment[main:].replace(exterior, "orbitalStars(ray)")
+    stars_fixed = stars.replace("gl_FragCoord.xy/rasterSize", "gl_FragCoord.xy/vec2(384.,720.)").replace("rasterSize.y/rasterSize.x","1.875")
+    background, background_oracle = link(stars.encode()), link(stars_fixed.encode())
+else:
+    background, background_oracle = actual, oracle
+front_sky = render(background, (1.18, .605, .82))
+opposite_sky = render(background, (1.18 + np.pi, -.605, .82))
+assert np.median(opposite_sky) > 10, "opposite view must contain a visible galactic band"
+assert front_sky.mean() > 1.5 * opposite_sky.mean(), "rear bank should be subordinate to the front"
+opposite_expected = render(background_oracle, (1.18 + np.pi, -.605, .82))
+assert np.quantile(np.abs(opposite_sky.astype(int) - opposite_expected.astype(int)), .999) <= 2
+print(f"PASS packaged reverse-facing procedural nebula is visible and subordinate (front {front_sky.mean():.2f}, rear {opposite_sky.mean():.2f})")
 scaled = render(actual,(1.18,.605,.82),320,600)
 assert scaled.shape == (600,320,3) and np.percentile(scaled,99)>60
 print("PASS exact packaged procedural GLSL in EGL at two sizes, including forward, zoom and rear views")
