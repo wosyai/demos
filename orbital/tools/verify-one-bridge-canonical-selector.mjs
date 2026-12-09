@@ -14,6 +14,13 @@ for(const id of ["view","wosy-plaque-link","wosy-plaque-summary","wosy-start-act
  assert.equal(html.split(`id="${id}"`).length,2,`unique authored ${id}`);
 }
 for(const id of ["start","training","reentry"])assert(html.includes(`<button id="${id}" type="button" disabled>`));
+if(html.includes('id="wosy-one-bridge-graphics"')){
+ const relayAsset=html.match(/<meta id="assets\/relay-debris\.mesh" data-wosy-resource="([^"]+)">/)?.[1];
+ assert(relayAsset,"canonical renderer requires its pinned Relay asset");
+ const mesh=readFileSync(join(site,relayAsset));
+ assert.deepEqual(mesh,readFileSync("assets/relay-debris.mesh"));
+ assert.equal(relayAsset,`./relay-debris.${createHash("sha256").update(mesh).digest("hex").slice(0,16)}.mesh`);
+}
 const artifact=html.match(/<meta data-wosy-select-opening="([^"]+)">/)[1];
 const file=readFileSync(join(site,"main.wasm"));
 const selector=readFileSync(join(site,artifact));

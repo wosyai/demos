@@ -396,8 +396,10 @@ i32() opening_commit_initial_session=fn{
 i32(i32) opening_menu_surface_attach_motion=fn(provider){opening_menu_surface.attach_motion(provider)};
 f64(i32,i32) opening_menu_surface_motion_field=fn(stick,lane){opening_menu_surface.motion_field(stick,lane)};
 i32 opening_startup_phase=0;
+bool opening_relay_pending=false;
+bool opening_relay_failed=false;
 bool() opening_startup_inputs=fn{
- opening_session.state()==2&&opening_initial_phase>=0&&opening_renderer_live&&world_ready()==2&&audio.status()==2&&
+ opening_session.state()==2&&opening_initial_phase>=0&&opening_renderer_live&&world_ready()==2&&audio.status()==2&&!opening_relay_failed&&
  opening_deferred.complete()==1&&opening_lifecycle.available()&&
  opening_actions.registered()==3&&opening_menu_surface.has_motion()&&opening_menu_events.ready()&&opening_components.missing_count(3)==0&&opening_components.missing_count(11)==0&&
  opening_components.initialized(3)>1&&opening_components.initialized(11)>1&&opening_components.initialized(7)>1&&opening_components.initialized(1)>1&&opening_menu_events.mission_ready()
@@ -472,6 +474,32 @@ unit(i32) relay_render_ready=fn(v0){opening_deferred.relay_render_ready(v0);};
 i32(i32,i32,i32,i32,i32,i32,i32) coast_command=fn(v0,v1,v2,v3,v4,v5,v6){opening_deferred.coast_command(v0,v1,v2,v3,v4,v5,v6)};
 i32(i32,i32) relay_asset_request=fn(v0,v1){opening_deferred.relay_asset_request(v0,v1)};
 i32() relay_asset_ready=fn{opening_deferred.relay_asset_ready()};
+unit() opening_relay_sync=fn{
+ if(opening_relay_pending&&relay.status()!=1){
+  opening_relay_pending=false;
+  i32 available=relay_asset_native_receipt(if(relay.status()==2){1}else{0});
+  relay_render_ready(available);
+  if(available!=1){opening_relay_failed=true;};
+ };
+};
+i32(i32,i32) opening_relay_request=fn(event_kind,fact){
+ i32 menu=opening_components.initialized(3);i32 selector=opening_selector.runtime_exports();
+ if(menu<=1||selector<=1||!opening_renderer_live||(event_kind!=1&&event_kind!=6)){0}else{
+  i32 admitted=relay_asset_request(event_kind,fact);
+  if(admitted==0){1}else{if(admitted<1||admitted>2){0}else{
+   i32 slot=io.call1(menu,"relay_asset_native",io.scalar(0.0));
+   f64 key=io.numeric(slot);io.release(slot);
+   i32 duration=io.call1(menu,"relay_asset_native",io.scalar(1.0));
+   f64 deadline=io.numeric(duration);io.release(duration);
+   i32 url=if(key>=0.0&&key<=255.0){opening_resources.url(selector,core.float_to_sint_trunc<i32>(key))}else{0};
+   relay_render_ready(0);
+   opening_relay_pending=true;
+   i32 accepted=relay.start_pinned(sky.sky_device(),url,deadline,admitted-1);
+   io.release(url);
+   if(accepted!=1){opening_relay_sync();};accepted
+  }}
+ }
+};
 i32(i32) relay_asset_native_receipt=fn(v0){opening_deferred.relay_asset_native_receipt(v0)};
 f64(i32) apple_center=fn(v0){opening_deferred.apple_center(v0)};
 i32(i32,f64,f64,f64,f64,f64,f64,f64,f64,f64,f64) scene_plaque_dismissal=fn(v0,v1,v2,v3,v4,v5,v6,v7,v8,v9,v10){opening_deferred.scene_plaque_dismissal(v0,v1,v2,v3,v4,v5,v6,v7,v8,v9,v10)};
@@ -530,11 +558,13 @@ unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
   if(audio.reset()!=1){probe_exit(87);};
  }else{if(op==39||op==43){
   if(audio.set_active(if(op==39&&a!=0.0){1}else{0})!=1){probe_exit(87);};
+ }else{if(op==15){
+  if(opening_relay_request(1,0)!=1){probe_exit(87);};
  }else{if(op==17){
   if(opening_phase.reflect(opening_session.flight_exports(),opening_components.initialized(3))!=1){probe_exit(87);};
  }else{if(op==13||op==19||op==21||op==25||op==30||op==47||op==49){
   if(opening_dom_effects.perform(op,a)!=1){probe_exit(87);};
- }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};};};};};
+ }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};};};};};};
 };
 i32(i32) opening_frame_fact=fn(lane){
  if(opening_selector.runtime_exports()>1&&(lane==1||lane==6)){opening_browser_facts.frame(lane)}
@@ -741,7 +771,7 @@ i32(f64,f64) draw_world=fn(now,alpha){
    bool opening_path=opening_selector.state()!=0;
    station.draw(field,!opening_path&&apollo.status()!=2);
    bool suit_drawn=apollo.draw();
-   cargo.start(surface);cargo.draw(width,height,field);relay.start(surface);relay.draw(width,height,field);
+   cargo.start(surface);cargo.draw(width,height,field);if(!opening_path){relay.start(surface);};relay.draw(width,height,field);
    objectives.start();objectives.paint(now,cargo.status()==2);labels.paint();actions.paint();marker.paint();
    if(!opening_path||suit_drawn){1}else{0}
   }
@@ -787,7 +817,8 @@ unit() opening_check_error=fn{
  else{if(opening_components.status(7)<0){6}
  else{if(opening_renderer_attempted&&world_ready()<0){7}
  else{if(opening_renderer_live&&apollo.status()<0){8}
- else{if(opening_renderer_live&&audio.status()<0){9}else{0}}}}}}}}};
+ else{if(opening_renderer_live&&audio.status()<0){9}
+ else{if(opening_relay_failed){10}else{0}}}}}}}}}};
  if(reason!=0){opening_document.fail_opening(opening_selector.runtime_exports(),opening_selector.current_route(),reason);};
 };
 unit(i32,i32) browser_event=fn(event,value){
@@ -802,7 +833,7 @@ unit(i32,i32) browser_event=fn(event,value){
  else{if(event>=180&&event<=194){audio.event(event,value);}
  else{if(event>=200&&event<=219){cargo.event(event,value);}
  else{if(event>=230&&event<=240){station.finish_event(event,value);}
- else{if(event>=250&&event<=269){relay.event(event,value);}
+ else{if(event>=250&&event<=269){relay.event(event,value);opening_relay_sync();}
  else{if(event>=270&&event<=279){objectives.event(event,value);}
  else{if(event>=280&&event<=319){apollo.event(event,value);}
  else{if(event==321||event==322){

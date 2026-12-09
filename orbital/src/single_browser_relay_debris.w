@@ -4,6 +4,7 @@ io=namespace orbital "browser_device.w";
 gpu=namespace orbital "single_webgl.w";
 wasm=namespace orbital "browser_wasm.w";
 load=namespace orbital "browser_component_load.w";
+pinned_fetch=namespace orbital "single_browser_pinned_asset_fetch.w";
 shader=namespace orbital "single_browser_shader.w";
 mesh=namespace orbital "single_browser_debris_meshes.w";
 engine=namespace orbital "browser_engine_probe.w";
@@ -64,15 +65,30 @@ unit(i32,i32) event=fn(callback,sent){
   else{if(callback==253){decoder=wasm.exports(sent);validate();}
   else{if(callback==255){assets=io.retain(sent);validate();}
   else{if(callback>=260&&callback<=263){shader_event(callback,sent);};};};};};};};
-  if(stage==1&&sources_ready==1&&program>1){stage=2;engine.relay_renderer_live();};
+  if(stage==1&&sources_ready==1&&program>1){
+   i32 lost=io.call0(device,"isContextLost");i32 error=io.call0(device,"getError");
+   bool usable=lost==2&&error>1&&io.numeric(error)==0.0;
+   io.release(error);io.release(lost);
+   if(usable){stage=2;engine.relay_renderer_live();}else{stage=-1;};
+  };
  };
+};
+unit() start_decode=fn{
+ load.request("./debris-policy.wasm",250,269);
+ load.request("./debris-vertex.glsl",260,269);load.request("./debris-fragment.glsl",262,269);
 };
 unit(i32) start=fn(context){
  if(stage==0&&context>1&&engine.engine_exports()>1){
   device=io.retain(context);stage=1;
-  load.request("./debris-policy.wasm",250,269);load.request("./relay-debris.mesh",254,269);
-  load.request("./debris-vertex.glsl",260,269);load.request("./debris-fragment.glsl",262,269);
+  load.request("./relay-debris.mesh",254,269);start_decode();
  };
+};
+i32(i32,i32,f64,i32) start_pinned=fn(context,url,deadline,retry){
+ if(stage!=0||context<=1||engine.engine_exports()<=1){0}else{
+  device=io.retain(context);stage=1;
+  if(pinned_fetch.request(url,deadline,retry,254,269)==1){start_decode();1}
+  else{stage=-1;0}
+ }
 };
 f32(f64) narrow=fn(value){core.float_trunc<f32>(value)};
 struct copy Body {

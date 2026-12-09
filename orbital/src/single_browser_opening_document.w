@@ -186,7 +186,8 @@ std.utf8(i32) failure_copy=fn(reason){
  else{if(reason==6){"The flight input component could not load. Reload the packaged game."}
  else{if(reason==7){"WebGL 2 or a required graphics resource could not start. Reload the packaged game."}
  else{if(reason==8){"The original Apollo suit could not be loaded. Reload the packaged game."}
- else{"Suit audio could not be initialized. Reload the packaged game."}}}}}}}}
+ else{if(reason==9){"Suit audio could not be initialized. Reload the packaged game."}
+ else{"The pinned Relay assets failed their graphics checks. Reload the packaged game."}}}}}}}}}
 };
 unit(i32,i32,i32) fail_opening=fn(selector,route,reason){
  if(!failure_reported){

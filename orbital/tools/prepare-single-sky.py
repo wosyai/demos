@@ -121,6 +121,13 @@ if args.opening_selector:
     if args.opening_mission:
         pins["wasm/mission.wasm"] = stage_opening_wasm(args.opening_mission, "opening-mission")
         modules.append("wasm/mission.wasm")
+    if args.engine:
+        relay_bytes = (root / "assets/relay-debris.mesh").read_bytes()
+        relay_digest = sha256(relay_bytes).hexdigest()
+        relay_asset = f"relay-debris.{relay_digest[:16]}.mesh"
+        (out / relay_asset).write_bytes(relay_bytes)
+        pins["assets/relay-debris.mesh"] = {"url": relay_asset, "sha256": relay_digest, "bytes": len(relay_bytes)}
+        modules.append("assets/relay-debris.mesh")
     opening_entry += artifact_checks["opening_resource_markup"](pins, modules)
     if args.engine:
         opening_entry += '<meta id="wosy-one-bridge-graphics" content="pinned">'
@@ -155,7 +162,8 @@ if args.engine:
     shutil.copyfile(args.turned_mesh, out / "turned-mesh.wasm")
     shutil.copyfile(args.debris_policy, out / "debris-policy.wasm")
     shutil.copyfile(args.mission_copy, out / "mission-copy.wasm")
-    shutil.copyfile(root / "assets/relay-debris.mesh", out / "relay-debris.mesh")
+    if not args.opening_selector:
+        shutil.copyfile(root / "assets/relay-debris.mesh", out / "relay-debris.mesh")
     shutil.copyfile(args.apollo_pose, out / "apollo-pose.wasm")
     for legal in ("apollo-NOTICE", "apollo-LICENSE"):
         shutil.copyfile(root / "art" / legal, out / legal)
