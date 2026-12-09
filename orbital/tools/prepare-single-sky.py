@@ -286,7 +286,7 @@ telemetry = """<i id="world-waypoint" aria-hidden="true" hidden></i>
  <span id="audio-caption" aria-live="polite"></span>
  <strong id="flight-status">Loading</strong>
  <span><output id="flight-speed">0</output> m/s</span>
- <span>Propellant <output id="flight-fuel">0</output> m/s</span>
+ <span>Propellant <output id="flight-fuel">0</output> / <output id="flight-fuel-capacity">0</output> m/s</span>
  <span>O₂ <output id="flight-oxygen">0</output> s</span>
 </aside>""" if args.engine else ""
 (out / "index.html").write_text("""<!doctype html>

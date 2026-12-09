@@ -2,12 +2,12 @@
 std=namespace std "bootstrap.w";
 io=namespace orbital "browser_device.w";
 engine=namespace orbital "browser_engine_probe.w";
-i32[4] nodes=[0,0,0,0];
-f64[4] previous=[-1.0,-1.0,-1.0,-1.0];
-std.utf8[4] names=["flight-status","flight-speed","flight-fuel","flight-oxygen"];
+i32[5] nodes=[0,0,0,0,0];
+f64[5] previous=[-1.0,-1.0,-1.0,-1.0,-1.0];
+std.utf8[5] names=["flight-status","flight-speed","flight-fuel","flight-oxygen","flight-fuel-capacity"];
 std.utf8[7] states=["FREE FLOAT","DRIFT","ANCHORED","TAKING HOLD","RELEASING","THRUST","HULL CONTACT"];
 unit(i32,u64) bind=fn(document,slot){
- if(slot<4){
+ if(slot<5){
   i32 name=io.string(names[slot]);nodes[slot]=io.call1(document,"getElementById",io.handle(name));
   io.release(name);bind(document,slot+1);
  };
@@ -39,7 +39,8 @@ unit() update=fn{
   };
   publish_number(1,tenth(engine.flight_metric(0.0)));
   publish_number(2,tenth(engine.engine_state(31.0)));
-  publish_number(3,ceil_unit(engine.network_metric(1.0)));
+  publish_number(3,ceil_unit(engine.network_metric(0.0)));
+  publish_number(4,engine.network_metric(4.0));
  };
 };
 %%end

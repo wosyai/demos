@@ -105,7 +105,7 @@ function environment(failing=""){
   getElementById(id){
    if(id!=="view"){
     if(id==="pause-suit-audio"&&!documentHtml.includes('id="pause-suit-audio"'))return null;
-    assert(["pause-suit-audio","flight-status","flight-speed","flight-fuel","flight-oxygen","objective","tip","action","short","section","marker","instruction","systems","sound-toggle","audio-caption","flight-context","flight-push","world-waypoint","flight-undock","early-flight","mission-flight","mission-section","mission-objective","mission-help","mission-compact","mission-action"].includes(id));
+    assert(["pause-suit-audio","flight-status","flight-speed","flight-fuel","flight-fuel-capacity","flight-oxygen","objective","tip","action","short","section","marker","instruction","systems","sound-toggle","audio-caption","flight-context","flight-push","world-waypoint","flight-undock","early-flight","mission-flight","mission-section","mission-objective","mission-help","mission-compact","mission-action"].includes(id));
     if(!nodes.has(id))nodes.set(id,{isSameNode(candidate){return this===candidate;},
       style:{setProperty(key,value){metrics.set(id+":"+key,value);}},set textContent(value){metrics.set(id,String(value));},
       appendChild(node){metrics.set(id,(metrics.get(id)??"")+node.value);},
@@ -163,6 +163,8 @@ for(const [name,unit] of [["pressureMap",5],["fasciaMap",6],["thermalMap",7]]){
 assert(["FREE FLOAT","DRIFT","THRUST","HULL CONTACT"].includes(live.metrics.get("flight-status")));
 assert(Number(live.metrics.get("flight-speed"))>=0);
 assert(Number(live.metrics.get("flight-fuel"))>0);
+assert.equal(Number(live.metrics.get("flight-fuel-capacity")),50);
+assert(Number(live.metrics.get("flight-oxygen"))>590&&Number(live.metrics.get("flight-oxygen"))<=600,"oxygen displays the seconds lane, not remaining propellant");
 assert(Number(live.metrics.get("flight-oxygen"))>0);
 assert((live.metrics.get("objective")??"").length>6);
 assert((live.metrics.get("section")??"").length>3);
