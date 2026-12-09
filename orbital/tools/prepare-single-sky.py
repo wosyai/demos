@@ -240,7 +240,12 @@ vec3 toEye(vec3 world){
 style = """<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
  html,body{margin:0;height:100%;background:#07131d;color:#d5f9ff;font:16px system-ui;overflow:hidden}
- #view{display:block;width:100%;height:100%}
+ #wosy-application{position:relative;width:100%;height:100%;isolation:isolate;
+  --flight-bottom:max(1rem,env(safe-area-inset-bottom));--thumb-size:4.75rem;
+  --flight-top:max(1rem,env(safe-area-inset-top))}
+ #view{display:block;position:absolute;inset:0;width:100%;height:100%}
+ #opening-status{position:absolute;top:var(--flight-top);left:1rem;right:1rem;z-index:3;pointer-events:none}
+ #opening-status :is(h1,p):empty{display:none}
  #world-waypoint{position:absolute;pointer-events:none;display:block;width:.7rem;height:.7rem;
   left:calc(var(--waypoint-x)*1%);top:calc(var(--waypoint-y)*1%);color:#7cecff;
   transform:translate(-50%,-50%) rotate(calc(var(--waypoint-angle)*1deg));
@@ -249,21 +254,29 @@ style = """<meta name="viewport" content="width=device-width, initial-scale=1, v
  #world-waypoint[data-edge="0"]{border:2px solid currentColor;border-radius:50%}
  #world-waypoint[data-edge="1"]::after{content:"";display:block;margin:auto;width:.48rem;height:.48rem;
   border:solid currentColor;border-width:2px 0 0 2px;transform:rotate(45deg)}
- .mission{position:absolute;top:1rem;left:1rem;right:1rem;max-width:35rem;padding:.75rem 1rem;
+ .mission{position:absolute;top:calc(var(--flight-top) + 3.25rem);left:1rem;right:1rem;max-width:35rem;padding:.75rem 1rem;
  background:#071722e8;border:1px solid #4790a3;border-radius:.5rem;pointer-events:none}
  .mission h1{font-size:clamp(1rem,3vw,1.5rem);margin:.25rem 0}
  .mission div:empty,.mission p:empty{display:none}
  #sound-toggle,#flight-context,#flight-push,#flight-undock{pointer-events:auto;font:inherit;color:inherit;background:#174052;border:1px solid #4790a3;border-radius:.25rem;cursor:pointer}
- aside{position:absolute;bottom:1rem;left:1rem;max-width:calc(100% - 3rem);display:flex;flex-wrap:wrap;gap:.35rem 1rem;
+ aside{position:absolute;bottom:var(--flight-bottom);left:1rem;box-sizing:border-box;max-width:calc(100% - 2rem);display:flex;flex-wrap:wrap;gap:.35rem 1rem;
  padding:.65rem 1rem;background:#071722e8;border:1px solid #4790a3;border-radius:.5rem;pointer-events:none}
  [hidden]{display:none!important}
  #touch-controls{pointer-events:none}
- #touch-controls .thumb-zone{position:absolute;bottom:max(1rem,env(safe-area-inset-bottom));
-  display:grid;place-items:center;width:4.75rem;height:4.75rem;pointer-events:auto;touch-action:none;
+ #touch-controls .thumb-zone{position:absolute;bottom:var(--flight-bottom);
+  display:grid;place-items:center;box-sizing:border-box;width:var(--thumb-size);height:var(--thumb-size);pointer-events:auto;touch-action:none;
   border:1px solid #54c5d9;border-radius:50%;background:#071722b3}
  #move-stick{left:max(1rem,env(safe-area-inset-left))}
  #elevation-stick{right:max(1rem,env(safe-area-inset-right))}
- #menu{position:absolute;top:1rem;right:1rem}
+ #menu{position:absolute;top:var(--flight-top);right:max(1rem,env(safe-area-inset-right));z-index:2}
+ @media (pointer:coarse){
+  aside{bottom:calc(var(--flight-bottom) + var(--thumb-size) + .75rem)}
+ }
+ @media (max-width:380px),(max-height:570px){
+  #wosy-application{--thumb-size:4rem}
+  aside{padding:.4rem .6rem;gap:.25rem .6rem}
+  .mission{padding:.5rem .7rem}
+ }
  #pause{background:#071722;color:#d5f9ff;border:1px solid #4790a3}
  #pause:not([open]){display:none}
 </style>""" if args.engine or args.opening_selector else ""

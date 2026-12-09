@@ -7,6 +7,9 @@ const site=process.argv[2];
 const preflight=process.argv.includes("--require-complete-imports");
 const missingByComponent=new Map();
 const html=readFileSync(join(site,"index.html"),"utf8");
+assert(html.includes("#view{display:block;position:absolute;inset:0"),"startup copy cannot displace the viewport");
+assert.match(html,/@media \(pointer:coarse\)\{\s*aside\{bottom:calc\(var\(--flight-bottom\) \+ var\(--thumb-size\) \+ \.75rem\)\}/,
+ "compact touch instruments reserve one actual stick height plus a gap");
 for(const id of ["view","wosy-plaque-link","wosy-plaque-summary","wosy-start-action","wosy-controls-action","wosy-boot-announcement",
  "move-stick","elevation-stick","compact-help","equipment-prompt","objective","help","exercise","flight-speed","desktop-mouse-hint",
  "pause","menu","render-quality","intro","launch-settings","pause-settings","resume","pause-options","pause-controls","pause-back",
