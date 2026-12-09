@@ -118,6 +118,7 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
   for(let i=0;i<200&&world.opening_component_status(slot)>0&&world.opening_component_status(slot)!==4;i++)
    await new Promise(resolve=>setImmediate(resolve));
   assert.equal(world.opening_component_status(slot),4,resource);
+  assert.equal(world.opening_component_engine(slot),Number(Boolean(engine)),resource+" engine imports");
  }
  assert.deepEqual(urls,expected);
  assert.equal(world.opening_native_ready(),0,"compiled modules have not been linked and must not enable flight");

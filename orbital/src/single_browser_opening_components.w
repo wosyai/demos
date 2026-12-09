@@ -3,6 +3,7 @@ std=namespace std "bootstrap.w";
 io=namespace orbital "browser_device.w";
 load=namespace orbital "browser_component_load.w";
 resources=namespace orbital "single_browser_opening_resources.w";
+wasm=namespace orbital "browser_wasm.w";
 # SOURCE: Canonical Menu and Relay modules must be compiled before linking the runtime providers.
 # OWNERSHIP: Only the selector chooses route resources; this port never instantiates them.
 i32[2] state=[0,0];
@@ -46,5 +47,43 @@ i32(i32) status=fn(slot){
 i32(i32) module=fn(slot){
  if(slot==3){if(state[0]==4){compiled[0]}else{0}}
  else{if(slot==11&&state[1]==4){compiled[1]}else{0}}
+};
+# SOURCE: These provider names are the imports of the unchanged canonical modules.
+std.utf8[9] menu_engine=["hud_record_value","flight_record_value","network_status","entry_flow",
+ "camera_mode","kit_status","input_status","debris_pose","network_route"];
+std.utf8[4] earth_engine=["globe_tile_lane","globe_tiles_observe","globe_request","globe_retry"];
+std.utf8[20] relay_engine=["field_debris_count","flight_record_value","kit_status","relay_part_descriptor",
+ "camera_clip","visual_record_value","field_prop","opening_prop","field_ready","network_shape",
+ "mission_message","relay_effects","debris_pose","scan_value","field_debris","cargo_cycle",
+ "cargo_scene","cargo_compartment","spare_descriptor","cargo_guidance"];
+bool(i32,i32,i32,u64) link_exports=fn(group,engine,kind,index){
+ u64 length=if(kind==0){9}else{if(kind==1){4}else{20}};
+ if(index>=length){true}else{
+  bool bound=if(kind==0){wasm.export_install(group,menu_engine[index],engine,menu_engine[index])}
+  else{if(kind==1){wasm.export_install(group,earth_engine[index],engine,earth_engine[index])}
+  else{wasm.export_install(group,relay_engine[index],engine,relay_engine[index])}};
+  bound&&link_exports(group,engine,kind,index+1)
+ }
+};
+i32[2] engine_imports=[0,0];
+i32(i32,i32) bind_engine=fn(slot,engine){
+ if(engine<=1||module(slot)<=1){0}else{
+  u64 lane=if(slot==3){0}else{1};
+  if(engine_imports[lane]>1){1}else{
+   i32 imports=wasm.import_object();i32 first=wasm.import_object();i32 second=wasm.import_object();
+   bool complete=if(slot==3){
+    link_exports(first,engine,0,0)&&wasm.namespace_install(imports,"menu_flight_engine",first)
+   }else{
+    link_exports(first,engine,1,0)&&link_exports(second,engine,2,0)&&
+     wasm.namespace_install(imports,"earth_residency_scene",first)&&wasm.namespace_install(imports,"relay_parts_scene",second)
+   };
+   io.release(second);io.release(first);
+   if(complete){engine_imports[lane]=imports;1}else{io.release(imports);0}
+  }
+ }
+};
+i32(i32) has_engine=fn(slot){
+ if(slot==3){if(engine_imports[0]>1){1}else{0}}
+ else{if(slot==11&&engine_imports[1]>1){1}else{0}}
 };
 %%end

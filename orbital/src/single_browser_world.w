@@ -27,6 +27,11 @@ opening_selector=namespace orbital "single_browser_selector_boot.w";
 opening_session_fetch=namespace orbital "single_browser_session_fetch.w";
 opening_components=namespace orbital "single_browser_opening_components.w";
 i32(i32) opening_component_status=fn(slot){opening_components.status(slot)};
+i32(i32) opening_component_engine=fn(slot){opening_components.has_engine(slot)};
+unit() opening_link_component_engine=fn{
+ i32 origin=engine.prepared_exports();
+ if(origin>1){opening_components.bind_engine(3,origin);opening_components.bind_engine(11,origin);};
+};
 opening_lifecycle=namespace orbital "single_browser_session_lifecycle.w";
 opening_deferred=namespace orbital "single_browser_deferred_session.w";
 opening_trace=namespace orbital "single_browser_session_trace.w";
@@ -302,7 +307,7 @@ unit(i32,i32) browser_event=fn(event,value){
  }
  else{if(event>=323&&event<=328){opening_selector.event(event,value);}
  else{if(event>=400&&event<496){opening_events.event(event,value);}
- else{if(event>=520&&event<=527){opening_components.event(event,value);}
+ else{if(event>=520&&event<=527){opening_components.event(event,value);opening_link_component_engine();}
  else{if(event>=510&&event<=513){
   opening_session_fetch.event(event,value);
   if(event==512&&opening_session_fetch.state()==4){opening_initialize_pinned_session();};
@@ -310,7 +315,7 @@ unit(i32,i32) browser_event=fn(event,value){
  else{
   if(event==70){audio.activate(value);};
   engine.browser_event(event,value);
-  if(event==4&&engine.prepared_exports()>1){opening_deferred.attach(0,engine.prepared_exports());};
+  if(event==4&&engine.prepared_exports()>1){opening_deferred.attach(0,engine.prepared_exports());opening_link_component_engine();};
  };};};};};};};};};};};};};};};};};
  };
 };
