@@ -284,7 +284,7 @@ def check_one_bridge_opening(root, site):
     try:
         result = subprocess.run([
             os.environ.get("NODE", "node"), str(root / "tools/verify-one-bridge-canonical-selector.mjs"),
-            str(site), "--require-complete-imports",
+            str(site), "--require-complete-imports", "--require-pointer",
         ], cwd=root, check=False)
     finally:
         checks["verify_artifacts"](site, initial)

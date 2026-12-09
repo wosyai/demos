@@ -32,7 +32,9 @@ if(engine){
 }
 assert.deepEqual(readFileSync(join(site,"browser.mjs")),readFileSync("platform/browser.mjs"));
 let pointerBytes;
+const requirePointer=process.argv.includes("--require-pointer");
 const pointerName=html.match(/<meta id="wasm\/pointer\.wasm" data-wosy-resource="([^"]+)">/)?.[1];
+if(requirePointer)assert(pointerName,"Exact release-candidate preflight requires the pinned canonical Pointer");
 if(pointerName){
  const bytes=pointerBytes=readFileSync(join(site,pointerName));
  assert.equal(pointerName,`./opening-pointer.${createHash("sha256").update(bytes).digest("hex").slice(0,16)}.wasm`);
@@ -374,6 +376,24 @@ for(const [search,route,menuUnavailable] of cases){
   elements.get(role).disabled=true;
  }
  assert.equal(world.opening_native_ready(),0,"a pre-ready exercise click cannot dispatch");
+ const nativeEffects=[];
+ const view=elements.get("view");
+ view.focus=options=>nativeEffects.push(["focus",options.preventScroll]);
+ const dialog={close(){nativeEffects.push(["close"]);},showModal(){nativeEffects.push(["show"]);}};
+ const intro={hidden:false},plaque={hidden:true};
+ elements.set("pause",dialog);
+ elements.set("intro",intro);
+ elements.set("wosy-plaque-summary",plaque);
+ world.opening_lifecycle_effect(13,1,0,0,0);
+ assert.equal(intro.hidden,true);
+ world.opening_lifecycle_effect(49,0,0,0,0);
+ assert.equal(intro.hidden,false);
+ world.opening_lifecycle_effect(19,0,0,0,0);
+ assert.equal(plaque.hidden,false);
+ for(const code of [25,30,21,47])world.opening_lifecycle_effect(code,0,0,0,0);
+ assert.deepEqual(nativeEffects,[["focus",true],["show"],["close"],["close"]]);
+ assert.equal(world.opening_native_ready(),0,"DOM receipts alone cannot start flight");
+
  assert.equal(world.opening_selected_options()&1,route);
  assert.equal(world.opening_trace_begin(),1,"the real session memory supplied the trace provider");
  assert.equal(world.opening_native_ready(),0);

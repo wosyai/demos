@@ -458,7 +458,9 @@ f64(i32) opening_lifecycle_fact=fn(lane){
 unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
  if(op==22||op==36||op==48||op==51){
   if(opening_lifecycle_document_settings(op,a,b,c)!=1){probe_exit(87);};
- }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};
+ }else{if(op==13||op==19||op==21||op==25||op==30||op==47||op==49){
+  if(opening_dom_effects.perform(op,a)!=1){probe_exit(87);};
+ }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};};
 };
 i32(i32) opening_frame_fact=fn(lane){
  if(opening_selector.runtime_exports()>1&&(lane==1||lane==6)){opening_browser_facts.frame(lane)}
@@ -469,7 +471,15 @@ f64(i32,f64,f64) opening_frame_effect=fn(op,a,b){
   if(op==8){
    opening_frame_drawn=draw_world(opening_frame_time,a)==1;
    if(opening_frame_drawn){1.0}else{0.0}
-  }else{if(op==9){presented_gpu_receipt()}else{opening_lifecycle.frame_effect(op,a,b)}}
+  }else{if(op==9){presented_gpu_receipt()}
+  else{if(op==2){
+   if(a>=0.0&&a-a==0.0){field_begin(a);0.0}else{-1.0}
+  }else{if(op==6){
+   if(a>=0.0&&a<=3.0&&b>=0.0&&b-b==0.0){
+    i32 motion=frame_camera_step(core.float_to_sint_trunc<i32>(a),b,opening_browser_facts.reduced_camera_motion());
+    core.sint_to_float<f64>(motion)
+   }else{-1.0}
+  }else{opening_lifecycle.frame_effect(op,a,b)}}}}
  }else{opening_lifecycle.frame_effect(op,a,b)}
 };
 i32() opening_session_fetch_state=fn{opening_session_fetch.state()};
