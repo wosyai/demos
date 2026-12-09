@@ -24,14 +24,14 @@ unit(i32,i32,i32) fetch_source=fn(url,tag,failure){
  io.settle(pending,tag,failure);io.release(pending);io.release(fetch);
 };
 i32(i32,i32) start=fn(selector,gl){
- if(state!=0||gl<=1||selector<=1){0}else{
+ if(state!=0){0}else{if(gl<=1||selector<=1){state=-1;0}else{
   i32 v=resources.url(selector,66);i32 f=resources.url(selector,67);
   if(v>1&&f>1){
    device=io.retain(gl);state=1;
    fetch_source(v,736,740);fetch_source(f,738,740);
-  };
+  }else{state=-1;};
   io.release(f);io.release(v);if(state==1){1}else{0}
- }
+ }}
 };
 i32(f64) parameter=fn(key){io.call1(device,"getParameter",io.scalar(key))};
 unit() initialize=fn{

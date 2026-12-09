@@ -33,15 +33,15 @@ unit(i32,i32) get_pin=fn(url,callback){
  io.settle(pending,callback,760);io.release(pending);io.release(fetch);
 };
 i32(i32,i32,i32) start=fn(selector,context,physical){
- if(state!=0||selector<=1||context<=1||physical<=1){0}else{
+ if(state!=0){0}else{if(selector<=1||context<=1||physical<=1){state=-1;0}else{
   i32 binary=resources.url(selector,13);i32 v=resources.url(selector,60);i32 f=resources.url(selector,61);
   if(binary>1&&v>1&&f>1){
    state=1;device=io.retain(context);engine=io.retain(physical);
    get_pin(binary,748);get_pin(v,752);get_pin(f,754);
-  };
+  }else{state=-1;};
   io.release(f);io.release(v);io.release(binary);
   if(state==1){1}else{0}
- }
+ }}
 };
 unit() link=fn{
  if(state==1&&module>1&&texts[0]>1&&texts[1]>1){
