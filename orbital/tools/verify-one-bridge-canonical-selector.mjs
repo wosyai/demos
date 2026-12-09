@@ -45,6 +45,12 @@ if(pointerName){
  assert(WebAssembly.Module.exports(pointer).some(row=>row.name==="thumb_display"&&row.kind==="function"));
 }
 
+const missionName=html.match(/<meta id="wasm\/mission\.wasm" data-wosy-resource="([^"]+)">/)?.[1];
+const missionBytes=missionName?readFileSync(join(site,missionName)):null;
+if(missionBytes){
+ assert.equal(missionName,`./opening-mission.${createHash("sha256").update(missionBytes).digest("hex").slice(0,16)}.wasm`);
+ assert.deepEqual(missionBytes,readFileSync(".wosy/artifacts/mission_hud/dev/main/main"));
+}
 const components=[
  [3,"wasm/menu.wasm","opening-menu","components/menu_presentation/.wosy/artifacts/menu/dev/main/main",["coast_command","relay_asset_request","relay_asset_ready","relay_asset_native_receipt"]],
  [11,"wasm/relay_parts.wasm","opening-relay",".wosy/artifacts/relay_parts/dev/main/main",["relay_live_observed","apple_center","scene_plaque_dismissal"]],
@@ -96,6 +102,7 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
  elements.set("wasm/session.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return sessionName;}});
  if(engine)elements.set("wasm/engine.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return engineName;}});
  if(pointerName)elements.set("wasm/pointer.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return pointerName;}});
+ if(missionName)elements.set("wasm/mission.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return missionName;}});
  const label={identity:"same-node"}, destinations=[];
  elements.set("render-quality",{parentElement:label});
  for(const role of ["launch-settings","pause-settings"])elements.set(role,{append(value){
@@ -128,6 +135,7 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
    const bytes=new Map([[new URL(artifact,href).href,selector],[new URL(sessionName,href).href,session]]);
    if(engine)bytes.set(new URL(engineName,href).href,engine);
    if(pointerName)bytes.set(new URL(pointerName,href).href,pointerBytes);
+   if(missionName)bytes.set(new URL(missionName,href).href,missionBytes);
    for(const [,,resource,data] of components)bytes.set(new URL(resource,href).href,data);
    assert(bytes.has(url),url);
    const data=bytes.get(url);
@@ -447,6 +455,18 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
   reconcileMissing(port,world,7,pending);
   if(preflight&&!missingByComponent.has(7))missingByComponent.set(7,pending.map(([ns,name])=>ns+"."+name));
  }
+ if(missionName){
+  expected.push(new URL(missionName,href).href);
+  const pending=WebAssembly.Module.imports(new WebAssembly.Module(missionBytes))
+    .filter(row=>row.module!=="mission_scene")
+    .map(row=>[row.module,row.name,row.kind]);
+  for(let i=0;i<200&&world.opening_component_missing_count(1)<0;i++)await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(world.opening_component_status(1),4,"Mission waits for its real views");
+  assert.equal(world.opening_component_engine(1),1);
+  assert.equal(world.opening_component_missing_count(1),pending.length);
+  reconcileMissing(port,world,1,pending);
+  if(preflight&&!missingByComponent.has(1))missingByComponent.set(1,pending.map(([ns,name])=>ns+"."+name));
+ }
  const attached=Boolean(engine)&&!menuUnavailable&&components.length===2&&components.every(([slot])=>world.opening_component_status(slot)===7);
  assert.equal(world.opening_deferred_complete(),Number(attached),"deferred session readiness follows real initialized providers");
  assert.deepEqual(urls.slice(0,2),expected.slice(0,2));
@@ -476,7 +496,7 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
 }
 if(preflight){
  const lines=[...missingByComponent].filter(([_slot,rows])=>rows.length>0)
-  .map(([slot,rows])=>`${slot===3?"Menu":slot===11?"Relay":"Pointer"}: ${rows.length} unresolved imports (${rows.join(", ")})`);
+  .map(([slot,rows])=>`${slot===3?"Menu":slot===11?"Relay":slot===1?"Mission":"Pointer"}: ${rows.length} unresolved imports (${rows.join(", ")})`);
  if(lines.length){
   console.error("Opening preflight did not qualify the exact package:");
   for(const line of lines)console.error(line);

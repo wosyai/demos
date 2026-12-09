@@ -34,15 +34,15 @@ relay_render=namespace orbital "single_browser_relay_debris.w";
 relay_gl=namespace orbital "single_browser_opening_relay_gl.w";
 # SOURCE: Canonical Menu and Relay modules must be compiled before linking the runtime providers.
 # OWNERSHIP: Only the selector chooses route resources; this port never instantiates them.
-i32[3] state=[0,0,0];
-i32[3] compiled=[0,0,0];
-i32[3] active=[0,0,0];
-i32(u64) resource_slot=fn(lane){if(lane==0){3}else{if(lane==1){11}else{7}}};
-i32(i32) resource_lane=fn(slot){if(slot==3){0}else{if(slot==11){1}else{if(slot==7){2}else{-1}}}};
-i32(u64) fetch_tag=fn(lane){if(lane==2){532}else{520+4*core.int_trunc<i32>(lane)}};
-i32(u64) instance_tag=fn(lane){if(lane==2){536}else{528+2*core.int_trunc<i32>(lane)}};
+i32[4] state=[0,0,0,0];
+i32[4] compiled=[0,0,0,0];
+i32[4] active=[0,0,0,0];
+i32(u64) resource_slot=fn(lane){if(lane==0){3}else{if(lane==1){11}else{if(lane==2){7}else{1}}}};
+i32(i32) resource_lane=fn(slot){if(slot==3){0}else{if(slot==11){1}else{if(slot==7){2}else{if(slot==1){3}else{-1}}}}};
+i32(u64) fetch_tag=fn(lane){if(lane==3){544}else{if(lane==2){532}else{520+4*core.int_trunc<i32>(lane)}}};
+i32(u64) instance_tag=fn(lane){if(lane==3){548}else{if(lane==2){536}else{528+2*core.int_trunc<i32>(lane)}}};
 i32(i32,i32,u64) start=fn(selector,route,lane){
- if(lane>=3||selector<=1||route<0||route>1){0}else{
+ if(lane>=4||selector<=1||route<0||route>1){0}else{
   if(state[lane]!=0){0}else{
    i32 slot=resource_slot(lane);
    i32 result=io.call3(selector,"opening_download_slot",io.scalar(core.sint_to_float<f64>(route)),io.scalar(1.0),io.scalar(core.sint_to_float<f64>(slot)));
@@ -61,8 +61,8 @@ i32(i32,i32,u64) start=fn(selector,route,lane){
  }
 };
 unit(i32,i32) event=fn(tag,value){
- if((tag>=520&&tag<=527)||(tag>=532&&tag<=535)){
-  u64 lane=if(tag>=532){2}else{core.int_extend<u64>((tag-520)/4)};
+ if((tag>=520&&tag<=527)||(tag>=532&&tag<=535)||(tag>=544&&tag<=547)){
+  u64 lane=if(tag>=544){3}else{if(tag>=532){2}else{core.int_extend<u64>((tag-520)/4)}};
   i32 step=tag-fetch_tag(lane);
   if(step==0&&state[lane]==1){
    if(load.bytes(value,tag+1,tag+3)!=1){state[lane]=-1;}else{state[lane]=2;};
@@ -74,8 +74,8 @@ unit(i32,i32) event=fn(tag,value){
  };
 };
 unit(i32,i32) instance_event=fn(tag,value){
- if((tag>=528&&tag<=531)||tag==536||tag==537){
-  u64 lane=if(tag>=536){2}else{core.int_extend<u64>((tag-528)/2)};
+ if((tag>=528&&tag<=531)||tag==536||tag==537||tag==548||tag==549){
+  u64 lane=if(tag>=548){3}else{if(tag>=536){2}else{core.int_extend<u64>((tag-528)/2)}};
   if(state[lane]==5){
    if(tag!=instance_tag(lane)){state[lane]=-1;}else{
     i32 exports=wasm.exports(value);
@@ -109,8 +109,12 @@ bool(i32,i32,i32,u64) link_exports=fn(group,engine,kind,index){
   bound&&link_exports(group,engine,kind,index+1)
  }
 };
-i32[3] engine_imports=[0,0,0];
-i32[3] unresolved=[0,0,0];
+i32[4] engine_imports=[0,0,0,0];
+i32[4] unresolved=[0,0,0,0];
+std.utf8[23] mission_engine=["network_route","mission_message","power_part","interception_guidance","spare_descriptor","camera_clip","power_reseat","cooling_fixture_ready","mission_bearing","cooling_latch_action","cargo_guidance","mission_target","interface_actions","relay_part_focus","debris_control","kit_take","network_release","debris_pose","relay_part_take","kit_status","secondary_input","flight_record_value","visual_record_value"];
+bool(i32,i32,u64) mission_engine_links=fn(target,engine,i){
+ if(i>=23){true}else{wasm.export_install(target,mission_engine[i],engine,mission_engine[i])&&mission_engine_links(target,engine,i+1)}
+};
 std.utf8[9] pointer_engine=["tick","input_pointer_at","input_release_at","world_use_ray","input_key_at","network_release","visual_record_value","camera_mode","interface_lens"];
 bool(i32,i32,u64) bind_pointer_engine=fn(target,engine,i){
  if(i==9){true}else{wasm.export_install(target,pointer_engine[i],engine,pointer_engine[i])&&bind_pointer_engine(target,engine,i+1)}
@@ -139,7 +143,7 @@ i32(i32,i32) bind_engine=fn(slot,engine){
     bool linked=wasm.export_install(wasi,"proc_exit",owner,"probe_exit")&&wasm.namespace_install(imports,"wasi_snapshot_preview1",wasi)&&
      link_exports(first,engine,0,0)&&wasm.namespace_install(imports,"menu_flight_engine",first)&&menu_text.bind(imports,owner)&&menu_document.bind(imports,owner)&&menu_surface.bind(imports,owner)&&menu_observation.bind(imports,owner)&&menu_ink.bind(imports,owner)&&menu_telemetry.bind(imports,owner)&&menu_art_record.bind(imports,owner)&&menu_time_exports(imports,owner)&&relay_gl.bind_menu(imports,owner);
     io.release(wasi);io.release(owner);linked
-   }else{if(slot==7){bind_pointer_base(imports,first,second,engine)}else{
+   }else{if(slot==7){bind_pointer_base(imports,first,second,engine)}else{if(slot==1){mission_engine_links(first,engine,0)&&wasm.namespace_install(imports,"mission_scene",first)}else{
     i32 owner=io.root(18);
     i32 wasi=wasm.import_object();
     bool linked=wasm.export_install(wasi,"proc_exit",owner,"probe_exit")&&wasm.namespace_install(imports,"wasi_snapshot_preview1",wasi)&&
@@ -147,7 +151,7 @@ i32(i32,i32) bind_engine=fn(slot,engine){
      wasm.namespace_install(imports,"earth_residency_scene",first)&&wasm.namespace_install(imports,"relay_parts_scene",second)&&
      relay_json.bind(imports,owner)&&relay_hierarchy.bind(imports,owner)&&relay_palette.bind(imports,owner)&&relay_apple_batch.bind(imports,owner)&&relay_asset_spans.bind(imports,owner)&&relay_graph.bind(imports,owner)&&relay_debris_mesh.bind(imports,owner)&&relay_apple_geometry.bind(imports,owner)&&relay_stock.bind(imports,owner)&&relay_render.bind_indexed(imports,owner)&&relay_gl.bind(imports,owner)&&relay_numeric.bind(imports,owner)&&relay_pages.bind(imports,owner)&&relay_equipment.bind(imports,owner)&&relay_contact.bind(imports,owner)&&relay_texture.bind(imports,owner);
     io.release(wasi);io.release(owner);linked
-   }};
+   }}};
    io.release(second);io.release(first);
    if(complete){
     i32 absent=contract.missing(module(slot),imports);

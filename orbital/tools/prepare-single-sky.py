@@ -27,11 +27,14 @@ parser.add_argument("--opening-engine", type=Path)
 parser.add_argument("--opening-menu", type=Path)
 parser.add_argument("--opening-relay", type=Path)
 parser.add_argument("--opening-pointer", type=Path)
+parser.add_argument("--opening-mission", type=Path)
 args = parser.parse_args()
 if bool(args.opening_selector) != bool(args.flight_session):
     parser.error("the canonical opening selector and Flight Session must be provided together")
 if bool(args.opening_menu) != bool(args.opening_relay) or (args.opening_menu and not args.opening_selector):
     parser.error("--opening-menu and --opening-relay must be provided together with canonical opening")
+if args.opening_mission and not args.opening_selector:
+    parser.error("--opening-mission requires canonical opening")
 if args.opening_pointer and not args.opening_selector:
     parser.error("--opening-pointer requires canonical opening")
 if args.opening_engine and not args.opening_selector:
@@ -115,6 +118,9 @@ if args.opening_selector:
     if args.opening_pointer:
         pins["wasm/pointer.wasm"] = stage_opening_wasm(args.opening_pointer, "opening-pointer")
         modules.append("wasm/pointer.wasm")
+    if args.opening_mission:
+        pins["wasm/mission.wasm"] = stage_opening_wasm(args.opening_mission, "opening-mission")
+        modules.append("wasm/mission.wasm")
     opening_entry += artifact_checks["opening_resource_markup"](pins, modules)
     if args.engine:
         opening_entry += '<meta id="wosy-one-bridge-graphics" content="pinned">'
