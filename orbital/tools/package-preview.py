@@ -10,6 +10,7 @@ from pathlib import Path, PurePosixPath
 import posixpath
 import re
 import subprocess
+import tempfile
 from runpy import run_path
 
 TOKEN = re.compile(r'''(["'])([^"'\s<>?#]+)(\?[^"'\s<>]*)?\1''')
@@ -261,23 +262,71 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
     index={'source_wosy':rev,'binary_assets_source':catalog['source'],'opening_shell_sha256':sha(shell),'compiler_sha256':compiler_digest,'files':done}
     if authored:index['source_assets']=authored
     write(out,'preview-receipt.json',(json.dumps(index,sort_keys=True,indent=2)+'\n').encode())
+def opening_inventory(site):
+    if (site / "preview-receipt.json").exists():
+        raise ValueError("Preflight takes a candidate directory, not an existing publication")
+    rows = {}
+    for path in sorted(site.rglob("*")):
+        if path.is_symlink():
+            raise ValueError(f"Unexpected symlink in the opening package: {path}")
+        if path.is_file():
+            data = path.read_bytes()
+            name = path.relative_to(site).as_posix()
+            rows[name] = {"url": name, "sha256": sha(data), "bytes": len(data)}
+    return rows
+
+
+def stage_one_bridge_opening(root, site):
+    """Stage an exact local acceptance candidate from the existing authored artifacts."""
+    root = root.resolve(strict=True)
+    site = site.resolve()
+    if site.exists():
+        raise ValueError(f"Opening staging refuses to overwrite {site}")
+    artifacts = {
+        "world": (".", "single_browser_world"),
+        "engine": (".", "app"), "labels": ("components/flight_hud", "labels"),
+        "audio": TARGETS["audio"], "cargo-policy": (".", "single_browser_cargo_policy"),
+        "turned-mesh": TARGETS["turned_mesh"], "debris-policy": (".", "single_browser_debris_policy"),
+        "mission-copy": (".", "single_browser_mission_copy"), "apollo-pose": (".", "single_browser_apollo_pose"),
+        "opening-selector": TARGETS["opening_shell"], "flight-session": TARGETS["session"],
+        "opening-engine": (".", "app"), "opening-menu": TARGETS["menu"],
+        "opening-relay": TARGETS["relay_parts"], "opening-pointer": TARGETS["pointer"],
+        "opening-mission": TARGETS["mission"], "opening-warning": TARGETS["warning"],
+        "opening-flight-hud": TARGETS["flight_hud"], "opening-drift": TARGETS["drift"],
+    }
+
+    def artifact(target):
+        subpath, name = target
+        return (root / subpath / ".wosy" / "artifacts" / name / "dev" / "main" / "main").resolve(strict=True)
+
+    inputs = {role: artifact(target) for role, target in artifacts.items()}
+    with tempfile.TemporaryDirectory(prefix=".orbital-opening-", dir=site.parent) as pending:
+        staged = Path(pending) / "site"
+        command = [os.environ.get("PYTHON", "python3"), str(root / "tools/prepare-single-sky.py"),
+                   str(inputs.pop("world")), str(staged)]
+        for role, path in inputs.items():
+            command += ["--"+role, str(path)]
+        subprocess.run(command, check=True, cwd=root)
+        status = check_one_bridge_opening(root, staged)
+        if status != 0:
+            raise ValueError(f"Opening import preflight failed ({status}); no candidate staged")
+        inventory = opening_inventory(staged)
+        identity = sha(json.dumps(inventory, sort_keys=True, separators=(",", ":")).encode())
+        if site.exists():
+            raise ValueError(f"Opening staging refuses to overwrite {site}")
+        staged.rename(site)
+    print(f"Local Orbital acceptance candidate: {site}")
+    print(f"Package inventory SHA256: {identity}")
+    print("NOT QUALIFIED: real-browser opening, flight and release checks are still required.")
+
+
 def check_one_bridge_opening(root, site):
     """Read-only stage: check the exact candidate before release qualification."""
     root = root.resolve(strict=True)
     site = site.resolve(strict=True)
     if (site / "preview-receipt.json").exists():
         raise ValueError("Preflight takes a candidate directory, not an existing publication")
-    def inventory():
-        rows = {}
-        for path in sorted(site.rglob("*")):
-            if path.is_symlink():
-                raise ValueError(f"Unexpected symlink in the opening package: {path}")
-            if path.is_file():
-                data = path.read_bytes()
-                name = path.relative_to(site).as_posix()
-                rows[name] = {"url": name, "sha256": sha(data), "bytes": len(data)}
-        return rows
-    initial = inventory()
+    initial = opening_inventory(site)
     checks = run_path(str(root / "tools/package-artifact-integrity.py"))
     checks["verify_artifacts"](site, initial)
     checks["verify_browser_layout"](site, initial, root, "one-bridge", "index.html")
@@ -299,7 +348,13 @@ if __name__=='__main__':
     b.add_argument('--entry',choices=['index.html','preview.html'],default='preview.html')
     c=s.add_parser('check-one-bridge-opening',help='read-only exact-package import preflight; never publishes')
     for arg in ['root','site']:c.add_argument(arg,type=Path)
+    local=s.add_parser("stage-one-bridge-opening", help="exact local candidate, never a publication receipt")
+    for arg in ("root", "site"):
+        local.add_argument(arg, type=Path)
     a=p.parse_args()
     if a.action == 'check-one-bridge-opening':
         raise SystemExit(check_one_bridge_opening(a.root, a.site))
+    if a.action == "stage-one-bridge-opening":
+        stage_one_bridge_opening(a.root, a.site)
+        raise SystemExit(0)
     build(a.root,a.assets,a.manifest,a.out,a.compiler,a.entry)

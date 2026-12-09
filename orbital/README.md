@@ -34,10 +34,15 @@ Apollo suit. The optional `?suit=procedural` URL is a legacy-preview feature.
 ## Run / build
 
 The published legacy preview workflow remains separate from the single-bridge
-candidate. `tools/prepare-single-sky.py` stages the candidate from pinned WASM
-and assets. `tools/package-preview.py check-one-bridge-opening . <site>`
-checks that candidate for missing opening imports; passing it would not certify
-browser input, the full opening-to-flight run, or deployment.
+candidate. From the existing local WOSY builds, stage its exact native package:
+
+    python3 tools/package-preview.py stage-one-bridge-opening . /tmp/orbital-one-bridge
+    python3 -m http.server --bind 127.0.0.1 --directory /tmp/orbital-one-bridge 8765
+
+The staging command checks the package using `check-one-bridge-opening` before
+making it available to test, prints the package inventory digest and never
+writes a publication receipt. It does not certify browser input, the full
+opening-to-flight run, or deployment.
 
 To reproduce the legacy browser build, prepare its static directory with the same
 WOSY targets and asset catalog used for the release. The engine alone is not the
