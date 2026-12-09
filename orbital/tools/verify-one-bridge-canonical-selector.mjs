@@ -8,6 +8,10 @@ const html=readFileSync(join(site,"index.html"),"utf8");
 const artifact=html.match(/<meta data-wosy-select-opening="([^"]+)">/)[1];
 const file=readFileSync(join(site,"main.wasm"));
 const selector=readFileSync(join(site,artifact));
+const sessionName=html.match(/<meta id="wasm\/session\.wasm" data-wosy-resource="([^"]+)">/)[1];
+const session=readFileSync(join(site,sessionName));
+assert.equal(sessionName,`./flight-session.${createHash("sha256").update(session).digest("hex").slice(0,16)}.wasm`);
+assert.deepEqual(session,readFileSync("components/flight_session/.wosy/artifacts/app/dev/main/main"));
 assert.equal(artifact,`./opening-selector.${createHash("sha256").update(selector).digest("hex").slice(0,16)}.wasm`);
 assert.deepEqual(selector,readFileSync("components/flight_session/.wosy/artifacts/shell/dev/main/main"));
 assert.deepEqual(readFileSync(join(site,"browser.mjs")),readFileSync("platform/browser.mjs"));
@@ -18,11 +22,16 @@ function node(){
 for(const [search,route] of [["?entry=orbital",0],["",1]]){
  const href="https://example.test/orbital/"+search;
  const elements=new Map(["wosy-application","wosy-entry-kicker","wosy-entry-title","wosy-entry-description"].map(id=>[id,node()]));
+ elements.set("wasm/session.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return sessionName;}});
  const doc={URL:href,title:"Initial",documentElement:node(),getElementById(id){return elements.get(id)??null;},
   querySelector(name){assert.equal(name,"meta[data-wosy-select-opening]");return {getAttribute(){return artifact;}};}};
  const urls=[];
  const api={document:doc,location:{href},URL,WebAssembly,TextDecoder,String,Number,ArrayBuffer,JSON,
-  fetch(url){urls.push(url);return Promise.resolve({ok:true,arrayBuffer(){return Promise.resolve(Uint8Array.from(selector).buffer);}});}};
+  fetch(url){
+   urls.push(url);
+   const data=url===new URL(artifact,href).href?selector:session;
+   return Promise.resolve({ok:true,arrayBuffer(){return Promise.resolve(Uint8Array.from(data).buffer);}});
+ }};
  const port=browserPort(api);
  const {instance}=await WebAssembly.instantiate(file,{...port.imports,
   wasi_snapshot_preview1:{proc_exit(code){throw Error("Unexpected WASI exit "+code)}}});
@@ -32,7 +41,10 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
   await new Promise(resolve=>setImmediate(resolve));
  assert.equal(world.opening_selector_state(),2,search);
  assert.equal(world.opening_selector_route(),route,search);
- assert.deepEqual(urls,[new URL(artifact,href).href]);
+ for(let i=0;i<200&&world.opening_session_fetch_state()!==4&&world.opening_session_fetch_state()>=0;i++)
+  await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(world.opening_session_fetch_state(),4,search);
+ assert.deepEqual(urls,[new URL(artifact,href).href,new URL(sessionName,href).href]);
  if(route===0)assert.equal(doc.title,"Orbital / Kestrel Station");
  else {
   assert.equal(doc.documentElement.attrs.get("data-wosy-opening"),"loading");

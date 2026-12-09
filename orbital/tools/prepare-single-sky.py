@@ -21,21 +21,33 @@ parser.add_argument("--debris-policy", type=Path)
 parser.add_argument("--mission-copy", type=Path)
 parser.add_argument("--apollo-pose", type=Path)
 parser.add_argument("--opening-selector", type=Path)
+parser.add_argument("--flight-session", type=Path)
 args = parser.parse_args()
+if bool(args.opening_selector) != bool(args.flight_session):
+    parser.error("the canonical opening selector and Flight Session must be provided together")
 if args.engine and not (args.labels and args.audio and args.cargo_policy and args.turned_mesh and args.debris_policy and args.mission_copy and args.apollo_pose):
     parser.error("--engine requires the original --labels, --audio, --cargo-policy, --turned-mesh, --debris-policy --mission-copy and --apollo-pose components")
 out = args.output.resolve()
 out.mkdir()
 bridge = root / "platform/browser.mjs"
 opening_entry = ""
-if args.opening_selector:
-    executable = args.opening_selector.read_bytes()
+def stage_opening_wasm(path, stem):
+    executable = path.read_bytes()
     if not executable.startswith(b"\x00asm\x01\x00\x00\x00"):
-        parser.error("the opening selector must be a WASM module")
+        parser.error(f"{stem} must be a WASM module")
     digest = sha256(executable).hexdigest()
-    selector_name = f"opening-selector.{digest[:16]}.wasm"
-    (out / selector_name).write_bytes(executable)
-    opening_entry = f'<meta data-wosy-select-opening="./{selector_name}">'
+    name = f"{stem}.{digest[:16]}.wasm"
+    (out / name).write_bytes(executable)
+    return {"url": name, "sha256": digest, "bytes": len(executable)}
+
+if args.opening_selector:
+    artifact_checks = run_path(str(root / "tools/package-artifact-integrity.py"))
+    pins = {"wasm/selector.wasm": stage_opening_wasm(args.opening_selector, "opening-selector"),
+            "wasm/session.wasm": stage_opening_wasm(args.flight_session, "flight-session")}
+    selector_name = pins["wasm/selector.wasm"]["url"]
+    selector_url = artifact_checks["opening_selector_url"](pins, "wasm/selector.wasm")
+    opening_entry = f'<meta data-wosy-select-opening="{selector_url}">'
+    opening_entry += artifact_checks["opening_resource_markup"](pins, ["wasm/session.wasm"])
 shutil.copyfile(bridge, out / "browser.mjs")
 shutil.copyfile(args.wasm, out / "main.wasm")
 if args.engine:

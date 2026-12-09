@@ -24,6 +24,8 @@ opening_link=namespace orbital "single_browser_opening_link.w";
 opening_imports=namespace orbital "single_browser_session_imports.w";
 opening_session=namespace orbital "single_browser_session_boot.w";
 opening_selector=namespace orbital "single_browser_selector_boot.w";
+opening_session_fetch=namespace orbital "single_browser_session_fetch.w";
+i32() opening_session_fetch_state=fn{opening_session_fetch.state()};
 i32(i32,i32,i32) opening_begin_selector=fn(module,owner,events){opening_selector.begin(module,owner,events)};
 i32(i32,i32) opening_load_selector=fn(owner,events){opening_selector.load_from_document(owner,events)};
 i32() opening_selector_state=fn{opening_selector.state()};
@@ -186,7 +188,8 @@ unit(i32,i32) browser_event=fn(event,value){
  else{if(event==321||event==322){opening_session.event(event,value);}
  else{if(event>=323&&event<=328){opening_selector.event(event,value);}
  else{if(event>=400&&event<496){opening_events.event(event,value);}
- else{if(event==70){audio.activate(value);};engine.browser_event(event,value);};};};};};};};};};};};};};};};
+ else{if(event>=510&&event<=513){opening_session_fetch.event(event,value);}
+ else{if(event==70){audio.activate(value);};engine.browser_event(event,value);};};};};};};};};};};};};};};};};
  };
 };
 i32(f64,f64,f64) world_sky=fn(yaw,pitch,field){sky.sky_draw(yaw,pitch,field)};

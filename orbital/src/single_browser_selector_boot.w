@@ -9,6 +9,7 @@ document=namespace orbital "single_browser_opening_document.w";
 shaders=namespace orbital "single_browser_opening_shader_parts.w";
 handoff=namespace orbital "single_browser_opening_handoff.w";
 event_port=namespace orbital "single_browser_opening_events.w";
+session_fetch=namespace orbital "single_browser_session_fetch.w";
 
 # SOURCE: The only accepted selector is instantiated with all four of its
 # SOURCE: original host namespaces. A missing document event port is fatal.
@@ -82,7 +83,7 @@ unit(i32,i32) event=fn(tag,value){
    if(route<0||ready<=1){io.release(exports);stage=-1;}
    else{
     io.release(io.call0(exports,"browser_boot_ready"));
-    selector=exports;selected=route;stage=2;
+    selector=exports;selected=route;stage=2;session_fetch.start(exports,route);
    };
    io.release(ready);
   };};

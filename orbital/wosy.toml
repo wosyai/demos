@@ -985,6 +985,7 @@ output = "wasm-wasip1"
 builder = "single_browser_world_web"
 run_runner = "render_scene_test"
 [targets.single_browser_world.artifacts.main.profiles.dev.exports]
+opening_session_fetch_state = "opening_session_fetch_state"
 broadcast_pairs = "broadcast_pairs"
 opening_events_attach = "opening_events_attach"
 opening_events_consumer = "opening_events_consumer"
