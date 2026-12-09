@@ -22,7 +22,7 @@ i32(i32) begin=fn(module){
 };
 i32() finish=fn{
  if(memory<=1){0}else{
-  release_stage(0);io.release(selected);io.release(decoder);io.release(memory);
+  release_stage(0);clear_style_target();io.release(selected);io.release(decoder);io.release(memory);
   selected=0;decoder=0;memory=0;bool ok=!failed;failed=false;
   if(ok){1}else{0}
  }
@@ -174,9 +174,81 @@ unit(i32,i32,i32,i32,i32) class_toggle=fn(address,count,key_start,key_count,enab
   io.release(classes);io.release(key);io.release(target);
  };
 };
+i32 style_target=0;
+i32(i32) select_style_target=fn(element){
+ if(style_target>1||memory<=1||failed||element<=1){0}else{style_target=io.retain(element);1}
+};
+unit() clear_style_target=fn{io.release(style_target);style_target=0;};
+bool(i32,std.utf8) equals=fn(value,word){
+ i32 raw=box(value);i32 token=io.string(word);
+ i32 search=if(raw>1){io.call1(raw,"indexOf",io.handle(token))}else{0};
+ bool same=search>1&&io.numeric(search)==0.0&&io.utf8_length(value)==io.utf8_length(token);
+ io.release(search);io.release(token);io.release(raw);same
+};
+i32(i32,i32,bool) property_name=fn(start,count,custom){
+ i32 source=read(start,count,64);i32 text=box(source);
+ i32 result=if(text>1&&io.utf8_length(source)==count){
+  i32 offset=if(custom&&starts(text,"--")){2}else{0};
+  f64 first=if(count>offset){key_code(text,offset)}else{0.0};
+  if(first>=97.0&&first<=122.0&&suffix(text,offset+1,count,false)){io.retain(source)}else{0}
+ }else{0};
+ io.release(text);io.release(source);result
+};
+unit(i32,i32,i32,bool) apply_style=fn(target,key,value,remove){
+ i32 style=if(target>1){io.get(target,"style")}else{0};
+ if(style<=1||key<=1||(!remove&&value<=1)){failed=true;}else{
+  i32 previous=io.call1(style,"getPropertyValue",io.handle(key));
+  if(remove){
+   if(previous>1&&io.utf8_length(previous)>0){io.release(io.call1(style,"removeProperty",io.handle(key)));};
+  }else{
+   i32 string=box(previous);
+   i32 initial=if(string>1){io.call1(string,"indexOf",io.handle(value))}else{0};
+   bool no_change=initial>1&&io.numeric(initial)==0.0&&io.utf8_length(previous)==io.utf8_length(value);
+   if(!no_change){io.release(io.call2(style,"setProperty",io.handle(key),io.handle(value)));};
+   io.release(initial);io.release(string);
+  };
+  io.release(previous);
+ };
+ io.release(style);
+};
+unit(i32,i32,i32,i32,i32,i32) style_keyword=fn(target,count,property,width,start,length){
+ if(memory>1&&!failed){
+  i32 element=node(target,count);i32 key=property_name(property,width,true);i32 value=read(start,length,32);
+  bool admitted=value>1&&(length==0||equals(value,"auto")||equals(value,"none")||equals(value,"normal")||
+   equals(value,"inherit")||equals(value,"initial")||equals(value,"unset"));
+  if(admitted){apply_style(element,key,value,length==0);}else{failed=true;};
+  io.release(value);io.release(key);io.release(element);
+ };
+};
+unit(i32,i32,i32,i32,f64,i32) style_number=fn(target,count,property,width,value,units){
+ if(memory>1&&!failed){
+  i32 element=node(target,count);i32 key=property_name(property,width,true);
+  if(units<0||units>2||value-value!=0.0){failed=true;}else{
+   i32 factory=io.root(25);i32 format=io.invoke1(factory,io.scalar(value));
+   i32 ending=io.string(if(units==0){""}else{if(units==1){"%"}else{"px"}});
+   i32 css=concat(format,ending);
+   apply_style(element,key,css,false);
+   io.release(css);io.release(ending);io.release(format);io.release(factory);
+  };
+  io.release(key);io.release(element);
+ };
+};
+unit(i32,i32,f64,i32) style_pixel=fn(property,width,value,precision){
+ if(memory>1&&!failed){
+  i32 key=property_name(property,width,false);
+  if(style_target<=1||key<=1||precision<0||precision>8||value-value!=0.0){failed=true;}else{
+   i32 factory=io.root(26);i32 number=io.construct1(factory,io.scalar(value));
+   i32 value_text=io.call1(number,"toFixed",io.scalar(core.sint_to_float<f64>(precision)));
+   i32 px=io.string("px");i32 css=concat(value_text,px);
+   apply_style(style_target,key,css,false);
+   io.release(css);io.release(px);io.release(value_text);io.release(number);io.release(factory);
+  };
+  io.release(key);
+ };
+};
 bool(i32,i32) bind=fn(imports,owner){
  if(imports<=1||owner<=1){false}else{
-  i32 port=wasm.import_object();
+  i32 port=wasm.import_object();i32 css=wasm.import_object();
   bool linked=wasm.export_install(port,"stage_text",owner,"opening_menu_document_stage_text")&&
    wasm.export_install(port,"stage_integer",owner,"opening_menu_document_stage_integer")&&
    wasm.export_install(port,"present_text",owner,"opening_menu_document_present_text")&&
@@ -189,8 +261,11 @@ bool(i32,i32) bind=fn(imports,owner){
    wasm.export_install(port,"erase_attribute",owner,"opening_menu_document_erase_attribute")&&
    wasm.export_install(port,"set_attribute",owner,"opening_menu_document_set_attribute")&&
    wasm.export_install(port,"class_toggle",owner,"opening_menu_document_class_toggle")&&
-   wasm.namespace_install(imports,"native_document",port);
-  io.release(port);linked
+   wasm.export_install(port,"style_keyword",owner,"opening_menu_document_style_keyword")&&
+   wasm.export_install(port,"style_number",owner,"opening_menu_document_style_number")&&
+   wasm.export_install(css,"style_pixel",owner,"opening_menu_document_style_pixel")&&
+   wasm.namespace_install(imports,"native_document",port)&&wasm.namespace_install(imports,"native_dom",css);
+  io.release(css);io.release(port);linked
  }
 };
 %%end

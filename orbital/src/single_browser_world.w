@@ -130,6 +130,11 @@ unit(i32,i32,i32) opening_menu_document_hidden=fn(p,n,z){opening_menu_document.h
 unit(i32,i32,i32) opening_menu_document_disabled=fn(p,n,z){opening_menu_document.disabled(p,n,z);};
 unit(i32,i32) opening_menu_document_select=fn(p,n){opening_menu_document.select_node(p,n);};
 i32() opening_menu_document_take=fn{opening_menu_document.take_selection()};
+i32(i32) opening_menu_document_style_target=fn(node){opening_menu_document.select_style_target(node)};
+unit(i32,i32,i32,i32,i32,i32) opening_menu_document_style_keyword=fn(p,n,k,m,v,w){opening_menu_document.style_keyword(p,n,k,m,v,w);};
+unit(i32,i32,i32,i32,f64,i32) opening_menu_document_style_number=fn(p,n,k,m,v,u){opening_menu_document.style_number(p,n,k,m,v,u);};
+unit(i32,i32,f64,i32) opening_menu_document_style_pixel=fn(k,n,v,p){opening_menu_document.style_pixel(k,n,v,p);};
+
 unit(i32,i32,i32,i32,i32,i32) opening_menu_document_aria=fn(a,n,k,m,v,w){opening_menu_document.set_attribute(a,n,k,m,v,w,true);};
 i32(i32,i32,i32,i32) opening_menu_document_has_attribute=fn(a,n,k,m){opening_menu_document.has_attribute(a,n,k,m)};
 unit(i32,i32,i32,i32) opening_menu_document_erase_attribute=fn(a,n,k,m){opening_menu_document.erase_attribute(a,n,k,m);};

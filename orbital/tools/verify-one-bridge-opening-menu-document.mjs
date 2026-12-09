@@ -4,11 +4,12 @@ import {browserPort} from "../platform/browser.mjs";
 const canonical=new WebAssembly.Module(readFileSync("components/menu_presentation/.wosy/artifacts/menu/dev/main/main"));
 const expected=new Set(WebAssembly.Module.imports(canonical)
  .filter(row=>row.module==="native_document").map(row=>row.name));
-const source={memory:new WebAssembly.Memory({initial:1})}, attrs=new Map(), classes=new Map(), pause={marker:19,
+const source={memory:new WebAssembly.Memory({initial:1})}, attrs=new Map(), classes=new Map(), style=new Map(), pause={marker:19,
  setAttribute(name,value){attrs.set(name,value);},hasAttribute(name){return attrs.has(name);},removeAttribute(name){attrs.delete(name);},
- classList:{toggle(name,value){classes.set(name,value)}}};
+ classList:{toggle(name,value){classes.set(name,value)}},
+ style:{getPropertyValue(key){return style.get(key)??""},setProperty(key,value){style.set(key,value);},removeProperty(key){style.delete(key);}}};
 const document={source,imports:Object.create(null),getElementById(key){return key==="pause-heading"?pause:null;}};
-const box=browserPort({document,location:{href:"https://example.test/orbital/"},URL,WebAssembly,TextDecoder,String});
+const box=browserPort({document,location:{href:"https://example.test/orbital/"},URL,WebAssembly,TextDecoder,String,Number});
 const input=readFileSync(process.argv[2]??".wosy/artifacts/single_browser_world/dev/main/main");
 const {instance}=await WebAssembly.instantiate(input,{...box.imports,
  wasi_snapshot_preview1:{proc_exit(code){throw Error("Unexpected WASI exit "+code)}}});
@@ -19,7 +20,7 @@ function get(target,key){const chars=encoder.encode(key);new Uint8Array(world.me
 const imports=get(root,"imports"), model=get(root,"source");
 assert.equal(world.opening_menu_document_bind(imports,owner),1);
 const port=document.imports.native_document;
-assert.equal(Object.keys(port).length,12);
+assert.equal(Object.keys(port).length,14);
 for(const key of Object.keys(port))assert(expected.has(key));
 for(const key of ["keyboard_flags","event_effect","listen","focus_matches"])assert(!Object.hasOwn(port,key));
 function authored(address,text){const bytes=encoder.encode(text);new Uint8Array(source.memory.buffer).set(bytes,address);return bytes.length;}
@@ -44,6 +45,12 @@ port.class_toggle(id,size,330,className,1);assert.equal(classes.get("menu-visibl
 port.select_node(id,size);
 const selected=world.opening_menu_document_take(), marker=get(selected,"marker");
 assert.equal(browser.numeric(marker),19);
+const width=authored(440,"width"), auto=authored(470,"auto");
+port.style_number(id,size,440,width,12.5,2);assert.equal(style.get("width"),"12.5px");
+port.style_keyword(id,size,440,width,470,auto);assert.equal(style.get("width"),"auto");
+port.style_keyword(id,size,440,width,470,0);assert(!style.has("width"));
+assert.equal(world.opening_menu_document_style_target(selected),1);
+document.imports.native_dom.style_pixel(440,width,2.125,2);assert.equal(style.get("width"),"2.13px");
 assert.equal(world.opening_menu_document_finish(),1);
 assert.equal(world.opening_menu_document_begin(model),1);
 port.present_text(0,0,id,size);
