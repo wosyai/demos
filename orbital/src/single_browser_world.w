@@ -107,6 +107,9 @@ unit(i32,i32,i32,i32,i32,i32) opening_field=fn(v0,v1,v2,v3,v4,v5){opening_deferr
 unit() opening_done=fn{opening_deferred.opening_done();};
 opening_browser_facts=namespace orbital "single_browser_lifecycle_browser_facts.w";
 opening_dom_effects=namespace orbital "single_browser_lifecycle_document_effects.w";
+i32(i32,f64,f64,f64) opening_lifecycle_document_settings=fn(op,a,b,c){
+ opening_dom_effects.perform_startup_settings(opening_selector.runtime_exports(),op,a,b,c)
+};
 i32(i32,f64) opening_lifecycle_document_effect=fn(op,field){opening_dom_effects.perform(op,field)};
 f64(i32,i32) opening_browser_lifecycle_fact=fn(canvas,lane){opening_browser_facts.lifecycle(canvas,lane)};
 i32(i32) opening_browser_frame_fact=fn(lane){opening_browser_facts.frame(lane)};

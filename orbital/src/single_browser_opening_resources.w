@@ -29,24 +29,28 @@ unit(i32,i32) resource_name=fn(address,count){
   if(name<=1){invalid=true;};
  };
 };
-i32(i32,i32) url=fn(selector,slot){
+i32(i32,i32,std.utf8) published_node=fn(selector,slot,method){
  if(receiving){invalid=true;0}else{if(memory<=1||selector<=1||slot<0){0}else{
   name=0;invalid=false;receiving=true;
-  io.release(io.call1(selector,"opening_asset_name",io.scalar(core.sint_to_float<f64>(slot))));
+  io.release(io.call1(selector,method,io.scalar(core.sint_to_float<f64>(slot))));
   receiving=false;
   i32 found=if(!invalid&&name>1){
    i32 document=io.root(0);
    i32 item=io.call1(document,"getElementById",io.handle(name));
-   i32 href=if(item>1){
-    i32 field=io.string("data-wosy-resource");
-    i32 value=io.call1(item,"getAttribute",io.handle(field));
-    io.release(field);value
-   }else{0};
-   io.release(item);io.release(document);
-   href
+   io.release(document);item
   }else{0};
   io.release(name);name=0;found
  }}
+};
+i32(i32,i32) document_role=fn(selector,slot){published_node(selector,slot,"opening_document_node")};
+i32(i32,i32) url=fn(selector,slot){
+ i32 node=published_node(selector,slot,"opening_asset_name");
+ i32 href=if(node>1){
+  i32 field=io.string("data-wosy-resource");
+  i32 value=io.call1(node,"getAttribute",io.handle(field));
+  io.release(field);value
+ }else{0};
+ io.release(node);href
 };
 bool(i32,i32) install=fn(imports,owner){
  if(imports<=1||owner<=1){false}else{

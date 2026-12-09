@@ -2,6 +2,7 @@
 std=namespace std "bootstrap.w";
 io=namespace orbital "browser_device.w";
 wasm=namespace orbital "browser_wasm.w";
+resources=namespace orbital "single_browser_opening_resources.w";
 
 # SOURCE: DOM-only Flight Session effects. Mouse capture, rendering and audio
 # SOURCE: remain separate provider groups and are not acknowledged here.
@@ -53,5 +54,36 @@ i32(i32,f64) perform=fn(operation,field){
  else{if(operation==25){focus_view()}
  else{if(operation==30){dialog(true)}
  else{if(operation==49){hidden("intro",false)}else{-1}}}}}}}}
+};
+# SOURCE: The same quality control moves between the two settings containers. Resolve
+# SOURCE: authored document roles through the canonical selector, not JS element IDs.
+i32(i32,i32) move_quality_label=fn(selector,destination){
+ if(destination!=19&&destination!=20){0}else{
+  i32 quality=resources.document_role(selector,17);
+  i32 source=if(quality>1){io.get(quality,"parentElement")}else{0};
+  i32 target=resources.document_role(selector,destination);
+  i32 method=if(target>1){io.get(target,"append")}else{0};
+  i32 ok=if(source>1&&method>1){io.release(io.call1(target,"append",io.handle(source)));1}else{0};
+  io.release(method);io.release(target);io.release(source);io.release(quality);ok
+ }
+};
+i32(f64) action_role=fn(value){
+ if(value==25.0){25}else{if(value==26.0){26}else{if(value==27.0){27}else{-1}}}
+};
+i32(i32,f64,f64,f64,bool) actions_disabled=fn(selector,a,b,c,disabled){
+ i32 first=action_role(a);i32 second=action_role(b);i32 third=action_role(c);
+ if(first<0||second<0||third<0||first==second||first==third||second==third){0}else{
+  i32 x=resources.document_role(selector,first);
+  i32 y=resources.document_role(selector,second);
+  i32 z=resources.document_role(selector,third);
+  i32 value=if(disabled){3}else{2};
+  i32 ok=if(x>1&&y>1&&z>1&&io.set(x,"disabled",value)==1&&io.set(y,"disabled",value)==1&&io.set(z,"disabled",value)==1){1}else{0};
+  io.release(z);io.release(y);io.release(x);ok
+ }
+};
+i32(i32,i32,f64,f64,f64) perform_startup_settings=fn(selector,op,a,b,c){
+ if(op==22||op==48){
+  if(a==19.0){move_quality_label(selector,19)}else{if(a==20.0){move_quality_label(selector,20)}else{0}}
+ }else{if(op==36||op==51){actions_disabled(selector,a,b,c,op==51)}else{-1}}
 };
 %%end

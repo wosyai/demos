@@ -30,6 +30,12 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
  const elements=new Map(["wosy-application","wosy-entry-kicker","wosy-entry-title","wosy-entry-description"].map(id=>[id,node()]));
  elements.set("wasm/session.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return sessionName;}});
  if(engine)elements.set("wasm/engine.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return engineName;}});
+ const label={identity:"same-node"}, destinations=[];
+ elements.set("render-quality",{parentElement:label});
+ for(const role of ["launch-settings","pause-settings"])elements.set(role,{append(value){
+  assert.equal(value,label);destinations.push(role);
+ }});
+ for(const role of ["start","training","reentry"])elements.set(role,{disabled:true});
  const doc={URL:href,title:"Initial",documentElement:node(),getElementById(id){return elements.get(id)??null;},
   querySelector(name){assert.equal(name,"meta[data-wosy-select-opening]");return {getAttribute(){return artifact;}};}};
  const urls=[];
@@ -51,6 +57,21 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
   await new Promise(resolve=>setImmediate(resolve));
  assert.equal(world.opening_selector_state(),2,search);
  assert.equal(world.opening_selector_route(),route,search);
+ const settings=world.opening_lifecycle_document_settings;
+ assert.equal(settings(22,20,0,0),1);
+ assert.equal(settings(48,19,0,0),1);
+ assert.equal(settings(22,19.5,0,0),0);
+ assert.deepEqual(destinations,["pause-settings","launch-settings"]);
+ assert.equal(settings(36,25,26,26),0);
+ assert.equal(elements.get("training").disabled,true);
+ elements.delete("reentry");
+ assert.equal(settings(36,25,26,27),0);
+ assert.equal(elements.get("training").disabled,true);
+ elements.set("reentry",{disabled:true});
+ assert.equal(settings(36,25,26,27),1);
+ assert.equal(settings(51,25,26,27),1);
+ for(const role of ["start","training","reentry"])assert.equal(elements.get(role).disabled,true);
+ assert.equal(settings(26,0,0,0),-1);
  for(let i=0;i<200&&world.opening_session_fetch_state()!==4&&world.opening_session_fetch_state()>=0;i++)
   await new Promise(resolve=>setImmediate(resolve));
  assert.equal(world.opening_session_fetch_state(),4,search);
