@@ -108,6 +108,7 @@ i32(f64,f64,f64,f64) begin=fn(x,y,w,h){
   gpu.framebuffer(owner,36160.0,framebuffer);gpu.viewport(owner,0.0-x,0.0-y,w,h);
   gpu.state(owner,3042.0,false);gpu.state(owner,3024.0,false);
   gpu.state(owner,2929.0,true);gpu.state(owner,3089.0,false);gpu.depth_mask(owner,true);
+  io.release(io.call1(owner,"depthFunc",io.scalar(513.0)));
   color_mask(owner,true,true,true,true);
   io.release(io.call4(owner,"clearColor",io.scalar(0.0),io.scalar(0.0),io.scalar(0.0),io.scalar(0.0)));
   io.release(io.call1(owner,"clearDepth",io.scalar(1.0)));
@@ -115,6 +116,8 @@ i32(f64,f64,f64,f64) begin=fn(x,y,w,h){
   if(clean(owner)){color_mask(owner,false,false,false,false);1}else{restore();0}
  }
 };
+unit() cancel=fn{restore();};
+
 i32() color_pass=fn{
  if(!measuring||measuring_color||!clean(owner)){restore();0}else{
   color_mask(owner,true,true,true,true);gpu.depth_mask(owner,false);

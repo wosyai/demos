@@ -21,6 +21,7 @@ i32 phase=0;
 bool mesh_vertices=false;
 bool mesh_indices=false;
 bool palette_sent=false;
+bool last_draw_visible=false;
 bool rig_ready=false;
 i32[9] uniform=[0,0,0,0,0,0,0,0,0];
 std.utf8[9] names=["eye","cameraRight","cameraUp","cameraForward","optics","depthClip","albedo","sunDirection","firstPerson"];
@@ -113,6 +114,7 @@ i32() status=fn{
  }
 };
 bool() draw=fn{
+ last_draw_visible=false;
  if(status()==2&&pose.solve()&&rig.upload(device,ubo,palette_sent)){
   palette_sent=true;
   f64 cy=engine.camera_field(54.0);f64 sy=engine.camera_field(55.0);
@@ -132,7 +134,18 @@ bool() draw=fn{
   io.release(io.call1(device,"activeTexture",io.scalar(33984.0)));
   gl.bind_texture(device,3553.0,atlas);
   gl.draw_elements(device,4.0,81636.0,5123.0,0.0);
-  gl.vertex_array(device,0);gl.state(device,2929.0,false);true
+  gl.vertex_array(device,0);gl.state(device,2929.0,false);last_draw_visible=true;true
  }else{false}
+};
+# OWNERSHIP: Reuse the actual drawn body palette and view uniforms. Do not
+# OWNERSHIP: solve posture again between the displayed frame and its sample.
+bool() draw_presented_depth=fn{
+ if(status()!=2||!last_draw_visible){false}else{
+  gl.activate(device,program);gl.vertex_array(device,vao);
+  io.release(io.call3(device,"bindBufferBase",io.scalar(35345.0),io.scalar(3.0),io.handle(ubo)));
+  io.release(io.call1(device,"activeTexture",io.scalar(33984.0)));
+  gl.bind_texture(device,3553.0,atlas);
+  gl.draw_elements(device,4.0,81636.0,5123.0,0.0);gl.vertex_array(device,0);true
+ }
 };
 %%end

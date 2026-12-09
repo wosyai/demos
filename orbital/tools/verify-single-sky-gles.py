@@ -6,6 +6,14 @@ package = Path(sys.argv[1]).resolve()
 driver = Path(__file__).with_name("render-rack-material-proof.py").read_text().split("root,atlas=map",1)[0]
 driver = driver.replace("W=H=32", "W,H=384,720")
 driver = driver.replace("void glUniform3f", "void glUniform2f(I,float,float);void glUniform4f(I,float,float,float,float);void glUniform3f")
+driver=driver.replace('void glUniform3f', """
+void glGenFramebuffers(I,U*);void glBindFramebuffer(U,U);void glDeleteFramebuffers(I,const U*);
+void glGenRenderbuffers(I,U*);void glBindRenderbuffer(U,U);void glRenderbufferStorage(U,U,I,I);
+void glFramebufferRenderbuffer(U,U,U,U);U glCheckFramebufferStatus(U);void glDeleteRenderbuffers(I,const U*);
+void glEnable(U);void glDisable(U);void glDepthFunc(U);void glDepthMask(unsigned char);
+void glColorMask(unsigned char,unsigned char,unsigned char,unsigned char);void glClearColor(float,float,float,float);
+void glClearDepthf(float);void glClear(U);
+void glUniform3f""")
 exec(driver)
 
 def link(fragment):
@@ -88,13 +96,13 @@ if (package / "station-vertex.glsl").exists():
     proof = G.glCreateProgram()
     G.glAttachShader(proof, shader(0x8b31, b"""#version 300 es
 precision highp float;
-uniform float demoTag;
+uniform float demoTag,demoDepth;
 out vec3 color;
 out vec2 material;
 out vec3 world;
 void main(){
  vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
- gl_Position=vec4(p*2.-1.,0.,1.);
+ gl_Position=vec4(p*2.-1.,demoDepth,1.);
  world=vec3(p-.5,-2.);
  color=vec3(.32,.33,.34);
  material=vec2(.85,demoTag);
@@ -145,6 +153,34 @@ void main(){
     assert tuple(metal(0., 1.23, True, 4202, equipment_mask=True)[80,80]) == (0,0,0)
     assert np.array_equal(metal(1., .6205, True), hit)
     print("PASS exact equipment mask honors visible material and bounds and leaves normal color unchanged")
+
+    target=f.new("U*");renderbuffers=f.new("U[2]")
+    G.glGenFramebuffers(1,target);G.glGenRenderbuffers(2,renderbuffers)
+    G.glBindFramebuffer(0x8d40,target[0])
+    for resource,fmt,attachment in zip(renderbuffers,(0x8058,0x81a6),(0x8ce0,0x8d00)):
+        G.glBindRenderbuffer(0x8d41,resource);G.glRenderbufferStorage(0x8d41,fmt,1,1)
+        G.glFramebufferRenderbuffer(0x8d40,attachment,0x8d41,resource)
+    assert G.glCheckFramebufferStatus(0x8d40)==0x8cd5
+    u=lambda name:G.glGetUniformLocation(proof,name)
+    G.glUseProgram(proof);G.glViewport(-80,-80,160,160)
+    G.glUniform1i(u(b"equipmentMask"),1)
+    def pick_depth(blocked,tag):
+        G.glEnable(0xb71);G.glDepthFunc(0x201);G.glDepthMask(1);G.glColorMask(1,1,1,1)
+        G.glClearColor(0.,0.,0.,0.);G.glClearDepthf(1.);G.glClear(0x4100)
+        G.glColorMask(0,0,0,0);G.glUniform1f(u(b"demoDepth"),-.4 if blocked else .4);G.glDrawArrays(4,0,3)
+        G.glColorMask(1,1,1,1);G.glDepthMask(0);G.glDepthFunc(0x203)
+        G.glUniform1f(u(b"demoDepth"),.4);G.glUniform1f(u(b"demoTag"),tag);G.glDrawArrays(4,0,3)
+        pixel=f.new("unsigned char[4]");G.glReadPixels(0,0,1,1,0x1908,0x1401,pixel)
+        assert not G.glGetError()
+        return pixel[0]
+    assert pick_depth(False,.6205)==255
+    assert pick_depth(True,.6205)==0
+    assert pick_depth(False,.6200)==0
+    G.glBindFramebuffer(0x8d40,0);G.glBindRenderbuffer(0x8d41,0)
+    G.glDeleteFramebuffers(1,target);G.glDeleteRenderbuffers(2,renderbuffers)
+    G.glDisable(0xb71);G.glDepthFunc(0x201);G.glDepthMask(1)
+    G.glUniform1f(u(b"demoDepth"),0.)
+    print("PASS EGL one-pixel equipment pass rejects an occluded surface and picks the visible one")
 
     flat = metal(0., .718, True)
     skins = [metal(0., key, True) for key in (1.31, 1.32, 1.33, 1.37, 1.38, 1.39)]

@@ -35,6 +35,7 @@ bool published=false;u64 mesh_revision=0;
 bool() same_mesh=fn{published&&mesh_revision==batches.revision()};
 bool picking=false;bool addressed=false;
 f64 x_ndc=0.0;f64 y_ndc=0.0;
+bool() has_point=fn{addressed&&same_mesh()};
 bool(f64) finite=fn(value){value-value==0.0};
 f64(i32,std.utf8) field=fn(obj,key){
  i32 value=io.get(obj,key);f64 out=io.numeric(value);io.release(value);out
@@ -90,15 +91,15 @@ i32(i32,i32,i32,f64,f64) choose=fn(policy,canvas,surface,x,y){
   addressed=false;picking=true;
   i32 receipt=io.call_numeric_row(policy,"pick_from_presented",&packet);
   picking=false;
-  bool accepted=io.numeric(receipt)==1.0&&addressed;io.release(receipt);
-  if(accepted){1}else{addressed=false;0}
+  f64 state=io.numeric(receipt);io.release(receipt);
+  if(state<0.0){retire();-1}else{if(state==1.0&&addressed){1}else{addressed=false;0}}
  }
 };
-Ray() take=fn{
+unit() consume_point=fn{addressed=false;};
+Ray() selected_ray=fn{
  if(!published||!addressed){
   {.available=false;.x=0.0;.y=0.0;.z=0.0;.dx=0.0;.dy=0.0;.dz=0.0;}
  }else{
-  addressed=false;
   f64 local_x=x_ndc/camera.optics_x;f64 local_y=y_ndc/camera.optics_y;
   f64 world_y=camera.pitch_cos*local_y+camera.pitch_sin;
   f64 depth=camera.pitch_sin*local_y-camera.pitch_cos;

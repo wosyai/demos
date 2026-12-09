@@ -514,6 +514,30 @@ opening_dom_effects=namespace orbital "single_browser_lifecycle_document_effects
 opening_phase=namespace orbital "single_browser_opening_phase.w";
 opening_publish_frame=namespace orbital "single_browser_opening_frame_publication.w";
 opening_presented_station=namespace orbital "single_browser_presented_view.w";
+unit(f64,f64) opening_pointer_pick_point=fn(x,y){opening_presented_station.point(x,y);};
+i32(i32,f64,f64) opening_pointer_select_visible=fn(event,x,y){
+ if(!opening_menu_events.owns_receipt(event)||opening_native_ready()!=1||pinned_flight_activity(0)==0.0||pinned_flight_activity(7)==0.0){0}else{
+  i32 pointer=opening_components.initialized(7);i32 mission=opening_components.initialized(1);i32 flight=engine.prepared_exports();
+  i32 found=opening_presented_station.choose(pointer,sky.sky_canvas(),sky.sky_device(),x,y);
+  if(found!=1){found}else{
+   opening_presented_station.Ray ray=opening_presented_station.selected_ray();
+   i32 accepted=if(!ray.available||mission<=1||flight<=1){0}else{
+    i32 effect=io.call6(flight,"world_use_ray",io.scalar(ray.x),io.scalar(ray.y),io.scalar(ray.z),io.scalar(ray.dx),io.scalar(ray.dy),io.scalar(ray.dz));
+    f64 physical=io.numeric(effect);io.release(effect);
+    i32 receipt=io.call0(flight,"world_pick_blocked");f64 covered=io.numeric(receipt);io.release(receipt);
+    if(physical!=0.0){
+     i32 notice=io.call2(mission,"mission_fixture_receipt",io.scalar(physical),io.scalar(opening_browser_facts.now()));
+     f64 result=io.numeric(notice);io.release(notice);core.float_to_sint_trunc<i32>(result)
+    }else{if(covered!=0.0){0}else{
+     i32 chosen=station.sample_presented();
+     if(chosen>0){io.release(io.call1(flight,"equipment_activate",io.scalar(core.sint_to_float<f64>(chosen))));};
+     chosen
+    }}
+   };
+   opening_presented_station.consume_point();accepted
+  }
+ }
+};
 input_router=namespace orbital "single_browser_opening_input_router.w";
 i32(i32,f64,f64,f64) opening_lifecycle_document_settings=fn(op,a,b,c){
  opening_dom_effects.perform_startup_settings(opening_selector.runtime_exports(),op,a,b,c)

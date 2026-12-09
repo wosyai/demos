@@ -6,6 +6,8 @@ shader=namespace orbital "single_browser_shader.w";
 engine=namespace orbital "browser_engine_probe.w";
 tags=namespace orbital "equipment_surface_tags.w";
 presented=namespace orbital "single_browser_presented_view.w";
+pixel=namespace orbital "single_browser_pick_pixel.w";
+apollo=namespace orbital "single_browser_apollo_draw.w";
 finish=namespace orbital "single_browser_hull_finish.w";
 i32 device=0;
 i32 station_state=0;
@@ -129,6 +131,25 @@ i32() mask_presented=fn{
   gpu.uniform3f(device,cue_bounds_max,target.high_x,target.high_y,target.high_z);
   gpu.uniform1i(device,equipment_mask,1.0);engine.draw_stock(false);
   gpu.uniform1i(device,equipment_mask,0.0);1
+ }
+};
+f64(f64,f64) address_pixel=fn(ndc,extent){
+ f64 raw=(ndc+1.0)*extent*0.5;
+ if(raw<=0.0){0.0}else{
+  if(raw>=extent-1.0){extent-1.0}else{core.sint_to_float<f64>(core.float_to_sint_trunc<i32>(raw))}
+ }
+};
+i32() sample_presented=fn{
+ if(station_state!=2||!presented.has_point()||presented.equipment.id<=0){0}else{
+  f64 w=presented.raster_width;f64 h=presented.raster_height;
+  bool usable=pixel.ready||pixel.setup(device)==1;
+  if(!usable||pixel.begin(address_pixel(presented.x_ndc,w),address_pixel(presented.y_ndc,h),w,h)!=1){-1}else{
+   if(!apollo.draw_presented_depth()||mask_presented()!=1||pixel.color_pass()!=1||mask_presented()!=1){
+    pixel.cancel();-1
+   }else{
+    i32 mask=pixel.finish();if(mask<0){-1}else{if(mask==255){presented.equipment.id}else{0}}
+   }
+  }
  }
 };
 %%end
