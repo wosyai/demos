@@ -301,6 +301,14 @@ unit(f64) animation_frame=fn(now){
   animation_callback=0;animation_window=0;
  };
 };
+unit() opening_check_error=fn{
+ i32 reason=if(opening_selector.state()<0){1}
+ else{if(opening_session_fetch.state()<0||opening_session.state()<0){2}
+ else{if(engine.engine_status()<0){3}
+ else{if(opening_components.status(3)<0){4}
+ else{if(opening_components.status(11)<0){5}else{0}}}}};
+ if(reason!=0){opening_document.fail_opening(opening_selector.runtime_exports(),opening_selector.current_route(),reason);};
+};
 unit(i32,i32) browser_event=fn(event,value){
  if(event==80){animation_frame(io.numeric(value));}else{
  if(event==10||event==11||event==20||event==21||event==90){
@@ -339,6 +347,7 @@ unit(i32,i32) browser_event=fn(event,value){
   if(event==4&&engine.prepared_exports()>1){opening_deferred.attach(0,engine.prepared_exports());opening_link_component_engine();};
  };};};};};};};};};};};};};};};};};};
  };
+ if(opening_selector.state()!=0){opening_check_error();};
 };
 i32(f64,f64,f64) world_sky=fn(yaw,pitch,field){sky.sky_draw(yaw,pitch,field)};
 i32() world_clicks=fn{mouse.clicks()};

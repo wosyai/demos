@@ -174,6 +174,37 @@ unit(i32,i32,i32,i32) present_text=fn(channel,op,address,count){
   };
  };
 };
+# SOURCE: A short local failure is presented by the canonical selector; if the
+# SOURCE: selector itself failed, write only the application-owned error node.
+bool failure_reported=false;
+std.utf8(i32) failure_copy=fn(reason){
+ if(reason==1){"The WOSY opening selector could not load. Reload the packaged game."}
+ else{if(reason==2){"The Flight Session could not load. Reload the packaged game."}
+ else{if(reason==3){"The flight engine could not load. Reload the packaged game."}
+ else{if(reason==4){"The flight menu could not load. Reload the packaged game."}
+ else{"The Relay scene could not load. Reload the packaged game."}}}}
+};
+unit(i32,i32,i32) fail_opening=fn(selector,route,reason){
+ if(!failure_reported){
+  failure_reported=true;
+  i32 message=io.string(failure_copy(reason));
+  if(selector>1){
+   i32 previous=staged[0];staged[0]=io.retain(message);
+   i32 flags_result=io.call5(selector,"opening_failure",io.scalar(0.0),io.scalar(core.sint_to_float<f64>(route)),
+    io.scalar(0.0),io.scalar(1.0),io.scalar(1.0));
+   f64 flags=io.numeric(flags_result);io.release(flags_result);
+   i32 signal=if(reason==1){1}else{2};
+   io.release(io.call2(selector,"opening_failure_apply",io.scalar(flags),io.scalar(core.sint_to_float<f64>(signal))));
+   io.release(staged[0]);staged[0]=previous;
+  }else{
+   i32 doc=io.root(0);i32 key=io.string("error");
+   i32 target=io.call1(doc,"getElementById",io.handle(key));
+   if(target>1){io.set(target,"textContent",message);};
+   io.release(target);io.release(key);io.release(doc);
+  };
+  io.release(message);
+ };
+};
 i32(i32) staged_at=fn(index){
  if(index<0||index>=1024){0}else{staged[core.int_extend<u64>(index)]}
 };

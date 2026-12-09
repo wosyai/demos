@@ -43,9 +43,11 @@ function node(){
  const attrs=new Map();
  return {attrs,textContent:"",setAttribute(name,value){attrs.set(name,value)},removeAttribute(name){attrs.delete(name)},getAttribute(name){return attrs.get(name)??null;}};
 }
-for(const [search,route] of [["?entry=orbital",0],["",1]]){
+const cases=[["?entry=orbital",0,false],["",1,false]];
+if(components.length===2)cases.push(["",1,true]);
+for(const [search,route,menuUnavailable] of cases){
  const href="https://example.test/orbital/"+search;
- const elements=new Map(["wosy-application","wosy-entry-kicker","wosy-entry-title","wosy-entry-description"].map(id=>[id,node()]));
+ const elements=new Map(["wosy-application","wosy-entry-kicker","wosy-entry-title","wosy-entry-description","wosy-opening-status","error"].map(id=>[id,node()]));
  elements.set("wasm/session.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return sessionName;}});
  if(engine)elements.set("wasm/engine.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return engineName;}});
  const label={identity:"same-node"}, destinations=[];
@@ -70,6 +72,7 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
    for(const [,,resource,data] of components)bytes.set(new URL(resource,href).href,data);
    assert(bytes.has(url),url);
    const data=bytes.get(url);
+   if(menuUnavailable&&url===new URL(components[0][2],href).href)return Promise.resolve({ok:false});
    return Promise.resolve({ok:true,arrayBuffer(){return Promise.resolve(Uint8Array.from(data).buffer);}});
  }};
  const port=browserPort(api);
@@ -139,14 +142,16 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
   expected.push(new URL(resource,href).href);
   for(let i=0;i<200&&world.opening_component_status(slot)>0&&world.opening_component_status(slot)!==4;i++)
    await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(world.opening_component_status(slot),4,resource);
-  assert.equal(world.opening_component_engine(slot),Number(Boolean(engine)),resource+" engine imports");
+  const missing=menuUnavailable&&slot===3;
+  assert.equal(world.opening_component_status(slot),missing?-1:4,resource);
+  assert.equal(world.opening_component_engine(slot),missing?0:Number(Boolean(engine)),resource+" engine imports");
  }
  assert.deepEqual(urls,expected);
  assert.equal(world.opening_native_ready(),0,"compiled modules have not been linked and must not enable flight");
  if(route===0)assert.equal(doc.title,"Orbital / Kestrel Station");
  else {
-  assert.equal(doc.documentElement.attrs.get("data-wosy-opening"),"loading");
+  assert.equal(doc.documentElement.attrs.get("data-wosy-opening"),menuUnavailable?"error":"loading");
+  if(menuUnavailable)assert.match(elements.get("wosy-opening-status").textContent,/flight menu could not load/);
   assert.equal(elements.get("wosy-entry-title").textContent,"Wosy");
   assert.equal(elements.get("wosy-application").attrs.get("aria-label"),"Wosy station simulation");
  }
