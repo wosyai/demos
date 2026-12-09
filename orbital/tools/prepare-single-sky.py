@@ -110,6 +110,8 @@ if args.opening_selector:
         pins["wasm/relay_parts.wasm"] = stage_opening_wasm(args.opening_relay, "opening-relay")
         modules.extend(("wasm/menu.wasm", "wasm/relay_parts.wasm"))
     opening_entry += artifact_checks["opening_resource_markup"](pins, modules)
+    if args.engine:
+        opening_entry += '<meta id="wosy-one-bridge-graphics" content="pinned">'
     opening_settings = """<section id="intro">
 <button id="start" type="button" disabled>Begin spacewalk</button>
 <button id="training" type="button" disabled>Indoor training</button>

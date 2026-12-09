@@ -9,7 +9,7 @@ std=namespace std "bootstrap.w";
 wasi=extern wasm "wasi_snapshot_preview1" { unit(i32) proc_exit; };
 i32 stage=0;
 bool defer_world=false;
-i32() prepared_exports=fn{if(stage==4){engine}else{0}};
+i32() prepared_exports=fn{if(stage==4||(stage==2&&defer_world)){engine}else{0}};
 i32() engine_exports=fn{engine};
 i32 engine=0;
 i32 device=0;
@@ -181,6 +181,14 @@ i32(i32) preload=fn(url){
   defer_world=true;stage=1;
   i32 fetch=io.root(16);i32 receipt=io.invoke1(fetch,io.handle(url));
   io.settle(receipt,1,91);io.release(receipt);io.release(fetch);1
+ }
+};
+i32(i32) activate_prepared=fn(context){
+ if(stage!=4||!defer_world||context<=1||engine<=1||native_memory<=1){0}else{
+  device=io.retain(context);
+  batches.setup(device);gloves.start(device);
+  io.release(io.call0(engine,"_start"));
+  if(stage!=4){0}else{stage=2;1}
  }
 };
 i32() engine_status=fn{stage};

@@ -358,7 +358,8 @@ i32(i32) opening_menu_surface_attach_motion=fn(provider){opening_menu_surface.at
 f64(i32,i32) opening_menu_surface_motion_field=fn(stick,lane){opening_menu_surface.motion_field(stick,lane)};
 i32 opening_startup_phase=0;
 bool() opening_startup_inputs=fn{
- opening_session.state()==2&&opening_initial_phase>=0&&opening_deferred.complete()==1&&opening_lifecycle.available()&&
+ opening_session.state()==2&&opening_initial_phase>=0&&opening_renderer_live&&world_ready()==2&&
+ opening_deferred.complete()==1&&opening_lifecycle.available()&&
  opening_actions.registered()==3&&opening_menu_surface.has_motion()&&opening_menu_events.ready()&&opening_components.missing_count(3)==0&&opening_components.missing_count(11)==0&&
  opening_components.initialized(3)>1&&opening_components.initialized(11)>1
 };
@@ -549,19 +550,33 @@ unit() start_frames=fn{
  };
  io.release(method);
 };
-unit() start_world=fn{
+bool() packaged_opening_renderer=fn{
+ i32 document=io.root(0);i32 key=io.string("wosy-one-bridge-graphics");
+ i32 marker_node=io.call1(document,"getElementById",io.handle(key));
+ bool packaged=marker_node>1;
+ io.release(marker_node);io.release(key);io.release(document);packaged
+};
+bool opening_renderer_live=false;
+unit(bool) setup_world=fn(pinned){
  sky.enable_planets();
  sky.browser_start();
  celestial.start(sky.sky_device());
- engine.use_device(sky.sky_device());
  station.start(sky.sky_device());
- mouse.subscribe(sky.sky_canvas());
+ if(!pinned){
+  engine.use_device(sky.sky_device());
+  mouse.subscribe(sky.sky_canvas());
+ };
  telemetry.start();
  labels.start();
  actions.start();
  marker.start();
- engine.browser_start();
+ if(pinned){opening_renderer_live=engine.activate_prepared(sky.sky_device())==1;}
+ else{engine.browser_start();};
  start_frames();
+};
+unit() start_world=fn{setup_world(false);};
+unit() start_opening_renderer=fn{
+ if(!opening_renderer_live&&packaged_opening_renderer()&&engine.engine_status()==4){setup_world(true);};
 };
 unit() browser_start=fn{
  if(opening_selector.declared()==1){
@@ -574,10 +589,13 @@ i32() world_ready=fn{
  i32 a=sky.sky_status();i32 b=engine.engine_status();i32 c=station.ready();i32 d=celestial.ready();i32 e=labels.ready();
  if(a<0||b<0||c<0||d<0||e<0){-1}else{if(a==2&&b==2&&c==2&&d==2&&e==2){2}else{1}}
 };
+bool() world_interaction_ready=fn{
+ world_ready()==2&&(opening_selector.state()==0||opening_native_ready()==1)
+};
 unit(f64) animation_frame=fn(now){
  i32 ready=world_ready();
  if(ready>=0){
-  if(ready==2){
+  if(ready==2&&world_interaction_ready()){
    if(last_frame>=0.0&&now>last_frame){engine.engine_step(now-last_frame);};
    last_frame=now;
    audio.start(engine.engine_exports());audio.sample();
@@ -610,10 +628,10 @@ unit(i32,i32) browser_event=fn(event,value){
  if(event==10||event==11||event==20||event==21||event==90){
   sky.browser_event(event,value);
  }else{if(event==30||event==31||event==40||event==41||event==92){station.event(event,value);}
- else{if(event>=81&&event<=85){if(world_ready()==2){if(event==81||event==83){audio.activate(value);};mouse.event(event,value);};}
+ else{if(event>=81&&event<=85){if(world_interaction_ready()){if(event==81||event==83){audio.activate(value);};mouse.event(event,value);};}
  else{if((event>=50&&event<=52)||(event>=60&&event<=62)||event==93){celestial.event(event,value);}
  else{if((event>=110&&event<=113)||event==94){labels.event(event,value);}
- else{if(event>=160&&event<=162){if(world_ready()==2){actions.event(event,value);};}
+ else{if(event>=160&&event<=162){if(world_interaction_ready()){actions.event(event,value);};}
  else{if(event>=180&&event<=194){audio.event(event,value);}
  else{if(event>=200&&event<=219){cargo.event(event,value);}
  else{if(event>=230&&event<=240){station.finish_event(event,value);}
@@ -645,7 +663,7 @@ unit(i32,i32) browser_event=fn(event,value){
  else{
   if(event==70){audio.activate(value);};
   engine.browser_event(event,value);
-  if(event==4&&engine.prepared_exports()>1){opening_deferred.attach(0,engine.prepared_exports());opening_link_component_engine();};
+  if(event==4&&engine.prepared_exports()>1){opening_deferred.attach(0,engine.prepared_exports());opening_link_component_engine();start_opening_renderer();};
  };};};};};};};};};};};};};};};};};};};};};
  };
  if(event>=600&&event<664&&opening_native_ready()==1){opening_menu_events.event(event,value);};
@@ -654,7 +672,7 @@ unit(i32,i32) browser_event=fn(event,value){
 i32(f64,f64,f64) world_sky=fn(yaw,pitch,field){sky.sky_draw(yaw,pitch,field)};
 i32() world_clicks=fn{mouse.clicks()};
 f64(f64) world_state=fn(lane){engine.engine_state(lane)};
-unit(f64) world_step=fn(millis){if(world_ready()==2){engine.engine_step(millis);};};
+unit(f64) world_step=fn(millis){if(world_interaction_ready()){engine.engine_step(millis);};};
 unit(i32,i32,i32) write_label=fn(a,b,c){labels.write_label(a,b,c);};
 unit(i32,i32,i32,i32) document_label=fn(a,b,c,d){labels.document_label(a,b,c,d);};
 unit(i32,i32) probe_rig=fn(a,b){engine.probe_rig(a,b);};
