@@ -440,6 +440,10 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
  assert.equal(world.opening_phase_receipt(),route===1?0:2);
  assert.equal(world.opening_lifecycle_fact(0),0,"Flight Session has not marked input active");
  assert.equal(world.opening_frame_fact(0),0);
+ world.opening_lifecycle_effect(12,0,0,0,0);
+ world.opening_lifecycle_effect(41,0,0,0,0);
+ assert.equal(world.opening_pointer_select_visible(0,100,120),0,
+  "retirement does not make an unowned pointer action valid");
  assert.equal(world.opening_lifecycle_fact(3),route===1?0:1,"playing follows actual selected session phase");
  assert.equal(world.opening_frame_fact(2),route===1?0:1);
  assert.equal(world.opening_lifecycle_fact(11),0);
@@ -564,6 +568,9 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
  }
 
  assert.throws(()=>world.opening_lifecycle_effect(36,25,26,26,0),/Unexpected WASI exit 87/);
+ assert.throws(()=>world.opening_lifecycle_effect(12,1,0,0,0),/Unexpected WASI exit 87/,
+  "lifecycle rejects an active claim when the real Flight Session is inactive");
+
 }
 if(preflight){
  const lines=[...missingByComponent].filter(([_slot,rows])=>rows.length>0)

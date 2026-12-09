@@ -586,14 +586,38 @@ i32(i32,i32,i32,f64,f64) opening_safe_pointer_output=fn(event,operation,word,x,y
   if(operation==13){answer=pointer_effects.capture_thumb(event,word,x);};
   if(operation==14){answer=pointer_effects.release_thumb(state,word);};
   if(operation==16){
-   io.release(io.call0(state.flight_engine,"input_clear"));io.release(io.call0(state.pointer_policy,"pointer_reset"));
-   io.release(io.call4(state.menu,"flight_thumb_style",io.scalar(-1.0),io.scalar(0.0),io.scalar(0.0),io.scalar(0.0)));
-   opening_presented_station.retire();answer=1;
+   answer=opening_clear_input(state,1);
   };
   if(operation==17){answer=input_router.escape(state,3.0);};
   if(operation==19){opening_redraw_pending=true;answer=1;};
   answer
  }
+};
+i32(input_router.FlightInput,i32) opening_clear_input=fn(state,engine_input){
+ if(state.menu<=1||state.pointer_policy<=1||(engine_input==1&&state.flight_engine<=1)){0}else{
+  if(engine_input==1){io.release(io.call0(state.flight_engine,"input_clear"));};
+  io.release(io.call0(state.pointer_policy,"pointer_reset"));
+  io.release(io.call4(state.menu,"flight_thumb_style",io.scalar(-1.0),io.scalar(0.0),io.scalar(0.0),io.scalar(0.0)));
+  opening_presented_station.retire();opening_redraw_pending=true;1
+ }
+};
+i32(i32,f64,f64) opening_lifecycle_flight_state=fn(op,a,b){
+ i32 mission=opening_components.initialized(1);
+ if(op==4){
+  if(mission<=1||a-a!=0.0||a<(-2147483648.0)||a>2147483647.0||b<0.0||b-b!=0.0){0}else{
+   i32 result=io.call2(mission,"mission_hud_notice",io.scalar(a),io.scalar(b));
+   f64 code=io.numeric(result);io.release(result);
+   if(code==0.0||code==1.0||code==2.0){opening_redraw_pending=true;1}else{0}
+  }
+ }else{if(op==41){
+  opening_presented_station.retire();opening_redraw_pending=true;1
+ }else{if(op==12){
+  if((a==0.0||a==1.0)&&opening_session.flight_exports()>1&&pinned_flight_activity(0)==a){1}else{0}
+ }else{
+  input_router.FlightInput state=input_router.interpret(opening_session.flight_exports(),opening_components.initialized(3),
+   opening_components.initialized(7),mission,engine.prepared_exports());
+  if(op==10){opening_clear_input(state,1)}else{if(op==28){opening_clear_input(state,0)}else{0}}
+ }}}
 };
 i32(i32,f64,f64,f64) opening_lifecycle_document_settings=fn(op,a,b,c){
  opening_dom_effects.perform_startup_settings(opening_selector.runtime_exports(),op,a,b,c)
@@ -638,7 +662,9 @@ f64(i32) opening_lifecycle_fact=fn(lane){
  }else{opening_lifecycle.lifecycle_fact(lane)}}}}}}
 };
 unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
- if(op==22||op==36||op==48||op==51){
+ if(op==4||op==10||op==12||op==28||op==41){
+  if(opening_lifecycle_flight_state(op,a,b)!=1){probe_exit(87);};
+ }else{if(op==22||op==36||op==48||op==51){
   if(opening_lifecycle_document_settings(op,a,b,c)!=1){probe_exit(87);};
  }else{if(op==8||op==9||op==31||op==32){
   i32 menu=opening_components.initialized(3);i32 selector=opening_selector.runtime_exports();
@@ -663,7 +689,7 @@ unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
   if(opening_phase.reflect(opening_session.flight_exports(),opening_components.initialized(3))!=1){probe_exit(87);};
  }else{if(op==13||op==19||op==21||op==25||op==30||op==47||op==49){
   if(opening_dom_effects.perform(op,a)!=1){probe_exit(87);};
- }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};};};};};};};};
+ }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};};};};};};};};};
 };
 i32(i32) opening_frame_fact=fn(lane){
  if(opening_selector.runtime_exports()>1&&(lane==1||lane==6)){opening_browser_facts.frame(lane)}
