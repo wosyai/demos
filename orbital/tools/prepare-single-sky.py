@@ -30,11 +30,14 @@ parser.add_argument("--opening-relay", type=Path)
 parser.add_argument("--opening-pointer", type=Path)
 parser.add_argument("--opening-mission", type=Path)
 parser.add_argument("--opening-warning", type=Path)
+parser.add_argument("--opening-flight-hud", type=Path)
 args = parser.parse_args()
 if bool(args.opening_selector) != bool(args.flight_session):
     parser.error("the canonical opening selector and Flight Session must be provided together")
 if bool(args.opening_menu) != bool(args.opening_relay) or (args.opening_menu and not args.opening_selector):
     parser.error("--opening-menu and --opening-relay must be provided together with canonical opening")
+if args.opening_flight_hud and not args.opening_warning:
+    parser.error("--opening-flight-hud requires the pinned mission warning")
 if args.opening_warning and not args.opening_mission:
     parser.error("--opening-warning requires --opening-mission")
 if args.opening_mission and not args.opening_selector:
@@ -137,6 +140,9 @@ if args.opening_selector:
             (out / filename).write_bytes(shader_bytes)
             pins[key] = {"url": filename, "sha256": digest, "bytes": len(shader_bytes)}
             modules.append(key)
+    if args.opening_flight_hud:
+        pins["wasm/flight_hud.wasm"] = stage_opening_wasm(args.opening_flight_hud, "opening-flight-hud")
+        modules.append("wasm/flight_hud.wasm")
     if args.engine:
         relay_bytes = (root / "assets/relay-debris.mesh").read_bytes()
         relay_digest = sha256(relay_bytes).hexdigest()
@@ -180,9 +186,12 @@ if args.opening_selector:
 </label></div>
 </section>"""
     authored_index = (root / "index.html").read_text(encoding="utf-8")
-    opening_roles = authored_roles(authored_index, ("wosy-plaque-link", "wosy-plaque-summary",
-        "wosy-start-action", "wosy-controls-action", "wosy-boot-announcement", "touch-controls",
-        "compact-help", "equipment-prompt", "exercise", "help", "desktop-mouse-hint", "menu", "pause", "coast", "visor-zoom"))
+    base_roles = ("wosy-plaque-link", "wosy-plaque-summary", "wosy-start-action", "wosy-controls-action",
+                  "wosy-boot-announcement", "touch-controls", "menu", "pause", "coast", "visor-zoom")
+    if args.opening_flight_hud:
+        opening_roles = authored_roles(authored_index, base_roles + ("visor-instructions", "controls", "flight-instrument", "push-off"))
+    else:
+        opening_roles = authored_roles(authored_index, base_roles + ("compact-help", "equipment-prompt", "exercise", "help", "desktop-mouse-hint"))
     authored_style = (root / "web/style.css").read_text(encoding="utf-8").splitlines()
     zoom_status_style = [line for line in authored_style if line.startswith(("#visor-zoom{", "main[data-wosy-intro] #visor-zoom{",
         "@media(pointer:coarse),(max-width:680px){#visor-zoom{"))]
@@ -190,7 +199,7 @@ if args.opening_selector:
         raise ValueError("The existing zoom-status element requires its authored style")
     (out / "zoom-status.css").write_text("\n".join(zoom_status_style) + "\n")
     opening_entry += '<link rel="stylesheet" href="./zoom-status.css">'
-    if not args.engine:
+    if not args.engine and not args.opening_flight_hud:
         opening_roles += authored_roles(authored_index, ("objective", "flight-speed"))
     if args.opening_mission:
         # Stage the visual controls authored for this exact WOSY policy; no
@@ -284,6 +293,13 @@ style = """<meta name="viewport" content="width=device-width, initial-scale=1, v
  .mission{position:absolute;top:calc(var(--flight-top) + 3.25rem);left:1rem;right:1rem;max-width:35rem;padding:.75rem 1rem;
  background:#071722e8;border:1px solid #4790a3;border-radius:.5rem;pointer-events:none}
  .mission h1{font-size:clamp(1rem,3vw,1.5rem);margin:.25rem 0}
+ #wosy-application[data-wosy-hud-ready] #early-flight{display:none}
+ #visor-instructions{position:absolute;top:calc(var(--flight-top) + 3.25rem);left:1rem;max-width:min(30rem,calc(100% - 2rem));z-index:2;padding:.75rem 1rem;
+ background:#071722e8;border:1px solid #4790a3;border-radius:.5rem;pointer-events:none}
+ #visor-instructions small,#visor-instructions strong{display:block}
+ #flight-instrument{position:absolute;right:1rem;top:calc(var(--flight-top) + 3.25rem);color:#b6e1ee;pointer-events:none}
+ #controls{position:absolute;left:1rem;bottom:var(--flight-bottom);font-size:.75rem;pointer-events:none}
+ @media(pointer:coarse){#controls{display:none}}
  .mission div:empty,.mission p:empty{display:none}
  #sound-toggle,#flight-context,#flight-push,#flight-undock{pointer-events:auto;font:inherit;color:inherit;background:#174052;border:1px solid #4790a3;border-radius:.25rem;cursor:pointer}
  aside{position:absolute;bottom:var(--flight-bottom);left:1rem;box-sizing:border-box;max-width:calc(100% - 2rem);display:flex;flex-wrap:wrap;gap:.35rem 1rem;
@@ -329,6 +345,8 @@ telemetry = """<i id="world-waypoint" aria-hidden="true" hidden></i>
  <span>Propellant <output id="flight-fuel">0</output> / <output id="flight-fuel-capacity">0</output> m/s</span>
  <span>O₂ <output id="flight-oxygen">0</output> s</span>
 </aside>""" if args.engine else ""
+if args.opening_flight_hud:
+    telemetry = telemetry.replace('id="flight-speed"', 'id="flight-speed-numeric"').replace('<h1 id="objective"></h1>', '<h1 id="early-objective"></h1>')
 (out / "index.html").write_text("""<!doctype html>
 <meta charset="utf-8"><title>Orbital procedural sky</title>
 """ + style + """

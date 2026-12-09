@@ -8,7 +8,12 @@ std.utf8[5] names=["flight-status","flight-speed","flight-fuel","flight-oxygen",
 std.utf8[7] states=["FREE FLOAT","DRIFT","ANCHORED","TAKING HOLD","RELEASING","THRUST","HULL CONTACT"];
 unit(i32,u64) bind=fn(document,slot){
  if(slot<5){
-  i32 name=io.string(names[slot]);nodes[slot]=io.call1(document,"getElementById",io.handle(name));
+  i32 name=io.string(if(slot==1){"flight-speed-numeric"}else{names[slot]});
+  nodes[slot]=io.call1(document,"getElementById",io.handle(name));
+  if(slot==1&&nodes[slot]<=1){
+   io.release(nodes[slot]);i32 original=io.string("flight-speed");
+   nodes[slot]=io.call1(document,"getElementById",io.handle(original));io.release(original);
+  };
   io.release(name);bind(document,slot+1);
  };
 };

@@ -70,6 +70,16 @@ i32() finish=fn{
   clear(0);io.release(decoder);io.release(memory);decoder=0;memory=0;fuel=-1.0;failed=false;result
  }
 };
+# OWNERSHIP: Only a complete Menu-produced packet replaces the live snapshot.
+i32 snapshot=0;
+i32(i32,f64,f64) observe=fn(menu,active,far){
+ if(menu<=1||(active!=0.0&&active!=1.0)||(far!=0.0&&far!=1.0)||begin(menu)!=1){0}else{
+  io.release(io.call2(menu,"telemetry_observed",io.scalar(active),io.scalar(far)));
+  i32 latest=finish();
+  if(latest<=1){0}else{io.release(snapshot);snapshot=latest;1}
+ }
+};
+i32() retained_snapshot=fn{if(snapshot>1){io.retain(snapshot)}else{0}};
 bool(i32,i32) bind=fn(imports,owner){
  if(imports<=1||owner<=1){false}else{
   i32 view=wasm.import_object();

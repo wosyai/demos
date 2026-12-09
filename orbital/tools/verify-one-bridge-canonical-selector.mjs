@@ -67,6 +67,14 @@ const missionName=html.match(/<meta id="wasm\/mission\.wasm" data-wosy-resource=
 const missionBytes=missionName?readFileSync(join(site,missionName)):null;
 const warningName=html.match(/<meta id="wasm\/warning\.wasm" data-wosy-resource="([^"]+)">/)?.[1];
 const warningBytes=warningName?readFileSync(join(site,warningName)):null;
+const flightHudName=html.match(/<meta id="wasm\/flight_hud\.wasm" data-wosy-resource="([^"]+)">/)?.[1];
+const flightHudBytes=flightHudName?readFileSync(join(site,flightHudName)):null;
+if(flightHudName){
+ assert.equal(flightHudName,`./opening-flight-hud.${createHash("sha256").update(flightHudBytes).digest("hex").slice(0,16)}.wasm`);
+ assert.deepEqual(flightHudBytes,readFileSync("components/flight_hud/.wosy/artifacts/menu/dev/main/main"));
+ for(const id of ["camera","controls","entry-keys","flight-keys","flight-instrument","flight-speed","flight-speed-numeric","objective","push-off","systems","drift-vector"])
+  assert.equal(html.split(`id="${id}"`).length,2,`single owned Flight HUD role ${id}`);
+}
 const bootMeshArg=process.argv.find(item=>item.startsWith("--boot-mesh="))?.slice("--boot-mesh=".length);
 if(warningName)for(const [kind,source] of [["vertex","visor-boot-lidar-wosy-vertex-1.glsl"],["fragment","visor-boot-lidar-wosy-fragment-2.glsl"]]){
  const token=`web/shaders/${source}`;
@@ -170,6 +178,7 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
  if(pointerName)elements.set("wasm/pointer.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return pointerName;}});
  if(missionName)elements.set("wasm/mission.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return missionName;}});
  if(warningName)elements.set("wasm/warning.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return warningName;}});
+ if(flightHudName)elements.set("wasm/flight_hud.wasm",{getAttribute(name){assert.equal(name,"data-wosy-resource");return flightHudName;}});
  const label={identity:"same-node"}, destinations=[];
  elements.set("render-quality",{parentElement:label});
  for(const role of ["launch-settings","pause-settings"])elements.set(role,{append(value){
@@ -209,6 +218,7 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
    if(pointerName)bytes.set(new URL(pointerName,href).href,pointerBytes);
    if(missionName)bytes.set(new URL(missionName,href).href,missionBytes);
    if(warningName)bytes.set(new URL(warningName,href).href,warningBytes);
+   if(flightHudName)bytes.set(new URL(flightHudName,href).href,flightHudBytes);
    for(const [,,resource,data] of components)bytes.set(new URL(resource,href).href,data);
    assert(bytes.has(url),url);
    const data=bytes.get(url);
@@ -672,6 +682,13 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
   if(!missionUnavailable){
    for(let i=0;i<200&&world.opening_warning_status()>=0&&world.opening_warning_status()!==6;i++)await new Promise(resolve=>setImmediate(resolve));
    assert.equal(world.opening_warning_status(),6,"the exact warning must instantiate with the real Mission and engine");
+  }
+ }
+ if(flightHudName){
+  expected.push(new URL(flightHudName,href).href);
+  if(!missionUnavailable&&!menuUnavailable){
+   for(let i=0;i<200&&world.opening_flight_hud_status()>=0&&world.opening_flight_hud_status()!==6;i++)await new Promise(resolve=>setImmediate(resolve));
+   assert.equal(world.opening_flight_hud_status(),6,"the original Flight HUD must link against the real session, engine, Menu and Mission");
   }
  }
  const attached=Boolean(engine)&&!menuUnavailable&&components.length===2&&components.every(([slot])=>world.opening_component_status(slot)===7);
