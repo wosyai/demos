@@ -23,9 +23,13 @@ parser.add_argument("--apollo-pose", type=Path)
 parser.add_argument("--opening-selector", type=Path)
 parser.add_argument("--flight-session", type=Path)
 parser.add_argument("--opening-engine", type=Path)
+parser.add_argument("--opening-menu", type=Path)
+parser.add_argument("--opening-relay", type=Path)
 args = parser.parse_args()
 if bool(args.opening_selector) != bool(args.flight_session):
     parser.error("the canonical opening selector and Flight Session must be provided together")
+if bool(args.opening_menu) != bool(args.opening_relay) or (args.opening_menu and not args.opening_selector):
+    parser.error("--opening-menu and --opening-relay must be provided together with canonical opening")
 if args.opening_engine and not args.opening_selector:
     parser.error("--opening-engine requires canonical opening")
 if args.opening_engine and args.engine and args.opening_engine.resolve() != args.engine.resolve():
@@ -58,6 +62,10 @@ if args.opening_selector:
     if engine:
         pins["wasm/engine.wasm"] = stage_opening_wasm(engine, "opening-engine")
         modules.append("wasm/engine.wasm")
+    if args.opening_menu:
+        pins["wasm/menu.wasm"] = stage_opening_wasm(args.opening_menu, "opening-menu")
+        pins["wasm/relay_parts.wasm"] = stage_opening_wasm(args.opening_relay, "opening-relay")
+        modules.extend(("wasm/menu.wasm", "wasm/relay_parts.wasm"))
     opening_entry += artifact_checks["opening_resource_markup"](pins, modules)
     opening_settings = """<section id="intro">
 <button id="start" type="button" disabled>Begin spacewalk</button>

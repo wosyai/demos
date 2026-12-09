@@ -25,6 +25,8 @@ opening_imports=namespace orbital "single_browser_session_imports.w";
 opening_session=namespace orbital "single_browser_session_boot.w";
 opening_selector=namespace orbital "single_browser_selector_boot.w";
 opening_session_fetch=namespace orbital "single_browser_session_fetch.w";
+opening_components=namespace orbital "single_browser_opening_components.w";
+i32(i32) opening_component_status=fn(slot){opening_components.status(slot)};
 opening_lifecycle=namespace orbital "single_browser_session_lifecycle.w";
 opening_deferred=namespace orbital "single_browser_deferred_session.w";
 opening_trace=namespace orbital "single_browser_session_trace.w";
@@ -292,10 +294,15 @@ unit(i32,i32) browser_event=fn(event,value){
  else{if(event>=280&&event<=319){apollo.event(event,value);}
  else{if(event==321||event==322){
   opening_session.event(event,value);
-  if(event==321&&opening_session.state()==2){opening_bind_trace_provider();opening_preload_engine();};
+  if(event==321&&opening_session.state()==2){
+   opening_bind_trace_provider();opening_preload_engine();
+   i32 selector=opening_selector.runtime_exports();i32 route=opening_selector.current_route();
+   opening_components.start(selector,route,0);opening_components.start(selector,route,1);
+  };
  }
  else{if(event>=323&&event<=328){opening_selector.event(event,value);}
  else{if(event>=400&&event<496){opening_events.event(event,value);}
+ else{if(event>=520&&event<=527){opening_components.event(event,value);}
  else{if(event>=510&&event<=513){
   opening_session_fetch.event(event,value);
   if(event==512&&opening_session_fetch.state()==4){opening_initialize_pinned_session();};
@@ -304,7 +311,7 @@ unit(i32,i32) browser_event=fn(event,value){
   if(event==70){audio.activate(value);};
   engine.browser_event(event,value);
   if(event==4&&engine.prepared_exports()>1){opening_deferred.attach(0,engine.prepared_exports());};
- };};};};};};};};};};};};};};};};
+ };};};};};};};};};};};};};};};};};
  };
 };
 i32(f64,f64,f64) world_sky=fn(yaw,pitch,field){sky.sky_draw(yaw,pitch,field)};

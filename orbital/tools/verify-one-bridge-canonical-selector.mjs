@@ -25,6 +25,20 @@ if(engine){
  assert.deepEqual(engine,readFileSync(".wosy/artifacts/app/dev/main/main"));
 }
 assert.deepEqual(readFileSync(join(site,"browser.mjs")),readFileSync("platform/browser.mjs"));
+const components=[
+ [3,"wasm/menu.wasm","opening-menu","components/menu_presentation/.wosy/artifacts/menu/dev/main/main",["coast_command","relay_asset_request","relay_asset_ready","relay_asset_native_receipt"]],
+ [11,"wasm/relay_parts.wasm","opening-relay",".wosy/artifacts/relay_parts/dev/main/main",["relay_live_observed","apple_center","scene_plaque_dismissal"]],
+].flatMap(([slot,id,stem,source,required])=>{
+ const resource=html.match(new RegExp(`<meta id="${id.replace(".","\\.")}" data-wosy-resource="([^"]+)">`))?.[1];
+ if(!resource)return [];
+ const bytes=readFileSync(join(site,resource));
+ assert.equal(resource,`./${stem}.${createHash("sha256").update(bytes).digest("hex").slice(0,16)}.wasm`);
+ assert.deepEqual(bytes,readFileSync(source));
+ const exports=new Set(WebAssembly.Module.exports(new WebAssembly.Module(bytes)).map(x=>x.name));
+ for(const name of required)assert(exports.has(name),name);
+ return [[slot,id,resource,bytes]];
+});
+assert([0,2].includes(components.length));
 function node(){
  const attrs=new Map();
  return {attrs,textContent:"",setAttribute(name,value){attrs.set(name,value)},removeAttribute(name){attrs.delete(name)},getAttribute(name){return attrs.get(name)??null;}};
@@ -40,6 +54,7 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
   assert.equal(value,label);destinations.push(role);
  }});
  for(const role of ["start","training","reentry"])elements.set(role,{disabled:true});
+ for(const [,id,resource] of components)elements.set(id,{getAttribute(name){assert.equal(name,"data-wosy-resource");return resource;}});
  const doc={URL:href,title:"Initial",documentElement:node(),getElementById(id){return elements.get(id)??null;},
   querySelector(name){assert.equal(name,"meta[data-wosy-select-opening]");return {getAttribute(){return artifact;}};}};
  const urls=[];
@@ -48,6 +63,7 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
    urls.push(url);
    const bytes=new Map([[new URL(artifact,href).href,selector],[new URL(sessionName,href).href,session]]);
    if(engine)bytes.set(new URL(engineName,href).href,engine);
+   for(const [,,resource,data] of components)bytes.set(new URL(resource,href).href,data);
    assert(bytes.has(url),url);
    const data=bytes.get(url);
    return Promise.resolve({ok:true,arrayBuffer(){return Promise.resolve(Uint8Array.from(data).buffer);}});
@@ -97,7 +113,14 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
  }
  const expected=[new URL(artifact,href).href,new URL(sessionName,href).href];
  if(engine)expected.push(new URL(engineName,href).href);
+ for(const [slot,,resource] of components){
+  expected.push(new URL(resource,href).href);
+  for(let i=0;i<200&&world.opening_component_status(slot)>0&&world.opening_component_status(slot)!==4;i++)
+   await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(world.opening_component_status(slot),4,resource);
+ }
  assert.deepEqual(urls,expected);
+ assert.equal(world.opening_native_ready(),0,"compiled modules have not been linked and must not enable flight");
  if(route===0)assert.equal(doc.title,"Orbital / Kestrel Station");
  else {
   assert.equal(doc.documentElement.attrs.get("data-wosy-opening"),"loading");
