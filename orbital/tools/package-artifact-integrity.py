@@ -1,5 +1,7 @@
 """Validate the exact files proposed by an Orbital package, independent of layout."""
 from hashlib import sha256
+from html import escape
+import re
 from pathlib import PurePosixPath
 from runpy import run_path
 
@@ -44,3 +46,25 @@ def verify_browser_layout(root, files, authored_root, layout, entry_name):
     if layout == "one-bridge":
         check = run_path(str(authored_root / "tools/check-single-browser-runtime.py"))["verify"]
         check(root, (authored_root / "platform/browser.mjs").resolve(strict=True))
+
+
+def opening_resource_markup(files, resource_names):
+    """Expose selector names exclusively for pinned members of this inventory."""
+    names = list(resource_names)
+    if len(names) != len(set(names)):
+        raise ValueError("Duplicate opening resource")
+    lines = []
+    for logical in sorted(names):
+        if not re.fullmatch(r"(?:assets|wasm|web/shaders)/[a-zA-Z0-9][a-zA-Z0-9_.-]*(?:/[a-zA-Z0-9][a-zA-Z0-9_.-]*)*", logical):
+            raise ValueError(f"Invalid opening resource name: {logical}")
+        if logical not in files:
+            raise ValueError(f"Opening resource was not pinned by the package: {logical}")
+        row = files[logical]
+        name = row["url"]
+        digest = row["sha256"]
+        if not re.fullmatch(r"[0-9a-f]{64}", digest) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", name):
+            raise ValueError(f"Invalid opening resource path: {logical}")
+        if f".{digest[:16]}." not in name:
+            raise ValueError(f"Opening resource URL is not content-addressed: {logical}")
+        lines.append(f'<meta id="{escape(logical, quote=True)}" data-wosy-resource="./{escape(name, quote=True)}">')
+    return "\n".join(lines)

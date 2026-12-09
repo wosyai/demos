@@ -23,6 +23,12 @@ opening_query=namespace orbital "single_browser_opening_query.w";
 opening_link=namespace orbital "single_browser_opening_link.w";
 opening_imports=namespace orbital "single_browser_session_imports.w";
 opening_session=namespace orbital "single_browser_session_boot.w";
+opening_resources=namespace orbital "single_browser_opening_resources.w";
+unit(i32,i32) opening_resource_name=fn(address,count){opening_resources.resource_name(address,count);};
+i32(i32,i32) opening_resource_url=fn(selector,slot){opening_resources.url(selector,slot)};
+i32(i32,i32) opening_resource_namespace=fn(imports,owner){
+ if(opening_resources.install(imports,owner)){1}else{0}
+};
 i32(i32,i32,i32,i32,i32,i32,i32) opening_begin_session=fn(module,route,flight_engine,flight_menu,flight_relay,trace,owner){
  opening_session.begin(module,route,flight_engine,flight_menu,flight_relay,trace,owner)
 };
@@ -41,7 +47,9 @@ i32(i32) opening_accept_session=fn(session_exports){opening_link.accept_session(
 i32(i32,i32) opening_query_length=fn(address,count){opening_query.length(address,count)};
 i32(i32,i32,i32) opening_query_unit=fn(address,count,index){opening_query.code_unit(address,count,index)};
 i32(i32,i32) opening_query_namespace=fn(input_imports,host_exports){opening_link.query_namespace(input_imports,host_exports)};
-i32(i32) opening_accept_selector=fn(opening_exports){opening_link.accept_selector(opening_exports)};
+i32(i32) opening_accept_selector=fn(opening_exports){
+ if(opening_link.accept_selector(opening_exports)==1){opening_resources.attach(opening_exports)}else{0}
+};
 i32 animation_window=0;
 i32 animation_callback=0;
 f64 last_frame=-1.0;
