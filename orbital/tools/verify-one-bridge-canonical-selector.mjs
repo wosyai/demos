@@ -56,7 +56,7 @@ function remaining(slot,data){
  return WebAssembly.Module.imports(new WebAssembly.Module(data)).filter(row=>slot===3?
   !(fullyLinkedMenu.has(row.module)||row.module==="native_document"&&menuLinked.has(row.name)||
     row.module==="menu_surface_view"&&row.name!=="motion_field"||row.module==="menu_ink_view"):
-  !(relayLinked.has(row.module)||row.module==="native_webgl"&&
+  !(relayLinked.has(row.module)||row.module==="earth_residency_view"&&row.name==="page"||row.module==="native_webgl"&&
     ["define_uniform","execute","uniform_float_span","integer_attribute","attribute"].includes(row.name))).map(row=>[row.module,row.name,row.kind]);
 }
 function reconcileMissing(port,world,slot,expected){
@@ -208,6 +208,19 @@ for(const [search,route,menuUnavailable] of cases){
  world.opening_menu_keyboard_end();
  assert.equal(world.opening_menu_keyboard_length(0),0);
  elements.delete("focus-fixture");browser.release(keyboard);
+ assert.equal(world.opening_pages_read(3),-1);
+ world.opening_pages_page(3,250);
+ world.opening_pages_page(9,1);
+ world.opening_pages_page(3,512);
+ assert.equal(world.opening_pages_read(3),250);
+ assert.equal(world.opening_pages_read(9),-1);
+ assert.equal(world.opening_pages_version(),1);
+ assert.equal(world.opening_pages_take_changed(),1);
+ world.opening_pages_page(3,250);
+ assert.equal(world.opening_pages_take_changed(),0);
+ world.opening_pages_page(3,-1);
+ assert.equal(world.opening_pages_read(3),-1);
+ assert.equal(world.opening_pages_version(),2);
  browser.release(provider);
 
 
