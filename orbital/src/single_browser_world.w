@@ -242,6 +242,15 @@ i32(i32) opening_menu_observation_length=fn(i){opening_menu_observation.length(i
 f64(i32,i32) opening_menu_observation_lane=fn(i,j){opening_menu_observation.lane(i,j)};
 i32(i32,i32) opening_menu_observation_bind=fn(imports,owner){if(opening_menu_observation.bind(imports,owner)){1}else{0}};
 
+mission_document=namespace orbital "single_browser_opening_mission_document.w";
+i32(i32) opening_mission_begin=fn(module){mission_document.begin(module)};
+unit(i32) opening_mission_choose=fn(lane){mission_document.choose(lane);};
+unit(i32,i32,i32) opening_mission_chunk=fn(start,count,offset){mission_document.chunk(start,count,offset);};
+unit(i32,i32) opening_mission_copy=fn(start,count){mission_document.copy(start,count);};
+unit(i32,i32,i32) opening_mission_hidden=fn(target,name_bytes,value){mission_document.hidden(target,name_bytes,value);};
+unit(i32,i32,i32,i32,i32) opening_mission_text_slice=fn(target,name_bytes,start,count,offset){mission_document.text_slice(target,name_bytes,start,count,offset);};
+unit(i32,i32) opening_mission_prompt=fn(start,count){mission_document.prompt(start,count);};
+i32(i32) opening_mission_finish=fn(publish){mission_document.finish(publish)};
 i32() opening_menu_layout_begin=fn{opening_menu_surface.begin_layout()};
 i32() opening_menu_layout_end=fn{opening_menu_surface.end_layout()};
 unit(i32,f64,f64,f64,f64) opening_menu_layout_rect=fn(s,x,y,w,h){opening_menu_surface.rect(s,x,y,w,h);};

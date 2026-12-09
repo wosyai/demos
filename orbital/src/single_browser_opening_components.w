@@ -6,6 +6,7 @@ resources=namespace orbital "single_browser_opening_resources.w";
 wasm=namespace orbital "browser_wasm.w";
 contract=namespace orbital "single_browser_module_contract.w";
 menu_events=namespace orbital "single_browser_opening_menu_events.w";
+mission_text=namespace orbital "single_browser_opening_mission_document.w";
 menu_keyboard=namespace orbital "single_browser_opening_keyboard_facts.w";
 menu_animation=namespace orbital "single_browser_opening_menu_animation.w";
 menu_timer=namespace orbital "single_browser_opening_menu_timer.w";
@@ -143,7 +144,11 @@ i32(i32,i32) bind_engine=fn(slot,engine){
     bool linked=wasm.export_install(wasi,"proc_exit",owner,"probe_exit")&&wasm.namespace_install(imports,"wasi_snapshot_preview1",wasi)&&
      link_exports(first,engine,0,0)&&wasm.namespace_install(imports,"menu_flight_engine",first)&&menu_text.bind(imports,owner)&&menu_document.bind(imports,owner)&&menu_surface.bind(imports,owner)&&menu_observation.bind(imports,owner)&&menu_ink.bind(imports,owner)&&menu_telemetry.bind(imports,owner)&&menu_art_record.bind(imports,owner)&&menu_time_exports(imports,owner)&&relay_gl.bind_menu(imports,owner);
     io.release(wasi);io.release(owner);linked
-   }else{if(slot==7){bind_pointer_base(imports,first,second,engine)}else{if(slot==1){mission_engine_links(first,engine,0)&&wasm.namespace_install(imports,"mission_scene",first)}else{
+   }else{if(slot==7){bind_pointer_base(imports,first,second,engine)}else{if(slot==1){
+    i32 owner=io.root(18);
+    bool linked=mission_engine_links(first,engine,0)&&wasm.namespace_install(imports,"mission_scene",first)&&mission_text.install(imports,owner);
+    io.release(owner);linked
+   }else{
     i32 owner=io.root(18);
     i32 wasi=wasm.import_object();
     bool linked=wasm.export_install(wasi,"proc_exit",owner,"probe_exit")&&wasm.namespace_install(imports,"wasi_snapshot_preview1",wasi)&&

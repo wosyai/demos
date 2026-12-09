@@ -50,6 +50,10 @@ const missionBytes=missionName?readFileSync(join(site,missionName)):null;
 if(missionBytes){
  assert.equal(missionName,`./opening-mission.${createHash("sha256").update(missionBytes).digest("hex").slice(0,16)}.wasm`);
  assert.deepEqual(missionBytes,readFileSync(".wosy/artifacts/mission_hud/dev/main/main"));
+ for(const id of ["network-touch","network-touch-primary","network-touch-secondary","relay-asset-panel","relay-asset-retry"]){
+  assert.equal(html.split(`id="${id}"`).length,2,`single authored Mission role ${id}`);
+ }
+ assert.deepEqual(readFileSync(join(site,"network-touch.css")),readFileSync("web/network-visor.css"));
 }
 const components=[
  [3,"wasm/menu.wasm","opening-menu","components/menu_presentation/.wosy/artifacts/menu/dev/main/main",["coast_command","relay_asset_request","relay_asset_ready","relay_asset_native_receipt"]],
@@ -177,6 +181,28 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
  assert.throws(()=>world.opening_numeric_float_at(2),/Unexpected WASI exit 87/);
  world.opening_numeric_finish();browser.release(samples);
  const provider=browser.root(18);
+ const missionSlots=["mission-section","mission-objective","mission-help","mission-compact","mission-action"];
+ for(const id of missionSlots)elements.set(id,node());
+ const missionWord=new TextEncoder().encode("serviço");
+ new Uint8Array(world.memory.buffer).set(missionWord,scratch);
+ assert.equal(world.opening_mission_begin(provider),1);
+ assert.equal(world.opening_mission_begin(provider),0,"mission cannot overlap another memory receipt");
+ world.opening_mission_choose(0);world.opening_mission_copy(scratch,missionWord.length);
+ assert.equal(world.opening_mission_finish(1),0,"partial row cannot publish");
+ assert.equal(elements.get(missionSlots[0]).textContent,"");
+ assert.equal(world.opening_mission_begin(provider),1);
+ for(let lane=0;lane<5;lane++){
+  world.opening_mission_choose(lane);
+  world.opening_mission_copy(scratch,missionWord.length);
+  world.opening_mission_chunk(scratch,1,2);
+ }
+ assert.equal(world.opening_mission_finish(1),1);
+ for(const id of missionSlots)assert.equal(elements.get(id).textContent,"serviçor");
+ assert.equal(world.opening_mission_begin(provider),1);
+ world.opening_mission_choose(0);
+ world.opening_mission_chunk(world.memory.buffer.byteLength-1,5,0);
+ assert.equal(world.opening_mission_finish(1),0,"bad extent cannot clear existing text");
+ assert.equal(elements.get(missionSlots[0]).textContent,"serviçor");
  assert.equal(world.opening_telemetry_begin(provider),1);
  assert.equal(world.opening_telemetry_begin(provider),0);
  const glyph=new TextEncoder().encode("O₂ ");
@@ -458,7 +484,7 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
  if(missionName){
   expected.push(new URL(missionName,href).href);
   const pending=WebAssembly.Module.imports(new WebAssembly.Module(missionBytes))
-    .filter(row=>row.module!=="mission_scene")
+    .filter(row=>row.module!=="mission_scene"&&row.module!=="mission_view"&&!(row.module==="native_document"&&["hidden","text_slice"].includes(row.name)))
     .map(row=>[row.module,row.name,row.kind]);
   for(let i=0;i<200&&world.opening_component_missing_count(1)<0;i++)await new Promise(resolve=>setImmediate(resolve));
   assert.equal(world.opening_component_status(1),4,"Mission waits for its real views");

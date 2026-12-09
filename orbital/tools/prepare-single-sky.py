@@ -138,6 +138,12 @@ if args.opening_selector:
         "compact-help", "equipment-prompt", "exercise", "help", "desktop-mouse-hint", "menu", "pause", "coast"))
     if not args.engine:
         opening_roles += authored_roles(authored_index, ("objective", "flight-speed"))
+    if args.opening_mission:
+        # Stage the visual controls authored for this exact WOSY policy; no
+        # legacy host, JS template, or substitute buttons enter the package.
+        opening_roles += authored_roles(authored_index, ("network-touch", "relay-asset-panel"))
+        shutil.copyfile(root / "web/network-visor.css", out / "network-touch.css")
+        opening_entry += '<link rel="stylesheet" href="./network-touch.css">'
 
 shutil.copyfile(bridge, out / "browser.mjs")
 shutil.copyfile(args.wasm, out / "main.wasm")
