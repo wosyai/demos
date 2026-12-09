@@ -115,7 +115,11 @@ f64(i32,i32) opening_browser_lifecycle_fact=fn(canvas,lane){opening_browser_fact
 i32(i32) opening_browser_frame_fact=fn(lane){opening_browser_facts.frame(lane)};
 i32(i32) opening_install_lifecycle=fn(provider){opening_lifecycle.install(provider)};
 f64(i32) opening_lifecycle_fact=fn(lane){opening_lifecycle.lifecycle_fact(lane)};
-unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){opening_lifecycle.lifecycle_effect(op,a,b,c,d);};
+unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
+ if(op==22||op==36||op==48||op==51){
+  if(opening_lifecycle_document_settings(op,a,b,c)!=1){probe_exit(87);};
+ }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};
+};
 i32(i32) opening_frame_fact=fn(lane){opening_lifecycle.frame_fact(lane)};
 f64(i32,f64,f64) opening_frame_effect=fn(op,a,b){opening_lifecycle.frame_effect(op,a,b)};
 i32() opening_session_fetch_state=fn{opening_session_fetch.state()};

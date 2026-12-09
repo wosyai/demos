@@ -5,6 +5,10 @@ import {createHash} from "node:crypto";
 import {browserPort} from "../platform/browser.mjs";
 const site=process.argv[2];
 const html=readFileSync(join(site,"index.html"),"utf8");
+for(const id of ["intro","render-quality","launch-settings","pause-settings","start","training","reentry"]){
+ assert.equal(html.split(`id="${id}"`).length,2,`unique authored ${id}`);
+}
+for(const id of ["start","training","reentry"])assert(html.includes(`<button id="${id}" type="button" disabled>`));
 const artifact=html.match(/<meta data-wosy-select-opening="([^"]+)">/)[1];
 const file=readFileSync(join(site,"main.wasm"));
 const selector=readFileSync(join(site,artifact));
@@ -69,7 +73,9 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
  assert.equal(elements.get("training").disabled,true);
  elements.set("reentry",{disabled:true});
  assert.equal(settings(36,25,26,27),1);
- assert.equal(settings(51,25,26,27),1);
+ world.opening_lifecycle_effect(51,25,26,27,0);
+ world.opening_lifecycle_effect(22,20,0,0,0);
+ assert.equal(destinations.at(-1),"pause-settings");
  for(const role of ["start","training","reentry"])assert.equal(elements.get(role).disabled,true);
  assert.equal(settings(26,0,0,0),-1);
  for(let i=0;i<200&&world.opening_session_fetch_state()!==4&&world.opening_session_fetch_state()>=0;i++)
@@ -99,5 +105,6 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
   assert.equal(elements.get("wosy-application").attrs.get("aria-label"),"Wosy station simulation");
  }
 
+ assert.throws(()=>world.opening_lifecycle_effect(36,25,26,26,0),/Unexpected WASI exit 87/);
 }
 console.log("PASS packaged one-bridge WOSY loads the unmodified canonical selector and applies both startup routes");

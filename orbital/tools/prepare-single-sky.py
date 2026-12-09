@@ -36,6 +36,7 @@ out = args.output.resolve()
 out.mkdir()
 bridge = root / "platform/browser.mjs"
 opening_entry = ""
+opening_settings = ""
 def stage_opening_wasm(path, stem):
     executable = path.read_bytes()
     if not executable.startswith(b"\x00asm\x01\x00\x00\x00"):
@@ -58,6 +59,16 @@ if args.opening_selector:
         pins["wasm/engine.wasm"] = stage_opening_wasm(engine, "opening-engine")
         modules.append("wasm/engine.wasm")
     opening_entry += artifact_checks["opening_resource_markup"](pins, modules)
+    opening_settings = """<section id="intro">
+<button id="start" type="button" disabled>Begin spacewalk</button>
+<button id="training" type="button" disabled>Indoor training</button>
+<button id="reentry" type="button" disabled>Reentry scenario</button>
+<div id="launch-settings"><label for="render-quality">Resolution
+<select id="render-quality"><option value="auto">Auto</option><option value="full">Full detail</option></select>
+</label></div>
+</section>
+<div id="pause-settings"></div>"""
+
 shutil.copyfile(bridge, out / "browser.mjs")
 shutil.copyfile(args.wasm, out / "main.wasm")
 if args.engine:
@@ -154,7 +165,7 @@ telemetry = """<i id="world-waypoint" aria-hidden="true" hidden></i>
 <section id="opening-status"><p id="wosy-entry-kicker"></p><h1 id="wosy-entry-title"></h1>
 <p id="wosy-entry-description"></p><p id="wosy-opening-status" role="status"></p><p id="error" role="alert"></p></section>
 <canvas id="view" width="384" height="720" aria-label="Procedural Orbital sky"></canvas>
-""" + telemetry + """
+""" + opening_settings + telemetry + """
 </main>
 <script type="module" src="./browser.mjs" data-wasm="./main.wasm"></script>
 """, encoding="utf-8")
