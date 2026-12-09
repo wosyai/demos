@@ -76,6 +76,10 @@ if(flightHudName){
   assert.equal(html.split(`id="${id}"`).length,2,`single owned Flight HUD role ${id}`);
 }
 const driftPin=html.split('id="wasm/drift.wasm" data-wosy-resource="')[1]?.split('"')[0];
+if(preflight){
+ assert(html.includes('id="wosy-one-bridge-graphics"'), "exact opening preflight requires the graphics runtime");
+ assert(missionName&&warningName&&flightHudName&&driftPin, "exact opening preflight requires every native flight presentation pin");
+}
 if(driftPin){
  const drift=readFileSync(join(site,driftPin));
  const digest=bytes=>createHash("sha256").update(bytes).digest("hex").slice(0,16);
