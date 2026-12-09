@@ -47,7 +47,7 @@ function node(){
  return {attrs,textContent:"",setAttribute(name,value){attrs.set(name,value)},removeAttribute(name){attrs.delete(name)},getAttribute(name){return attrs.get(name)??null;}};
 }
 const menuLinked=new Set(["stage_text","stage_integer","present_text","text","hidden","disabled","select_node",
- "aria","has_attribute","erase_attribute","set_attribute","class_toggle","style_keyword","style_number","listen","timer_start","timer_cancel","animation_available","animation_begin","animation_opacity","animation_play"]);
+ "aria","has_attribute","erase_attribute","set_attribute","class_toggle","style_keyword","style_number","listen","timer_start","timer_cancel","animation_available","animation_begin","animation_opacity","animation_play","keyboard_length","keyboard_unit","keyboard_flags","focus_matches"]);
 const relayLinked=new Set(["native_draw_batch","apollo_hierarchy_input","apollo_palette_view","earth_residency_scene",
  "apollo_asset_buffer","native_numeric_record","native_json_fields","glb_material_browser","native_asset_spans","apollo_upload_graph",
  "relay_parts_scene","native_indexed_scene","debris_asset_buffer","apple_packed_browser","apple_asset_buffer","wasi_snapshot_preview1"]);
@@ -187,6 +187,27 @@ for(const [search,route,menuUnavailable] of cases){
  assert.equal(uploads.length,1,"out-of-range data was not submitted");
  delete doc.bufferData;
  browser.release(gl);browser.release(glRows);browser.release(glUniforms);
+ const keyboard=browser.root(0), target=node();
+ target.matches=selector=>selector==="select";
+ target.closest=selector=>selector==="button"?target:null;
+ target.isSameNode=other=>other===target;
+ Object.assign(doc,{code:"KeyA",key:"𝄞",shiftKey:true,metaKey:true,target});
+ elements.set("focus-fixture",target);
+ assert.equal(world.opening_menu_keyboard_begin(provider,keyboard),1);
+ assert.equal(world.opening_menu_keyboard_begin(provider,keyboard),0);
+ assert.equal(world.opening_menu_keyboard_length(0),4);
+ assert.equal(world.opening_menu_keyboard_length(1),2);
+ assert.equal(world.opening_menu_keyboard_unit(1,0),"𝄞".charCodeAt(0));
+ assert.equal(world.opening_menu_keyboard_unit(1,2),0);
+ assert.equal(world.opening_menu_keyboard_flags(),9);
+ for(const [mode,selector,match] of [[0,"select",1],[1,"button",1],[2,"focus-fixture",1],[0,"other",0]]){
+  const data=new TextEncoder().encode(selector);
+  new Uint8Array(world.memory.buffer).set(data,scratch);
+  assert.equal(world.opening_menu_focus_matches(mode,scratch,data.length),match);
+ }
+ world.opening_menu_keyboard_end();
+ assert.equal(world.opening_menu_keyboard_length(0),0);
+ elements.delete("focus-fixture");browser.release(keyboard);
  browser.release(provider);
 
 

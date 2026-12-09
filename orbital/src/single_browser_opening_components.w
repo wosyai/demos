@@ -5,6 +5,7 @@ load=namespace orbital "browser_component_load.w";
 resources=namespace orbital "single_browser_opening_resources.w";
 wasm=namespace orbital "browser_wasm.w";
 contract=namespace orbital "single_browser_module_contract.w";
+menu_keyboard=namespace orbital "single_browser_opening_keyboard_facts.w";
 menu_animation=namespace orbital "single_browser_opening_menu_animation.w";
 menu_timer=namespace orbital "single_browser_opening_menu_timer.w";
 menu_art_record=namespace orbital "single_browser_opening_art_record.w";
@@ -105,7 +106,7 @@ i32[2] engine_imports=[0,0];
 i32[2] unresolved=[0,0];
 bool(i32,i32) menu_time_exports=fn(imports,owner){
  i32 document=io.get(imports,"native_document");
- bool ready=document>1&&menu_timer.install(document,owner)&&menu_animation.install(document,owner);
+ bool ready=document>1&&menu_timer.install(document,owner)&&menu_animation.install(document,owner)&&menu_keyboard.install(document,owner);
  io.release(document);ready
 };
 i32(i32,i32) bind_engine=fn(slot,engine){
