@@ -1,0 +1,19 @@
+%%start
+io=namespace orbital "browser_device.w";
+query=namespace orbital "single_browser_opening_query.w";
+
+# Install the existing selector's option callbacks, then accept its actual
+# exported memory after instantiation. No release is qualified by this alone.
+i32(i32,i32) query_namespace=fn(imports,host_exports){
+ if(imports<=1||host_exports<=1){0}else{if(query.install(imports,host_exports)){1}else{0}}
+};
+i32(i32) accept_selector=fn(opening_exports){
+ if(opening_exports<=1){0}else{
+  i32 route=io.get(opening_exports,"opening_native_request");
+  i32 resources=io.get(opening_exports,"opening_resource_count");
+  bool expected=route>1&&resources>1;
+  io.release(route);io.release(resources);
+  if(expected){query.attach_memory(opening_exports)}else{0}
+ }
+};
+%%end
