@@ -5,6 +5,7 @@ load=namespace orbital "browser_component_load.w";
 resources=namespace orbital "single_browser_opening_resources.w";
 wasm=namespace orbital "browser_wasm.w";
 contract=namespace orbital "single_browser_module_contract.w";
+menu_timer=namespace orbital "single_browser_opening_menu_timer.w";
 menu_art_record=namespace orbital "single_browser_opening_art_record.w";
 menu_telemetry=namespace orbital "single_browser_opening_telemetry.w";
 menu_text=namespace orbital "single_browser_opening_menu_text.w";
@@ -101,6 +102,11 @@ bool(i32,i32,i32,u64) link_exports=fn(group,engine,kind,index){
 };
 i32[2] engine_imports=[0,0];
 i32[2] unresolved=[0,0];
+bool(i32,i32) menu_time_exports=fn(imports,owner){
+ i32 document=io.get(imports,"native_document");
+ bool ready=document>1&&menu_timer.install(document,owner);
+ io.release(document);ready
+};
 i32(i32,i32) bind_engine=fn(slot,engine){
  if(engine<=1||module(slot)<=1){0}else{
   u64 lane=if(slot==3){0}else{1};
@@ -110,7 +116,7 @@ i32(i32,i32) bind_engine=fn(slot,engine){
     i32 owner=io.root(18);
     i32 wasi=wasm.import_object();
     bool linked=wasm.export_install(wasi,"proc_exit",owner,"probe_exit")&&wasm.namespace_install(imports,"wasi_snapshot_preview1",wasi)&&
-     link_exports(first,engine,0,0)&&wasm.namespace_install(imports,"menu_flight_engine",first)&&menu_text.bind(imports,owner)&&menu_document.bind(imports,owner)&&menu_surface.bind(imports,owner)&&menu_observation.bind(imports,owner)&&menu_ink.bind(imports,owner)&&menu_telemetry.bind(imports,owner)&&menu_art_record.bind(imports,owner);
+     link_exports(first,engine,0,0)&&wasm.namespace_install(imports,"menu_flight_engine",first)&&menu_text.bind(imports,owner)&&menu_document.bind(imports,owner)&&menu_surface.bind(imports,owner)&&menu_observation.bind(imports,owner)&&menu_ink.bind(imports,owner)&&menu_telemetry.bind(imports,owner)&&menu_art_record.bind(imports,owner)&&menu_time_exports(imports,owner);
     io.release(wasi);io.release(owner);linked
    }else{
     i32 owner=io.root(18);

@@ -133,6 +133,9 @@ opening_menu_document=namespace orbital "single_browser_opening_menu_document.w"
 opening_menu_surface=namespace orbital "single_browser_opening_menu_surface.w";
 opening_menu_observation=namespace orbital "single_browser_opening_menu_observation.w";
 opening_menu_ink=namespace orbital "single_browser_opening_menu_ink.w";
+opening_menu_timer=namespace orbital "single_browser_opening_menu_timer.w";
+unit(i32,i32) opening_menu_timer_start=fn(slot,delay){opening_menu_timer.start(slot,delay);};
+unit(i32) opening_menu_timer_cancel=fn(slot){opening_menu_timer.cancel(slot);};
 opening_art_record=namespace orbital "single_browser_opening_art_record.w";
 i32(i32) opening_art_record_begin=fn(menu){opening_art_record.begin(menu)};
 unit(i32,i32) opening_art_record_label=fn(address,count){opening_art_record.label(address,count);};
@@ -236,7 +239,7 @@ unit(i32,i32) opening_component_instance=fn(tag,value){
   i32 model=opening_components.initialize(slot);
   if(model>1){
    i32 kind=if(slot==3){1}else{2};
-   if(opening_deferred.attach(kind,model)!=1){opening_components.reject(slot);};
+   if((slot==3&&opening_menu_timer.attach(model)!=1)||opening_deferred.attach(kind,model)!=1){opening_components.reject(slot);};
   };
  };
 };
@@ -557,6 +560,7 @@ unit(i32,i32) browser_event=fn(event,value){
  }
  else{if(event>=323&&event<=328){opening_selector.event(event,value);}
  else{if(event>=400&&event<496){opening_events.event(event,value);}
+ else{if(event==555){opening_menu_timer.event(value);}
  else{if(event>=560&&event<=565){opening_menu_document.click_event(event,value,opening_session.flight_exports(),opening_native_ready()==1);}
  else{if(event>=540&&event<=542){opening_actions.event(event,value,opening_session.flight_exports(),opening_native_ready()==1);}
  else{if(event>=528&&event<=531){opening_component_instance(event,value);}
@@ -569,7 +573,7 @@ unit(i32,i32) browser_event=fn(event,value){
   if(event==70){audio.activate(value);};
   engine.browser_event(event,value);
   if(event==4&&engine.prepared_exports()>1){opening_deferred.attach(0,engine.prepared_exports());opening_link_component_engine();};
- };};};};};};};};};};};};};};};};};};};};
+ };};};};};};};};};};};};};};};};};};};};};
  };
  if(opening_selector.state()!=0){opening_check_error();};
 };

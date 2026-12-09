@@ -47,7 +47,7 @@ function node(){
  return {attrs,textContent:"",setAttribute(name,value){attrs.set(name,value)},removeAttribute(name){attrs.delete(name)},getAttribute(name){return attrs.get(name)??null;}};
 }
 const menuLinked=new Set(["stage_text","stage_integer","present_text","text","hidden","disabled","select_node",
- "aria","has_attribute","erase_attribute","set_attribute","class_toggle","style_keyword","style_number","listen"]);
+ "aria","has_attribute","erase_attribute","set_attribute","class_toggle","style_keyword","style_number","listen","timer_start","timer_cancel"]);
 const relayLinked=new Set(["native_draw_batch","apollo_hierarchy_input","apollo_palette_view","earth_residency_scene",
  "apollo_asset_buffer","native_numeric_record","native_json_fields","glb_material_browser","native_asset_spans","apollo_upload_graph",
  "relay_parts_scene","native_indexed_scene","debris_asset_buffer","apple_packed_browser","apple_asset_buffer","wasi_snapshot_preview1"]);
@@ -160,6 +160,9 @@ for(const [search,route,menuUnavailable] of cases){
  browser.release(provider);
 
 
+ world.opening_menu_timer_start(0,1200);
+ world.opening_menu_timer_cancel(0);
+ assert.equal(world.opening_native_ready(),0,"an unbound timer cannot enable flight");
  world.browser_start();
  for(let i=0;i<200&&world.opening_selector_state()>0&&world.opening_selector_state()!==2;i++)
   await new Promise(resolve=>setImmediate(resolve));
