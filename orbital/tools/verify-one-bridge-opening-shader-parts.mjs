@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {browserPort} from "../platform/browser.mjs";
 const href="https://example.test/orbital/";
-const box=browserPort({location:{href},URL,fetch,WebAssembly,String});
+const document={packet:new Float64Array([2,0.125,Infinity,NaN,9e16]),invalid:[2]};
+const box=browserPort({document,location:{href},URL,fetch,WebAssembly,String,Number,ArrayBuffer});
 const file=readFileSync(process.argv[2]??".wosy/artifacts/single_browser_world/dev/main/main");
 const {instance}=await WebAssembly.instantiate(file,{...box.imports,
  wasi_snapshot_preview1:{proc_exit(code){throw Error("Unexpected WASI exit "+code)}}});
@@ -48,6 +49,27 @@ for(const [source,template] of [[10,"// órbita\n{{@1}}:{{@0}}:{{@1}}"],[11,"{{@
  assert.equal(world.opening_shader_compose(2),source===10?1:0);
  if(source===10)assert.equal(read(world.opening_shader_take(2)),"// órbita\nvoid main(){}\n:#version 300 es\n:void main(){}\n");
  else assert.equal(world.opening_shader_take(2),0);
+}
+const root=abi.root(0);
+function property(name){
+ const encoded=encoder.encode(name);new Uint8Array(world.memory.buffer).set(encoded,address);
+ return abi.get(root,address,encoded.length);
+}
+const packet=property("packet"), invalid=property("invalid");
+assert.equal(world.opening_shader_register_packet(4,invalid),0);
+assert.equal(world.opening_shader_register_packet(4,packet),1);
+assert.equal(world.opening_shader_register_packet(4,packet),0);
+abi.release(invalid);abi.release(packet);abi.release(root);
+world.opening_shader_begin_concat();world.opening_shader_append_decimal(4,0);world.opening_shader_append_decimal(4,1);
+assert.equal(world.opening_shader_concatenate(2),1);
+assert.equal(read(world.opening_shader_take(2)),"2.00.125");
+world.opening_shader_begin_concat();world.opening_shader_append_decimal(4,4);
+assert.equal(world.opening_shader_concatenate(2),1);
+assert.equal(read(world.opening_shader_take(2)),(9e16).toFixed(1));
+for(const lane of [-1,2,3,9]){
+ world.opening_shader_begin_concat();world.opening_shader_append_decimal(4,lane);
+ assert.equal(world.opening_shader_concatenate(2),0);
+ assert.equal(world.opening_shader_take(2),0);
 }
 world.opening_shader_clear();
 assert.equal(world.opening_shader_take(0),0);

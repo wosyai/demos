@@ -25,6 +25,16 @@ i32[256] results=[
  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 ];
+i32[256] packets=[
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+];
 i32 rows=0;
 i32 template=0;
 i32 parts=0;
@@ -61,6 +71,37 @@ unit(i32) start_template=fn(id){
    io.release(strings);
   };
  }else{failed=true;};
+};
+i32(i32,i32) register_packet=fn(id,packet){
+ if(id<0||id>=256||packet<=1){0}else{
+  u64 lane=core.int_extend<u64>(id);
+  i32 buffers=io.root(27);
+  i32 view=if(buffers>1){io.call1(buffers,"isView",io.handle(packet))}else{0};
+  bool typed=view==3;
+  io.release(view);io.release(buffers);
+  i32 extent=if(typed){io.get(packet,"length")}else{0};
+  f64 size=io.numeric(extent);io.release(extent);
+  if(!typed||packets[lane]>1||!(size>=0.0&&size<=65536.0)){0}
+  else{packets[lane]=io.retain(packet);1}
+ }
+};
+unit(i32,i32) append_decimal=fn(id,lane){
+ if(rows<=1||id<0||id>=256||lane<0){failed=true;}else{
+  i32 packet=packets[core.int_extend<u64>(id)];
+  if(packet<=1){failed=true;}else{
+   i32 raw=io.call1(packet,"at",io.scalar(core.sint_to_float<f64>(lane)));
+   i32 numbers=io.root(26);
+   i32 finite=if(numbers>1&&raw>3){io.call1(numbers,"isFinite",io.handle(raw))}else{0};
+   if(finite!=3){failed=true;}else{
+    i32 value=io.construct1(numbers,io.handle(raw));
+    i32 integer=io.call1(numbers,"isInteger",io.handle(raw));
+    bool whole=integer==3;io.release(integer);
+    i32 rendered=if(whole){io.call1(value,"toFixed",io.scalar(1.0))}else{io.call0(value,"toString")};
+    append_value(rendered);io.release(rendered);io.release(value);
+   };
+   io.release(finite);io.release(numbers);io.release(raw);
+  };
+ };
 };
 unit() append_empty=fn{
  i32 empty=io.string("");append_value(empty);io.release(empty);
@@ -136,8 +177,8 @@ i32(i32) take=fn(id){
 };
 unit(u64) clear_slots=fn(slot){
  if(slot<256){
-  io.release(sources[slot]);io.release(results[slot]);
-  sources[slot]=0;results[slot]=0;clear_slots(slot+1);
+  io.release(sources[slot]);io.release(results[slot]);io.release(packets[slot]);
+  sources[slot]=0;results[slot]=0;packets[slot]=0;clear_slots(slot+1);
  };
 };
 unit() clear=fn{
