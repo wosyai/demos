@@ -13,6 +13,29 @@ i32 memory=0;
 i32 decoder=0;
 i32 shade=0;
 bool failed=false;
+bool thumb_open=false;
+i32 thumb_mask=0;
+f32[6] thumb_points=[0.0,0.0,0.0,0.0,0.0,0.0];
+i32() thumb_begin=fn{
+ if(thumb_open){0}else{thumb_mask=0;thumb_open=true;1}
+};
+unit(i32,f64,f64,f64) thumb=fn(index,x,y,r){
+ if(thumb_open&&index>=0&&index<2&&finite(x)&&finite(y)&&finite(r)&&r>=0.0){
+  u64 at=3*core.int_extend<u64>(index);
+  thumb_points[at]=core.float_trunc<f32>(x);
+  thumb_points[at+1]=core.float_trunc<f32>(y);
+  thumb_points[at+2]=core.float_trunc<f32>(r);
+  thumb_mask=thumb_mask|(1<<index);
+ };
+};
+i32() thumb_finish=fn{
+ if(!thumb_open){0}else{thumb_open=false;thumb_mask}
+};
+f64(i32) thumb_point=fn(index){
+ if(!thumb_open&&index>=0&&index<6&&(thumb_mask&(1<<(index/3)))!=0){
+  core.float_extend<f64>(thumb_points[core.int_extend<u64>(index)])
+ }else{0.0}
+};
 i32(i32,i32,i32) begin=fn(module,context,copy){
  if(canvas>1||module<=1||context<=1||copy<=1){0}else{
   i32 mem=io.get(module,"memory");i32 codec=cross.decoder();
@@ -143,7 +166,7 @@ bool(i32,i32) bind=fn(imports,owner){
    wasm.export_install(ink,"point",owner,"opening_menu_ink_point")&&wasm.export_install(ink,"stroke",owner,"opening_menu_ink_stroke")&&
    wasm.export_install(ink,"text",owner,"opening_menu_ink_text")&&wasm.export_install(ink,"arc",owner,"opening_menu_ink_arc")&&
    wasm.export_install(ink,"line_cap",owner,"opening_menu_ink_line_cap")&&wasm.export_install(ink,"gradient",owner,"opening_menu_ink_gradient")&&
-   wasm.export_install(ink,"stop",owner,"opening_menu_ink_stop")&&wasm.namespace_install(imports,"menu_ink_view",ink);
+   wasm.export_install(ink,"stop",owner,"opening_menu_ink_stop")&&wasm.export_install(ink,"thumb",owner,"opening_menu_ink_thumb")&&wasm.namespace_install(imports,"menu_ink_view",ink);
   io.release(ink);linked
  }
 };

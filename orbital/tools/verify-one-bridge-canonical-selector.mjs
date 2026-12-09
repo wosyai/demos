@@ -55,7 +55,7 @@ const fullyLinkedMenu=new Set(["menu_flight_engine","menu_view","native_dom","me
 function remaining(slot,data){
  return WebAssembly.Module.imports(new WebAssembly.Module(data)).filter(row=>slot===3?
   !(fullyLinkedMenu.has(row.module)||row.module==="native_document"&&menuLinked.has(row.name)||
-    row.module==="menu_surface_view"&&row.name!=="motion_field"||row.module==="menu_ink_view"&&row.name!=="thumb"):
+    row.module==="menu_surface_view"&&row.name!=="motion_field"||row.module==="menu_ink_view"):
   !(relayLinked.has(row.module)||row.module==="native_webgl"&&
     ["define_uniform","execute","uniform_float_span","integer_attribute","attribute"].includes(row.name))).map(row=>[row.module,row.name,row.kind]);
 }
@@ -184,6 +184,17 @@ for(const [search,route,menuUnavailable] of cases){
   }else{assert.equal(world.opening_component_missing_count(slot),-1);}
  }
  assert.deepEqual(urls,expected);
+ assert.equal(world.opening_menu_ink_thumb_begin(),1);
+ assert.equal(world.opening_menu_ink_thumb_begin(),0,"nested geometry scopes are rejected");
+ world.opening_menu_ink_thumb(2,900,900,12);
+ world.opening_menu_ink_thumb(0,1,2,-1);
+ world.opening_menu_ink_thumb(1,9.1,18.2,3.3);
+ assert.equal(world.opening_menu_ink_thumb_point(3),0,"partial samples are not published");
+ assert.equal(world.opening_menu_ink_thumb_finish(),2,"only one valid geometry slot");
+ assert.deepEqual([3,4,5].map(world.opening_menu_ink_thumb_point),[9.1,18.2,3.3].map(Math.fround));
+ assert.equal(world.opening_menu_ink_thumb_point(0),0);
+ assert.equal(world.opening_menu_ink_thumb_begin(),1);
+ assert.equal(world.opening_menu_ink_thumb_finish(),0,"next lease clears the prior output");
  assert.equal(world.opening_native_ready(),0,"compiled modules have not been linked and must not enable flight");
  if(route===0)assert.equal(doc.title,"Orbital / Kestrel Station");
  else {
