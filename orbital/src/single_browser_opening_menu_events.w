@@ -89,6 +89,8 @@ unit(i32,i32) event=fn(tag,value){
   };
  };
 };
+bool(i32) owns_receipt=fn(owned_event){receipt>1&&owned_event==receipt};
+bool() registering=fn{reading>1};
 f64(i32) event_number=fn(lane){pointer_facts.number(receipt,lane)};
 i32(i32) event_pointer_type=fn(kind){pointer_facts.pointer_type(receipt,kind)};
 unit(i32) effect=fn(op){

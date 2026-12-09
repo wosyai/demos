@@ -150,6 +150,8 @@ for(const [search,route,menuUnavailable,graphicsUnavailable] of cases){
  const {instance}=await WebAssembly.instantiate(file,{...port.imports,
   wasi_snapshot_preview1:{proc_exit(code){throw Error("Unexpected WASI exit "+code)}}});
  const world=instance.exports;port.attach(world);world.main();
+ assert.equal(world.opening_input_event(0,0,1,0),0,"input cannot be dispatched outside its own registered receipt");
+ assert.equal(world.opening_frame_effect(10,0,0),-1,"opening cannot publish before a real frame and GPU receipt");
  assert.equal(world.opening_event_number(0),-1,"numeric input unavailable outside receipt");
  assert.equal(world.opening_event_pointer_type(0),-1,"pointer kind unavailable outside receipt");
  const browser=port.imports.browser, bogus=browser.object(), number=browser.number(17);
