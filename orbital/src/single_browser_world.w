@@ -319,11 +319,26 @@ i32() opening_commit_initial_session=fn{
   }
  }
 };
-i32() opening_native_ready=fn{
- if(opening_session.state()==2&&opening_initial_phase>=0&&opening_deferred.complete()==1&&opening_lifecycle.available()&&
-  opening_actions.registered()==3&&opening_components.missing_count(3)==0&&opening_components.missing_count(11)==0&&
-  opening_components.initialized(3)>1&&opening_components.initialized(11)>1){1}else{0}
+i32 opening_startup_phase=0;
+bool() opening_startup_inputs=fn{
+ opening_session.state()==2&&opening_initial_phase>=0&&opening_deferred.complete()==1&&opening_lifecycle.available()&&
+ opening_actions.registered()==3&&opening_components.missing_count(3)==0&&opening_components.missing_count(11)==0&&
+ opening_components.initialized(3)>1&&opening_components.initialized(11)>1
 };
+unit() opening_finish_startup=fn{
+ if(opening_startup_phase==0&&opening_startup_inputs()){
+  i32 session=opening_session.flight_exports();
+  if(session>1){
+   # SOURCE: Reentrancy cannot publish input readiness before the real lifecycle finishes.
+   opening_startup_phase=1;
+   io.release(io.call5(session,"flight_lifecycle",io.scalar(1.0),io.scalar(0.0),io.scalar(0.0),io.scalar(0.0),io.scalar(0.0)));
+   io.release(io.call5(session,"flight_lifecycle",io.scalar(2.0),io.scalar(0.0),io.scalar(0.0),io.scalar(0.0),io.scalar(0.0)));
+   io.release(io.call5(session,"flight_lifecycle",io.scalar(3.0),io.scalar(0.0),io.scalar(0.0),io.scalar(0.0),io.scalar(0.0)));
+   opening_startup_phase=2;
+  };
+ };
+};
+i32() opening_native_ready=fn{if(opening_startup_phase==2&&opening_startup_inputs()){1}else{0}};
 f64(f64,i32,f64) frame_input_alpha=fn(v0,v1,v2){opening_deferred.frame_input_alpha(v0,v1,v2)};
 unit(f64,i32,i32,i32) quality_adapt=fn(v0,v1,v2,v3){opening_deferred.quality_adapt(v0,v1,v2,v3);};
 unit(f64) field_begin=fn(v0){opening_deferred.field_begin(v0);};
@@ -369,7 +384,10 @@ i32(i32,f64,f64,f64) opening_lifecycle_document_settings=fn(op,a,b,c){
 i32(i32,f64) opening_lifecycle_document_effect=fn(op,field){opening_dom_effects.perform(op,field)};
 f64(i32,i32) opening_browser_lifecycle_fact=fn(canvas,lane){opening_browser_facts.lifecycle(canvas,lane)};
 i32(i32) opening_browser_frame_fact=fn(lane){opening_browser_facts.frame(lane)};
-i32(i32) opening_install_lifecycle=fn(provider){opening_lifecycle.install(provider)};
+i32(i32) opening_install_lifecycle=fn(provider){
+ i32 accepted=opening_lifecycle.install(provider);
+ if(accepted==1){opening_finish_startup();};accepted
+};
 f64(i32) opening_lifecycle_fact=fn(lane){
  i32 selector=opening_selector.runtime_exports();
  if(selector>1&&lane==2){core.sint_to_float<f64>(opening_selector.current_route())}
@@ -593,7 +611,7 @@ unit(i32,i32) browser_event=fn(event,value){
   if(event==4&&engine.prepared_exports()>1){opening_deferred.attach(0,engine.prepared_exports());opening_link_component_engine();};
  };};};};};};};};};};};};};};};};};};};};};
  };
- if(opening_selector.state()!=0){opening_check_error();};
+ if(opening_selector.state()!=0){opening_check_error();opening_finish_startup();};
 };
 i32(f64,f64,f64) world_sky=fn(yaw,pitch,field){sky.sky_draw(yaw,pitch,field)};
 i32() world_clicks=fn{mouse.clicks()};

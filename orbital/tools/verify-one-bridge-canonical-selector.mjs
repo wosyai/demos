@@ -7,7 +7,10 @@ const site=process.argv[2];
 const preflight=process.argv.includes("--require-complete-imports");
 const missingByComponent=new Map();
 const html=readFileSync(join(site,"index.html"),"utf8");
-for(const id of ["intro","render-quality","launch-settings","pause-settings","start","training","reentry"]){
+for(const id of ["view","wosy-plaque-link","wosy-plaque-summary","wosy-start-action","wosy-controls-action","wosy-boot-announcement",
+ "move-stick","elevation-stick","compact-help","equipment-prompt","objective","help","exercise","flight-speed","desktop-mouse-hint",
+ "pause","menu","render-quality","intro","launch-settings","pause-settings","resume","pause-options","pause-controls","pause-back",
+ "start","training","reentry","pause-suit-audio","coast"]){
  assert.equal(html.split(`id="${id}"`).length,2,`unique authored ${id}`);
 }
 for(const id of ["start","training","reentry"])assert(html.includes(`<button id="${id}" type="button" disabled>`));
@@ -115,6 +118,14 @@ for(const [search,route,menuUnavailable] of cases){
  }
  assert.equal(world.opening_attach_provider(3,bogus),0,"own numeric properties are not callable providers");
  assert.equal(world.opening_attach_provider(3,number),0,"primitives cannot become provider namespaces");
+ for(const name of ["lifecycle_fact","lifecycle_effect","frame_fact","frame_effect"]){
+  const key=new TextEncoder().encode(name);
+  new Uint8Array(world.memory.buffer).set(key,scratch);
+  assert.equal(browser.set(bogus,scratch,key.length,number),1);
+ }
+ assert.equal(world.opening_install_lifecycle(bogus),0,"numeric properties cannot authorize lifecycle startup");
+ assert.equal(world.opening_native_ready(),0);
+
  browser.release(bogus);browser.release(number);
  const input=new Float64Array(world.memory.buffer,scratch,4);
  input.set([0,3.25,0,-7.5]);

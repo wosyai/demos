@@ -1,15 +1,16 @@
 %%start
 std=namespace std "bootstrap.w";
 io=namespace orbital "browser_device.w";
+types=extern wasm "browser" {i32(i32) kind;};
 
 # SOURCE: Transport for the canonical callbacks, not a second Flight Session.
 # OWNERSHIP: Only a complete actual runtime receives imports; no fallback facts.
 i32 provider=0;
 i32(i32) install=fn(candidate){
- if(candidate<=1||provider>1){0}else{
+ if(candidate<=1||provider>1||types.kind(candidate)!=7){0}else{
   i32 lf=io.get(candidate,"lifecycle_fact");i32 le=io.get(candidate,"lifecycle_effect");
   i32 ff=io.get(candidate,"frame_fact");i32 fe=io.get(candidate,"frame_effect");
-  bool complete=lf>1&&le>1&&ff>1&&fe>1;
+  bool complete=types.kind(lf)==9&&types.kind(le)==9&&types.kind(ff)==9&&types.kind(fe)==9;
   io.release(fe);io.release(ff);io.release(le);io.release(lf);
   if(complete){provider=io.retain(candidate);1}else{0}
  }

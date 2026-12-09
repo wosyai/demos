@@ -1,6 +1,7 @@
 """Create a local Orbital package, or a sky-only package without --engine."""
 import argparse
 from hashlib import sha256
+from html.parser import HTMLParser
 from pathlib import Path
 import re
 import shutil
@@ -41,6 +42,48 @@ out.mkdir()
 bridge = root / "platform/browser.mjs"
 opening_entry = ""
 opening_settings = ""
+opening_roles = ""
+def authored_roles(source, ids):
+    starts = [0]
+    for line in source.splitlines(keepends=True):
+        starts.append(starts[-1] + len(line))
+    chosen = set(ids)
+    fragments = {}
+    void = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+
+    class Roles(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=False)
+            self.stack = []
+
+        def source_offset(self):
+            line, column = self.getpos()
+            return starts[line - 1] + column
+
+        def handle_starttag(self, tag, attrs):
+            name = dict(attrs).get("id")
+            start = self.source_offset()
+            if tag not in void:
+                self.stack.append((tag, name, start))
+            elif name in chosen:
+                self.save(name, start, start + len(self.get_starttag_text()))
+
+        def handle_endtag(self, tag):
+            if self.stack and self.stack[-1][0] == tag:
+                _, name, start = self.stack.pop()
+                if name in chosen:
+                    self.save(name, start, source.index(">", self.source_offset()) + 1)
+
+        def save(self, name, start, end):
+            if name in fragments:
+                raise ValueError(f"Duplicate authored opening role: {name}")
+            fragments[name] = source[start:end]
+
+    Roles().feed(source)
+    if fragments.keys() != chosen:
+        raise ValueError(f"Absent authored opening roles: {sorted(chosen - fragments.keys())}")
+    return "\n".join(fragments[name] for name in ids)
+
 def stage_opening_wasm(path, stem):
     executable = path.read_bytes()
     if not executable.startswith(b"\x00asm\x01\x00\x00\x00"):
@@ -74,8 +117,13 @@ if args.opening_selector:
 <div id="launch-settings"><label for="render-quality">Resolution
 <select id="render-quality"><option value="auto">Auto</option><option value="full">Full detail</option></select>
 </label></div>
-</section>
-<div id="pause-settings"></div>"""
+</section>"""
+    authored_index = (root / "index.html").read_text(encoding="utf-8")
+    opening_roles = authored_roles(authored_index, ("wosy-plaque-link", "wosy-plaque-summary",
+        "wosy-start-action", "wosy-controls-action", "wosy-boot-announcement", "touch-controls",
+        "compact-help", "equipment-prompt", "exercise", "help", "desktop-mouse-hint", "menu", "pause", "coast"))
+    if not args.engine:
+        opening_roles += authored_roles(authored_index, ("objective", "flight-speed"))
 
 shutil.copyfile(bridge, out / "browser.mjs")
 shutil.copyfile(args.wasm, out / "main.wasm")
@@ -142,7 +190,17 @@ style = """<meta name="viewport" content="width=device-width, initial-scale=1, v
  #sound-toggle,#flight-context,#flight-push,#flight-undock{pointer-events:auto;font:inherit;color:inherit;background:#174052;border:1px solid #4790a3;border-radius:.25rem;cursor:pointer}
  aside{position:absolute;bottom:1rem;left:1rem;max-width:calc(100% - 3rem);display:flex;flex-wrap:wrap;gap:.35rem 1rem;
  padding:.65rem 1rem;background:#071722e8;border:1px solid #4790a3;border-radius:.5rem;pointer-events:none}
-</style>""" if args.engine else ""
+ [hidden]{display:none!important}
+ #touch-controls{pointer-events:none}
+ #touch-controls .thumb-zone{position:absolute;bottom:max(1rem,env(safe-area-inset-bottom));
+  display:grid;place-items:center;width:4.75rem;height:4.75rem;pointer-events:auto;touch-action:none;
+  border:1px solid #54c5d9;border-radius:50%;background:#071722b3}
+ #move-stick{left:max(1rem,env(safe-area-inset-left))}
+ #elevation-stick{right:max(1rem,env(safe-area-inset-right))}
+ #menu{position:absolute;top:1rem;right:1rem}
+ #pause{background:#071722;color:#d5f9ff;border:1px solid #4790a3}
+ #pause:not([open]){display:none}
+</style>""" if args.engine or args.opening_selector else ""
 telemetry = """<i id="world-waypoint" aria-hidden="true" hidden></i>
 <section class="mission" aria-label="Flight objective">
  <div id="early-flight">
@@ -173,7 +231,7 @@ telemetry = """<i id="world-waypoint" aria-hidden="true" hidden></i>
 <section id="opening-status"><p id="wosy-entry-kicker"></p><h1 id="wosy-entry-title"></h1>
 <p id="wosy-entry-description"></p><p id="wosy-opening-status" role="status"></p><p id="error" role="alert"></p></section>
 <canvas id="view" width="384" height="720" aria-label="Procedural Orbital sky"></canvas>
-""" + opening_settings + telemetry + """
+""" + opening_settings + opening_roles + telemetry + """
 </main>
 <script type="module" src="./browser.mjs" data-wasm="./main.wasm"></script>
 """, encoding="utf-8")
