@@ -96,7 +96,7 @@ i32(FlightInput,i32,i32,i32) mission=fn(state,slot,operation,event){
 };
 # SOURCE: The only free-look path here is a real touch receipt on the game canvas.
 # SOURCE: Mouse and lock-transition paths are not supplied by this handler.
-i32(FlightInput,i32,i32,i32,i32) canvas_touch=fn(state,canvas,slot,operation,event){
+i32(FlightInput,i32,i32,i32,i32,bool) canvas_touch=fn(state,canvas,slot,operation,event,local_roster){
  if(state.pointer_policy<=1||canvas<=1||event<=1||browser.pointer_type(event,0)!=1){0}else{
   i32 target=io.get(event,"currentTarget");
   i32 trusted=io.get(event,"isTrusted");
@@ -105,11 +105,14 @@ i32(FlightInput,i32,i32,i32,i32) canvas_touch=fn(state,canvas,slot,operation,eve
   io.release(same);io.release(trusted);io.release(target);
   if(!permitted){0}else{
    if(slot==1&&operation==0){
+    if(local_roster){io.release(io.call3(state.pointer_policy,"pointer_observe_roster",io.scalar(1.0),io.scalar(state.active),io.scalar(1.0)));};
     io.release(io.call4(state.pointer_policy,"pointer_observe_press",io.scalar(state.active),io.scalar(state.playing),io.scalar(0.0),io.scalar(0.0)));1
    }else{if(slot==2&&operation==0){
     io.release(io.call1(state.pointer_policy,"pointer_observe_move",io.scalar(state.phase)));1
    }else{if(slot==3&&(operation==0||operation==1)){
-    io.release(io.call1(state.pointer_policy,"pointer_observe_release",io.scalar(core.sint_to_float<f64>(operation))));1
+    if(local_roster){io.release(io.call3(state.pointer_policy,"pointer_observe_roster",io.scalar(0.0),io.scalar(0.0),io.scalar(0.0)));};
+    io.release(io.call1(state.pointer_policy,"pointer_observe_release",io.scalar(core.sint_to_float<f64>(operation))));
+    1
    }else{0}}}
   }
  }

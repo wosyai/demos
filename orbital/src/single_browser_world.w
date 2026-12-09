@@ -447,7 +447,7 @@ i32(i32,i32,i32,i32) opening_input_event=fn(group,slot,op,seen_event){
    opening_components.initialized(7),opening_components.initialized(1),engine.prepared_exports());
   if(group==0){input_router.keyboard(state,slot,core.sint_to_float<f64>(op),seen_event)}
   else{if((group==1||group==4)&&slot==0){input_router.wheel(state,sky.sky_canvas())}
-  else{if((group==1||group==4)&&slot>=1&&slot<=3){input_router.canvas_touch(state,sky.sky_canvas(),slot,op,seen_event)}
+  else{if((group==1||group==4)&&slot>=1&&slot<=3){input_router.canvas_touch(state,sky.sky_canvas(),slot,op,seen_event,group==4)}
   else{if((group==1||group==4)&&(slot==6||slot==7)){input_router.thumb(state,slot,op)}
   else{if(group==2){input_router.lifecycle(state,slot,op,seen_event)}
   else{if(group==3){input_router.mission(state,slot,op,seen_event)}else{0}}}}}}
