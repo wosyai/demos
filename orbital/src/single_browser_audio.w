@@ -64,7 +64,7 @@ unit(i32,i32,i32,i32) preference_write=fn(a,b,c,d){
 unit(i32,i32) switch_apply=fn(disabled,ready){
  io.release(io.call5(synth,"audio_output",io.scalar(0.0),io.scalar(core.sint_to_float<f64>(disabled)),io.scalar(0.0),io.scalar(0.0),io.scalar(0.0)));
  native.level(if(disabled!=0){0.0}else{0.65});
- if(disabled!=0){voices.stop_loop();};
+ if(disabled!=0){voices.silence();};
  if(sound_button>1){
   i32 attribute=io.string("aria-pressed");i32 yes=io.string(if(ready!=0){"true"}else{"false"});
   io.release(io.call2(sound_button,"setAttribute",io.handle(attribute),io.handle(yes)));
@@ -174,6 +174,21 @@ unit(i32,i32) event=fn(callback,value){
    io.release(io.call0(synth,"audio_haptic_kind"));
   }else{if(callback==189){state=-1;};};};};};
  };};};};
+};
+i32 last_gate=-1;
+i32() status=fn{state};
+i32(i32) set_active=fn(next){
+ if(state!=2||(next!=0&&next!=1)){0}else{
+  if(last_gate!=next){
+   i32 receipt=io.call5(synth,"audio_output",io.scalar(1.0),io.scalar(core.sint_to_float<f64>(next)),io.scalar(0.0),io.scalar(0.0),io.scalar(0.0));
+   bool mute=io.numeric(receipt)!=0.0;io.release(receipt);
+   if(mute){voices.silence();};last_gate=next;
+  };
+  1
+ }
+};
+i32() reset=fn{
+ if(state!=2){0}else{io.release(io.call0(synth,"audio_reset"));voices.silence();1}
 };
 unit() sample=fn{if(state==2){io.release(io.call0(synth,"audio_sample_orbital"));};};
 %%end

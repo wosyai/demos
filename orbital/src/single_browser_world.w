@@ -397,7 +397,7 @@ i32(i32) opening_menu_surface_attach_motion=fn(provider){opening_menu_surface.at
 f64(i32,i32) opening_menu_surface_motion_field=fn(stick,lane){opening_menu_surface.motion_field(stick,lane)};
 i32 opening_startup_phase=0;
 bool() opening_startup_inputs=fn{
- opening_session.state()==2&&opening_initial_phase>=0&&opening_renderer_live&&world_ready()==2&&
+ opening_session.state()==2&&opening_initial_phase>=0&&opening_renderer_live&&world_ready()==2&&audio.status()==2&&
  opening_deferred.complete()==1&&opening_lifecycle.available()&&
  opening_actions.registered()==3&&opening_menu_surface.has_motion()&&opening_menu_events.ready()&&opening_components.missing_count(3)==0&&opening_components.missing_count(11)==0&&
  opening_components.initialized(3)>1&&opening_components.initialized(11)>1&&opening_components.initialized(7)>1&&opening_components.initialized(1)>1&&opening_menu_events.mission_ready()
@@ -526,11 +526,15 @@ f64(i32) opening_lifecycle_fact=fn(lane){
 unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
  if(op==22||op==36||op==48||op==51){
   if(opening_lifecycle_document_settings(op,a,b,c)!=1){probe_exit(87);};
+ }else{if(op==3){
+  if(audio.reset()!=1){probe_exit(87);};
+ }else{if(op==39||op==43){
+  if(audio.set_active(if(op==39&&a!=0.0){1}else{0})!=1){probe_exit(87);};
  }else{if(op==17){
   if(opening_phase.reflect(opening_session.flight_exports(),opening_components.initialized(3))!=1){probe_exit(87);};
  }else{if(op==13||op==19||op==21||op==25||op==30||op==47||op==49){
   if(opening_dom_effects.perform(op,a)!=1){probe_exit(87);};
- }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};};};
+ }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};};};};};
 };
 i32(i32) opening_frame_fact=fn(lane){
  if(opening_selector.runtime_exports()>1&&(lane==1||lane==6)){opening_browser_facts.frame(lane)}
@@ -549,14 +553,16 @@ f64(i32,f64,f64) opening_frame_effect=fn(op,a,b){
    opening_frame_drawn=draw_world(opening_frame_time,a)==1;
    if(opening_frame_drawn){1.0}else{0.0}
   }else{if(op==9){presented_gpu_receipt()}
-  else{if(op==2){
+  else{if(op==1){
+   if(audio.set_active(if(a!=0.0){1}else{0})==1){0.0}else{-1.0}
+  }else{if(op==2){
    if(a>=0.0&&a-a==0.0){field_begin(a);0.0}else{-1.0}
   }else{if(op==6){
    if(a>=0.0&&a<=3.0&&b>=0.0&&b-b==0.0){
     i32 motion=frame_camera_step(core.float_to_sint_trunc<i32>(a),b,opening_browser_facts.reduced_camera_motion());
     core.sint_to_float<f64>(motion)
    }else{-1.0}
-  }else{opening_lifecycle.frame_effect(op,a,b)}}}}
+  }else{opening_lifecycle.frame_effect(op,a,b)}}}}}
  }else{opening_lifecycle.frame_effect(op,a,b)}}
 };
 i32() opening_session_fetch_state=fn{opening_session_fetch.state()};
@@ -687,7 +693,10 @@ unit(bool) setup_world=fn(pinned){
   labels.start();
   actions.start();
   marker.start();
-  if(pinned){opening_renderer_live=engine.activate_prepared(surface)==1;}
+  if(pinned){
+   opening_renderer_live=engine.activate_prepared(surface)==1;
+   if(opening_renderer_live){audio.start(engine.engine_exports());};
+  }
   else{engine.browser_start();};
   start_frames();
  };
@@ -777,7 +786,8 @@ unit() opening_check_error=fn{
  else{if(opening_components.status(11)<0){5}
  else{if(opening_components.status(7)<0){6}
  else{if(opening_renderer_attempted&&world_ready()<0){7}
- else{if(opening_renderer_live&&apollo.status()<0){8}else{0}}}}}}}};
+ else{if(opening_renderer_live&&apollo.status()<0){8}
+ else{if(opening_renderer_live&&audio.status()<0){9}else{0}}}}}}}}};
  if(reason!=0){opening_document.fail_opening(opening_selector.runtime_exports(),opening_selector.current_route(),reason);};
 };
 unit(i32,i32) browser_event=fn(event,value){
@@ -810,7 +820,11 @@ unit(i32,i32) browser_event=fn(event,value){
  else{if(event>=400&&event<496){opening_events.event(event,value);}
  else{if(event==555){opening_menu_timer.event(value);}
  else{if(event>=560&&event<=565){opening_menu_document.click_event(event,value,opening_session.flight_exports(),opening_native_ready()==1);}
- else{if(event>=540&&event<=542){opening_actions.event(event,value,opening_session.flight_exports(),opening_native_ready()==1);}
+ else{if(event>=540&&event<=542){
+  bool ready=opening_native_ready()==1;
+  if(ready){audio.activate(value);};
+  opening_actions.event(event,value,opening_session.flight_exports(),ready);
+ }
  else{if((event>=528&&event<=531)||event==536||event==537||event==548||event==549){opening_component_instance(event,value);}
  else{if((event>=520&&event<=527)||(event>=532&&event<=535)||(event>=544&&event<=547)){opening_components.event(event,value);opening_link_component_engine();}
  else{if(event>=510&&event<=513){

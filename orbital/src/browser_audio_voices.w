@@ -51,4 +51,18 @@ unit(f64) loop_gain=fn(volume){
 unit() stop_loop=fn{
  if(looping()){io.release(io.call0(sustained.source,"stop"));device.release(&!sustained);};
 };
+# OWNERSHIP: An exercise transition retires the real Web Audio sources, not
+# OWNERSHIP: merely their WOSY counters. Remove the ended listener first.
+unit(u64) retire=fn(slot){
+ if(slot<5){
+  if(sounds[slot].source>1){
+   io.stop_listening(sounds[slot].source,"ended",subscriptions[slot]);
+   subscriptions[slot]=0;
+   io.release(io.call0(sounds[slot].source,"stop"));
+   device.release(&!sounds[slot]);active=active-1;
+  };
+  retire(slot+1);
+ };
+};
+unit() silence=fn{stop_loop();retire(0);};
 %%end
