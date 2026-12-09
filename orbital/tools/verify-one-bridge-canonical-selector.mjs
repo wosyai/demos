@@ -53,7 +53,10 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
  for(const role of ["launch-settings","pause-settings"])elements.set(role,{append(value){
   assert.equal(value,label);destinations.push(role);
  }});
- for(const role of ["start","training","reentry"])elements.set(role,{disabled:true});
+ const exerciseNames=["start","training","reentry"], clicks=new Map();
+ for(const role of exerciseNames)elements.set(role,{disabled:true,addEventListener(name,fn){
+  assert.equal(name,"click");assert(!clicks.has(role));clicks.set(role,fn);
+ },removeEventListener(name,fn){assert.equal(name,"click");assert.equal(clicks.get(role),fn);clicks.delete(role);}});
  for(const [,id,resource] of components)elements.set(id,{getAttribute(name){assert.equal(name,"data-wosy-resource");return resource;}});
  elements.set("view",{clientWidth:392, clientHeight:821});
  const doc={URL:href,title:"Initial",hidden:false,documentElement:node(),getElementById(id){return elements.get(id)??null;},
@@ -94,10 +97,11 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
  assert.deepEqual(destinations,["pause-settings","launch-settings"]);
  assert.equal(settings(36,25,26,26),0);
  assert.equal(elements.get("training").disabled,true);
+ const reentry=elements.get("reentry");
  elements.delete("reentry");
  assert.equal(settings(36,25,26,27),0);
  assert.equal(elements.get("training").disabled,true);
- elements.set("reentry",{disabled:true});
+ elements.set("reentry",reentry);
  assert.equal(settings(36,25,26,27),1);
  world.opening_lifecycle_effect(51,25,26,27,0);
  world.opening_lifecycle_effect(22,20,0,0,0);
@@ -111,6 +115,14 @@ for(const [search,route] of [["?entry=orbital",0],["",1]]){
  for(let i=0;i<200&&world.opening_session_state()!==2&&world.opening_session_state()>=0;i++)
   await new Promise(resolve=>setImmediate(resolve));
  assert.equal(world.opening_session_state(),2,search);
+ assert.equal(world.opening_exercise_actions(),3);
+ assert.deepEqual([...clicks.keys()],exerciseNames);
+ for(const role of exerciseNames){
+  elements.get(role).disabled=false;
+  clicks.get(role)({isTrusted:true,pointerType:"touch"});
+  elements.get(role).disabled=true;
+ }
+ assert.equal(world.opening_native_ready(),0,"a pre-ready exercise click cannot dispatch");
  assert.equal(world.opening_selected_options()&1,route);
  assert.equal(world.opening_trace_begin(),1,"the real session memory supplied the trace provider");
  assert.equal(world.opening_deferred_complete(),0);

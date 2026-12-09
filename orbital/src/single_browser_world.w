@@ -26,6 +26,8 @@ opening_session=namespace orbital "single_browser_session_boot.w";
 opening_selector=namespace orbital "single_browser_selector_boot.w";
 opening_session_fetch=namespace orbital "single_browser_session_fetch.w";
 opening_components=namespace orbital "single_browser_opening_components.w";
+opening_actions=namespace orbital "single_browser_opening_actions.w";
+i32() opening_exercise_actions=fn{opening_actions.registered()};
 opening_menu_text=namespace orbital "single_browser_opening_menu_text.w";
 i32(i32) opening_menu_text_begin=fn(menu){opening_menu_text.begin(menu)};
 unit(i32,i32,i32,i32) opening_menu_text_piece=fn(slot,part,address,count){opening_menu_text.piece(slot,part,address,count);};
@@ -80,7 +82,7 @@ i32() opening_preload_engine=fn{
  }
 };
 i32() opening_native_ready=fn{
- if(opening_session.state()==2&&opening_deferred.complete()==1&&opening_lifecycle.available()){1}else{0}
+ if(opening_session.state()==2&&opening_deferred.complete()==1&&opening_lifecycle.available()&&opening_actions.registered()==3){1}else{0}
 };
 f64(f64,i32,f64) frame_input_alpha=fn(v0,v1,v2){opening_deferred.frame_input_alpha(v0,v1,v2)};
 unit(f64,i32,i32,i32) quality_adapt=fn(v0,v1,v2,v3){opening_deferred.quality_adapt(v0,v1,v2,v3);};
@@ -320,10 +322,12 @@ unit(i32,i32) browser_event=fn(event,value){
    opening_bind_trace_provider();opening_preload_engine();
    i32 selector=opening_selector.runtime_exports();i32 route=opening_selector.current_route();
    opening_components.start(selector,route,0);opening_components.start(selector,route,1);
+   opening_actions.start(selector);
   };
  }
  else{if(event>=323&&event<=328){opening_selector.event(event,value);}
  else{if(event>=400&&event<496){opening_events.event(event,value);}
+ else{if(event>=540&&event<=542){opening_actions.event(event,value,opening_session.flight_exports(),opening_native_ready()==1);}
  else{if(event>=520&&event<=527){opening_components.event(event,value);opening_link_component_engine();}
  else{if(event>=510&&event<=513){
   opening_session_fetch.event(event,value);
@@ -333,7 +337,7 @@ unit(i32,i32) browser_event=fn(event,value){
   if(event==70){audio.activate(value);};
   engine.browser_event(event,value);
   if(event==4&&engine.prepared_exports()>1){opening_deferred.attach(0,engine.prepared_exports());opening_link_component_engine();};
- };};};};};};};};};};};};};};};};};
+ };};};};};};};};};};};};};};};};};};
  };
 };
 i32(f64,f64,f64) world_sky=fn(yaw,pitch,field){sky.sky_draw(yaw,pitch,field)};
