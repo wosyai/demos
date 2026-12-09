@@ -34,20 +34,23 @@ def verify(package, tools):
     game_engine = package / "orbital-engine.wasm"
     document = (package / "index.html").read_text(encoding="utf-8")
     pinned = re.search(r'<meta id="wasm/engine\.wasm" data-wosy-resource="\./(opening-engine\.[0-9a-f]{16}\.wasm)">', document)
-    if pinned is not None and files[pinned[1]]["sha256"] != files[game_engine.name]["sha256"]:
+    if pinned is None:
+        raise ValueError("Missing authored opening engine content pin")
+    if pinned[1] not in files or files[pinned[1]]["sha256"] != files[game_engine.name]["sha256"]:
         raise ValueError("Opening and Orbital gameplay tests must run the same engine bytes")
+    pointer = re.search(r'<meta id="wasm/pointer\.wasm" data-wosy-resource="\./(opening-pointer\.[0-9a-f]{16}\.wasm)">', document)
+    if pointer is None:
+        raise ValueError("Missing authored opening pointer content pin")
+    name = pointer[1]
+    if name not in files or name != f"opening-pointer.{files[name]['sha256'][:16]}.wasm":
+        raise ValueError("Packaged pointer does not match the authored content pin")
     subprocess.run(["node", str(tools / "verify-single-browser-world.mjs"), str(package),
                     "--power", "--limb-physics", "--apollo"], check=True)
     for prop in ("12", "7"):
         subprocess.run(["node", str(tools / "verify-field-interaction.mjs"), str(game_engine), prop],
                        check=True)
-    pointer = re.search(r'<meta id="wasm/pointer\.wasm" data-wosy-resource="\./(opening-pointer\.[0-9a-f]{16}\.wasm)">', document)
-    if pointer is not None:
-        name = pointer[1]
-        if name != f"opening-pointer.{files[name]['sha256'][:16]}.wasm":
-            raise ValueError("Packaged pointer does not match the authored content pin")
-        subprocess.run(["node", str(tools / "verify-mobile-thrust-policy.mjs"),
-                        str(game_engine), str(package / name)], check=True)
+    subprocess.run(["node", str(tools / "verify-mobile-thrust-policy.mjs"),
+                    str(game_engine), str(package / name)], check=True)
     for control in ([], ["--closed-control"]):
         subprocess.run(["node", str(tools / "verify-kestrel-hatch.mjs"), str(game_engine),
                         "--physical-hatch-push", "--verify-leg-ik", *control], check=True)
