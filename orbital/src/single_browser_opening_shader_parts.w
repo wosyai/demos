@@ -26,6 +26,7 @@ i32[256] results=[
  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 ];
 i32 rows=0;
+i32 template=0;
 i32 parts=0;
 bool failed=false;
 i32(i32,i32) register=fn(slot,input){
@@ -50,20 +51,81 @@ unit(i32) append_value=fn(value){
  };
 };
 unit(i32) append=fn(id){append_value(source(id));};
+unit(i32) start_template=fn(id){
+ start();
+ if(!failed&&template<=1){
+  i32 input=source(id);
+  if(input<=1){failed=true;}else{
+   i32 strings=io.root(25);
+   if(strings>1){template=io.construct1(strings,io.handle(input));}else{failed=true;};
+   io.release(strings);
+  };
+ }else{failed=true;};
+};
 unit() append_empty=fn{
  i32 empty=io.string("");append_value(empty);io.release(empty);
+};
+unit(i32,i32,i32) append_slice=fn(output,from,to){
+ i32 slice=io.call2(template,"slice",io.scalar(core.sint_to_float<f64>(from)),io.scalar(core.sint_to_float<f64>(to)));
+ io.release(io.call1(output,"push",io.handle(slice)));io.release(slice);
+};
+i32(i32,i32,i32) find=fn(needle,cursor_at,limit){
+ i32 raw=io.call2(template,"indexOf",io.handle(needle),io.scalar(core.sint_to_float<f64>(cursor_at)));
+ f64 index=io.numeric(raw);io.release(raw);
+ if(index>=0.0&&index<=core.sint_to_float<f64>(limit)){core.float_to_sint_trunc<i32>(index)}else{-1}
+};
+i32(i32,i32,i32,i32) slot_at=fn(cursor_at,last,read,digits){
+ if(cursor_at==last){read}else{
+  if(cursor_at>last||digits>=3){-1}else{
+   i32 raw=io.call1(template,"charCodeAt",io.scalar(core.sint_to_float<f64>(cursor_at)));
+   f64 code=io.numeric(raw);io.release(raw);
+   if(code<48.0||code>57.0){-1}else{slot_at(cursor_at+1,last,read*10+core.float_to_sint_trunc<i32>(code)-48,digits+1)}
+  }
+ }
+};
+bool(i32,i32,i32,i32,i32,i32) substitute=fn(output,open,close,cursor,limit,holes){
+ i32 left=find(open,cursor,limit);
+ if(left<0){append_slice(output,cursor,limit);true}else{
+  if(holes>=64){false}else{
+   i32 right=find(close,left+3,limit);
+   i32 slot=if(right>left+3){slot_at(left+3,right,0,0)}else{-1};
+   if(slot<0||slot>=parts){false}else{
+    i32 arg=io.call1(rows,"at",io.scalar(core.sint_to_float<f64>(slot+1)));
+    append_slice(output,cursor,left);io.release(io.call1(output,"push",io.handle(arg)));io.release(arg);
+    substitute(output,open,close,right+2,limit,holes+1)
+   }
+  }
+ }
+};
+i32(i32) compose=fn(id){
+ if(rows<=1){0}else{
+  i32 accepted=0;
+  if(!failed&&template>1&&id>=0&&id<256&&results[core.int_extend<u64>(id)]<=1){
+   i32 extent=io.get(template,"length");f64 count=io.numeric(extent);io.release(extent);
+   if(count>=0.0&&count<=65536.0){
+    i32 empty=io.string("");i32 out=io.list1(io.handle(empty));
+    i32 open=io.string("{{@");i32 close=io.string("}}");
+    if(substitute(out,open,close,0,core.float_to_sint_trunc<i32>(count),0)){
+     results[core.int_extend<u64>(id)]=io.call1(out,"join",io.handle(empty));
+     accepted=1;
+    };
+    io.release(close);io.release(open);io.release(out);io.release(empty);
+   };
+  };
+  io.release(template);io.release(rows);template=0;rows=0;parts=0;failed=false;accepted
+ }
 };
 i32(i32) finish=fn(id){
  if(rows<=1){0}else{
   i32 accepted=0;
-  if(!failed&&id>=0&&id<256){
+  if(!failed&&template<=1&&id>=0&&id<256){
    u64 lane=core.int_extend<u64>(id);
    if(results[lane]<=1){
     i32 gap=io.string("");i32 composed=io.call1(rows,"join",io.handle(gap));io.release(gap);
     if(composed>1){results[lane]=composed;accepted=1;}else{io.release(composed);};
    };
   };
-  io.release(rows);rows=0;parts=0;failed=false;accepted
+  io.release(template);io.release(rows);template=0;rows=0;parts=0;failed=false;accepted
  }
 };
 i32(i32) take=fn(id){
@@ -79,6 +141,6 @@ unit(u64) clear_slots=fn(slot){
  };
 };
 unit() clear=fn{
- io.release(rows);rows=0;parts=0;failed=false;clear_slots(0);
+ io.release(template);io.release(rows);template=0;rows=0;parts=0;failed=false;clear_slots(0);
 };
 %%end

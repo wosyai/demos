@@ -18,7 +18,7 @@ export function browserPort(api=globalThis){
  const surface=new Proxy(Object.create(null),{get:(_,key)=>facts.has(key)?api[key]:methods.has(key)?api[key].bind(api):undefined});
  const roots=["document",surface,"performance","history","navigator","URL","AudioContext","Image",
   api.createImageBitmap?.bind(api),"Event","CustomEvent","Blob","AbortSignal","crypto","localStorage","sessionStorage",
-  (url,options)=>api.fetch(sameOrigin(url,base),options),"WebAssembly",null,"DataView","Uint8Array","TextDecoder","JSON","Float32Array","Uint16Array"];
+  (url,options)=>api.fetch(sameOrigin(url,base),options),"WebAssembly",null,"DataView","Uint8Array","TextDecoder","JSON","Float32Array","Uint16Array","String"];
  const keep=value=>{
   const basic=values.indexOf(value);
   if(basic>=0)return basic;
