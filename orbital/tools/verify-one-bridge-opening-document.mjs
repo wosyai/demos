@@ -3,11 +3,15 @@ import {readFileSync} from "node:fs";
 import {browserPort} from "../platform/browser.mjs";
 const href="https://example.test/orbital/";
 const memory=new WebAssembly.Memory({initial:1});
-const node={textContent:""};
-const document={URL:href,memory,title:"Initial",opening_native_request(){return 0},opening_resource_count(){return 0},
+function attributes(){
+ const values=new Map();
+ return {values,setAttribute(key,value){values.set(key,value);},removeAttribute(key){values.delete(key);},getAttribute(key){return values.get(key)??null;}};
+}
+const node={textContent:"",...attributes()}, root=attributes();
+const document={URL:href,memory,documentElement:root,title:"Initial",opening_native_request(){return 0},opening_resource_count(){return 0},
  getElementById(key){return key==="status"?node:null}};
 const coarse={matches:true}, motion={matches:false};
-const box=browserPort({document,location:{href},URL,fetch,WebAssembly,TextDecoder,
+const box=browserPort({document,location:{href},URL,fetch,WebAssembly,String,TextDecoder,
  matchMedia(query){return {"(pointer:coarse)":coarse,"(prefers-reduced-motion: reduce)":motion}[query]}});
 const file=readFileSync(process.argv[2]??".wosy/artifacts/single_browser_world/dev/main/main");
 const {instance}=await WebAssembly.instantiate(file,{...box.imports,
@@ -32,5 +36,18 @@ assert.equal(world.opening_media_matches(2),0);
 motion.matches=true;
 assert.equal(world.opening_media_matches(2),1);
 assert.equal(world.opening_media_matches(8),0);
+const name=put(300,"wosy-opening"), value=put(350,"loading");
+world.opening_write_data(300,name,350,value);
+assert.equal(root.values.get("data-wosy-opening"),"loading");
+assert.equal(world.opening_data_equals(300,name,350,value),1);
+assert.equal(world.opening_data_equals(300,name,350,4),0);
+world.opening_erase_data(300,name);
+assert.equal(root.values.size,0);
+world.opening_write_data(400,put(400,"x> onclick"),350,value);
+assert.equal(root.values.size,0);
+world.opening_set_aria(16,6,415,put(415,"label"),450,put(450,"Abrir"));
+assert.equal(node.values.get("aria-label"),"Abrir");
+world.opening_set_aria(16,6,470,put(470,"bad1"),450,5);
+assert.equal(node.values.size,1);
 abi.release(owner);
 console.log("PASS WOSY opening document uses inert text, bounded source spans, and live browser media facts");

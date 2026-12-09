@@ -68,4 +68,61 @@ i32(i32) media_matches=fn(slot){
   i32 active=if(matches==3){1}else{0};io.release(matches);active
  }
 };
+i32(i32) box_string=fn(input){
+ i32 class=io.root(25);i32 out=if(class>1&&input>1){io.construct1(class,io.handle(input))}else{0};
+ io.release(class);out
+};
+bool(i32,i32,i32,bool) valid_attr=fn(box,lane,extent,aria){
+ if(lane==extent){true}else{
+  i32 raw=io.call1(box,"charCodeAt",io.scalar(core.sint_to_float<f64>(lane)));
+  f64 code=io.numeric(raw);io.release(raw);
+  ((code>=97.0&&code<=122.0)||(lane>0&&(code==45.0||(!aria&&code>=48.0&&code<=57.0))))&&valid_attr(box,lane+1,extent,aria)
+ }
+};
+i32(i32,i32,bool) attribute=fn(address,count,aria){
+ if(count<1||count>128){0}else{
+  i32 key=read(address,count,128);i32 node=box_string(key);
+  i32 size=if(node>1){io.get(node,"length")}else{0};
+  bool valid=node>1&&io.numeric(size)==core.sint_to_float<f64>(count)&&valid_attr(node,0,count,aria);
+  i32 prefix=if(valid){io.string(if(aria){"aria-"}else{"data-"})}else{0};
+  i32 box=box_string(prefix);
+  i32 joined=if(box>1){io.call1(box,"concat",io.handle(key))}else{0};
+  io.release(box);io.release(prefix);io.release(size);io.release(node);io.release(key);joined
+ }
+};
+i32() document_root=fn{
+ i32 doc=io.root(0);i32 root=io.get(doc,"documentElement");io.release(doc);root
+};
+unit(i32,i32,i32,i32) write_data=fn(address,count,data,data_count){
+ i32 key=attribute(address,count,false);i32 value=read(data,data_count,16384);
+ if(key>1&&value>1){
+  i32 root=document_root();
+  if(root>1){io.release(io.call2(root,"setAttribute",io.handle(key),io.handle(value)));};io.release(root);
+ };
+ io.release(value);io.release(key);
+};
+unit(i32,i32) erase_data=fn(address,count){
+ i32 key=attribute(address,count,false);
+ if(key>1){
+  i32 root=document_root();
+  if(root>1){io.release(io.call1(root,"removeAttribute",io.handle(key)));};io.release(root);
+ };
+ io.release(key);
+};
+i32(i32,i32,i32,i32) data_equals=fn(address,count,data,data_count){
+ i32 key=attribute(address,count,false);i32 value=read(data,data_count,16384);
+ i32 root=document_root();
+ i32 current=if(key>1&&root>1){io.call1(root,"getAttribute",io.handle(key))}else{0};
+ i32 box=box_string(current);
+ i32 index=if(box>1&&value>1){io.call1(box,"indexOf",io.handle(value))}else{0};
+ bool matches=index>1&&io.numeric(index)==0.0&&current>1&&io.utf8_length(current)==data_count;
+ io.release(index);io.release(box);io.release(current);io.release(root);io.release(value);io.release(key);
+ if(matches){1}else{0}
+};
+unit(i32,i32,i32,i32,i32,i32) set_aria=fn(target,size,address,count,data,data_count){
+ i32 node=element(target,size);
+ i32 key=attribute(address,count,true);i32 value=read(data,data_count,16384);
+ if(node>1&&key>1&&value>1){io.release(io.call2(node,"setAttribute",io.handle(key),io.handle(value)));};
+ io.release(value);io.release(key);io.release(node);
+};
 %%end
