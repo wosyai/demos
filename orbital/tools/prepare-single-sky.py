@@ -31,11 +31,14 @@ parser.add_argument("--opening-pointer", type=Path)
 parser.add_argument("--opening-mission", type=Path)
 parser.add_argument("--opening-warning", type=Path)
 parser.add_argument("--opening-flight-hud", type=Path)
+parser.add_argument("--opening-drift", type=Path)
 args = parser.parse_args()
 if bool(args.opening_selector) != bool(args.flight_session):
     parser.error("the canonical opening selector and Flight Session must be provided together")
 if bool(args.opening_menu) != bool(args.opening_relay) or (args.opening_menu and not args.opening_selector):
     parser.error("--opening-menu and --opening-relay must be provided together with canonical opening")
+if args.opening_drift and not args.opening_flight_hud:
+    parser.error("--opening-drift requires the pinned flight HUD")
 if args.opening_flight_hud and not args.opening_warning:
     parser.error("--opening-flight-hud requires the pinned mission warning")
 if args.opening_warning and not args.opening_mission:
@@ -143,6 +146,23 @@ if args.opening_selector:
     if args.opening_flight_hud:
         pins["wasm/flight_hud.wasm"] = stage_opening_wasm(args.opening_flight_hud, "opening-flight-hud")
         modules.append("wasm/flight_hud.wasm")
+    if args.opening_drift:
+        pins["wasm/drift.wasm"] = stage_opening_wasm(args.opening_drift, "opening-drift")
+        modules.append("wasm/drift.wasm")
+        for kind in ("vertex", "fragment"):
+            ordinal = 1 if kind == "vertex" else 2
+            key = f"web/shaders/drift-projection-{kind}-{ordinal}.glsl"
+            source = (root / key).read_text(encoding="utf-8")
+            if kind == "vertex":
+                if source.count("{{@0}}") != 1:
+                    raise ValueError("authored drift vertex needs its original camera section")
+                source = source.replace("{{@0}}", (root / "web/shaders/host-view-1.glsl").read_text(encoding="utf-8"))
+            shader_bytes = source.encode("utf-8")
+            digest = sha256(shader_bytes).hexdigest()
+            filename = f"orbital-drift-{kind}.{digest[:16]}.glsl"
+            (out / filename).write_bytes(shader_bytes)
+            pins[key] = {"url": filename, "sha256": digest, "bytes": len(shader_bytes)}
+            modules.append(key)
     if args.engine:
         relay_bytes = (root / "assets/relay-debris.mesh").read_bytes()
         relay_digest = sha256(relay_bytes).hexdigest()

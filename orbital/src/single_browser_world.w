@@ -151,7 +151,7 @@ i32(i32) opening_event_pointer_type=fn(kind){opening_menu_events.event_pointer_t
 # SOURCE: Flight Session, engine and Menu that received the opening.
 i32(i32,f64) opening_pointer_camera=fn(operation,value){
  i32 session=opening_session.flight_exports();
- if(session<=1||!opening_lifecycle.available()){probe_exit(87);-1}
+ if(session<=1||(!opening_lifecycle.available()&&opening_native_ready()!=1)){probe_exit(87);-1}
  else{pointer_effects.gesture(session,operation,value,opening_browser_facts.now())}
 };
 unit(i32,f64,f64,f64,f64,f64,f64) opening_pointer_stick=fn(zone,width,x,y,style_x,style_y,at){
@@ -254,6 +254,10 @@ boot_visor=namespace orbital "single_browser_boot_visor.w";
 i32() opening_boot_visor_status=fn{boot_visor.status()};
 native_hud=namespace orbital "single_browser_flight_hud_provider.w";
 i32() opening_flight_hud_status=fn{native_hud.status()};
+drift_policy=namespace orbital "single_browser_drift_provider.w";
+i32() opening_drift_status=fn{drift_policy.status()};
+unit() opening_drift_camera=fn{drift_policy.camera();};
+f64(f64) opening_drift_sqrt=fn(value){drift_policy.sqrt(value)};
 i32(i32,i32,i32,i32,i32) opening_hud_menu_document=fn(a,b,c,d,e){native_hud.menu_document(a,b,c,d,e)};
 i32(i32,i32,i32) opening_hud_menu_secondary=fn(a,b,c){native_hud.menu_secondary(a,b,c)};
 unit(i32,i32) opening_hud_menu_telemetry=fn(a,b){native_hud.menu_telemetry(a,b);};
@@ -445,7 +449,9 @@ i32(f64,f64,f64) opening_commit_boot_frame=fn(present,progress,ink){
 };
 bool() opening_startup_inputs=fn{
  opening_session.state()==2&&opening_initial_phase>=0&&opening_renderer_live&&world_ready()==2&&audio.status()==2&&!opening_relay_failed&&!opening_pointer_failed&&
- opening_deferred.complete()==1&&opening_lifecycle.available()&&mission_warning.status()==6&&boot_visor.status()==2&&native_hud.status()==6&&
+ # OWNERSHIP: The normal package owns its lifecycle locally. Optional trace capture still
+ # OWNERSHIP: requires its complete provider before any Session activity can begin.
+ opening_deferred.complete()==1&&((opening_selected_options()&128)==0||opening_lifecycle.available())&&mission_warning.status()==6&&boot_visor.status()==2&&native_hud.status()==6&&drift_policy.status()==3&&
  opening_actions.registered()==3&&opening_menu_surface.has_motion()&&opening_menu_events.ready()&&opening_components.missing_count(3)==0&&opening_components.missing_count(11)==0&&
  opening_components.initialized(3)>1&&opening_components.initialized(11)>1&&opening_components.initialized(7)>1&&opening_components.initialized(1)>1&&opening_menu_events.mission_ready()&&
  (opening_selector.current_route()!=1||kenney_apple.status()==2)
@@ -838,6 +844,8 @@ unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
   if(opening_configure_shadow()!=1){probe_exit(87);};
  }else{if(opening_selector.runtime_exports()>1&&(op==4||op==10||op==12||op==23||op==28||op==37||op==40||op==41||op==42)){
   if(opening_lifecycle_flight_state(op,a,b)!=1){probe_exit(87);};
+ }else{if(op==5&&opening_selector.runtime_exports()>1){
+  if(drift_policy.clear()!=1){probe_exit(87);};
  }else{if(op==24&&opening_selector.runtime_exports()>1){
   i32 pointer_model=opening_components.initialized(7);i32 canvas=sky.sky_canvas();
   if(pointer_model<=1||a!=3.0){probe_exit(87);}else{
@@ -878,7 +886,7 @@ unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
   if(opening_phase.reflect(opening_session.flight_exports(),opening_components.initialized(3))!=1){probe_exit(87);};
  }else{if(op==13||op==19||op==21||op==25||op==30||op==47||op==49){
   if(opening_dom_effects.perform(op,a)!=1){probe_exit(87);};
- }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};};};};};};};};};};};};};};};};};
+ }else{opening_lifecycle.lifecycle_effect(op,a,b,c,d);};};};};};};};};};};};};};};};};};};
 };
 i32(i32) opening_frame_fact=fn(lane){
  if(opening_selector.runtime_exports()>1&&(lane==1||lane==6)){opening_browser_facts.frame(lane)}
@@ -903,6 +911,33 @@ i32() opening_draw_boot_visor=fn{
   }
  }
 };
+i32(f64) opening_draw_drift=fn(now){
+ i32 relay_scene=opening_components.initialized(11);i32 physical=engine.prepared_exports();i32 canvas=sky.sky_canvas();
+ if(relay_scene<=1||physical<=1||canvas<=1||drift_policy.status()!=3){0}else{
+  i32 drift_flags=opening_projection.native_flags;
+  f64 active=pinned_flight_activity(0);f64 playing=pinned_flight_activity(7);
+  f64 station_visible=core.sint_to_float<f64>((drift_flags>>3)&1);f64 eva=core.sint_to_float<f64>(drift_flags&1);
+  f64 hidden=core.sint_to_float<f64>(opening_browser_facts.hidden());
+  f64 zoom=engine.lens(0.0,0.0);f64 chase=input_router.query_one(physical,"camera_mode",0.0);
+  i32 visible=io.call9(relay_scene,"scene_visibility",io.scalar(active),io.scalar(playing),io.scalar(station_visible),io.scalar(1.0-hidden),
+   io.scalar(if(opening_wall_held){1.0}else{0.0}),io.scalar(eva),io.scalar(1.0),io.scalar(if(celestial.ready()==2){1.0}else{0.0}),io.scalar(chase));
+  f64 flags=io.numeric(visible);io.release(visible);
+  if(!(flags>=0.0&&flags<16.0)){0}else{
+   f64 tracked=if((core.float_to_sint_trunc<i32>(flags)&1)==0){0.0}else{
+    i32 contact=io.call2(relay_scene,"scene_contact_observed",io.scalar(if(kenney_apple.status()==2){1.0}else{0.0}),
+     io.scalar(core.sint_to_float<f64>(relay_asset_ready())));
+    i32 result=io.call3(physical,"scan_contacts",io.scalar(opening_apple_elapsed),io.scalar(io.numeric(contact)),io.scalar(zoom));
+    f64 finding=io.numeric(result);io.release(result);io.release(contact);finding
+   };
+   i32 width_css=io.get(canvas,"clientWidth");i32 width_gl=io.get(sky.sky_device(),"drawingBufferWidth");
+   f64 display=io.numeric(width_css);f64 raster=io.numeric(width_gl);io.release(width_gl);io.release(width_css);
+   if(!(display>0.0&&raster>0.0&&zoom>0.0&&tracked>=0.0)){0}else{
+    drift_policy.draw(active,playing,station_visible,hidden,tracked,now,opening_projection.layout.depth_a,
+     opening_projection.layout.depth_b,raster/display,zoom)
+   }
+  }
+ }
+};
 f64(i32,f64,f64) opening_frame_effect=fn(op,a,b){
  if(op==10){
   if(opening_renderer_live&&opening_frame_scope&&opening_frame_verified){
@@ -910,7 +945,7 @@ f64(i32,f64,f64) opening_frame_effect=fn(op,a,b){
   }else{-1.0}
  }else{if(opening_renderer_live&&opening_frame_scope){
   if(op==8){
-   opening_frame_drawn=draw_world(opening_frame_time,a)==1&&opening_draw_boot_visor()==1;
+   opening_frame_drawn=draw_world(opening_frame_time,a)==1&&opening_draw_drift(opening_frame_time)==1&&opening_draw_boot_visor()==1;
    if(opening_frame_drawn){1.0}else{0.0}
   }else{if(op==9){presented_gpu_receipt()}
   else{if(op==0){
@@ -1077,7 +1112,7 @@ unit(bool) setup_world=fn(pinned){
   marker.start();
   if(pinned){
    opening_renderer_live=engine.activate_prepared(surface)==1;
-   if(opening_renderer_live){audio.start(engine.engine_exports());station_shadow.start(surface);boot_visor.start(opening_selector.runtime_exports(),surface);}
+   if(opening_renderer_live){audio.start(engine.engine_exports());station_shadow.start(surface);boot_visor.start(opening_selector.runtime_exports(),surface);drift_policy.start(opening_selector.runtime_exports(),surface,engine.prepared_exports());}
    else{opening_renderer_failed=true;};
   }
   else{engine.browser_start();};
@@ -1197,7 +1232,7 @@ unit() opening_check_error=fn{
  else{if(opening_components.status(11)<0){5}
  else{if(opening_components.status(7)<0){6}
  else{if(opening_components.status(1)<0||mission_warning.status()<0||native_hud.status()<0){13}
- else{if(opening_renderer_attempted&&(world_ready()<0||boot_visor.status()<0)){7}
+ else{if(opening_renderer_attempted&&(world_ready()<0||boot_visor.status()<0||drift_policy.status()<0)){7}
  else{if(opening_renderer_live&&apollo.status()<0){8}
  else{if(opening_renderer_live&&audio.status()<0){9}
  else{if(opening_relay_failed){10}else{if(opening_pointer_failed){11}else{if(kenney_apple.status()<0){12}else{0}}}}}}}}}}}}};
@@ -1258,6 +1293,7 @@ unit(i32,i32) browser_event=fn(event,value){
  if(event>=730&&event<=734){mission_warning.event(event,value);};
  if(event>=736&&event<=740){boot_visor.event(event,value);};
  if(event>=742&&event<=746){native_hud.event(event,value);};
+ if(event>=748&&event<=760){drift_policy.event(event,value);};
  native_hud.link(engine.prepared_exports(),opening_components.initialized(3),opening_components.initialized(1),opening_session.flight_exports());
  mission_warning.link(engine.prepared_exports(),opening_components.initialized(1));
  if(opening_selector.state()!=0){

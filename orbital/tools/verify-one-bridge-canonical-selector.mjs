@@ -75,6 +75,25 @@ if(flightHudName){
  for(const id of ["camera","controls","entry-keys","flight-keys","flight-instrument","flight-speed","flight-speed-numeric","objective","push-off","systems","drift-vector"])
   assert.equal(html.split(`id="${id}"`).length,2,`single owned Flight HUD role ${id}`);
 }
+const driftPin=html.split('id="wasm/drift.wasm" data-wosy-resource="')[1]?.split('"')[0];
+if(driftPin){
+ const drift=readFileSync(join(site,driftPin));
+ const digest=bytes=>createHash("sha256").update(bytes).digest("hex").slice(0,16);
+ assert.equal(driftPin,`./opening-drift.${digest(drift)}.wasm`);
+ assert.deepEqual(drift,readFileSync(".wosy/artifacts/drift/dev/main/main"));
+ assert(engine,"the authored drift module uses the exact native engine");
+ const engineExports=new Set(WebAssembly.Module.exports(new WebAssembly.Module(engine)).map(x=>x.name));
+ const module=new WebAssembly.Module(drift);
+ for(const i of WebAssembly.Module.imports(module).filter(i=>i.module==="drift_scene"))assert(engineExports.has(i.name),i.name);
+ for(const [kind,ordinal] of [["vertex",1],["fragment",2]]){
+  const source=`web/shaders/drift-projection-${kind}-${ordinal}.glsl`;
+  const url=html.split(`id="${source}" data-wosy-resource="`)[1]?.split('"')[0];
+  assert(url,`authored drift ${kind} shader must be pinned`);
+  const expected=kind==="vertex"?Buffer.from(readFileSync(source,"utf8").replace("{{@0}}",readFileSync("web/shaders/host-view-1.glsl","utf8"))):readFileSync(source);
+  assert.equal(url,`./orbital-drift-${kind}.${digest(expected)}.glsl`);
+  assert.deepEqual(readFileSync(join(site,url)),expected);
+ }
+}
 const bootMeshArg=process.argv.find(item=>item.startsWith("--boot-mesh="))?.slice("--boot-mesh=".length);
 if(warningName)for(const [kind,source] of [["vertex","visor-boot-lidar-wosy-vertex-1.glsl"],["fragment","visor-boot-lidar-wosy-fragment-2.glsl"]]){
  const token=`web/shaders/${source}`;

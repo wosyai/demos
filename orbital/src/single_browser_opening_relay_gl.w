@@ -99,16 +99,18 @@ unit(i32,i32,f64,f64,f64,f64) execute_uniform=fn(op,slot,x,y,z,w){
  if(loc<=0){failed=true;}else{
   if(op==1){gpu.uniform1i(context,loc,x);}
   else{if(op==6){gpu.uniform1f(context,loc,x);}
+  else{if(op==3){gpu.uniform3f(context,loc,x,y,z);}
   else{
    i32 values=list(x,y,z,w,if(op==2){2}else{if(op==8){3}else{4}});
    std.utf8 method=if(op==2){"uniform2fv"}else{if(op==8){"uniform3fv"}else{"uniform4fv"}};
    io.release(io.call2(context,method,io.handle(loc),io.handle(values)));io.release(values);
-  };};
+  };};};
  };
  io.release(loc);
 };
 unit(i32,i32,f64,f64,f64,f64) execute_resource=fn(op,slot,x,y,z,w){
- i32 value=resource(slot);
+ # OWNERSHIP: The VAO always belongs to the active module, not any selected asset.
+ i32 value=if(op==9){rows.item(handles,slot)}else{resource(slot)};
  if(value<=0||((op==41||op==48||op==50)&&value<=1)){failed=true;}else{
   if(op==5){io.release(io.call1(context,"activeTexture",io.scalar(33984.0+x)));gpu.bind_texture(context,3553.0,value);}
   else{if(op==9){gpu.vertex_array(context,value);}
@@ -127,7 +129,12 @@ unit(i32,i32,f64,f64,f64,f64) execute_resource=fn(op,slot,x,y,z,w){
 unit(i32,i32,f64,f64,f64,f64) execute=fn(op,slot,x,y,z,w){
  if(active()){
   if(!finite(x)||!finite(y)||!finite(z)||!finite(w)){failed=true;}
-  else{if(op==1||op==2||op==6||op==7||op==8){execute_uniform(op,slot,x,y,z,w);}
+  else{if(op==0){gpu.activate(context,program);}
+  else{if(op==10){gpu.depth_mask(context,x!=0.0);}
+  else{if(op==11&&(x==2929.0||x==3042.0)){gpu.state(context,x,y!=0.0);}
+  else{if(op==12){gpu.blend(context,x,y);}
+  else{if(op==13&&(x==0.0||x==4.0)&&y>=0.0&&z>=0.0){gpu.draw_arrays(context,x,y,z);}
+  else{if(op==1||op==2||op==3||op==6||op==7||op==8){execute_uniform(op,slot,x,y,z,w);}
   else{if(op==5||op==9||op==24||op==30||op==41||op==48||op==50){execute_resource(op,slot,x,y,z,w);}
   else{if(op==14){gpu.draw_elements(context,x,y,z,w);}
   else{if(op==26){gpu.parameter(context,3553.0,x,y);}
@@ -144,7 +151,7 @@ unit(i32,i32,f64,f64,f64,f64) execute=fn(op,slot,x,y,z,w){
    if(location<=0||data<=1){failed=true;}else{io.release(io.call2(context,"uniform1iv",io.handle(location),io.handle(data)));};
    io.release(data);io.release(location);
   }else{if(op==52&&slot==35866){gpu.parameter(context,35866.0,x,y);}
-  else{failed=true;};};};};};};};};};};
+  else{failed=true;};};};};};};};};};};};};};};};
  };
 };
 unit(i32,i32,i32,i32,i32,i32) volume_storage=fn(target,levels,format,width,height,depth){
