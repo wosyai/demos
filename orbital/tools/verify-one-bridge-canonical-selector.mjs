@@ -43,7 +43,7 @@ function node(){
  const attrs=new Map();
  return {attrs,textContent:"",setAttribute(name,value){attrs.set(name,value)},removeAttribute(name){attrs.delete(name)},getAttribute(name){return attrs.get(name)??null;}};
 }
-const cases=[["?entry=orbital",0,false],["",1,false]];
+const cases=[["?entry=orbital&quality=full",0,false],["",1,false]];
 if(components.length===2)cases.push(["",1,true]);
 for(const [search,route,menuUnavailable] of cases){
  const href="https://example.test/orbital/"+search;
@@ -118,6 +118,9 @@ for(const [search,route,menuUnavailable] of cases){
  for(let i=0;i<200&&world.opening_session_state()!==2&&world.opening_session_state()>=0;i++)
   await new Promise(resolve=>setImmediate(resolve));
  assert.equal(world.opening_session_state(),2,search);
+ assert.equal(world.opening_phase_receipt(),route===1?0:2);
+ assert.equal(elements.get("render-quality").selectedIndex,route===1?0:1);
+ assert.equal(world.opening_lifecycle_fact(2),route);
  assert.equal(world.opening_exercise_actions(),3);
  assert.deepEqual([...clicks.keys()],exerciseNames);
  for(const role of exerciseNames){

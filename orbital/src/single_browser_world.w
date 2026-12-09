@@ -105,8 +105,29 @@ i32() opening_preload_engine=fn{
   io.release(url);enrolled
  }
 };
+i32 opening_initial_phase=-1;
+i32() opening_phase_receipt=fn{opening_initial_phase};
+i32() opening_commit_initial_session=fn{
+ i32 selector=opening_selector.runtime_exports();i32 session=opening_session.flight_exports();
+ i32 route=opening_selector.current_route();
+ if(opening_initial_phase>=0||selector<=1||session<=1||route<0){0}else{
+  i32 field=io.call3(session,"opening_native_field",
+   io.scalar(core.sint_to_float<f64>(opening_session.selected_options())),io.scalar(core.sint_to_float<f64>(route)),io.scalar(1.0));
+  f64 quality=io.numeric(field);io.release(field);
+  i32 control=opening_resources.document_role(selector,17);
+  i32 index=if(quality==0.0||quality==1.0){io.number(quality)}else{0};
+  i32 attached=if(control>1&&index>1){io.set(control,"selectedIndex",index)}else{0};
+  io.release(index);io.release(control);
+  if(attached!=1){0}else{
+   io.release(io.call5(session,"flight_lifecycle",io.scalar(0.0),io.scalar(0.0),io.scalar(0.0),io.scalar(0.0),io.scalar(0.0)));
+   i32 actual=io.call4(session,"session",io.scalar(0.0),io.scalar(0.0),io.scalar(0.0),io.scalar(0.0));
+   f64 phase=io.numeric(actual);io.release(actual);
+   if(phase==(if(route==1){0.0}else{2.0})){opening_initial_phase=core.float_to_sint_trunc<i32>(phase);1}else{0}
+  }
+ }
+};
 i32() opening_native_ready=fn{
- if(opening_session.state()==2&&opening_deferred.complete()==1&&opening_lifecycle.available()&&opening_actions.registered()==3){1}else{0}
+ if(opening_session.state()==2&&opening_initial_phase>=0&&opening_deferred.complete()==1&&opening_lifecycle.available()&&opening_actions.registered()==3){1}else{0}
 };
 f64(f64,i32,f64) frame_input_alpha=fn(v0,v1,v2){opening_deferred.frame_input_alpha(v0,v1,v2)};
 unit(f64,i32,i32,i32) quality_adapt=fn(v0,v1,v2,v3){opening_deferred.quality_adapt(v0,v1,v2,v3);};
@@ -156,11 +177,12 @@ i32(i32) opening_browser_frame_fact=fn(lane){opening_browser_facts.frame(lane)};
 i32(i32) opening_install_lifecycle=fn(provider){opening_lifecycle.install(provider)};
 f64(i32) opening_lifecycle_fact=fn(lane){
  i32 selector=opening_selector.runtime_exports();
- if(selector>1&&(lane==6||lane==7||lane==9||lane==10||lane==18)){
+ if(selector>1&&lane==2){core.sint_to_float<f64>(opening_selector.current_route())}
+ else{if(selector>1&&(lane==6||lane==7||lane==9||lane==10||lane==18)){
   i32 canvas=if(lane==6||lane==7){opening_resources.document_role(selector,0)}else{0};
   if((lane==6||lane==7)&&canvas<=1){probe_exit(87);};
   f64 result=opening_browser_facts.lifecycle(canvas,lane);io.release(canvas);result
- }else{opening_lifecycle.lifecycle_fact(lane)}
+ }else{opening_lifecycle.lifecycle_fact(lane)}}
 };
 unit(i32,f64,f64,f64,f64) opening_lifecycle_effect=fn(op,a,b,c,d){
  if(op==22||op==36||op==48||op==51){
@@ -351,10 +373,12 @@ unit(i32,i32) browser_event=fn(event,value){
  else{if(event==321||event==322){
   opening_session.event(event,value);
   if(event==321&&opening_session.state()==2){
-   opening_bind_trace_provider();opening_preload_engine();
-   i32 selector=opening_selector.runtime_exports();i32 route=opening_selector.current_route();
-   opening_components.start(selector,route,0);opening_components.start(selector,route,1);
-   opening_actions.start(selector);
+   if(opening_commit_initial_session()==1){
+    opening_bind_trace_provider();opening_preload_engine();
+    i32 selector=opening_selector.runtime_exports();i32 route=opening_selector.current_route();
+    opening_components.start(selector,route,0);opening_components.start(selector,route,1);
+    opening_actions.start(selector);
+   }else{opening_document.fail_opening(opening_selector.runtime_exports(),opening_selector.current_route(),2);};
   };
  }
  else{if(event>=323&&event<=328){opening_selector.event(event,value);}
