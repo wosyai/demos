@@ -41,6 +41,13 @@ def verify(package, tools):
     for prop in ("12", "7"):
         subprocess.run(["node", str(tools / "verify-field-interaction.mjs"), str(game_engine), prop],
                        check=True)
+    pointer = re.search(r'<meta id="wasm/pointer\.wasm" data-wosy-resource="\./(opening-pointer\.[0-9a-f]{16}\.wasm)">', document)
+    if pointer is not None:
+        name = pointer[1]
+        if name != f"opening-pointer.{files[name]['sha256'][:16]}.wasm":
+            raise ValueError("Packaged pointer does not match the authored content pin")
+        subprocess.run(["node", str(tools / "verify-mobile-thrust-policy.mjs"),
+                        str(game_engine), str(package / name)], check=True)
     for control in ([], ["--closed-control"]):
         subprocess.run(["node", str(tools / "verify-kestrel-hatch.mjs"), str(game_engine),
                         "--physical-hatch-push", "--verify-leg-ik", *control], check=True)
