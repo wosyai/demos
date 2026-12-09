@@ -900,6 +900,7 @@ bool() packaged_opening_renderer=fn{
 };
 bool opening_renderer_live=false;
 bool opening_renderer_attempted=false;
+bool opening_renderer_failed=false;
 unit(bool) setup_world=fn(pinned){
  sky.enable_planets();
  sky.browser_start();
@@ -917,11 +918,12 @@ unit(bool) setup_world=fn(pinned){
   marker.start();
   if(pinned){
    opening_renderer_live=engine.activate_prepared(surface)==1;
-   if(opening_renderer_live){audio.start(engine.engine_exports());station_shadow.start(surface);};
+   if(opening_renderer_live){audio.start(engine.engine_exports());station_shadow.start(surface);}
+   else{opening_renderer_failed=true;};
   }
   else{engine.browser_start();};
-  start_frames();
- };
+  if(!pinned||opening_renderer_live){start_frames();};
+ }else{if(pinned){opening_renderer_failed=true;};};
 };
 unit() start_world=fn{setup_world(false);};
 unit() start_opening_renderer=fn{
@@ -937,7 +939,7 @@ unit() browser_start=fn{
 i32() world_ready=fn{
  i32 a=sky.sky_status();i32 b=engine.engine_status();i32 c=station.ready();i32 d=celestial.ready();i32 e=labels.ready();
  i32 shade=if(opening_renderer_live){station_shadow.status()}else{2};
- if(a<0||b<0||c<0||d<0||e<0||shade<0){-1}else{if(a==2&&b==2&&c==2&&d==2&&e==2&&shade==2){2}else{1}}
+ if(opening_renderer_failed||a<0||b<0||c<0||d<0||e<0||shade<0){-1}else{if(a==2&&b==2&&c==2&&d==2&&e==2&&shade==2){2}else{1}}
 };
 bool() world_interaction_ready=fn{
  world_ready()==2&&(opening_selector.state()==0||opening_native_ready()==1)

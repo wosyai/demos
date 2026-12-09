@@ -168,6 +168,7 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
  const doc={URL:href,title:"Initial",hidden:false,documentElement:node(),getElementById(id){return elements.get(id)??null;},
   querySelector(name){assert.equal(name,"meta[data-wosy-select-opening]");return {getAttribute(){return artifact;}};}};
  const urls=[];
+ let requestedFrames=0;
  const wasmErrors=[];
  const webAssembly={
   compile:bytes=>WebAssembly.compile(bytes),
@@ -175,7 +176,7 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
   Module:WebAssembly.Module,
  };
 
- const api={performance:{now(){return 1234.5}},matchMedia(){return {matches:true};},document:doc,location:{href},URL,WebAssembly:webAssembly,TextDecoder,String,Number,ArrayBuffer,JSON,
+ const api={requestAnimationFrame(){return ++requestedFrames;},performance:{now(){return 1234.5}},matchMedia(){return {matches:true};},document:doc,location:{href},URL,WebAssembly:webAssembly,TextDecoder,String,Number,ArrayBuffer,JSON,
   fetch(url){
    urls.push(url);
    const bytes=new Map([[new URL(artifact,href).href,selector],[new URL(sessionName,href).href,session]]);
@@ -596,7 +597,10 @@ for(const [search,route,menuUnavailable,graphicsUnavailable,missionUnavailable] 
  else {
   assert.equal(doc.documentElement.attrs.get("data-wosy-opening"),menuUnavailable||graphicsUnavailable||missionUnavailable?"error":"loading");
   if(menuUnavailable)assert.match(elements.get("wosy-opening-status").textContent,/flight menu could not load/);
-  if(graphicsUnavailable)assert.match(elements.get("wosy-opening-status").textContent,/WebGL 2 or a required graphics resource/);
+  if(graphicsUnavailable){
+   assert.match(elements.get("wosy-opening-status").textContent,/WebGL 2 or a required graphics resource/);
+   assert.equal(requestedFrames,0,"failed graphics startup must not schedule a flight frame");
+  }
   if(missionUnavailable)assert.match(elements.get("wosy-opening-status").textContent,/mission display could not load/);
   assert.equal(elements.get("wosy-entry-title").textContent,"Wosy");
   assert.equal(elements.get("wosy-application").attrs.get("aria-label"),"Wosy station simulation");
