@@ -1604,3 +1604,39 @@ main_artifact = "main"
 command = ["sh", "./platform/pick-pixel-test-builder"]
 args = []
 toolchain_identity = "orbital-browser-pick-pixel-test-1"
+
+[targets.browser_audio_controls_test]
+root = "src/browser_audio_controls_test.w"
+[targets.browser_audio_controls_test.artifacts.main]
+artifact = "Main"
+[targets.browser_audio_controls_test.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "browser_audio_controls_test"
+run_runner = "render_scene_test"
+[targets.browser_audio_controls_test.artifacts.main.profiles.dev.exports]
+start_audio = "start_audio"
+audio_status = "audio_status"
+browser_event = "browser_event"
+sound_caption = "sound_caption"
+sound_haptic_kind = "sound_haptic_kind"
+sound_continuous = "sound_continuous"
+sound_count = "sound_count"
+sound_clock = "sound_clock"
+sound_cue = "sound_cue"
+sound_pcm = "sound_pcm"
+sound_switch_apply = "sound_switch_apply"
+sound_switch_activate = "sound_switch_activate"
+sound_preference_select = "sound_preference_select"
+sound_preference_length = "sound_preference_length"
+sound_preference_at = "sound_preference_at"
+sound_preference_write = "sound_preference_write"
+sound_loop_effect = "sound_loop_effect"
+sound_voice_effect = "sound_voice_effect"
+sound_input_at = "sound_input_at"
+[targets.browser_audio_controls_test.profiles.dev]
+main_artifact = "main"
+[builders.browser_audio_controls_test]
+command = ["sh", "./platform/audio-controls-test-builder"]
+args = []
+toolchain_identity = "orbital-browser-audio-controls-test-1"

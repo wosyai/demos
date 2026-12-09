@@ -15,6 +15,7 @@ i32 engine_source=0;
 i32 decoder=0;
 i32 document=0;
 i32 sound_button=0;
+i32 pause_sound_button=0;
 i32 input_code_count=0;
 u8[16] input_code=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
 i32 cue_sent=0;
@@ -61,15 +62,29 @@ unit(i32,i32,i32,i32) preference_write=fn(a,b,c,d){
  if(store>1&&key>1&&value>1){io.release(io.call2(store,"setItem",io.handle(key),io.handle(value)));};
  io.release(store);io.release(key);io.release(value);
 };
+unit(i32,i32) reflect_switch=fn(button,ready){
+ if(button>1){
+  i32 attribute=io.string("aria-pressed");i32 yes=io.string(if(ready!=0){"true"}else{"false"});
+  io.release(io.call2(button,"setAttribute",io.handle(attribute),io.handle(yes)));
+  io.release(attribute);io.release(yes);
+ };
+};
+i32(std.utf8) sound_control=fn(name){
+ i32 key=io.string(name);i32 button=io.call1(document,"getElementById",io.handle(key));io.release(key);
+ if(button>1){io.listen(button,"click",186);};button
+};
+bool(i32,i32) from_control=fn(receipt,button){
+ if(receipt<=1||button<=1){false}else{
+  i32 target=io.get(receipt,"currentTarget");
+  i32 same=if(target>1){io.call1(button,"isSameNode",io.handle(target))}else{0};
+  bool received=same==3;io.release(same);io.release(target);received
+ }
+};
 unit(i32,i32) switch_apply=fn(disabled,ready){
  io.release(io.call5(synth,"audio_output",io.scalar(0.0),io.scalar(core.sint_to_float<f64>(disabled)),io.scalar(0.0),io.scalar(0.0),io.scalar(0.0)));
  native.level(if(disabled!=0){0.0}else{0.65});
  if(disabled!=0){voices.silence();};
- if(sound_button>1){
-  i32 attribute=io.string("aria-pressed");i32 yes=io.string(if(ready!=0){"true"}else{"false"});
-  io.release(io.call2(sound_button,"setAttribute",io.handle(attribute),io.handle(yes)));
-  io.release(attribute);io.release(yes);
- };
+ reflect_switch(sound_button,ready);reflect_switch(pause_sound_button,ready);
 };
 unit() switch_activate=fn{native.request(184,185);};
 unit(i32,i32,f64) loop_effect=fn(operation,kind,volume){
@@ -159,7 +174,9 @@ unit(i32,i32) event=fn(callback,value){
  if(callback>=190&&callback<195){voices.ended(callback-190);}
  else{if(callback==184||callback==185){native.settled();}
  else{if(callback==186){
-  if(state==2&&facts.flag(value,"isTrusted")){io.release(io.call1(synth,"audio_toggle_route",io.scalar(1.0)));};
+  if(state==2&&facts.flag(value,"isTrusted")&&(from_control(value,sound_button)||from_control(value,pause_sound_button))){
+   io.release(io.call1(synth,"audio_toggle_route",io.scalar(1.0)));
+  };
  }
  else{if(state==1){
   if(callback==180){if(loader.bytes(value,181,189)==0){state=-1;};}
@@ -168,8 +185,7 @@ unit(i32,i32) event=fn(callback,value){
   else{if(callback==183){
    synth=link.exports(value);pcm_memory=io.get(synth,"memory");state=2;
    io.release(io.call0(synth,"__original_main"));
-   i32 key=io.string("sound-toggle");sound_button=io.call1(document,"getElementById",io.handle(key));io.release(key);
-   if(sound_button>1){io.listen(sound_button,"click",186);};
+   sound_button=sound_control("sound-toggle");pause_sound_button=sound_control("pause-suit-audio");
    io.release(io.call0(synth,"audio_load_switch"));
    io.release(io.call0(synth,"audio_haptic_kind"));
   }else{if(callback==189){state=-1;};};};};};
