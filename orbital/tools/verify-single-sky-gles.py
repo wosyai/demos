@@ -10,6 +10,7 @@ driver=driver.replace('void glUniform3f', """
 void glGenFramebuffers(I,U*);void glBindFramebuffer(U,U);void glDeleteFramebuffers(I,const U*);
 void glGenRenderbuffers(I,U*);void glBindRenderbuffer(U,U);void glRenderbufferStorage(U,U,I,I);
 void glFramebufferRenderbuffer(U,U,U,U);U glCheckFramebufferStatus(U);void glDeleteRenderbuffers(I,const U*);
+void glFramebufferTexture2D(U,U,U,U,I);void glDrawBuffers(I,const U*);void glReadBuffer(U);
 void glEnable(U);void glDisable(U);void glDepthFunc(U);void glDepthMask(unsigned char);
 void glColorMask(unsigned char,unsigned char,unsigned char,unsigned char);void glClearColor(float,float,float,float);
 void glClearDepthf(float);void glClear(U);
@@ -230,6 +231,44 @@ void main(){
             actual_finish = metal(0., tag, True)
             assert np.mean(np.any(actual_finish != blank, axis=-1)) > .5, path
         print("PASS the real authored pressure-skin, cargo fascia and thermal textures change their selected hull finishes")
+
+    if (package / "station-shadow-vertex.glsl").exists():
+        caster = G.glCreateProgram()
+        for kind, label in ((0x8b31, "vertex"), (0x8b30, "fragment")):
+            G.glAttachShader(caster, shader(kind, (package / f"station-shadow-{label}.glsl").read_bytes()))
+        G.glLinkProgram(caster);check("Program", caster, 0x8b82)
+        texture, target, vao, buffer = (f.new("U*") for _ in range(4))
+        G.glGenTextures(1, texture);G.glActiveTexture(33987);G.glBindTexture(3553, texture[0])
+        G.glTexImage2D(3553, 0, 33190, 64, 64, 0, 6402, 5125, N)
+        G.glTexParameteri(3553, 10240, 9729);G.glTexParameteri(3553, 10241, 9729)
+        G.glTexParameteri(3553, 10242, 33071);G.glTexParameteri(3553, 10243, 33071)
+        G.glGenFramebuffers(1, target);G.glBindFramebuffer(36160, target[0])
+        G.glFramebufferTexture2D(36160, 36096, 3553, texture[0], 0)
+        G.glDrawBuffers(1, f.new("U[]", [0]));G.glReadBuffer(0)
+        assert G.glCheckFramebufferStatus(36160) == 36053 and not G.glGetError()
+        # Cast a physical quad up-sun from the receiver at world z=-2.
+        sun = np.array([.48,.35,.80]);sun /= np.linalg.norm(sun)
+        u = np.array([sun[2],0.,-sun[0]]);u /= np.linalg.norm(u)
+        v = np.cross(sun,u)
+        center = np.array([0.,0.,-2.]) + 3.0 * sun
+        plane = np.array([center + 1.5*(x*u+y*v)
+                          for x,y in ((-1,-1),(1,-1),(-1,1),(-1,1),(1,-1),(1,1))],dtype=np.float32)
+        G.glGenVertexArrays(1, vao);G.glBindVertexArray(vao[0])
+        G.glGenBuffers(1, buffer);G.glBindBuffer(34962, buffer[0])
+        G.glBufferData(34962, plane.nbytes, f.from_buffer(plane), 35044)
+        G.glEnableVertexAttribArray(0);G.glVertexAttribPointer(0, 3, 5126, 0, 12, N)
+        G.glViewport(0,0,64,64);G.glDepthMask(1);G.glEnable(2929)
+        G.glClearDepthf(1.0);G.glClear(256);G.glUseProgram(caster);G.glDrawArrays(4,0,6)
+        G.glDisable(2929);G.glBindFramebuffer(36160,0)
+        G.glUseProgram(proof);G.glUniform1i(G.glGetUniformLocation(proof,b"stationShadow"),3)
+        live_shadow=G.glGetUniformLocation(proof,b"stationShadowLive")
+        clear = metal(0., .6205, True)
+        G.glUniform1i(live_shadow,1)
+        occluded = metal(0., .6205, True)
+        assert np.mean(clear[65:95,65:95]) > np.mean(occluded[65:95,65:95]) + 8.
+        assert tuple(metal(1., .6205, True, equipment_mask=True)[80,80]) == (255,0,0)
+        G.glUniform1i(live_shadow,0)
+        print("PASS exact Orbital depth shaders cast a directional station shadow without affecting equipment picking")
 
 if (package / "cartridge-vertex.glsl").exists():
     cartridge = G.glCreateProgram()

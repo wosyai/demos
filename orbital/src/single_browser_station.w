@@ -10,6 +10,7 @@ presented=namespace orbital "single_browser_presented_view.w";
 pixel=namespace orbital "single_browser_pick_pixel.w";
 apollo=namespace orbital "single_browser_apollo_draw.w";
 finish=namespace orbital "single_browser_hull_finish.w";
+shadow=namespace orbital "single_browser_station_shadow.w";
 i32 device=0;
 i32 station_state=0;
 i32 program=0;
@@ -24,6 +25,8 @@ i32 cue_bounds_max=0;
 i32 cue_tags=0;
 i32 cargo_control=0;
 i32 equipment_mask=0;
+i32 shadow_live=0;
+i32 shadow_map=0;
 i32[2] texts=[0,0];
 unit() release_texts=fn{
  io.release(texts[0]);io.release(texts[1]);texts=[0,0];
@@ -45,10 +48,11 @@ unit() install=fn{
   cue_bounds_max=gpu.locate(device,program,"targetHigh");
   cue_tags=gpu.locate(device,program,"targetTags");
   cargo_control=gpu.locate(device,program,"cargoControl");equipment_mask=gpu.locate(device,program,"equipmentMask");
-  if(depth_clip<=1||equipment_mask<=1||cargo_control<=1||cue_uniform<=1||cue_bounds_min<=1||cue_bounds_max<=1||cue_tags<=1||eye_uniform<=1||angles_uniform<=1||raster_uniform<=1||field_uniform<=1){
+  shadow_live=gpu.locate(device,program,"stationShadowLive");shadow_map=gpu.locate(device,program,"stationShadow");
+  if(shadow_live<=1||shadow_map<=1||depth_clip<=1||equipment_mask<=1||cargo_control<=1||cue_uniform<=1||cue_bounds_min<=1||cue_bounds_max<=1||cue_tags<=1||eye_uniform<=1||angles_uniform<=1||raster_uniform<=1||field_uniform<=1){
    io.release(io.call1(device,"deleteProgram",io.handle(program)));io.release(program);
    io.release(depth_clip);io.release(eye_uniform);io.release(angles_uniform);io.release(raster_uniform);io.release(field_uniform);
-   io.release(equipment_mask);io.release(cargo_control);io.release(cue_uniform);io.release(cue_bounds_min);io.release(cue_bounds_max);io.release(cue_tags);
+   io.release(shadow_live);io.release(shadow_map);io.release(equipment_mask);io.release(cargo_control);io.release(cue_uniform);io.release(cue_bounds_min);io.release(cue_bounds_max);io.release(cue_tags);
    fail();
   }else{station_state=2;};
  };
@@ -103,13 +107,16 @@ unit() interaction=fn{
   gpu.uniform3f(device,cue_bounds_max,engine.flight_metric(12.0),engine.flight_metric(13.0),engine.flight_metric(14.0));
  };
 };
-unit(f64,bool) draw=fn(field,glove_landmark){
+unit(f64,bool,bool) draw=fn(field,glove_landmark,lit_shadow){
  if(station_state==2){
   i32 x=io.get(device,"drawingBufferWidth");i32 y=io.get(device,"drawingBufferHeight");
   f64 width=io.numeric(x);f64 height=io.numeric(y);io.release(x);io.release(y);
   if(width>0.0&&height>0.0){
    gpu.depth_mask(device,true);gpu.clear(device,256.0);
    gpu.state(device,2929.0,true);gpu.activate(device,program);finish.bind();
+   if(lit_shadow){shadow.bind();};
+   gpu.uniform1i(device,shadow_map,3.0);
+   gpu.uniform1i(device,shadow_live,if(lit_shadow){1.0}else{0.0});
    gpu.uniform3f(device,eye_uniform,engine.engine_state(0.0),engine.engine_state(1.0),engine.engine_state(2.0));
    gpu.uniform2f(device,angles_uniform,engine.engine_state(3.0),engine.engine_state(4.0));
    gpu.uniform2f(device,raster_uniform,width,height);gpu.uniform1f(device,field_uniform,field);

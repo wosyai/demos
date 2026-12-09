@@ -2,6 +2,7 @@
 import argparse
 from hashlib import sha256
 from html.parser import HTMLParser
+from math import sqrt
 from pathlib import Path
 import re
 import shutil
@@ -315,6 +316,22 @@ source = (root / "web/shaders/exterior-sky-airglow-exteriorSky-1.glsl").read_tex
 def substitute(source):
     return re.sub(r"\{\{sky:(\d+):(\d+):(\d+)\}\}",
                   lambda match: ",".join(f"{x:.{int(match[3])}f}" for x in packet[int(match[1]):int(match[1])+int(match[2])]), source)
+
+if args.engine:
+    sunlight = sqrt(.48 * .48 + .35 * .35 + .80 * .80)
+    sx, sy, sz = .48 / sunlight, .35 / sunlight, .80 / sunlight
+    side = sqrt(sz * sz + sx * sx)
+    xx, xz = sz / side, -sx / side
+    packet[:9] = (sx, sy, sz, xx, 0., xz, sy * xz, sz * xx - sx * xz, -sy * xx)
+    light_clip = substitute((root / "web/shaders/host-sunShader-4.glsl").read_text())
+    shadow_vertex = (root / "web/shaders/host-depthVS-5.glsl").read_text()
+    shadow_vertex = shadow_vertex.replace("{{@0}}", light_clip).replace("{{@1}}", "").replace("assetPoint(pos)", "pos")
+    (out / "station-shadow-vertex.glsl").write_text(shadow_vertex)
+    shutil.copyfile(root / "web/shaders/host-depthFS-6.glsl", out / "station-shadow-fragment.glsl")
+    path = out / "station-fragment.glsl"
+    fragment = path.read_text()
+    assert fragment.count("// ORBITAL_LIGHT_CLIP") == 1
+    path.write_text(fragment.replace("// ORBITAL_LIGHT_CLIP", light_clip))
 
 procedural = substitute(source.split("vec3 orbitalMoon", 1)[0])
 assert "{{" not in procedural

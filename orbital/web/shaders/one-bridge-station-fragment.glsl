@@ -12,6 +12,24 @@ uniform int cargoControl;
 uniform int equipmentMask;
 uniform sampler2D pressureMap,fasciaMap,thermalMap;
 out vec4 pixel;
+uniform sampler2D stationShadow;
+uniform int stationShadowLive;
+// ORBITAL_LIGHT_CLIP
+float sunlightAt(vec3 pos){
+ if(stationShadowLive==0)return 1.;
+ vec3 p=lightClip(pos)*.5+.5;
+ if(any(lessThan(p,vec3(.001)))||any(greaterThan(p,vec3(.999))))return 1.;
+ vec2 texel=1./vec2(textureSize(stationShadow,0));
+ float sum=0.;
+ for(int y=-1;y<=1;++y){
+  for(int x=-1;x<=1;++x){
+   float depth=texture(stationShadow,p.xy+vec2(x,y)*texel).r;
+   sum+=step(p.z-.0015,depth);
+  }
+ }
+ return sum/9.;
+}
+
 
 float grain(vec2 key){
  vec3 p=fract(vec3(key.xyx)*vec3(.1031,.1099,.0973));
@@ -92,14 +110,15 @@ void main(){
  vec3 axis=abs(n);
  vec2 p=axis.x>max(axis.y,axis.z)?world.zy:axis.y>axis.z?world.xz:world.xy;
  vec2 footprint=abs(dFdx(p))+abs(dFdy(p));
- vec3 sun=normalize(vec3(-.55,.77,.34));
- float sunlit=max(dot(n,sun),0.);
+ vec3 sun=sunDir;
+ float shade=sunlightAt(world);
+ float sunlit=max(dot(n,sun),0.)*shade;
  float rim=pow(1.-abs(dot(n,v)),3.);
  float glint=pow(max(dot(n,normalize(sun+v)),0.),26.);
  float substrate=clamp(material.x,0.,1.);
  float wear=stockWear();
  vec3 albedo=color*microfinish(p,footprint)*originalFinish(p)*satelliteFinish(p,footprint);
- vec3 lit=albedo*(.36+.60*sunlit+.12*rim)*(.72+.28*substrate)+vec3(.72,.83,1.)*glint*.13;
+ vec3 lit=albedo*(.36+.60*sunlit+.12*rim)*(.72+.28*substrate)+vec3(.72,.83,1.)*glint*shade*.13;
  lit+=albedo*.11*wear;
  if(targetSurface()||(cargoControl!=0&&cargoControl==cargoSurface()))lit=mix(lit,vec3(.29,.82,1.),.68+.20*rim);
  pixel=vec4(clamp(lit,0.,1.),1.);
