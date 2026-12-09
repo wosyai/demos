@@ -15,7 +15,7 @@ i32(i32) select=fn(selector){
  }
 };
 Choice(i32,i32) qualify=fn(session,route){
- if(session<=1||route<0||route>1){rejected()}else{
+ if(session<=1||route<0||route>1||link.accept_session(session)==0){rejected()}else{
   i32 options=io.call0(session,"opening_native_options");
   i32 reason=io.get(session,"session_opening_failure");
   f64 number=io.numeric(options);

@@ -5,7 +5,9 @@ import {browserPort} from "../platform/browser.mjs";
 // Exercises only the URL provider, without instantiating the production selector.
 const href="https://example.test/orbital/?entry=orbital&suit=procedural&long=1234567890123";
 const memory=new WebAssembly.Memory({initial:1});
-const document={URL:href,memory,opening_native_request(){return 0},opening_resource_count(){return 0}};
+const sessionMemory=new WebAssembly.Memory({initial:1});
+const session={memory:sessionMemory,opening_native_options(){return 0},opening_native_field(){return 1},session_opening_failure(){return 0}};
+const document={URL:href,memory,session,opening_native_request(){return 0},opening_resource_count(){return 0}};
 const port=browserPort({document,location:{href},URL,fetch,WebAssembly,TextDecoder});
 const binary=readFileSync(process.argv[2]??".wosy/artifacts/single_browser_world/dev/main/main");
 const {instance}=await WebAssembly.instantiate(binary,{...port.imports,
@@ -25,5 +27,18 @@ for(const [address,key,expected] of [[16,"entry","orbital"],[32,"suit","procedur
 }
 assert.equal(world.opening_query_length(65534,5),0);
 assert.equal(world.opening_query_unit(16,5,-1),0);
+const slot=world.memory.buffer.byteLength-32;
+const field=encoder.encode("session");
+new Uint8Array(world.memory.buffer).set(field,slot);
+const second=browser.get(owner,slot,field.length);
+assert.equal(world.opening_accept_session(second),1);
+assert.equal(world.opening_accept_session(second),0);
+new Uint8Array(sessionMemory.buffer).set(encoder.encode("suit!"),16);
+assert.equal(world.session_query_length(16,5),0,"selector memory must never bleed into session");
+new Uint8Array(sessionMemory.buffer).set(encoder.encode("suit"),16);
+assert.equal(world.session_query_length(16,4),10);
+assert.equal(world.session_query_unit(16,4,0),112);
+assert.equal(world.opening_query_length(16,5),7);
+browser.release(second);
 browser.release(owner);
 console.log("PASS runtime opening URL provider reads matching options and rejects invalid spans/values");
