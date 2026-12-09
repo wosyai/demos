@@ -132,6 +132,27 @@ for(const [xx, yy, zz] of [[.22,-.14,-2.05],[.17,.02,-1.99],[.12,-.30,-2.05]]){
 fly(.12,-.14,-2.16,.48,.025);
 assert.equal(e.interface_actions()&1024,1024);guide(6,4201);
 e.interface_command(1);assert.equal(e.cargo_cycle_action(4201),0);e.interface_command(2);
+if(process.argv.includes("--physical-hatch-push")){
+ fly(-.55,-.06,-2.36,.45,.035);
+ e.set_thrust(0,0);
+ const start=S.slice(0,3), closed=process.argv.includes("--closed-control");
+ const originalFuel=e.network_status(1);
+ if(!closed)assert.equal(e.cargo_cycle_action(4201),4201);
+ let maxTravel=0, previous=e.cargo_shell(2,0), motionFrames=0;
+ for(let i=0;i<150;i++){
+  step();
+  const progress=e.cargo_shell(2,0);
+  assert(progress>=previous-1e-6,"the panel cannot reverse from contact");
+  if(progress>previous+1e-6)motionFrames++;
+  previous=progress;
+  maxTravel=Math.max(maxTravel,Math.hypot(...S.slice(0,3).map((x,k)=>x-start[k])));
+ }
+ assert.equal(e.network_status(1),originalFuel,"the astronaut uses no impulse during contact");
+ if(closed){assert.equal(e.cargo_cycle(0),2);assert.equal(motionFrames,0);assert(maxTravel<.12);}
+ else{assert.equal(e.cargo_cycle(0),4);assert(motionFrames>=20);assert(maxTravel>.4);}
+ console.log("PASS physical hatch push",JSON.stringify({closed,frames:150,motionFrames,maxTravel}));
+ process.exit(0);
+}
 if(process.argv.includes('--hatch-clearance')){
  fly(-.55,-.06,-2.36,.45,.035);
  await import('./fixtures/browser-shader-fetch.mjs');

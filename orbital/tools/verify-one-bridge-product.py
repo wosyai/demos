@@ -41,6 +41,9 @@ def verify(package, tools):
     for prop in ("12", "7"):
         subprocess.run(["node", str(tools / "verify-field-interaction.mjs"), str(game_engine), prop],
                        check=True)
+    for control in ([], ["--closed-control"]):
+        subprocess.run(["node", str(tools / "verify-kestrel-hatch.mjs"), str(game_engine),
+                        "--physical-hatch-push", "--verify-leg-ik", *control], check=True)
     subprocess.run([sys.executable, str(tools / "verify-single-sky-gles.py"), str(package)],
                    check=True)
     checks["verify_artifacts"](package, files)
