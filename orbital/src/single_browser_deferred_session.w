@@ -1,6 +1,7 @@
 %%start
 std=namespace std "bootstrap.w";
 io=namespace orbital "browser_device.w";
+types=extern wasm "browser" { i32(i32) kind; };
 wasi=extern wasm "wasi_snapshot_preview1" { unit(i32) proc_exit; };
 # SOURCE: Generated from the four canonical Flight Session import namespaces.
 # SOURCE: Like the original deferred exports, calls before attachment fail.
@@ -9,33 +10,33 @@ i32() complete=fn{if(models[0]>1&&models[1]>1&&models[2]>1&&models[3]>1){1}else{
 std.utf8[27] names_0=["frame_input_alpha","quality_adapt","field_begin","frame_camera_step","interface_command","interface_pause_back","interface_lens","camera_pause_toggle","camera_gesture_effects","select_deck","tick","frame_enter_exercise","opening_attitude","input_advance","hud_view","select_arm","celestial_profile","material_profile","hud_record_value","flight_record_value","network_status","visual_record_value","kit_status","input_status","input_action","input_coast_at","relay_render_ready"];
 bool(i32,u64) check_0=fn(node,index){
  if(index==27){true}else{
-  i32 item=io.get(node,names_0[index]);bool valid=item>1;io.release(item);
+  i32 item=io.get(node,names_0[index]);bool valid=types.kind(item)==9;io.release(item);
   valid&&check_0(node,index+1)
  }
 };
 std.utf8[4] names_1=["coast_command","relay_asset_request","relay_asset_ready","relay_asset_native_receipt"];
 bool(i32,u64) check_1=fn(node,index){
  if(index==4){true}else{
-  i32 item=io.get(node,names_1[index]);bool valid=item>1;io.release(item);
+  i32 item=io.get(node,names_1[index]);bool valid=types.kind(item)==9;io.release(item);
   valid&&check_1(node,index+1)
  }
 };
 std.utf8[3] names_2=["apple_center","scene_plaque_dismissal","relay_live_observed"];
 bool(i32,u64) check_2=fn(node,index){
  if(index==3){true}else{
-  i32 item=io.get(node,names_2[index]);bool valid=item>1;io.release(item);
+  i32 item=io.get(node,names_2[index]);bool valid=types.kind(item)==9;io.release(item);
   valid&&check_2(node,index+1)
  }
 };
 std.utf8[3] names_3=["bytes","opening_field","opening_done"];
 bool(i32,u64) check_3=fn(node,index){
  if(index==3){true}else{
-  i32 item=io.get(node,names_3[index]);bool valid=item>1;io.release(item);
+  i32 item=io.get(node,names_3[index]);bool valid=types.kind(item)==9;io.release(item);
   valid&&check_3(node,index+1)
  }
 };
 i32(i32,i32) attach=fn(kind,model){
- if(kind<0||kind>=4||model<=1){0}else{
+ if(kind<0||kind>=4||model<=1||types.kind(model)!=7){0}else{
   u64 slot=core.int_extend<u64>(kind);
   bool valid=if(kind==0){check_0(model,0)}else{if(kind==1){check_1(model,0)}else{if(kind==2){check_2(model,0)}else{check_3(model,0)}}};
   if(models[slot]>1||!valid){0}else{models[slot]=io.retain(model);1}

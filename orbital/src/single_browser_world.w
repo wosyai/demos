@@ -214,6 +214,17 @@ unit() opening_link_component_engine=fn{
 opening_lifecycle=namespace orbital "single_browser_session_lifecycle.w";
 opening_deferred=namespace orbital "single_browser_deferred_session.w";
 opening_trace=namespace orbital "single_browser_session_trace.w";
+unit(i32,i32) opening_component_instance=fn(tag,value){
+ opening_components.instance_event(tag,value);
+ if(tag==528||tag==530){
+  i32 slot=if(tag==528){3}else{11};
+  i32 model=opening_components.initialize(slot);
+  if(model>1){
+   i32 kind=if(slot==3){1}else{2};
+   if(opening_deferred.attach(kind,model)!=1){opening_components.reject(slot);};
+  };
+ };
+};
 opening_wasm=namespace orbital "browser_wasm.w";
 i32() opening_bind_trace_provider=fn{
  i32 session=opening_session.flight_exports();
@@ -533,7 +544,7 @@ unit(i32,i32) browser_event=fn(event,value){
  else{if(event>=400&&event<496){opening_events.event(event,value);}
  else{if(event>=560&&event<=565){opening_menu_document.click_event(event,value,opening_session.flight_exports(),opening_native_ready()==1);}
  else{if(event>=540&&event<=542){opening_actions.event(event,value,opening_session.flight_exports(),opening_native_ready()==1);}
- else{if(event>=528&&event<=531){opening_components.instance_event(event,value);}
+ else{if(event>=528&&event<=531){opening_component_instance(event,value);}
  else{if(event>=520&&event<=527){opening_components.event(event,value);opening_link_component_engine();}
  else{if(event>=510&&event<=513){
   opening_session_fetch.event(event,value);

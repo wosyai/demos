@@ -106,6 +106,17 @@ for(const [search,route,menuUnavailable] of cases){
  const {instance}=await WebAssembly.instantiate(file,{...port.imports,
   wasi_snapshot_preview1:{proc_exit(code){throw Error("Unexpected WASI exit "+code)}}});
  const world=instance.exports;port.attach(world);world.main();
+ const browser=port.imports.browser, bogus=browser.object(), number=browser.number(17);
+ const scratch=world.memory.buffer.byteLength-8192;
+ for(const name of ["bytes","opening_field","opening_done"]){
+  const key=new TextEncoder().encode(name);
+  new Uint8Array(world.memory.buffer).set(key,scratch);
+  assert.equal(browser.set(bogus,scratch,key.length,number),1);
+ }
+ assert.equal(world.opening_attach_provider(3,bogus),0,"own numeric properties are not callable providers");
+ assert.equal(world.opening_attach_provider(3,number),0,"primitives cannot become provider namespaces");
+ browser.release(bogus);browser.release(number);
+
  world.browser_start();
  for(let i=0;i<200&&world.opening_selector_state()>0&&world.opening_selector_state()!==2;i++)
   await new Promise(resolve=>setImmediate(resolve));

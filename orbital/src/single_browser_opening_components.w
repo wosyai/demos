@@ -152,6 +152,12 @@ i32(i32) initialized=fn(slot){
  if(slot==3){if(state[0]==7){active[0]}else{0}}
  else{if(slot==11&&state[1]==7){active[1]}else{0}}
 };
+unit(i32) reject=fn(slot){
+ if(slot==3||slot==11){
+  u64 lane=if(slot==3){0}else{1};
+  io.release(active[lane]);active[lane]=0;state[lane]=-1;
+ };
+};
 i32(i32) initialize=fn(slot){
  if(slot!=3&&slot!=11){0}else{
   u64 lane=if(slot==3){0}else{1};
