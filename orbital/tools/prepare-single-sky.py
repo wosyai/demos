@@ -246,6 +246,7 @@ style = """<meta name="viewport" content="width=device-width, initial-scale=1, v
  #view{display:block;position:absolute;inset:0;width:100%;height:100%}
  #opening-status{position:absolute;top:var(--flight-top);left:1rem;right:1rem;z-index:3;pointer-events:none}
  #opening-status :is(h1,p):empty{display:none}
+ html:not([data-wosy-opening]) #wosy-application[data-wosy-session="playing"] #opening-status{display:none}
  #world-waypoint{position:absolute;pointer-events:none;display:block;width:.7rem;height:.7rem;
   left:calc(var(--waypoint-x)*1%);top:calc(var(--waypoint-y)*1%);color:#7cecff;
   transform:translate(-50%,-50%) rotate(calc(var(--waypoint-angle)*1deg));

@@ -8,6 +8,8 @@ const preflight=process.argv.includes("--require-complete-imports");
 const missingByComponent=new Map();
 const html=readFileSync(join(site,"index.html"),"utf8");
 assert(html.includes("#view{display:block;position:absolute;inset:0"),"startup copy cannot displace the viewport");
+assert(html.includes('html:not([data-wosy-opening]) #wosy-application[data-wosy-session="playing"] #opening-status{display:none}'),
+ "opening copy only leaves the viewport after the verified running-state commit");
 assert.match(html,/@media \(pointer:coarse\)\{\s*aside\{bottom:calc\(var\(--flight-bottom\) \+ var\(--thumb-size\) \+ \.75rem\)\}/,
  "compact touch instruments reserve one actual stick height plus a gap");
 for(const id of ["view","wosy-plaque-link","wosy-plaque-summary","wosy-start-action","wosy-controls-action","wosy-boot-announcement",
