@@ -22,6 +22,12 @@ apollo_rig=namespace orbital "single_browser_apollo_rig.w";
 opening_query=namespace orbital "single_browser_opening_query.w";
 opening_link=namespace orbital "single_browser_opening_link.w";
 opening_imports=namespace orbital "single_browser_session_imports.w";
+opening_session=namespace orbital "single_browser_session_boot.w";
+i32(i32,i32,i32,i32,i32,i32,i32) opening_begin_session=fn(module,route,flight_engine,flight_menu,flight_relay,trace,owner){
+ opening_session.begin(module,route,flight_engine,flight_menu,flight_relay,trace,owner)
+};
+i32() opening_session_state=fn{opening_session.state()};
+i32() opening_selected_options=fn{opening_session.selected_options()};
 i32(i32,i32,i32,i32,i32) opening_bind_application=fn(imports,flight_engine,flight_menu,flight_relay,trace){
  if(opening_imports.bind_application(imports,flight_engine,flight_menu,flight_relay,trace)){1}else{0}
 };
@@ -113,7 +119,8 @@ unit(i32,i32) browser_event=fn(event,value){
  else{if(event>=250&&event<=269){relay.event(event,value);}
  else{if(event>=270&&event<=279){objectives.event(event,value);}
  else{if(event>=280&&event<=319){apollo.event(event,value);}
- else{if(event==70){audio.activate(value);};engine.browser_event(event,value);};};};};};};};};};};};};
+ else{if(event==321||event==322){opening_session.event(event,value);}
+ else{if(event==70){audio.activate(value);};engine.browser_event(event,value);};};};};};};};};};};};};};
  };
 };
 i32(f64,f64,f64) world_sky=fn(yaw,pitch,field){sky.sky_draw(yaw,pitch,field)};

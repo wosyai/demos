@@ -41,5 +41,11 @@ assert.equal(world.opening_bind_lifecycle(lifecycle,provider),1);
 for(const kind of ["lifecycle","frame"])for(const method of ["fact","effect"])
  assert.equal(document.lifecycle["flight_"+kind+"_browser"][method],life["opening_"+kind+"_"+method]);
 assert.equal(document.lifecycle.wasi_snapshot_preview1.proc_exit,life.probe_exit);
+assert.equal(world.opening_session_state(),0);
+assert.equal(world.opening_selected_options(),-1);
+assert.equal(world.opening_begin_session(0,0,engine,menu,relay,trace,provider),-1);
+assert.equal(world.opening_session_state(),-1);
+assert.equal(world.opening_selected_options(),-1);
+assert.equal(world.opening_begin_session(0,0,engine,menu,relay,trace,provider),-1);
 for(const owned of [provider,lifecycle,absent,app,trace,relay,menu,engine,root])abi.release(owned);
 console.log("PASS actual WOSY binders resolve every canonical application import and fail closed when one is absent");
