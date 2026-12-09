@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {browserPort} from "../platform/browser.mjs";
 const href="https://example.test/orbital/";
-const document={packet:new Float64Array([2,0.125,Infinity,NaN,9e16]),invalid:[2]};
-const box=browserPort({document,location:{href},URL,fetch,WebAssembly,String,Number,ArrayBuffer});
+const memory=new WebAssembly.Memory({initial:1});
+const document={URL:href,memory,imports:{},opening_native_request(){return 0},opening_resource_count(){return 0},
+ packet:new Float64Array([2,0.125,Infinity,NaN,9e16]),invalid:[2]};
+const box=browserPort({document,location:{href},URL,fetch,WebAssembly,String,Number,ArrayBuffer,TextDecoder});
 const file=readFileSync(process.argv[2]??".wosy/artifacts/single_browser_world/dev/main/main");
 const {instance}=await WebAssembly.instantiate(file,{...box.imports,
  wasi_snapshot_preview1:{proc_exit(code){throw Error("Unexpected WASI exit "+code)}}});
@@ -59,7 +61,12 @@ const packet=property("packet"), invalid=property("invalid");
 assert.equal(world.opening_shader_register_packet(4,invalid),0);
 assert.equal(world.opening_shader_register_packet(4,packet),1);
 assert.equal(world.opening_shader_register_packet(4,packet),0);
-abi.release(invalid);abi.release(packet);abi.release(root);
+const owner=abi.root(18), imports=property("imports");
+assert.equal(world.opening_accept_selector(root),1);
+assert.equal(world.opening_shader_namespace(imports,owner),1);
+assert.deepEqual(Object.keys(document.imports.native_shader).sort(),
+ ["begin","begin_concat","include","packet","append","append_empty","append_decimal","bind","compose","concatenate"].sort());
+abi.release(imports);abi.release(owner);abi.release(invalid);abi.release(packet);abi.release(root);
 world.opening_shader_begin_concat();world.opening_shader_append_decimal(4,0);world.opening_shader_append_decimal(4,1);
 assert.equal(world.opening_shader_concatenate(2),1);
 assert.equal(read(world.opening_shader_take(2)),"2.00.125");
@@ -70,6 +77,17 @@ for(const lane of [-1,2,3,9]){
  world.opening_shader_begin_concat();world.opening_shader_append_decimal(4,lane);
  assert.equal(world.opening_shader_concatenate(2),0);
  assert.equal(world.opening_shader_take(2),0);
+}
+const foreign=new Uint8Array(memory.buffer);
+foreign.set(encoder.encode("head"),16);foreign.set(encoder.encode("sky"),32);
+for(const [slot,template] of [[20,"{{include:head}}value={{sky:0:2:2}}"],[21,"{{include:other}}"],[22,"{{sky:2:1:1}}"],[23,"{{sky:0:2:101}}"],[24,"{{sky:0:2:1}}"]]){
+ const handle=string(template);assert.equal(world.opening_shader_register(slot,handle),1);abi.release(handle);
+ world.opening_shader_begin(slot);
+ world.opening_shader_include(7,16,4);world.opening_shader_packet_bind(4,32,3);
+ if(slot===24)world.opening_shader_packet_bind(4,32,3);
+ assert.equal(world.opening_shader_bind(3),slot===20?1:0);
+ if(slot===20)assert.equal(read(world.opening_shader_take(3)),"#version 300 es\nvalue=2.00,0.13");
+ else assert.equal(world.opening_shader_take(3),0);
 }
 world.opening_shader_clear();
 assert.equal(world.opening_shader_take(0),0);

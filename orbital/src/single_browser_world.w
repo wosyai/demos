@@ -29,6 +29,13 @@ i32(i32,i32) opening_shader_register=fn(slot,source){opening_shaders.register(sl
 unit() opening_shader_begin_concat=fn{opening_shaders.start();};
 unit(i32) opening_shader_begin=fn(slot){opening_shaders.start_template(slot);};
 i32(i32) opening_shader_compose=fn(slot){opening_shaders.compose(slot)};
+unit(i32,i32,i32) opening_shader_include=fn(id,address,count){opening_shaders.include(id,address,count);};
+unit(i32,i32,i32) opening_shader_packet_bind=fn(id,address,count){opening_shaders.packet_bind(id,address,count);};
+i32(i32) opening_shader_bind=fn(slot){opening_shaders.bind(slot)};
+unit(i32) opening_shader_native_bind=fn(slot){opening_shaders.bind(slot);};
+unit(i32) opening_shader_native_compose=fn(slot){opening_shaders.compose(slot);};
+unit(i32) opening_shader_native_concatenate=fn(slot){opening_shaders.finish(slot);};
+i32(i32,i32) opening_shader_namespace=fn(imports,owner){if(opening_shaders.install(imports,owner)){1}else{0}};
 unit(i32) opening_shader_append=fn(slot){opening_shaders.append(slot);};
 i32(i32,i32) opening_shader_register_packet=fn(slot,packet){opening_shaders.register_packet(slot,packet)};
 unit(i32,i32) opening_shader_append_decimal=fn(slot,lane){opening_shaders.append_decimal(slot,lane);};
@@ -66,7 +73,7 @@ i32(i32,i32) opening_query_length=fn(address,count){opening_query.length(address
 i32(i32,i32,i32) opening_query_unit=fn(address,count,index){opening_query.code_unit(address,count,index)};
 i32(i32,i32) opening_query_namespace=fn(input_imports,host_exports){opening_link.query_namespace(input_imports,host_exports)};
 i32(i32) opening_accept_selector=fn(opening_exports){
- if(opening_link.accept_selector(opening_exports)==1&&opening_resources.attach(opening_exports)==1){opening_document.attach(opening_exports)}else{0}
+ if(opening_link.accept_selector(opening_exports)==1&&opening_resources.attach(opening_exports)==1&&opening_shaders.attach(opening_exports)){opening_document.attach(opening_exports)}else{0}
 };
 i32 animation_window=0;
 i32 animation_callback=0;

@@ -1,6 +1,8 @@
 %%start
 std=namespace std "bootstrap.w";
 io=namespace orbital "browser_device.w";
+named=namespace orbital "single_browser_opening_shader_binding.w";
+wasm=namespace orbital "browser_wasm.w";
 
 # SOURCE: Concatenation for the canonical opening shader composition port.
 # OWNERSHIP: Browser handles are retained at registration and released
@@ -47,6 +49,7 @@ i32(i32,i32) register=fn(slot,input){
 };
 unit() start=fn{
  if(rows>1){failed=true;}else{
+  named.clear();
   i32 empty=io.string("");rows=io.list1(io.handle(empty));
   io.release(empty);parts=0;failed=rows<=1;
  };
@@ -156,6 +159,42 @@ i32(i32) compose=fn(id){
   io.release(template);io.release(rows);template=0;rows=0;parts=0;failed=false;accepted
  }
 };
+bool(i32) attach=fn(selector){named.attach(selector)==1};
+unit(i32,i32,i32) include=fn(id,address,count){
+ if(rows<=1||template<=1||!named.declare(address,count,source(id),false)){failed=true;};
+};
+unit(i32,i32,i32) packet_bind=fn(id,address,count){
+ if(rows<=1||template<=1||id<0||id>=256){failed=true;}else{
+  if(!named.declare(address,count,packets[core.int_extend<u64>(id)],true)){failed=true;};
+ };
+};
+i32(i32) bind=fn(id){
+ if(rows<=1){0}else{
+  i32 accepted=0;
+  if(!failed&&template>1&&id>=0&&id<256&&results[core.int_extend<u64>(id)]<=1){
+   i32 result=named.render(template);
+   if(result>1){results[core.int_extend<u64>(id)]=result;accepted=1;}else{io.release(result);};
+  };
+  named.clear();io.release(template);io.release(rows);template=0;rows=0;parts=0;failed=false;accepted
+ }
+};
+bool(i32,i32) install=fn(imports,owner){
+ if(imports<=1||owner<=1){false}else{
+  i32 port=wasm.import_object();
+  bool linked=wasm.export_install(port,"begin",owner,"opening_shader_begin")&&
+   wasm.export_install(port,"begin_concat",owner,"opening_shader_begin_concat")&&
+   wasm.export_install(port,"include",owner,"opening_shader_include")&&
+   wasm.export_install(port,"packet",owner,"opening_shader_packet_bind")&&
+   wasm.export_install(port,"append",owner,"opening_shader_append")&&
+   wasm.export_install(port,"append_empty",owner,"opening_shader_append_empty")&&
+   wasm.export_install(port,"append_decimal",owner,"opening_shader_append_decimal")&&
+   wasm.export_install(port,"bind",owner,"opening_shader_native_bind")&&
+   wasm.export_install(port,"compose",owner,"opening_shader_native_compose")&&
+   wasm.export_install(port,"concatenate",owner,"opening_shader_native_concatenate")&&
+   wasm.namespace_install(imports,"native_shader",port);
+  io.release(port);linked
+ }
+};
 i32(i32) finish=fn(id){
  if(rows<=1){0}else{
   i32 accepted=0;
@@ -182,6 +221,6 @@ unit(u64) clear_slots=fn(slot){
  };
 };
 unit() clear=fn{
- io.release(template);io.release(rows);template=0;rows=0;parts=0;failed=false;clear_slots(0);
+ named.clear();io.release(template);io.release(rows);template=0;rows=0;parts=0;failed=false;clear_slots(0);
 };
 %%end
