@@ -51,7 +51,7 @@ const menuLinked=new Set(["stage_text","stage_integer","present_text","text","hi
 const relayLinked=new Set(["native_draw_batch","apollo_hierarchy_input","apollo_palette_view","earth_residency_scene",
  "apollo_asset_buffer","native_numeric_record","native_json_fields","glb_material_browser","native_asset_spans","apollo_upload_graph",
  "relay_parts_scene","native_indexed_scene","debris_asset_buffer","apple_packed_browser","apple_asset_buffer","wasi_snapshot_preview1"]);
-const fullyLinkedMenu=new Set(["menu_flight_engine","menu_view","native_dom","menu_layout_view","menu_observation_view","telemetry_view","visor_art_view","wasi_snapshot_preview1"]);
+const fullyLinkedMenu=new Set(["menu_flight_engine","menu_view","native_dom","menu_layout_view","menu_observation_view","telemetry_view","visor_art_view","native_webgl","wasi_snapshot_preview1"]);
 function remaining(slot,data){
  return WebAssembly.Module.imports(new WebAssembly.Module(data)).filter(row=>slot===3?
   !(fullyLinkedMenu.has(row.module)||row.module==="native_document"&&menuLinked.has(row.name)||
@@ -173,6 +173,20 @@ for(const [search,route,menuUnavailable] of cases){
  assert.equal(world.opening_menu_document_finish(),1);
  assert.deepEqual(completed,["cancelled",[[[0,1],[1,0]],250]]);
  elements.delete("animation-fixture");
+ const gl=browser.root(0), glRows=browser.list(0,0), glUniforms=browser.list(0,0), uploads=[];
+ doc.bufferData=(target,values,usage)=>uploads.push([target,[...values],usage]);
+ const vertices=new Float32Array(world.memory.buffer,scratch,4);
+ vertices.set([1.25,2.5,-8,0.125]);
+ assert.equal(world.opening_relay_gl_begin(provider,gl,gl,glRows,glUniforms),1);
+ world.opening_menu_gl_buffer_span(34962,scratch,4,35044);
+ assert.equal(world.opening_relay_gl_finish(),1);
+ assert.deepEqual(uploads,[[34962,[1.25,2.5,-8,0.125],35044]]);
+ assert.equal(world.opening_relay_gl_begin(provider,gl,gl,glRows,glUniforms),1);
+ world.opening_menu_gl_buffer_span(34962,world.memory.buffer.byteLength-4,4,35044);
+ assert.equal(world.opening_relay_gl_finish(),0);
+ assert.equal(uploads.length,1,"out-of-range data was not submitted");
+ delete doc.bufferData;
+ browser.release(gl);browser.release(glRows);browser.release(glUniforms);
  browser.release(provider);
 
 

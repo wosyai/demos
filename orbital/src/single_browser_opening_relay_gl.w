@@ -136,6 +136,25 @@ unit(i32,i32,f64,f64,f64,f64) execute=fn(op,slot,x,y,z,w){
   else{failed=true;};};};};};};};
  };
 };
+unit(i32,i32,i32,i32) buffer_span=fn(target,address,count,usage){
+ if(active()){
+  i32 source=rows.borrowed_view(memory,address,count,4,4);
+  if(target!=34962||source<=1||count<=0||usage!=35044){failed=true;}else{
+   gpu.buffer_data(context,core.sint_to_float<f64>(target),source,core.sint_to_float<f64>(usage));
+  };
+  io.release(source);
+ };
+};
+bool(i32,i32) bind_menu=fn(imports,owner){
+ if(imports<=1||owner<=1){false}else{
+  i32 gl=wasm.import_object();
+  bool ok=wasm.export_install(gl,"execute",owner,"opening_relay_gl_execute")&&
+   wasm.export_install(gl,"uniform_float_span",owner,"opening_relay_gl_float_span")&&
+   wasm.export_install(gl,"buffer_f32_span",owner,"opening_menu_gl_buffer_span")&&
+   wasm.namespace_install(imports,"native_webgl",gl);
+  io.release(gl);ok
+ }
+};
 bool(i32,i32) bind=fn(imports,owner){
  if(imports<=1||owner<=1){false}else{
   i32 gl=wasm.import_object();

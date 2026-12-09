@@ -141,6 +141,7 @@ unit(f64) opening_menu_animation_play=fn(duration){opening_menu_animation.play(d
 opening_menu_timer=namespace orbital "single_browser_opening_menu_timer.w";
 unit(i32,i32) opening_menu_timer_start=fn(slot,delay){opening_menu_timer.start(slot,delay);};
 unit(i32) opening_menu_timer_cancel=fn(slot){opening_menu_timer.cancel(slot);};
+unit(i32,i32,i32,i32) opening_menu_gl_buffer_span=fn(target,address,count,usage){opening_relay_gl.buffer_span(target,address,count,usage);};
 opening_art_record=namespace orbital "single_browser_opening_art_record.w";
 i32(i32) opening_art_record_begin=fn(menu){opening_art_record.begin(menu)};
 unit(i32,i32) opening_art_record_label=fn(address,count){opening_art_record.label(address,count);};
