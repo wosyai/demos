@@ -28,6 +28,15 @@ opening_session_fetch=namespace orbital "single_browser_session_fetch.w";
 opening_components=namespace orbital "single_browser_opening_components.w";
 opening_actions=namespace orbital "single_browser_opening_actions.w";
 opening_relay_json=namespace orbital "single_browser_relay_asset_json.w";
+opening_hierarchy=namespace orbital "single_browser_relay_hierarchy.w";
+i32(i32,i32,i32) opening_hierarchy_begin=fn(owner,table,transforms){opening_hierarchy.begin(owner,table,transforms)};
+i32() opening_hierarchy_end=fn{opening_hierarchy.end()};
+i32(i32,i32) opening_hierarchy_read=fn(c,r){opening_hierarchy.column_read(c,r)};
+unit(i32,i32,i32) opening_hierarchy_write=fn(c,r,v){opening_hierarchy.column_write(c,r,v);};
+unit(i32,i32,i32) opening_hierarchy_matrix=fn(k,r,p){opening_hierarchy.transfer(k,r,p,false);};
+unit(i32,i32,i32) opening_hierarchy_publish=fn(k,r,p){opening_hierarchy.transfer(k,r,p,true);};
+i32(i32,i32) opening_hierarchy_bind=fn(imports,owner){if(opening_hierarchy.bind(imports,owner)){1}else{0}};
+
 i32(i32,i32) opening_relay_json_begin=fn(asset,module){opening_relay_json.begin(asset,module)};
 unit() opening_relay_json_end=fn{opening_relay_json.end();};
 i32(i32) opening_relay_json_unit=fn(lane){opening_relay_json.selected_unit(lane)};
