@@ -42,7 +42,10 @@ candidate. From the existing local WOSY builds, stage its exact native package:
 The staging command checks the package using `check-one-bridge-opening` before
 making it available to test, prints the package inventory digest and never
 writes a publication receipt. It does not certify browser input, the full
-opening-to-flight run, or deployment.
+opening-to-flight run, or deployment. The local product test
+`tools/verify-one-bridge-product.py <site>` also checks the exact Apollo solver
+and hatch mesh; it requires the `single_browser_apollo_rig` verification
+artifact compiled separately using the normal build queue.
 
 To reproduce the legacy browser build, prepare its static directory with the same
 WOSY targets and asset catalog used for the release. The engine alone is not the

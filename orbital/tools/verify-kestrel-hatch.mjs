@@ -1,9 +1,12 @@
 import {screenRay} from './fixtures/presented-ray-before.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const w=new WebAssembly.Module(readFileSync(process.argv[2]??process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url)));let e,S,V,lid,rigRow;
+const engineBytes=readFileSync(process.argv[2]??process.env.ORBITAL_TEST_WASM??new URL('../.wosy/artifacts/app/dev/main/main',import.meta.url));
+const w=new WebAssembly.Module(engineBytes);
+const nativePackage=process.argv.find(arg=>arg.startsWith('--native-package='))?.slice('--native-package='.length);
+const clearance=process.argv.includes('--hatch-clearance')||Boolean(nativePackage);let e,S,V,lid,rigRow;
 const im={};for(const {module,name} of WebAssembly.Module.imports(w)){(im[module]??={})[name]=name==='frame'?(p,n)=>{S=Array.from(new Float32Array(e.memory.buffer,p,n));}:name==='visual'?(p,n)=>{V=Array.from(new Float64Array(e.memory.buffer,p,n));}:()=>0;}
-if(process.argv.includes('--hatch-clearance')){
+if(clearance){
  im.orbital.indexed=(vp,vn,ip,inCount,kind)=>{if(kind===8&&vn>0)lid=Array.from(new Float32Array(e.memory.buffer,vp,vn));};
  im.orbital.avatar_rig=(p,n)=>{rigRow=Array.from(new Float64Array(e.memory.buffer,p,n));};
 }
@@ -153,25 +156,34 @@ if(process.argv.includes("--physical-hatch-push")){
  console.log("PASS physical hatch push",JSON.stringify({closed,frames:150,motionFrames,maxTravel}));
  process.exit(0);
 }
-if(process.argv.includes('--hatch-clearance')){
+if(clearance){
  fly(-.55,-.06,-2.36,.45,.035);
- await import('./fixtures/browser-shader-fetch.mjs');
- const {bindAvatarRig,openApolloGLB}=await import('../web/browser-boundary.mjs');
- const {ApolloPose}=await import('./fixtures/pose-observer.mjs');
- const {bindApolloHandPolicy,bindRelayParts}=await import('./fixtures/component-interlink.mjs');
- const load=(setting,path)=>readFileSync(process.env[setting]??new URL(path,import.meta.url));
- const rel=await bindRelayParts(e,load('RELAY_PARTS_WASM','../.wosy/artifacts/relay_parts/dev/main/main'));
- const hand=await bindApolloHandPolicy(e,load('ORBITAL_APOLLO_HAND_WASM','../.wosy/artifacts/apollo_hand/dev/main/main'));
- const rig=bindAvatarRig(e,p=>{rigRow=null;p();return rigRow;},hand,rel);
- const bytes=load('APOLLO_BODY','../assets/apollo-body.glb');
- const pose=new ApolloPose(openApolloGLB(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),rel),rig,rel);
+ let solve;
+ if(nativePackage){
+  const {join}=await import('node:path');
+  const {nativeHatchPose}=await import('./fixtures/native-hatch-pose.mjs');
+  assert.deepEqual(engineBytes,readFileSync(join(nativePackage,'orbital-engine.wasm')),"the physical hatch engine is the exact packaged one");
+  solve=await nativeHatchPose(e,nativePackage);
+ }else{
+  await import('./fixtures/browser-shader-fetch.mjs');
+  const {bindAvatarRig,openApolloGLB}=await import('../web/browser-boundary.mjs');
+  const {ApolloPose}=await import('./fixtures/pose-observer.mjs');
+  const {bindApolloHandPolicy,bindRelayParts}=await import('./fixtures/component-interlink.mjs');
+  const load=(setting,path)=>readFileSync(process.env[setting]??new URL(path,import.meta.url));
+  const rel=await bindRelayParts(e,load('RELAY_PARTS_WASM','../.wosy/artifacts/relay_parts/dev/main/main'));
+  const hand=await bindApolloHandPolicy(e,load('ORBITAL_APOLLO_HAND_WASM','../.wosy/artifacts/apollo_hand/dev/main/main'));
+  const rig=bindAvatarRig(e,p=>{rigRow=null;p();return rigRow;},hand,rel);
+  const bytes=load('APOLLO_BODY','../assets/apollo-body.glb');
+  const pose=new ApolloPose(openApolloGLB(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),rel),rig,rel);
+  solve=()=>pose.solve(V.slice(0,38),{contact:null}).joints;
+ }
  e.camera_mode(3);for(let n=0;n<10;n++)e.camera_advance(.05,0);assert.equal(e.camera_mode(0),1);
  const start=S.slice(0,3), opening=!process.argv.includes('--closed-control');
  if(opening)assert.equal(e.cargo_cycle_action(4201),4201);
  const hinge=[-1.266,.27,-3.239], prior=new Map();let count=0,maxStep=0,minGap=Infinity, measured=0;
  for(let i=0;i<150;i++){
   step();e.project_visual(1,16/9,2);assert(lid);
-  const joints=pose.solve(V.slice(0,38),{contact:null}).joints;
+  const joints=solve();
   const ring=Array.from({length:lid.length/8},(_,k)=>[lid[k*8],lid[k*8+2]]);
   const center=ring.reduce(([sx,sz],[x,z])=>[sx+x,sz+z],[0,0]).map(x=>x/ring.length);
   const dx=center[0]-hinge[0],dz=center[1]-hinge[2],len=Math.hypot(dx,dz);
@@ -188,7 +200,8 @@ if(process.argv.includes('--hatch-clearance')){
  const travel=Math.hypot(...S.slice(0,3).map((x,k)=>x-start[k]));
  assert.equal(count,150);assert(measured>0&&minGap>.12&&maxStep<.09);
  if(opening){assert.equal(e.cargo_cycle(0),4);assert(travel>.4);}else{assert.equal(e.cargo_cycle(0),2);assert(travel<.12);}
- console.log('PASS third-person rendered joint clearance against emitted hatch mesh',JSON.stringify({opening,frames:count,measured,minGap,maxStep,travel}));
+ console.log(nativePackage?'PASS exact packaged Apollo joint clearance against emitted hatch mesh':
+  'PASS third-person rendered joint clearance against emitted hatch mesh',JSON.stringify({opening,frames:count,measured,minGap,maxStep,travel}));
  process.exit(0);
 }
 const lever=[1,2,3].map(e.cargo_guidance),eye=S.slice(0,3),aim=lever.map((x,i)=>x-eye[i]);
