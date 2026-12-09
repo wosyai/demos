@@ -1,9 +1,10 @@
 %%start
+std=namespace std "bootstrap.w";
 io=namespace orbital "browser_device.w";
 link=namespace orbital "single_browser_opening_link.w";
 
-# The canonical selector owns the route decision. A missing selector or
-# an inconsistent Flight Session response leaves the handoff unqualified.
+# SOURCE: The canonical selector owns the route decision. A missing selector or
+# SOURCE: an inconsistent Flight Session response leaves the handoff unqualified.
 struct copy Choice { i32 route; i32 options; }
 Choice() rejected=fn{{.route=-1;.options=-1;}};
 i32(i32) select=fn(selector){

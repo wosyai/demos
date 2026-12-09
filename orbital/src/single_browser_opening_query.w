@@ -4,9 +4,9 @@ std=namespace std "bootstrap.w";
 text=namespace orbital "browser_cross_memory_text.w";
 wasm=namespace orbital "browser_wasm.w";
 
-# Native provider for the canonical opening selector's URL option imports.
-# The document URL is read through the ordinary browser ABI. No game option
-# name or decision is exported to JavaScript.
+# SOURCE: Native provider for the canonical opening selector's URL option imports.
+# SOURCE: The document URL is read through the ordinary browser ABI. No game option
+# SOURCE: name or decision is exported to JavaScript.
 i32 query=0;
 i32() initialize=fn{
  if(query>1){1}else{
@@ -37,8 +37,8 @@ i32(i32,i32) value=fn(address,count){
   io.release(name);result
  }
 };
-# All selectors accepted by the canonical opening are ASCII and at most
-# twelve units. Other URLs are rejected rather than truncated to a match.
+# SOURCE: All selectors accepted by the canonical opening are ASCII and at most
+# SOURCE: twelve units. Other URLs are rejected rather than truncated to a match.
 i32(i32,i32,*!(u8[16])) read=fn(address,count,destination){
  i32 result=value(address,count);
  i32 bytes=if(result>1){io.utf8_length(result)}else{0};

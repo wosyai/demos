@@ -1,9 +1,10 @@
 %%start
+std=namespace std "bootstrap.w";
 io=namespace orbital "browser_device.w";
 query=namespace orbital "single_browser_opening_query.w";
 
-# Install the existing selector's option callbacks, then accept its actual
-# exported memory after instantiation. No release is qualified by this alone.
+# SOURCE: Install the existing selector's option callbacks, then accept its actual
+# SOURCE: exported memory after instantiation. No release is qualified by this alone.
 i32(i32,i32) query_namespace=fn(imports,host_exports){
  if(imports<=1||host_exports<=1){0}else{if(query.install(imports,host_exports)){1}else{0}}
 };
