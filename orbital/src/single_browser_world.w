@@ -27,6 +27,13 @@ opening_selector=namespace orbital "single_browser_selector_boot.w";
 opening_session_fetch=namespace orbital "single_browser_session_fetch.w";
 opening_components=namespace orbital "single_browser_opening_components.w";
 opening_actions=namespace orbital "single_browser_opening_actions.w";
+opening_relay_json=namespace orbital "single_browser_relay_asset_json.w";
+i32(i32,i32) opening_relay_json_begin=fn(asset,module){opening_relay_json.begin(asset,module)};
+unit() opening_relay_json_end=fn{opening_relay_json.end();};
+i32(i32) opening_relay_json_unit=fn(lane){opening_relay_json.selected_unit(lane)};
+f64(i32,i32,i32,i32,i32,i32) opening_relay_json_read=fn(a,n,x,y,z,op){opening_relay_json.read(a,n,x,y,z,op)};
+i32(i32,i32) opening_relay_json_bind=fn(imports,owner){if(opening_relay_json.bind(imports,owner)){1}else{0}};
+
 i32() opening_exercise_actions=fn{opening_actions.registered()};
 opening_menu_text=namespace orbital "single_browser_opening_menu_text.w";
 i32(i32) opening_menu_text_begin=fn(menu){opening_menu_text.begin(menu)};

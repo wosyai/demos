@@ -37,12 +37,11 @@ export function browserPort(api=globalThis){
   return new Type(bytes,at,count);
  };
  const text=(p,n)=>utf8.decode(span(Uint8Array,p,n));
- const name=(p,n)=>{
-  const key=text(p,n);
-  if(privateNames.has(key))throw new TypeError("Unavailable browser property");
+ const allowedName=key=>{
+  if(typeof key!=="string"||privateNames.has(key))throw new TypeError("Unavailable browser property");
   return key;
  };
- const argument=[number=>number,read];
+ const name=(p,n)=>allowedName(text(p,n)),argument=[number=>number,read];
  const args=(p,n)=>{
   const lanes=span(Float64Array,p,n*2);
   return Array.from({length:n},(_,i)=>argument[lanes[2*i]](lanes[2*i+1]));
@@ -62,6 +61,8 @@ export function browserPort(api=globalThis){
   numeric:id=>Number(read(id)),
   string:(p,n)=>keep(text(p,n)),
   length:id=>encoder.encode(String(read(id))).length,
+  own:(id,key)=>{const source=read(id),name=allowedName(read(key));return keep(source&&typeof source==="object"?Object.getOwnPropertyDescriptor(source,name)?.value:undefined);},
+  kind:id=>{const value=read(id);return value===undefined?0:value===null?1:Number.isFinite(value)?2:typeof value==="string"?3:Array.isArray(value)?4:value===true?5:value===false?6:typeof value==="object"?7:8;},
   encode(id,p,n){return encoder.encodeInto(String(read(id)),span(Uint8Array,p,n)).written;},
   get:(id,p,n)=>keep(Reflect.get(read(id),name(p,n))),
   set:(id,p,n,value)=>Number(Reflect.set(read(id),name(p,n),read(value))),
@@ -86,8 +87,7 @@ export function browserPort(api=globalThis){
  };
  return {imports:{browser},attach(exports){
   if(!(exports.memory instanceof WebAssembly.Memory)||typeof exports.browser_event!=="function")throw new TypeError("Invalid browser ABI exports");
-  wasm=exports;
- }};
+  wasm=exports; }};
 }
 export async function runBrowserModule(source,api=globalThis){
  const port=browserPort(api),module=source instanceof WebAssembly.Module?source:
