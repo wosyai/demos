@@ -80,7 +80,7 @@ f64(i32,std.utf8) inset=fn(canvas,name){
  i32 value=style(canvas,name);i32 factory=io.root(25);
  i32 text=if(value>1){io.construct1(factory,io.handle(value))}else{0};
  i32 trimmed=if(text>1){io.call0(text,"trim")}else{0};
- # The generic ABI calls methods on objects; trim returns a string primitive.
+ # SOURCE: The generic ABI calls methods on objects; trim returns a string primitive.
  i32 trimmed_text=if(trimmed>1){io.construct1(factory,io.handle(trimmed))}else{0};
  i32 suffix=io.string("px");i32 pixels=if(trimmed_text>1){io.call1(trimmed_text,"endsWith",io.handle(suffix))}else{0};
  i32 number=if(pixels==3){io.call2(trimmed_text,"slice",io.scalar(0.0),io.scalar(-2.0))}else{0};
