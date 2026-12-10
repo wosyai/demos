@@ -155,6 +155,14 @@ if args.opening_selector:
     if args.opening_flight_hud:
         pins["wasm/flight_hud.wasm"] = stage_opening_wasm(args.opening_flight_hud, "opening-flight-hud")
         modules.append("wasm/flight_hud.wasm")
+        for kind, ordinal in (("vertex", 1), ("fragment", 2)):
+            key = f"web/shaders/visor-holograph-thin-{kind}-{ordinal}.glsl"
+            data = (root / key).read_bytes()
+            digest = sha256(data).hexdigest()
+            name = f"orbital-flight-visor-{kind}.{digest[:16]}.glsl"
+            (out / name).write_bytes(data)
+            pins[key] = {"url": name, "sha256": digest, "bytes": len(data)}
+            modules.append(key)
     if args.opening_drift:
         pins["wasm/drift.wasm"] = stage_opening_wasm(args.opening_drift, "opening-drift")
         modules.append("wasm/drift.wasm")
@@ -205,6 +213,9 @@ if args.opening_selector:
     opening_entry += artifact_checks["opening_resource_markup"](pins, modules)
     if args.engine:
         opening_entry += '<meta id="wosy-one-bridge-graphics" content="pinned">'
+        if args.opening_flight_hud:
+            opening_entry += '<meta id="wosy-one-bridge-flight-visor" content="pinned">'
+            opening_entry += '<style>main[data-wosy-flight-ink=curved] #visor-instructions,main[data-wosy-flight-ink=curved] #network-visor,main[data-wosy-flight-ink=curved] aside[aria-label="Flight instruments"]>strong,main[data-wosy-flight-ink=curved] aside[aria-label="Flight instruments"]>span:not(#audio-caption){opacity:0;pointer-events:none}</style>'
     opening_settings = """<section id="intro">
 <button id="start" type="button" disabled>Begin spacewalk</button>
 <button id="training" type="button" disabled>Indoor training</button>

@@ -80,10 +80,12 @@ f64(i32,std.utf8) inset=fn(canvas,name){
  i32 value=style(canvas,name);i32 factory=io.root(25);
  i32 text=if(value>1){io.construct1(factory,io.handle(value))}else{0};
  i32 trimmed=if(text>1){io.call0(text,"trim")}else{0};
- i32 suffix=io.string("px");i32 pixels=if(trimmed>1){io.call1(trimmed,"endsWith",io.handle(suffix))}else{0};
- i32 number=if(pixels==3){io.call2(trimmed,"slice",io.scalar(0.0),io.scalar(-2.0))}else{0};
+ # The generic ABI calls methods on objects; trim returns a string primitive.
+ i32 trimmed_text=if(trimmed>1){io.construct1(factory,io.handle(trimmed))}else{0};
+ i32 suffix=io.string("px");i32 pixels=if(trimmed_text>1){io.call1(trimmed_text,"endsWith",io.handle(suffix))}else{0};
+ i32 number=if(pixels==3){io.call2(trimmed_text,"slice",io.scalar(0.0),io.scalar(-2.0))}else{0};
  f64 raw=if(number>1){io.numeric(number)}else{0.0};
- io.release(number);io.release(pixels);io.release(suffix);io.release(trimmed);io.release(text);io.release(factory);io.release(value);
+ io.release(number);io.release(pixels);io.release(suffix);io.release(trimmed_text);io.release(trimmed);io.release(text);io.release(factory);io.release(value);
  if(raw>=0.0&&raw<1000.0){raw}else{0.0}
 };
 f64(i32,i32) coordinate=fn(row,lane){

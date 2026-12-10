@@ -9,6 +9,7 @@ import os
 from pathlib import Path, PurePosixPath
 import posixpath
 import re
+import shutil
 import subprocess
 import tempfile
 from runpy import run_path
@@ -317,7 +318,7 @@ def stage_one_bridge_opening(root, site):
         staged.rename(site)
     print(f"Local Orbital acceptance candidate: {site}")
     print(f"Package inventory SHA256: {identity}")
-    print("NOT QUALIFIED: real-browser opening, flight and release checks are still required.")
+    print("Staged only: flight and visor qualification, preview receipt and publication are separate.")
 
 
 def check_one_bridge_opening(root, site):
@@ -355,7 +356,63 @@ def verify_one_bridge_candidate(root, site):
     finally:
         verify_artifacts(site, initial)
     print(f"Local checks passed for package inventory SHA256: {identity}")
-    print("NOT QUALIFIED: no full flight/visor acceptance, release receipt or publication.")
+    print("No separate curved visor verification, preview receipt or publication in this step.")
+
+
+def prepare_one_bridge_preview(root, site, out, compiler):
+    """Prepare only the tested runtime for transfer to the existing preview repository."""
+    root, site, compiler = (path.resolve(strict=True) for path in (root, site, compiler))
+    out = out.absolute()
+    if out.exists() or out.is_symlink():
+        raise ValueError("Preview preparation refuses to overwrite its destination")
+    if out == site or out.is_relative_to(site):
+        raise ValueError("Preview output must not mutate the staged candidate")
+    subprocess.run(["git", "-C", str(root), "diff", "--quiet", "HEAD", "--", "."], check=True)
+    initial = opening_inventory(site)
+    html = (site / "index.html").read_text(encoding="utf-8")
+    entry = re.search(r'<script type="module" src="\./([^"/]+)" data-wasm="\./([^"/]+)"></script>', html)
+    if entry is None or any(name not in initial for name in entry.groups()):
+        raise ValueError("Missing staged runtime or bridge")
+    bridge_sha = sha((root / "platform/browser.mjs").read_bytes())
+    world_sha = sha((root / ".wosy/artifacts/single_browser_world/dev/main/main").read_bytes())
+    if initial[entry[1]]["sha256"] != bridge_sha or initial[entry[2]]["sha256"] != world_sha:
+        raise ValueError("Staged runtime or bridge differs from the one in this checkout")
+    inventory_sha = sha(json.dumps(initial, sort_keys=True, separators=(",", ":")).encode())
+    verify = run_path(str(root / "tools/package-artifact-integrity.py"))["verify_artifacts"]
+    verify_one_bridge_candidate(root, site)
+    subprocess.run([os.environ.get("PYTHON", "python3"),
+                    str(root / "tools/verify-one-bridge-visor-gles.py"), str(site)], check=True, cwd=root)
+    subprocess.run([os.environ.get("NODE", "node"),
+                    str(root / "tools/verify-one-bridge-visor-runtime.mjs"), str(site)], check=True, cwd=root)
+    verify(site, initial)
+    selector = re.search(r'<meta data-wosy-select-opening="\./([^"/]+)">',
+                         (site / "index.html").read_text(encoding="utf-8"))
+    if selector is None or selector[1] not in initial:
+        raise ValueError("The tested opening selector is missing from preview inventory")
+    asset_catalog = json.loads((root / "tools/browser-assets.json").read_text(encoding="utf-8"))
+    rev = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+    subprocess.run(["git", "-C", str(root), "diff", "--quiet", "HEAD", "--", "."], check=True)
+    receipt = {
+        "source_wosy": rev, "binary_assets_source": asset_catalog["source"],
+        "opening_shell_sha256": initial[selector[1]]["sha256"],
+        "compiler_sha256": sha(compiler.read_bytes()), "inventory_sha256": inventory_sha,
+        "layout": "one-bridge", "validation": {
+            "opening": "exact-package import preflight",
+            "flight": "exact-package native simulation and rendering commands",
+            "visor": "native curved visor composition and separate EGL rendering",
+            "interactive_browser": "not performed",
+        },
+        "files": initial,
+    }
+    with tempfile.TemporaryDirectory(prefix=".orbital-preview-", dir=out.parent) as temporary:
+        prepared = Path(temporary) / "site"
+        shutil.copytree(site, prepared)
+        verify(prepared, initial)
+        write(prepared, "preview-receipt.json", (json.dumps(receipt, sort_keys=True, indent=2) + "\n").encode())
+        if out.exists() or out.is_symlink():
+            raise ValueError("Preview preparation refuses to overwrite its destination")
+        prepared.rename(out)
+    print(f"Prepared Orbital one-bridge preview {rev} at {out}; not uploaded")
 
 
 if __name__=='__main__':
@@ -372,7 +429,13 @@ if __name__=='__main__':
     qualify=s.add_parser("verify-one-bridge-candidate", help="check both local gates on identical bytes; never publishes")
     for arg in ("root", "site"):
         qualify.add_argument(arg, type=Path)
+    preview = s.add_parser("prepare-one-bridge-preview", help="prepare the exact checked one-bridge runtime for official preview")
+    for arg in ("root", "site", "out", "compiler"):
+        preview.add_argument(arg, type=Path)
     a=p.parse_args()
+    if a.action == "prepare-one-bridge-preview":
+        prepare_one_bridge_preview(a.root, a.site, a.out, a.compiler)
+        raise SystemExit(0)
     if a.action == "verify-one-bridge-candidate":
         verify_one_bridge_candidate(a.root, a.site)
         raise SystemExit(0)

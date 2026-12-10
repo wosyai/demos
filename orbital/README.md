@@ -50,6 +50,17 @@ To run both local checks against the same immutable inventory:
 This command verifies inventory identity across both checks; it does not qualify
 the full opening or visor and does not issue a publication receipt.
 
+To prepare the official preview directory from the one-bridge candidate,
+build the `browser_flight_visor_test` target with the same WOSY compiler,
+then run:
+
+    python3 tools/package-preview.py prepare-one-bridge-preview . /tmp/orbital-one-bridge /tmp/orbital-preview /path/to/wosy
+
+The command repeats the exact-package checks, verifies the native in-flight
+visor composition and renders its pinned shaders separately in EGL. It
+prepares a preview directory with its receipt but does not upload it. Final
+interactive review takes place on the preview, not in the packaging gate.
+
 The staging command checks the package using `check-one-bridge-opening` before
 making it available to test, prints the package inventory digest and never
 writes a publication receipt. It does not certify browser input, the full

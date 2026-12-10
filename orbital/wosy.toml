@@ -1146,6 +1146,8 @@ opening_stage_mission_effect = "opening_stage_mission_effect"
 opening_mission_browser_effect = "opening_mission_browser_effect"
 opening_warning_status = "opening_warning_status"
 opening_boot_visor_status = "opening_boot_visor_status"
+opening_flight_visor_status = "opening_flight_visor_status"
+opening_flight_visor_draws = "opening_flight_visor_draws"
 opening_flight_hud_status = "opening_flight_hud_status"
 opening_drift_status = "opening_drift_status"
 opening_drift_camera = "opening_drift_camera"
@@ -1663,3 +1665,28 @@ main_artifact = "main"
 command = ["sh", "./platform/audio-controls-test-builder"]
 args = []
 toolchain_identity = "orbital-browser-audio-controls-test-1"
+
+[targets.browser_flight_visor_test]
+root = "src/browser_flight_visor_test.w"
+[targets.browser_flight_visor_test.artifacts.main]
+artifact = "Main"
+[targets.browser_flight_visor_test.artifacts.main.profiles.dev]
+backend = "llvm"
+output = "wasm-wasip1"
+builder = "browser_flight_visor_test"
+run_runner = "web"
+[targets.browser_flight_visor_test.artifacts.main.profiles.dev.exports]
+begin = "begin"
+frame = "frame"
+state = "state"
+draws = "draws"
+browser_event = "browser_event"
+resource_name = "resource_name"
+layout_rect = "layout_rect"
+uniform_span = "uniform_span"
+[targets.browser_flight_visor_test.profiles.dev]
+main_artifact = "main"
+[builders.browser_flight_visor_test]
+command = ["sh", "./platform/flight-visor-test-builder"]
+args = []
+toolchain_identity = "orbital-browser-flight-visor-test-1"
