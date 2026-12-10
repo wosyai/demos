@@ -81,7 +81,7 @@ unit() initialize=fn{
    i32 zone=loc("zones[0]");i32 uv=loc("texCoords[0]");i32 motion=loc("motion[0]");
    if(paint<=1||vao<=1||texture<=1||viewport<=1||reveal<=1||detached<=1||sampler<=1||zone<=1||uv<=1||motion<=1){state=-1;}
    else{
-    # Menu visor_gpu_spans reserves slot 0 and emits uniforms in slots 1–3.
+    # SOURCE: Menu visor_gpu_spans reserves slot 0 and emits uniforms in slots 1-3.
     uniforms=io.list1(io.handle(0));handles=unsafe{port.list(null,0)};
     io.release(io.call3(uniforms,"push",io.handle(zone),io.handle(uv),io.handle(motion)));
     state=2;
