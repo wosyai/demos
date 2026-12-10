@@ -34,7 +34,11 @@ Apollo suit. The optional `?suit=procedural` URL is a legacy-preview feature.
 ## Run / build
 
 The published legacy preview workflow remains separate from the single-bridge
-candidate. From the existing local WOSY builds, stage its exact native package:
+candidate. In a fresh checkout, first recover the two external models listed
+in [model provenance](art/checkpoint-model-provenance.md). Staging checks
+their digests against the same catalog as the public workflow and rejects
+missing or different model bytes before creating the candidate. From the
+existing local WOSY builds, stage its exact native package:
 
     python3 tools/package-preview.py stage-one-bridge-opening . /tmp/orbital-one-bridge
     python3 -m http.server --bind 127.0.0.1 --directory /tmp/orbital-one-bridge 8765

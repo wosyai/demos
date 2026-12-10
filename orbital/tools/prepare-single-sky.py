@@ -53,6 +53,15 @@ if args.opening_engine and args.engine and args.opening_engine.resolve() != args
     parser.error("the opening and flight engine must be the same input")
 if args.engine and not (args.labels and args.audio and args.cargo_policy and args.turned_mesh and args.debris_policy and args.mission_copy and args.apollo_pose):
     parser.error("--engine requires the original --labels, --audio, --cargo-policy, --turned-mesh, --debris-policy --mission-copy and --apollo-pose components")
+# Reject missing or different externally recovered models before staging.
+# Use the same canonical source catalog as official publication.
+model_reader = run_path(str(root / "tools/package-artifact-integrity.py"))["pinned_source_model"]
+model_catalog = root / "tools/browser-assets.json"
+original_apple = None
+if args.engine:
+    model_reader(root / "assets", model_catalog, "apollo-body.glb")
+    if args.opening_relay:
+        original_apple = model_reader(root / "assets", model_catalog, "art/kenney-apple.glb")
 out = args.output.resolve()
 out.mkdir()
 bridge = root / "platform/browser.mjs"
@@ -172,7 +181,6 @@ if args.opening_selector:
         modules.append("assets/relay-debris.mesh")
     if args.engine and args.opening_relay:
         prepare_apple = run_path(str(root / "tools/pack-kenney-apple.py"))["prepare"]
-        original_apple = (root / "assets/art/kenney-apple.glb").read_bytes()
         mesh_apple, map_apple = prepare_apple(original_apple)
         apple_shader = root / "web/shaders"
         vertex = (apple_shader / "apple-physical-vertex-1.glsl").read_text()

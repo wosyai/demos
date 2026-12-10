@@ -2,9 +2,26 @@
 from hashlib import sha256
 from html import escape
 from html.parser import HTMLParser
+import json
 import re
 from pathlib import PurePosixPath
 from runpy import run_path
+
+
+def pinned_source_model(assets, catalog, name):
+    """Read a locally recovered source model only if its canonical bytes match."""
+    manifest = json.loads(catalog.read_text(encoding="utf-8"))
+    if manifest.get("schema") != "orbital-binary-asset-catalog-v1":
+        raise ValueError("Expected the canonical binary asset catalog")
+    expected = manifest["sha256"][name]
+    path = assets / name
+    try:
+        contents = path.read_bytes()
+    except FileNotFoundError:
+        raise ValueError(f"Missing Orbital model {name}; see art/checkpoint-model-provenance.md") from None
+    if sha256(contents).hexdigest() != expected:
+        raise ValueError(f"Orbital model differs from the canonical input: {name}")
+    return contents
 
 
 def verify_artifacts(root, files):

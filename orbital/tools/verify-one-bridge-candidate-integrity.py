@@ -2,14 +2,41 @@
 
 The synthetic stages below do not certify any Orbital deliverable.
 """
+from hashlib import sha256
+import json
 from pathlib import Path
 from runpy import run_path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 
+def check_source_model_pin(tools_dir):
+    read_model = run_path(str(tools_dir / "package-artifact-integrity.py"))["pinned_source_model"]
+    with TemporaryDirectory(prefix="orbital-model-pin-") as td:
+        root = Path(td)
+        expected = b"known local GLB bytes"
+        catalog = root / "catalog.json"
+        model = root / "kenney-apple.glb"
+        catalog.write_text(json.dumps({
+            "schema": "orbital-binary-asset-catalog-v1", "sha256": {model.name: sha256(expected).hexdigest()},
+        }), encoding="utf-8")
+        for status, data in (("Missing Orbital model", None), ("differs from the canonical input", b"other GLB")):
+            if data is not None:
+                model.write_bytes(data)
+            try:
+                read_model(root, catalog, model.name)
+            except ValueError as error:
+                assert status in str(error), error
+            else:
+                raise AssertionError(f"Expected a model input rejection: {status}")
+        model.write_bytes(expected)
+        assert read_model(root, catalog, model.name) == expected
+    print("PASS local staging accepts the original input and rejects missing or different source models")
+
+
 def main():
     tools_dir = Path(__file__).resolve().parent
+    check_source_model_pin(tools_dir)
     coordinator = run_path(str(tools_dir / "package-preview.py"))["verify_one_bridge_candidate"]
     original_run_path = coordinator.__globals__["run_path"]
     for mutation in ("none", "preflight", "product", "unexpected-receipt"):
