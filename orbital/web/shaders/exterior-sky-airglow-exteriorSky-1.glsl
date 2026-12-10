@@ -154,7 +154,12 @@ vec3 orbitalStars(vec3 ray) {
            *exp(-skySquared((warp-.087-.033*sin(3.1*t))/.114));
  float centerLift=exp(-skySquared((t+.075)*8.1))
                   *exp(-skySquared((warp-.079)/.088));
- float hotShape=.78*longGlow+.25*upperKnot+.65*lowerKnot+.24*lobe+.60*centerLift;
+ // A tapered spine links distinct complexes. Keep a dim base between
+ // them; the wider warm end is a collection of overlapping gas banks.
+ float widen=1.-smoothstep(-.59,.16,t+.12*(trunk-.5));
+ float spineGroup=.54+.46*smoothstep(.25,.69,.56*trunk+.27*cloudShoulder+.17*tumbling);
+ float hotShape=mix(.39,.63,widen)*spineGroup*longGlow
+               +.25*upperKnot+.72*lowerKnot+.24*lobe+.63*centerLift;
  float hueSide=smoothstep(-.056,.193,warp);
  vec3 diffusePigment=mix(vec3(.52,.32,.48),vec3(.12,.34,.85),hueSide);
  vec3 baseLight=visibleSide*(
@@ -373,7 +378,17 @@ vec3 orbitalStars(vec3 ray) {
    +cap*vec3(.22,.22,.48)*(.22+.67*sunlit+.13*scallops)
    +shelf*vec3(.30,.19,.229)*(.14+.66*shelfCells+.12*scallops));
  }
- vec3 emission=(.842-.166*visibleSide*foreReach-.68*brokenRidge)*baseLight*taperBridge*(.77+.49*details+.37*highlight*band+.36*bodyFlow+.33*turbulence)
+ // An off-axis plume grows out of the broader end. Its outline is
+ // displaced on three scales; at zoom the finer folds follow the same
+ // flow instead of turning the outline into separate round holes.
+ float plumeAlong=t+.45-.22*warp;
+ float plumeSplit=.104+.159*smoothstep(-.19,.15,plumeAlong);
+ float plumeAcross=warp+plumeSplit+.113*(trunk-.5)+.051*(whorl-.5)+.022*(threadField-.5);
+ float plumeWidth=mix(.065,.137,smoothstep(.22,.74,cloudShoulder));
+ float plumeBody=exp(-1.24*(skySquared(plumeAlong/.254)+skySquared(plumeAcross/plumeWidth)));
+ float plumeEdges=smoothstep(.22,.80,.42*crestField+.35*whorl+.23*threadField);
+ vec3 plumeLight=visibleSide*vec3(.44,.286,.243)*plumeBody*(.14+.66*plumeEdges+.26*foldsLit);
+ vec3 emission=plumeLight+(.842-.166*visibleSide*foreReach-.68*brokenRidge)*baseLight*taperBridge*(.77+.49*details+.37*highlight*band+.36*bodyFlow+.33*turbulence)
               +vec3(.72,.47,.38)*.086*glowBridge
               +.30*gasComplex
               +.49*knotLight*gasComplex
