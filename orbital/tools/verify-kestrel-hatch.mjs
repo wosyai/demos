@@ -13,10 +13,22 @@ if(clearance){
 e=new WebAssembly.Instance(w,im).exports;e._start();e.select_deck(1);
 const cargoComparison=process.argv.includes('--compare-cargo')?
  await (await import('./fixtures/compare-standalone-cargo.mjs')).compareCargo(e,engineBytes):null;
+// Passive draw-command QA in a fixed visible exterior view, without a tracked
+// target. Uses the tick's real flight record and the engine's real horizon.
+// ORBITAL_DRIFT_WASM and ORBITAL_OPENING_WASM can name exact artifacts for replay.
+const drift=process.argv.includes('--compare-drift')?
+ await (await import('./verify-drift-overlay.mjs')).compareDrift(e):null;
+let driftFrames=0,driftDraws=0,driftSamples=0,impactFrames=0,cachedDraws=0;
 const ankleTracks=[null,null];let largestBootResponse=0;
 const step=(k=0,x=0,y=0)=>{
  e.tick(1/60,k,x,y);
  if(cargoComparison)cargoComparison.sample(S.slice(0,3));
+ if(drift){
+  const row=drift.step({frame:S,now:++driftFrames*1000/60});
+  driftDraws+=row.origin.length;impactFrames+=row.type.filter(type=>type===1).length;
+  if(row.samples===driftSamples)cachedDraws+=row.origin.length;
+  driftSamples=row.samples;
+ }
  if(process.argv.includes('--verify-leg-ik'))for(let side=0;side<2;side++){
   const at=n=>Array.from({length:3},(_,i)=>e.eva_leg_sample(side,n+i));
   const hip=at(1),knee=at(4),toe=at(10),ankle=[toe[0],toe[1],toe[2]-.17];
@@ -294,3 +306,8 @@ if(!empty){
 if(process.argv.includes('--verify-leg-ik')){assert(largestBootResponse>.10,'control inputs move the foot independently of the suit');console.log('Fixed-length legs, max boot displacement:',largestBootResponse);}
 console.log("Kestrel internal liquid path → release → physical catch passed.");
 if(cargoComparison)cargoComparison.finish();
+if(drift){
+ assert(driftDraws>0&&driftDraws<driftFrames,'both visible and empty emissions');
+ assert(driftSamples>0&&cachedDraws>0&&impactFrames>0,'cache reuse and contact emissions');
+ console.log(JSON.stringify({driftFrames,driftDraws,driftSamples,cachedDraws,impactFrames}));
+}
