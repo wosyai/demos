@@ -1507,7 +1507,7 @@ artifact = "Main"
 backend = "llvm"
 output = "wasm-wasip1"
 builder = "debris_policy_native"
-run_runner = "render_scene_test"
+run_runner = "debris_policy_test"
 [targets.single_browser_debris_policy.artifacts.main.profiles.dev.exports]
 decode = "decode"
 [targets.single_browser_debris_policy.profiles.dev]
@@ -1516,6 +1516,10 @@ main_artifact = "main"
 command = ["sh", "./platform/debris-policy-builder"]
 args = []
 toolchain_identity = "orbital-debris-policy-1"
+
+[runners.debris_policy_test]
+command = ["node", "./tools/verify-standalone-debris-policy.mjs"]
+args = ["--manifest"]
 
 [targets.single_browser_mission_copy]
 root = "src/mission_hud.w"

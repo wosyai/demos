@@ -4,7 +4,20 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 
-const [wasm, mesh] = process.argv.slice(2);
+// The WOSY runner passes its verified artifact manifest, not the wasm itself.
+// Keep explicit file mode available for independent replay.
+function inputs(args) {
+ if (args[0] !== '--manifest') {
+  assert.equal(args.length, 2, 'expected wasm and R55 mesh paths');
+  return args;
+ }
+ assert.equal(args.length, 3, 'this runner takes no additional arguments');
+ assert.equal(args[2], '--');
+ const manifest = JSON.parse(readFileSync(args[1], 'utf8'));
+ assert.equal(manifest.identity.artifact_identity, 'single_browser_debris_policy:dev:Main');
+ return [manifest.executable, new URL('../assets/relay-debris.mesh', import.meta.url)];
+}
+const [wasm, mesh] = inputs(process.argv.slice(2));
 const canonical = readFileSync(mesh);
 assert.equal(createHash('sha256').update(canonical).digest('hex'),
  'd177323c7df79a7801dd007e1377ed026394629716fa24070aa3f28f8934891d');
