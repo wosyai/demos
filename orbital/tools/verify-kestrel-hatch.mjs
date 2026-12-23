@@ -11,9 +11,12 @@ if(clearance){
  im.orbital.avatar_rig=(p,n)=>{rigRow=Array.from(new Float64Array(e.memory.buffer,p,n));};
 }
 e=new WebAssembly.Instance(w,im).exports;e._start();e.select_deck(1);
+const cargoComparison=process.argv.includes('--compare-cargo')?
+ await (await import('./fixtures/compare-standalone-cargo.mjs')).compareCargo(e,engineBytes):null;
 const ankleTracks=[null,null];let largestBootResponse=0;
 const step=(k=0,x=0,y=0)=>{
  e.tick(1/60,k,x,y);
+ if(cargoComparison)cargoComparison.sample(S.slice(0,3));
  if(process.argv.includes('--verify-leg-ik'))for(let side=0;side<2;side++){
   const at=n=>Array.from({length:3},(_,i)=>e.eva_leg_sample(side,n+i));
   const hip=at(1),knee=at(4),toe=at(10),ankle=[toe[0],toe[1],toe[2]-.17];
@@ -272,6 +275,7 @@ if(!empty){
   return e.world_use_ray(...eye,...focus.map((value,i)=>value-eye[i]));
  };
  assert.equal(useFixture(),101,'mount the coupler');
+ if(cargoComparison)cargoComparison.sample(S.slice(0,3));
  assert.equal(useFixture(),101,'refill while docked');
  for(const [id,route,phase] of [[102,12,3],[103,13,4]]){
   assert.equal(e.cargo_guidance(0),route);
@@ -280,6 +284,7 @@ if(!empty){
   assert.equal(stage(),phase-1,'arrival alone cannot seat or lock the cartridge');
   assert.equal(useFixture(),id);
   assert.equal(stage(),phase);
+  if(cargoComparison)cargoComparison.sample(S.slice(0,3));
  }
  console.log('Cooling satellite: physical egress, approach, dock, refill, seat and lock passed with',clickMode?(e.camera_mode(0)?'third-person click rays':'first-person click rays'):'context input');
 
@@ -288,3 +293,4 @@ if(!empty){
 }
 if(process.argv.includes('--verify-leg-ik')){assert(largestBootResponse>.10,'control inputs move the foot independently of the suit');console.log('Fixed-length legs, max boot displacement:',largestBootResponse);}
 console.log("Kestrel internal liquid path → release → physical catch passed.");
+if(cargoComparison)cargoComparison.finish();
