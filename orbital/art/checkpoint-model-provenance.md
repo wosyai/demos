@@ -4,6 +4,9 @@ This source-only checkpoint contains no new artwork or compiled output.
 The original local assets came from the authorized existing preview:
 https://github.com/wosyai/demos-preview.git at 0a2b73b1dd077c9532a678b3a86debe7a8cd4490.
 Recover by the normal project Git workflow and verify SHA-256 before building.
+From `orbital/`, run `python3 tools/recover-source-models.py /path/to/demos-preview`.
+The local checkout must contain the documented commit. The command uses the
+package catalog to check both models and never replaces an existing file.
 
 | Preview path | Local package path | SHA-256 |
 |---|---|---|
