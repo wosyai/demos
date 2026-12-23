@@ -29,6 +29,68 @@ TARGETS={
     'pointer':('components/pointer','pointer'),'spacecraft':('components/spacecraft','menu'),
     'plaque':('components/plaque','plaque'),'turned_mesh':('components/turned_mesh','app'),
 }
+def baked_catalog_assets(root, catalog):
+    if catalog['schema']!='orbital-binary-asset-catalog-v1':
+        raise ValueError('Expected the canonical binary asset catalog')
+    digests=catalog['sha256']
+    authored=catalog.get('source_assets',{})
+    recipes={
+        'spacecraft-art.mesh':('tools/bake-rack-faces.py','assets/spacecraft-art.mesh'),
+        'apollo-material.webp':('tools/bake-apollo-webp.py','assets/apollo-material.png'),
+    }
+    unknown=set(authored)-set(recipes)
+    if unknown:raise ValueError('Unrecognized source-authored browser assets '+repr(sorted(unknown)))
+    source_assets={}
+    for name,spec in authored.items():
+        recipe,original=recipes[name]
+        if spec['recipe']!=recipe or not re.fullmatch(r'[0-9a-f]{40}',spec['baseline']):
+            raise ValueError('Unrecognized bake recipe or baseline commit: '+name)
+        path=root/recipe
+        if sha(path.read_bytes())!=spec['recipe_sha256']:raise ValueError('Bake recipe digest mismatch: '+name)
+        old=subprocess.check_output(['git','-C',str(root),'show',spec['baseline']+':orbital/'+original])
+        if sha(old)!=spec['baseline_sha256']:raise ValueError('Bake baseline digest mismatch: '+name)
+        recipe_spec=importlib.util.spec_from_file_location('orbital_authored_bake',path)
+        module=importlib.util.module_from_spec(recipe_spec)
+        recipe_spec.loader.exec_module(module)
+        baker=module.bake
+        built=bytes(baker(old))
+        if sha(built)!=digests[name]:raise ValueError('Regenerated asset digest mismatch: '+name)
+        source_assets[name]=built
+    return source_assets
+
+def prepare_catalog_assets(root, preview, out):
+    """Prepare the asset directory consumed by build; never produce a site or receipt."""
+    root = root.resolve(strict=True)
+    out = out.absolute()
+    if out.exists() or out.is_symlink():
+        raise ValueError(f"Asset preparation refuses to overwrite {out}")
+    catalog = json.loads((root / "tools/browser-assets.json").read_text())
+    baked = baked_catalog_assets(root, catalog)
+    source = re.fullmatch(r"demos-preview@([0-9a-f]{40})", catalog["source"])
+    if not source:
+        raise ValueError("Expected the pinned demos-preview catalog")
+    # These four external assets are published under content-addressed names.
+    external = {"hull-coat-wear.webp", "woby-original-chalk.webp",
+                "wosy-original-annotation.woff2", "wosy-original-semibold.woff2"}
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+        prepared = Path(tmp) / "assets"
+        for name, digest in catalog["sha256"].items():
+            if name in baked:
+                data = baked[name]
+            elif name in external:
+                stem, ext = name.rsplit(".", 1)
+                blob = f"{source[1]}:orbital/{stem}.{digest[:16]}.{ext}"
+                data = subprocess.check_output(["git", "-C", preview, "cat-file", "blob", blob])
+            else:
+                data = (root / "assets" / name).read_bytes()
+            if sha(data) != digest:
+                raise ValueError(f"Catalog asset differs: {name}")
+            write(prepared, name, data)
+        if out.exists() or out.is_symlink():
+            raise ValueError(f"Asset preparation refuses to overwrite {out}")
+        prepared.rename(out)
+    print(f"Prepared {len(catalog['sha256'])} catalog assets at {out}; no site or receipt")
+
 def build(root,assets,manifest,out,compiler,entry_name="preview.html"):
     root=root.resolve()
     compiler=compiler.resolve(strict=True)
@@ -156,32 +218,9 @@ def create(root,assets,manifest,out,wasm,compiler_digest,entry_name):
         str(wasm['engine'].resolve(strict=True)),str(wasm['spacecraft'].resolve(strict=True)),
         str((assets/'spacecraft-art.mesh').resolve(strict=True))],cwd=root,check=True)
     catalog=json.loads(manifest.read_text())
-    if catalog['schema']!='orbital-binary-asset-catalog-v1':
-        raise ValueError('Expected the canonical binary asset catalog')
+    source_assets=baked_catalog_assets(root,catalog)
     digests=catalog['sha256']
     authored=catalog.get('source_assets',{})
-    recipes={
-        'spacecraft-art.mesh':('tools/bake-rack-faces.py','assets/spacecraft-art.mesh'),
-        'apollo-material.webp':('tools/bake-apollo-webp.py','assets/apollo-material.png'),
-    }
-    unknown=set(authored)-set(recipes)
-    if unknown:raise ValueError('Unrecognized source-authored browser assets '+repr(sorted(unknown)))
-    source_assets={}
-    for name,spec in authored.items():
-        recipe,original=recipes[name]
-        if spec['recipe']!=recipe or not re.fullmatch(r'[0-9a-f]{40}',spec['baseline']):
-            raise ValueError('Unrecognized bake recipe or baseline commit: '+name)
-        path=root/recipe
-        if sha(path.read_bytes())!=spec['recipe_sha256']:raise ValueError('Bake recipe digest mismatch: '+name)
-        old=subprocess.check_output(['git','-C',str(root),'show',spec['baseline']+':orbital/'+original])
-        if sha(old)!=spec['baseline_sha256']:raise ValueError('Bake baseline digest mismatch: '+name)
-        recipe_spec=importlib.util.spec_from_file_location('orbital_authored_bake',path)
-        module=importlib.util.module_from_spec(recipe_spec)
-        recipe_spec.loader.exec_module(module)
-        baker=module.bake
-        built=bytes(baker(old))
-        if sha(built)!=digests[name]:raise ValueError('Regenerated asset digest mismatch: '+name)
-        source_assets[name]=built
     entry='index.html'
     stack=set()
     done={}
@@ -418,6 +457,9 @@ def prepare_one_bridge_preview(root, site, out, compiler):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     s=p.add_subparsers(dest='action',required=True)
+    assets=s.add_parser("prepare-catalog-assets",help="prepare a local verified asset directory for build")
+    for arg in ("root", "preview", "out"):
+        assets.add_argument(arg,type=Path)
     b=s.add_parser('build')
     for arg in ['root','assets','manifest','out','compiler']:b.add_argument(arg,type=Path)
     b.add_argument('--entry',choices=['index.html','preview.html'],default='preview.html')
@@ -433,6 +475,9 @@ if __name__=='__main__':
     for arg in ("root", "site", "out", "compiler"):
         preview.add_argument(arg, type=Path)
     a=p.parse_args()
+    if a.action == "prepare-catalog-assets":
+        prepare_catalog_assets(a.root,a.preview,a.out)
+        raise SystemExit(0)
     if a.action == "prepare-one-bridge-preview":
         prepare_one_bridge_preview(a.root, a.site, a.out, a.compiler)
         raise SystemExit(0)

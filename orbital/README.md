@@ -75,7 +75,13 @@ full demo: the page also needs the session, HUD, audio and render artifacts.
 Use a pinned WOSY executable, LLVM/Clang/LLD 18, and an asset directory that
 matches the digests in the catalog. From this directory:
 
-    python3 tools/package-preview.py build . /path/to/pinned/assets tools/browser-assets.json /tmp/wosy-dev/orbital /path/to/wosy --entry index.html
+    python3 tools/package-preview.py prepare-catalog-assets . /path/to/demos-preview /tmp/orbital-pinned-assets
+    python3 tools/package-preview.py build . /tmp/orbital-pinned-assets tools/browser-assets.json /tmp/wosy-dev/orbital /path/to/wosy --entry index.html
+
+Recover the two models first as described above. The asset preparation also
+reads the original fonts and textures from the preview commit named in the
+catalog and runs the two pinned bake recipes. It needs a new output directory;
+it does not build the engine, stage a site, or publish media.
 
 The packager runs the Flight Session lifecycle and timestamped engine input tests
 against the exact Wasm built for the preview, before writing package files or a
