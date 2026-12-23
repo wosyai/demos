@@ -8,7 +8,16 @@ async function projectionShaders(view){
  const produced=recipe('opening_projection_sources',new Map());
  return [produced.get(2),produced.get(3)];
 }
-const bytes=readFileSync(process.env.ORBITAL_DRIFT_WASM??new URL('../.wosy/artifacts/drift/dev/main/main',import.meta.url));
+function driftArtifact(){
+ if(process.argv[1]===new URL(import.meta.url).pathname && process.argv[2]==='--manifest'){
+  assert.deepEqual(process.argv.slice(4),['--'],'Drift runner takes no additional arguments');
+  const manifest=JSON.parse(readFileSync(process.argv[3],'utf8'));
+  assert.equal(manifest.identity.artifact_identity,'drift:dev:Main');
+  return manifest.executable;
+ }
+ return process.env.ORBITAL_DRIFT_WASM??new URL('../.wosy/artifacts/drift/dev/main/main',import.meta.url);
+}
+const bytes=readFileSync(driftArtifact());
 function trace(){
  const state={calls:[],shader:[]};
  const bind=()=>{state.calls.push(['bind']);};
