@@ -1095,11 +1095,11 @@ unit() request_frame=fn{
   io.release(io.call1(animation_window,"requestAnimationFrame",io.handle(animation_callback)));
  };
 };
-unit() start_frames=fn{
+unit(bool) start_frames=fn(pinned){
  animation_window=io.root(1);
  i32 method=io.get(animation_window,"requestAnimationFrame");
  if(method>1){
-  viewport.start(sky.sky_device(),sky.sky_canvas(),animation_window);
+  viewport.start(sky.sky_device(),sky.sky_canvas(),animation_window,pinned);
   animation_callback=io.callback(80);
   request_frame();
  }else{
@@ -1138,7 +1138,7 @@ unit(bool) setup_world=fn(pinned){
    else{opening_renderer_failed=true;};
   }
   else{engine.browser_start();};
-  if(!pinned||opening_renderer_live){start_frames();};
+  if(!pinned||opening_renderer_live){start_frames(pinned);};
  }else{if(pinned){opening_renderer_failed=true;};};
 };
 unit() start_world=fn{setup_world(false);};
@@ -1170,12 +1170,12 @@ f64 opening_station_field=0.0;
 i32(f64,f64) draw_world=fn(now,alpha){
  audio.start(engine.engine_exports());
  if(opening_selector.state()==0){audio.sample();};
- viewport.apply();
+ bool opening_path=opening_selector.state()!=0;
+ bool viewport_ready=if(opening_path){viewport.apply_pinned(opening_components.initialized(7))}else{viewport.apply();true};
  i32 surface=sky.sky_device();
  i32 horizontal=io.get(surface,"drawingBufferWidth");i32 vertical=io.get(surface,"drawingBufferHeight");
  f64 width=io.numeric(horizontal);f64 height=io.numeric(vertical);io.release(horizontal);io.release(vertical);
- if(!(width>0.0&&height>0.0&&alpha>=0.0&&alpha<=1.0)){0}else{
-  bool opening_path=opening_selector.state()!=0;
+ if(!(viewport_ready&&width>0.0&&height>0.0&&alpha>=0.0&&alpha<=1.0)){0}else{
   apollo.start(surface);
   i32 have_apollo=if(apollo.status()==2){1}else{0};
   engine.project_camera(width,height,alpha);
