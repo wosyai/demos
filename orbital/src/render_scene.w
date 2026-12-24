@@ -1,5 +1,6 @@
 %%start
 std=namespace std "bootstrap.w";
+shadow_bias=namespace orbital "station_shadow_bias.w";
 browser=extern wasm "render_scene_browser" {
  i32(i32) renderer_char;
  i32(i32) earth_css_char;
@@ -207,7 +208,8 @@ unit(i32,i32,i32,i32,i32) scene_shadow_pass=fn(begin,detailed,size,width,height)
   native_gl.execute(18,0,256.0,0.0,0.0,0.0);
   native_gl.execute(0,0,0.0,0.0,0.0,0.0);
   native_gl.execute(11,0,32823.0,1.0,0.0,0.0);
-  if(detailed!=0){native_gl.execute(19,0,1.1,1.3,0.0,0.0);}else{native_gl.execute(19,0,1.25,1.8,0.0,0.0);};
+  shadow_bias.Bias bias=shadow_bias.for_detail(detailed!=0);
+  native_gl.execute(19,0,bias.factor,bias.units,0.0,0.0);
  }else{
   native_gl.execute(11,0,32823.0,0.0,0.0,0.0);
   native_gl.execute(16,1,0.0,0.0,0.0,0.0);

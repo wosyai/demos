@@ -6,6 +6,7 @@ shader=namespace orbital "single_browser_shader.w";
 load=namespace orbital "browser_component_load.w";
 engine=namespace orbital "browser_engine_probe.w";
 batches=namespace orbital "single_browser_station_batches.w";
+shadow_bias=namespace orbital "station_shadow_bias.w";
 i32 device=0;
 i32 depth_program=0;
 i32 target=0;
@@ -15,6 +16,7 @@ i32 size=0;
 i32 configured=-1;
 f64 capability=0.0;
 bool rendered=false;
+bool detailed=false;
 u64 revision=0;
 i32[2] texts=[0,0];
 i32() status=fn{state};
@@ -91,7 +93,14 @@ i32(i32,i32,i32) configure=fn(full,hardware,coarse){
    i32 plan=io.call4(exports,"quality_shadow",io.scalar(core.sint_to_float<f64>(full)),
     io.scalar(core.sint_to_float<f64>(hardware)),io.scalar(core.sint_to_float<f64>(coarse)),io.scalar(capability));
    f64 result=io.numeric(plan);io.release(plan);
-   if(result>=2.0&&result<=8193.0&&replace(core.float_to_sint_trunc<i32>(result)/2)==1){configured=mode;1}else{0}
+   if(result>=2.0&&result<=8193.0){
+    i32 packed=core.float_to_sint_trunc<i32>(result);
+    if(core.sint_to_float<f64>(packed)!=result||replace(packed/2)!=1){0}else{
+     bool next_detail=(packed&1)!=0;
+     if(next_detail!=detailed){detailed=next_detail;rendered=false;};
+     configured=mode;1
+    }
+   }else{0}
   }
  }}
 };
@@ -104,7 +113,10 @@ i32(f64,f64) draw=fn(width,height){
    gpu.framebuffer(device,36160.0,target);gpu.viewport(device,0.0,0.0,extent,extent);
    gpu.depth_mask(device,true);gpu.state(device,2929.0,true);
    gpu.clear(device,256.0);gpu.activate(device,depth_program);
-   gpu.state(device,32823.0,true);gpu.polygon_offset(device,1.25,1.8);engine.draw_stock(false);
+   gpu.state(device,32823.0,true);
+   shadow_bias.Bias bias=shadow_bias.for_detail(detailed);
+   gpu.polygon_offset(device,bias.factor,bias.units);
+   engine.draw_stock(false);
    gpu.state(device,32823.0,false);
    restore_frames(saved_draw,saved_read);io.release(saved_draw);io.release(saved_read);
    gpu.viewport(device,0.0,0.0,width,height);
