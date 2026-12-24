@@ -47,6 +47,12 @@ bool(i32) apply_pinned=fn(pointer){
  }
 };
 f64(f64,f64) min=fn(a,b){if(a<b){a}else{b}};
+# SOURCE: A square depth texture can only receive a complete shadow raster within both viewport axes.
+f64() square_texture_limit=fn{
+ if(positive_size(limits[0])&&positive_size(limits[1])&&positive_size(limits[2])){
+  min(min(limits[0],limits[1]),limits[2])
+ }else{0.0}
+};
 std.utf8(i32) dimension=fn(lane){if(lane==0){"width"}else{"height"}};
 unit(i32,f64) resize=fn(lane,want){
  if(fact(canvas,dimension(lane))!=want){

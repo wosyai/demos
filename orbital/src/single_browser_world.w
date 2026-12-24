@@ -812,7 +812,7 @@ unit() opening_check_wall=fn{
 i32() opening_configure_shadow=fn{
  frame_quality.sample_device(sky.sky_device());
  i32 full=frame_quality.quality();
- if(full<0){0}else{station_shadow.configure(full,if(frame_quality.raster_class==2){1}else{0},mission_scope.coarse())}
+ if(full<0){0}else{station_shadow.configure(full,if(frame_quality.raster_class==2){1}else{0},mission_scope.coarse(),viewport.square_texture_limit())}
 };
 # SOURCE: Refresh the ordinary flight HUD immediately on start/resume/pause.
 # SOURCE: The remainder of lifecycle op 14 still needs its real provider.

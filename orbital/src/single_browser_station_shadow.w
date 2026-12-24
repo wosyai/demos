@@ -82,28 +82,24 @@ i32(i32) replace=fn(new_size){
   }else{dispose(fbo,"deleteFramebuffer");dispose(texture,"deleteTexture");0}
  }}
 };
-i32(i32,i32,i32) configure=fn(full,hardware,coarse){
+i32(i32,i32,i32,f64) configure=fn(full,hardware,coarse,limit){
  i32 exports=engine.engine_exports();
  i32 mode=full|(hardware<<1)|(coarse<<2);
- if(state!=2||exports<=1){0}else{if(mode==configured&&target>1){1}else{
-  if(capability==0.0){
-   i32 maximum=parameter(3379.0);f64 limit=io.numeric(maximum);io.release(maximum);
-   if(limit>=1.0&&limit<=2147483647.0&&limit-limit==0.0){capability=limit;};
-  };
-  if(capability==0.0){0}else{
+ if(state!=2||exports<=1||!(limit>=1.0&&limit<=2147483647.0&&limit-limit==0.0)){0}else{
+  if(mode==configured&&target>1&&capability==limit){1}else{
    i32 plan=io.call4(exports,"quality_shadow",io.scalar(core.sint_to_float<f64>(full)),
-    io.scalar(core.sint_to_float<f64>(hardware)),io.scalar(core.sint_to_float<f64>(coarse)),io.scalar(capability));
+    io.scalar(core.sint_to_float<f64>(hardware)),io.scalar(core.sint_to_float<f64>(coarse)),io.scalar(limit));
    f64 result=io.numeric(plan);io.release(plan);
    if(result>=2.0&&result<=8193.0){
     i32 packed=core.float_to_sint_trunc<i32>(result);
     if(core.sint_to_float<f64>(packed)!=result||replace(packed/2)!=1){0}else{
      bool next_detail=(packed&1)!=0;
      if(next_detail!=detailed){detailed=next_detail;rendered=false;};
-     configured=mode;1
+     configured=mode;capability=limit;1
     }
    }else{0}
   }
- }}
+ }
 };
 i32(f64,f64) draw=fn(width,height){
  if(state!=2||target<=1){0}else{
