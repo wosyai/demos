@@ -83,6 +83,15 @@ reads the original fonts and textures from the preview commit named in the
 catalog and runs the two pinned bake recipes. It needs a new output directory;
 it does not build the engine, stage a site, or publish media.
 
+To verify the authored Relay geometry against the packaged debris archive,
+recover the original R54 input `orbital/relay-debris.54c98ae1f0fa324d.mesh`
+from the documented preview commit and pass that file to the component:
+
+    (cd components/relay_wreck && wosy build app && wosy run app -- /path/to/r54.mesh)
+
+This command runs the selected WASM mesh generator and compares the rebuilt
+seven-model archive in memory; it neither rewrites the asset nor stages a site.
+
 The packager runs the Flight Session lifecycle and timestamped engine input tests
 against the exact Wasm built for the preview, before writing package files or a
 receipt.

@@ -20,7 +20,7 @@ main_artifact = "main"
 [builders.web]
 command = ["sh","./builder"]
 args = []
-toolchain_identity = "audio-v1"
+toolchain_identity = "relay-wreck-wasm-runtime-v2"
 [runners.web]
-command = ["true"]
-args = []
+command = ["node","../../tools/pack-relay-wreck.mjs"]
+args = ["--manifest"]
