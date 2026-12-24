@@ -64,7 +64,8 @@ i32(i32) replace=fn(new_size){
    f64 dimension=core.sint_to_float<f64>(new_size);
    select_texture();gpu.bind_texture(device,3553.0,texture);
    gpu.texture2d(device,{.target=3553.0;.level=0.0;.internal=33190.0;.width=dimension;.height=dimension;.layout=6402.0;.element=5125.0;},1);
-   gpu.parameter(device,3553.0,10240.0,9729.0);gpu.parameter(device,3553.0,10241.0,9729.0);
+   # SOURCE: The station receiver averages nine comparisons, not nine interpolated depths.
+   gpu.parameter(device,3553.0,10240.0,9728.0);gpu.parameter(device,3553.0,10241.0,9728.0);
    gpu.parameter(device,3553.0,10242.0,33071.0);gpu.parameter(device,3553.0,10243.0,33071.0);
    gpu.framebuffer(device,36160.0,fbo);
    io.release(io.call5(device,"framebufferTexture2D",io.scalar(36160.0),io.scalar(36096.0),io.scalar(3553.0),io.handle(texture),io.scalar(0.0)));
